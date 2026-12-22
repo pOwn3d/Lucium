@@ -119,7 +119,10 @@ export class SyncService {
   /** When the identity first could not be used (on the clock of the windows), or null: a minute after it, the next try may replace the identity (review n° 41). */
   private identityRefusedAt: number | null = null
   private door: SyncDoor | null = null
-  private pairing: { secret: PairingSecret; view: Omit<SyncPairingView, 'remainingMs'> } | null = null
+  private pairing: { secret: PairingSecret; view: Omit<SyncPairingView, 'remainingMs' | 'expired'> } | null = null
+  /** The secret of the sheet on show ran out: the sheet stays, emptied, until the person asks for a new code or leaves. */
+  private expired = false
+  private pairingFailure: SyncStatus['pairingFailure'] = null
   /** The question of [Q7]: asked, then (once the person allowed) waiting for the iPhone's person to compare the code (§4.6). */
   private confirm: { name: string; code: string; address: string; until: number; waiting: boolean; resolve: (decision: 'allow' | 'refuse') => void } | null = null
   /** Ends the wait for the iPhone's person when the Mac's gives up on it. */
@@ -173,7 +176,8 @@ export class SyncService {
       categories: config.categories,
       listening: this.listening.state().open,
       firewall: firewallAdviceOf(this.platformId()),
-      pairing: pairing === null || pairing.view.qr === '' ? null : { ...pairing.view, remainingMs: pairing.secret.remainingMs() },
+      pairing: this.expired ? { qr: '', code: '', address: '', remainingMs: 0, expired: true } : pairing === null || pairing.view.qr === '' ? null : { ...pairing.view, remainingMs: pairing.secret.remainingMs(), expired: false },
+      pairingFailure: this.pairingFailure,
       confirm: confirm === null ? null : { name: confirm.name, code: confirm.code, address: confirm.address, waiting: confirm.waiting, remainingMs: Math.max(0, confirm.until - this.deps.clock.elapsed()) },
       devices: config.peers.map((peer) => ({ id: peer.id, name: readableName(peer.name), platform: peer.platform, pairedAt: peer.pairedAt, lastSessionAt: peer.lastSessionAt })),
       identityReplaced: this.identityReplaced,
@@ -184,15 +188,20 @@ export class SyncService {
     }
   }
 
-  /** The pairing whose secret still lives; one that has expired is dropped here, so that the sheet closes by itself. */
+  /** The pairing whose secret still lives; one that has expired is dropped here, so that the sheet says so. */
   private livePairing(): NonNullable<SyncService['pairing']> | null {
     if (this.pairing !== null && this.pairing.secret.remainingMs() === 0) this.dropExpiredPairing()
     return this.pairing
   }
 
-  /** The secret ran out: the sheet goes, and the door with it when nobody is paired (a Mac with no iPhone listens only for the two minutes of a pairing, §4.1, §6.1). */
+  /** The secret ran out: it is closed and forgotten (the sheet only says it expired), and the door with it when nobody is paired (a Mac with no iPhone listens only for the two minutes of a pairing, §4.1, §6.1). */
   private dropExpiredPairing(): void {
+    // A sheet whose QR was never built has nothing to say it expired.
+    if (this.pairing !== null && this.pairing.view.qr !== '') this.expired = true
+    this.pairing?.secret.close()
     this.pairing = null
+    // The expiry is what there is to say now, not the attempt before it.
+    this.pairingFailure = null
     this.clearPairingTimer()
     this.resolveConfirm('refuse')
     this.reconcileLater(0)
@@ -252,6 +261,7 @@ export class SyncService {
     } else {
       this.deps.store.setEnabled(false)
       this.closePairingSheet()
+      this.pairingFailure = null
       await this.reconcileListening()
       this.stopTracking()
     }
@@ -457,9 +467,15 @@ export class SyncService {
         if (outcome.outcome === 'paired') {
           this.justPaired = readableName(outcome.peer.name)
           this.pairing = null
+          this.expired = false
+          this.pairingFailure = null
           // The box of the question (§27.8, [Q9]): ticked once, here, only when the structure is ticked (a Today tab depends on its space).
           if (this.shareTodayAtPairing && this.deps.store.config().categories.structure) this.deps.store.setCategory('todayTabs', true)
-        } else if (outcome.code === 'pairing-refused') this.pairing = null
+        } else {
+          // Not a failure to report: no sheet any more (closed or expired), or a connection that never asked to pair (a paired iPhone coming to sync, a silent one).
+          if (this.pairing !== null && outcome.attempted === true) this.pairingFailure = outcome.byPhone === true ? 'phone' : 'other'
+          if (outcome.code === 'pairing-refused') this.pairing = null
+        }
         this.resolveConfirm('refuse')
         // A pairing that ended with nobody paired closes the door, but not before the answer the iPhone is owed has left: closing the door drops its connection.
         if (this.pairing === null) this.clearPairingTimer()
@@ -482,6 +498,8 @@ export class SyncService {
     // pairing that cannot be shown leaves nothing behind: no secret, no open door.
     const secret = new PairingSecret(randomBytes(SECRET_BYTES), () => this.deps.clock.elapsed())
     this.pairing?.secret.close()
+    this.expired = false
+    this.pairingFailure = null
     this.pairing = { secret, view: { qr: '', code: '', address: '' } }
     try {
       await this.reconcileListening()
@@ -496,7 +514,7 @@ export class SyncService {
   }
 
   /** What the sheet shows: the QR, the code to type and the address. Fails (and says why) when this Mac has no address of the local network or the code cannot be drawn. */
-  private pairingView(identity: SyncIdentity, secret: PairingSecret): Omit<SyncPairingView, 'remainingMs'> {
+  private pairingView(identity: SyncIdentity, secret: PairingSecret): Omit<SyncPairingView, 'remainingMs' | 'expired'> {
     const port = this.door?.port() ?? null
     const hosts = ownHosts(this.deps.hostEnv())
     if (port === null || hosts.length === 0) return this.fail('network', 'this Mac has no address of the local network')
@@ -519,12 +537,14 @@ export class SyncService {
   private closePairingSheet(): void {
     this.pairing?.secret.close()
     this.pairing = null
+    this.expired = false
     this.clearPairingTimer()
     this.resolveConfirm('refuse')
   }
 
   closePairing(): void {
     this.begin()
+    this.pairingFailure = null
     this.closePairingSheet()
     this.reconcileLater(0)
     this.changed()

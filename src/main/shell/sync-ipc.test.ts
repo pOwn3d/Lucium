@@ -15,7 +15,7 @@ import { handleSyncRequest, registerSyncIpc } from './sync-ipc'
 
 type Handler = (event: { sender: object }, raw: unknown) => Promise<SyncReply>
 
-const STATUS: SyncStatus = { firewall: 'none', available: true, enabled: false, categories: { structure: true, settings: false, archive: false, todayTabs: false }, listening: false, pairing: null, confirm: null, devices: [], identityReplaced: false, justPaired: null, lastExchange: null, closedShown: null, problem: null }
+const STATUS: SyncStatus = { firewall: 'none', available: true, enabled: false, categories: { structure: true, settings: false, archive: false, todayTabs: false }, listening: false, pairing: null, pairingFailure: null, confirm: null, devices: [], identityReplaced: false, justPaired: null, lastExchange: null, closedShown: null, problem: null }
 
 /** A service that records what it is asked, and answers the state it was given. */
 function fakeService(over: Partial<Record<keyof SyncService, unknown>> = {}) {
@@ -35,11 +35,11 @@ function fakeService(over: Partial<Record<keyof SyncService, unknown>> = {}) {
   return { service, calls }
 }
 
-function windowSync(options: { trusted?: boolean; private?: boolean } = {}) {
+function windowSync(options: { trusted?: boolean; private?: boolean; board?: { writeText: (text: string) => Promise<void> } } = {}) {
   const handlers = new Map<string, Handler>()
   const ipc: ScopedIpc = { on: () => undefined, handle: (channel, listener) => void handlers.set(channel, listener as unknown as Handler) }
   const guard = vi.fn(() => options.trusted ?? true)
-  registerSyncIpc(ipc, guard, { isPrivate: () => options.private === true } as never, {} as never)
+  registerSyncIpc(ipc, guard, { isPrivate: () => options.private === true } as never, {} as never, options.board)
   const sender = {}
   return { guard, sender, ask: (raw: unknown) => handlers.get(Channel.syncRequest)!({ sender }, raw) }
 }
@@ -270,5 +270,48 @@ describe('the folder of the Macs, on the same channel', () => {
   it('says it is not available when no folder was made', async () => {
     const { service } = fakeService()
     expect(await handleSyncRequest(service, { kind: 'folder-enable', on: true })).toEqual({ ok: false, message: t('sync.error.unavailable'), status: STATUS })
+  })
+})
+
+describe('the channel of the synchronisation page: the copies of the sheet (card 2039)', () => {
+  const pairing = { qr: 'lucium-sync:1/x', code: 'ABCDE-FGHIJ', address: 'mac.local:49213', remainingMs: 1000, expired: false }
+  const sheet = () => fakeService({ status: () => ({ ...STATUS, pairing }) }).service
+
+  it('writes exactly the value the sheet shows', async () => {
+    const writeText = vi.fn(async (_text: string) => undefined)
+    setSyncService(sheet())
+    const w = windowSync({ board: { writeText } })
+    expect(await w.ask({ kind: 'copy-address' })).toMatchObject({ ok: true })
+    expect(await w.ask({ kind: 'copy-code' })).toMatchObject({ ok: true })
+    expect(writeText.mock.calls).toEqual([['mac.local:49213'], ['ABCDE-FGHIJ']])
+  })
+
+  it.each([
+    ['there is no sheet', null],
+    ['the code expired', { qr: '', code: '', address: '', remainingMs: 0, expired: true }]
+  ])('leaves the clipboard alone when %s', async (_name, shown) => {
+    const writeText = vi.fn(async (_text: string) => undefined)
+    setSyncService(fakeService({ status: () => ({ ...STATUS, pairing: shown }) }).service)
+    await windowSync({ board: { writeText } }).ask({ kind: 'copy-code' })
+    expect(writeText).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['a private window', { private: true }],
+    ['a sender the guard refuses (a locked application)', { trusted: false }]
+  ])('copies nothing for %s', async (_name, options) => {
+    const writeText = vi.fn(async (_text: string) => undefined)
+    setSyncService(sheet())
+    const reply = await windowSync({ ...options, board: { writeText } }).ask({ kind: 'copy-code' })
+    expect(reply).toEqual({ ok: false, message: t('feature.demande-refusee'), status: null })
+    expect(writeText).not.toHaveBeenCalled()
+  })
+
+  it('tells a clipboard that refuses, and logs it', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    setSyncService(sheet())
+    const reply = await windowSync({ board: { writeText: async () => Promise.reject(new Error('busy')) } }).ask({ kind: 'copy-code' })
+    expect(reply).toMatchObject({ ok: false, message: t('sync.error.internal') })
+    expect(log).toHaveBeenCalled()
   })
 })

@@ -72,7 +72,8 @@ function useSync(watch: boolean) {
       if (reply.status !== null) setStatus(reply.status)
       if (reply.folder !== undefined) setFolder(reply.folder)
       if (request.kind.startsWith('folder-')) setFolderMessage(reply.ok ? '' : reply.message)
-      else setMessage(reply.ok ? '' : reply.message)
+      // The reading of every second must not wipe the refusal of an action before it has been read.
+      else if (request.kind !== 'status' || !reply.ok) setMessage(reply.ok ? '' : reply.message)
       // The pairing code of the folder, for the requests that give it: handed to the one who asked, kept nowhere here.
       return reply.ok && reply.code !== undefined ? reply.code : null
     } catch (error) {
@@ -131,6 +132,20 @@ function Panel() {
   }, [questionOpen])
   if (status === null) return message ? <div className="pref-row sync-problem" role="alert">{message}</div> : null
   const on = status.enabled
+  const { pairing } = status
+  // One block says the failure: inside a sheet that still takes a code, on its own once the sheet is gone.
+  const failedAlone = status.pairingFailure !== null && pairing === null
+  const failure = <p className="sync-problem" role="alert">{t(status.pairingFailure === 'phone' ? 'sync.add-failed-phone' : 'sync.add-failed')}</p>
+  const newCode = (
+    <button type="button" className="button" onClick={() => void ask({ kind: 'pair-start' })}>
+      {t('sync.add-new-code')}
+    </button>
+  )
+  const copy = (kind: 'copy-address' | 'copy-code', label: string) => (
+    <button type="button" className="link-button" aria-label={label} onClick={() => void ask({ kind })}>
+      {t('sync.copy')}
+    </button>
+  )
   return (
     <>
       <Group title={t('sync.title')}>
@@ -175,24 +190,38 @@ function Panel() {
               </button>
             </Row>
           </Group>
-          {status.pairing !== null && (
+          {(pairing !== null || failedAlone) && (
             <Group title={t('sync.add-title')}>
               <div className="sync-sheet" role="group" aria-label={t('sync.add-title')}>
-                <p className="pref-hint">{t('sync.add-steps')}</p>
-                <QrDrawing text={status.pairing.qr} />
-                <dl className="sync-fields">
-                  <dt>{t('sync.add-address')}</dt>
-                  <dd>{status.pairing.address}</dd>
-                  <dt>{t('sync.add-code')}</dt>
-                  <dd>{status.pairing.code}</dd>
-                </dl>
-                <p className="sync-timer" role="timer">
-                  {t('sync.add-expires', { time: countdown(status.pairing.remainingMs) })}
-                </p>
+                {failedAlone ? (
+                  failure
+                ) : pairing !== null && pairing.expired ? (
+                  <p className="sync-timer" role="status">{t('sync.add-expired')}</p>
+                ) : pairing !== null ? (
+                  <>
+                    <p className="pref-hint">{t('sync.add-steps')}</p>
+                    <QrDrawing text={pairing.qr} />
+                    <dl className="sync-fields">
+                      <dt>{t('sync.add-address')}</dt>
+                      <dd>{pairing.address}</dd>
+                      <dd className="sync-copy">{copy('copy-address', t('sync.copy-address-label'))}</dd>
+                      <dt>{t('sync.add-code')}</dt>
+                      <dd>{pairing.code}</dd>
+                      <dd className="sync-copy">{copy('copy-code', t('sync.copy-code-label'))}</dd>
+                    </dl>
+                    <p className="sync-timer" role="timer">
+                      {t('sync.add-expires', { time: countdown(pairing.remainingMs) })}
+                    </p>
+                    {status.pairingFailure !== null && failure}
+                  </>
+                ) : null}
                 <div className="sync-buttons">
-                  <button type="button" className="button" onClick={() => void ask({ kind: 'pair-close' })}>
-                    {t('sync.add-close')}
-                  </button>
+                  {newCode}
+                  {pairing !== null && (
+                    <button type="button" className="button" onClick={() => void ask({ kind: 'pair-close' })}>
+                      {t('sync.add-close')}
+                    </button>
+                  )}
                 </div>
               </div>
             </Group>

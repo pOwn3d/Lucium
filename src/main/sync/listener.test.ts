@@ -413,6 +413,31 @@ describe('SyncListener: a pairing', () => {
     expect(ended).toEqual([expect.objectContaining({ outcome: 'paired' })])
   })
 
+  it.each([
+    ['a paired iPhone that comes to sync while the sheet is open', true],
+    ['a machine that connects, says nothing and leaves', false]
+  ])('says that no pairing was tried by %s (card 2042)', async (_name, known) => {
+    const ended: unknown[] = []
+    const r = await rig({ onPairingEnded: (outcome) => void ended.push(outcome) })
+    const phone = testIdentity('iphone-0000000013')
+    if (known) r.peers.set(phone.fingerprint.toString('hex'), peerOf(phone))
+    offer(r)
+    const { socket } = await connectTls(r.port, phone)
+    await until(() => r.listener.open().pairings === 1, 'the connection to take the place of the pairing')
+    socket.destroy()
+    await until(() => ended.length === 1, 'the pairing to be said ended')
+    expect(ended).toEqual([expect.objectContaining({ outcome: 'failed', attempted: false })])
+  })
+
+  it('says that a pairing was tried once the request has come', async () => {
+    const ended: unknown[] = []
+    const r = await rig({ onPairingEnded: (outcome) => void ended.push(outcome) })
+    const { secret } = offer(r, 'refuse')
+    await pairOnce(r, testIdentity('iphone-0000000014'), secret.secret)
+    await until(() => ended.length === 1, 'the pairing to be said ended')
+    expect(ended).toEqual([expect.objectContaining({ outcome: 'failed', attempted: true })])
+  })
+
   it('counts a pairing that failed against its address, like any other failure', async () => {
     const r = await rig()
     const { secret } = offer(r, 'refuse')
