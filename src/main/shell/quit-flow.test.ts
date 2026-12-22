@@ -17,7 +17,7 @@ vi.mock('electron', () => ({ autoUpdater: {}, BrowserWindow: {}, dialog: {}, she
 
 type Handler = (event: { preventDefault(): void; defaultPrevented: boolean }) => void
 
-function setup(options: { warn?: boolean; clearOnQuit?: boolean; clearAll?: boolean; smoke?: boolean; answer?: { response: number; checkboxChecked?: boolean }; clear?: () => Promise<string[]>; privateTabs?: number; restart?: boolean; noAnswer?: boolean; pageIndex?: PageIndexBook; copyFails?: boolean; askSheet?: QuitFlowDeps['askSheet'] } = {}) {
+function setup(options: { warn?: boolean; clearOnQuit?: boolean; clearAll?: boolean; smoke?: boolean; answer?: { response: number; checkboxChecked?: boolean }; clear?: () => Promise<string[]>; privateTabs?: number; restart?: boolean; noAnswer?: boolean; pageIndex?: PageIndexBook; copyFails?: boolean; askSheet?: QuitFlowDeps['askSheet']; platform?: NodeJS.Platform } = {}) {
   const calls: string[] = []
   const handlers: Record<string, Handler[]> = { 'before-quit': [], 'will-quit': [] }
   const windowsMade: Array<(event: unknown, window: EventEmitter) => void> = []
@@ -25,7 +25,8 @@ function setup(options: { warn?: boolean; clearOnQuit?: boolean; clearAll?: bool
   const app = {
     on: (name: string, handler: Handler) => (name === 'browser-window-created' ? windowsMade.push(handler as never) : handlers[name]!.push(handler)),
     quit: () => calls.push('app.quit'),
-    exit: (code: number) => calls.push(`app.exit ${code}`)
+    exit: (code: number) => calls.push(`app.exit ${code}`),
+    focus: vi.fn()
   }
   /** Emits an event as Electron does: one event object, every handler in order; answers whether one of them held the quit. */
   const emit = (name: 'before-quit' | 'will-quit'): boolean => {
@@ -58,6 +59,7 @@ function setup(options: { warn?: boolean; clearOnQuit?: boolean; clearAll?: bool
   const clear = vi.fn(options.clear ?? (async () => []))
   const deps = {
     app,
+    platform: options.platform ?? 'darwin',
     dialog,
     proc,
     power,
@@ -186,6 +188,22 @@ describe('the quit main() installs', () => {
     // The quit that follows goes ahead.
     expect(t.emit('before-quit')).toBe(false)
     expect(t.calls.at(-1)).toBe('markQuitting')
+  })
+
+  it('on macOS, takes the focus for the question, again at a second Quitter while it waits: a background application would ask unseen', () => {
+    const t = setup({ askSheet: () => new Promise<never>(() => undefined) })
+    t.emit('before-quit')
+    t.emit('before-quit')
+    expect(vi.mocked(t.deps.app.focus).mock.calls).toEqual([[{ steal: true }], [{ steal: true }]])
+  })
+
+  it('takes no focus for a quit that asks nothing, nor on the other systems', () => {
+    const silent = setup({ warn: false })
+    silent.emit('before-quit')
+    expect(silent.deps.app.focus).not.toHaveBeenCalled()
+    const linux = setup({ platform: 'linux' })
+    linux.emit('before-quit')
+    expect(linux.deps.app.focus).not.toHaveBeenCalled()
   })
 
   it('draws the question in red when quitting loses something, with « Annuler » as the default button', () => {
