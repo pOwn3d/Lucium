@@ -802,7 +802,7 @@ describe('SyncService: an expired code and a failed attempt (cards 2040 and 2042
     await r.service.startPairing()
     return r
   }
-  const fail = (r: Rig, code: 'pairing-refused' | 'bad-proof' | 'internal' = 'bad-proof') => r.door.deps?.onPairingEnded?.({ outcome: 'failed', code, detail: 'x' })
+  const fail = (r: Rig, code: 'pairing-refused' | 'bad-proof' | 'internal' = 'bad-proof', over: { attempted?: boolean; byPhone?: true } = {}) => r.door.deps?.onPairingEnded?.({ outcome: 'failed', code, detail: 'x', attempted: true, ...over })
   const expire = async (r: Rig) => {
     r.time.t += PAIRING_WINDOW_MS + 1
     r.service.status()
@@ -839,8 +839,8 @@ describe('SyncService: an expired code and a failed attempt (cards 2040 and 2042
     fail(r, code)
     await r.service.reconcileListening()
     r.time.t += 5000
-    expect(r.service.status()).toMatchObject({ pairingFailed: true, devices: [] })
-    expect(r.service.status().pairingFailed).toBe(true)
+    expect(r.service.status()).toMatchObject({ pairingFailure: 'other', devices: [] })
+    expect(r.service.status().pairingFailure).toBe('other')
   })
 
   it('forgets the failure at the next try, at a pairing that goes through, at « Annuler » and at the switch', async () => {
@@ -849,23 +849,38 @@ describe('SyncService: an expired code and a failed attempt (cards 2040 and 2042
     for (const end of ends) {
       await r.service.startPairing()
       fail(r)
-      expect(r.service.status().pairingFailed).toBe(true)
+      expect(r.service.status().pairingFailure).toBe('other')
       await end()
-      expect(r.service.status().pairingFailed).toBe(false)
+      expect(r.service.status().pairingFailure).toBeNull()
       // The door settles before the next sheet: a close still under way would take that sheet with it.
       await r.service.reconcileListening()
     }
+  })
+
+  it('says nothing for a connection that never asked to pair, and tells apart an end that came from the iPhone', async () => {
+    const r = await sheet()
+    fail(r, 'internal', { attempted: false, byPhone: true })
+    expect(r.service.status().pairingFailure).toBeNull()
+    fail(r, 'internal', { byPhone: true })
+    expect(r.service.status().pairingFailure).toBe('phone')
+  })
+
+  it('lets the expiry of the code replace the failure of an attempt before it', async () => {
+    const r = await sheet()
+    fail(r)
+    await expire(r)
+    expect(r.service.status()).toMatchObject({ pairing: { expired: true }, pairingFailure: null })
   })
 
   it('reports no failure for a pairing the person had already closed, nor for one that expired', async () => {
     const closed = await sheet()
     closed.service.closePairing()
     fail(closed, 'pairing-refused')
-    expect(closed.service.status().pairingFailed).toBe(false)
+    expect(closed.service.status().pairingFailure).toBeNull()
     const expired = await sheet()
     await expire(expired)
     fail(expired, 'pairing-refused')
-    expect(expired.service.status().pairingFailed).toBe(false)
+    expect(expired.service.status().pairingFailure).toBeNull()
   })
 })
 

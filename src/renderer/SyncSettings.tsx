@@ -133,9 +133,9 @@ function Panel() {
   if (status === null) return message ? <div className="pref-row sync-problem" role="alert">{message}</div> : null
   const on = status.enabled
   const { pairing } = status
-  // One block says the failure: inside a sheet that still takes a code, on its own once the sheet is gone or has expired.
-  const failedAlone = status.pairingFailed && (pairing === null || pairing.expired)
-  const failure = <p className="sync-problem" role="alert">{t('sync.add-failed')}</p>
+  // One block says the failure: inside a sheet that still takes a code, on its own once the sheet is gone.
+  const failedAlone = status.pairingFailure !== null && pairing === null
+  const failure = <p className="sync-problem" role="alert">{t(status.pairingFailure === 'phone' ? 'sync.add-failed-phone' : 'sync.add-failed')}</p>
   const newCode = (
     <button type="button" className="button" onClick={() => void ask({ kind: 'pair-start' })}>
       {t('sync.add-new-code')}
@@ -212,12 +212,12 @@ function Panel() {
                     <p className="sync-timer" role="timer">
                       {t('sync.add-expires', { time: countdown(pairing.remainingMs) })}
                     </p>
-                    {status.pairingFailed && failure}
+                    {status.pairingFailure !== null && failure}
                   </>
                 ) : null}
                 <div className="sync-buttons">
                   {newCode}
-                  {pairing !== null && !failedAlone && (
+                  {pairing !== null && (
                     <button type="button" className="button" onClick={() => void ask({ kind: 'pair-close' })}>
                       {t('sync.add-close')}
                     </button>

@@ -191,8 +191,8 @@ export interface SyncStatus {
   /** What the person may have to allow in the firewall of the system so that the iPhone reaches this computer (`windows-prompt`: the question of Windows); Lucium adds no rule. */
   firewall: FirewallAdvice
   pairing: SyncPairingView | null
-  /** A pairing attempt ended with nothing kept; said until the next try. */
-  pairingFailed: boolean
+  /** A pairing was tried and nothing was kept: `phone` when the iPhone ended it, `other` otherwise. Said until the next try or the expiry of the code; null: nothing to say. */
+  pairingFailure: 'phone' | 'other' | null
   confirm: SyncConfirmView | null
   devices: SyncDeviceView[]
   /** The identity was made again (a restored profile, a keychain that refused): the devices that were paired are forgotten and have to be paired again. */

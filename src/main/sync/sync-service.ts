@@ -122,7 +122,7 @@ export class SyncService {
   private pairing: { secret: PairingSecret; view: Omit<SyncPairingView, 'remainingMs' | 'expired'> } | null = null
   /** The secret of the sheet on show ran out: the sheet stays, emptied, until the person asks for a new code or leaves. */
   private expired = false
-  private pairingFailed = false
+  private pairingFailure: SyncStatus['pairingFailure'] = null
   /** The question of [Q7]: asked, then (once the person allowed) waiting for the iPhone's person to compare the code (§4.6). */
   private confirm: { name: string; code: string; address: string; until: number; waiting: boolean; resolve: (decision: 'allow' | 'refuse') => void } | null = null
   /** Ends the wait for the iPhone's person when the Mac's gives up on it. */
@@ -177,7 +177,7 @@ export class SyncService {
       listening: this.listening.state().open,
       firewall: firewallAdviceOf(this.platformId()),
       pairing: this.expired ? { qr: '', code: '', address: '', remainingMs: 0, expired: true } : pairing === null || pairing.view.qr === '' ? null : { ...pairing.view, remainingMs: pairing.secret.remainingMs(), expired: false },
-      pairingFailed: this.pairingFailed,
+      pairingFailure: this.pairingFailure,
       confirm: confirm === null ? null : { name: confirm.name, code: confirm.code, address: confirm.address, waiting: confirm.waiting, remainingMs: Math.max(0, confirm.until - this.deps.clock.elapsed()) },
       devices: config.peers.map((peer) => ({ id: peer.id, name: readableName(peer.name), platform: peer.platform, pairedAt: peer.pairedAt, lastSessionAt: peer.lastSessionAt })),
       identityReplaced: this.identityReplaced,
@@ -200,6 +200,8 @@ export class SyncService {
     if (this.pairing !== null && this.pairing.view.qr !== '') this.expired = true
     this.pairing?.secret.close()
     this.pairing = null
+    // The expiry is what there is to say now, not the attempt before it.
+    this.pairingFailure = null
     this.clearPairingTimer()
     this.resolveConfirm('refuse')
     this.reconcileLater(0)
@@ -259,7 +261,7 @@ export class SyncService {
     } else {
       this.deps.store.setEnabled(false)
       this.closePairingSheet()
-      this.pairingFailed = false
+      this.pairingFailure = null
       await this.reconcileListening()
       this.stopTracking()
     }
@@ -466,12 +468,12 @@ export class SyncService {
           this.justPaired = readableName(outcome.peer.name)
           this.pairing = null
           this.expired = false
-          this.pairingFailed = false
+          this.pairingFailure = null
           // The box of the question (§27.8, [Q9]): ticked once, here, only when the structure is ticked (a Today tab depends on its space).
           if (this.shareTodayAtPairing && this.deps.store.config().categories.structure) this.deps.store.setCategory('todayTabs', true)
         } else {
-          // No sheet any more: the person closed it or it expired, and that is not a failure to report.
-          if (this.pairing !== null) this.pairingFailed = true
+          // Not a failure to report: no sheet any more (closed or expired), or a connection that never asked to pair (a paired iPhone coming to sync, a silent one).
+          if (this.pairing !== null && outcome.attempted === true) this.pairingFailure = outcome.byPhone === true ? 'phone' : 'other'
           if (outcome.code === 'pairing-refused') this.pairing = null
         }
         this.resolveConfirm('refuse')
@@ -497,7 +499,7 @@ export class SyncService {
     const secret = new PairingSecret(randomBytes(SECRET_BYTES), () => this.deps.clock.elapsed())
     this.pairing?.secret.close()
     this.expired = false
-    this.pairingFailed = false
+    this.pairingFailure = null
     this.pairing = { secret, view: { qr: '', code: '', address: '' } }
     try {
       await this.reconcileListening()
@@ -542,7 +544,7 @@ export class SyncService {
 
   closePairing(): void {
     this.begin()
-    this.pairingFailed = false
+    this.pairingFailure = null
     this.closePairingSheet()
     this.reconcileLater(0)
     this.changed()

@@ -288,7 +288,7 @@ export class SyncListener {
     }
     void runPairing(channel, { ...offer, onRequest, device: { id: this.deps.identity.deviceId, name: this.deps.deviceName(), fingerprint: this.deps.identity.fingerprint, platform: this.deps.hostPlatform ?? 'mac' }, peerFingerprint, peerAddress: address }).then((outcome) => {
       if (outcome.outcome === 'failed') this.deps.limiter.recordFailure(address)
-      this.deps.onPairingEnded?.(outcome)
+      this.deps.onPairingEnded?.(outcome.outcome === 'failed' ? { ...outcome, attempted: place.requested } : outcome)
     })
   }
 }
