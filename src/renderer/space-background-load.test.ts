@@ -3,6 +3,7 @@
 // functions of shared/space-media.ts, the components are drawn to markup, and their handlers are read from the elements they return (called inside the
 // render of a probe, where their hooks are allowed).
 
+import { builtinVideoFile } from '@shared/builtin-backgrounds'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { createElement, isValidElement, type ReactElement, type ReactNode } from 'react'
@@ -436,6 +437,15 @@ describe('the shape of the veil (« Forme du voile »)', () => {
       expect(textSide, background.type).toBeDefined()
       ;(textSide!.props['onClick'] as () => void)()
       expect(holder.dispatched, background.type).toEqual([{ type: 'space/update', id: space.id, patch: { background: { ...background, veilColor: '#0b0c12', veil: 60, veilShape: 'text' } } }])
+    }
+  })
+
+  it('is not offered for a video of Lucium under light letters, whose veil is always even; it is under dark ones', () => {
+    for (const [textColor, offered] of [['#ffffff', false], ['#0b0c12', true]] as const) {
+      const { state, space } = twoSpaces()
+      const builtin = run(state, { type: 'space/update', id: space.id, patch: { background: { type: 'video', value: builtinVideoFile('ile-flottante'), veilColor: '#0b0c12', veil: 40, veilShape: 'text', textColor } } })
+      holder.snapshot = { state: builtin, extensions: [], downloads: [], runtime: { tabs: {} } }
+      expect(renderToStaticMarkup(createElement(SpaceCustomize, { spaceId: space.id })).includes(t('space-media.forme-du-voile')), textColor).toBe(offered)
     }
   })
 

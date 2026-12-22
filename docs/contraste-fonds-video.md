@@ -9,7 +9,7 @@ Généré par `LUCIUM_WRITE_CONTRAST_REPORT=1 pnpm vitest run src/shared/builtin
 - **Quand** : dix images par seconde sur toute la boucle.
 - **Quoi** : le **90e centile** de la luminance des pixels de la zone, image par image ; la plus claire est retenue. Seuils : **4,5:1** le texte, **3:1** les icônes.
 - **Cadrages mesurés** (5) : **par défaut** : boîte 0.45, vidéo à 50 % ; boîte 0.3, vidéo à 50 % ; boîte 0.6, vidéo à 50 % ; boîte 0.45, vidéo à 25 % ; boîte 0.45, vidéo à 75 %. Les extrêmes ne sont pas mesurés.
-- **Plancher** : le voile d’une vidéo ne descend pas sous la valeur livrée tant que les lettres sont claires, réglage de la personne compris. Avec des lettres sombres choisies à la main, rien n’est imposé.
+- **Plancher** : le voile d’une vidéo ne descend pas sous la valeur livrée tant que les lettres sont claires, réglage de la personne compris. Sous des lettres claires, le voile est aussi toujours uni : « Côté du texte » n’est pas proposé, et un réglage enregistré avec lui est dessiné uni. Avec des lettres sombres choisies à la main, rien n’est imposé.
 
 ## Résultat par vidéo, avec le voile livré
 

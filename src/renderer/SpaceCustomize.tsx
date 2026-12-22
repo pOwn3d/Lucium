@@ -333,8 +333,8 @@ export function SpaceCustomize({ spaceId, focus = 'name', openedAs }: { spaceId:
               </button>
             </div>
           )}
-          {/* Even, or darkest under the text and almost bare at the right edge: the picture stays in view where no text is (sidebar.css `.veil-text`). Shown without a veil colour too: the text side then brings the darkest veil (`withVeilShape`). */}
-          {veiled && space?.background && space.background.type !== 'color' && (
+          {/* Even, or darkest under the text and almost bare at the right edge: the picture stays in view where no text is (sidebar.css `.veil-text`). Shown without a veil colour too: the text side then brings the darkest veil (`withVeilShape`). Not offered where the veil is always even: a video of Lucium under light letters. */}
+          {veiled && space?.background && space.background.type !== 'color' && builtinVeilFloor(space.background) === 0 && (
             <div className="space-tone" role="radiogroup" onKeyDown={radioGroupKeys} aria-label={t('space-media.forme-du-voile')}>
               <span>{t('space-media.forme-du-voile')}</span>
               <div className="space-veil-swatches">

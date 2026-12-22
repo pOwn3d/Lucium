@@ -37,6 +37,13 @@ describe('the text over a video (card 2062)', () => {
     expect(drawn(strong)).toBe(strong)
   })
 
+  it('draws an even veil, at the floor or above, for a veil on the text side set by hand', () => {
+    for (const [saved, veil] of [[10, 35], [35, 35], [40, 40]] as const) {
+      const background: SpaceBackground = { type: 'video', value: island, veilColor: '#0b0c12', veilShape: 'text', veil: saved, textColor: '#ffffff' }
+      expect(drawn(background), `veil ${saved}`).toEqual({ type: 'video', value: island, veilColor: '#0b0c12', veil, textColor: '#ffffff' })
+    }
+  })
+
   it('imposes nothing under dark letters, or on a file of the person', () => {
     const dark: SpaceBackground[] = [{ type: 'video', value: island, veilColor: '#f4f4f6', veil: 10 }, { type: 'video', value: island, textColor: '#0b0c12' }, { type: 'video', value: island, tone: 'dark' }, { type: 'video', value: 'a.mp4', veil: 0 }]
     for (const background of dark) {

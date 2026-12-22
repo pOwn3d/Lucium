@@ -179,18 +179,20 @@ function lightLetters(background: SpaceBackground): boolean {
   return background.veilColor ? veilIsDark(background.veilColor) : true
 }
 
-/** A video of Lucium under light letters: at least its floor, a black veil and white letters when none was chosen; the first look becomes the present one. */
+/**
+ * A video of Lucium under light letters: at least its floor, a black veil and white letters when none was chosen; the first look becomes the present one. The veil
+ * is always even: the floor is measured for an even veil, and the gradient of « côté du texte » leaves less than it under the right of the rows.
+ */
 function veiledBuiltin(background: SpaceBackground): SpaceBackground {
   const floor = builtinVeilFloor(background)
   if (floor === 0) return background
   const id = BUILTIN_BACKGROUND_IDS.find((candidate) => builtinVideoFile(candidate) === background.value)!
   const firstLook = background.veilColor === VEIL_COLORS[0] && background.veilShape === 'text' && background.textColor === TEXT_COLORS[0] && background.veil === builtinRampVeil(id)
   const dressed = !firstLook && background.veilColor !== undefined && (background.textColor !== undefined || background.tone !== undefined) && (background.veil ?? 0) >= floor
-  if (dressed) return background
   const { veilShape, ...rest } = background
+  if (dressed) return veilShape ? rest : background
   return {
     ...rest,
-    ...(veilShape && !firstLook ? { veilShape } : {}),
     veilColor: background.veilColor ?? VEIL_COLORS[0],
     ...(background.textColor || background.tone ? {} : { textColor: TEXT_COLORS[0] }),
     veil: firstLook || background.veilColor === undefined ? floor : Math.max(floor, background.veil ?? floor)

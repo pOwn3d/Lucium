@@ -44,7 +44,7 @@ function report(): string {
     '- **Quand** : dix images par seconde sur toute la boucle.',
     '- **Quoi** : le **90e centile** de la luminance des pixels de la zone, image par image ; la plus claire est retenue. Seuils : **4,5:1** le texte, **3:1** les icônes.',
     `- **Cadrages mesurés** (${results.framings.length}) : ${framings}. Les extrêmes ne sont pas mesurés.`,
-    '- **Plancher** : le voile d’une vidéo ne descend pas sous la valeur livrée tant que les lettres sont claires, réglage de la personne compris. Avec des lettres sombres choisies à la main, rien n’est imposé.',
+    '- **Plancher** : le voile d’une vidéo ne descend pas sous la valeur livrée tant que les lettres sont claires, réglage de la personne compris. Sous des lettres claires, le voile est aussi toujours uni : « Côté du texte » n’est pas proposé, et un réglage enregistré avec lui est dessiné uni. Avec des lettres sombres choisies à la main, rien n’est imposé.',
     '',
     '## Résultat par vidéo, avec le voile livré',
     '',
