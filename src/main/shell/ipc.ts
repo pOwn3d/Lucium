@@ -151,6 +151,8 @@ export function validOverlay(request: unknown, store: Pick<StateStore, 'get'>): 
     case 'spacecreate':
     // « Découvrir Lucium »: a list the interface opens from Pour commencer, the welcome and the command bar; nothing in the request.
     case 'discover':
+    // « Personnaliser la barre d'outils… »: the sheet reads the settings of the window; nothing in the request.
+    case 'toolbarlayout':
     // Recent notices: the list is the window's own, filled in by the main process whatever the request carries.
     case 'notices':
       return true

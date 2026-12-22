@@ -150,7 +150,7 @@ The reference is [docs/fonctions.md](docs/fonctions.md) (in French): every optio
 - **Page summary by a local model** ([Ollama](https://ollama.com) on your computer, or on another computer of your local network). The text of a page goes to it only when you choose "Summarize Page".
 - A library of bookmarks with tags, live folders (an RSS feed or a public repository), a site opened as an application, QR codes, reading aloud, page watching, mouse gestures.
 
-**Not planned, by decision:** an AI assistant, accounts, synchronization or sharing through a server, and page translation by an online service. Some things are **impossible in Electron**: Cast, the camera and microphone indicator, haptic feedback. To show a page on a TV or another display, use the screen mirroring of macOS (Control Center › Screen Mirroring).
+**Not planned, by decision:** an AI assistant, accounts, synchronization or sharing through a server, and page translation by an online service. Some things are **impossible in Electron**: Cast, sending a video to AirPlay from a page, the camera and microphone indicator, haptic feedback. To show a page or an AirPlay video on a TV or another display, use the screen mirroring of macOS (Control Center › Screen Mirroring).
 
 ## Privacy
 

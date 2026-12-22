@@ -245,6 +245,7 @@ export const NO_CONTROL_KEYS = {
   floatingVideoPlace: 'a memory: the place and the size the floating video window had last; moving or resizing the window sets it',
   sidePanelWidth: 'the state of the window: the width is dragged on the edge of the side panel',
   showToolbar: 'the state of the window: View > Hide Toolbar',
+  toolbarLayout: 'the sheet « Personnaliser la barre d\'outils… », from « Plus d\'actions » of the toolbar',
   spellCheck: 'Edit > Spelling and Grammar',
   readableToolbarButton: 'deprecated: the toolbar button of the page contrast is gone, the choice is a row of the site panel; nothing reads the key, which stays so that an older state file loads',
   spaceImages: 'deprecated: the picture of a space is chosen in "Personnaliser l\'espace" (Émoji / Lettre / Image) whatever this says; the key stays so that an older state file loads',

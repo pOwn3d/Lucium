@@ -144,9 +144,12 @@ html.private .tb-chip, .tb-chip.on { display: inline-flex; }
 }
 @container toolbar (max-width: 260px) {
   .tb-left .tb-forward, .tb-left .tb-reload { display: none; }
+  /* Reload put after the address (« Personnaliser la barre d'outils… ») gives way at the same width. */
+  .tb-right .tb-reload { display: none; }
 }
 @container toolbar (max-width: 190px) {
   .tb-right .tb-control { display: none; }
+  .tb-left .tb-control { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .tb-progress::before { width: 50%; animation: none; }

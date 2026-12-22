@@ -240,6 +240,7 @@ export function committedPercent(dragged: number | null, shown: number): number 
  * table or the code does not compile.
  */
 export const PANEL_PLACEMENT: Record<OverlayRequest['panel'], 'centred' | 'placed'> = {
+  toolbarlayout: 'centred',
   commandbar: 'placed',
   shortcuts: 'centred',
   find: 'placed',

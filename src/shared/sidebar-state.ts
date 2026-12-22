@@ -3,6 +3,7 @@
 
 import { cleanDensity, cleanShape } from './density'
 import { cleanThemeStyles } from './theme-styles'
+import { cleanToolbarLayout } from './toolbar-layout'
 import { cleanAccent } from './accent'
 import { cleanSavedLook } from './appearance'
 import { cleanOllamaConfig } from './ollama'
@@ -414,6 +415,7 @@ export function clampSettings(input: Settings): Settings {
     profileNames: cleanProfileNames(settings.profileNames),
     profiles: cleanProfileOverrides(settings.profiles),
     appIcon: normalizeAppIcon(settings.appIcon),
+    toolbarLayout: cleanToolbarLayout(settings.toolbarLayout),
     ...normalizeSiteDataPrefs(settings),
     siteDataAnimation: cleanSiteDataAnimation(settings.siteDataAnimation),
     siteDataRecents: cleanSiteDataRecents(settings.siteDataRecents),

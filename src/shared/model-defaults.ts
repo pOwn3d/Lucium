@@ -2,6 +2,7 @@
 // comes with, and the bounds of the widths. Moved out of model.ts as it was; model.ts still exports all of it.
 
 import { DENSITY_DEFAULT, SHAPE_DEFAULT } from './density'
+import { defaultToolbarLayout } from './toolbar-layout'
 import { TAB_CARD_DEFAULT } from './tab-card'
 import { DEFAULT_SITE_DATA_TYPES } from './site-data'
 import { DEFAULT_SITE_DATA_ANIMATION } from './site-data-overlay'
@@ -169,6 +170,7 @@ export function defaultSettings(): Settings {
     littleArcArchiveHours: 12,
     forgetUnusedPermissionsDays: 0,
     fullUrlInToolbar: false,
+    toolbarLayout: defaultToolbarLayout(),
     showReloadAllButton: false,
     reloadAllWakes: false,
     dragWindowFromToolbar: true,

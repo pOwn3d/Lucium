@@ -50,7 +50,8 @@ describe('the menu « Plus d’actions » of the toolbar (SPEC § 19.9)', () => 
     expect(labels.filter((label) => label !== '—')).toEqual(expect.arrayContaining(['Rechercher dans la page', 'Capturer', 'Retoucher ce site', 'Toutes les notes', 'Ajouter une vue scindée']))
     expect(labels.indexOf('Rechercher dans la page')).toBeLessThan(labels.indexOf('Capturer'))
     expect(labels.indexOf('Retoucher ce site')).toBeGreaterThan(labels.indexOf('—'))
-    expect(labels.at(-1)).toBe('Ajouter une vue scindée')
+    // The arranging of the bar closes the menu, after a rule of its own.
+    expect(labels.slice(-3)).toEqual(['Ajouter une vue scindée', '—', 'Personnaliser la barre d’outils…'])
   })
 
   it('gives each action the icon of its own, and the capture three ways', () => {
@@ -71,7 +72,7 @@ describe('the menu « Plus d’actions » of the toolbar (SPEC § 19.9)', () => 
   })
 
   it('adds the QR code last while its function is on, and leaves it out otherwise; the request cannot add an entry', () => {
-    expect(menu({ kind: 'toolbar', id: 'more' }, stateWith([tab()], { qrCode: true })).labels.at(-1)).toBe('Code QR de cette page')
+    expect(menu({ kind: 'toolbar', id: 'more' }, stateWith([tab()], { qrCode: true })).labels.at(-3)).toBe('Code QR de cette page')
     expect(menu({ kind: 'toolbar', id: 'more' }, stateWith([tab()])).labels).not.toContain('Code QR de cette page')
     expect(menu({ kind: 'toolbar', id: 'more', folded: true } as never, stateWith([tab()])).labels).toEqual(menu({ kind: 'toolbar', id: 'more' }, stateWith([tab()])).labels)
   })
@@ -79,7 +80,7 @@ describe('the menu « Plus d’actions » of the toolbar (SPEC § 19.9)', () => 
   it('draws the two rules of the list as separators, between the groups, and nowhere else', () => {
     const { items, labels } = menu({ kind: 'toolbar', id: 'more' }, stateWith([tab({ url: 'https://exemple.fr/data.json' })], { jsonFormatter: true, qrCode: true }))
     const rules = items.flatMap((item, index) => (item.type === 'separator' ? [index] : []))
-    expect(rules).toHaveLength(2)
+    expect(rules).toHaveLength(3)
     // Each rule has an action on both sides: the groups are never empty and never run into each other.
     for (const index of rules) {
       expect(items[index - 1]?.type).not.toBe('separator')
@@ -88,6 +89,13 @@ describe('the menu « Plus d’actions » of the toolbar (SPEC § 19.9)', () => 
     }
     expect(labels.indexOf('—')).toBeGreaterThan(labels.indexOf('Capturer'))
     expect(labels[rules[0]! + 1]).toBe('Retoucher ce site')
+  })
+
+  it('opens the sheet of the toolbar from its last entry, and does not offer it in a private window, which writes no setting of its own', () => {
+    const normal = menu({ kind: 'toolbar', id: 'more' }, stateWith([tab()]))
+    ;(normal.items.at(-1)!.click as () => void)()
+    expect(normal.opened).toEqual([{ panel: 'toolbarlayout' }])
+    expect(menu({ kind: 'toolbar', id: 'more' }, stateWith([tab()]), { isPrivate: () => true }).labels).not.toContain('Personnaliser la barre d’outils…')
   })
 
   it('has nothing to act on without a tab, and no entry for an id it does not know', () => {
