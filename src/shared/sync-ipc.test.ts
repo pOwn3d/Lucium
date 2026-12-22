@@ -7,6 +7,8 @@ describe('parseSyncRequest: what is accepted', () => {
     [{ kind: 'status' }],
     [{ kind: 'pair-start' }],
     [{ kind: 'pair-close' }],
+    [{ kind: 'copy-address' }],
+    [{ kind: 'copy-code' }],
     [{ kind: 'leave' }],
     [{ kind: 'enable', on: true }],
     [{ kind: 'enable', on: false }],
@@ -36,6 +38,8 @@ describe('parseSyncRequest: what is refused', () => {
     ['no kind', {}],
     ['a kind that does not exist', { kind: 'export-key' }],
     ['a kind with a different case', { kind: 'Status' }],
+    ['a copy that brings its own text', { kind: 'copy-code', text: 'x' }],
+    ['a copy of the address that brings its own text', { kind: 'copy-address', text: 'x' }],
     // The window of the Mac is gone (docs/synchronisation.md §6.1): nothing the page sends opens, prolongs or closes the listening.
     ['the old request to open the window', { kind: 'open-window' }],
     ['the old request to prolong the window', { kind: 'prolong' }],

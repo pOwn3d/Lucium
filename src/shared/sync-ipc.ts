@@ -33,6 +33,9 @@ export type SyncRequest =
   | { kind: 'category'; category: SyncCategory; on: boolean }
   | { kind: 'pair-start' }
   | { kind: 'pair-close' }
+  /** Copies what the sheet shows. The page sends no text: the main process takes the value from its own state. */
+  | { kind: 'copy-address' }
+  | { kind: 'copy-code' }
   /** `shareToday`: the box « Partager aussi les onglets d'Aujourd'hui » of the question (§27.8 [Q9]), unticked unless the person ticked it. Only meaningful with `allow`. */
   | { kind: 'answer'; allow: boolean; shareToday?: boolean }
   | { kind: 'forget'; id: string }
@@ -141,6 +144,8 @@ export interface SyncPairingView {
   address: string
   /** The milliseconds before the secret expires. */
   remainingMs: number
+  /** The secret ran out: the three texts above are empty and the sheet offers a new code. */
+  expired: boolean
 }
 
 /**
@@ -186,6 +191,8 @@ export interface SyncStatus {
   /** What the person may have to allow in the firewall of the system so that the iPhone reaches this computer (`windows-prompt`: the question of Windows); Lucium adds no rule. */
   firewall: FirewallAdvice
   pairing: SyncPairingView | null
+  /** A pairing attempt ended with nothing kept; said until the next try. */
+  pairingFailed: boolean
   confirm: SyncConfirmView | null
   devices: SyncDeviceView[]
   /** The identity was made again (a restored profile, a keychain that refused): the devices that were paired are forgotten and have to be paired again. */
@@ -227,6 +234,8 @@ export function parseSyncRequest(raw: unknown): SyncRequest | null {
     case 'status':
     case 'pair-start':
     case 'pair-close':
+    case 'copy-address':
+    case 'copy-code':
     case 'leave':
     case 'folder-choose':
     case 'folder-forget':
