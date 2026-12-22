@@ -131,13 +131,18 @@ export function loginToolkit(win: Dom, doc: Dom) {
   const findIdentifier = (): { username: Dom; form: Dom | null } | null => {
     // Bounded on both sides: `author`, `signing` or `blogindex` are not a sign-in.
     const SIGN_IN = /(?<![a-z])(?:(?:log[-_ ]?[io]n|sign[-_ ]?in)(?:form)?|connexion|se connecter|sessions?|auth(?:enti[fc][a-z]*)?)(?![a-z])/
-    const OTHER = /sign[-_ ]?up|regist|inscri|subscri|suscri|abonn|newsletter|creat|cr[eé]er|forgot|reset|r[eé]initiali|recover|r[eé]cup|restablec|oubli|olvid|(?<![a-z])join/
+    // Read on text without its accents (`plain`). The short verbs are bounded: `screen`, `credentials` or `recaptcha` are not one of them.
+    const OTHER = /sign[-_ ]?up|regist|inscri|subscri|suscri|abonn|newsletter|creat|creer|(?<![a-z])(?:crea(?:r|me)?|cree[rz]?|creons)(?![a-z])|forgot|reset|reinitiali|recover|recup|restable[cz]|oubli|olvid|perdu|perdid|(?<![a-z])lost(?![a-z])|lost[-_ ]?(?:pass|pw)|(?<![a-z])(?:join|rejoin|rejoign|unete|unirse|apuntate|de[-_ ]alta)/
+    // A field that searches takes no identifier, whatever address its form is sent to.
+    const SEARCH = /(?<![a-z])(?:q|query)(?![a-z])|search|recherch|busca|busque/
+    const plain = (text: string): string => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
     // Words of names and addresses, `signUp` read as two words.
     const split = (text: string): string => text.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase()
     const words = (el: Dom, names: string[]): string => split(names.map((name) => attribute(el, name)).join(' '))
     const all = fields()
     // A page longer than what is read may hold a password field further down.
-    if (all.length >= 300 || all.some((el) => el.type === 'password' && visible(el))) return null
+    // So is a new password kept hidden: the page is a registration that shows one step at a time.
+    if (all.length >= 300 || all.some((el) => el.type === 'password' && (visible(el) || tokens(el).includes('new-password')))) return null
     const buttons: Dom[] = [...doc.querySelectorAll('button, input[type="submit"], input[type="image"]')]
     const found: Array<{ username: Dom; form: Dom | null }> = []
     for (const group of groups(all)) {
@@ -155,7 +160,7 @@ export function loginToolkit(win: Dom, doc: Dom) {
         .filter((button) => (button.form ?? null) === form && !(form ? ['button', 'reset'] : ['reset']).includes(attribute(button, 'type')))
         .map((button) => `${button.textContent ?? ''} ${attribute(button, 'value')} ${attribute(button, 'aria-label')}`)
       const own = `${field.name ?? ''} ${field.id ?? ''}`.toLowerCase()
-      if (OTHER.test(`${about} ${own} ${words(field, ['placeholder', 'aria-label'])} ${labels.join(' ').toLowerCase()}`)) continue
+      if (SEARCH.test(own) || OTHER.test(plain(`${about} ${own} ${words(field, ['placeholder', 'aria-label'])} ${labels.join(' ')}`))) continue
       found.push({ username: field, form })
     }
     return found.length === 1 ? found[0]! : null

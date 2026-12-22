@@ -74,7 +74,8 @@ visible et modifiable, l'identifiant le plus proche avant lui) ; un formulaire d
 **Connexion en deux étapes :** sur une page qui n'affiche aucun champ mot de passe, le même geste écrit **l'identifiant seul**, jamais le mot
 de passe (à la seconde page, le remplissage se redemande). Il faut un seul champ possible, seul texte de son formulaire : un champ déclaré
 `autocomplete="username"` ou `webauthn`, ou le champ e-mail ou texte d'un formulaire qui se dit de connexion (son identifiant, son nom, sa
-classe, son adresse d'envoi). Au moindre signe d'inscription, de lettre d'information ou de mot de passe oublié, ou avec plusieurs champs
+classe, son adresse d'envoi). Au moindre signe d'inscription, de lettre d'information ou de mot de passe oublié (lu sans les accents, en
+français, en anglais et en espagnol), devant un champ de recherche, un nouveau mot de passe même masqué ou plusieurs champs
 possibles, rien n'est écrit. Un formulaire qui envoie vers une **autre origine** que
 la page, ou de https vers http, n'est pas rempli non plus. Les champs invisibles ne sont jamais écrits. Un seul choix possible : rempli tout
 de suite ; plusieurs : le panneau s'ouvre pour choisir ; aucun : une notice dit pourquoi (y compris l'avertissement d'adresse voisine).

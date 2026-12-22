@@ -417,6 +417,58 @@ describe('a sign-in page that asks for the identifier first', () => {
     }
   })
 
+  // Each on a form that says it signs in and on a page with no form: only the word refuses.
+  const refusedByLabel = (label: string) => {
+    const { form, user } = step({ autocomplete: 'username' }, { action: '/login' })
+    expect(run({ inputs: [user], submits: [new FakeSubmit(form, label)] }), label).toEqual(nothing)
+    const loose = input({ autocomplete: 'username' })
+    expect(run({ inputs: [loose], submits: [new FakeSubmit(null, label)] }), `${label} (no form)`).toEqual(nothing)
+    expect([user.value, loose.value]).toEqual(['', ''])
+  }
+
+  it.each(['Crear cuenta', 'Crea tu cuenta', 'Cree una cuenta', 'Créez mon compte', 'Crée un compte', 'Créons votre compte', 'Création de compte'])('reads « %s » as a registration', refusedByLabel)
+
+  it.each(['Regístrate', 'Suscríbete', 'Suscripción', 'Inscríbete', 'Únete', 'Unirse', 'Apúntate', 'Darse de alta', 'Rejoignez-nous', 'Rejoindre'])('reads « %s » as a registration or a subscription', refusedByLabel)
+
+  it.each(['Réinitialisez', 'Restablezca su contraseña', 'Contraseña perdida', 'Mot de passe perdu', 'Lost your password?'])('reads « %s » as a recovery', refusedByLabel)
+
+  it.each<[string, Record<string, string>]>([
+    ['the WordPress lost password form', { id: 'lostpasswordform' }],
+    ['its address', { action: '/wp-login.php?action=lostpassword' }],
+    ['a French address', { action: '/connexion/mot-de-passe-perdu' }],
+    ['an accented name', { 'aria-label': 'Création de compte', class: 'login-form' }],
+    ['a camelCase class', { class: 'crearCuenta login' }]
+  ])('writes nothing into %s', (_what, attrs) => {
+    const { user } = step({ autocomplete: 'username' }, attrs)
+    expect(run({ inputs: [user], submits: [] })).toEqual(nothing)
+    expect(user.value).toBe('')
+  })
+
+  it.each(['q', 'query', 'search', 'recherche', 'busqueda'])('writes nothing into a search field named %s under a sessions address', (name) => {
+    const { user } = step({ type: 'text', name }, { action: '/sessions' })
+    expect(run({ inputs: [user] })).toEqual(nothing)
+    expect(user.value).toBe('')
+  })
+
+  it('writes nothing next to a new password the page keeps hidden, but goes on next to a hidden current one', () => {
+    const { form, user } = step({ type: 'email' }, { action: '/account/login' })
+    expect(run({ inputs: [user, input({ type: 'password', form, shown: false, autocomplete: 'new-password' })] })).toEqual(nothing)
+    expect(user.value).toBe('')
+    expect(run({ inputs: [user, input({ type: 'password', form, shown: false, autocomplete: 'current-password' })] })).toEqual(filled)
+  })
+
+  it.each(['Se connecter', 'Connexion', 'Iniciar sesión', 'Acceder', 'Siguiente', 'Continuar', 'Continuer', 'Suivant', 'Log In', 'Sign in', 'Next', 'Accéder à mon compte', 'Recuérdame', 'Remember me', 'Se souvenir de moi'])('still fills a sign-in whose button reads « %s »', (label) => {
+    const { form, user } = step({ autocomplete: 'username' }, { action: '/login' })
+    expect(run({ inputs: [user], submits: [new FakeSubmit(form, label)] })).toEqual(filled)
+  })
+
+  it('still fills real sign-in forms whose words only look like the refused ones', () => {
+    for (const attrs of <Array<Record<string, string>>>[{ id: 'loginform', action: '/wp-login.php' }, { class: 'screen login', action: '/login' }, { class: 'credentials', action: '/sessions' }, { class: 'g-recaptcha', action: '/signin' }]) {
+      const { user } = step({ type: 'text', name: 'log' }, attrs)
+      expect(run({ inputs: [user] }), JSON.stringify(attrs)).toEqual(filled)
+    }
+  })
+
   it('writes nothing when several fields could take it', () => {
     const one = step()
     const two = step()
