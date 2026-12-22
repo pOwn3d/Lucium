@@ -637,6 +637,8 @@ export abstract class BrowserLayout extends BrowserPages {
     const k = this.k()
     const frame = this.frame()
     const stage = frame.stage
+    // The corners of a native view in the sharp shape; undefined leaves it its own.
+    const sharp = settings.shape === 'sharp' ? PAGE_RADIUS_SHARP : undefined
     const active = activeTab(state)
     const split = active ? splitFor(state, active.id) : undefined
     // A page in HTML full screen fills the window, above everything else (the sidebar, the docked panel and the floating sidebar stay under it or away).
@@ -662,12 +664,11 @@ export abstract class BrowserLayout extends BrowserPages {
       // The veil draws a picture of the page where the page was: the page itself is put away until the drag ends.
       this.activePage()?.hide()
     } else {
-      const sharp = this.store.get().settings.shape === 'sharp' ? PAGE_RADIUS_SHARP : undefined
       this.activePage()?.show(this.pageStage(stage), (active ? this.phoneRadius(active.id) : undefined) ?? sharp)
     }
 
     const docked = this.sidePanel?.page ?? this.webPanel?.page
-    if (docked && frame.panel && !fullscreenPage) docked.show(frame.panel)
+    if (docked && frame.panel && !fullscreenPage) docked.show(frame.panel, sharp)
 
     // Showing the real sidebar ends the floating one: it must not come back by itself the next time the sidebar is hidden.
     if (settings.sidebarVisible && this.floatVisible) {

@@ -55,7 +55,7 @@ describe('density and shape: six combinations', () => {
   })
 
   it('does not touch what does not move: the text, the icons, the width of the bar, the focus ring', () => {
-    expect(css).not.toMatch(/--t-|font-size|--icone|--sidebar-width|--focus|outline/)
+    expect(css).not.toMatch(/--t-|font-size|--icone|--sidebar-width|--focus|\boutline\b/)
     expect(css).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(/i)
   })
 
@@ -74,6 +74,17 @@ describe('density and shape: six combinations', () => {
     expect([at('compact'), at('airy')]).toEqual([['0.5px', '7px', '5px'], ['2px', '12px', '8px']])
     const corner = (part: string): string | undefined => /border-radius:\s*([^;]+);/.exec(rules.find((rule) => rule.selector.startsWith(":root[data-shape='sharp']") && rule.selector.includes(part))?.body ?? '')?.[1]
     expect(['.tab,', '.favorite,', '.space-tile', '.lu-menu-row', '.drawn-menu-box .lu-menu', '.pref-group', '.pane-ring'].map(corner)).toEqual(['3px', '4px', '3px', '2px', '6px', '5px', '5px'])
+  })
+
+  // Rules of the other sheets that write their own radius: without a line here they stay round in the sharp shape.
+  it.each([
+    ['.settings-window .button', '4px'],
+    ['.shell.outlined .stage::before', '5px'],
+    ['.side-panel-header', '5px 5px 0 0'],
+    ['.lu-message', '6px'],
+    [':is(.pref-callout, .profile-box)', '5px']
+  ])('sharpens %s', (element, radius) => {
+    expect(rules.find((rule) => rule.selector === `:root[data-shape='sharp'] ${element}`)?.body.trim()).toBe(`border-radius: ${radius};`)
   })
 
   it('rounds the page card by the shape, inside the ring of a focused pane too', () => {

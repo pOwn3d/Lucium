@@ -55,3 +55,8 @@
 :root[data-shape='sharp'] .settings-window input.field { border-radius: 4px; }
 :root[data-shape='sharp'] :is(.settings-cat, .settings-close) { border-radius: 4px; }
 :root[data-shape='sharp'] .pref-group { border-radius: 5px; }
+:root[data-shape='sharp'] .settings-window .button { border-radius: 4px; }
+:root[data-shape='sharp'] .shell.outlined .stage::before { border-radius: 5px; }
+:root[data-shape='sharp'] .side-panel-header { border-radius: 5px 5px 0 0; }
+:root[data-shape='sharp'] .lu-message { border-radius: 6px; }
+:root[data-shape='sharp'] :is(.pref-callout, .profile-box) { border-radius: 5px; }
