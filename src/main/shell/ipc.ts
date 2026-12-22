@@ -626,7 +626,8 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
     if (!guard(e.sender, Channel.listProcesses)) return []
     const raw = measureForTaskManager()
     // A lock hides the tabs of its spaces from the interface, and this window is part of the interface: their titles stay behind it. A private tab is not named either.
-    const state = store.get()
+    // The tabs of every window: with windows of their own, the view of this one lists its own only.
+    const state = store.root().get()
     const view = getLockService()?.view()
     const locked = view ? hiddenIds(state, view) : new Set<string>()
     const untitled = { locked, private: new Set(state.tabs.filter((t) => t.private === true).map((t) => t.id)) }
@@ -792,7 +793,8 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
     if (shownTab(tabId)) browser.stopTabCapture(tabId)
   })
   on<[unknown]>(Channel.sleepTab, (tabId) => {
-    if (shownTab(tabId)) void browser.sleepNow(tabId)
+    // The task manager lists the tabs of every window: the one that holds the page puts it to sleep.
+    if (shownTab(tabId)) void browser.sleepTabAnywhere(tabId)
   })
   on<[unknown]>(Channel.showCookieBanner, (tabId) => {
     if (shownTab(tabId)) browser.showCookieBanner(tabId)

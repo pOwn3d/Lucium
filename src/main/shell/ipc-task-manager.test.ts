@@ -9,7 +9,7 @@ import { setLanguage } from '@shared/i18n'
 import type { RendererHost } from '@shared/processes'
 import { createInitialState } from '@shared/sidebar'
 import { fakeBrowser } from './browser-fake.test-support'
-import { invokeFrom } from './ipc-fake.test-support'
+import { invokeFrom, sendFrom } from './ipc-fake.test-support'
 
 vi.mock('electron', async () => ({ ...(await import('./ipc-fake.test-support')).fakeElectron(), BrowserWindow: { fromWebContents: () => null } }))
 
@@ -88,7 +88,8 @@ const browser = fakeBrowser({
     ]),
   sleepingTabs: () => [
     { tabId: 'asleep', name: 'Endormi', space: 'Perso' },
-    { tabId: 'locked-asleep', name: LOCKED_TITLE, space: 'Coffre' }
+    { tabId: 'locked-asleep', name: LOCKED_TITLE, space: 'Coffre' },
+    ...otherWindows.map((other) => ({ tabId: other.id, name: other.title, space: 'Perso' }))
   ]
 })
 
@@ -143,6 +144,28 @@ describe('the rows of the task manager and the lock of a space', () => {
     expect(JSON.stringify(listed)).not.toContain(PRIVATE_TITLE)
     expect(listed.find((row) => row.pid === 13)).toMatchObject({ kind: 'tab', name: 'Onglet privé', tabId: 'private' })
     expect(listed.find((row) => row.pid === 21)?.name).toBe(frenchSpaces('Sous-cadre de : Onglet privé'))
+  })
+})
+
+describe('the tabs of another window', () => {
+  it('are named, and those a lock or privacy hides stay hidden', async () => {
+    lock.spaces = ['vault']
+    otherWindows.push(tab('second', OPEN, 'Autre fenêtre'), tab('second-locked', 'vault', LOCKED_TITLE), tab('second-private', OPEN, PRIVATE_TITLE, { private: true }))
+    try {
+      const listed = await rows()
+      expect(listed.find((row) => row.tabId === 'second')).toMatchObject({ name: 'Autre fenêtre', closeAction: 'tab/archive' })
+      expect(listed.some((row) => row.tabId === 'second-locked')).toBe(false)
+      expect(JSON.stringify(listed)).not.toContain(PRIVATE_TITLE)
+      expect(asked.tabOnOrigin!('https://second.example')).toBe('Autre fenêtre')
+    } finally {
+      otherWindows.length = 0
+    }
+  })
+
+  it('is put to sleep by the window that holds it', async () => {
+    browser.calls.length = 0
+    sendFrom(UI, Channel.sleepTab, 'second')
+    expect(browser.calls.find((call) => call.name === 'sleepTabAnywhere')?.args).toEqual(['second'])
   })
 })
 
