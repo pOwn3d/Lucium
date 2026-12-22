@@ -200,7 +200,7 @@ describe('the sheet', () => {
     click(chip(root))
     expect(said()).toBe('Actualiser, déplacement. Position 1 sur 4. Flèches gauche et droite pour déplacer, Espace pour poser, Échap pour annuler.')
     key(chip(root), 'ArrowRight')
-    expect(said()).toBe('Position 2 sur 4, après Vider le cache et recharger.')
+    expect(said()).toBe('Position 2 sur 4, après Vider le cache du site et recharger.')
     key(chip(root), 'ArrowRight')
     expect(said()).toBe('Position 2 sur 4, après Adresse.')
     key(chip(root), 'ArrowRight')

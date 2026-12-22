@@ -5906,7 +5906,7 @@ export const fr = {
   'toolbar-layout.reset': 'Remettre les boutons par défaut',
   'toolbar-layout.done': 'Terminé',
   'toolbar.actualiser': 'Actualiser',
-  'toolbar.vider-le-cache-et-recharger': 'Vider le cache et recharger',
+  'toolbar.vider-le-cache-et-recharger': 'Vider le cache du site et recharger',
   'toolbar.vider-le-cache-garde': 'Garde vos cookies et vos identifiants',
   'toolbar.pas-de-cache-page-lucium': 'Pas de cache pour les pages de Lucium',
   'toolbar.pas-de-cache-fichier': 'Pas de cache pour un fichier de ce Mac',

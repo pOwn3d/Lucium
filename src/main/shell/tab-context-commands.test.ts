@@ -71,7 +71,7 @@ describe('the preview of a link (Glance)', () => {
   })
 })
 
-describe('« Vider le cache et recharger »', () => {
+describe('« Effacer le cache et actualiser »', () => {
   async function emptied(privateTab: boolean) {
     const state = run(createInitialState(ctx), { type: 'settings/update', patch: { privateTabs: true } }, { type: 'tab/open', url: 'https://page.example/', ...(privateTab ? { private: true } : {}) })
     const log: string[] = []
@@ -97,7 +97,7 @@ describe('« Vider le cache et recharger »', () => {
   })
 })
 
-describe('the toolbar button « Vider le cache et recharger »', () => {
+describe('the toolbar button « Vider le cache du site et recharger »', () => {
   /** The real erasure of the engine over a session that records every call: what is not named here stays on disk. */
   async function purged(url: string, options: { fail?: boolean; clearing?: boolean } = {}) {
     const opened = run(createInitialState(ctx), { type: 'tab/open', url: 'https://ouvert.example/' })
@@ -161,6 +161,31 @@ describe('the toolbar button « Vider le cache et recharger »', () => {
     expect(calls).toEqual([])
     expect(reload).not.toHaveBeenCalled()
     expect(toast).not.toHaveBeenCalled()
+  })
+
+  it('clears the private context for a private tab, with the profile of its space', async () => {
+    const opened = run(createInitialState(ctx), { type: 'settings/update', patch: { privateTabs: true } }, { type: 'tab/open', url: 'https://page.example/', private: true })
+    // Not the default profile, so that a hard-coded « default » is seen.
+    const state = { ...opened, spaces: opened.spaces.map((space) => ({ ...space, profileId: 'work' })) }
+    const log: string[] = []
+    const context = (name: string) => ({ clearSiteData: async (profileId: string) => (log.push(`clear:${name}:${profileId}`), []) })
+    const fake = fakeBrowser({
+      store: { get: () => state },
+      isPrivate: () => false,
+      engineOf: shell['engineOf'],
+      profileOfTabSpace: shell['profileOfTabSpace'],
+      engine: context('profile'),
+      privateContext: (profileId: string) => (log.push(`private-context:${profileId}`), context('private')),
+      containerContext: () => context('container'),
+      pages: new Map(),
+      runtime: { tabs: {} },
+      win: { isDestroyed: () => false },
+      markCache: shell['markCache'],
+      publish: () => undefined,
+      showToast: () => undefined
+    })
+    await shell['clearSiteCacheAndReload']!.call(fake.self)
+    expect(log).toEqual(['private-context:work', 'clear:private:work'])
   })
 
   it('is what the command « purge » of the interface runs', () => {

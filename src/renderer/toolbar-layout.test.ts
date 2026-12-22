@@ -46,7 +46,7 @@ afterEach(() => {
 describe('the bar', () => {
   it('is by default the bar as it was', () => {
     const root = bar()
-    expect(classes(root, '.tb-left')).toEqual(['Afficher la barre latérale', 'Précédent', 'Suivant', 'Actualiser', 'Vider le cache et recharger'])
+    expect(classes(root, '.tb-left')).toEqual(['Afficher la barre latérale', 'Précédent', 'Suivant', 'Actualiser', 'Vider le cache du site et recharger'])
     expect(classes(root, '.tb-right')).toEqual(['Infos et protection du site', 'Extensions', 'Plus d’actions'])
     expect(root.querySelector('.tb-link')).not.toBeNull()
   })
@@ -83,16 +83,16 @@ describe('the bar', () => {
   })
 })
 
-describe('« Vider le cache et recharger » in the bar', () => {
+describe('« Vider le cache du site et recharger » in the bar', () => {
   const purge = (root: HTMLElement) => root.querySelector<HTMLButtonElement>('.tb-purge')
 
   it('stands beside « Actualiser », is named, says what it keeps, and asks for the purge', () => {
     const root = bar()
     const button = purge(root)!
     expect(button.previousElementSibling?.getAttribute('aria-label')).toBe('Actualiser')
-    expect(button.getAttribute('aria-label')).toBe('Vider le cache et recharger')
+    expect(button.getAttribute('aria-label')).toBe('Vider le cache du site et recharger')
     expect(root.querySelector(`#${button.getAttribute('aria-describedby')}`)!.textContent).toBe('Garde vos cookies et vos identifiants')
-    expect(button.dataset['tip']).toBe('Vider le cache et recharger|Garde vos cookies et vos identifiants')
+    expect(button.dataset['tip']).toBe('Vider le cache du site et recharger|Garde vos cookies et vos identifiants')
     act(() => void button.click())
     expect(holder.sent).toEqual([{ nav: 'purge' }])
   })
@@ -136,7 +136,7 @@ describe('the sheet', () => {
   it('unchecks a button', () => {
     const root = sheet()
     const boxes = [...root.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')]
-    expect(boxes.map((box) => box.parentElement!.textContent)).toEqual(['Actualiser', 'Vider le cache et recharger', 'Infos et protection du site', 'Extensions', 'Barre latérale (quand elle est masquée)', 'Copier l’adresse'])
+    expect(boxes.map((box) => box.parentElement!.textContent)).toEqual(['Actualiser', 'Vider le cache du site et recharger', 'Infos et protection du site', 'Extensions', 'Barre latérale (quand elle est masquée)', 'Copier l’adresse'])
     click(boxes[0]!)
     expect(sentLayout().hidden).toEqual(['reload'])
   })

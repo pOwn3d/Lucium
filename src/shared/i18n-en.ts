@@ -5896,7 +5896,7 @@ export const en: Record<MessageKey, string> = {
   'toolbar-layout.reset': 'Restore Default Buttons',
   'toolbar-layout.done': 'Done',
   'toolbar.actualiser': 'Reload',
-  'toolbar.vider-le-cache-et-recharger': 'Clear cache and reload',
+  'toolbar.vider-le-cache-et-recharger': 'Clear this site’s cache and reload',
   'toolbar.vider-le-cache-garde': 'Keeps your cookies and sign-ins',
   'toolbar.pas-de-cache-page-lucium': 'No cache for Lucium pages',
   'toolbar.pas-de-cache-fichier': 'No cache for a file on your Mac',

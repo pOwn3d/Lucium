@@ -607,7 +607,7 @@ export interface TabRuntime {
   callOut?: { onTop: boolean; page?: true }
   /** An extension is capturing the sound of this tab (shared/tab-capture.ts): its name, as the mark of the row and of the bar says it. Absent otherwise. */
   capturedBy?: string
-  /** « Vider le cache et recharger » is at work on the site of this tab: the button shows it, another press is ignored. Absent otherwise. */
+  /** « Vider le cache du site et recharger » is at work on the site of this tab: the button shows it, another press is ignored. Absent otherwise. */
   cacheClearing?: true
   /** When that command last emptied the caches of this tab's site (ms since the epoch): the bar says it aloud. Absent until it did. */
   cacheCleared?: number

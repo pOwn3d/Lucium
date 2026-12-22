@@ -55,5 +55,5 @@ export function showButton(layout: ToolbarLayout, button: ToolbarButton, shown: 
 
 export const isDefaultToolbarLayout = (layout: ToolbarLayout): boolean => layout.hidden.length === 0 && layout.order.every((slot, index) => slot === TOOLBAR_SLOTS[index])
 
-/** Whether « Vider le cache et recharger » has a site to act on: a page of the web, never a page of the application, a file or nothing. */
+/** Whether « Vider le cache du site et recharger » has a site to act on: a page of the web, never a page of the application, a file or nothing. */
 export const hasSiteCache = (url: string): boolean => /^https?:\/\//i.test(url) && URL.canParse(url)
