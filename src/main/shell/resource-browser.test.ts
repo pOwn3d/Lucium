@@ -692,3 +692,13 @@ describe('the number of tabs of « Enregistrer l’état »', () => {
     expect(shell['resourceTabCounts']!.call(main!.self)).toEqual({ open: 4, awake: 2 })
   })
 })
+
+describe('the addresses of « Enregistrer un relevé »', () => {
+  it('are those of the open tabs, without those a lock hides or private ones', () => {
+    const [main] = group({ tabs: [tab('a'), tab('asleep'), tab('hidden'), tab('secret')], pages: { a: 2 }, locked: ['hidden'] })
+    const view = (main!.fields['store'] as { get(): { tabs: TabItem[] } }).get()
+    const tabs = view.tabs.map((t) => ({ ...t, url: `https://${t.id}.example/`, ...(t.id === 'secret' ? { private: true } : {}) }))
+    Object.assign(main!.fields['store'] as object, { root: () => ({ get: () => ({ tabs }) }) })
+    expect(shell['openTabAddresses']!.call(main!.self)).toEqual(['https://a.example/', 'https://asleep.example/'])
+  })
+})

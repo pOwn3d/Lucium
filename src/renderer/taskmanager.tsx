@@ -14,6 +14,8 @@ import { formatProcessor } from '@shared/resources'
 import { useWindowTitle } from './window-title'
 import { useActionNotice } from './notice-hold'
 import { Icon } from './ui/Icon'
+import { ReportOutcome } from './ReportOutcome'
+import { platformOf } from '@shared/platform'
 
 lockDocumentDrops()
 
@@ -28,6 +30,23 @@ const COLUMNS: Array<{ key: ProcessSortKey; label: string; numeric?: boolean; na
 ]
 
 export function TaskManager() {
+  // How the last « Enregistrer un relevé » ended; said until the next one.
+  const [saved, setSaved] = useState<boolean | null>(null)
+  const snapshot = useSnapshot()
+  const save = (kind: 'save-state' | 'save-state-elsewhere'): void => {
+    setSaved(null)
+    void api()
+      .taskManagerReport({ kind })
+      .then(
+        (reply) => {
+          if (reply && 'saved' in reply) setSaved(reply.saved)
+        },
+        (error: unknown) => {
+          console.warn('[task manager] the report could not be asked for:', error)
+          setSaved(false)
+        }
+      )
+  }
   const [rows, setRows] = useState<ProcessRow[]>([])
   const [selected, setSelected] = useState<number | null>(null)
   const [query, setQuery] = useState('')
@@ -229,6 +248,15 @@ export function TaskManager() {
             {t('taskmanager.mettre-fin-au-processus')}
           </button>
         </span>
+      </div>
+      <div className="task-report">
+        <button className="button" onClick={() => save('save-state')}>
+          {t('resources.enregistrer-etat')}
+        </button>
+        <span className="task-report-note">{t('resources.enregistrer-etat-detail')}</span>
+        <div className="task-report-said" role="status" aria-live="polite">
+          <ReportOutcome saved={saved} platform={platformOf(snapshot?.platform ?? 'darwin')} onReveal={() => void api().taskManagerReport({ kind: 'reveal-state' }).catch((error: unknown) => console.warn('[task manager] the report could not be shown:', error))} onElsewhere={() => save('save-state-elsewhere')} />
+        </div>
       </div>
     </div>
   )

@@ -520,11 +520,25 @@ describe('the readability of the panel (graphic designer, 17 Dec)', () => {
   })
 })
 
-describe('the button « Enregistrer l’état »', () => {
-  it('is at the foot of the panel, waits for the figures, and asks on a press', () => {
+describe('the button « Enregistrer un relevé »', () => {
+  it('is at the foot of the panel with what the file holds under it, waits for the figures, and asks on a press', () => {
     const onSaveState = vi.fn()
-    expect(body({ onSaveState })).toMatch(/<button[^>]*data-action="resources-save-state"[^>]*>/)
+    expect(body({ onSaveState })).toMatch(/<button[^>]*data-action="resources-save-state"[^>]*>.*Enregistrer un relevé/)
+    expect(body({ onSaveState })).toContain('Contient les domaines des onglets ouverts, pas leurs titres ni leurs adresses.')
     expect(body({ onSaveState, report: null })).toMatch(/<button(?=[^>]*data-action="resources-save-state")(?=[^>]*disabled)[^>]*>/)
     expect(onSaveState).not.toHaveBeenCalled()
+  })
+
+  it('says it was saved with a way to the file, or that Downloads cannot be written with another folder', () => {
+    const onSaveState = vi.fn()
+    expect(body({ onSaveState })).not.toMatch(/resources-reveal-state|resources-save-elsewhere/)
+    const saved = body({ onSaveState, saved: true })
+    expect(saved).toContain('✓ Relevé enregistré')
+    expect(saved).toMatch(/data-action="resources-reveal-state"[^>]*>.*Afficher dans le Finder/)
+    expect(body({ onSaveState, saved: true, platform: 'win32' })).not.toContain('Finder')
+    const failed = body({ onSaveState, saved: false })
+    expect(failed).toContain('Impossible d’écrire dans Téléchargements.')
+    expect(failed).toMatch(/data-action="resources-save-elsewhere"[^>]*>.*Choisir un autre dossier…/)
+    expect(failed).not.toContain('✓')
   })
 })

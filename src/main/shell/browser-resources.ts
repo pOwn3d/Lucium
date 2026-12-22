@@ -3,6 +3,7 @@
 // browser-commands.ts as it was.
 
 import { totalmem } from 'node:os'
+import type { BrowserWindow } from 'electron'
 import type { TabResources } from '@shared/ipc'
 import { tabResourcesOf, type RawProcess, type RendererHost } from '@shared/processes'
 import { releasePreviews, type ReleasePreview, type ResourceTab } from '@shared/resources'
@@ -13,7 +14,7 @@ import { tabName } from '@shared/model'
 import { t } from '@shared/i18n'
 import { BrowserCommands } from './browser-commands'
 import { LAUNCH_WAKE_GAP_MS } from './browser-base'
-import { saveResourceSnapshot } from './resource-snapshot-export'
+import { revealResourceSnapshot, saveResourceSnapshot } from './resource-snapshot-export'
 import { memoryPressure } from './sleep-pressure'
 
 export abstract class BrowserResources extends BrowserCommands {
@@ -133,8 +134,17 @@ export abstract class BrowserResources extends BrowserCommands {
    * from this window: the name of the window a tab lives in when it is another one, its space when it is not the one this window shows. `levels`
    * previews the three strengths of « Libérer maintenant » over every window of the group, without asking any page; `pids` gives the process of each tab.
    */
-  saveResourceState(raw: readonly RawProcess[], pressure: boolean): Promise<void> {
-    return saveResourceSnapshot({ win: this.win, toast: (message) => this.showToast(message), processes: raw, tabs: this.resourceTabCounts(), totalMemoryMb: totalmem() / 1024 / 1024, memoryPressure: pressure })
+  saveResourceState(raw: readonly RawProcess[], pressure: boolean, elsewhere: boolean, parent?: BrowserWindow): Promise<string | false | null> {
+    return saveResourceSnapshot({ win: parent ?? this.win, toast: (message) => this.showToast(message), processes: raw, tabs: this.resourceTabCounts(), totalMemoryMb: totalmem() / 1024 / 1024, memoryPressure: pressure, addresses: this.openTabAddresses() }, elsewhere)
+  }
+
+  revealResourceState(path: string): void {
+    revealResourceSnapshot(path)
+  }
+
+  /** The addresses of the open tabs of the group, for the domains of the file: not the tabs of a locked space, nor private ones. */
+  openTabAddresses(): string[] {
+    return this.store.root().get().tabs.filter((tab) => !this.isTabLocked(tab) && tab.private !== true).map((tab) => tab.url)
   }
 
   /** How many tabs are open and awake, over every window of the group: numbers only, and not the tabs of a locked space. */

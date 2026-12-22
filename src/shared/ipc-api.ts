@@ -238,6 +238,8 @@ export interface LuciumApi {
   /** Ends the process of a tab (it reloads when selected again). */
   /** Ends the process of a tab's page. `'unsaved'`: nothing was done, a tab of it holds input not sent; asked again with `confirmed`. */
   killProcess(pid: number, confirmed?: boolean): Promise<'unsaved' | void>
+  /** « Enregistrer un relevé » of the task manager, with the figures it was last told. */
+  taskManagerReport(action: { kind: 'save-state' | 'save-state-elsewhere' | 'reveal-state' }): Promise<ResourceActionReply>
   /** The tile « Partager » of the site panel: opens the system share menu for the current page (what Page › Share… does). */
   shareSite(): void
   /** Opens the developer tools of the current page. */

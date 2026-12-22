@@ -522,6 +522,11 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
   .task-manager th .task-sort, .task-manager td { padding-block: 4px; }
 }
 .task-manager .task-mem { background-image: linear-gradient(90deg, color-mix(in srgb, var(--accent) 22%, transparent) calc(var(--share, 0) * 100%), transparent calc(var(--share, 0) * 100%)); }
+.task-report { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 8px 12px; font-size: var(--t-s); background: var(--s-toolbar); }
+.task-report .button { font-size: var(--t-s); white-space: nowrap; }
+.task-report-note { color: var(--s-muted); flex: 1 1 200px; }
+.task-report-said { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2); }
+.task-report-said:empty { display: none; }
 .task-empty { margin: 0; padding: 16px 12px; color: var(--text-2); font-size: var(--t-s); }
 
 /* ---- Small modal box inside the window (new profile, "all profiles or only this one?", search settings…) ---- */

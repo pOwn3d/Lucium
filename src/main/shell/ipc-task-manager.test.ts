@@ -11,7 +11,7 @@ import { createInitialState } from '@shared/sidebar'
 import { fakeBrowser } from './browser-fake.test-support'
 import { invokeFrom } from './ipc-fake.test-support'
 
-vi.mock('electron', async () => (await import('./ipc-fake.test-support')).fakeElectron())
+vi.mock('electron', async () => Object.assign((await import('./ipc-fake.test-support')).fakeElectron(), {}, { BrowserWindow: { fromWebContents: () => null } }))
 
 const UI = 1
 const LOCKED_TITLE = 'canary-title-behind-the-lock'
@@ -28,6 +28,8 @@ vi.mock('./renderer-hosts', () => ({
     return Promise.resolve(new Map(input.group))
   }
 }))
+
+vi.mock('./sleep-pressure', () => ({ memoryPressure: () => Promise.resolve('warning') }))
 
 const { registerIpc } = await import('./ipc')
 const { setLockService } = await import('../lock-service')
@@ -48,7 +50,12 @@ const state = {
 }
 const store = { get: () => state, subscribe: () => () => {}, root: () => store, dispatch: () => {} } as never
 
+const report = { save: vi.fn((..._args: unknown[]): Promise<string | false | null> => Promise.resolve('/downloads/releve.json')), reveal: vi.fn() }
+
 const browser = fakeBrowser({
+  isWindowLocked: () => false,
+  saveResourceState: report.save,
+  revealResourceState: report.reveal,
   pageProcesses: () => new Map([[11, 'Ouvert'], [12, LOCKED_TITLE], [13, PRIVATE_TITLE]]),
   pageTabs: () => new Map([[11, { tabId: 'open', space: 'Perso' }], [12, { tabId: 'locked-live', space: 'Coffre' }], [13, { tabId: 'private', space: 'Perso' }]]),
   rendererHosts: () =>
@@ -63,9 +70,9 @@ const browser = fakeBrowser({
 })
 
 /** The lock as the test sets it: the space « Coffre » locked, or nothing locked. */
-const lock = { spaces: [] as string[] }
+const lock = { spaces: [] as string[], app: false }
 const lockService = fakeBrowser({
-  isAppLocked: () => false,
+  isAppLocked: () => lock.app,
   lockedSpaces: () => lock.spaces,
   view: () => (lock.spaces.length === 0 ? undefined : { active: true, appLocked: false, lockedSpaces: lock.spaces, guardedSpaces: lock.spaces, touchId: false, retryInMs: 0 })
 })
@@ -77,6 +84,7 @@ const rows = async (): Promise<ProcessRow[]> => (await invokeFrom(UI, Channel.li
 beforeEach(() => {
   setLanguage('fr')
   lock.spaces = []
+  lock.app = false
 })
 
 describe('the rows of the task manager and the lock of a space', () => {
@@ -112,5 +120,45 @@ describe('the rows of the task manager and the lock of a space', () => {
     expect(JSON.stringify(listed)).not.toContain(PRIVATE_TITLE)
     expect(listed.find((row) => row.pid === 13)).toMatchObject({ kind: 'tab', name: 'Onglet privé', tabId: 'private' })
     expect(listed.find((row) => row.pid === 21)?.name).toBe(frenchSpaces('Sous-cadre de : Onglet privé'))
+  })
+})
+
+describe('« Enregistrer un relevé » of the task manager', () => {
+  const ask = (action: unknown, sender = UI): unknown => invokeFrom(sender, Channel.taskManagerReport, action)
+
+  it('writes the figures the window was last told, says how it went and shows only that file', async () => {
+    // A window that was never told of a process has nothing to write.
+    registerIpc(browser.self as never, store, {} as never, new Set([2]))
+    expect(await ask({ kind: 'save-state' }, 2)).toBeNull()
+    expect(report.save).not.toHaveBeenCalled()
+    await rows()
+    await ask({ kind: 'reveal-state', path: '/etc/passwd' })
+    expect(report.reveal).not.toHaveBeenCalled()
+    expect(await ask({ kind: 'save-state' })).toEqual({ saved: true })
+    const [raw, pressure, elsewhere] = report.save.mock.calls[0]!
+    expect((raw as Array<{ pid: number }>).map((p) => p.pid)).toEqual([11, 12, 13, 20, 21])
+    expect([pressure, elsewhere]).toEqual([true, false])
+    await ask({ kind: 'reveal-state', path: '/etc/passwd' })
+    expect(report.reveal).toHaveBeenCalledExactlyOnceWith('/downloads/releve.json')
+    report.save.mockResolvedValueOnce(false)
+    expect(await ask({ kind: 'save-state' })).toEqual({ saved: false })
+    report.save.mockResolvedValueOnce(null)
+    expect(await ask({ kind: 'save-state-elsewhere' })).toBeNull()
+  })
+
+  it('takes nothing else than these three actions', async () => {
+    await rows()
+    report.save.mockClear()
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    for (const action of [{ kind: 'close', tabId: 'open' }, { kind: 'task-manager' }, null]) expect(await ask(action)).toBeNull()
+    expect(report.save).not.toHaveBeenCalled()
+  })
+
+  it('writes nothing while the application is locked', async () => {
+    await rows()
+    report.save.mockClear()
+    lock.app = true
+    expect(await ask({ kind: 'save-state' })).toBeNull()
+    expect(report.save).not.toHaveBeenCalled()
   })
 })
