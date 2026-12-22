@@ -99,9 +99,14 @@ describe('the task manager in a narrow window', () => {
     expect(low).toMatch(/\.task-title \{[^}]*position: absolute;[^}]*clip-path: inset\(50%\)/)
     expect(low).toMatch(/\.task-summary > div \{[^}]*display: flex/)
     expect(low).toMatch(/\.task-filter \{[^}]*flex: 1 1 120px/)
-    expect(low).toMatch(/\.task-count \{ display: none; \}/)
-    expect(taskManagerSource).toContain('className="task-count"')
-    expect(wiringSource).toContain('{ width: 720, height: 480, minWidth: 420, minHeight: 300 }')
+    expect(wiringSource).toContain('{ width: 760, height: 480, minWidth: 720, minHeight: 300 }')
+  })
+
+  // Planche TG01: the foot is one line of 48 px that the list scrolls above, at 13 px for the table and 12 px for its headers.
+  it('keeps a foot of 48 px on one line, and the sizes of the planche', () => {
+    expect(settingsCss).toMatch(/^\.task-total \{ flex: none; box-sizing: border-box; height: 48px;(?![^}]*flex-wrap: wrap)/m)
+    expect(settingsCss).toMatch(/^\.task-manager table \{ width: 100%; border-collapse: collapse; font-size: var\(--t-m\); \}/m)
+    expect(settingsCss).toMatch(/^\.task-manager th \{ text-align: left; font-size: var\(--t-s\);/m)
   })
 
   it('lets the name give way in a narrow window, so that the memory column is never cut off', () => {
