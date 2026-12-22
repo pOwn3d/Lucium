@@ -29,6 +29,9 @@
 .fl-card { position: relative; display: flex; align-items: center; gap: var(--e-3); min-height: 44px; margin: 0; padding: var(--e-2) var(--e-3); border-radius: var(--r-m); box-shadow: inset 0 0 0 1px var(--ligne); background: transparent; color: var(--texte); cursor: pointer; transition: background-color var(--duree-courte) var(--courbe); }
 .fl-card:hover { background: var(--survol); }
 .fl-card.chosen { box-shadow: inset 0 0 0 var(--trait) var(--accent); background: var(--accent-doux); }
+/* A row that has a consequence to say before the click carries it on a second line (design handoff: 12 px, 52 px row). */
+.fl-card:has(.fl-card-note) { min-height: 52px; }
+.fl-card-note { display: block; font-size: var(--t-aide); font-weight: 400; color: var(--texte-3); }
 /* The radio is the control and stays reachable by the keyboard; the row is what is seen, and takes the one ring, inside its contour. */
 .fl-card input { position: absolute; opacity: 0; pointer-events: none; }
 .fl-card:has(input:focus-visible) { outline: var(--focus-largeur) solid var(--focus); outline-offset: -2px; }
