@@ -385,18 +385,21 @@ export async function smokeThemes(ctx: SmokeContext, check: Check): Promise<void
   check('a press on the page closes the theme panel', !!shownPage && (await waitFor(() => browser.currentPanel() !== 'theme')), String(browser.currentPanel()))
   // The floating sidebar (sidebar hidden) is a view of its own: a press in it closes the panel too.
   browser.dispatch({ type: 'settings/update', patch: { sidebarVisible: false } })
-  await sleep(700)
   browser.openOverlay({ panel: 'theme', spaceId: b })
+  await waitFor(async () => (await rect(ui, '.theme-pop')) !== null, 5000)
   browser.hotEdge(true)
-  await waitFor(() => browser.isFloatingSidebarShown(), 3000)
-  await sleep(500)
-  const floatView = win.contentView.children.map((v) => v as WebContentsView).find((v) => v.webContents.getURL().includes('#float'))
+  const floating = () => win.contentView.children.map((v) => v as WebContentsView).find((v) => v.webContents.getURL().includes('#float'))
+  // The press needs the floating view shown, over the height of the window, with its sidebar drawn.
+  await waitFor(async () => {
+    const view = floating()
+    return !!view && browser.isFloatingSidebarShown() && view.getBounds().height > 100 && (await count(view.webContents, 'button')) > 0
+  }, 5000)
+  const floatView = floating()
   // Low on the left edge: under the panel, on the empty part of the floating sidebar.
   if (floatView) await clickAt(floatView.webContents, { x: 4, y: floatView.getBounds().height - 80, w: 2, h: 2 })
   check('a press on the floating sidebar closes the theme panel', !!floatView && (await waitFor(() => browser.currentPanel() !== 'theme')), String(browser.currentPanel()))
   browser.hotEdge(false)
   browser.dispatch({ type: 'settings/update', patch: { sidebarVisible: true } })
-  await sleep(600)
 
   // ---- no native menu opened by any of this, but the ones asked for ----
   check('none of the other steps opened a native menu', nativeMenus.length === popups, JSON.stringify(nativeMenus.slice(popups)))

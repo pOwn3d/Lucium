@@ -166,7 +166,7 @@ describe('the focus of a split view', () => {
     expect(w.selected()).toBe(w.zoom)
   })
 
-  // Guard (LUC-864): the focus is told for a key too; closing the theme panel there would keep changes that Escape is meant to undo.
+  // Guard: the focus is told for a key too; closing the theme panel there would keep changes that Escape is meant to undo.
   it('closes no panel by itself: only a mouse press does (`pressed`)', () => {
     const w = splitWindow()
     w.eventsOf(w.notes).focused()

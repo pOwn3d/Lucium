@@ -1,3 +1,3 @@
 ### Fixed
 
-- At first launch, the import step now says before you choose a browser that Safari needs Full Disk Access.
+- **Disk access announced**: at first launch, the import step says which browser needs Full Disk Access before you choose.

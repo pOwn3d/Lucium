@@ -121,6 +121,7 @@
   "boosts": [],
   "sessions": [],
   "workViews": [],
+  "themeStyles": [],
   "settings": {
     "searchUrlTemplate": "https://duckduckgo.com/?q=%s",
     "privateSearchUrlTemplate": "",
@@ -415,6 +416,16 @@
     "littleArcArchiveHours": 12,
     "forgetUnusedPermissionsDays": 0,
     "fullUrlInToolbar": false,
+    "toolbarLayout": {
+      "order": [
+        "nav",
+        "reload",
+        "address",
+        "site",
+        "extensions"
+      ],
+      "hidden": []
+    },
     "showReloadAllButton": false,
     "reloadAllWakes": false,
     "dragWindowFromToolbar": true,
@@ -646,6 +657,8 @@
     "showZoomIndicator": true,
     "nameWindows": false,
     "uiScale": 100,
+    "density": "standard",
+    "shape": "round",
     "minimumFontSize": 0,
     "panelSizes": {},
     "showAdvancedSettings": false,

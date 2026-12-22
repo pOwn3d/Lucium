@@ -1,4 +1,4 @@
-// A press outside the theme panel closes it (LUC-864): the main process sees the press (the page views and the interface), the panel does not.
+// A press outside the theme panel closes it: the main process sees the press (the page views and the interface), the panel does not.
 import { describe, expect, it, vi } from 'vitest'
 import { fakeBrowser, methodsOf } from './browser-fake.test-support'
 import { BrowserOverlay } from './browser-overlay'

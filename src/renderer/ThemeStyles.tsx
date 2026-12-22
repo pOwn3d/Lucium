@@ -131,14 +131,14 @@ export function ThemeStyles({ styles, theme, choose, preview, endPreview }: Them
                 nameForm(naming.value, t('theme-styles.nouveau-nom-de-name', { name: style.name }))
               ) : (
                 <div className="tp-style">
-                  <button type="button" className="tp-theme" aria-pressed={encodeThemeCode(style.theme) === current} title={style.name} onMouseEnter={() => preview(style.theme)} onMouseLeave={endPreview} onFocus={() => preview(style.theme)} onBlur={endPreview} onClick={() => choose(style.theme)}>
+                  <button type="button" className="tp-theme" aria-pressed={encodeThemeCode(style.theme) === current} onMouseEnter={() => preview(style.theme)} onMouseLeave={endPreview} onFocus={() => preview(style.theme)} onBlur={endPreview} onClick={() => choose(style.theme)}>
                     <i style={swatch(style.theme)} aria-hidden="true" />
                     <span>{style.name}</span>
                   </button>
-                  <button type="button" className="tk-btn quiet tp-style-act" data-opens={style.id} title={t('theme-styles.renommer')} aria-label={t('theme-styles.renommer-name', { name: style.name })} onClick={() => start({ id: style.id, value: style.name })}>
+                  <button type="button" className="tk-btn quiet tp-style-act" data-opens={style.id} title={t('theme-styles.renommer-name', { name: style.name })} aria-label={t('theme-styles.renommer-name', { name: style.name })} onClick={() => start({ id: style.id, value: style.name })}>
                     <SizedIcon name="rename" size={14} />
                   </button>
-                  <button type="button" className="tk-btn quiet tp-style-act" title={t('theme-styles.exporter')} aria-label={t('theme-styles.exporter-name', { name: style.name })} onClick={() => file({ kind: 'export-style', styleId: style.id })}>
+                  <button type="button" className="tk-btn quiet tp-style-act" title={t('theme-styles.exporter-name', { name: style.name })} aria-label={t('theme-styles.exporter-name', { name: style.name })} onClick={() => file({ kind: 'export-style', styleId: style.id })}>
                     <SizedIcon name="upload" size={14} />
                   </button>
                 </div>

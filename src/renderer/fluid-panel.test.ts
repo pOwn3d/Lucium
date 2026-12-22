@@ -106,7 +106,8 @@ describe('the task manager in a narrow window', () => {
 
   it('lets the name give way in a narrow window, so that the memory column is never cut off', () => {
     const narrow = settingsCss.slice(settingsCss.indexOf('@container (max-width: 560px)'), settingsCss.indexOf('@container (max-width: 480px)'))
-    expect(narrow).toContain('.task-manager .name { width: 100%; max-width: 0; }')
-    expect(narrow).toContain('.task-manager th, .task-manager td { white-space: nowrap; }')
+    // The name gives way at every width, so the narrow rules only keep the cells on one line (the headers may wrap).
+    expect(settingsCss).toMatch(/^\.task-manager \.name \{ width: 100%; max-width: 0;/m)
+    expect(narrow).toContain('.task-manager td { white-space: nowrap; }')
   })
 })

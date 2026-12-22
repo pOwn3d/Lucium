@@ -3,7 +3,7 @@
 // The pages of the web are not touched.
 
 import type { AttributeHost } from './accessibility'
-import { PAGE_RADIUS, SPLIT_RING } from './split'
+import { SPLIT_RING, pageRadius } from './split'
 
 export const DENSITIES = ['compact', 'standard', 'airy'] as const
 export type Density = (typeof DENSITIES)[number]
@@ -31,6 +31,6 @@ export function applyDensityShape(root: AttributeHost, look: { density?: unknown
 
 /** The corners of a page's card, inside the ring of a focused pane when `ringed` (the sharp card is 5, so its page inside the ring is 3). */
 export function cardRadius(shape: Shape, ringed: boolean): number {
-  const radius = shape === 'sharp' ? PAGE_RADIUS_SHARP : PAGE_RADIUS
-  return ringed ? Math.max(0, radius - SPLIT_RING) : radius
+  if (shape !== 'sharp') return pageRadius(ringed)
+  return ringed ? Math.max(0, PAGE_RADIUS_SHARP - SPLIT_RING) : PAGE_RADIUS_SHARP
 }

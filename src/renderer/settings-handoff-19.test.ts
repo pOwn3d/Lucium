@@ -99,7 +99,7 @@ describe('a choice and a focus are two things (§ 19.3)', () => {
   it('draws the chosen button of « Renforcée » and « Équilibré » as a relief, with no ring in the accent', () => {
     const chosen = /\.preset-buttons > button\[aria-checked='true'\] \{([^}]*)\}/.exec(sheet(presetsSheet))![1]!
     expect(chosen).toContain('box-shadow: var(--shadow-s)')
-    // The one contour is the decorative line of the dark scheme (LUC-884), none in light: never a ring.
+    // The one contour is the decorative line of the dark scheme, none in light: never a ring.
     expect(chosen).toContain('inset 0 0 0 1px light-dark(transparent, var(--ligne))')
     expect(chosen).not.toMatch(/accent/)
   })
