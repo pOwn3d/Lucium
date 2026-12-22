@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0">
+  <dict>
+    <!-- The bundle of the text recognition helper (build.sh). -->
+    <key>CFBundleIdentifier</key>
+    <string>app.lucium.browser.ocr</string>
+    <key>CFBundleExecutable</key>
+    <string>lucium-ocr</string>
+    <key>CFBundleName</key>
+    <string>Lucium</string>
+    <key>CFBundleDisplayName</key>
+    <string>Lucium</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>CFBundleInfoDictionaryVersion</key>
+    <string>6.0</string>
+    <key>CFBundleShortVersionString</key>
+    <string>1.0</string>
+    <key>CFBundleVersion</key>
+    <string>1</string>
+    <key>LSMinimumSystemVersion</key>
+    <string>12.0</string>
+    <!-- Run by the main process for one image: no Dock icon, no menu. -->
+    <key>LSUIElement</key>
+    <true/>
+  </dict>
+</plist>

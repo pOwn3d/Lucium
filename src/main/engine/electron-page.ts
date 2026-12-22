@@ -27,7 +27,7 @@ import { UnsavedRequests } from './download-staging'
 import { ReaderMode } from './reader-mode'
 import { NO_MENU_OPTIONS } from './types'
 import { assemblePageMenu, editShortcut, extensionBlock, SPELLING_SUGGESTIONS_MAX, toDrawnEntries, type MenuSource } from '@shared/page-menu'
-import { platformOf } from '@shared/platform'
+import { PLATFORM_FACTS, platformOf } from '@shared/platform'
 import { TRANSLATE_WORLD, sampleScript } from '@shared/translate-page-script'
 import { MarkdownPicker } from './markdown-picker'
 import { MainNavigation, mayAskLogin, mayTakeListenerLogin } from './http-login'
@@ -836,6 +836,8 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
     }
     if (params.mediaType === 'image' && params.srcURL) {
       items.push({ label: t('engine.copier-l-image'), click: () => wc.copyImageAt(params.x, params.y) })
+      // Only where the system reads text by itself (not on Linux).
+      if (events.copyImageText && PLATFORM_FACTS[platformOf(process.platform)].imageText) items.push({ label: t('engine.copier-le-texte-de-l-image'), click: () => events.copyImageText?.(() => wc.copyImageAt(params.x, params.y)) })
       // The address is the page's: only what a page can show as an image is downloaded (never a `file:` or an application scheme).
       if (isSavableImageUrl(params.srcURL)) items.push({ label: t('engine.enregistrer-l-image-sous'), click: () => wc.downloadURL(params.srcURL) })
       items.push({ label: t('engine.copier-l-adresse-de-l-image'), click: () => copyText(params.srcURL) })

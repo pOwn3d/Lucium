@@ -54,6 +54,8 @@ export interface VerifyInput {
    * own Info.plist in the repository (`translateHelperFacts`): the identifier its signature must carry, and the protocol its bundle must name.
    */
   translateHelper: { identifier: string; protocol: number }
+  /** The identifier the helper of the text recognition is signed under (native/ocr-vision/Info.plist). */
+  ocrHelperIdentifier: string
   /** The names of the positions of the fuse wire, and the value each named fuse must have (castLabs' set). */
   fuseNames: readonly string[]
   fuses: Readonly<Record<string, boolean>>
@@ -769,6 +771,19 @@ export async function verifyApp(input: VerifyInput, deps: VerifyDeps): Promise<V
     }
     problems.push(...translateHelperProblems({ signedAs: signature.identifier, plist: plistText }, input.translateHelper))
     add(verdict('translation helper', problems, `signed by the team as ${input.translateHelper.identifier}, hardened runtime, no entitlement, protocol ${input.translateHelper.protocol}`))
+  }
+
+  // 10b. The helper of the text recognition of images: signed by the team under its own identifier, with no entitlement at all.
+  const ocr = join(contents, 'Helpers', 'LuciumOcr.app')
+  if (!existsSync(ocr)) add(failed('text recognition helper', ['Contents/Helpers/LuciumOcr.app is missing']))
+  else {
+    const shown = entitlementsOfPiece(ocr, deps)
+    const signature = signatureOf(deps.run('codesign', ['-dvvv', ocr]).stderr)
+    const problems = team === '' ? ['no team to compare its signer with'] : signatureProblems(signature, team)
+    if ('problem' in shown) problems.push(shown.problem)
+    else if (Object.keys(shown.values).length > 0) problems.push(`it is signed with entitlements (${sorted(Object.keys(shown.values))}), expected none`)
+    if (signature.identifier !== input.ocrHelperIdentifier) problems.push(`it is signed under the identifier ${signature.identifier ?? '(none)'}, the application only starts ${input.ocrHelperIdentifier}`)
+    add(verdict('text recognition helper', problems, `signed by the team as ${input.ocrHelperIdentifier}, hardened runtime, no entitlement`))
   }
 
   // 11. The keychain service of the vault (Touch ID): its own entitlements, and the provisioning profile that authorizes them.

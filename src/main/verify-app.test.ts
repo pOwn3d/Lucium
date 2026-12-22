@@ -214,6 +214,7 @@ function fakeApp(change: Fake = {}) {
   write('Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/Info.plist', 'a property list')
   for (const helper of HELPERS) write(`Contents/Frameworks/${helper}/Contents/Info.plist`, 'a property list')
   write('Contents/Helpers/LuciumTranslate.app/Contents/Info.plist', TRANSLATE_PLIST)
+  write('Contents/Helpers/LuciumOcr.app/Contents/Info.plist', 'x')
   write('Contents/XPCServices/LuciumKeychain.xpc/Contents/Info.plist', 'a property list')
   write('Contents/XPCServices/LuciumKeychain.xpc/Contents/embedded.provisionprofile', change.profile ?? profileOf())
   for (const [path, content] of Object.entries(change.files ?? {})) write(path, content)
@@ -237,12 +238,13 @@ function fakeApp(change: Fake = {}) {
     const path = piece === app ? '' : posix(piece.slice(app.length + 1))
     const keychain = path.endsWith('LuciumKeychain.xpc')
     const translate = path.endsWith('LuciumTranslate.app')
+    const ocr = path.endsWith('LuciumOcr.app')
     return {
-      identifier: path === '' ? ID : keychain ? `${ID}.keychain` : translate ? `${ID}.translate` : `${ID}.helper`,
+      identifier: path === '' ? ID : keychain ? `${ID}.keychain` : translate ? `${ID}.translate` : ocr ? `${ID}.ocr` : `${ID}.helper`,
       team: TEAM,
       flags: '0x10000(runtime)',
       authority: `Developer ID Application: Example (${TEAM})`,
-      entitlements: keychain ? KEYCHAIN_ENTITLEMENTS.replaceAll('__TEAM_ID__', change.signed?.[path]?.team ?? TEAM) : translate ? '' : trueKeys(entitlementsOf(piece)),
+      entitlements: keychain ? KEYCHAIN_ENTITLEMENTS.replaceAll('__TEAM_ID__', change.signed?.[path]?.team ?? TEAM) : translate || ocr ? '' : trueKeys(entitlementsOf(piece)),
       ...change.signed?.[path]
     }
   }
@@ -326,6 +328,7 @@ function fakeApp(change: Fake = {}) {
     keychainEntitlements: KEYCHAIN_ENTITLEMENTS,
     webauthnEntitlements: WEBAUTHN_ENTITLEMENTS,
     translateHelper: TRANSLATE_HELPER,
+    ocrHelperIdentifier: 'app.lucium.browser.ocr',
     fuseNames: FUSE_NAMES,
     fuses: FUSES,
     feedKeys: { keys: FEED_KEYS, problems: [] },
@@ -365,6 +368,7 @@ const STATIC_CHECKS = [
   'license texts',
   'entitlements',
   'translation helper',
+  'text recognition helper',
   'keychain service',
   'keychain profile',
   'Gatekeeper',
@@ -464,6 +468,8 @@ describe('a package that is not the one to hand out fails the check that names i
     ['a helper is signed by another team', { signed: { 'Contents/Frameworks/Lucium Helper (GPU).app': { team: 'ZZZZZ99999' } } }, ['entitlements'], /Frameworks\/Lucium Helper \(GPU\)\.app: signed by the team ZZZZZ99999, expected ABCDE12345/],
     ['a helper is missing', { without: ['Contents/Frameworks/Lucium Helper (Plugin).app'] }, ['entitlements'], /the helpers are Lucium Helper \(GPU\)\.app, Lucium Helper \(Renderer\)\.app, Lucium Helper\.app, expected Lucium Helper \(GPU\)\.app, Lucium Helper \(Plugin\)\.app/],
     ['it has a helper nobody decided the entitlements of', { files: { 'Contents/Frameworks/Lucium Helper (Alerts).app/Contents/Info.plist': 'x' } }, ['entitlements'], /Lucium Helper \(Alerts\)\.app is a helper bundle this signer does not know/],
+    ['the text recognition helper is missing', { without: ['Contents/Helpers/LuciumOcr.app'] }, ['text recognition helper'], /Contents\/Helpers\/LuciumOcr\.app is missing/],
+    ['the text recognition helper is signed under another identifier', { signed: { 'Contents/Helpers/LuciumOcr.app': { identifier: 'lucium-ocr' } } }, ['text recognition helper'], /it is signed under the identifier lucium-ocr, the application only starts app\.lucium\.browser\.ocr/],
     ['the translation helper is missing', { without: ['Contents/Helpers/LuciumTranslate.app'] }, ['translation helper'], /Contents\/Helpers\/LuciumTranslate\.app is missing/],
     ['the translation helper got the entitlements of the app', { signed: { 'Contents/Helpers/LuciumTranslate.app': { entitlements: trueKeys(['com.apple.security.cs.allow-jit']) } } }, ['translation helper'], /it is signed with entitlements \(com\.apple\.security\.cs\.allow-jit\), expected none/],
     ['the translation helper is signed ad hoc', { signed: { 'Contents/Helpers/LuciumTranslate.app': adhoc } }, ['translation helper'], /signed ad hoc, by no certificate/],

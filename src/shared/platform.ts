@@ -47,6 +47,8 @@ export interface PlatformFacts {
   drawnMenuBar: boolean
   /** The system translates pages itself (Apple's Translation framework, main/translate/engines.ts). */
   systemTranslation: boolean
+  /** The system reads the text of an image (main/ocr/): Vision on macOS, Windows.Media.Ocr on Windows. */
+  imageText: boolean
   /** Links into the system settings (`x-apple.systempreferences:`). */
   settingsLinks: boolean
   /** The system share sheet (`role: 'shareMenu'`). */
@@ -89,6 +91,7 @@ export const PLATFORM_FACTS: Readonly<Record<PlatformId, PlatformFacts>> = {
     globalMenuBar: true,
     drawnMenuBar: false,
     systemTranslation: true,
+    imageText: true,
     settingsLinks: true,
     shareSheet: true,
     openUrlEvent: true,
@@ -113,6 +116,7 @@ export const PLATFORM_FACTS: Readonly<Record<PlatformId, PlatformFacts>> = {
     globalMenuBar: false,
     drawnMenuBar: false,
     systemTranslation: false,
+    imageText: true,
     settingsLinks: false,
     shareSheet: false,
     openUrlEvent: false,
@@ -138,6 +142,7 @@ export const PLATFORM_FACTS: Readonly<Record<PlatformId, PlatformFacts>> = {
     globalMenuBar: false,
     drawnMenuBar: true,
     systemTranslation: false,
+    imageText: false,
     settingsLinks: false,
     shareSheet: false,
     openUrlEvent: false,

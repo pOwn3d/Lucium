@@ -157,6 +157,8 @@ export interface PageEvents {
   /** "Copier l'adresse du lien" chosen in the page context menu: answers the text to put on the clipboard for this address (the setting may clean it). Only wired for a tab of a normal or private window. */
   copyLink?(url: string): string
   /** "Copy as Markdown" chosen in the page context menu, on a text selection. Only wired where the page has such a menu entry to show. */
+  /** « Copy Text from Image »: `copyImage` is Chromium's own « Copy Image » at the place of the click. */
+  copyImageText?: (copyImage: () => void) => void
   copyAsMarkdown?(): void
   /** "Effacer les données du site" chosen in the page context menu (the extension's right-click entry). Only wired for a tab of a normal or private window. */
   clearSiteData?(): void

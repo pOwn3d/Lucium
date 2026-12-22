@@ -18,7 +18,7 @@
 //     holds no key, or a list a build may not carry, this check fails and says what to run: no app is a build to hand out then;
 //   - the licence texts in Contents/Resources;
 //   - the entitlements of the app and of each helper, the exact set of its plist (src/main/mac-sign-order.ts); the helper of the system's
-//     translation, with none, signed under the identifier the application asks for and naming the protocol of native/system-translate/Info.plist; the keychain service (Touch ID), with its own, and the provisioning profile embedded in it, which must authorize them;
+//     translation, and the one of the text recognition of images, with none, signed under the identifier the application asks for and naming the protocol of native/system-translate/Info.plist; the keychain service (Touch ID), with its own, and the provisioning profile embedded in it, which must authorize them;
 //   - the notarization: Gatekeeper's answer (spctl) and the stapled ticket (stapler validate);
 //   - the switches a built app refuses: the app is started three times, with --smoke, --remote-debugging-port and --demo-state (a build made for the captures accepts it), on a throw-away data folder,
 //     and must leave with code 1 and say why, before it makes anything. This is the only check that starts the app, and it is made only when
@@ -90,6 +90,8 @@ const team = chosen.team
 const helperFacts = translateHelperFacts(readFileSync(join(root, 'native', 'system-translate', 'Info.plist'), 'utf8'))
 if (helperFacts.identifier === null || helperFacts.protocol === null) stop('native/system-translate/Info.plist names no CFBundleIdentifier or no LuciumTranslateProtocol: what the translation helper must carry cannot be read')
 const translateHelper = { identifier: /** @type {string} */ (helperFacts.identifier), protocol: /** @type {number} */ (helperFacts.protocol) }
+const ocrFacts = translateHelperFacts(readFileSync(join(root, 'native', 'ocr-vision', 'Info.plist'), 'utf8'))
+if (ocrFacts.identifier === null) stop('native/ocr-vision/Info.plist names no CFBundleIdentifier: what the text recognition helper must carry cannot be read')
 
 const app = resolve(process.cwd(), /** @type {string} */ (parsed.options.app))
 const version = parsed.options.version ?? packageJson.version
@@ -115,6 +117,7 @@ const result = await verifyApp(
     keychainEntitlements: readFileSync(join(root, 'native', 'vault-keychain', 'entitlements.plist.in'), 'utf8'),
     webauthnEntitlements: readFileSync(join(root, ENTITLEMENTS_WEBAUTHN), 'utf8'),
     translateHelper,
+    ocrHelperIdentifier: /** @type {string} */ (ocrFacts.identifier),
     fuseNames: FUSE_NAMES,
     feedKeys: { keys: UPDATE_FEED_PUBLIC_KEYS, problems: publicKeyProblems(UPDATE_FEED_PUBLIC_KEYS) },
     fuses: Object.fromEntries(Object.entries(castlabsReleaseFuses().changed).map(([fuse, enabled]) => [wireName(fuse), enabled])),

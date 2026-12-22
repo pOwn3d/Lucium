@@ -101,7 +101,7 @@ Le script appelle `scripts/package-drm.mjs`, qu'on peut aussi lancer seul :
 
 `--castlabs-fuses` est refusé avec `--no-fuses` ou `--fuse-trial`, et `--fuse-trial` avec `--as-lucium`. `--apple` est refusé avec `--no-fuses`, et avec `--as-lucium` sans `--castlabs-fuses` : l'identité Developer ID ne signe jamais les fusibles de castLabs laissés ouverts.
 
-Les auxiliaires natifs sont construits au début de `package-drm.mjs` et copiés avant la signature EVS (qui ne lit que le framework Electron) : `LuciumKeychain.xpc` dans `Contents/XPCServices/` (`native/vault-keychain/`, le service XPC du Touch ID du coffre de mots de passe), son module `vault-xpc.node` dans `Contents/Resources/` (`native/vault-xpc/`, hors de `app.asar`), et l'auxiliaire de traduction du système dans `Contents/Helpers/` (`native/system-translate/`, macOS 26 et plus).
+Les auxiliaires natifs sont construits au début de `package-drm.mjs` et copiés avant la signature EVS (qui ne lit que le framework Electron) : `LuciumKeychain.xpc` dans `Contents/XPCServices/` (`native/vault-keychain/`, le service XPC du Touch ID du coffre de mots de passe), son module `vault-xpc.node` dans `Contents/Resources/` (`native/vault-xpc/`, hors de `app.asar`), et l'auxiliaire de traduction du système dans `Contents/Helpers/` (`native/system-translate/`, macOS 26 et plus) et celui de la reconnaissance du texte des images (`native/ocr-vision/`).
 
 ## 5. Fusibles : l'ensemble castLabs
 
@@ -225,7 +225,7 @@ Sans Developer ID, seuls `verify-pkg` et `codesign --verify --strict` sur l'auxi
 | `Lucium Helper (Renderer).app`, `Lucium Helper (GPU).app` | `build/entitlements.drm.helper.mac.plist` | `allow-jit` seulement : la validation des bibliothèques reste active, sans mémoire exécutable non signée |
 | Frameworks, bibliothèques, `koffi.node`, `vault-xpc.node`, `chrome_crashpad_handler`, `ShipIt` | aucun | aucun (un entitlement n'est pas lu dans une bibliothèque ; les exécutables n'en ont pas l'usage) |
 | `LuciumKeychain.xpc` | ses propres entitlements (`native/vault-keychain/`), signé par son `build.sh` | groupe d'accès du trousseau, autorisé par son profil |
-| `LuciumTranslate.app` | signé par son `build.sh` | aucun |
+| `LuciumTranslate.app`, `LuciumOcr.app` | signé par son `build.sh` | aucun |
 
 La build normale (`pnpm package:signed`, electron-builder) n'a pas le module Widevine : aucune pièce n'a besoin des deux clés de Widevine, et `build/entitlements.mac.plist` (sans elles : `allow-jit` et les trois accès aux appareils) va à toutes les pièces, electron-builder n'acceptant qu'un fichier pour toutes les pièces imbriquées. La variante DRM ne s'en sert plus : son fichier reprend ces quatre clés et y ajoute les deux de Widevine. Un auxiliaire de Electron dont le nom n'est pas connu de `entitlementsFor` arrête la signature : ses entitlements se décident exprès, ils ne sont pas ceux de l'application par défaut. `src/main/drm-packaging-files.test.ts` et `src/main/mac-sign-order.test.ts` échouent si un auxiliaire de rendu ou GPU reçoit l'une des deux clés, si le processus principal ou un auxiliaire simple ou « Plugin » n'a pas le fichier de la variante DRM (exactement ses six clés), si un autre fichier de `build/`, celui de la build normale compris, en gagne une, ou si `package-drm.mjs` ne compte plus exactement un auxiliaire « Plugin ».
 
