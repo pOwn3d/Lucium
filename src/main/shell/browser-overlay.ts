@@ -122,9 +122,14 @@ export abstract class BrowserOverlay extends BrowserSite {
    * interface here and from the pages (`PageEvents.pressed`). The presses inside the panel go to its own layer, which is not listened to.
    */
   protected watchOutsidePress(): void {
-    this.win.webContents.on('input-event', (_event, input) => {
-      if (input.type === 'mouseDown') this.pressedOutsidePanel()
-    })
+    const listen = (contents: Electron.WebContents): void => {
+      contents.on('input-event', (_event, input) => {
+        if (input.type === 'mouseDown') this.pressedOutsidePanel()
+      })
+    }
+    listen(this.win.webContents)
+    // The floating sidebar (sidebar hidden) is a view of its own, made later and made again after a release.
+    this.floating.onMade((view) => listen(view.webContents))
   }
 
   /** Closes the theme panel, keeping what was chosen (as « Terminé »). The focus stays with what was pressed. */

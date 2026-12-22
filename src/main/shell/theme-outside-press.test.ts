@@ -24,9 +24,19 @@ describe('a press outside the panel', () => {
   it('is heard from a mouse button pressed in the interface, not from a move or a key', () => {
     let listener: (event: unknown, input: { type: string }) => void = () => {}
     const pressedOutsidePanel = vi.fn()
-    shell['watchOutsidePress']!.call({ win: { webContents: { on: (_name: string, on: typeof listener) => void (listener = on) } }, pressedOutsidePanel })
+    shell['watchOutsidePress']!.call({ win: { webContents: { on: (_name: string, on: typeof listener) => void (listener = on) } }, floating: { onMade: () => undefined }, pressedOutsidePanel })
     for (const type of ['mouseMove', 'keyDown', 'mouseUp']) listener({}, { type })
     expect(pressedOutsidePanel).not.toHaveBeenCalled()
+    listener({}, { type: 'mouseDown' })
+    expect(pressedOutsidePanel).toHaveBeenCalledTimes(1)
+  })
+
+  it('is heard from the floating sidebar too, each time its view is made', () => {
+    const made: ((view: unknown) => void)[] = []
+    const pressedOutsidePanel = vi.fn()
+    shell['watchOutsidePress']!.call({ win: { webContents: { on: () => undefined } }, floating: { onMade: (on: (view: unknown) => void) => void made.push(on) }, pressedOutsidePanel })
+    let listener: (event: unknown, input: { type: string }) => void = () => {}
+    for (const on of made) on({ webContents: { on: (_name: string, heard: typeof listener) => void (listener = heard) } })
     listener({}, { type: 'mouseDown' })
     expect(pressedOutsidePanel).toHaveBeenCalledTimes(1)
   })

@@ -310,13 +310,14 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
       problemReporter: () => this.getProblemReporter()?.(this.id),
       // A click in our page over a crashed tab is a click in the tab, for its pane; so is one in the reader.
       focused: () => events.focused(),
+      clicked: () => events.pressed?.(),
       developerSite: (url) => events.developerSite?.(url) === true,
       // Something the page on screen loads came over a certificate let through: the page is not secure from now on.
       certificateAccepted: () => {
         if (this.errors.certificateUntrusted()) events.update({ untrustedCertificate: true })
       }
     }))
-    this.reader = new ReaderMode(wc, this.hang({ win, radius: PAGE_RADIUS, navigate: (url) => this.loadURL(url), readAloud: () => events.menuOptions?.().readAloud === true, focused: () => events.focused(), progress: (share) => events.readProgress?.(share) }))
+    this.reader = new ReaderMode(wc, this.hang({ win, radius: PAGE_RADIUS, navigate: (url) => this.loadURL(url), readAloud: () => events.menuOptions?.().readAloud === true, focused: () => events.focused(), clicked: () => events.pressed?.(), progress: (share) => events.readProgress?.(share) }))
     this.markdown = new MarkdownPicker(wc)
     // HTTPS first: the page tells the upgrade state when a navigation starts or commits, and can be sent back to http.
     upgrades.attach(wc.id, {
