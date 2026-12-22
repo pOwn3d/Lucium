@@ -358,3 +358,15 @@ describe('iOS contract: keyboard shortcuts', () => {
     expect(COMMANDS.find((command) => command.id === id)?.accelerator).toBe(accelerator)
   })
 })
+
+// The sheet that pairs an iPhone (ios/Lucium/SyncPairingSheet.swift): what no Swift test reaches without a simulator, read from the source.
+describe('iOS contract: the pairing sheet', () => {
+  const sheet = readFileSync(join(IOS_SOURCES, 'SyncPairingSheet.swift'), 'utf8')
+
+  it('does not forget the scanned code when a pairing fails, so the camera does not try it again by itself', () => {
+    const start = sheet.match(/private func start\(_ parsed: SyncPairingCode\) \{([\s\S]*?)\n    \}/)?.[1] ?? ''
+    expect(start, 'start(_:) not found').toContain('controller.pair(')
+    expect(start).not.toMatch(/scanGate|lastScanned/)
+    expect(sheet).toContain('scanGate.accepts(text)')
+  })
+})

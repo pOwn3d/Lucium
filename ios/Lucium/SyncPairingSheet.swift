@@ -13,7 +13,7 @@ struct SyncPairingSheet: View {
     @State private var code = ""
     @State private var message: LocalizedStringKey?
     @State private var working = false
-    @State private var lastScanned: String?
+    @State private var scanGate = SyncScanGate()
     /// The box « Partager aussi les onglets d'Aujourd'hui » (§27.8, [Q9]): unticked every time the sheet opens, and ticked in the settings only once the pairing went through.
     @State private var shareToday = false
 
@@ -143,10 +143,9 @@ struct SyncPairingSheet: View {
         camera = await CameraAccess.request()
     }
 
-    /// A QR was seen. The same text is not tried twice in a row (the camera reports it many times a second); a text that is not a pairing code is said, once.
+    /// A QR was seen. The same text is not tried twice in a row (`SyncScanGate`); a text that is not a pairing code is said, once.
     private func scanned(_ text: String) {
-        guard !working, text != lastScanned else { return }
-        lastScanned = text
+        guard !working, scanGate.accepts(text) else { return }
         switch SyncPairingCode.parse(qr: text) {
         case .success(let parsed): start(parsed)
         case .failure(let failure): message = SyncTexts.error(failure.code)
@@ -198,9 +197,8 @@ struct SyncPairingSheet: View {
             switch result {
             case .success: dismiss()
             case .failure(let failure):
+                // The gate keeps the code: the camera still sees it, and it is not tried again by itself.
                 message = SyncTexts.pairing(failure)
-                // A code that has been tried is not scanned again by itself: the person points the camera at a new one.
-                lastScanned = nil
             }
         }
     }
