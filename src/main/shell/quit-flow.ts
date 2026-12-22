@@ -20,7 +20,9 @@ import type { Browser } from './browser'
 export const QUIT_CLEAR_TIMEOUT_MS = 8000
 
 export interface QuitFlowDeps {
-  app: Pick<App, 'on' | 'quit' | 'exit'>
+  app: Pick<App, 'on' | 'quit' | 'exit' | 'focus'>
+  /** The system Lucium runs on (`process.platform` when not given). */
+  platform?: NodeJS.Platform
   dialog: Pick<Dialog, 'showMessageBox'>
   proc: SystemQuitDeps['proc']
   power: SystemQuitDeps['power']
@@ -128,6 +130,10 @@ export function installQuitFlow(deps: QuitFlowDeps): SystemQuit {
     const warnBeforeQuitting = store.get().settings.warnBeforeQuitting
     if (quitStep({ confirmed: deps.confirmed(), system: systemQuit.isActive(), warnBeforeQuitting, downloading: downloadsInProgress, restartLoses }) === 'go') return windowManager.markQuitting()
     event.preventDefault()
+    // macOS quits an application from its Dock icon or its menu without bringing it to the front, and Browser.askSheet only focuses the window:
+    // the question was drawn behind the other applications, where nobody saw it, and ⌘Q and Quitter seemed to do nothing. Taken here, before the
+    // line below, so that a second Quitter brings a question already pending back to the person.
+    if ((deps.platform ?? process.platform) === 'darwin') app.focus({ steal: true })
     if (asking) return
     asking = true
     deps.restart?.question('shown')
