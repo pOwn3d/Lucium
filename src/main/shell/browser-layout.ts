@@ -21,7 +21,8 @@ import { autoWindowWasClosed, floatingOnReturn } from '@shared/auto-pip'
 import { hostOf } from '@shared/url'
 import { localStripPresent, stageAboveStrip } from '@shared/local-site'
 import { visibleTabIds } from '@shared/window-selection'
-import { pageRadius, paneContent, splitLayout, splitPaneStage } from '@shared/split'
+import { paneContent, splitLayout, splitPaneStage } from '@shared/split'
+import { PAGE_RADIUS_SHARP, cardRadius } from '@shared/density'
 import { runtimeOfTabs } from '@shared/lock'
 import { withSleepingEntries } from '@shared/sleep'
 import { CYCLE_PANEL, cyclePanelWidth } from '@shared/tab-cycle'
@@ -655,13 +656,14 @@ export abstract class BrowserLayout extends BrowserPages {
       split.tabIds.forEach((id, i) => {
         // The focused pane's page leaves room for its ring (drawn by the UI, under the page view, on the pane's own edge).
         const page = this.fromCss(paneContent(panes[i]!, id === active?.id))
-        this.pages.get(id)?.show(this.phoneRoom(id, { x: stage.x + page.x, y: stage.y + page.y, width: page.width, height: page.height }), this.phoneRadius(id) ?? scaled(pageRadius(id === active?.id), k))
+        this.pages.get(id)?.show(this.phoneRoom(id, { x: stage.x + page.x, y: stage.y + page.y, width: page.width, height: page.height }), this.phoneRadius(id) ?? scaled(cardRadius(this.store.get().settings.shape, id === active?.id), k))
       })
     } else if (this.overlayRequest?.panel === 'splitdrop') {
       // The veil draws a picture of the page where the page was: the page itself is put away until the drag ends.
       this.activePage()?.hide()
     } else {
-      this.activePage()?.show(this.pageStage(stage), active ? this.phoneRadius(active.id) : undefined)
+      const sharp = this.store.get().settings.shape === 'sharp' ? PAGE_RADIUS_SHARP : undefined
+      this.activePage()?.show(this.pageStage(stage), (active ? this.phoneRadius(active.id) : undefined) ?? sharp)
     }
 
     const docked = this.sidePanel?.page ?? this.webPanel?.page

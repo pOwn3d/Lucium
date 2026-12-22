@@ -1,6 +1,8 @@
 // Rows of the application and of what the window shows of the page chrome: the default browser (« Pour commencer »), the updates (« À propos et mises à
 // jour »), and in « Mon Lucium » the group « Interface » (`InterfaceSettings`: light or dark, the size, what helps to read). A row that « Pour commencer » draws again is a component of its own here, drawn in both places.
 
+import type { Density, Shape } from '@shared/density'
+import { Segmented } from './ui/controls'
 import { AccentRow } from './AccentRow'
 import { useEffect, useId, useState } from 'react'
 import type { UiSnapshot } from '@shared/ipc'
@@ -176,6 +178,39 @@ export function UiScaleRow({ snapshot, update, mirror }: PaneProps & { mirror?: 
 }
 ;(UiScaleRow as DrawsRows).rows = ['uiScale']
 
+/** Density and shape of the interface (shared/density.ts), in Mon Lucium › Interface. */
+export function DensityShapeRows({ snapshot, update }: PaneProps) {
+  const { settings } = snapshot.state
+  return (
+    <>
+      <Row settingKey="density" label={t('settings.densite')} hint={t('settings.densite-aide')}>
+        <Segmented<Density>
+          label={t('settings.densite')}
+          value={settings.density}
+          options={[
+            { value: 'compact', label: t('settings.densite-compacte') },
+            { value: 'standard', label: t('settings.densite-standard') },
+            { value: 'airy', label: t('settings.densite-aeree') }
+          ]}
+          onChange={(density) => update({ density })}
+        />
+      </Row>
+      <Row settingKey="shape" label={t('settings.forme-interface')} hint={t('settings.forme-interface-aide')}>
+        <Segmented<Shape>
+          label={t('settings.forme-interface')}
+          value={settings.shape}
+          options={[
+            { value: 'round', label: t('settings.forme-arrondie') },
+            { value: 'sharp', label: t('settings.forme-nette') }
+          ]}
+          onChange={(shape) => update({ shape })}
+        />
+      </Row>
+    </>
+  )
+}
+;(DensityShapeRows as DrawsRows).rows = ['density', 'shape']
+
 /** Light, dark or the system's, for Lucium: in Mon Lucium › Interface, and again on « Pour commencer » (`mirror`). */
 export function InterfaceAppearanceRow({ snapshot, update, mirror }: PaneProps & { mirror?: boolean }) {
   const { settings } = snapshot.state
@@ -226,6 +261,7 @@ export function InterfaceSettings({ snapshot, update }: PaneProps) {
       <InterfaceAppearanceRow snapshot={snapshot} update={update} />
       <AccentRow snapshot={snapshot} update={update} />
       <UiScaleRow snapshot={snapshot} update={update} />
+      <DensityShapeRows snapshot={snapshot} update={update} />
       <Row settingKey="minimumFontSize" label={t('settings.taille-minimale-du-texte-des-pages')} hint={t('settings.aucun-texte-de-page-n-est-dessine-plus-petit')} more={t('settings.les-onglets-deja-ouverts-gardent-la-taille-qu-ils')}>
         <Choice
           value={settings.minimumFontSize}

@@ -57,6 +57,9 @@ function useApply() {
 
 const schemeName = (scheme: Look['interfaceAppearance']): string => (scheme === 'auto' ? t('menu.automatique') : scheme === 'dark' ? t('menu.sombre') : t('menu.clair'))
 
+const densityName = (density: Look['density']): string => (density === 'compact' ? t('settings.densite-compacte') : density === 'airy' ? t('settings.densite-aeree') : t('settings.densite-standard'))
+const shapeName = (shape: Look['shape']): string => (shape === 'sharp' ? t('settings.forme-nette') : t('settings.forme-arrondie'))
+
 const summaryOf = (look: Look): string => t('styles.summary', { scheme: schemeName(look.interfaceAppearance), accent: accentName(look.accentColor), side: t(look.sidebarRight ? 'styles.side-right' : 'styles.side-left') })
 
 /** The little window of a card: the side of the sidebar, the scheme and the accent. */
@@ -227,6 +230,9 @@ export function ImportLook({ snapshot, picked, onAnother, onClose }: { snapshot:
     [t('import-look.scheme'), schemeName(before.interfaceAppearance), schemeName(after.interfaceAppearance)],
     [t('accent.title'), accentName(before.accentColor), accentName(after.accentColor)],
     [t('import-look.side'), t(before.sidebarRight ? 'styles.side-right' : 'styles.side-left'), t(after.sidebarRight ? 'styles.side-right' : 'styles.side-left')],
+    // Said only when they change: most files carry neither.
+    ...(before.density === after.density ? [] : ([[t('settings.densite'), densityName(before.density), densityName(after.density)]] as Array<[string, string, string]>)),
+    ...(before.shape === after.shape ? [] : ([[t('settings.forme-interface'), shapeName(before.shape), shapeName(after.shape)]] as Array<[string, string, string]>)),
     ...plan.spaces.map((change): [string, string, string] => {
       const theme = themes.find((entry) => entry.change.id === change.id)?.theme
       const [from, to] = theme ? colorChange({ ...change, after: theme }, themeColorName(theme)) : [themeColorName(change.before), themeColorName(change.before)]

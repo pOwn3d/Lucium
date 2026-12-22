@@ -63,7 +63,7 @@ export const INTERFACE_SETTING_KEYS = [
   'downloadResume', 'downloadAskWhere', 'warnExecutableDownload', 'openWithMemory', 'openUnsaved', 'pdfWithSource', 'pdfMargins', 'pdfBackground',
   'useReadLaterFolders', 'readLaterOfflineCopy', 'readableMode', 'siteReadableMode', 'readableToolbarButton', 'windowVibrancy', 'sidebarOpacity',
   'windowBorder', 'cardOutline', 'backClosesOpenedTab', 'tabCycleRecent', 'spaceSwipe', 'dragToSplit', 'raiseAllWindows', 'warnBeforeClosingWindow',
-  'modifiedClickBackground', 'blankLinkBackground', 'compactMode', 'tabTree', 'showZoomIndicator', 'nameWindows', 'uiScale', 'minimumFontSize', 'panelSizes',
+  'modifiedClickBackground', 'blankLinkBackground', 'compactMode', 'tabTree', 'showZoomIndicator', 'nameWindows', 'uiScale', 'density', 'shape', 'minimumFontSize', 'panelSizes',
   'showAdvancedSettings', 'suggestHistory', 'suggestTabs', 'suggestArchive', 'suggestReadLater', 'goToOpenTab', 'searchBangs', 'searchDiscovery',
   'searchDiscoverySeen', 'commandBarCalc', 'commandBarSize', 'commandBarShape', 'commandBarWidthPercent', 'tabSearch', 'tabGrid', 'shortcutHelp', 'findRegex', 'littleArcModifier',
   'littleArcNewTabLinks', 'littleDownloadBubble', 'guestProfile', 'webHardware', 'annotateCapture', 'annotateGlobalShortcut', 'annotateBar',

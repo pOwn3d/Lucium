@@ -1,6 +1,7 @@
 // The settings of the user: every key of `Settings`, with the types and the bounds of their values. The default of each one is in
 // model-defaults.ts. Moved out of model.ts as it was; model.ts still exports all of it.
 
+import type { Density, Shape } from './density'
 import type { TabCardActionId } from './tab-card'
 import type { CookieChoice } from './cookie-choice'
 import type { AccentId } from './accent'
@@ -672,6 +673,9 @@ export interface Settings {
   nameWindows: boolean
   /** Size of the interface (sidebar, toolbar, panels) in percent, 100 to 200; the page keeps its own zoom. 100 is the default size and does nothing. */
   uiScale: number
+  /** Density and shape of the interface (shared/density.ts). The defaults change nothing. */
+  density: Density
+  shape: Shape
   /**
    * The smallest size, in CSS pixels, the text of a page is drawn at (Chromium's `minimumFontSize`); 0 is off and changes nothing. A web preference is fixed
    * when a page is made: a new value reaches the tabs opened after it (shared/min-font-size.ts).

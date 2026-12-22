@@ -1,6 +1,7 @@
 // The state of the sidebar as it is created, read from a file, repaired and kept consistent: the defaults, the loading of a saved state, the
 // cleaning of the settings and of the Tweaks, and the pruning that keeps references from dangling. Pure; re-exported by `@shared/sidebar`.
 
+import { cleanDensity, cleanShape } from './density'
 import { cleanAccent } from './accent'
 import { cleanSavedLook } from './appearance'
 import { cleanOllamaConfig } from './ollama'
@@ -469,6 +470,8 @@ export function clampSettings(input: Settings): Settings {
     ...cleanReadableSettings(settings),
     ...cleanWindowLook(settings),
     uiScale: cleanUiScale(settings.uiScale),
+    density: cleanDensity(settings.density),
+    shape: cleanShape(settings.shape),
     minimumFontSize: cleanMinimumFontSize(settings.minimumFontSize),
     panelSizes: cleanPanelSizes(settings.panelSizes),
     // The old level of the Settings window, which nothing reads any more: kept as the file says it (a damaged value is false), never rewritten otherwise.

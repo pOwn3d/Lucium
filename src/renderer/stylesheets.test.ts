@@ -152,7 +152,9 @@ const MIGRATED: Record<string, { exempt?: RegExp[]; why?: string }> = {
   // The card « Aperçu en direct » of the Settings: a schematic window drawn with the tokens (the space colour included), never a colour of its own.
   'live-preview.css': {},
   // Forced colours: system colour keywords only, inside `@media (forced-colors: active)` (forced-colors.test.ts).
-  'forced-colors.css': {}
+  'forced-colors.css': {},
+  // Density and shape (canvas X02): lengths only, every rule gated by an attribute of the root (density-shape.test.ts).
+  'density-shape.css': {}
 }
 
 /** The sheets that are not in the list, each for its reason: the two that define the colours (roles.css gives the old names the roles), and the split bar, which is checked on its own below. */
