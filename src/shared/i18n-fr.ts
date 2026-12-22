@@ -7703,6 +7703,7 @@ export const fr = {
   'sync.folder-no-folder': 'Choisissez un dossier : rien n’est écrit ni lu pour l’instant.',
   'sync.folder-no-passphrase': 'Saisissez la phrase : rien n’est écrit ni lu pour l’instant.',
   'sync.folder-locked': 'Lucium est verrouillé : rien n’est écrit ni lu.',
+  'sync.folder-failed': 'La dernière synchronisation a échoué ({code}). Vérifiez que le dossier est disponible et accepte l’écriture : Lucium réessaie dans une minute.',
   'sync.folder-missing': 'Lucium ne voit plus ce dossier sur cet appareil. Vérifiez qu’il est bien disponible, ou choisissez où il se trouve maintenant.',
   'sync.folder-identity-unreadable': 'Ce Mac ne peut plus ouvrir son identité pour ce dossier ; rien n’est lu ni écrit.',
   'sync.folder-identity-unreadable.hors-mac': 'Cet ordinateur ne peut plus ouvrir son identité pour ce dossier ; rien n’est lu ni écrit.',

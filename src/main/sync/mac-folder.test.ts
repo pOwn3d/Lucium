@@ -1240,3 +1240,71 @@ describe('the pairing code (docs/synchronisation.md §33.5)', () => {
     })
   })
 })
+
+// Windows refuses a file another process holds open (antivirus, indexer, the tool that copies the folder, the other computer on a share): EBUSY or EPERM.
+describe('a disk that refuses a file, as Windows does with a file held open', () => {
+  const refusal = (code: string): Error => Object.assign(new Error(`${code}: resource busy or locked`), { code })
+
+  it('reads the other files and writes its own when the file of one device is held', async () => {
+    const { folder } = sharedFolder()
+    const a = new Mac('mac-a', { tabs: [{ id: 't1', spaceId: 'sp-main' }] }, folder)
+    const b = new Mac('mac-b', {}, folder)
+    await a.join({ create: true })
+    await b.join({ create: false })
+    let held = true
+    const fs: FolderFs = {
+      ...nodeFolderFs,
+      read: (path, maxBytes) => {
+        if (held && path.endsWith(folderFileName('mac-b'))) throw refusal('EBUSY')
+        return nodeFolderFs.read(path, maxBytes)
+      }
+    }
+    const c = new Mac('mac-c', {}, folder, 'mac-c', fs)
+    const status = await c.join({ create: false })
+    expect(status).toMatchObject({ state: 'ok', read: 1, unreadable: 1 })
+    expect(existsSync(c.file())).toBe(true)
+    expect(status.files).toContainEqual({ id: 'mac-b', state: 'unreadable' })
+    expect(c.tab('t1')).toBeDefined()
+    expect(logged.some((line) => line.includes('EBUSY'))).toBe(true)
+    // Let go of: the file is read at the next reading.
+    held = false
+    expect(await c.read(NOW + 1000)).toMatchObject({ read: 2, unreadable: 0 })
+  })
+
+  it('still names the other files of a folder it refuses when one of them is held', async () => {
+    const { folder } = sharedFolder()
+    for (const id of ['mac-a', 'mac-b', 'mac-c', 'mac-d']) await new Mac(id, {}, folder).join({ create: id === 'mac-a' })
+    const fs: FolderFs = {
+      ...nodeFolderFs,
+      read: (path, maxBytes) => {
+        if (path.endsWith(folderFileName('mac-b'))) throw refusal('EPERM')
+        return nodeFolderFs.read(path, maxBytes)
+      }
+    }
+    const status = await new Mac('mac-e', {}, folder, 'mac-e', fs).join({ create: false })
+    expect(status.state).toBe('too-many-files')
+    expect(status.files.map((file) => [file.id, file.state])).toEqual([['mac-a', 'listed'], ['mac-b', 'unreadable'], ['mac-c', 'listed'], ['mac-d', 'listed']])
+  })
+
+  it('says on the page that the reading failed, with the code of the refusal and no path', async () => {
+    const { folder } = sharedFolder()
+    let refused = false
+    const fs: FolderFs = {
+      ...nodeFolderFs,
+      write: (path, text) => {
+        if (refused) throw refusal('EPERM')
+        nodeFolderFs.write(path, text)
+      }
+    }
+    const a = new Mac('mac-a', { tabs: [{ id: 't1', spaceId: 'sp-main' }] }, folder, 'mac-a', fs)
+    await a.join({ create: true })
+    refused = true
+    a.edit('t1', { customTitle: 'Deux' }, NOW + 1000)
+    await expect(a.read(NOW + 2000)).rejects.toThrow('EPERM')
+    expect(a.folder.status()).toMatchObject({ state: 'failed', code: 'EPERM', wrote: false, at: NOW + 2000 })
+    expect(JSON.stringify(a.folder.status())).not.toContain(folder)
+    // The next reading that goes through says so again.
+    refused = false
+    expect(await a.read(NOW + 3000)).toMatchObject({ state: 'ok', wrote: true })
+  })
+})

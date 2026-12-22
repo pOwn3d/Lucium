@@ -7699,6 +7699,7 @@ export const en: Record<MessageKey, string> = {
   'sync.folder-no-folder': 'Choose a folder: nothing is written or read for now.',
   'sync.folder-no-passphrase': 'Type the passphrase: nothing is written or read for now.',
   'sync.folder-locked': 'Lucium is locked: nothing is written or read.',
+  'sync.folder-failed': 'The last synchronization failed ({code}). Check that the folder is available and can be written to: Lucium tries again in a minute.',
   'sync.folder-missing': 'Lucium can no longer see this folder on this device. Check that it is available, or choose where it is now.',
   'sync.folder-identity-unreadable': 'This Mac can no longer open its identity for this folder; nothing is read or written.',
   'sync.folder-identity-unreadable.hors-mac': 'This computer can no longer open its identity for this folder; nothing is read or written.',

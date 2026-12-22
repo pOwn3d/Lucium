@@ -33,6 +33,7 @@ function stateText({ status, hasPassphrase }: FolderView): string {
     case 'too-many-files': return t('sync.folder-too-many')
     case 'not-joined': return t('sync.folder-not-joined')
     case 'clone': return t('sync.folder-clone')
+    case 'failed': return t('sync.folder-failed', { code: status.code ?? '?' })
     case 'ok': return t('sync.folder-ok', { date: when(status.at ?? 0) })
   }
 }
@@ -274,7 +275,7 @@ function SyncedLists() {
 
 export function MacFolderSettings({ folder, ask, message = '' }: { folder: FolderView; ask: Ask; /** The sentence of the last refusal of a request of the folder. */ message?: string }) {
   const { enabled, status } = folder
-  const stuck = status.state === 'identity-unreadable' || status.state === 'clone' || status.state === 'too-many-files'
+  const stuck = status.state === 'failed' || status.state === 'identity-unreadable' || status.state === 'clone' || status.state === 'too-many-files'
   // The code on the sheet of step 2: only while the person has not said « Terminé », and only while this device still holds it.
   const [code, setCode] = useState<string | null>(null)
   const [mode, setMode] = useState<'first' | 'join'>('first')

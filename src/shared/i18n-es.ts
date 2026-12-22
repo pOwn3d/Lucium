@@ -7696,6 +7696,7 @@ export const es: Record<MessageKey, string> = {
   'sync.folder-no-folder': 'Elige una carpeta: por ahora no se escribe ni se lee nada.',
   'sync.folder-no-passphrase': 'Escribe la frase de contraseña: por ahora no se escribe ni se lee nada.',
   'sync.folder-locked': 'Lucium está bloqueado: no se escribe ni se lee nada.',
+  'sync.folder-failed': 'La última sincronización ha fallado ({code}). Comprueba que la carpeta está disponible y admite escritura: Lucium lo vuelve a intentar en un minuto.',
   'sync.folder-missing': 'Lucium ya no ve esta carpeta en este dispositivo. Comprueba que está disponible, o elige dónde está ahora.',
   'sync.folder-identity-unreadable': 'Este Mac ya no puede abrir su identidad para esta carpeta; no se lee ni se escribe nada.',
   'sync.folder-identity-unreadable.hors-mac': 'Este equipo ya no puede abrir su identidad para esta carpeta; no se lee ni se escribe nada.',

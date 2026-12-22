@@ -186,6 +186,9 @@ export interface MacFolderPorts {
 
 const sha = (bytes: Buffer | string): string => createHash('sha256').update(bytes).digest('hex')
 
+/** A code or a kind only: the message of a failure of the disk holds the path, whose folder names say which service copies it. */
+const failureCode = (error: unknown): string => (error instanceof MacSyncError ? error.kind : ((error as NodeJS.ErrnoException | null)?.code ?? (error as Error | null)?.name ?? typeof error))
+
 /** Why opening a file failed, as the state of the file. The error's message is never kept: it may name a path, and a state is what the page shows. */
 const stateOfError = (error: unknown): FolderFileState => (error instanceof MacSyncError && error.kind === 'wrong-passphrase' ? 'wrong-passphrase' : 'unreadable')
 
@@ -465,8 +468,7 @@ export class MacFolderSync {
 
   /** One reading at a time (one scrypt at a time): a reading asked during another runs once after it. */
   private trigger(): void {
-    // A code or a kind only: the message of a failure of the disk holds the path, whose folder names say which service copies it.
-    void this.readNow().catch((error: unknown) => console.error('[mac-folder] the reading of the folder failed:', error instanceof MacSyncError ? error.kind : ((error as NodeJS.ErrnoException | null)?.code ?? (error as Error | null)?.name ?? typeof error)))
+    void this.readNow().catch((error: unknown) => console.error('[mac-folder] the reading of the folder failed:', failureCode(error)))
   }
 
   /** Reads the folder now (or after the reading under way) and answers where it stands. */
@@ -483,6 +485,10 @@ export class MacFolderSync {
           status = await this.cycle()
         }
         return status
+      } catch (error) {
+        // Said on the page too (and still thrown): the state of the reading before would pass for the state now.
+        this.last = { ...emptyStatus('failed', this.ports.now()), code: failureCode(error) }
+        throw error
       } finally {
         this.running = null
       }
@@ -641,7 +647,7 @@ export class MacFolderSync {
   }
 
   private async describe(folder: string, id: string, passphrase: string): Promise<FolderFileReport> {
-    const read = this.fs.read(this.pathIn(folder, id), this.limits().fileBytes)
+    const read = this.readOther(folder, id, this.limits().fileBytes)
     if (!read.ok) return { id, state: read.reason === 'not-downloaded' ? 'not-downloaded' : 'unreadable' }
     const hash = sha(read.bytes)
     const known = this.listed.get(id)
@@ -663,8 +669,21 @@ export class MacFolderSync {
     return join(folder, folderFileName(id))
   }
 
+  /**
+   * The file of another device. A refusal of the disk (Windows: held open by another process, the other computer on a share) is that file's alone: the others are read and
+   * this Mac's is written. Not for this Mac's own file: written over unread, a clone would not be seen.
+   */
+  private readOther(folder: string, id: string, maxBytes: number): FolderRead | { ok: false; reason: 'refused' } {
+    try {
+      return this.fs.read(this.pathIn(folder, id), maxBytes)
+    } catch (error) {
+      console.warn(`[mac-folder] the disk refuses the file of ${id}:`, failureCode(error))
+      return { ok: false, reason: 'refused' }
+    }
+  }
+
   private async readOne(folder: string, me: string, id: string, passphrase: string, maxBytes: number, generation: number): Promise<FolderFileReport> {
-    const read = this.fs.read(this.pathIn(folder, id), maxBytes)
+    const read = this.readOther(folder, id, maxBytes)
     if (!read.ok) {
       this.known.delete(id)
       return { id, state: read.reason === 'not-downloaded' ? 'not-downloaded' : 'unreadable' }

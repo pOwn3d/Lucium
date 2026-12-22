@@ -670,6 +670,12 @@ describe('between the Macs, through a folder', () => {
     expect(b.requests).toContainEqual({ kind: 'folder-choose' })
   })
 
+  it('says the last synchronization failed, with the code of the error', async () => {
+    folderBridge(() => view({ enabled: true, path: '/d', hasPassphrase: true, hasCode: true }, { state: 'failed', code: 'EPERM' }))
+    const page = await openPage('#files/sync')
+    expect(textOf(page)).toContain(textOf({ textContent: t('sync.folder-failed', { code: 'EPERM' }) } as Element))
+  })
+
   it('running: « Ajouter un appareil » shows the code again, and « Se retirer » forgets the phrase and turns the switch off', async () => {
     const b = bridge(() => OFF, (request) => ({ ok: true, status: OFF, folder: view({ enabled: true, path: '/d', hasPassphrase: true, hasCode: true }, { state: 'ok', at: 1 }), ...(request.kind === 'folder-code-show' ? { code: CODE } : {}) }))
     const page = await openPage('#files/sync')

@@ -93,11 +93,15 @@ export type FolderState =
   | 'not-joined'
   /** A file under this Mac's identifier is newer than the last one it wrote: another Mac uses the same identity. Nothing is written or taken. */
   | 'clone'
+  /** The reading stopped on an error (the disk refused to list or to write): `code` says which. Tried again at the next reading. */
+  | 'failed'
   | 'ok'
 
 /** Where the folder stands. Holds no secret: identifiers, numbers and kinds, never the passphrase nor the content of a file. */
 export interface FolderStatus {
   state: FolderState
+  /** With `failed`: the code of the error (`EPERM`, `EBUSY`), never its message, which holds a path. */
+  code?: string
   /** Files of other Macs read (« n fichiers lus »), not readable (« m illisibles »), not downloaded, old versions. */
   read: number
   unreadable: number
