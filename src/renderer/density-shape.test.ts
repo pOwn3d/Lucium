@@ -67,6 +67,15 @@ describe('density and shape: six combinations', () => {
     expect(tokens.startsWith("@import './density-shape.css';")).toBe(true)
   })
 
+  // The values that are not a token of the rows above: gaps, spaces between sections, and the corners the board gives an element of its own.
+  it('gives the gaps, the section spaces and the corners of each element the board names', () => {
+    const at = (density: string): string[] => ['--d-row-margin', '--d-section-top', '--d-section-bottom'].map((token) => declared(`:root[data-density='${density}']`)[token]!)
+    // Gap 1 and 4 px (twice the margin of a row); sections 12 and 20 px around the 1 px line, the build's 16 minus and plus 4.
+    expect([at('compact'), at('airy')]).toEqual([['0.5px', '7px', '5px'], ['2px', '12px', '8px']])
+    const corner = (part: string): string | undefined => /border-radius:\s*([^;]+);/.exec(rules.find((rule) => rule.selector.startsWith(":root[data-shape='sharp']") && rule.selector.includes(part))?.body ?? '')?.[1]
+    expect(['.tab,', '.favorite,', '.space-tile', '.lu-menu-row', '.drawn-menu-box .lu-menu', '.pref-group', '.pane-ring'].map(corner)).toEqual(['3px', '4px', '3px', '2px', '6px', '5px', '5px'])
+  })
+
   it('rounds the page card by the shape, inside the ring of a focused pane too', () => {
     expect([cardRadius('round', false), cardRadius('round', true), cardRadius('sharp', false), cardRadius('sharp', true)]).toEqual([8, 6, 5, 3])
   })
