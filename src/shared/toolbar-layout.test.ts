@@ -9,12 +9,16 @@ const ctx = { now: 1000, newId: () => `id${++n}` }
 
 describe('the layout of the toolbar', () => {
   it('is by default the bar as it comes: every button, in the order of today', () => {
-    expect(createInitialState(ctx).settings.toolbarLayout).toEqual({ order: ['nav', 'reload', 'address', 'site', 'extensions'], hidden: [] })
+    expect(createInitialState(ctx).settings.toolbarLayout).toEqual({ order: ['nav', 'reload', 'purge', 'address', 'site', 'extensions'], hidden: [] })
+  })
+
+  it('gives a bar saved before « Vider le cache et recharger » existed that button, beside « Actualiser »', () => {
+    expect(cleanToolbarLayout({ order: ['nav', 'address', 'reload', 'site', 'extensions'], hidden: [] }).order).toEqual(['nav', 'address', 'reload', 'purge', 'site', 'extensions'])
   })
 
   it('moves a button one step, past the address too, and stays put at an end', () => {
     const once = moveSlot(defaultToolbarLayout(), 'site', -1)
-    expect(once.order).toEqual(['nav', 'reload', 'site', 'address', 'extensions'])
+    expect(once.order).toEqual(['nav', 'reload', 'purge', 'site', 'address', 'extensions'])
     const end = defaultToolbarLayout()
     expect(moveSlot(end, 'extensions', 1)).toBe(end)
   })
@@ -34,7 +38,7 @@ describe('the layout of the toolbar', () => {
 
   it('cleans what is unknown, repeated or missing, and refuses to hide the address or the arrows', () => {
     expect(cleanToolbarLayout({ order: ['site', 'ghost', 'site', 'nav'], hidden: ['address', 'nav', 'link', 7] })).toEqual({
-      order: ['site', 'extensions', 'nav', 'reload', 'address'],
+      order: ['site', 'extensions', 'nav', 'reload', 'purge', 'address'],
       hidden: ['link']
     })
     for (const raw of [undefined, null, 'x', 12, { order: 'nav', hidden: {} }]) expect(cleanToolbarLayout(raw)).toEqual(defaultToolbarLayout())
@@ -44,7 +48,7 @@ describe('the layout of the toolbar', () => {
     const before = createInitialState(ctx)
     const changed = reduce(before, { type: 'settings/update', patch: { toolbarLayout: moveSlot(before.settings.toolbarLayout, 'reload', 1), fullUrlInToolbar: true } }, ctx)
     const read = restoredState(JSON.parse(JSON.stringify(changed)))!
-    expect(read.settings.toolbarLayout.order).toEqual(['nav', 'address', 'reload', 'site', 'extensions'])
+    expect(read.settings.toolbarLayout.order).toEqual(['nav', 'purge', 'reload', 'address', 'site', 'extensions'])
     expect(read.settings.fullUrlInToolbar).toBe(true)
   })
 

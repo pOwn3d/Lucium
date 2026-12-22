@@ -204,7 +204,7 @@ function rich(): SidebarState {
     littleDownloadBubble: true,
     guestProfile: true,
     fullUrlInToolbar: true,
-    toolbarLayout: { order: ['nav', 'address', 'reload', 'site', 'extensions'], hidden: ['link'] },
+    toolbarLayout: { order: ['nav', 'address', 'reload', 'purge', 'site', 'extensions'], hidden: ['link'] },
     showReloadAllButton: true,
     reloadAllWakes: true,
     dragWindowFromToolbar: false,

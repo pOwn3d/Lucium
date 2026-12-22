@@ -12,10 +12,10 @@ import { mount, type Mounted } from './dom.test-support'
 
 const holder = vi.hoisted(() => ({ layout: undefined as unknown, sent: [] as unknown[] }))
 vi.mock('./api', () => ({
-  api: () => ({ showMenu: () => undefined, openOverlay: () => undefined, closeOverlay: () => undefined, dispatch: (action: unknown) => void holder.sent.push(action) }),
+  api: () => ({ showMenu: () => undefined, openOverlay: () => undefined, closeOverlay: () => undefined, nav: (command: string) => void holder.sent.push({ nav: command }), dispatch: (action: unknown) => void holder.sent.push(action) }),
   useSnapshot: () => ({ private: false, state: { settings: { toolbarLayout: holder.layout } } })
 }))
-vi.mock('./tooltip', () => ({ hideTooltip: () => undefined, tipProps: () => ({}) }))
+vi.mock('./tooltip', () => ({ hideTooltip: () => undefined, tipProps: (text: string, keys?: string[], _look?: unknown, _side?: unknown, detail?: string) => (detail ? { 'data-tip': [text, detail, ...(keys ?? [])].join('|') } : {}) }))
 vi.mock('./ExtensionActions', () => ({ ExtensionActions: () => null, openExtensionsPopover: () => undefined }))
 
 import { Toolbar } from './Toolbar'
@@ -46,13 +46,13 @@ afterEach(() => {
 describe('the bar', () => {
   it('is by default the bar as it was', () => {
     const root = bar()
-    expect(classes(root, '.tb-left')).toEqual(['Afficher la barre latérale', 'Précédent', 'Suivant', 'Actualiser'])
+    expect(classes(root, '.tb-left')).toEqual(['Afficher la barre latérale', 'Précédent', 'Suivant', 'Actualiser', 'Vider le cache et recharger'])
     expect(classes(root, '.tb-right')).toEqual(['Infos et protection du site', 'Extensions', 'Plus d’actions'])
     expect(root.querySelector('.tb-link')).not.toBeNull()
   })
 
   it('leaves out the hidden buttons and keeps the arrows, the address and « Plus d’actions »', () => {
-    const root = bar({ order: defaultToolbarLayout().order, hidden: ['sidebar', 'reload', 'link', 'site', 'extensions'] })
+    const root = bar({ order: defaultToolbarLayout().order, hidden: ['sidebar', 'reload', 'purge', 'link', 'site', 'extensions'] })
     expect(classes(root, '.tb-left')).toEqual(['Précédent', 'Suivant'])
     expect(classes(root, '.tb-right')).toEqual(['Plus d’actions'])
     expect(root.querySelector('.tb-url')).not.toBeNull()
@@ -83,6 +83,51 @@ describe('the bar', () => {
   })
 })
 
+describe('« Vider le cache et recharger » in the bar', () => {
+  const purge = (root: HTMLElement) => root.querySelector<HTMLButtonElement>('.tb-purge')
+
+  it('stands beside « Actualiser », is named, says what it keeps, and asks for the purge', () => {
+    const root = bar()
+    const button = purge(root)!
+    expect(button.previousElementSibling?.getAttribute('aria-label')).toBe('Actualiser')
+    expect(button.getAttribute('aria-label')).toBe('Vider le cache et recharger')
+    expect(root.querySelector(`#${button.getAttribute('aria-describedby')}`)!.textContent).toBe('Garde vos cookies et vos identifiants')
+    expect(button.dataset['tip']).toBe('Vider le cache et recharger|Garde vos cookies et vos identifiants')
+    act(() => void button.click())
+    expect(holder.sent).toEqual([{ nav: 'purge' }])
+  })
+
+  it.each([['lucium://settings', 'Pas de cache pour les pages de Lucium'], ['file:///tmp/a.html', 'Pas de cache pour un fichier de l’ordinateur']])('is unavailable on %s, stays reachable and says why', (url, why) => {
+    const root = (mounted = mount(createElement(Toolbar, { ...props, current: { ...tab, url } }))).container
+    const button = purge(root)!
+    expect(button.disabled).toBe(false)
+    expect(button.getAttribute('aria-disabled')).toBe('true')
+    expect(button.dataset['tip']).toContain(why)
+    act(() => void button.click())
+    expect(holder.sent).toEqual([])
+  })
+
+  it('shows the work in progress, ignores a press meanwhile, then says the cache is emptied', () => {
+    const draw = (info: object) => createElement(Toolbar, { ...props, runtime: { ...runtime, tabs: { a: info as never } } })
+    mounted = mount(draw({ cacheClearing: true }))
+    const button = purge(mounted.container)!
+    expect(button.classList.contains('clearing')).toBe(true)
+    act(() => void button.click())
+    expect(holder.sent).toEqual([])
+    mounted.rerender(draw({ cacheCleared: 5 }))
+    expect(mounted.container.querySelector('[role="status"]')!.textContent).toBe('Cache de a.example vidé, rechargement.')
+  })
+
+  it('says nothing of an erasure found done when the bar is drawn', () => {
+    mounted = mount(createElement(Toolbar, { ...props, runtime: { ...runtime, tabs: { a: { cacheCleared: 5 } as never } } }))
+    expect(mounted.container.querySelector('[role="status"]')!.textContent).toBe('')
+  })
+
+  it('can be hidden', () => {
+    expect(purge(bar({ ...defaultToolbarLayout(), hidden: ['purge'] }))).toBeNull()
+  })
+})
+
 describe('the sheet', () => {
   const sheet = (): HTMLElement => (mounted = mount(createElement(ToolbarSheet))).container
   const click = (element: Element) => act(() => void element.dispatchEvent(new MouseEvent('click', { bubbles: true })))
@@ -91,7 +136,7 @@ describe('the sheet', () => {
   it('unchecks a button', () => {
     const root = sheet()
     const boxes = [...root.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')]
-    expect(boxes.map((box) => box.parentElement!.textContent)).toEqual(['Actualiser', 'Infos et protection du site', 'Extensions', 'Barre latérale (quand elle est masquée)', 'Copier l’adresse'])
+    expect(boxes.map((box) => box.parentElement!.textContent)).toEqual(['Actualiser', 'Vider le cache et recharger', 'Infos et protection du site', 'Extensions', 'Barre latérale (quand elle est masquée)', 'Copier l’adresse'])
     click(boxes[0]!)
     expect(sentLayout().hidden).toEqual(['reload'])
   })
@@ -101,8 +146,8 @@ describe('the sheet', () => {
     const down = root.querySelector<HTMLButtonElement>('[aria-label="Descendre Actualiser"]')!
     down.focus()
     click(down)
-    expect(sentLayout().order).toEqual(['nav', 'address', 'reload', 'site', 'extensions'])
-    expect(root.querySelector('[role="status"]')!.textContent).toMatch(/^Actualiser\s: position 3 sur 5$/)
+    expect(sentLayout().order).toEqual(['nav', 'purge', 'reload', 'address', 'site', 'extensions'])
+    expect(root.querySelector('[role="status"]')!.textContent).toMatch(/^Actualiser\s: position 3 sur 6$/)
     down.blur()
     holder.layout = sentLayout()
     mounted!.rerender(createElement(ToolbarSheet))

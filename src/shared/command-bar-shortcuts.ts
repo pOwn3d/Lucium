@@ -45,6 +45,7 @@ const ACTION_SHORTCUT: Partial<Record<CommandAction, string>> = {
   'capture-full': 'captureFull',
   'capture-region': 'captureRegion',
   'clear-site-data': 'clearSiteData',
+  'clear-site-cache': 'clearSiteCache',
   'clear-site-now': 'clearSiteDataNow',
   'clear-everything': 'clearEverything',
   'new-identity': 'newIdentity',

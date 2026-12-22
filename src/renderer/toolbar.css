@@ -56,6 +56,11 @@ html.private .shell {
 .tb-button:hover:not(:disabled) { background: var(--tb-hover); }
 /* A disabled glyph is a dimmer glyph (25 %), not a faded button: the global disabled opacity does not apply here. */
 .tb-button:disabled, .tb-link:disabled { opacity: 1; color: var(--tb-icon-off); }
+/* « Vider le cache et recharger »: unavailable it keeps its tooltip, so it is not `disabled`; at work its icon is the accent and a thin bar slides under it. */
+.tb-button.tb-purge[aria-disabled='true'] { color: var(--tb-icon-off); background: none; }
+.tb-button.tb-purge.clearing { position: relative; color: var(--accent); }
+.tb-purge.clearing::after { content: ''; position: absolute; left: 6px; bottom: 2px; width: 7px; height: 2px; border-radius: 1px; background: var(--accent); animation: tb-purge 0.9s ease-in-out infinite alternate; }
+@keyframes tb-purge { to { transform: translateX(9px); } }
 /* The rule between the page's buttons and the extensions at the end of the bar. */
 .tb-rule { flex: none; width: 1px; height: 16px; margin: 0 var(--e-1); background: var(--tb-icon-off); }
 /* In a split pane the close button follows the others without the usual gap (x = 1602 then 1634). */
@@ -143,9 +148,9 @@ html.private .tb-chip, .tb-chip.on { display: inline-flex; }
   .tb-address-inner .tb-link, .tb-address-inner .tb-conn.lock, .tb-right .tb-rule { display: none; }
 }
 @container toolbar (max-width: 260px) {
-  .tb-left .tb-forward, .tb-left .tb-reload { display: none; }
+  .tb-left .tb-forward, .tb-left .tb-reload, .tb-left .tb-purge { display: none; }
   /* Reload put after the address (« Personnaliser la barre d'outils… ») gives way at the same width. */
-  .tb-right .tb-reload { display: none; }
+  .tb-right .tb-reload, .tb-right .tb-purge { display: none; }
 }
 @container toolbar (max-width: 190px) {
   .tb-right .tb-control { display: none; }
@@ -153,4 +158,5 @@ html.private .tb-chip, .tb-chip.on { display: inline-flex; }
 }
 @media (prefers-reduced-motion: reduce) {
   .tb-progress::before { width: 50%; animation: none; }
+  .tb-purge.clearing::after { display: none; }
 }

@@ -71,3 +71,9 @@ describe('the capture lines of the command bar', () => {
     expect(calls).not.toContain('captureFullPage')
   })
 })
+
+describe('the « Vider le cache et recharger » line of the command bar', () => {
+  it('asks for the same command as the button of the toolbar', () => {
+    expect(choose('vider le cache', 'vider le cache et recharger')).toEqual(expect.arrayContaining(['closeOverlay', 'nav']))
+  })
+})

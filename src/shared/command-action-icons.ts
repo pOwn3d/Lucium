@@ -24,6 +24,7 @@ export const ACTION_ICON_NAMES: Readonly<Record<CommandAction, string>> = {
   'new-folder': 'folder-plus',
   'edit-shortcuts': 'keyboard',
   'clear-site-data': 'trash',
+  'clear-site-cache': 'cache-clear',
   'export-markdown': 'markdown',
   'save-markdown': 'markdown',
   'save-session': 'save',

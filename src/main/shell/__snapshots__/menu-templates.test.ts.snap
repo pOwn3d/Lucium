@@ -930,6 +930,7 @@ exports[`the menu bar, as built > for a first launch: one space, no tab, every o
     - type="separator"
     - checked=false enabled=false label="Seulement si l’onglet est visible" type="checkbox" click
   - label="Plus d’actualisation"
+    - accelerator="CmdOrCtrl+Alt+R" enabled=false label="Vider le cache et recharger" click
     - accelerator=undefined enabled=false label="Effacer les cookies et actualiser" click
     - accelerator=undefined enabled=false label="Effacer le cache et actualiser" click
     - accelerator="CmdOrCtrl+;" enabled=false label="Arrêter le chargement" click
@@ -1258,6 +1259,7 @@ exports[`the menu bar, as built > for a main window put away, with the space on 
     - type="separator"
     - checked=false enabled=false label="Seulement si l’onglet est visible" type="checkbox" click(brings back)
   - label="Plus d’actualisation"
+    - accelerator="CmdOrCtrl+Alt+R" enabled=false label="Vider le cache et recharger" click(brings back)
     - accelerator=undefined enabled=false label="Effacer les cookies et actualiser" click(brings back)
     - accelerator=undefined enabled=false label="Effacer le cache et actualiser" click(brings back)
     - accelerator="CmdOrCtrl+;" enabled=true label="Arrêter le chargement" click(brings back)
@@ -1617,6 +1619,7 @@ exports[`the menu bar, as built > in a private window 1`] = `
     - type="separator"
     - checked=false enabled=true label="Seulement si l’onglet est visible" type="checkbox" click
   - label="Plus d’actualisation"
+    - accelerator="CmdOrCtrl+Alt+R" enabled=true label="Vider le cache et recharger" click
     - accelerator=undefined enabled=true label="Effacer les cookies et actualiser" click
     - accelerator=undefined enabled=true label="Effacer le cache et actualiser" click
     - accelerator="CmdOrCtrl+;" enabled=true label="Arrêter le chargement" click
@@ -1965,6 +1968,7 @@ exports[`the menu bar, as built > with every optional entry, a Today tab on scre
     - type="separator"
     - checked=false enabled=true label="Seulement si l’onglet est visible" type="checkbox" click
   - label="Plus d’actualisation"
+    - accelerator="CmdOrCtrl+Alt+R" enabled=true label="Vider le cache et recharger" click
     - accelerator=undefined enabled=true label="Effacer les cookies et actualiser" click
     - accelerator=undefined enabled=true label="Effacer le cache et actualiser" click
     - accelerator="CmdOrCtrl+;" enabled=true label="Arrêter le chargement" click
@@ -2327,6 +2331,7 @@ exports[`the menu bar, as built > with every optional entry, a pinned tab of a f
     - type="separator"
     - checked=false enabled=false label="Seulement si l’onglet est visible" type="checkbox" click
   - label="Plus d’actualisation"
+    - accelerator="CmdOrCtrl+Alt+R" enabled=true label="Vider le cache et recharger" click
     - accelerator=undefined enabled=true label="Effacer les cookies et actualiser" click
     - accelerator=undefined enabled=true label="Effacer le cache et actualiser" click
     - accelerator="CmdOrCtrl+;" enabled=true label="Arrêter le chargement" click
@@ -2688,6 +2693,7 @@ exports[`the menu bar, as built > with every optional setting off and windows th
     - type="separator"
     - checked=false enabled=true label="Seulement si l’onglet est visible" type="checkbox" click
   - label="Plus d’actualisation"
+    - accelerator="CmdOrCtrl+Alt+R" enabled=true label="Vider le cache et recharger" click
     - accelerator=undefined enabled=true label="Effacer les cookies et actualiser" click
     - accelerator=undefined enabled=true label="Effacer le cache et actualiser" click
     - accelerator="CmdOrCtrl+;" enabled=true label="Arrêter le chargement" click

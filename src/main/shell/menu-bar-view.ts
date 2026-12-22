@@ -101,6 +101,8 @@ export function viewMenu({ browser, store, actions, options, state, acc, kept, o
       {
         label: t('menu.plus-d-actualisation'),
         submenu: [
+          // The View menu holds no more than 22 entries: it opens this submenu, right under « Actualiser la page ».
+          { label: t('toolbar.vider-le-cache-et-recharger'), accelerator: acc('clearSiteCache'), ...onTab, click: () => browser.nav('purge') },
           { label: t('menu.effacer-les-cookies-et-actualiser'), accelerator: acc('clearCookies'), ...onTab, click: () => void browser.clearSiteData().catch(report('clear cookies')) },
           { label: t('menu.effacer-le-cache-et-actualiser'), accelerator: acc('clearCache'), ...onTab, click: () => void browser.clearCacheAndReload().catch(report('clear cache')) },
           { label: t('menu.arreter-le-chargement'), accelerator: acc('stop'), enabled: facts.loading, click: () => browser.nav('stop') }

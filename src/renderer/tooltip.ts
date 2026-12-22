@@ -94,7 +94,7 @@ function boxOf(control: unknown): ControlBox | null {
  * Props to spread on a control: `text` and the keycaps of its shortcut, shown after the pointer rests on it, or at once when the keyboard brings the
  * focus to it. `look: 'media'` is the bubble of the media player (a wait of 1.5 s, at the pointer). `side` is for a tile of the collapsed sidebar.
  */
-export function tipProps(text: string, keys?: string[], look?: 'media', side?: 'left' | 'right') {
+export function tipProps(text: string, keys?: string[], look?: 'media', side?: 'left' | 'right', detail?: string) {
   /** Shows the capsule at the spot `place` gives once the wait is over, unless it is already armed for this control (then nothing is measured). */
   const armAt = (place: () => Spot, control: unknown, wait: number) => {
     if (armedFor === text) return
@@ -106,7 +106,7 @@ export function tipProps(text: string, keys?: string[], look?: 'media', side?: '
     const show = () => {
       timer = null
       visible = true
-      api().tooltip({ text, ...(keys ? { keys } : {}), ...spot, ...(look ? { variant: look } : {}) })
+      api().tooltip({ text, ...(detail ? { detail } : {}), ...(keys ? { keys } : {}), ...spot, ...(look ? { variant: look } : {}) })
     }
     if (wait === 0) show()
     else timer = setTimeout(show, wait)

@@ -4,7 +4,8 @@ import { rectOf } from './anchor'
 import type { RuntimeState, Space, TabItem } from '@shared/model'
 import { connectionIcon, toolbarAddress } from '@shared/toolbar'
 import { sameToolbar } from '@shared/row-equality'
-import { defaultToolbarLayout, type ToolbarButton, type ToolbarLayout, type ToolbarSlot } from '@shared/toolbar-layout'
+import { defaultToolbarLayout, hasSiteCache, type ToolbarButton, type ToolbarLayout, type ToolbarSlot } from '@shared/toolbar-layout'
+import type { NavCommand } from '@shared/ipc'
 import { addressLabel, saysNotSecure } from '@shared/url'
 import { displayAddress } from '@shared/internal-page'
 import type { ToolbarKeys, ToolbarSuffixes } from '@shared/keybindings'
@@ -72,8 +73,8 @@ interface ToolbarProps {
 const DEFAULT_LAYOUT = defaultToolbarLayout()
 
 /** A bar that is not told the shortcuts in force draws its tooltips without keys: no system is assumed, so no glyph of another one is shown. */
-const DEFAULT_KEYS: ToolbarKeys = { toggleSidebar: [], back: [], forward: [], reload: [], copyUrl: [], siteInfo: [], closeSplitPane: [], addSplit: [], zoomReset: [], boost: [], share: [], annotate: [] }
-const DEFAULT_SUFFIXES: ToolbarSuffixes = { toggleSidebar: '', back: '', forward: '', reload: '', copyUrl: '', siteInfo: '', closeSplitPane: '', addSplit: '', zoomReset: '', boost: '', share: '', notes: '', annotate: '' }
+const DEFAULT_KEYS: ToolbarKeys = { toggleSidebar: [], back: [], forward: [], reload: [], clearSiteCache: [], copyUrl: [], siteInfo: [], closeSplitPane: [], addSplit: [], zoomReset: [], boost: [], share: [], annotate: [] }
+const DEFAULT_SUFFIXES: ToolbarSuffixes = { toggleSidebar: '', back: '', forward: '', reload: '', clearSiteCache: '', copyUrl: '', siteInfo: '', closeSplitPane: '', addSplit: '', zoomReset: '', boost: '', share: '', notes: '', annotate: '' }
 
 /** How long a press on back or forward lasts before the page history opens (the button then does not navigate). */
 const LONG_PRESS_MS = 500
@@ -94,10 +95,18 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
   const leftRef = useRef<HTMLDivElement>(null)
   const rightRef = useRef<HTMLDivElement>(null)
 
+  // What VoiceOver hears once the cache is emptied: only for a change seen on the tab on screen, never for one found done when the tab is shown.
+  const cleared = current ? runtime.tabs[current.id]?.cacheCleared : undefined
+  const seen = useRef({ tab: current?.id, at: cleared })
   // A button dragged along the bar: the bar is drawn as the release would leave it, and nothing is saved before it.
   const [said, setSaid] = useState('')
   const { drag, press: pick } = useSlotDrag({ root: rootRef, layout: saved, say: setSaid, commit: (toolbarLayout) => void act.dispatch({ type: 'settings/update', patch: { toolbarLayout } }) })
   const layout = drag?.preview ?? saved
+  useEffect(() => {
+    const last = seen.current
+    seen.current = { tab: current?.id, at: cleared }
+    if (current && last.tab === current.id && cleared !== undefined && cleared !== last.at) setSaid(t('toolbar.cache-vide-rechargement', { host: new URL(current.url).host }))
+  }, [current, cleared])
   const movable = (id: ToolbarSlot) => ({
     'data-slot': id,
     'data-held': drag?.slot !== id ? undefined : drag.kind === 'place' ? 'place' : 'origin',
@@ -150,7 +159,7 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
   })
   // A press still armed when the toolbar goes would open a menu for a button that is no longer there.
   useEffect(() => disarm, [])
-  const go = (command: 'back' | 'forward' | 'reload' | 'stop') => () => {
+  const go = (command: NavCommand) => () => {
     // The press that opened the history menu is not a click on the button.
     if (longPressed.current && (command === 'back' || command === 'forward')) {
       longPressed.current = false
@@ -216,6 +225,21 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
           )}
         </Fragment>
       )
+    if (id === 'purge' && shown(id)) {
+      const unavailable = current && hasSiteCache(current.url) ? null : current?.url.startsWith('file:') ? t('toolbar.pas-de-cache-fichier') : t('toolbar.pas-de-cache-page-lucium')
+      const clearing = tabInfo?.cacheClearing === true
+      const name = t('toolbar.vider-le-cache-et-recharger')
+      const detail = unavailable ?? t('toolbar.vider-le-cache-garde')
+      return (
+        <Fragment key={id}>
+          {/* Unavailable without `disabled`: it stays in the order of Tab, so that VoiceOver finds it and its tooltip says why. */}
+          <button {...movable(id)} className={`tb-button tb-purge${clearing ? ' clearing' : ''}`} aria-label={name} aria-describedby="tb-purge-words" aria-disabled={unavailable !== null || clearing} {...tipProps(`${name}${suffixes.clearSiteCache}`, keys.clearSiteCache.length > 0 ? [...keys.clearSiteCache] : undefined, undefined, undefined, detail)} onClick={unavailable === null && !clearing ? go('purge') : undefined}>
+            <UiIcon name="cache-clear" />
+          </button>
+          <span id="tb-purge-words" className="lu-sr">{detail}</span>
+        </Fragment>
+      )
+    }
     if (id === 'site' && shown(id))
       return (
         <Fragment key={id}>

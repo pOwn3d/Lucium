@@ -97,6 +97,8 @@ export const COMMANDS: readonly CommandDef[] = [
   { id: 'stop', get label() { return t('menu.arreter-le-chargement') }, get group() { return t('menu.affichage') }, accelerator: 'CmdOrCtrl+;' },
   { id: 'reload', get label() { return t('toolbar.actualiser-la-page') }, get group() { return t('menu.affichage') }, accelerator: 'CmdOrCtrl+R' },
   { id: 'hardReload', get label() { return t('menu.actualisation-forcee') }, get group() { return t('menu.affichage') }, accelerator: 'CmdOrCtrl+Shift+R' },
+  // The caches of the site on screen, then a reload (browser-commands.ts). ⇧⌘R stays the forced reload, which erases nothing.
+  { id: 'clearSiteCache', get label() { return t('toolbar.vider-le-cache-et-recharger') }, get group() { return t('menu.affichage') }, accelerator: 'CmdOrCtrl+Alt+R' },
   // No default shortcut, the user can give one.
   { id: 'reloadAll', get label() { return t('sidebar.actualiser-tous-les-onglets') }, get group() { return t('menu.affichage') }, accelerator: '' },
   { id: 'zoomReset', get label() { return t('menu.taille-reelle') }, get group() { return t('menu.affichage') }, accelerator: 'CmdOrCtrl+0' },
@@ -614,7 +616,7 @@ export function commandHeld(e: { metaKey: boolean; ctrlKey: boolean }, platform:
 }
 
 /** The commands whose shortcut a tooltip of the toolbar shows. */
-export const TOOLBAR_COMMANDS = ['toggleSidebar', 'back', 'forward', 'reload', 'copyUrl', 'siteInfo', 'closeSplitPane', 'addSplit', 'zoomReset', 'boost', 'share'] as const
+export const TOOLBAR_COMMANDS = ['toggleSidebar', 'back', 'forward', 'reload', 'clearSiteCache', 'copyUrl', 'siteInfo', 'closeSplitPane', 'addSplit', 'zoomReset', 'boost', 'share'] as const
 
 /**
  * The keys of each tooltip of the toolbar, one capsule each (see `acceleratorKeys`), empty for a command without a shortcut. `annotate` is
@@ -630,6 +632,7 @@ export function toolbarKeys(bindings: KeyBindings | undefined, platform: Platfor
     back: keys('back'),
     forward: keys('forward'),
     reload: keys('reload'),
+    clearSiteCache: keys('clearSiteCache'),
     copyUrl: keys('copyUrl'),
     siteInfo: keys('siteInfo'),
     closeSplitPane: keys('closeSplitPane'),
@@ -656,6 +659,7 @@ export function toolbarSuffixes(bindings: KeyBindings | undefined, platform: Pla
     back: suffix('back'),
     forward: suffix('forward'),
     reload: suffix('reload'),
+    clearSiteCache: suffix('clearSiteCache'),
     copyUrl: suffix('copyUrl'),
     siteInfo: suffix('siteInfo'),
     closeSplitPane: suffix('closeSplitPane'),

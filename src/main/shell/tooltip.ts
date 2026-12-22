@@ -2,6 +2,10 @@ import { BrowserWindow, screen } from 'electron'
 import { TOOLTIP, type TooltipRequest } from '@shared/ipc'
 import { MEDIA_BUBBLE } from '@shared/media-player'
 
+/** What the second line of a capsule adds to its height. */
+const DETAIL_HEIGHT = 16
+const heightOf = (request: TooltipRequest): number => TOOLTIP.height + (request.detail ? DETAIL_HEIGHT : 0)
+
 /**
  * The tooltip (mock-up W01): one style, the surface of the notices (dark in the light scheme, raised with a rim in the dark one), 12 px label, the shortcut
  * written in the quiet ink after it. It lives in a window of its own because it drops below the toolbar onto the page, which is a native view above
@@ -13,14 +17,19 @@ import { MEDIA_BUBBLE } from '@shared/media-player'
 export const TOOLTIP_PAGE = `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'"><meta name="color-scheme" content="light dark"><style>
 :root { color-scheme: light dark; }
 html, body { margin: 0; background: transparent; overflow: hidden; user-select: none; font: 400 12px/16px -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; }
-#tip { position: absolute; left: ${TOOLTIP.shadow}px; top: ${TOOLTIP.shadow}px; height: ${TOOLTIP.height}px; box-sizing: border-box; display: flex; align-items: center; gap: 10px; padding: 0 8px; white-space: nowrap;
+#tip { position: absolute; left: ${TOOLTIP.shadow}px; top: ${TOOLTIP.shadow}px; height: ${TOOLTIP.height}px; box-sizing: border-box; display: flex; flex-wrap: wrap; align-content: center; align-items: center; column-gap: 10px; padding: 0 8px; white-space: nowrap;
   border-radius: 6px; background: light-dark(#1f1e27, #3a3a46); border: 1px solid light-dark(transparent, rgb(255 255 255 / 0.12)); color: #f2f2f6; box-shadow: 0 2px 8px rgb(0 0 0 / 0.24); }
 #keys { display: flex; color: #b5b3c3; }
 #keys:empty { display: none; }
+#tip.two { height: ${TOOLTIP.height + DETAIL_HEIGHT}px; }
+#detail { flex-basis: 100%; color: #b5b3c3; }
+#detail:empty { display: none; }
 /* Away from macOS the modifiers are words: they are joined as they are written there. */
 #keys.words .key + .key::before { content: '+'; }
-</style><div id="tip"><span id="text"></span><span id="keys"></span></div><script>
-window.setTip = (text, keys, scheme) => {
+</style><div id="tip"><span id="text"></span><span id="keys"></span><span id="detail"></span></div><script>
+window.setTip = (text, keys, scheme, detail = '') => {
+  document.getElementById('tip').className = detail ? 'two' : ''
+  document.getElementById('detail').textContent = detail
   document.documentElement.style.colorScheme = scheme
   document.getElementById('text').textContent = text
   const holder = document.getElementById('keys')
@@ -46,13 +55,13 @@ export function placeTooltip(request: TooltipRequest, width: number, content: Bo
   const point = { x: content.x + Math.round(request.x), y: content.y + Math.round(request.y) }
   if (request.side === 'left' || request.side === 'right') {
     const x = request.side === 'right' ? point.x + TOOLTIP.offsetY : point.x - TOOLTIP.offsetY - width
-    return { x: Math.max(area.x, x - TOOLTIP.shadow), y: point.y - Math.round(TOOLTIP.height / 2) - TOOLTIP.shadow }
+    return { x: Math.max(area.x, x - TOOLTIP.shadow), y: point.y - Math.round(heightOf(request) / 2) - TOOLTIP.shadow }
   }
   if (request.side === 'under') {
     const x = Math.min(Math.max(area.x, point.x - Math.round(width / 2) - TOOLTIP.shadow), right - total)
     let y = point.y + TOOLTIP.offsetY
     // Under a control at the foot of the window it would fall off the window: it opens above the control instead.
-    if (request.top !== undefined && y + TOOLTIP.height > content.y + content.height) y = content.y + Math.round(request.top) - TOOLTIP.offsetY - TOOLTIP.height
+    if (request.top !== undefined && y + heightOf(request) > content.y + content.height) y = content.y + Math.round(request.top) - TOOLTIP.offsetY - heightOf(request)
     return { x, y: y - TOOLTIP.shadow }
   }
   // Right and below the pointer; against the right edge of the screen it opens to the left of the pointer instead.
@@ -114,13 +123,13 @@ export class TooltipWindow {
     const window = this.ensure()
     await this.loaded
     if (turn !== this.turn || window.isDestroyed()) return
-    const width = (await window.webContents.executeJavaScript(`window.setTip(${JSON.stringify(request.text)}, ${JSON.stringify(request.keys ?? [])}, ${JSON.stringify(scheme ?? '')})`)) as number
+    const width = (await window.webContents.executeJavaScript(`window.setTip(${JSON.stringify(request.text)}, ${JSON.stringify(request.keys ?? [])}, ${JSON.stringify(scheme ?? '')}${request.detail ? `, ${JSON.stringify(request.detail)}` : ''})`)) as number
     if (turn !== this.turn || window.isDestroyed() || !Number.isFinite(width)) return
     const content = this.parent.getContentBounds()
     const total = width + TOOLTIP.shadow * 2
     const area = screen.getDisplayMatching(content).workArea
     const spot = placeTooltip(request, width, content, area)
-    window.setBounds({ x: spot.x, y: spot.y, width: total, height: TOOLTIP.height + TOOLTIP.shadow * 2 })
+    window.setBounds({ x: spot.x, y: spot.y, width: total, height: heightOf(request) + TOOLTIP.shadow * 2 })
     window.showInactive()
   }
 
