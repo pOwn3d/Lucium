@@ -97,7 +97,7 @@ describe('« Vider le cache et recharger » in the bar', () => {
     expect(holder.sent).toEqual([{ nav: 'purge' }])
   })
 
-  it.each([['lucium://settings', 'Pas de cache pour les pages de Lucium'], ['file:///tmp/a.html', 'Pas de cache pour un fichier de l’ordinateur']])('is unavailable on %s, stays reachable and says why', (url, why) => {
+  it.each([['lucium://settings', 'Pas de cache pour les pages de Lucium'], ['file:///tmp/a.html', 'Pas de cache pour un fichier de ce Mac']])('is unavailable on %s, stays reachable and says why', (url, why) => {
     const root = (mounted = mount(createElement(Toolbar, { ...props, current: { ...tab, url } }))).container
     const button = purge(root)!
     expect(button.disabled).toBe(false)

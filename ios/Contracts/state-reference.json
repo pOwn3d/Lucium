@@ -420,6 +420,7 @@
       "order": [
         "nav",
         "reload",
+        "purge",
         "address",
         "site",
         "extensions"

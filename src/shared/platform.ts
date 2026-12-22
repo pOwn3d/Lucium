@@ -339,6 +339,7 @@ export const LINUX_DEFAULTS: Readonly<Record<string, string>> = {
  */
 export const WINDOWS_DEFAULTS: Readonly<Record<string, string>> = {
   newLittleArc: 'CmdOrCtrl+Alt+Shift+N',
+  clearSiteCache: 'CmdOrCtrl+Alt+Shift+R',
   captureVisible: '',
   findReplace: 'CmdOrCtrl+Alt+Shift+F',
   viewSource: 'CmdOrCtrl+Alt+Shift+U',
