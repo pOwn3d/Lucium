@@ -14,7 +14,8 @@
 .theme-pop .tp-n { font-weight: var(--w-regular); letter-spacing: 0; font-variant-numeric: tabular-nums; }
 .theme-pop .tp-link { margin: 0 0 0 -6px; min-height: var(--target); padding: 0 6px; border: 0; border-radius: var(--r-s); background: none; color: var(--link); font: inherit; font-size: var(--t-xs); font-weight: var(--w-semibold); letter-spacing: 0; text-transform: none; cursor: pointer; }
 .theme-pop .tp-link:hover:not(:disabled) { background: var(--tile); }
-.theme-pop .tp-link:disabled { opacity: 0.4; cursor: default; }
+/* The secondary grey, not a faded accent: at 0.4 opacity the label of a disabled link could not be read. */
+.theme-pop .tp-link:disabled { color: var(--text-3); cursor: default; }
 
 /* the ready themes: a row of named pills, and the whole list once « Tous les thèmes » is open */
 .theme-pop .tp-list { display: grid; gap: 2px; max-height: 232px; overflow-y: auto; scrollbar-width: thin; }
