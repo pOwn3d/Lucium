@@ -32,6 +32,14 @@ describe('saving the state of the resources', () => {
     expect(toast).not.toHaveBeenCalled()
   })
 
+  it('never takes the place of a file already in Downloads: the next one is numbered', async () => {
+    h.write.mockRejectedValueOnce(Object.assign(new Error('there'), { code: 'EEXIST' }))
+    const path = await run()
+    expect(path).toMatch(/lucium-releve-\d{4}-\d\d-\d\d-\d{4}-2\.json$/)
+    expect(h.write.mock.calls.map((call) => call[2])).toEqual([{ encoding: 'utf8', flag: 'wx' }, { encoding: 'utf8', flag: 'wx' }])
+    expect(h.noted).toHaveBeenCalledWith(path)
+  })
+
   it('answers null and logs when Downloads cannot be written', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
     h.write.mockRejectedValueOnce(Object.assign(new Error('denied'), { code: 'EACCES' }))

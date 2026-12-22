@@ -660,19 +660,15 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
     if (!guard(e.sender, Channel.taskSnapshot)) return null
     // Read here and not from the watch of the resource panel: it has no figures while no panel is open.
     const pressure = (await memoryPressure()) !== 'normal'
-    // The measure is taken when the file is written, after the dialog if there is one. A private tab and the tabs of a locked space are not in it.
-    return taskSnapshot.save(BrowserWindow.fromWebContents(e.sender), () => {
-      const state = store.get()
-      const view = getLockService()?.view()
-      const locked = view ? hiddenIds(state, view) : new Set<string>()
-      return {
-        processes: measureForTaskManager(),
-        tabs: browser.resourceTabCounts(),
-        totalMemoryMb: totalmem() / 1024 / 1024,
-        memoryPressure: pressure,
-        addresses: state.tabs.filter((t) => t.private !== true && !locked.has(t.id)).map((t) => t.url)
-      }
-    }, choose === true)
+    // The measure is taken when the file is written, after the dialog if there is one. The addresses are those of every window (this store is the view of
+    // the first one, which lists its own tabs only with windows of their own), without a private tab nor a locked space.
+    return taskSnapshot.save(BrowserWindow.fromWebContents(e.sender), () => ({
+      processes: measureForTaskManager(),
+      tabs: browser.resourceTabCounts(),
+      totalMemoryMb: totalmem() / 1024 / 1024,
+      memoryPressure: pressure,
+      addresses: browser.openTabAddresses()
+    }), choose === true)
   })
   on<[]>(Channel.taskSnapshotReveal, () => taskSnapshot.reveal())
   // The card of a tab asks while it is open, a few times: the figures of the process of that tab's page, never another process's.

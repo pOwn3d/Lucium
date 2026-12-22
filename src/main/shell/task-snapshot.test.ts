@@ -4,7 +4,7 @@ import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { taskSnapshotName } from '@shared/resource-snapshot'
+import { resourceSnapshotName } from '@shared/resource-snapshot'
 
 const system = vi.hoisted(() => ({ downloads: '', picked: { canceled: true, filePaths: [] as string[] }, shown: vi.fn() }))
 vi.mock('electron', () => ({
@@ -39,7 +39,7 @@ describe('the statement of the task manager', () => {
     expect(system.shown).not.toHaveBeenCalled()
     expect(await snapshot.save(null, facts, false)).toEqual({ status: 'saved', file: 'lucium-releve-2026-12-22-1716.json', inDownloads: true })
     expect(await snapshot.save(null, facts, false)).toMatchObject({ file: 'lucium-releve-2026-12-22-1716-2.json' })
-    expect(JSON.parse(await readFile(join(folder, taskSnapshotName(new Date())), 'utf8'))).toMatchObject({ lucium: '1.1.27', domains: ['lemonde.fr'] })
+    expect(JSON.parse(await readFile(join(folder, resourceSnapshotName(new Date())), 'utf8'))).toMatchObject({ lucium: '1.1.27', domains: ['lemonde.fr'] })
     snapshot.reveal()
     expect(system.shown).toHaveBeenLastCalledWith(join(folder, 'lucium-releve-2026-12-22-1716-2.json'))
   })

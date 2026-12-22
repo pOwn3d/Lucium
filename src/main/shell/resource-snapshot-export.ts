@@ -9,6 +9,7 @@ import { t } from '@shared/i18n'
 import { resourceSnapshotName, resourceSnapshotText, type ResourceSnapshotInput } from '@shared/resource-snapshot'
 import { writeFailureReason } from '../importers/read-error'
 import { noteExport } from './file-library'
+import { writeNew } from './task-snapshot'
 
 export interface ResourceSnapshotTarget extends Omit<ResourceSnapshotInput, 'takenAt' | 'version' | 'platform'> {
   win: BrowserWindow
@@ -19,7 +20,8 @@ export interface ResourceSnapshotTarget extends Omit<ResourceSnapshotInput, 'tak
 export async function saveResourceSnapshot(target: ResourceSnapshotTarget, elsewhere: boolean): Promise<string | false | null> {
   const takenAt = new Date()
   const text = resourceSnapshotText({ ...target, takenAt, version: app.getVersion(), platform: process.platform })
-  let path = join(app.getPath('downloads'), resourceSnapshotName(takenAt))
+  const downloads = app.getPath('downloads')
+  let path = join(downloads, resourceSnapshotName(takenAt))
   if (elsewhere) {
     const saved = await dialog.showSaveDialog(target.win, {
       title: t('resources.enregistrer-etat'),
@@ -32,7 +34,9 @@ export async function saveResourceSnapshot(target: ResourceSnapshotTarget, elsew
     path = saved.filePath
   }
   try {
-    await writeFile(path, text, 'utf8')
+    // In Downloads no dialog asks before replacing: a file of the same minute is kept and this one gets a number.
+    if (elsewhere) await writeFile(path, text, 'utf8')
+    else path = await writeNew(downloads, takenAt, text)
     noteExport(path)
   } catch (error) {
     console.error(`[resources] cannot write ${path}:`, error)

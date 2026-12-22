@@ -53,7 +53,10 @@ describe('the file of « Enregistrer l’état »', () => {
   })
 
   it('is named after its date, with no character a file system refuses', () => {
-    expect(resourceSnapshotName(AT)).toBe('lucium-releve-2026-12-21T20-30-45.json')
+    // Local time, as the person reads it on their clock.
+    const local = new Date(2026, 11, 21, 9, 5, 45)
+    expect(resourceSnapshotName(local)).toBe('lucium-releve-2026-12-21-0905.json')
+    expect(resourceSnapshotName(local, 2)).toBe('lucium-releve-2026-12-21-0905-2.json')
   })
 
   it('is an action the panel may ask for', () => {

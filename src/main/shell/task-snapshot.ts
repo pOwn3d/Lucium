@@ -5,7 +5,7 @@
 import { writeFile } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import { app, dialog, shell, type BrowserWindow } from 'electron'
-import { taskSnapshotName, resourceSnapshotText, type ResourceSnapshotInput } from '@shared/resource-snapshot'
+import { resourceSnapshotName, resourceSnapshotText, type ResourceSnapshotInput } from '@shared/resource-snapshot'
 import type { TaskSnapshotResult } from '@shared/ipc'
 import { writeFailureReason } from '../importers/read-error'
 import { noteExport } from './file-library'
@@ -58,10 +58,10 @@ export class TaskSnapshot {
   }
 }
 
-/** Never over a file that is there: a second statement of the same minute gets a number. */
-async function writeNew(folder: string, takenAt: Date, text: string): Promise<string> {
+/** Never over a file that is there: a second statement of the same minute gets a number. Returns the path written. */
+export async function writeNew(folder: string, takenAt: Date, text: string): Promise<string> {
   for (let n = 1; ; n++) {
-    const path = join(folder, taskSnapshotName(takenAt, n))
+    const path = join(folder, resourceSnapshotName(takenAt, n))
     try {
       await writeFile(path, text, { encoding: 'utf8', flag: 'wx' })
       return path

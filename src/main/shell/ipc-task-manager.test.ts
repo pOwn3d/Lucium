@@ -51,6 +51,7 @@ vi.mock('./task-snapshot', async (original) => ({
 }))
 
 const { registerIpc } = await import('./ipc')
+const { BrowserResources } = await import('./browser-resources')
 const { setLockService } = await import('../lock-service')
 
 const initial = createInitialState({ now: 0, newId: () => 'x' })
@@ -67,9 +68,16 @@ const state = {
     tab('locked-live', 'vault', LOCKED_TITLE)
   ]
 }
-const store = { get: () => state, subscribe: () => () => {}, root: () => store, dispatch: () => {} } as never
+/** With windows of their own, the tabs of the other windows: in the state every window shares, not in the view of the first one (`store.get`). */
+const otherWindows: (typeof state.tabs)[number][] = []
+const root = { get: () => ({ ...state, tabs: [...state.tabs, ...otherWindows] }) }
+const store = { get: () => state, subscribe: () => () => {}, root: () => root, dispatch: () => {} } as never
 
 const browser = fakeBrowser({
+  store,
+  isTabLocked: (t: { spaceId: string }) => lock.spaces.includes(t.spaceId),
+  // The real method: which tabs the statement names is what these tests are about.
+  openTabAddresses: (): string[] => BrowserResources.prototype.openTabAddresses.call(browser.self as never),
   isWindowLocked: () => false,
   pageProcesses: () => new Map([[11, 'Ouvert'], [12, LOCKED_TITLE], [13, PRIVATE_TITLE]]),
   pageTabs: () => new Map([[11, { tabId: 'open', space: 'Perso' }], [12, { tabId: 'locked-live', space: 'Coffre' }], [13, { tabId: 'private', space: 'Perso' }]]),
@@ -146,6 +154,21 @@ describe('the domains of « Enregistrer un relevé »', () => {
     written.facts = null
     expect((await invokeFrom(99, Channel.taskSnapshot, false)) ?? null).toBeNull()
     expect(written.facts).toBeNull()
+  })
+
+  it('are those of every window when each has its own tabs, with the same ones left out', async () => {
+    lock.spaces = ['vault']
+    otherWindows.push(
+      tab('second', OPEN, 'Autre fenêtre', { windowKey: 'window-2' }),
+      tab('second-private', OPEN, PRIVATE_TITLE, { private: true, windowKey: 'window-2' }),
+      tab('second-locked', 'vault', LOCKED_TITLE, { windowKey: 'window-2' })
+    )
+    try {
+      await invokeFrom(UI, Channel.taskSnapshot, false)
+      expect(written.facts!.addresses).toEqual(['https://open.example/', 'https://asleep.example/', 'https://second.example/'])
+    } finally {
+      otherWindows.length = 0
+    }
   })
 
   it('writes nothing while the application is locked', async () => {
