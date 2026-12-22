@@ -5385,7 +5385,6 @@ export const en: Record<MessageKey, string> = {
   'space-media.taverne': 'Pixel art tavern',
   'space-media.temple-dans-la-brume': 'Temple in the mist',
   'space-media.text-color': 'Text color',
-  'space-media.text-halo': 'Text shadow',
   'space-media.text-palette': 'Exact text color',
   'space-media.swatch-black': 'Black',
   'space-media.swatch-navy': 'Navy',

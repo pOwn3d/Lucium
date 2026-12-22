@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { t, tp } from '@shared/i18n'
 import { TEXT_COLORS, VEIL_COLORS, withVeilShape, type SpaceBackground } from '@shared/space-media'
-import { builtinBackground, drawnBackground } from '@shared/builtin-backgrounds'
+import { builtinBackground, builtinVeilFloor, drawnBackground } from '@shared/builtin-backgrounds'
 import { byHand, isUserFile, userFileBackground, withAutoVeil } from '@shared/auto-veil'
 import type { SpaceEditorFocus } from '@shared/ipc'
 import type { Action } from '@shared/sidebar'
@@ -319,8 +319,8 @@ export function SpaceCustomize({ spaceId, focus = 'name', openedAs }: { spaceId:
           )}
           {veiled && space?.background && space.background.type !== 'color' && space.background.veilColor !== undefined && (
             <label className="space-tone">
-              <span>{t('space-media.veil-label', { percent: space.background.veil ?? 70 })}</span>
-              <input type="range" min={0} max={100} step={5} value={space.background.veil ?? 70} aria-label={t('space-media.veil-label', { percent: space.background.veil ?? 70 })} onChange={(e) => lookByHand({ ...space.background!, veil: Number(e.target.value) })} />
+              <span>{t('space-media.veil-label', { percent: drawnBackground(space.background, platformOf(snapshot.platform))?.veil ?? 70 })}</span>
+              <input type="range" min={builtinVeilFloor(space.background)} max={100} step={5} value={drawnBackground(space.background, platformOf(snapshot.platform))?.veil ?? 70} aria-label={t('space-media.veil-label', { percent: drawnBackground(space.background, platformOf(snapshot.platform))?.veil ?? 70 })} onChange={(e) => lookByHand({ ...space.background!, veil: Number(e.target.value) })} />
             </label>
           )}
           {/* Whether the look was measured from the file (auto-veil.ts) or set by hand, and the way back to the measure. The button stays in place (and in
@@ -372,10 +372,6 @@ export function SpaceCustomize({ spaceId, focus = 'name', openedAs }: { spaceId:
                   <button key={`text-${hex}`} type="button" role="radio" aria-checked={space.background!.textColor === hex} aria-label={swatchName(hex)} className={`space-veil-swatch${space.background!.textColor === hex ? ' on' : ''}`} style={{ background: hex }} onClick={() => lookByHand({ ...space.background!, textColor: hex, tone: undefined })} />
                 ))}
               </div>
-              <label className="space-halo">
-                <input type="checkbox" checked={space.background.textHalo === true} onChange={(e) => lookByHand({ ...space.background!, textHalo: e.target.checked ? true : undefined })} />
-                <span>{t('space-media.text-halo')}</span>
-              </label>
             </div>
           )}
         </Details>

@@ -1,4 +1,4 @@
-### Corrections
+### Corrigé
 
-- **Texte net sur un fond vidéo ou image** : le titre de l’onglet à l’écran n’a plus d’ombre noire qui le rendait flou, et l’option « Ombre du texte » ne s’applique plus sous des lettres sombres.
+- **Texte net sur un fond vidéo** : l’ombre noire qui rendait les titres flous est retirée, avec la case « Ombre du texte ». Un voile noir uni, sans flou, passe maintenant derrière toute la barre latérale (de 15 à 45 % pour les vidéos de Lucium, selon la vidéo), et l’onglet affiché a une pastille sombre au lieu de blanche. Les reflets les plus vifs des aurores boréales restent un peu sous le contraste visé.
 - **Commandes d’une vidéo de fond** : leurs infobulles s’affichent, dont la raison de la pastille « Image fixe ».

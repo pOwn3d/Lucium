@@ -72,8 +72,6 @@
   --tone-on-light: rgb(20 22 32);
   --tone-on-light-2: rgb(20 22 32 / 0.8);
   /* The shadow behind the tab text (Ombre du texte): dark enough to separate the letters from a bright picture. */
-  --text-halo: light-dark(rgb(0 0 0 / 0.75), rgb(0 0 0 / 0.85));
-  --text-halo-theme: light-dark(transparent, rgb(0 0 0 / 0.85)); /* The same under the theme's own letters: none under the dark ones of the light scheme */
 
   /* ---- text: AA on the surfaces and on the background of the space ---- */
   --text: light-dark(#16181f, #f1f2f6);

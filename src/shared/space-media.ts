@@ -31,8 +31,6 @@ export interface SpaceBackground {
   veilShape?: 'text'
   /** The colour of the tab text (a hex colour from VEIL_COLORS); it wins over the light or dark choice. */
   textColor?: string
-  /** A soft shadow behind the tab text, for legibility over a busy picture. */
-  textHalo?: boolean
   /** The look above was measured from the user's file (auto-veil.ts), not set by hand: a change by hand takes it away, a new file is measured again. */
   veilAuto?: boolean
   /** For videos: the part of the video the sidebar shows when the video is wider or taller than it (`object-position`); absent means the centre. */
@@ -94,17 +92,6 @@ export function veilIsDark(hex: string): boolean {
   return 0.2126 * channel(0) + 0.7152 * channel(1) + 0.0722 * channel(2) < 0.4
 }
 
-/**
- * Whether the shadow of the text is drawn: the person asked for it, and the letters are not dark. The shadow is black (tokens.css `--text-halo`), so under
- * dark letters it blurs them instead of lifting them (card 2062). With the letters of the theme (nothing chosen) the stylesheet decides by the scheme.
- */
-export function haloHelps(background: SpaceBackground | undefined): boolean {
-  if (!background?.textHalo) return false
-  if (background.textColor) return !veilIsDark(background.textColor)
-  if (background.tone && background.tone !== 'auto') return background.tone === 'light'
-  return background.veilColor ? veilIsDark(background.veilColor) : true
-}
-
 const SPACE_BACKGROUND_TYPES: readonly SpaceBackgroundType[] = ['color', 'image', 'gif', 'video']
 const HEX_COLOR = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/
 const MEDIA_NAME = /^[a-zA-Z0-9._-]{1,255}$/
@@ -148,7 +135,6 @@ export function cleanSpaceBackground(raw: unknown): SpaceBackground | undefined 
   if (raw['veilShape'] === 'text') cleaned.veilShape = 'text'
   const textColor = raw['textColor']
   if (typeof textColor === 'string' && HEX_COLOR.test(textColor)) cleaned.textColor = textColor.toLowerCase()
-  if (raw['textHalo'] === true) cleaned.textHalo = true
   if (raw['veilAuto'] === true) cleaned.veilAuto = true
   const veil = raw['veil']
   if (Number.isInteger(veil) && (veil as number) >= 0 && (veil as number) <= 100) cleaned.veil = veil as number

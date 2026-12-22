@@ -31,7 +31,7 @@ Générées pour Lucium avec Higgsfield (abonnement payant du mainteneur), neuf 
 
 Encodage des neuf de novembre : H.264 `crf 26`, `+faststart`. Les vignettes `lucium-*.jpg` (180×320) sont prises à 2 s de chaque vidéo (pour les treize de décembre, recadrées de quelques points pour tomber en 9:16 : `crop=718:1276,scale=180:320`). Poids des vingt-deux vidéos le 17 décembre 2026 : 32,5 Mio (11,5 pour les neuf, 7,0 pour les cinq, 13,9 pour les huit du 17 décembre) ; le test borne chacune à 3 Mio (la plus lourde fait 2,9) et le total à 34 Mio, relevé de 20 pour les huit nouvelles : elles ajoutent 13,9 Mio, il reste 1,5 Mio de marge.
 
-L'intensité du voile proposée avec chaque vidéo se déduit de sa vignette (luminosité moyenne des 60 % de gauche) : si une vidéo change, refaire la mesure décrite dans `src/shared/builtin-backgrounds.ts`.
+Chaque vidéo arrive avec un voile noir uni dont la force vient de la mesure de toute sa boucle (`docs/contraste-fonds-video.md`) : si une vidéo change, relancer `node scripts/background-contrast/measure.mjs` et ajuster `MIN_VEIL` dans `src/shared/builtin-backgrounds.ts`.
 
 Aucune vidéo de banque d'images (Mixkit) ici : leur licence permet de s'en servir dans un projet, pas de les redistribuer telles quelles.
 

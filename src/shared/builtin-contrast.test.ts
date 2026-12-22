@@ -1,6 +1,6 @@
 // The contrast of the text and the icons of the sidebar over each video of Lucium (builtin-backgrounds.ts, resources/backgrounds), from the measures of
-// scripts/background-contrast/measure.mjs: the brightest 10 % of the picture behind each cell of the sidebar, over every second of the loop and every
-// framing « Cadrage de la vidéo » allows, with the veil of the video laid over it. The report is docs/contraste-fonds-video.md.
+// scripts/background-contrast/measure.mjs: the 90th percentile of the picture under the rows of the sidebar, over every frame of the loop and every
+// common framing of « Cadrage de la vidéo », with the veil of the video laid over it. The report is docs/contraste-fonds-video.md.
 //   node scripts/background-contrast/measure.mjs                          redoes the measures (ffmpeg only, no application)
 //   LUCIUM_WRITE_CONTRAST_REPORT=1 pnpm vitest run src/shared/builtin-contrast.test.ts   rewrites the report
 
@@ -8,29 +8,28 @@ import { createHash } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { NOT_GUARANTEED_COLUMN, TEXT_SHADOW_ALPHA, cellContrasts, effectiveContrast, leastScrim, leastVeil, worstCell, type CellContrast, type ContrastResults } from './background-contrast'
-import { BUILTIN_BACKGROUND_IDS, builtinBackground, builtinButtonScrim, builtinMinVeil, builtinScrimOf, builtinRampVeil, builtinVideoFile, type BuiltinBackgroundId } from './builtin-backgrounds'
+import { AA_TEXT } from './contrast'
+import { NOT_GUARANTEED_COLUMN, cellContrasts, effectiveContrast, leastScrim, leastVeil, worstCell, type CellContrast, type ContrastResults } from './background-contrast'
+import { BUILTIN_BACKGROUND_IDS, builtinBackground, builtinButtonScrim, builtinScrimOf, builtinVeil, builtinVideoFile, type BuiltinBackgroundId } from './builtin-backgrounds'
 
 const ROOT = join(__dirname, '..', '..')
 const results = JSON.parse(readFileSync(join(ROOT, 'scripts', 'background-contrast', 'results.json'), 'utf8')) as ContrastResults
 const look = (id: BuiltinBackgroundId) => builtinBackground(builtinVideoFile(id))!
 const guaranteed = (cells: readonly CellContrast[]) => cells.filter((cell) => cell.column !== NOT_GUARANTEED_COLUMN)
+/** The least veils approved on the board FV03 (card 2062): the others are 15 at the least. */
+const APPROVED: Partial<Record<BuiltinBackgroundId, number>> = { 'ile-flottante': 35, 'aurores-boreales': 25, 'bateau-pirate': 20 }
 
-const ROW_NAMES: Record<string, string> = { name: 'nom de l’espace', today: 'en-tête « Aujourd’hui »', tabs: 'onglets et dossiers', bottom: 'rangée du bas' }
-const describeCell = (cell: CellContrast): string => {
-  const [row, , column] = cell.cell.split('.')
-  const what = cell.kind === 'icon' ? (column === 'icon-lead' ? 'icônes de gauche' : 'icônes de droite') : 'texte'
-  return `${what}, ${ROW_NAMES[row!]} (${cell.cell}), cadrage ${cell.aspect} / ${cell.position} %, à ${cell.second} s`
-}
-
-// The floor of each video before the text shadow was counted and with the nine framings, extremes included (the first run of the measure, 17 December 2026), for the report.
-const FLOOR_WITHOUT_SHADOW: Record<BuiltinBackgroundId, number> = {
-  'aurores-boreales': 95, 'temple-brume': 85, 'serre-lucioles': 80, village: 80, foret: 85, montagnes: 95, 'ville-cyberpunk': 55, 'fonds-marins': 100,
-  'hublot-spatial': 75, taverne: 60, 'ile-flottante': 75, 'route-synthwave': 70, 'chambre-pluie': 80, 'bateau-pirate': 65, 'arcade-nuit': 85,
-  'blocs-chutants': 100, 'pixel-plateformes': 85, 'console-retro': 75, dunes: 65, 'cerisiers-etang': 85, lavande: 100, 'cascade-mousse': 80
-}
+const ZONES: Record<string, string> = { text: 'texte', 'icon-lead': 'icônes de gauche', 'icon-trail': 'icônes de droite' }
+const where = (cell: CellContrast): string => `cadrage ${cell.aspect} / ${cell.position} %, à ${cell.second.toFixed(1)} s`
+const describeCell = (cell: CellContrast): string => `${ZONES[cell.cell]}, ${where(cell)}`
 
 const trailing = (id: BuiltinBackgroundId, scrim = 0) => worstCell(cellContrasts(results, id, look(id), look(id).veil!, scrim).filter((cell) => cell.column === NOT_GUARANTEED_COLUMN))
+/** The share (percent) of the pixels under the text, over the whole loop, where white letters stay under 4.5:1 with the delivered veil. */
+const under = (id: BuiltinBackgroundId): number => {
+  const spread = results.videos[id]!.spread
+  return (100 * spread.filter((luma) => effectiveContrast(luma, look(id), look(id).veil! / 100) < AA_TEXT).length) / spread.length
+}
+
 function report(): string {
   const framings = results.framings.map(([aspect, position], i) => `${i === 0 ? '**par défaut** : ' : ''}boîte ${aspect}, vidéo à ${position} %`).join(' ; ')
   const lines = [
@@ -38,39 +37,34 @@ function report(): string {
     '',
     'Généré par `LUCIUM_WRITE_CONTRAST_REPORT=1 pnpm vitest run src/shared/builtin-contrast.test.ts` à partir de `scripts/background-contrast/results.json` (mesures de `scripts/background-contrast/measure.mjs`, ffmpeg seul, aucune application lancée). Ne pas éditer à la main.',
     '',
-    '## Critère (choix du chef, carte 1851 : option A)',
+    '## Critère (carte 2062, planche FV03)',
     '',
-    '- **Où** : sous chaque cellule de la barre latérale : dix rangées (nom de l’espace, en-tête « Aujourd’hui », onglets et dossiers, rangée du bas) × trois colonnes de texte (4–24, 24–44, 44–62 % de la largeur) et deux colonnes d’icônes (4–14 % à gauche, 86–96 % à droite). Les rangées et colonnes approximent la mise en page de `sidebar.css`, sans relevé sur une fenêtre réelle. Barre à gauche ou à droite : le voile est le même, seuls les boutons sont inversés, ce que couvrent les deux colonnes d’icônes.',
-    '- **Quoi** : contraste WCAG du texte le plus pâle de la liste (titre d’un onglet en veille : blanc à 85 %) contre la **moyenne des 10 % de pixels les plus clairs** de la cellule, le voile de la vidéo posé dessus (lu au bord de la cellule où il est le plus faible), **puis l’ombre du texte**. Seuils : **4,5:1** le texte, **3:1** les icônes.',
-    '- **Ombre du texte (modélisée)** : les titres, dossiers et l’en-tête « Aujourd’hui » ont `text-shadow: 0 0 2px, 0 1px 4px, 0 0 12px à 65 %` de `--text-halo`, noir (`sidebar.css`, `.text-halo`), sauf le titre de l’onglet à l’écran, écrit sur sa propre pastille, et jamais sous une encre sombre (`haloHelps`). Pour un trait de 1,5 px (titre de 13 px, graisse 500), les trois couches valent environ 0,6 ; 0,3 et 0,065 de leur opacité, qui s’empilent en 1 − 0,4 × 0,7 × 0,935 = 0,74 ; retenu : **0,7 de noir** sous le texte (`TEXT_SHADOW_ALPHA`). C’est un modèle, pas une mesure de l’écran. Les icônes n’ont aucun crédit d’ombre (seules quelques-unes ont un filtre, ni les favicons ni les boutons de droite).',
-    '- **Quand** : une image par seconde sur toute la boucle (0 à 5 s).',
-    `- **Cadrages mesurés** (${results.framings.length}) : ${framings}. Chaque cellule garde le pire de tous.`,
-    '- **Cadrages non mesurés** : les extrêmes, une boîte de 0,2 ou de 0,7 (barre de 200 pt dans une fenêtre de 1000, ou de 420 dans une fenêtre de 600) et la vidéo poussée à 0 ou 100 % de l’axe : peu de fenêtres les atteignent, et le chef a demandé de s’en tenir au défaut et aux cadrages courants. Une barre plus étroite (0,3) et plus large (0,6) que la barre par défaut, au centre, et la vidéo déplacée d’un quart de chaque côté représentent les réglages d’une personne qui touche à « Cadrage de la vidéo » sans le pousser à bout.',
-    '- **Thème clair et sombre** : une vidéo de Lucium impose sa couleur de texte et son voile sombre, identiques dans les deux thèmes ; la mesure ne les distingue pas. Le pied de barre en thème clair a son propre défaut (retour du graphiste, 1.1), hors de cette carte.',
-    '- **En cas d’échec** : un plancher de voile propre à la vidéo (`MIN_VEIL`, `builtin-backgrounds.ts`), au pas du curseur de 5 ; jamais un réglage global.',
+    '- **Rendu** : un voile noir uni, sans flou, sur toute la barre, sous du texte blanc ; aucune ombre de texte. L’onglet à l’écran a une pastille sombre (noir à 55 %).',
+    '- **Où** : sous les lignes de la barre, sur trois zones : le texte (4 à 82 % de la largeur), les icônes de gauche (4 à 14 %) et de droite (86 à 96 %). C’est une approximation de `sidebar.css`, sans relevé sur une fenêtre réelle.',
+    '- **Quand** : dix images par seconde sur toute la boucle.',
+    '- **Quoi** : le **90e centile** de la luminance des pixels de la zone, image par image ; la plus claire est retenue. Seuils : **4,5:1** le texte, **3:1** les icônes.',
+    `- **Cadrages mesurés** (${results.framings.length}) : ${framings}. Les extrêmes ne sont pas mesurés.`,
+    '- **Plancher** : le voile d’une vidéo ne descend pas sous la valeur livrée tant que les lettres sont claires, réglage de la personne compris. Avec des lettres sombres choisies à la main, rien n’est imposé.',
     '',
     '## Résultat par vidéo, avec le voile livré',
     '',
-    'Le plancher est le voile le plus faible qui tient tout le texte et les icônes de gauche. Le voile livré est le plus fort de la rampe de luminosité (35 à 65 %) et du plancher : **aucun voile n’est à plus de 65 %**, et aucun plancher ne dépasse sa rampe.',
+    'La dernière colonne donne la part des pixels sous les lignes, sur toute la boucle et tous les cadrages, où le texte reste sous 4,5:1 : le critère au 90e centile en admet jusqu’à 10 %.',
     '',
-    '| Vidéo | Voile livré | Plancher avant (sans ombre, 9 cadrages) | Plancher maintenant | Pire texte (≥ 4,5) | Sur quoi | Pire icône de gauche (≥ 3) | Sur quoi | Icônes de droite sans pastille | Pastille | Icônes de droite avec pastille (≥ 3) |',
-    '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |'
+    '| Vidéo | Voile livré | Pire texte (≥ 4,5) | Sur quoi | Pire icône de gauche (≥ 3) | Icônes de droite sans pastille | Pastille | Avec pastille (≥ 3) | Pixels sous 4,5:1 |',
+    '| --- | --- | --- | --- | --- | --- | --- | --- | --- |'
   ]
   for (const id of BUILTIN_BACKGROUND_IDS) {
     const veil = look(id).veil!
     const cells = cellContrasts(results, id, look(id), veil)
-    const text = worstCell(cells.filter((cell) => cell.kind === 'text'))
+    const text = worstCell(cells.filter((cell) => cell.column === 'text'))
     const lead = worstCell(cells.filter((cell) => cell.column === 'icon-lead'))
-    const trail = trailing(id)
-    const withScrim = trailing(id, builtinScrimOf(id))
-    lines.push(`| ${id} | ${veil} % | ${FLOOR_WITHOUT_SHADOW[id]} % | ${builtinMinVeil(id)} % | ${text.contrast.toFixed(2)} | ${describeCell(text)} | ${lead.contrast.toFixed(2)} | ${describeCell(lead)} | ${trail.contrast.toFixed(2)} | ${builtinScrimOf(id)} % | ${withScrim.contrast.toFixed(2)} |`)
+    lines.push(`| ${id} | ${veil} % | ${text.contrast.toFixed(2)} | ${where(text)} | ${lead.contrast.toFixed(2)} | ${trailing(id).contrast.toFixed(2)} | ${builtinScrimOf(id)} % | ${trailing(id, builtinScrimOf(id)).contrast.toFixed(2)} | ${under(id).toFixed(1)} % |`)
   }
-  const scrims = BUILTIN_BACKGROUND_IDS.map(builtinScrimOf)
   lines.push(
     '',
-    '## Les icônes de droite : une pastille sombre derrière chaque bouton',
+    '## L’exception des aurores',
     '',
-    `Le voile « côté texte » n’y garde que 15 % de sa force (10 % de noir au plus) : aucune force de ce voile ne tient les 3:1 là où l’image est claire. Chaque vidéo de Lucium a donc, derrière les boutons du bout de rangée (vidéo flottante, son, croix, « Dégeler »), **une pastille sombre qui est le fond du bouton** (\`.sidebar.button-scrim\`, \`--button-scrim\`, \`BUTTON_SCRIM\` dans \`builtin-backgrounds.ts\`) : de 0 à ${Math.max(...scrims)} % de la couleur du voile, ${scrims.filter((n) => n <= 30).length} vidéos sur ${scrims.length} à 30 % ou moins, ${scrims.filter((n) => n === 0).length} sans pastille. Le reste de l’image n’est pas touché, et un bouton survolé ou focalisé garde son fond habituel. La pastille est le plus petit multiple de 5 qui tient la pire icône de droite par-dessus le voile de la vidéo ; le test refait ce calcul. Le rendu à l’écran (taille, bord des pastilles) n’a pas été vu : aucune application lancée.`,
+    `Décision du chef (22/12) : les reflets les plus vifs des aurores boréales restent sous 4,5:1, ce sont des éclats brefs dans la boucle. Mesuré avec le voile livré (${builtinVeil('aurores-boreales')} %) : ${under('aurores-boreales').toFixed(1)} % des pixels sous les lignes. Le 90e centile, lui, tient les 4,5:1.`,
     ''
   )
   return lines.join('\n')
@@ -85,29 +79,17 @@ describe('the contrast behind the sidebar over each video of Lucium', () => {
     }
   })
 
-  it('holds the text at 4.5:1 and the left icons at 3:1 in every cell, with the veil each video comes with', () => {
+  it('holds the text at 4.5:1 and the left icons at 3:1, with the even veil each video comes with', () => {
     for (const id of BUILTIN_BACKGROUND_IDS) {
       const worst = worstCell(guaranteed(cellContrasts(results, id, look(id), look(id).veil!)))
       expect(worst.contrast, `${id}: ${describeCell(worst)}`).toBeGreaterThanOrEqual(worst.need)
     }
   })
 
-  it('has for each video the least floor that holds, and none of them is above 65 %: the veils stay moderate', () => {
+  it('delivers for each video the least veil that holds, and never under the approved one', () => {
     for (const id of BUILTIN_BACKGROUND_IDS) {
-      expect(leastVeil(results, id, look(id)), id).toBe(builtinMinVeil(id))
-      expect(look(id).veil!, id).toBeLessThanOrEqual(65)
-      expect(builtinMinVeil(id), id).toBeLessThanOrEqual(builtinRampVeil(id))
+      expect(look(id).veil, id).toBe(Math.max(APPROVED[id] ?? 15, leastVeil(results, id, look(id))!))
     }
-  })
-
-  it('counts the shadow of the text: with it the same picture and veil read better, and without it the floors would be higher', () => {
-    expect(TEXT_SHADOW_ALPHA).toBe(0.7)
-    const veiled = (shadow: boolean) => effectiveContrast(0.6, look('dunes'), 0.3, shadow)
-    expect(veiled(false)).toBeLessThan(3)
-    expect(veiled(true)).toBeGreaterThan(4.5)
-    // Without the shadow, the veil of Lucium's videos would not hold the brightest of them: it is the shadow that lets the floors stay under the ramps.
-    const bright = BUILTIN_BACKGROUND_IDS.filter((id) => cellContrasts(results, id, look(id), look(id).veil!).some((cell) => cell.kind === 'text' && effectiveContrast(results.videos[id]!.cells[cell.cell]!.luma, look(id), (look(id).veil! / 100) * (1 - 0.3 * 0.8), false) < 4.5))
-    expect(bright.length).toBeGreaterThan(0)
   })
 
   it('holds the right-hand icons at 3:1 with the scrim behind each button, the least one (a step less fails), 40 % at most, where the veil alone does not', () => {
@@ -119,7 +101,7 @@ describe('the contrast behind the sidebar over each video of Lucium', () => {
       expect(trailing(id, scrim).contrast, id).toBeGreaterThanOrEqual(3)
     }
     // Without the scrim the right-hand icons of the bright videos fail: the veil keeps 15 % of its strength there.
-    expect(trailing('lavande').contrast).toBeLessThan(3)
+    expect(trailing('arcade-nuit').contrast).toBeLessThan(3)
     expect(builtinButtonScrim('1730000000000-0a1b2c3d.mp4')).toBe(0)
   })
 

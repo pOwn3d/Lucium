@@ -81,42 +81,19 @@ describe('the videos Lucium comes with', () => {
 describe('the look each video of Lucium comes with', () => {
   // The strength follows the mean luminance of the left 60 % of the picture, measured by hand (builtin-backgrounds.ts), and the floor the measured
   // contrast of each video needs (builtin-contrast.test.ts) is under it for all: pinned here, so a change of the figures, of the straight line or of a floor shows.
-  const STRENGTH: Record<BuiltinBackgroundId, number> = {
-    'aurores-boreales': 65,
-    'temple-brume': 60,
-    'serre-lucioles': 40,
-    village: 60,
-    foret: 55,
-    montagnes: 55,
-    'ville-cyberpunk': 55,
-    'fonds-marins': 45,
-    'hublot-spatial': 35,
-    taverne: 55,
-    'ile-flottante': 65,
-    'route-synthwave': 40,
-    'chambre-pluie': 55,
-    'bateau-pirate': 65,
-    'arcade-nuit': 50,
-    'blocs-chutants': 65,
-    'pixel-plateformes': 65,
-    'console-retro': 50,
-    dunes: 65,
-    'cerisiers-etang': 65,
-    lavande: 65,
-    'cascade-mousse': 60
-  }
+  const STRENGTH: Record<BuiltinBackgroundId, number> = { 'aurores-boreales': 25, 'temple-brume': 15, 'serre-lucioles': 15, village: 15, foret: 15, montagnes: 15, 'ville-cyberpunk': 15, 'fonds-marins': 15, 'hublot-spatial': 15, taverne: 15, 'ile-flottante': 35, 'route-synthwave': 15, 'chambre-pluie': 15, 'bateau-pirate': 20, 'arcade-nuit': 15, 'blocs-chutants': 35, 'pixel-plateformes': 30, 'console-retro': 15, dunes: 15, 'cerisiers-etang': 45, lavande: 30, 'cascade-mousse': 15 }
 
-  it('is the dark veil on the text side, white text and its shadow, with a strength each video needs, between 35 and 65 at the step of the slider', () => {
+  it('is an even dark veil and white text, with the strength each video needs, between 15 and 45 at the step of the slider', () => {
     for (const id of BUILTIN_BACKGROUND_IDS) {
       const background = builtinBackground(builtinVideoFile(id))
-      expect(background, id).toEqual({ type: 'video', value: builtinVideoFile(id), muted: true, loop: true, veilColor: '#0b0c12', veilShape: 'text', veil: STRENGTH[id], textColor: '#ffffff', textHalo: true })
+      expect(background, id).toEqual({ type: 'video', value: builtinVideoFile(id), muted: true, loop: true, veilColor: '#0b0c12', veil: STRENGTH[id], textColor: '#ffffff' })
       expect(background!.veil! % 5, id).toBe(0)
-      expect(background!.veil!, id).toBeGreaterThanOrEqual(35)
-      expect(background!.veil!, id).toBeLessThanOrEqual(65)
+      expect(background!.veil!, id).toBeGreaterThanOrEqual(15)
+      expect(background!.veil!, id).toBeLessThanOrEqual(45)
     }
     // The video of the temple is the one the maintainer tried by hand at 60 %: its ramp, which its measured floor (35 %) does not raise.
     expect(builtinRampVeil('temple-brume')).toBe(60)
-    expect(builtinBackground(builtinVideoFile('temple-brume'))?.veil).toBe(60)
+    expect(builtinBackground(builtinVideoFile('temple-brume'))?.veil).toBe(15)
   })
 
   it('is made of colours the Fond panel offers, so the panel shows them chosen, and the state keeps all of it when it is read again', () => {

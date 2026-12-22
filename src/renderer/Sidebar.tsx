@@ -39,7 +39,7 @@ import { HostText } from './HostText'
 import { tipProps } from './tooltip'
 import { ResizeHandle } from './SidebarResizeHandle'
 import { useHoverCard, useTabCardLink } from './HoverCard'
-import { backgroundFileToRead, backgroundObjectPosition, backgroundVideoOnChoice, backgroundVideoOnView, setVideoSpeed, veilIsDark, haloHelps, videoBackgroundPaused, stillReason, type SpaceBackground } from '@shared/space-media'
+import { backgroundFileToRead, backgroundObjectPosition, backgroundVideoOnChoice, backgroundVideoOnView, setVideoSpeed, veilIsDark, videoBackgroundPaused, stillReason, type SpaceBackground } from '@shared/space-media'
 import { useSystemReducedMotion } from './reduced-motion'
 import { BackgroundVideoControls } from './BackgroundVideoControls'
 import { saverHoldsStill, videoHeldStill } from '@shared/video-load-pause'
@@ -671,7 +671,7 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
   return (
     <SidebarUiContext.Provider value={rowsUi}>
       <aside
-        className={`sidebar ${FLOATING ? 'floating' : ''} ${compact ? 'compact' : ''} ${haloHelps(bg) ? 'text-halo' : ''} ${ink ? 'custom-text' : ''} ${buttonScrim > 0 ? 'button-scrim' : ''}`}
+        className={`sidebar ${FLOATING ? 'floating' : ''} ${compact ? 'compact' : ''} ${ink ? 'custom-text' : ''} ${buttonScrim > 0 ? 'button-scrim' : ''}`}
         style={style}
         // The floating copy keeps itself open while the pointer is in its view, not only on its panel (App.tsx, `FloatingShell`): the panel is inset from the
         // window's edge and slides in under a pointer resting there, which would have left it and hidden the copy over and over.

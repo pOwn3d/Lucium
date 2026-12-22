@@ -226,14 +226,13 @@ describe('the veil in Personnaliser l’espace', () => {
     expect(lastBackground()).toEqual({ ...byHand, veil: 75 })
   })
 
-  it('stops the measured look at any other change of the look made by hand: veil colour, shape, text colour, shadow', async () => {
+  it('stops the measured look at any other change of the look made by hand: veil colour, shape, text colour', async () => {
     const changes: Array<[string, () => Element]> = [
       ['veil colour', () => mounted!.container.querySelector(`[aria-label="${t('space-media.voile')}"] button[aria-checked="false"]:not(.none)`)!],
       ['no veil', () => button(mounted!.container, t('space-media.aucun'))],
       ['shape', () => button(mounted!.container, t('space-media.voile-uniforme'))],
       ['tone', () => button(mounted!.container, t('space-media.tone-dark'))],
-      ['text colour', () => mounted!.container.querySelector(`[aria-label="${t('space-media.text-palette')}"] button[aria-checked="false"]:not(.none)`)!],
-      ['shadow', () => mounted!.container.querySelector('.space-halo input')!]
+      ['text colour', () => mounted!.container.querySelector(`[aria-label="${t('space-media.text-palette')}"] button[aria-checked="false"]:not(.none)`)!]
     ]
     for (const [what, control] of changes) {
       open(measuredFile)
@@ -291,5 +290,5 @@ describe('the veil in Personnaliser l’espace', () => {
 })
 
 function builtinBackgroundOf(id: 'village'): SpaceBackground {
-  return { type: 'video', value: builtinVideoFile(id), muted: true, loop: true, veilColor: '#0b0c12', veil: 60, veilShape: 'text', textColor: '#ffffff', textHalo: true }
+  return { type: 'video', value: builtinVideoFile(id), muted: true, loop: true, veilColor: '#0b0c12', veil: 60, veilShape: 'text', textColor: '#ffffff' }
 }

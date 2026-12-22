@@ -5395,7 +5395,6 @@ export const fr = {
   'space-media.taverne': 'Taverne en pixel art',
   'space-media.temple-dans-la-brume': 'Temple dans la brume',
   'space-media.text-color': 'Couleur du texte',
-  'space-media.text-halo': 'Ombre du texte',
   'space-media.text-palette': 'Couleur précise du texte',
   'space-media.swatch-black': 'Noir',
   'space-media.swatch-navy': 'Bleu nuit',

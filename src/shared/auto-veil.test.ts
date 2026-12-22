@@ -169,8 +169,8 @@ describe('the look of a measured file', () => {
     }
   })
 
-  it('takes the dark veil and white text with its shadow for a dark picture, the light veil and dark text without shadow for a bright one', () => {
-    expect(autoVeil({ meanY: 20, p95: 0.05, p05: 0.001 }).look).toEqual({ veilColor: '#0b0c12', veil: 40, veilShape: 'text', textColor: '#ffffff', textHalo: true, veilAuto: true })
+  it('takes the dark veil and white text for a dark picture, the light veil and dark text for a bright one', () => {
+    expect(autoVeil({ meanY: 20, p95: 0.05, p05: 0.001 }).look).toEqual({ veilColor: '#0b0c12', veil: 40, veilShape: 'text', textColor: '#ffffff', veilAuto: true })
     const white = autoVeil(measureFrames([plain(255, 255, 255)])).look
     expect(white).toEqual({ veilColor: '#f4f4f6', veil: 35, veilShape: 'text', textColor: '#0b0c12', veilAuto: true })
     // The colours are ones the Fond panel offers, so it shows them chosen.
@@ -185,8 +185,8 @@ describe('the look of a measured file', () => {
     expect(worstContrast(look, contrasted)).toBeGreaterThanOrEqual(AA_TEXT)
   })
 
-  it('is the safe look (the dark veil at 60 % on the text side, white text, shadow) when nothing could be measured, or the frames came out black, never no veil', () => {
-    expect(AUTO_VEIL_FALLBACK).toEqual({ veilColor: '#0b0c12', veil: 60, veilShape: 'text', textColor: '#ffffff', textHalo: true, veilAuto: true })
+  it('is the safe look (the dark veil at 60 % on the text side, white text) when nothing could be measured, or the frames came out black, never no veil', () => {
+    expect(AUTO_VEIL_FALLBACK).toEqual({ veilColor: '#0b0c12', veil: 60, veilShape: 'text', textColor: '#ffffff', veilAuto: true })
     expect(autoVeil(null)).toEqual({ look: AUTO_VEIL_FALLBACK, measured: false })
     expect(autoVeil(measureFrames([plain(0, 0, 0), plain(2, 2, 2)]))).toEqual({ look: AUTO_VEIL_FALLBACK, measured: false })
     expect(autoVeil({ meanY: Number.NaN, p95: 0.5, p05: 0.1 })).toEqual({ look: AUTO_VEIL_FALLBACK, measured: false })
@@ -290,7 +290,7 @@ describe('the calibration on the videos of Lucium', () => {
           expect(look.veilColor, id).toBe(VEIL_COLORS[4])
           continue
         }
-        expect({ ...look, veil: 0 }, id).toEqual({ veilColor: builtin.veilColor, veilShape: builtin.veilShape, textColor: builtin.textColor, textHalo: builtin.textHalo, veil: 0, veilAuto: true })
+        expect({ ...look, veil: 0 }, id).toEqual({ veilColor: builtin.veilColor, veilShape: 'text', textColor: builtin.textColor, veil: 0, veilAuto: true })
         expect(Math.abs(look.veil - builtinRampVeil(id)), `${id}: ${look.veil} for ${builtinRampVeil(id)}`).toBeLessThanOrEqual(5)
       }
     }
@@ -306,15 +306,15 @@ describe('the calibration on the videos of Lucium', () => {
 
 describe('the look in the background of a space', () => {
   const file: SpaceBackground = { type: 'image', value: '1730000000000-0a1b2c3d.png' }
-  const look: AutoVeilLook = { veilColor: '#0b0c12', veil: 55, veilShape: 'text', textColor: '#ffffff', textHalo: true, veilAuto: true }
+  const look: AutoVeilLook = { veilColor: '#0b0c12', veil: 55, veilShape: 'text', textColor: '#ffffff', veilAuto: true }
 
   it('replaces the look the background had, a tone left from before included, and keeps the rest', () => {
     const before: SpaceBackground = { type: 'video', value: 'a.mp4', muted: true, loop: true, paused: true, tone: 'dark', veilColor: '#f4f4f6', veil: 20, textColor: '#14213d' }
-    expect(withAutoVeil(before, { ...look, veilShape: undefined, textHalo: undefined })).toEqual({ type: 'video', value: 'a.mp4', muted: true, loop: true, paused: true, veilColor: '#0b0c12', veil: 55, textColor: '#ffffff', veilAuto: true })
+    expect(withAutoVeil(before, { ...look, veilShape: undefined })).toEqual({ type: 'video', value: 'a.mp4', muted: true, loop: true, paused: true, veilColor: '#0b0c12', veil: 55, textColor: '#ffffff', veilAuto: true })
   })
 
   it('stops being the measured one at a change by hand, which keeps everything else', () => {
-    expect(byHand({ ...file, ...look, veil: 70 })).toEqual({ ...file, veilColor: '#0b0c12', veil: 70, veilShape: 'text', textColor: '#ffffff', textHalo: true })
+    expect(byHand({ ...file, ...look, veil: 70 })).toEqual({ ...file, veilColor: '#0b0c12', veil: 70, veilShape: 'text', textColor: '#ffffff' })
     expect(byHand(file)).toEqual(file)
   })
 
@@ -331,7 +331,7 @@ describe('the look in the background of a space', () => {
   })
 
   it('reads a background of 1.0.1, which has no flag, as it was: its look is the user’s', () => {
-    const older: SpaceBackground = { ...file, veilColor: '#0b0c12', veil: 40, textHalo: true }
+    const older: SpaceBackground = { ...file, veilColor: '#0b0c12', veil: 40 }
     expect(cleanSpaceBackground(older)).toEqual(older)
     expect(keepsHandLook(cleanSpaceBackground(older))).toBe(true)
   })
@@ -361,9 +361,9 @@ describe('the background a file of the user gets', () => {
   })
 
   it('keeps, in place of a file whose look was set by hand, that look, unmeasured', () => {
-    const hand: SpaceBackground = { type: 'image', value: 'old.png', veilColor: '#14213d', veil: 80, tone: 'light', textHalo: true }
+    const hand: SpaceBackground = { type: 'image', value: 'old.png', veilColor: '#14213d', veil: 80, tone: 'light' }
     expect(keepsHandLook(hand)).toBe(true)
-    expect(userFileBackground(hand, { ...upload, look })).toEqual({ type: 'video', value: upload.filename, muted: true, loop: true, veilColor: '#14213d', veil: 80, tone: 'light', textHalo: true })
+    expect(userFileBackground(hand, { ...upload, look })).toEqual({ type: 'video', value: upload.filename, muted: true, loop: true, veilColor: '#14213d', veil: 80, tone: 'light' })
     // A tone alone is a look set by hand too (the choice of « Couleur du texte »).
     expect(keepsHandLook({ type: 'image', value: 'old.png', tone: 'dark' })).toBe(true)
   })

@@ -337,7 +337,7 @@ describe('the videos Lucium comes with, in the panel that chooses the media', ()
     }
   })
 
-  it('come with their look in the same update: the dark veil on the text side, white text with its shadow, a veil as strong as the video needs', () => {
+  it('come with their look in the same update: the dark veil, white text, an even veil as strong as the video needs', () => {
     const { state, space } = twoSpaces()
     // The space has a look of its own already: the look of the video replaces it, and what the video has not (a tone) does not come back.
     const toned = run(state, { type: 'space/update', id: space.id, patch: { background: { ...video, tone: 'dark', veilColor: '#f4f4f6', veil: 20 } } })
@@ -346,7 +346,7 @@ describe('the videos Lucium comes with, in the panel that chooses the media', ()
       holder.dispatched.length = 0
       const choices = elementsOf(node).find((element) => element.type === BuiltinBackgroundChoices)
       ;(choices?.props['onChoose'] as (filename: string) => void)('lucium-temple-brume.mp4')
-      expect(holder.dispatched).toEqual([{ type: 'space/update', id: space.id, patch: { background: { type: 'video', value: 'lucium-temple-brume.mp4', muted: true, loop: true, veilColor: '#0b0c12', veilShape: 'text', veil: 60, textColor: '#ffffff', textHalo: true } } }])
+      expect(holder.dispatched).toEqual([{ type: 'space/update', id: space.id, patch: { background: { type: 'video', value: 'lucium-temple-brume.mp4', muted: true, loop: true, veilColor: '#0b0c12', veil: 15, textColor: '#ffffff' } } }])
       expect(holder.dispatched).toEqual([{ type: 'space/update', id: space.id, patch: { background: builtinBackground('lucium-temple-brume.mp4') } }])
     }
   })
@@ -355,7 +355,7 @@ describe('the videos Lucium comes with, in the panel that chooses the media', ()
     const { state, space } = twoSpaces()
     const upload = { filename: '1730000000000-0a1b2c3d.mp4', mimeType: 'video/mp4' }
     const plain = { type: 'video', value: upload.filename, muted: true, loop: true }
-    const look = { veilColor: '#0b0c12', veil: 55, veilShape: 'text', textColor: '#ffffff', textHalo: true, veilAuto: true } as const
+    const look = { veilColor: '#0b0c12', veil: 55, veilShape: 'text', textColor: '#ffffff', veilAuto: true } as const
     // A tone chosen by hand stays, and nothing was measured; a background never set by hand takes the measured look.
     const cases: Array<[SpaceBackground, { filename: string; mimeType: string; look?: typeof look }, object]> = [
       [{ ...video, tone: 'dark' }, upload, { ...plain, tone: 'dark' }],
@@ -411,7 +411,7 @@ describe('the shape of the veil (« Forme du voile »)', () => {
     expect(withVeilShape({ ...video, veil: 10 }, 'text')).toEqual({ ...video, veilColor: '#0b0c12', veil: 60, veilShape: 'text' })
     expect(withVeilShape({ ...video, veil: 90 }, 'text')).toEqual({ ...video, veilColor: '#0b0c12', veil: 60, veilShape: 'text' })
     // The rest of the background is kept, and the even shape adds no veil.
-    expect(withVeilShape({ ...video, textColor: '#ffffff', textHalo: true }, 'text')).toMatchObject({ textColor: '#ffffff', textHalo: true })
+    expect(withVeilShape({ ...video, textColor: '#ffffff' }, 'text')).toMatchObject({ textColor: '#ffffff' })
     expect(withVeilShape(video, 'even')).toEqual(video)
   })
 
@@ -462,8 +462,6 @@ describe('the Fond panel of the customization of the space', () => {
     const order = [at(markup, t('space-media.voile')), strength, at(markup, t('space-media.forme-du-voile')), at(markup, t('space-media.text-color')), at(markup, t('space-media.text-palette'))]
     expect(order.every((index) => index >= 0), String(order)).toBe(true)
     expect(order).toEqual([...order].sort((a, b) => a - b))
-    // The shadow of the text goes with the exact colour of the text, after it.
-    expect(markup.indexOf(t('space-media.text-halo'))).toBeGreaterThan(order[4]!)
   })
 
   it('calls the veil « Voile », with « Aucun » to take it away, and keeps « Automatique » for the text', () => {
