@@ -467,7 +467,8 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 /* On an ultra-wide screen the columns do not drift apart: the table stops at a width the eye follows, in the middle of the window. */
 .task-manager table { max-width: 1200px; margin: 0 auto; }
 .task-manager .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.task-manager .name { max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The name takes what the figures leave and is cut with an ellipsis: else its width pushes the last columns out of the window. */
+.task-manager .name { width: 100%; max-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .task-manager .rows { flex: 1; overflow-y: auto; }
 .task-total { display: flex; align-items: center; justify-content: space-between; margin-top: auto; padding: 8px 12px; border-top: 1px solid var(--s-toolbar-line); color: var(--s-muted); font-size: var(--t-s); background: var(--s-toolbar); gap: 8px 12px; flex-wrap: wrap; }
 .task-manager tbody tr { cursor: default; }
@@ -476,17 +477,17 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 .task-manager tbody tr.asleep td { color: var(--text-2); }
 .task-manager tbody tr:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 .task-manager th { padding: 0; }
-.task-sort { display: block; width: 100%; padding: 8px 12px; text-align: inherit; color: inherit; font: inherit; font-weight: 600; }
+.task-sort { display: block; width: 100%; padding: 8px 12px; text-align: inherit; color: inherit; font: inherit; font-weight: 600; white-space: normal; }
 .task-sort:hover { color: var(--text); }
 /* The summary, the filter, the bar of memory behind a figure. */
 .task-summary { flex: none; display: flex; align-items: center; gap: 24px; padding: 10px 12px; border-bottom: 1px solid var(--s-toolbar-line); background: var(--s-toolbar); font-size: var(--t-xs); color: var(--text-2); flex-wrap: wrap; gap: 8px 24px; }
 .task-summary > div { display: grid; }
-.task-summary b { font-size: var(--t-xl); font-weight: var(--w-semibold); color: var(--text); font-variant-numeric: tabular-nums; }
+.task-summary b { font-size: var(--t-l); font-weight: var(--w-semibold); color: var(--text); font-variant-numeric: tabular-nums; }
 .task-filter { margin-left: auto; width: 180px; min-height: var(--target); padding: 0 8px; border: 1px solid var(--ligne-forte, var(--text-3)); border-radius: var(--r-s); background: var(--surface); color: var(--text); font: inherit; font-size: var(--t-s); }
 .task-filter:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 1px; }
 .task-group-toggle { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; font-size: var(--t-s); color: var(--s-muted); }
 .task-group td { padding: 6px 12px 2px; font-size: var(--t-xs); font-weight: 600; color: var(--s-muted); background: var(--s-toolbar); }
-.task-space { font-size: 11px; color: var(--text-2); white-space: nowrap; }
+.task-space { font-size: var(--t-xs); color: var(--text-2); white-space: nowrap; }
 .task-title { display: flex; align-items: center; gap: 8px; margin: 0; padding: 14px 12px 10px; font-size: var(--t-l); font-weight: var(--w-semibold); }
 .task-letter { display: inline-grid; place-items: center; width: 18px; height: 18px; margin-right: 8px; border-radius: 5px; background: var(--tile-active); color: var(--text); font-size: var(--t-xs); font-weight: var(--w-semibold); vertical-align: -4px; }
 .task-actions .button.danger { background-color: var(--danger); box-shadow: none; color: var(--sur-danger); font-weight: var(--w-semibold); }
@@ -500,9 +501,7 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
   .task-filter { flex: 1 1 100%; width: auto; margin-left: 0; }
   .task-group-toggle { margin-left: 0; }
   .task-manager th .task-sort, .task-manager td { padding-inline: 8px; }
-  /* The name takes what the figures leave and is cut with an ellipsis: else its width pushes the memory out of the window. */
-  .task-manager th, .task-manager td { white-space: nowrap; }
-  .task-manager .name { width: 100%; max-width: 0; }
+  .task-manager td { white-space: nowrap; }
   .task-manager .col-pid { display: none; }
 }
 @container (max-width: 480px) {
