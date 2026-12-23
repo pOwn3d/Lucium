@@ -29,7 +29,7 @@ You can customize the toolbar by drag and drop, clear the cache of the site on s
 - **Several keywords at once**: “Shortcut for this site” takes several keywords, separated by spaces or commas, and names those already in use without blocking the others.
 - **My styles**: in the theme panel, save up to 20 appearance styles, rename them, export them as theme files and import them.
 - **Copy the text of an image** (macOS and Windows): right-click an image and choose “Copy Text from Image”. The system reads it, on your computer: nothing is sent. Not available on Linux.
-- **Clear this site’s cache and reload**: a button beside Reload (also ⌥⌘R) clears the cache of the site on screen and reloads it, leaving cookies and passwords alone.
+- **Clear this site’s cache and reload**: a button beside Reload (also ⌥⌘R) clears the cache of the site on screen and reloads it, leaving cookies and passwords alone. It asks before clearing; Cancel is the default.
 
 ### Changed
 
