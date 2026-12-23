@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { describe, expect, it, vi } from 'vitest'
-import { macOcrEngine, ocrHelperPath, OCR_HELPER_BUNDLE, OCR_HELPER_EXECUTABLE, OCR_HELPER_IDENTIFIER, textOfAnswer, windowsOcrEngine, type SpawnOcr } from './engines'
+import { macOcrEngine, ocrHelperPath, OCR_HELPER_BUNDLE, OCR_HELPER_EXECUTABLE, OCR_HELPER_IDENTIFIER, OCR_TIMEOUT_MS, OCR_WINDOWS_START_MS, textOfAnswer, windowsOcrEngine, type SpawnOcr } from './engines'
 import { OCR_LIMITS } from './recognize'
 import { WINDOWS_OCR_SCRIPT } from './windows-script'
 
@@ -63,6 +63,21 @@ describe('the engines of text recognition', () => {
     warn.mockRestore()
   })
 
+  it('gives Windows PowerShell the time of a cold start on top of the time to read, then stops it', async () => {
+    vi.useFakeTimers()
+    try {
+      const run = windowsOcrEngine(playing('setTimeout(()=>{},20000)').spawnEngine)(png, 'fr')
+      const stopped = vi.fn()
+      run.catch(stopped)
+      await vi.advanceTimersByTimeAsync(OCR_TIMEOUT_MS + 1)
+      expect(stopped).not.toHaveBeenCalled()
+      await vi.advanceTimersByTimeAsync(OCR_WINDOWS_START_MS)
+      await expect(run).rejects.toMatchObject({ kind: 'timeout' })
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('keep the names the native helper and the packaging use', () => {
     const native = (name: string): string => readFileSync(new URL(`../../../native/ocr-vision/${name}`, import.meta.url), 'utf8')
     expect(native('Info.plist')).toContain(`<string>${OCR_HELPER_IDENTIFIER}</string>`)
@@ -83,12 +98,12 @@ describe('the engines of text recognition', () => {
   it.runIf(process.platform === 'win32')('reads black letters on a transparent ground', async () => {
     const clear = readFileSync(new URL('../../../tests/fixtures/ocr/transparent.png', import.meta.url))
     expect(await windowsOcrEngine()(clear, 'en')).toContain('2048')
-  }, 60_000)
+  }, 120_000)
 
   // The real engine of Windows: runs only there (the "Unit tests (Windows)" job of windows.yml).
   it.runIf(process.platform === 'win32')('reads the French fixture with Windows.Media.Ocr', async () => {
     const text = await windowsOcrEngine()(png, 'fr')
     expect(text).toContain('42')
     expect(text.toLowerCase()).toContain('gar')
-  }, 60_000)
+  }, 120_000)
 })

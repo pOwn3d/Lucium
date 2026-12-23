@@ -13,8 +13,10 @@ export const OCR_HELPER_BUNDLE = 'LuciumOcr.app'
 export const OCR_HELPER_EXECUTABLE = 'lucium-ocr'
 /** The identifier its bundle is signed under (native/ocr-vision/Info.plist). */
 export const OCR_HELPER_IDENTIFIER = 'app.lucium.browser.ocr'
-/** PowerShell takes a few seconds to start on a cold machine. */
+/** The time to read one image; the helper of macOS starts within it. */
 export const OCR_TIMEOUT_MS = 30_000
+/** What Windows PowerShell gets on top, to start and load the classes of Windows: more than 30 s on a cold GitHub runner, 19.6 s the next time. */
+export const OCR_WINDOWS_START_MS = 60_000
 /** The line of the answer: the text in base64, after a word. */
 const OUTPUT_LIMIT = Math.ceil(OCR_LIMITS.textBytes / 3) * 4 + 64
 
@@ -110,7 +112,7 @@ export function macOcrEngine(
 }
 
 /** Windows: PowerShell by its own path in the system folder, never one found on a PATH, with the script as an encoded command. */
-export function windowsOcrEngine(spawnEngine: SpawnOcr = startEngine, systemRoot = process.env['SystemRoot'] ?? 'C:\\Windows', timeoutMs = OCR_TIMEOUT_MS): OcrEngine {
+export function windowsOcrEngine(spawnEngine: SpawnOcr = startEngine, systemRoot = process.env['SystemRoot'] ?? 'C:\\Windows', timeoutMs = OCR_WINDOWS_START_MS + OCR_TIMEOUT_MS): OcrEngine {
   const file = win32.join(systemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')
   const args = ['-NoLogo', '-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(WINDOWS_OCR_SCRIPT, 'utf16le').toString('base64')]
   return processEngine({ file, args, env: ['SystemRoot', 'windir', 'SystemDrive', 'TEMP', 'TMP', 'USERPROFILE', 'LOCALAPPDATA'] }, spawnEngine, timeoutMs)
