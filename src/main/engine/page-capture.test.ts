@@ -116,6 +116,53 @@ describe('the capture of a whole page', () => {
   })
 })
 
+// A zoomed page (⌘+): it measures itself in CSS px, the protocol of the capture reads device independent px. Without the factor the picture is cut on the right and at the bottom.
+describe('the full-page capture of a zoomed page', () => {
+  const shoot = async (zoom: number, walked: unknown, css: { width: number; height: number }) => {
+    const { page, wc } = await makePage()
+    wc.zoom = zoom
+    const sent: Array<{ method: string; params?: Record<string, unknown> }> = []
+    // A Retina screen: the page says the screen scale times the zoom.
+    wc.executeJavaScriptInIsolatedWorld.mockImplementation(isolated(async (_world: number, sources: Array<{ code: string }>) => (sources[0]!.code === 'window.devicePixelRatio' ? 2 * zoom : walked)))
+    wc.debugger.sendCommand = async (method: string, params?: unknown) => {
+      sent.push({ method, params: params as Record<string, unknown> })
+      return method === 'Page.getLayoutMetrics' ? { cssContentSize: css, contentSize: css } : { data: Buffer.from('png').toString('base64') }
+    }
+    const cuts: number[] = []
+    await page.capture(true, undefined, (max) => cuts.push(max)).catch((error: unknown) => error)
+    return { sent, cuts, clips: sent.filter((c) => c.method === 'Page.captureScreenshot').map((c) => c.params!.clip as { y: number; width: number; height: number }) }
+  }
+
+  it('shoots the whole width and height of the page', async () => {
+    const { clips } = await shoot(1.5, undefined, { width: 800, height: 3000 })
+    expect(clips).toEqual([{ x: 0, y: 0, width: 1200, height: 4500, scale: 1 }])
+  })
+
+  it('cuts its strips for the screen scale, not for the screen scale times the zoom', async () => {
+    const { clips } = await shoot(1.5, undefined, { width: 800, height: 8000 })
+    expect(clips.map((clip) => clip.height)).toEqual([5000, 5000, 2000])
+  })
+
+  it('makes the window of the capture as large as the page needs, without narrowing it', async () => {
+    const { sent } = await shoot(1.5, { width: 800, height: 4200, inner: true }, { width: 800, height: 4200 })
+    expect(sent[0]!.method).toBe('Emulation.setDeviceMetricsOverride')
+    expect(sent[0]!.params).toMatchObject({ width: 1200, height: 6300 })
+  })
+
+  it('never makes the window wider than the maximum, however wide the page says its block is', async () => {
+    const { sent } = await shoot(2, { width: 1_000_000, height: 900, inner: true }, { width: 600, height: 900 })
+    expect((sent[0]!.params as { width: number }).width).toBe(CAPTURE_MAX_WIDTH)
+  })
+
+  it('never makes the window taller than the maximum, and says the cut in page pixels', async () => {
+    const { sent, clips, cuts } = await shoot(2, { width: 600, height: 190_000, inner: true }, { width: 600, height: 190_000 })
+    expect((sent[0]!.params as { height: number }).height).toBeLessThanOrEqual(CAPTURE_MAX_HEIGHT)
+    // 250 million device pixels at 2400 px wide, then back to the pixels of the page at 200 %.
+    expect(clips.at(-1)!.y + clips.at(-1)!.height).toBe(50_000)
+    expect(cuts).toEqual([25_000])
+  })
+})
+
 describe('a page that was given the camera, the microphone or the screen', () => {
   it('says so until its next navigation, and not before it was given one', async () => {
     const { page, wc } = await makePage()

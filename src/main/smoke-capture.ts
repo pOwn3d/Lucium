@@ -111,6 +111,9 @@ export async function smokeCapture(ctx: SmokeContext, check: Check): Promise<voi
       case '/inner':
         // The document is as tall as the window: the page scrolls in a container of its own (a web app, a mail client).
         return void res.end(`<title>inner page</title><body style="margin:0;height:100vh;overflow:hidden"><div style="height:100vh;overflow:auto"><div style="height:5000px;background:#1e90ff"></div></div></body>`)
+      case '/wide-inner':
+        // A notebook: the page scrolls in a container of its own, narrower than the window and whose content is wider, with a red strip at its far right.
+        return void res.end(`<title>wide inner page</title><body style="margin:0;height:100vh;overflow:hidden"><div style="margin-left:30%;width:70%;height:100vh;overflow:auto"><div style="position:relative;width:3000px;height:3000px;background:#1e90ff"><div style="position:absolute;top:0;right:0;width:60px;height:3000px;background:#ff0000"></div></div></div></body>`)
       case '/picture':
         // One picture at the top left, for « Copy Image »: a pixel drawn large.
         return void res.end(`<title>picture page</title><body style="margin:0"><img alt="" style="width:200px;height:120px" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhWpMIQAAAABJRU5ErkJggg==">`)
@@ -442,6 +445,23 @@ export async function smokeCapture(ctx: SmokeContext, check: Check): Promise<voi
     const viewAfter = await browser.capture(false)
     check('full page: a page that scrolls inside is captured whole', inner !== null && pngSize(inner).height >= 4900, inner ? JSON.stringify(pngSize(inner)) : 'no picture')
     check('full page: the window is back to its size afterwards', viewBefore !== null && viewAfter !== null && pngSize(viewBefore).height === pngSize(viewAfter).height, `${viewBefore ? pngSize(viewBefore).height : '-'} then ${viewAfter ? pngSize(viewAfter).height : '-'}`)
+    // The same zoomed (⌘+): the picture still holds the whole width and height, the far right edge included.
+    const wideId = await open('/wide-inner', 'wide inner page')
+    browser.dispatch({ type: 'tab/select', id: wideId })
+    const wideContents = (browser.pageFor(wideId) as unknown as { webContents: WebContents }).webContents
+    const ratio = () => evaluate<number>(wideContents, 'innerWidth > 0 ? devicePixelRatio : 0')
+    await waitFor(async () => (await ratio()) > 0)
+    const zoomBefore = wideContents.getZoomFactor()
+    const ratioBefore = await ratio()
+    wideContents.setZoomFactor(1.5)
+    await waitFor(async () => (await ratio()) > ratioBefore * 1.4)
+    const zoomedView = await browser.capture(false)
+    const wide = await browser.capture(true)
+    wideContents.setZoomFactor(zoomBefore)
+    const wideSize = wide === null ? null : pngSize(wide)
+    check('full page: a zoomed page with a wide scrolling block is captured in all its width and height', wideSize !== null && zoomedView !== null && wideSize.width > pngSize(zoomedView).width && wideSize.height >= 4500, `${wideSize ? JSON.stringify(wideSize) : 'no picture'} for a view of ${zoomedView ? JSON.stringify(pngSize(zoomedView)) : '-'}`)
+    const farEdge = wide === null || wideSize === null ? null : nativeImage.createFromBuffer(wide).crop({ x: wideSize.width - 60, y: 100, width: 1, height: 1 }).toBitmap()
+    check('full page: …and its far right edge is in the picture', farEdge !== null && isRed({ b: farEdge[0]!, g: farEdge[1]!, r: farEdge[2]! }), farEdge ? JSON.stringify([...farEdge]) : 'no picture')
     check('portrait: the portrait capture opens the sheet', (await shoot(() => captureActivePagePortrait(browser))) === null && (await waitSheet()), String(browser.currentPanel()))
     await press('.annotate-actions button', abandonLabel)
     await waitFor(() => browser.currentPanel() === null)

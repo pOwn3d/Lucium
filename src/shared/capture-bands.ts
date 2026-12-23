@@ -29,12 +29,23 @@ const side = (value: number): number => (Number.isFinite(value) ? Math.max(Math.
 // A scale under 1 (a zoomed-out page) or unreadable is read as 1: a higher scale only makes strips lower, which is the safe side.
 const scaleOf = (scale: number): number => (Number.isFinite(scale) && scale > 1 ? scale : 1)
 
-/** The tallest strip, in CSS px, that stays under the texture of Chromium once drawn at this screen scale: floor(16 384 / scale). */
+/**
+ * A size the page measured in its own CSS px, in the device independent px the capture and the window of the capture are asked for: `zoom`
+ * (the page zoom, ⌘+ ⌘−) times as many. An unreadable zoom is read as 100 %.
+ */
+export function zoomedSize(size: { width: number; height: number }, zoom: number): { width: number; height: number } {
+  const factor = Number.isFinite(zoom) && zoom > 0 ? zoom : 1
+  // The small margin keeps the error of the multiplication (1000 × 1.1) from adding a blank pixel.
+  const up = (value: number): number => Math.ceil(value * factor - 1e-6)
+  return { width: up(size.width), height: up(size.height) }
+}
+
+/** The tallest strip, in device independent px, that stays under the texture of Chromium once drawn at this screen scale: floor(16 384 / scale). */
 export function captureBandMaxHeight(scale: number): number {
   return Math.max(1, Math.floor(CAPTURE_TEXTURE_MAX / scaleOf(scale)))
 }
 
-/** The tallest page of this width (CSS px), at this screen scale, the safety bounds allow: they count device pixels. At least one pixel. */
+/** The tallest page of this width (device independent px), at this screen scale, the safety bounds allow: they count device pixels. At least one pixel. */
 export function captureMaxHeight(width: number, scale: number): number {
   const s = scaleOf(scale)
   const deviceWidth = Math.max(1, Math.ceil(width * s))
@@ -43,7 +54,7 @@ export function captureMaxHeight(width: number, scale: number): number {
 }
 
 /**
- * The strips that cover a page of this size (CSS px) from its top left corner, at least one pixel each way; whole page unless a safety bound is
+ * The strips that cover a page of this size (device independent px, see `zoomedSize`) from its top left corner, at least one pixel each way; whole page unless a safety bound is
  * passed. `scale` is the screen scale of the page (2 on a Retina screen): a strip is drawn at that scale, so it is cut lower for the texture.
  */
 export function planCapture(size: { width: number; height: number }, scale: number): CapturePlan {

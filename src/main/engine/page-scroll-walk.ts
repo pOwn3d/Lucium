@@ -12,7 +12,7 @@ export const SCROLL_WALK_STEP_MS = 120
 /**
  * An expression for the page: it finds the main scroller (the document, or the widest and tallest element that scrolls and is bigger than the
  * window), walks it one window at a time (at most `maxSteps` steps, `SCROLL_WALK_MAX_STEPS` unless the caller asks for more, never past `maxHeight`), leaves it at the bottom, and resolves
- * with `{ view, inner, extra, size, jump, restore }`: the size of the window, whether the scroller is an element of its own, how far it can go, what it holds and its height,
+ * with `{ view, inner, extra, across, size, jump, restore }`: the size of the window, whether the scroller is an element of its own, how far it can go down and across, what it holds and its height,
  * the functions that move it at once and put it back where it was. The caller restores it, once it has read what the walk loaded.
  */
 export function scrollWalkSource(maxHeight: number, maxSteps: number = SCROLL_WALK_MAX_STEPS): string {
@@ -36,6 +36,9 @@ export function scrollWalkSource(maxHeight: number, maxSteps: number = SCROLL_WA
       }
     }
     const start = scroller.scrollTop
+    const startLeft = scroller.scrollLeft
+    // How much a block of its own holds beyond its width; what it hides on purpose (\`overflow-x: hidden\`) is not part of the page as shown.
+    const across = () => scroller !== root && /(auto|scroll|overlay)/.test(getComputedStyle(scroller).overflowX) ? Math.max(0, scroller.scrollWidth - scroller.clientWidth) : 0
     const extra = () => Math.max(0, scroller.scrollHeight - scroller.clientHeight)
     const limit = ${maxHeight}
     const step = Math.max(200, scroller.clientHeight || view.height)
@@ -48,8 +51,8 @@ export function scrollWalkSource(maxHeight: number, maxSteps: number = SCROLL_WA
     scroller.scrollTop = extra()
     await new Promise((done) => setTimeout(done, 150))
     // At once, whatever \`scroll-behavior\` the page asks: a picture taken during a smooth scroll shows the wrong part.
-    const jump = (top) => scroller.scrollTo({ top, behavior: 'instant' })
-    const size = () => ({ content: scroller.scrollHeight, block: scroller.clientHeight })
-    return { view, inner: scroller !== root, extra, size, jump, restore: () => jump(start) }
+    const jump = (top, left = 0) => scroller.scrollTo({ top, left, behavior: 'instant' })
+    const size = () => ({ content: scroller.scrollHeight, block: scroller.clientHeight, across: across(), breadth: scroller.clientWidth })
+    return { view, inner: scroller !== root, extra, across, size, jump, restore: () => jump(start, startLeft) }
   })()`
 }

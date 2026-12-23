@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CAPTURE_MAX_HEIGHT, CAPTURE_MAX_PIXELS, CAPTURE_MAX_WIDTH, CAPTURE_TEXTURE_MAX, captureBandMaxHeight, captureMaxHeight, planCapture } from './capture-bands'
+import { CAPTURE_MAX_HEIGHT, CAPTURE_MAX_PIXELS, CAPTURE_MAX_WIDTH, CAPTURE_TEXTURE_MAX, captureBandMaxHeight, captureMaxHeight, planCapture, zoomedSize } from './capture-bands'
 
 /** No hole, no overlap: each strip starts where the one before ends, and together they cover the planned height. */
 const expectContiguous = (plan: ReturnType<typeof planCapture>): void => {
@@ -89,5 +89,21 @@ describe('the strips of a full-page capture', () => {
     // An unreadable scale is read as 1; a scale under 1 never makes strips taller.
     expect(planCapture({ width: 400, height: 30_000 }, Number.NaN).strips[0]!.height).toBe(16_384)
     expect(planCapture({ width: 400, height: 30_000 }, 0.5).strips[0]!.height).toBe(16_384)
+  })
+})
+
+// The page measures itself in CSS px; the capture and the window of the capture are asked for in device independent px, `zoom` times as many.
+describe('the size of a zoomed page', () => {
+  it('is as many times larger as the zoom, rounded up', () => {
+    expect(zoomedSize({ width: 800, height: 475 }, 1.5)).toEqual({ width: 1200, height: 713 })
+  })
+
+  it('is the size of the page at 100 %, and when the zoom cannot be read', () => {
+    for (const zoom of [1, 0, Number.NaN]) expect(zoomedSize({ width: 800, height: 475 }, zoom)).toEqual({ width: 800, height: 475 })
+  })
+
+  it('gets no extra pixel from the rounding of the multiplication', () => {
+    // 1000 × 1.1 is 1100.0000000000002 in floating point.
+    expect(zoomedSize({ width: 1000, height: 3000 }, 1.1)).toEqual({ width: 1100, height: 3300 })
   })
 })
