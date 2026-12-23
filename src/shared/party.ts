@@ -52,6 +52,14 @@ export function documentOfRequest(origin: RequestOrigin): string | null {
   return frameUrl && siteOf(frameUrl) !== null ? frameUrl : null
 }
 
+/**
+ * Whether an extension makes this request: its worker, one of its pages or a frame of them. A navigation of the tab is not counted, it is the page
+ * the user gets. Read from the origin Chromium gives, which a web page cannot forge.
+ */
+export function isExtensionOwnRequest(origin: RequestOrigin): boolean {
+  return origin.resourceType !== 'mainFrame' && origin.initiatorOrigin?.startsWith('chrome-extension://') === true
+}
+
 /** Whether a host name is itself a public suffix (`com`, `co.uk`): every name under it is somebody else's site. Private suffixes (`github.io`) are not counted. */
 export function isPublicSuffix(host: string): boolean {
   const name = host.toLowerCase()

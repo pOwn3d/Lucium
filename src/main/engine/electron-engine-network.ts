@@ -45,7 +45,7 @@ import { refusesPasskeyCreation, withoutPasskeyCreation } from '@shared/passkeys
 import { takesNavigationHints, withNavigationHints, type ClientHintHeaders } from '@shared/client-hints'
 import { SIGN_IN_PRELOAD_EXCLUDES, isSignInRequest, signInRequestHeaders } from '@shared/google-sign-in'
 import { engineClientHints, type HintSource } from './engine-client-hints'
-import { documentOfRequest, siteOf } from '@shared/party'
+import { documentOfRequest, isExtensionOwnRequest, siteOf } from '@shared/party'
 import { cookiesBlockedFor, withoutCookieHeader, withoutSetCookie } from '@shared/third-party-cookies'
 import { netResourceType, redirectedAnswer } from '@shared/net-rules'
 import { isStorePage } from '@shared/web-store'
@@ -481,7 +481,8 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
         const engineId = alive ? this.pageByContents.get(owner.id) : undefined
         const pageId = engineId?.startsWith(pagePrefix) ? engineId.slice(pagePrefix.length) : null
         const documentUrl = documentOfRequest(details)
-        const verdict = blockerOf()?.({ url: details.url, resourceType: details.resourceType, pageUrl, pageId, documentUrl, method: details.method })
+        // What an extension asks for itself is not judged: in Chrome a blocker does not see the requests of another extension, and a cancelled one is an error in that extension.
+        const verdict = isExtensionOwnRequest(details) ? false : blockerOf()?.({ url: details.url, resourceType: details.resourceType, pageUrl, pageId, documentUrl, method: details.method })
         const allowed = typeof verdict === 'object' && verdict !== null ? safeRedirectTarget(verdict.redirect) : null
         // A stand-in is asked for under the word of this session: a page that guesses the address finds nothing there.
         const target = allowed !== null && allowed.startsWith(`${STAND_IN_SCHEME}:`) ? withStandInHost(allowed, this.standInWord(ses)) : allowed
