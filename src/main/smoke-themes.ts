@@ -5,6 +5,8 @@
 // The system clipboard is saved first and put back at the end.
 
 import { app, clipboard, Menu, screen, webContents as allWebContents, type WebContents, type WebContentsView } from 'electron'
+import { createServer } from 'node:http'
+import type { AddressInfo } from 'node:net'
 import { join } from 'node:path'
 import { cleanTheme, hexToRgb, resolveAppearance, spaceGround, type SpaceTheme } from '@shared/theme'
 import { encodeThemeCode } from '@shared/theme-code'
@@ -378,11 +380,19 @@ export async function smokeThemes(ctx: SmokeContext, check: Check): Promise<void
   check('a press inside the theme panel leaves it open', browser.currentPanel() === 'theme')
   await clickAt(chrome, { x: 4, y: 300, w: 2, h: 2 })
   check('a press on the sidebar closes the theme panel and keeps the theme', (await waitFor(() => browser.currentPanel() !== 'theme')) && sameTheme(themeOf(b), keptTheme), String(browser.currentPanel()))
+  // The profile of the run opens no page of its own: this check needs one on screen to press in, and closes it after.
+  const knownTabs = new Set(state().tabs.map((tab) => tab.id))
+  const pageServer = createServer((_req, res) => res.writeHead(200, { 'Content-Type': 'text/html' }).end('<title>press</title><p>press</p>'))
+  await new Promise<void>((resolve) => pageServer.listen(0, '127.0.0.1', resolve))
+  browser.dispatch({ type: 'tab/open', url: `http://127.0.0.1:${(pageServer.address() as AddressInfo).port}/` })
+  await waitFor(() => ctx.engine.tabNumberOf(activeTab(state())?.id ?? '') !== undefined, 8000)
   browser.openOverlay({ panel: 'theme', spaceId: b })
   const tabNumber = ctx.engine.tabNumberOf(activeTab(state())?.id ?? '')
   const shownPage = tabNumber === undefined ? undefined : allWebContents.fromId(tabNumber)
   if (shownPage) await clickAt(shownPage, { x: 200, y: 200, w: 2, h: 2 })
   check('a press on the page closes the theme panel', !!shownPage && (await waitFor(() => browser.currentPanel() !== 'theme')), String(browser.currentPanel()))
+  for (const tab of state().tabs) if (!knownTabs.has(tab.id)) browser.dispatch({ type: 'tab/close', id: tab.id })
+  pageServer.close()
   // The floating sidebar (sidebar hidden) is a view of its own: a press in it closes the panel too.
   browser.dispatch({ type: 'settings/update', patch: { sidebarVisible: false } })
   browser.openOverlay({ panel: 'theme', spaceId: b })
