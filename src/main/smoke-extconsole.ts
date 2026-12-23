@@ -230,6 +230,17 @@ export async function smokeExtConsole(ctx: SmokeContext, check: CheckFn): Promis
     const options = pageOf(probe.id, 'options.html')
     const mediaBridged = optionsReady && options ? ((await options.executeJavaScript(`!/\\[native code\\]/.test(Function.prototype.toString.call(Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'volume').get))`)) as boolean) : undefined
     check('extconsole: the options page, which has context isolation, still has the media bridge of Lucium (the volume of a tab)', mediaBridged === true, String(mediaBridged ?? 'the options page did not open'))
+
+    // ---- « Démarrer » of the Extensions page: a service worker stopped for being idle is started again ----
+    const running = async (): Promise<boolean> => (await engine.extensionTools.details()).some((detail) => detail.profileId === profile && detail.id === probe.id && detail.workerRunning)
+    // Nothing stops a worker on demand: it is waited for until it is stopped for being idle, about 30 s after its last event.
+    let idle = false
+    for (let turn = 0; turn < 90 && !(idle = !(await running())); turn++) await sleep(1000)
+    check('extconsole: the worker of the probe stops when idle', idle)
+    if (idle) {
+      await engine.extensionTools.startWorker(profile, probe.id)
+      check('extconsole: « Démarrer » starts the stopped worker, and the details say it runs', await waitFor(running))
+    }
   } catch (error) {
     check('extconsole: the checks ran to the end', false, String((error as Error)?.stack ?? error))
   } finally {

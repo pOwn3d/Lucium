@@ -123,16 +123,33 @@ describe('a card', () => {
   const card = (entries: JournalEntry[], r = row({ errors: entries.filter((e) => e.level === 'error').length }), dev = true) =>
     renderToStaticMarkup(createElement(ExtensionCard, { row: r, dev, busy: false, own: entries, act: async () => ({ ok: true }), onDetails: () => undefined, onClearJournal: () => undefined, profiles: {} }))
 
-  it('has "Erreurs" in developer mode, open by itself when the journal holds an error and folded when it holds only news', () => {
+  it('keeps the journal folded even with an error: a button shows it, and no badge is red', () => {
     const withError = card([line(1, 'info'), line(2, 'error')])
-    expect(withError).toMatch(/aria-expanded="true"[^>]*>Erreurs</)
-    expect(withError).toContain('line 2')
-    expect(withError).toContain('1 erreur')
-    const news = card([line(1, 'info')])
-    expect(news).toMatch(/aria-expanded="false"[^>]*>Erreurs</)
-    expect(news).not.toContain('line 1')
-    expect(card([])).not.toContain('>Erreurs<')
-    expect(card([line(2, 'error')], undefined, false)).not.toContain('>Erreurs<')
+    expect(withError).toMatch(/aria-expanded="false"[^>]*>Afficher les erreurs</)
+    expect(withError).not.toContain('line 2')
+    expect(withError).toContain('xp-chip outline">1 erreur de l’extension<')
+    expect(withError).not.toContain('xp-chip danger')
+    expect(card([])).not.toContain('>Afficher les erreurs<')
+    // Outside developer mode the button is there for an error, which the card counts, and not for news alone.
+    expect(card([line(2, 'error')], undefined, false)).toContain('>Afficher les erreurs<')
+    expect(card([line(1, 'info')], undefined, false)).not.toContain('>Afficher les erreurs<')
+  })
+
+  it('counts the errors proven to be Lucium’s apart, and offers to start a stopped service worker', () => {
+    const mixed = card([], row({ errors: 3, lucium: 1 }))
+    expect(mixed).toContain('2 erreurs de l’extension')
+    expect(mixed).toContain('1 erreur de Lucium')
+    const facts = describeManifest({ manifest_version: 3, background: { service_worker: 'sw.js' } })
+    const worker = (workerRunning: boolean): ExtensionDetail => ({ profileId: 'default', id: PROBE, path: '/x', facts, workerRunning })
+    expect(card([], row({}, worker(false)))).toContain('>Démarrer<')
+    expect(card([], row({}, worker(true)))).not.toContain('>Démarrer<')
+  })
+
+  it('greys « Inspecter », with its reason beside the button and as its tooltip', () => {
+    const markup = renderToStaticMarkup(createElement(DetailRows, { row: row(), copies: [infos[0]!], settings: initialState().settings, dev: true, busy: false, act: async () => ({ ok: true }), onCopy: () => undefined, onGone: () => undefined }))
+    const reason = 'Inspecter n’est pas encore possible pour les extensions'
+    expect(markup).toContain(`<div class="xp-hint">${reason}</div>`)
+    expect(markup).toMatch(new RegExp(`<button class="tk-btn" aria-disabled="true" title="${reason}">Inspecter</button>`))
   })
 
   it('shows why an extension is not loaded in place of its description', () => {

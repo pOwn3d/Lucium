@@ -80,8 +80,7 @@
 .settings-window .xp-chip.warn { background: color-mix(in srgb, var(--warn) 16%, transparent); color: var(--warn-ink); }
 
 /* ---- the journal: folded under the card (or under the list), open when it holds an error ---- */
-.settings-window .xp-errs { margin: 0 14px var(--sp-3); border: 1px solid color-mix(in srgb, var(--danger) 35%, transparent); border-radius: var(--r-s); overflow: hidden; }
-.settings-window .xp-errs:not(:has(.xp-journal li.error)) { border-color: var(--line); }
+.settings-window .xp-errs { margin: 0 14px var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-s); overflow: hidden; }
 .settings-window .xp-errs summary { display: flex; align-items: center; gap: var(--sp-2); min-height: var(--target); padding: var(--sp-1) 10px; cursor: pointer; font-size: var(--t-s); background: var(--surface-2); list-style: none; }
 .settings-window .xp-errs summary::-webkit-details-marker { display: none; }
 .settings-window .xp-errs-foot { display: flex; justify-content: flex-end; padding: var(--sp-1) var(--sp-2); border-top: 1px solid var(--line); }
@@ -89,8 +88,21 @@
 .settings-window .xp-main > .xp-errs { margin: 0 0 var(--sp-3); background: var(--surface); }
 .settings-window .xp-journal { margin: 0; padding: 6px 10px; max-height: 260px; overflow-y: auto; font: var(--t-xs)/1.5 var(--mono); background: var(--surface-2); user-select: text; }
 .settings-window .xp-journal li { list-style: none; padding: 2px 0; white-space: pre-wrap; word-break: break-word; }
-.settings-window .xp-journal .error { color: var(--danger-ink); }
-.settings-window .xp-journal .warning { color: var(--warn-ink); }
+.settings-window .xp-journal .error .xp-level { color: var(--danger-ink); }
+.settings-window .xp-journal .warning .xp-level { color: var(--warn-ink); }
+.settings-window .xp-filters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1); padding: var(--sp-1) var(--sp-2); border-bottom: 1px solid var(--line); }
+.settings-window .xp-filters [aria-pressed='true'] { background: var(--tile); }
+.settings-window .xp-chip.outline { background: transparent; border: 1px solid var(--line-strong); }
+.settings-window .xp-no-line { padding: var(--sp-2) 10px; }
+.settings-window .xp-ours { display: flex; align-items: center; gap: var(--sp-1); margin: 0; padding: var(--sp-1) 10px; font-size: var(--t-s); color: var(--warn-ink); }
+.settings-window .xp-entry-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1); font-family: var(--font); }
+.settings-window .xp-dot { width: 8px; height: 8px; border-radius: 999px; background: var(--text-3); }
+.settings-window .xp-journal .error .xp-dot { background: var(--danger); }
+.settings-window .xp-journal .warning .xp-dot { background: var(--warn); }
+.settings-window .xp-journal li.known, .settings-window .xp-journal li.known .xp-level { color: var(--text-3); }
+.settings-window .xp-before { color: var(--text-3); }
+.settings-window .xp-entry-acts { display: flex; flex-wrap: wrap; gap: var(--sp-3); font-family: var(--font); }
+.settings-window .xp-link { padding: 0; border: 0; background: none; color: var(--accent-text); font: inherit; cursor: pointer; text-decoration: underline; }
 .settings-window .xp-journal .at, .settings-window .xp-journal .where { color: var(--text-3); }
 .settings-window .xp-journal .times { color: var(--text-3); font-weight: var(--w-semibold); white-space: nowrap; }
 

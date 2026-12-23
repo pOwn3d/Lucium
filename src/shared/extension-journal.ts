@@ -2,6 +2,8 @@
 // load. A bounded list kept by the engine (main/engine/extension-dev.ts) and read by the page while it is open. Pure rules here.
 // What an extension prints is hostile input (any text, any length): it is cut and stripped of control characters before it is kept.
 
+import { t } from './i18n'
+
 /** `info` is `console.log` and `console.info`; the level of `console.debug` and of the verbose messages is not kept. */
 export type JournalLevel = 'info' | 'warning' | 'error'
 /** `worker`: the service worker's console. `page`: a popup, an options page or any other page of the extension. `load`: the extension could not be loaded or reloaded. */
@@ -26,7 +28,8 @@ export interface JournalEntry {
 export const JOURNAL_MAX = 500
 /** …and one extension (or one folder that does not load) may hold this many of them: a chatty one must not push the errors of the others out. */
 export const JOURNAL_PER_KEY_MAX = 200
-export const JOURNAL_MESSAGE_MAX = 2000
+/** Long enough for a whole stack trace: « Copier » gives what the journal holds. */
+export const JOURNAL_MESSAGE_MAX = 8000
 const WHERE_MAX = 300
 
 const CONTROL_KEPT = /[\p{Cc}\p{Cf}]/gu
@@ -69,7 +72,8 @@ export interface JournalRun {
   count: number
 }
 
-const runKey = (e: JournalEntry): string => JSON.stringify([e.profileId, e.extensionId, e.source, e.level, e.message, e.where])
+/** What makes two entries the same line: it stays when the message is said again, unlike the id of the newest entry. */
+export const runKey = (e: JournalEntry): string => JSON.stringify([e.profileId, e.extensionId, e.source, e.level, e.message, e.where])
 
 /**
  * The lines the page shows: an extension that fails the same way for each of its tabs (« Receiving end does not exist » to twelve of them in one second)
@@ -85,6 +89,89 @@ export function journalRuns(entries: readonly JournalEntry[]): JournalRun[] {
     runs.set(key, { entry, count: (before?.count ?? 0) + 1 })
   }
   return [...runs.values()]
+}
+
+// ---- reading an error ----
+
+/**
+ * The words our own code puts at the start of what it prints, throws or answers to an extension: the preloads write `[lucium] …` on the console,
+ * and every refusal of an API starts with `Lucium` (« Lucium only lets… », « Lucium: … »), wherever it is written. Only at the very start, after
+ * what Chromium puts before an error: a sentence that merely names Lucium is not one of ours.
+ */
+const LUCIUM_WORDS = /^(?:\[lucium\] |(?:Unchecked runtime\.lastError: |(?:Uncaught (?:\(in promise\) )?)?(?:[A-Za-z]*(?:Error|Exception): )?)Lucium[ :])/
+
+/**
+ * Whether a line is PROVEN to be Lucium's: a line the browser wrote itself (`browser`, or `load` for a folder that did not load), or a console message that starts with the words of our
+ * code. Anything else gets no label: an error thrown in the code of an extension may still be caused by something Lucium lacks, so « de
+ * l'extension » cannot be proven line by line either. A sentence of ours relayed to a shim without those words is not recognised.
+ */
+export function fromLucium(entry: Pick<JournalEntry, 'source' | 'message'>): boolean {
+  return entry.source === 'browser' || entry.source === 'load' || ((entry.source === 'worker' || entry.source === 'page') && LUCIUM_WORDS.test(entry.message))
+}
+
+// « Bruit connu » is kept in the state, per profile, as the extension and a print of the message: what an extension prints may hold
+// anything (an address with a token in it), and is never written to a file. FNV-1a, twice: a mark to recognise a message, not a secret.
+function printOf(text: string): string {
+  return [0x811c9dc5, 0x01000193]
+    .map((seed) => {
+      let hash = seed
+      for (let i = 0; i < text.length; i++) hash = Math.imul(hash ^ text.charCodeAt(i), 0x01000193) >>> 0
+      return hash.toString(16).padStart(8, '0')
+    })
+    .join('')
+}
+
+/** What is stored for a message of an extension marked as known noise. */
+export const noiseMark = (e: Pick<JournalEntry, 'extensionId' | 'message'>): string => `${e.extensionId}:${printOf(e.message)}`
+
+/** The same with its profile: what a line is looked up with. */
+export const noiseKey = (e: Pick<JournalEntry, 'profileId' | 'extensionId' | 'message'>): string => `${e.profileId} ${noiseMark(e)}`
+
+/** Every mark of the settings of the profiles, as `noiseKey` writes them. */
+export const noiseOf = (profiles: Record<string, { extensionNoise?: readonly string[] }>): ReadonlySet<string> =>
+  new Set(Object.entries(profiles).flatMap(([id, own]) => (own.extensionNoise ?? []).map((mark) => `${id} ${mark}`)))
+
+/** The errors and warnings to count, one per line shown; the errors marked as known noise are not counted (they stay in the journal). */
+export function journalCounts(entries: readonly JournalEntry[], noise: ReadonlySet<string> = new Set()): { errors: number; lucium: number; warnings: number } {
+  const runs = journalRuns(entries)
+  const errors = runs.filter(({ entry }) => entry.level === 'error' && !noise.has(noiseKey(entry)))
+  return { errors: errors.length, lucium: errors.filter(({ entry }) => fromLucium(entry)).length, warnings: runs.filter(({ entry }) => entry.level === 'warning').length }
+}
+
+/**
+ * What the same extension, in the same profile, said just before an entry. The earlier occurrences of the entry's own message are passed over:
+ * an error said a hundred times would otherwise be shown as its own cause.
+ */
+export function previousEvent(entries: readonly JournalEntry[], entry: JournalEntry): JournalEntry | undefined {
+  if (entry.extensionId === undefined) return undefined
+  const own = runKey(entry)
+  return entries.findLast((e) => e.id < entry.id && e.extensionId === entry.extensionId && e.profileId === entry.profileId && runKey(e) !== own)
+}
+
+/** The filters of the list: the levels shown, and « Bruit connu », which brings back the lines marked so (they are out of the list otherwise). */
+export interface JournalView {
+  levels: ReadonlySet<JournalLevel>
+  noisy: boolean
+}
+
+export const filterJournal = (entries: readonly JournalEntry[], view: JournalView, noise: ReadonlySet<string> = new Set()): JournalEntry[] =>
+  entries.filter((e) => (noise.has(noiseKey(e)) ? view.noisy : view.levels.has(e.level)))
+
+export const levelLabel = (level: JournalLevel): string => (level === 'error' ? t('extpage.niveau-erreur') : level === 'warning' ? t('extpage.niveau-avertissement') : t('extpage.niveau-information'))
+
+export const sourceLabel = (source: JournalSource): string =>
+  source === 'worker' ? t('extpage.service-worker') : source === 'page' ? t('extpage.source-page') : source === 'load' ? t('extpage.source-chargement') : t('extpage.source-navigateur')
+
+/** One entry as « Copier » puts it on the clipboard: plain text, the whole message (and the trace it carries) last. */
+export function journalCopyText(entry: JournalEntry): string {
+  return [
+    t('extpage.copie-niveau', { value: levelLabel(entry.level) }),
+    t('extpage.copie-source', { value: sourceLabel(entry.source) }),
+    t('extpage.copie-ou', { value: entry.where ?? '—' }),
+    t('extpage.copie-date', { value: new Date(entry.at).toISOString() }),
+    t('extpage.copie-message'),
+    entry.message
+  ].join('\n')
 }
 
 export interface JournalFilter {

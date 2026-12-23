@@ -3,7 +3,7 @@
 import { BOOST_JS_MAX, type ArchivedTab, type SidebarState } from './model'
 import { checkSharedBoost } from './boost-share'
 import { unreadableCode } from './boost-css'
-import { knownProfiles, profileOfSpace, profileRecordsHistory, withExtensionEnabled, withExtensionTabCapture, withExtensionUserScripts, keepConsents, withProxyPilot, withProxyForgotten, withProxyMarkFolded, withProxyRoute, withNewTabExtension } from './profiles'
+import { knownProfiles, profileOfSpace, profileRecordsHistory, withExtensionEnabled, withExtensionTabCapture, withExtensionUserScripts, keepConsents, withProxyPilot, withProxyForgotten, withProxyMarkFolded, withProxyRoute, withExtensionNoise, withNewTabExtension } from './profiles'
 import { normalizeSleepHost, setSiteExcluded } from './sleep'
 import { setJavascriptOff } from './site-javascript'
 import { withCopyUnblock } from './copy-unblock'
@@ -170,6 +170,10 @@ export function reduceSettings(state: SidebarState, action: Action, ctx: Ctx): S
     }
     case 'extension/set-new-tab': {
       const profiles = withNewTabExtension(state.settings.profiles, action.profileId, action.extensionId, action.allowed === true)
+      return withProfiles(state, profiles)
+    }
+    case 'extension/set-noise': {
+      const profiles = withExtensionNoise(state.settings.profiles, action.profileId, action.mark, action.known === true)
       return withProfiles(state, profiles)
     }
     case 'developer/site': {

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { ExtensionInfo } from '@shared/ipc'
 import type { ExtensionDetail } from '@shared/extension-page'
+import type { JournalEntry } from '@shared/extension-journal'
 import { createInitialState, reduce } from '@shared/sidebar'
 import { ExtensionDevError } from '../engine/extension-dev'
 import { ExtensionsService, type ExtensionsServiceEnv } from './extensions-service'
@@ -33,7 +34,8 @@ function setup(options: { infos?: ExtensionInfo[]; manifest?: string | null; fil
     removeFolderAt: vi.fn((path: string) => (path === '/work/dev' ? { path, name: 'Dev' } : null)),
     watchConsoles: vi.fn(() => () => undefined),
     isWatching: vi.fn(() => false),
-    readJournal: vi.fn(() => []),
+    readJournal: vi.fn((): JournalEntry[] => []),
+    startWorker: vi.fn(async (_profile: string, _id: string) => undefined),
     lastJournalId: vi.fn(() => 7),
     clearJournal: vi.fn(() => 0),
     removeJournalEntries: vi.fn((_ids: readonly number[]) => undefined),
@@ -469,5 +471,39 @@ describe('the Extensions page service', () => {
       const t = setup({ infos: [unpacked({ enabled: false })] })
       expect((await t.service.handle({ op: 'open-options', profileId: 'default', extensionId: A })).message).toMatch(/Activez/)
     })
+  })
+})
+
+describe('debugging from the page', () => {
+  it('starts the worker of an installed extension, and tells a start that failed', async () => {
+    const t = setup()
+    expect(await t.service.handle({ op: 'start-worker', profileId: 'default', extensionId: A })).toEqual({ ok: true })
+    expect(t.tools.startWorker).toHaveBeenCalledWith('default', A)
+    expect((await t.service.handle({ op: 'start-worker', profileId: 'work', extensionId: A })).ok).toBe(false)
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    t.tools.startWorker.mockRejectedValueOnce(new Error('Failed to start service worker.'))
+    expect(await t.service.handle({ op: 'start-worker', profileId: 'default', extensionId: A })).toEqual({ ok: false, message: frenchSpaces('Le service worker de « Dev » n’a pas démarré.') })
+    expect(warn).toHaveBeenCalled()
+    warn.mockRestore()
+    t.tools.startWorker.mockRejectedValueOnce(new ExtensionDevError('pas de worker'))
+    expect(await t.service.handle({ op: 'start-worker', profileId: 'default', extensionId: A })).toEqual({ ok: false, message: 'pas de worker' })
+  })
+
+  it('marks as known noise the line the page names, by its extension and a print of its message', async () => {
+    const t = setup()
+    t.tools.readJournal.mockReturnValue([{ id: 4, at: 0, level: 'error', source: 'page', extensionId: A, profileId: 'default', message: 'boom' }])
+    expect(await t.service.handle({ op: 'set-noise', entryId: 4, known: true })).toEqual({ ok: true })
+    expect(t.env.dispatch).toHaveBeenCalledWith({ type: 'extension/set-noise', profileId: 'default', mark: expect.stringMatching(new RegExp(`^${A}:[0-9a-f]{16}$`)), known: true })
+    expect((await t.service.handle({ op: 'set-noise', entryId: 5, known: true })).ok).toBe(false)
+  })
+
+  it('writes to the clipboard the entry of the journal the page names, and says when it is gone', async () => {
+    const t = setup()
+    const copyText = vi.spyOn(t.env, 'copyText')
+    t.tools.readJournal.mockReturnValue([{ id: 4, at: 0, level: 'error', source: 'page', message: 'boom' }])
+    expect((await t.service.handle({ op: 'copy-entry', entryId: 4 })).ok).toBe(true)
+    expect(copyText).toHaveBeenCalledWith(expect.stringMatching(/Niveau[\s\S]*boom$/))
+    expect((await t.service.handle({ op: 'copy-entry', entryId: 5 })).ok).toBe(false)
+    expect(copyText).toHaveBeenCalledTimes(1)
   })
 })

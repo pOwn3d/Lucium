@@ -8,7 +8,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNod
 import type { ExtensionInfo } from '@shared/ipc'
 import type { Settings } from '@shared/model'
 import type { JournalEntry } from '@shared/extension-journal'
-import { JOURNAL_MAX, journalRuns } from '@shared/extension-journal'
+import { JOURNAL_MAX, journalCounts, journalRuns, noiseOf } from '@shared/extension-journal'
 import { takenExtensionShortcuts } from '@shared/keybindings'
 import {
   copyToShow,
@@ -47,7 +47,7 @@ import { SizedIcon } from './ui/SizedIcon'
 import { Select } from './ui/Select'
 import { getLanguage, t, tp } from '@shared/i18n'
 import { ipcErrorText } from '@shared/ipc-error'
-import { followJournal, journalAtEnd } from './journal-scroll'
+import { JournalActions, JournalPanel } from './ExtensionJournal'
 
 const POLL_MS = 1500
 
@@ -58,8 +58,6 @@ interface Notice {
   undo?: boolean
 }
 
-const time = (at: number): string => new Date(at).toLocaleTimeString(getLanguage())
-
 /**
  * Moves the page to a view. The address of the tab follows it (`history.pushState`, which reloads nothing and which the tab's Back goes back through), as
  * `chrome://extensions/shortcuts` and `chrome://extensions/?id=<extension>` do in Chrome; the page itself listens to `popstate` for what the address asks.
@@ -68,6 +66,8 @@ function navigate(target: ExtensionsTarget): void {
   history.pushState(null, '', extensionsPath(target))
   window.dispatchEvent(new PopStateEvent('popstate'))
 }
+
+export { JournalLines } from './ExtensionJournal'
 
 // ---- small pieces ----
 
@@ -93,7 +93,7 @@ function Picture({ row }: { row: Pick<ExtensionRow, 'info' | 'detail'> }) {
 }
 
 /** A word on a pastille: the state is written, the colour and the icon only repeat it. */
-function Chip({ tone, icon, children }: { tone?: 'ok' | 'danger' | 'warn'; icon?: string; children: ReactNode }) {
+function Chip({ tone, icon, children }: { tone?: 'ok' | 'danger' | 'warn' | 'outline'; icon?: string; children: ReactNode }) {
   return (
     <span className={`xp-chip ${tone ?? ''}`}>
       {icon && <SizedIcon name={icon} size={12} />}
@@ -112,7 +112,8 @@ function NameLine({ row, nameId }: { row: ExtensionRow; nameId: string }) {
         </span>
         <Chip tone={row.state === 'enabled' ? 'ok' : row.state === 'failed' ? 'danger' : undefined} {...(row.state === 'enabled' ? { icon: 'check' } : {})}>{stateLabel(row.state)}</Chip>
       </div>
-      {row.errors > 0 && <Chip tone="danger">{tp('extpage.count-erreurs', row.errors)}</Chip>}
+      {row.errors - (row.lucium ?? 0) > 0 && <Chip tone="outline">{tp('extpage.count-erreurs-extension', row.errors - (row.lucium ?? 0))}</Chip>}
+      {(row.lucium ?? 0) > 0 && <Chip tone="outline">{tp('extpage.count-erreurs-lucium', row.lucium ?? 0)}</Chip>}
       {row.info.source === 'unpacked' && <Chip icon="folder">{t('extpage.non-empaquetee')}</Chip>}
     </div>
   )
@@ -221,27 +222,6 @@ function Line({ label, hint, children }: { label: ReactNode; hint?: ReactNode | 
   )
 }
 
-export function JournalLines({ entries, names }: { entries: readonly JournalEntry[]; names?: ReadonlyMap<string, string> }) {
-  const list = useRef<HTMLUListElement>(null)
-  // Whether the list showed its last line before the lines that come: known from the last scroll, since the new lines are already in it when the effect runs.
-  const atEnd = useRef(true)
-  useEffect(() => {
-    if (list.current) followJournal(list.current, atEnd.current)
-  }, [entries.length])
-  return (
-    <ul ref={list} className="xp-journal" aria-label={t('extpage.journal')} onScroll={(e) => void (atEnd.current = journalAtEnd(e.currentTarget))}>
-      {journalRuns(entries).map(({ entry, count }) => (
-        <li key={entry.id} className={entry.level}>
-          <span className="at">{time(entry.at)}</span> {entry.extensionId !== undefined && names?.get(entry.extensionId) ? <strong>{names.get(entry.extensionId)} </strong> : null}
-          {entry.message}
-          {entry.where ? <span className="where"> ({entry.where})</span> : null}
-          {count > 1 ? <span className="times"> {tp('extpage.repetee', count)}</span> : null}
-        </li>
-      ))}
-    </ul>
-  )
-}
-
 function ClearFoot({ onClear }: { onClear: () => void }) {
   return (
     <div className="xp-errs-foot">
@@ -252,17 +232,15 @@ function ClearFoot({ onClear }: { onClear: () => void }) {
   )
 }
 
-/** "Erreurs et journal", folded: the count of lines in the summary, "Effacer" beside it. Open by itself when there is an error. */
+/** "Erreurs et journal", folded until the person opens it: the count of lines in the summary, "Effacer" beside it. */
 function JournalBox({ entries, names, onClear, className }: { entries: readonly JournalEntry[]; names?: ReadonlyMap<string, string>; onClear: () => void; className?: string }) {
-  const runs = journalRuns(entries)
-  const errors = runs.filter((r) => r.entry.level === 'error').length
   return (
-    <details className={`xp-errs ${className ?? ''}`} open={errors > 0}>
+    <details className={`xp-errs ${className ?? ''}`}>
       <summary>
-        <Chip tone={errors > 0 ? 'danger' : undefined}>{t('extpage.erreurs-et-journal')}</Chip>
-        <span>{errors > 0 ? `${tp('extpage.count-erreurs', errors)} · ` : ''}{tp('extpage.count-lignes', runs.length)}</span>
+        <Chip>{t('extpage.erreurs-et-journal')}</Chip>
+        <span>{tp('extpage.count-lignes', journalRuns(entries).length)}</span>
       </summary>
-      <JournalLines entries={entries} {...(names ? { names } : {})} />
+      <JournalPanel entries={entries} {...(names ? { names } : {})} />
       <ClearFoot onClear={onClear} />
     </details>
   )
@@ -286,8 +264,8 @@ export function ExtensionCard({ row, dev, busy, own, act, onDetails, onClearJour
   const { info, detail } = row
   const nameId = useId()
   const errorsId = useId()
-  // The "Erreurs" button: the journal opens by itself while it holds an error, until the person toggles it.
-  const [toggled, setToggled] = useState<boolean | undefined>()
+  // The journal of a card is folded until the person asks for it: an error count is not an alarm.
+  const [shown, setShown] = useState(false)
   const facts = detail?.facts ?? null
   const removal = removalOf(info)
   const description = detail?.failure ? <span className="xp-failed">{t('extpage.non-chargee-text', { text: detail.failure })}</span> : facts?.description
@@ -297,8 +275,8 @@ export function ExtensionCard({ row, dev, busy, own, act, onDetails, onClearJour
   const proxyControl = proxyControlLine(facts, pilot.on)
   // The old format is said on the card for the same reason, and outside developer mode too: it is a warning about what the extension does, not a tool.
   const legacy = legacyManifestLine(facts)
-  const hasJournal = dev && own.length > 0
-  const shown = toggled ?? row.errors > 0
+  // Outside developer mode too once there is an error: the card counts it, so the person must be able to read it.
+  const hasJournal = own.length > 0 && (dev || own.some((entry) => entry.level === 'error'))
   return (
     <article className={`xp-card ${info.enabled ? '' : 'off'}`} aria-labelledby={nameId}>
       <div className="xp-top">
@@ -332,6 +310,11 @@ export function ExtensionCard({ row, dev, busy, own, act, onDetails, onClearJour
               {facts?.hasWorker && (
                 <span>
                   <b>{t('extpage.service-worker')}</b> {detail?.workerRunning ? t('extpage.actif') : t('extpage.arrete')}
+                  {detail && !detail.workerRunning && row.state === 'enabled' && (
+                    <button className="tk-btn" aria-describedby={nameId} disabled={busy} onClick={() => void act({ op: 'start-worker', profileId: info.profileId, extensionId: info.id })}>
+                      {t('extpage.demarrer')}
+                    </button>
+                  )}
                 </span>
               )}
             </div>
@@ -346,8 +329,8 @@ export function ExtensionCard({ row, dev, busy, own, act, onDetails, onClearJour
           {t('extpage.supprimer')}
         </button>
         {hasJournal && (
-          <button className="tk-btn" aria-describedby={nameId} aria-expanded={shown} aria-controls={errorsId} onClick={() => setToggled(!shown)}>
-            {t('extpage.erreurs')}
+          <button className="tk-btn" aria-describedby={nameId} aria-expanded={shown} aria-controls={errorsId} onClick={() => setShown(!shown)}>
+            {shown ? t('extpage.masquer-les-erreurs') : t('extpage.afficher-les-erreurs')}
           </button>
         )}
         <span className="xp-end">
@@ -368,7 +351,7 @@ export function ExtensionCard({ row, dev, busy, own, act, onDetails, onClearJour
       </div>
       {hasJournal && shown && (
         <div id={errorsId} className="xp-errs">
-          <JournalLines entries={own} />
+          <JournalPanel entries={own} />
           <ClearFoot onClear={onClearJournal} />
         </div>
       )}
@@ -444,13 +427,18 @@ export function DetailRows({ row, copies, settings, dev, busy, act, onCopy, onGo
         {dev && (
           <>
             <Line label={t('extpage.inspecter-les-vues')} hint={inspectDisabledReason()}>
-              <button className="tk-btn" aria-disabled="true">
+              <button className="tk-btn" aria-disabled="true" title={inspectDisabledReason()}>
                 {t('extpage.inspecter')}
               </button>
             </Line>
             {facts?.hasWorker && (
               <Line label={t('extpage.service-worker')}>
                 <span className="muted">{detail?.workerRunning ? t('extpage.actif') : t('extpage.arrete-il-demarre-quand-l-extension-en-a-besoin')}</span>
+                {detail && !detail.workerRunning && row.state === 'enabled' && (
+                  <button className="tk-btn" disabled={busy} onClick={() => void act({ op: 'start-worker', profileId: info.profileId, extensionId: info.id })}>
+                    {t('extpage.demarrer')}
+                  </button>
+                )}
               </Line>
             )}
             <Line label={t('extpage.recharger')} hint={t('extpage.decharge-l-extension-et-la-recharge-depuis-son-dossier')}>
@@ -757,6 +745,16 @@ export function ExtensionsPage() {
     settings.keyBindings
   )
   const goBack = () => navigate({ view: 'list' })
+  const noise = noiseOf(settings.profiles)
+  const tell = async (request: ExtensionsRequest) => {
+    const reply = await send(request)
+    setNotice(reply.message ? { text: reply.message, failed: !reply.ok } : null)
+  }
+  const journalActions = {
+    noise,
+    setNoise: (entryId: number, known: boolean) => void tell({ op: 'set-noise', entryId, known }),
+    copy: (entryId: number) => void tell({ op: 'copy-entry', entryId })
+  }
   const devSwitch = <DeveloperSwitch on={dev} onChange={toggleDev} />
   const menu = <MainMenu view={target.view} webStore={settings.webStoreInstall} />
 
@@ -788,9 +786,9 @@ export function ExtensionsPage() {
     const copies = infos.filter((e) => e.id === info.id)
     const detail = details.find((d) => d.profileId === info.profileId && d.id === info.id)
     const own = journalOf(journal, info)
-    const runs = journalRuns(own)
-    const row: ExtensionRow = { info, ...(detail ? { detail } : {}), state: extensionState(info, detail), errors: runs.filter((r) => r.entry.level === 'error').length, warnings: runs.filter((r) => r.entry.level === 'warning').length }
+    const row: ExtensionRow = { info, ...(detail ? { detail } : {}), state: extensionState(info, detail), ...journalCounts(own, noise) }
     return (
+      <JournalActions.Provider value={journalActions}>
       <Frame title={info.name} menu={menu} back={goBack} tools={devSwitch}>
         {noticeBar}
         <DetailRows row={row} copies={copies} settings={settings} dev={dev} busy={busy} act={act} onCopy={(id) => void copy(id)} onGone={goBack} />
@@ -812,6 +810,7 @@ export function ExtensionsPage() {
           )}
         </Section>
       </Frame>
+      </JournalActions.Provider>
     )
   }
 
@@ -836,7 +835,7 @@ export function ExtensionsPage() {
 
   // ---- the list ----
   const profiles = listedProfiles(infos)
-  const allRows: ExtensionRow[] = profile === undefined ? [] : sortRows(extensionRows(infos, details, journal, profile))
+  const allRows: ExtensionRow[] = profile === undefined ? [] : sortRows(extensionRows(infos, details, journal, profile, noise))
   const rows = filterRows(allRows, query)
   const general = profile === undefined ? [] : unlistedJournal(journal, allRows.map((row) => row.info), profile)
   const folders = allRows.filter((row) => row.info.source === 'unpacked')
@@ -865,6 +864,7 @@ export function ExtensionsPage() {
     </>
   )
   return (
+    <JournalActions.Provider value={journalActions}>
     <Frame title={t('extpage.extensions')} menu={menu} tools={tools}>
       {dev && (
         <div className="xp-devbar">
@@ -939,5 +939,6 @@ export function ExtensionsPage() {
 
       {general.length > 0 && <JournalBox entries={general} names={names} onClear={() => void clearShown(general)} />}
     </Frame>
+    </JournalActions.Provider>
   )
 }

@@ -11,7 +11,7 @@ import { newTabOverride } from './extension-small-apis'
 import type { GrantedFacts } from './optional-permissions'
 import { cleanText, describeAccess, isExtensionId, resolveMessage, DESCRIPTION_MAX, type ReviewedPermission, type ReviewedSites } from './extension-review'
 import type { ExtensionInfo } from './ipc'
-import { JOURNAL_MAX, journalRuns, type JournalEntry } from './extension-journal'
+import { JOURNAL_MAX, journalCounts, type JournalEntry } from './extension-journal'
 import { isProfileId } from './profiles'
 import { INTERNAL_ORIGIN } from './internal-page'
 import { t } from './i18n'
@@ -147,6 +147,12 @@ export type ExtensionsRequest =
   | { op: 'set-user-scripts'; profileId: string; extensionId: string; allowed: boolean }
   | { op: 'set-new-tab'; profileId: string; extensionId: string; allowed: boolean }
   | { op: 'reload'; profileId: string; extensionId: string }
+  /** « Démarrer »: wakes the stopped service worker of an extension loaded in the profile. */
+  | { op: 'start-worker'; profileId: string; extensionId: string }
+  /** Puts one entry of the journal on the clipboard. Named by its number: the page does not hand the main process a text to write. */
+  | { op: 'copy-entry'; entryId: number }
+  /** « Marquer comme bruit connu », and back: the line is named by its number, the main process reads what it says. */
+  | { op: 'set-noise'; entryId: number; known: boolean }
   /**
    * An extension of the Web Store: asks, then removes it from the profile with its files and its data. `asked`: the interface asked the same
    * question in place and the person answered it (the panel of the site), so the box of the system does not ask it a second time.
@@ -237,7 +243,12 @@ export function parseExtensionsRequest(raw: unknown): ExtensionsRequest | null {
       const extensionId = id('extensionId')
       return keys === 'allowed,extensionId,profileId' && profileId !== null && extensionId !== null && typeof raw['allowed'] === 'boolean' ? { op: raw['op'], profileId, extensionId, allowed: raw['allowed'] } : null
     }
+    case 'copy-entry':
+      return keys === 'entryId' && Number.isSafeInteger(raw['entryId']) && (raw['entryId'] as number) > 0 ? { op: 'copy-entry', entryId: raw['entryId'] as number } : null
+    case 'set-noise':
+      return keys === 'entryId,known' && Number.isSafeInteger(raw['entryId']) && (raw['entryId'] as number) > 0 && typeof raw['known'] === 'boolean' ? { op: 'set-noise', entryId: raw['entryId'] as number, known: raw['known'] } : null
     case 'reload':
+    case 'start-worker':
     case 'open-options': {
       const profileId = profile()
       const extensionId = id('extensionId')
@@ -318,21 +329,23 @@ export interface ExtensionRow {
   state: ExtensionState
   /** The errors in the journal for this copy of the extension. */
   errors: number
+  /** Those among them that are proven to be Lucium's (`fromLucium`). */
+  lucium?: number
   warnings: number
 }
 
 const fold = foldAccentsAndQuotes
 
 /** The rows of one profile, with what the page needs to draw each one. */
-export function extensionRows(infos: readonly ExtensionInfo[], details: readonly ExtensionDetail[], journal: readonly JournalEntry[], profileId: string): ExtensionRow[] {
+export function extensionRows(infos: readonly ExtensionInfo[], details: readonly ExtensionDetail[], journal: readonly JournalEntry[], profileId: string, noise: ReadonlySet<string> = new Set()): ExtensionRow[] {
   const known = new Map(details.map((d) => [`${d.profileId}:${d.id}`, d]))
   return infos
     .filter((info) => info.profileId === profileId)
     .map((info) => {
       const detail = known.get(`${info.profileId}:${info.id}`)
       // The counts are the lines the page shows: a message said twelve times is one error (journalRuns).
-      const own = journalRuns(journal.filter((e) => e.extensionId === info.id && e.profileId === info.profileId))
-      return { info, ...(detail ? { detail } : {}), state: extensionState(info, detail), errors: own.filter((r) => r.entry.level === 'error').length, warnings: own.filter((r) => r.entry.level === 'warning').length }
+      const counts = journalCounts(journal.filter((e) => e.extensionId === info.id && e.profileId === info.profileId), noise)
+      return { info, ...(detail ? { detail } : {}), state: extensionState(info, detail), ...counts }
     })
 }
 
@@ -430,8 +443,11 @@ export function stateLabel(state: ExtensionState): string {
   return state === 'enabled' ? t('extpage.activee') : state === 'failed' ? t('extpage.non-chargee') : t('extpage.desactivee')
 }
 
-/** Why the link "Inspecter" of the service worker cannot be used: Electron has no way to open the developer tools of a worker. */
-export const inspectDisabledReason = (): string => t('extpage.electron-ne-permet-pas-d-ouvrir-les-outils-de-developpement')
+/**
+ * Why « Inspecter » cannot be used: `webContents.inspectServiceWorker()` exists but takes no argument, and Electron 45 opens the first service
+ * worker of the whole application (shell/browser/api/electron_api_web_contents.cc), of another extension or of a site as likely as not.
+ */
+export const inspectDisabledReason = (): string => t('extpage.inspecter-indisponible')
 
 /** A folder Lucium itself refuses to load, with the sentence for the person as its message. */
 export class ManifestRefusal extends Error {}
