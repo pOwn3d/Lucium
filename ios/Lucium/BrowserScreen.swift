@@ -16,8 +16,6 @@ struct BrowserScreen: View {
 
     var body: some View {
         content
-            // The accent of the interface is the one of the space on screen, worked out from its hue as on the Mac (`SpaceAccent`).
-            .spaceAccent(of: model.activeSpace)
             // The appearance the person chose, or the one of the space on screen's theme; nil follows the system. A sheet or a cover does not inherit it: each one is given it below.
             .preferredColorScheme(model.forcedColorScheme)
             // The device lost its passcode, so the lock was turned off: the person is told, once, wherever they are.
@@ -64,6 +62,9 @@ struct BrowserScreen: View {
             } message: {
                 Text(notice)
             }
+            // The accent of the interface is the one of the space on screen, worked out from its hue as on the Mac (`SpaceAccent`). Last, outside every
+            // sheet and cover: what they present would otherwise take the fixed `AccentColor` of the catalogue, a second accent.
+            .spaceAccent(of: model.activeSpace)
     }
 
     private var switchedOffShown: Binding<Bool> {

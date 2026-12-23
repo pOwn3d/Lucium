@@ -13,7 +13,7 @@ struct SyncClosedBanner: View {
             HStack(spacing: Gap.s) {
                 VStack(alignment: .leading, spacing: Gap.hair) {
                     Text("sync.closed-shown.title \(event.title)").font(.subheadline.weight(.semibold)).lineLimit(2)
-                    Text("sync.closed-shown.detail").font(.footnote).foregroundStyle(.secondary)
+                    Text("sync.closed-shown.detail").font(.footnote).foregroundStyle(.secondaryText)
                 }
                 Spacer(minLength: 0)
                 if model.state.archive.contains(where: { $0.id == event.id }) {

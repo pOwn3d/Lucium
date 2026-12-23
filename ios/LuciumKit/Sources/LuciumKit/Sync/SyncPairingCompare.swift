@@ -29,6 +29,13 @@ public enum SyncPairingCompare {
     static let label = "lucium-sync/1 pair-code"
     private static let alphabet = Array("ABCDEFGHIJKLMNOPQRSTUVWXYZ234567")
 
+    /// The code as both sheets draw it: two groups of three, easier to compare by eye. Presentation only, never compared nor sent; the Mac's
+    /// `formatComparisonCode` (`src/shared/pairing-code-format.ts`) does the same.
+    public static func display(_ code: String) -> String {
+        let characters = Array(code)
+        return stride(from: 0, to: characters.count, by: 3).map { String(characters[$0..<min($0 + 3, characters.count)]) }.joined(separator: " ")
+    }
+
     /// The code, or nil for a fingerprint that is not 32 bytes or a nonce that is not 16 (a code made of something else would compare nothing).
     public static func code(fingerprintMac: Data, fingerprintPhone: Data, nonceMac: Data, noncePhone: Data) -> String? {
         guard fingerprintMac.count == SyncPairingCode.fingerprintBytes, fingerprintPhone.count == SyncPairingCode.fingerprintBytes,

@@ -17,7 +17,7 @@ struct LoadFailureView: View {
             VStack(spacing: 16) {
                 Image("icon-reload")
                     .resizable().scaledToFit().frame(width: 44, height: 44)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.secondaryText)
                     .accessibilityHidden(true)
                 Text(Self.title(failure.kind))
                     .font(.title2.bold())
@@ -25,47 +25,48 @@ struct LoadFailureView: View {
                     .accessibilityAddTraits(.isHeader)
                 Text(Self.text(failure.kind, site: failure.site))
                     .font(.body)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.secondaryText)
                     .multilineTextAlignment(.center)
                 if failure.suggestsLocalNetworkSettings {
                     // iOS keeps a refused « Local Network » permission to itself: the page just does not load. The sentence says so, once, and the button
                     // goes to the Settings of the application (the Mac says the same in `errpage.sur-macos-lucium-doit-etre-autorise-a`).
                     Text("loadfailure.local-network.hint")
                         .font(.callout)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.secondaryText)
                         .multilineTextAlignment(.center)
                 }
                 if failure.suggestsIpAddress {
                     Text("loadfailure.local-name.hint")
                         .font(.callout)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.secondaryText)
                         .multilineTextAlignment(.center)
                 }
                 if failure.retryAddress != nil {
                     Button(action: retry) {
-                        Text("loadfailure.retry").frame(maxWidth: .infinity, minHeight: 44)
+                        Text("loadfailure.retry").frame(maxWidth: .infinity, minHeight: 44).foregroundStyle(.onAccent)
                     }
                     .buttonStyle(.borderedProminent)
+                    .tint(AccentFill())
                     .frame(maxWidth: 360)
                     .padding(.top, 8)
                 }
                 if failure.httpAddress != nil {
                     Button(action: openOverHttp) {
-                        Text("privacy.refused.http").frame(maxWidth: .infinity, minHeight: 44)
+                        Text("privacy.refused.http").frame(maxWidth: .infinity, minHeight: 44).foregroundStyle(.accentText)
                     }
                     .buttonStyle(.bordered)
                     .frame(maxWidth: 360)
                 }
                 if failure.suggestsIpAddress, failure.editableAddress != nil {
                     Button(action: editAddress) {
-                        Text("loadfailure.edit-address").frame(maxWidth: .infinity, minHeight: 44)
+                        Text("loadfailure.edit-address").frame(maxWidth: .infinity, minHeight: 44).foregroundStyle(.accentText)
                     }
                     .buttonStyle(.bordered)
                     .frame(maxWidth: 360)
                 }
                 if failure.suggestsLocalNetworkSettings, let settings = URL(string: UIApplication.openSettingsURLString) {
                     Button { openURL(settings) } label: {
-                        Text("loadfailure.local-network.settings").frame(maxWidth: .infinity, minHeight: 44)
+                        Text("loadfailure.local-network.settings").frame(maxWidth: .infinity, minHeight: 44).foregroundStyle(.accentText)
                     }
                     .buttonStyle(.bordered)
                     .frame(maxWidth: 360)
@@ -74,7 +75,7 @@ struct LoadFailureView: View {
                     // What the system said, to read out when the page does not load and nothing says why (selectable, so that it can be copied).
                     Text("loadfailure.detail \(detail)")
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.secondaryText)
                         .multilineTextAlignment(.center)
                         .textSelection(.enabled)
                         .padding(.top, 8)

@@ -21,11 +21,11 @@ struct TabRowView: View {
             Button { model.openTab(tab) } label: {
                 HStack(spacing: Gap.m) {
                     SiteTile(address: tab.url, size: 22)
-                    if tab.isPrivate { ProjectIcon(name: .privateMask, size: 18).foregroundStyle(Color.secondary) }
+                    if tab.isPrivate { ProjectIcon(name: .privateMask, size: 18).foregroundStyle(Color.secondaryText) }
                     VStack(alignment: .leading, spacing: 1) {
                         // The largest sizes of text give a title room to be read: three lines instead of one.
                         TabTitle(tab: tab).font(.subheadline).fontWeight(shown ? .semibold : .regular).lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
-                        detail(shown: shown).font(.caption).foregroundStyle(.secondary).lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
+                        detail(shown: shown).font(.caption).foregroundStyle(.secondaryText).lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
                     }
                     Spacer(minLength: 8)
                     if shown && tab.pinned { IconView(.check, size: 18).foregroundStyle(.accentText) }
@@ -37,7 +37,7 @@ struct TabRowView: View {
             if showsClose {
                 Button { model.close(tab) } label: { IconView(.close, size: 15).frame(width: 32, height: 32).contentShape(Rectangle()) }
                     .buttonStyle(.borderless)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.secondaryText)
                     .accessibilityLabel(Text("tabs.close"))
             }
         }
@@ -131,11 +131,11 @@ struct FolderRowView: View {
     var body: some View {
         Button(action: open) {
             HStack(spacing: Gap.m) {
-                IconView(.folder, size: 22).foregroundStyle(.secondary)
+                IconView(.folder, size: 22).foregroundStyle(.secondaryText)
                 Text(verbatim: folder.name).font(.subheadline).lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
                 Spacer(minLength: 8)
-                Text("folder.tabs \(count)").font(.footnote).foregroundStyle(.secondary)
-                IconView(.chevron, size: 16).foregroundStyle(.secondary)
+                Text("folder.tabs \(count)").font(.footnote).foregroundStyle(.secondaryText)
+                IconView(.chevron, size: 16).foregroundStyle(.secondaryText)
             }
             .frame(minHeight: 48)
             .contentShape(Rectangle())

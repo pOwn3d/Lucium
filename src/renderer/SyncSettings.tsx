@@ -9,6 +9,7 @@ import type { ReactElement } from 'react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { getLanguage, t, tp } from '@shared/i18n'
 import type { UiSnapshot } from '@shared/ipc'
+import { formatComparisonCode } from '@shared/pairing-code-format'
 import { encodeQr, qrPath } from '@shared/qr'
 import { syncSummary } from '@shared/settings-subpages'
 import { NEEDS_STRUCTURE, SYNC_CATEGORIES, type FolderView, type SyncCategory, type SyncRequest, type SyncStatus } from '@shared/sync-ipc'
@@ -240,7 +241,7 @@ function Panel() {
               <div className="sync-confirm">
                 <p className="sync-confirm-text">{t(status.confirm.waiting ? 'sync.confirm-waiting-body' : 'sync.confirm-body', { name: status.confirm.name })}</p>
                 <p className="sync-confirm-code">
-                  <span>{t('sync.confirm-code')}</span> <strong className="sync-code">{status.confirm.code}</strong>
+                  <span>{t('sync.confirm-code')}</span> <strong className="sync-code">{formatComparisonCode(status.confirm.code)}</strong>
                 </p>
                 {!status.confirm.waiting && (
                   <label className="sync-confirm-share">

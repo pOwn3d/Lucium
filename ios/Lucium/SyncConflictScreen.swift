@@ -32,15 +32,16 @@ struct SyncConflictScreen: View {
             VStack(alignment: .leading, spacing: Gap.m) {
                 VStack(alignment: .leading, spacing: Gap.xs) {
                     Text(verbatim: word("sync-conflict.title")).font(.title3.weight(.bold)).accessibilityAddTraits(.isHeader)
-                    Text(verbatim: word("sync-conflict.subtitle")).font(.subheadline).foregroundStyle(.secondary)
-                    Text("conflict.count \(entries.count)").font(.footnote).foregroundStyle(.secondary)
+                    Text(verbatim: word("sync-conflict.subtitle")).font(.subheadline).foregroundStyle(.secondaryText)
+                    Text("conflict.count \(entries.count)").font(.footnote).foregroundStyle(.secondaryText)
                 }
                 .padding(.bottom, Gap.xs)
                 ForEach(entries, id: \.id) { entry in card(entry) }
                 Button(action: onClose) {
-                    Text(verbatim: word("sync-conflict.ok")).font(.body.weight(.semibold)).frame(maxWidth: .infinity, minHeight: 44)
+                    Text(verbatim: word("sync-conflict.ok")).font(.body.weight(.semibold)).frame(maxWidth: .infinity, minHeight: 44).foregroundStyle(.onAccent)
                 }
                 .buttonStyle(.borderedProminent)
+                .tint(AccentFill())
                 .padding(.top, Gap.xs)
             }
             .padding(Gap.l)
@@ -76,7 +77,7 @@ struct SyncConflictScreen: View {
         let open = comparing == view.id
         return VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(verbatim: say(view.title)).font(.subheadline).foregroundStyle(.secondary)
+                Text(verbatim: say(view.title)).font(.subheadline).foregroundStyle(.secondaryText)
                 if let label = view.label { Text(verbatim: quoted(label)).font(.headline).lineLimit(typeSize.isAccessibilitySize ? 3 : 1) }
             }
             .accessibilityElement(children: .combine)
@@ -84,9 +85,9 @@ struct SyncConflictScreen: View {
                 HStack(alignment: .firstTextBaseline, spacing: Gap.s) {
                     Text(verbatim: SyncConflictTexts.deviceName(row.platform))
                         .font(.caption.weight(.semibold)).padding(.horizontal, 6).padding(.vertical, 1).background(Color(.tertiarySystemFill), in: Capsule())
-                    Text(verbatim: say(row.text)).font(.subheadline).foregroundStyle(row.kept ? .primary : .secondary)
+                    Text(verbatim: say(row.text)).font(.subheadline).foregroundStyle(row.kept ? Color.primary : Color.secondaryText)
                     Spacer(minLength: 4)
-                    if let at = row.at { Text(verbatim: when(at)).font(.caption).foregroundStyle(.secondary).monospacedDigit() }
+                    if let at = row.at { Text(verbatim: when(at)).font(.caption).foregroundStyle(.secondaryText).monospacedDigit() }
                 }
                 .accessibilityElement(children: .combine)
             }
@@ -96,13 +97,13 @@ struct SyncConflictScreen: View {
             }
             if view.compare {
                 Button { comparing = open ? nil : view.id } label: {
-                    Text(verbatim: word(open ? "sync-conflict.hide-compare" : "sync-conflict.compare")).frame(maxWidth: .infinity, minHeight: 44)
+                    Text(verbatim: word(open ? "sync-conflict.hide-compare" : "sync-conflict.compare")).frame(maxWidth: .infinity, minHeight: 44).foregroundStyle(.accentText)
                 }
                 .buttonStyle(.bordered)
                 .accessibilityAddTraits(open ? [.isSelected] : [])
             } else if let restore = view.restore {
                 Button { onRestore(restore, view.id) } label: {
-                    Text(verbatim: word("sync-conflict.delete-everywhere")).frame(maxWidth: .infinity, minHeight: 44)
+                    Text(verbatim: word("sync-conflict.delete-everywhere")).frame(maxWidth: .infinity, minHeight: 44).foregroundStyle(.accentText)
                 }
                 .buttonStyle(.bordered)
             }
@@ -118,18 +119,19 @@ struct SyncConflictScreen: View {
             version("sync-conflict.other-version", valueText(entry.lost))
             if let restore = view.restore {
                 Button { onRestore(restore, view.id) } label: {
-                    Text(verbatim: word("sync-conflict.restore")).frame(maxWidth: .infinity, minHeight: 44)
+                    Text(verbatim: word("sync-conflict.restore")).frame(maxWidth: .infinity, minHeight: 44).foregroundStyle(.onAccent)
                 }
                 .buttonStyle(.borderedProminent)
+                .tint(AccentFill())
             }
-            Text(verbatim: word("sync-conflict.explain-restore")).font(.footnote).foregroundStyle(.secondary)
+            Text(verbatim: word("sync-conflict.explain-restore")).font(.footnote).foregroundStyle(.secondaryText)
         }
         .padding(.top, Gap.xs)
     }
 
     private func version(_ title: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: Gap.hair) {
-            Text(verbatim: word(title)).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+            Text(verbatim: word(title)).font(.caption.weight(.semibold)).foregroundStyle(.tintedSecondaryText)
             Text(verbatim: value).font(.body)
         }
         .frame(maxWidth: .infinity, alignment: .leading)

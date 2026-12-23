@@ -28,7 +28,7 @@ AppStore/        what goes into App Store Connect: the texts of the listing in E
 
 ## Design tokens
 
-`Lucium/Tokens.swift` is the iOS counterpart of `src/renderer/tokens.css`: radii (`Radius.s/m/l/xl`), gaps (`Gap.*`), line widths (`Stroke.*`) and the roles of colour (`Color.danger`, `.success`, `.pinned`, `.archiving`, `.neutralAction`, scrim and shadow), on top of the system colours and `AccentColor`. A view names a role, never a number or a colour of its own: `LuciumKitTests/DesignTokensTests.swift` (`swift test`, like `stylesheets.test.ts`) refuses a literal corner radius, a hex value and a named colour (`.red`, `Color.black`…) in any other file of `Lucium/`. The accent and the radii follow the Mac's roles; the accent from the space's hue is a later card.
+`Lucium/Tokens.swift` is the iOS counterpart of `src/renderer/tokens.css`: radii (`Radius.s/m/l/xl`), gaps (`Gap.*`), line widths (`Stroke.*`) and the roles of colour (`Color.danger`, `.success`, `.pinned`, `.archiving`, `.neutralAction`, scrim and shadow), on top of the system colours and `AccentColor`. Secondary texts take `.secondaryText`, `.fieldHint` (search field) or `.tintedSecondaryText` (over the colour of a space, filled boxes), from `InterfaceRole` in LuciumKit, never the system's `.secondary`, which is under 4.5:1 on a light ground. A view names a role, never a number or a colour of its own: `LuciumKitTests/DesignTokensTests.swift` (`swift test`, like `stylesheets.test.ts`) refuses a literal corner radius, a hex value and a named colour (`.red`, `Color.black`…) in any other file of `Lucium/`. The accent and the radii follow the Mac's roles; the accent from the space's hue is a later card.
 
 ## The filter lists of the blocker
 

@@ -67,7 +67,7 @@ struct BottomBar: View {
                 IconView(model.isLoading ? .close : .reload, size: 18).frame(width: 44, height: 44).contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.fieldHint)
             .accessibilityLabel(Text(model.isLoading ? "bar.stop" : "bar.reload"))
         }
         .frame(height: 44)
@@ -112,12 +112,12 @@ struct AddressLabel: View {
     var body: some View {
         HStack(spacing: 6) {
             if model.activeTab?.isPrivate == true {
-                ProjectIcon(name: .privateMask, size: 16).foregroundStyle(.secondary)  // what a private tab is, always in sight
+                ProjectIcon(name: .privateMask, size: 16).foregroundStyle(.fieldHint)  // what a private tab is, always in sight
             } else {
-                IconView(.link, size: 15).foregroundStyle(.secondary)
+                IconView(.link, size: 15).foregroundStyle(.fieldHint)
             }
             if model.host.isEmpty {
-                Text("bar.address.placeholder").foregroundStyle(.secondary)
+                Text("bar.address.placeholder").foregroundStyle(.fieldHint)
             } else {
                 Text(verbatim: model.host)
             }

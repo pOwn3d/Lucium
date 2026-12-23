@@ -22,7 +22,7 @@ struct SiteListEditor: View {
     var body: some View {
         Section {
             if sites.isEmpty {
-                Text(emptyText).foregroundStyle(.secondary)
+                Text(emptyText).foregroundStyle(.secondaryText)
             }
             ForEach(sites, id: \.self) { site in
                 Text(verbatim: site)
@@ -38,7 +38,7 @@ struct SiteListEditor: View {
             if let currentSite, !sites.contains(currentSite) {
                 Button { submit(currentSite) } label: { Text("privacy.exceptions.add-current \(currentSite)").frame(minHeight: 44) }
             }
-            TextField(fieldPrompt, text: $typed)
+            TextField(fieldPrompt, text: $typed, prompt: Text(fieldPrompt).foregroundStyle(.secondaryText))
                 .keyboardType(.URL)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
@@ -49,7 +49,7 @@ struct SiteListEditor: View {
             Button { submit(typed) } label: { Text(addTitle).frame(minHeight: 44) }
                 .disabled(typed.trimmingCharacters(in: .whitespaces).isEmpty)
         } footer: {
-            if let problem { Text(problem) }
+            if let problem { Text(problem).foregroundStyle(.secondaryText) }
         }
     }
 
@@ -69,7 +69,7 @@ struct BlockExceptionsPage: View {
 
     var body: some View {
         Form {
-            Section { EmptyView() } footer: { Text("privacy.exceptions.help") }
+            Section { EmptyView() } footer: { Text("privacy.exceptions.help").foregroundStyle(.secondaryText) }
             SiteListEditor(sites: model.privacySettings.blockExceptions, emptyText: "privacy.exceptions.empty", fieldPrompt: "privacy.exceptions.field",
                            addTitle: "privacy.exceptions.add", removeTitle: "privacy.exceptions.remove", currentSite: currentSite,
                            add: add, remove: remove)
@@ -112,13 +112,14 @@ struct ClearOnClosePage: View {
                     Text("privacy.clear.help")
                     Text("privacy.clear.private")
                 }
+                .foregroundStyle(.secondaryText)
             }
             SiteListEditor(sites: model.privacySettings.clearOnClose.sites, emptyText: "privacy.clear.empty", fieldPrompt: "privacy.clear.field",
                            addTitle: "privacy.clear.add", removeTitle: "privacy.clear.remove", currentSite: currentSite, add: add, remove: remove)
             Section {
                 Toggle("privacy.clear.quit", isOn: binding(\.onQuit)).frame(minHeight: 44)
             } footer: {
-                Text("privacy.clear.quit-help")
+                Text("privacy.clear.quit-help").foregroundStyle(.secondaryText)
             }
         }
         .navigationTitle("privacy.clear.title")

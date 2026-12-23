@@ -20,7 +20,7 @@ struct FolderPage: View {
         let rows = model.pinnedRows(inside: folderId)
         List {
             if rows.isEmpty {
-                Text("folder.empty").font(.subheadline).foregroundStyle(.secondary)
+                Text("folder.empty").font(.subheadline).foregroundStyle(.secondaryText)
             }
             ForEach(rows) { row in
                 switch row {

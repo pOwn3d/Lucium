@@ -42,8 +42,8 @@ struct CommandBar: View {
     private var field: some View {
         HStack(spacing: 10) {
             HStack(spacing: Gap.s) {
-                IconView(.search, size: 18).foregroundStyle(.secondary)
-                TextField("bar.address.placeholder", text: $text)
+                IconView(.search, size: 18).foregroundStyle(.fieldHint)
+                TextField("bar.address.placeholder", text: $text, prompt: Text("bar.address.placeholder").foregroundStyle(.fieldHint))
                     .font(.body)
                     .focused($focused)
                     .keyboardType(.webSearch)
@@ -85,7 +85,7 @@ struct CommandBar: View {
                 IconView(icon, size: 15)
                 Text(title).font(.footnote)
             }
-            .foregroundStyle(on ? AnyShapeStyle(.accentText) : AnyShapeStyle(.secondary))
+            .foregroundStyle(on ? AnyShapeStyle(.accentText) : AnyShapeStyle(Color.secondaryText))
             .padding(.horizontal, Gap.m)
             .frame(height: 36)
             .background(on ? AnyShapeStyle(.accentFill.opacity(0.14)) : AnyShapeStyle(Color(.systemBackground)), in: Capsule())
@@ -139,7 +139,7 @@ struct CommandBar: View {
             .font(.caption.weight(.semibold))
             .tracking(0.6)
             .textCase(.uppercase)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.secondaryText)
             .padding(.horizontal, Gap.m)
             .padding(.top, Gap.m)
             .padding(.bottom, Gap.xs)
@@ -178,7 +178,7 @@ struct CommandBar: View {
     }
 
     private func plainTile(_ icon: Icon) -> some View {
-        IconView(icon, size: 16).foregroundStyle(.secondary).frame(width: 28, height: 28)
+        IconView(icon, size: 16).foregroundStyle(.fieldHint).frame(width: 28, height: 28)
             .background(.fill.tertiary, in: RoundedRectangle(cornerRadius: Radius.s, style: .continuous))
     }
 
@@ -193,7 +193,7 @@ struct CommandBar: View {
                 icon
                 VStack(alignment: .leading, spacing: Gap.hair) {
                     title.font(.body).lineLimit(large ? 4 : 1)
-                    if let detail { detail.font(.footnote).foregroundStyle(.secondary).lineLimit(large ? 3 : 1) }
+                    if let detail { detail.font(.footnote).foregroundStyle(Color.rowDetail(chosen: selected || chosen)).lineLimit(large ? 3 : 1) }
                     if large, let trailing { trailing.padding(.top, Gap.xs) }
                 }
                 Spacer(minLength: 8)

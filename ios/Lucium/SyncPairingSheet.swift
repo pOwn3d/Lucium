@@ -70,7 +70,7 @@ struct SyncPairingSheet: View {
             .accessibilityAddTraits(.isHeader)
             Text("sync.pairing.paired.syncing")
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.secondaryText)
             Button("sync.pairing.done") { dismiss() }
                 .frame(minHeight: 44)
         }
@@ -109,7 +109,7 @@ struct SyncPairingSheet: View {
             }
         }
         if !working { shareTodaySection }
-        Section { Text("sync.pairing.footer").font(.footnote).foregroundStyle(.secondary) }
+        Section { Text("sync.pairing.footer").font(.footnote).foregroundStyle(.secondaryText) }
     }
 
     // MARK: « Partager aussi les onglets d'Aujourd'hui » (§27.8, [Q9])
@@ -121,7 +121,7 @@ struct SyncPairingSheet: View {
             Toggle(isOn: Binding(get: { shareToday && possible }, set: { shareToday = $0 })) {
                 VStack(alignment: .leading, spacing: Gap.hair) {
                     Text("sync.pairing.share-today")
-                    Text(possible ? "sync.pairing.share-today.hint" : "sync.category.today-tabs.needs").font(.footnote).foregroundStyle(.secondary)
+                    Text(possible ? "sync.pairing.share-today.hint" : "sync.category.today-tabs.needs").font(.footnote).foregroundStyle(.secondaryText)
                 }
             }
             .disabled(!possible)
@@ -140,19 +140,24 @@ struct SyncPairingSheet: View {
             VStack(alignment: .leading, spacing: Gap.xs) {
                 Text("sync.pairing.compare.code")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
-                Text(proposal.code)
+                    .foregroundStyle(.secondaryText)
+                Text(verbatim: SyncPairingCompare.display(proposal.code))
                     .font(.system(.largeTitle, design: .monospaced).weight(.semibold))
                     .textSelection(.enabled)
                     // Read letter by letter, never as a word.
                     .accessibilityLabel(Text(proposal.code.map(String.init).joined(separator: " ")))
             }
             .accessibilityElement(children: .combine)
-            Text("sync.pairing.compare.hint").font(.footnote).foregroundStyle(.secondary)
-            Button("sync.pairing.compare.accept") { controller.answerComparison(true) }
-                .frame(minHeight: 44)
-            Button("sync.pairing.compare.cancel", role: .cancel) { controller.answerComparison(false) }
-                .frame(minHeight: 44)
+            Text("sync.pairing.compare.hint").font(.footnote).foregroundStyle(.secondaryText)
+            Button { controller.answerComparison(true) } label: {
+                Text("sync.pairing.compare.accept").foregroundStyle(.onAccent).frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(AccentFill())
+            Button(role: .cancel) { controller.answerComparison(false) } label: {
+                Text("sync.pairing.compare.cancel").foregroundStyle(.accentText).frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .buttonStyle(.bordered)
         }
     }
 
@@ -195,7 +200,7 @@ struct SyncPairingSheet: View {
                     .clipShape(RoundedRectangle(cornerRadius: Radius.l))
                     .accessibilityLabel(Text("sync.pairing.camera.label"))
             } footer: {
-                Text("sync.pairing.scan.hint")
+                Text("sync.pairing.scan.hint").foregroundStyle(.secondaryText)
             }
         case .undetermined:
             Section { Text("sync.pairing.camera.asking") }
@@ -231,22 +236,28 @@ struct SyncPairingSheet: View {
 
     @ViewBuilder private var typeSection: some View {
         Section {
-            TextField("sync.pairing.address.placeholder", text: $address)
+            TextField("sync.pairing.address.placeholder", text: $address, prompt: Text("sync.pairing.address.placeholder").foregroundStyle(.secondaryText))
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .keyboardType(.URL)
                 .textContentType(.none)
                 .frame(minHeight: 44)
-            TextField("sync.pairing.code.placeholder", text: $code)
+            TextField("sync.pairing.code.placeholder", text: $code, prompt: Text("sync.pairing.code.placeholder").foregroundStyle(.secondaryText))
                 .textInputAutocapitalization(.characters)
                 .autocorrectionDisabled()
                 .textContentType(.none)
                 .frame(minHeight: 44)
-            Button("sync.pairing.go") { submitTyped() }
-                .frame(minHeight: 44)
-                .disabled(address.isEmpty || code.isEmpty)
+            Button { submitTyped() } label: {
+                // Dimmed, the system draws a grey fill: the ink of the accent would be lost on it.
+                Text("sync.pairing.go")
+                    .foregroundStyle(address.isEmpty || code.isEmpty ? AnyShapeStyle(.secondaryText) : AnyShapeStyle(.onAccent))
+                    .frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(AccentFill())
+            .disabled(address.isEmpty || code.isEmpty)
         } footer: {
-            Text("sync.pairing.type.hint")
+            Text("sync.pairing.type.hint").foregroundStyle(.secondaryText)
         }
     }
 

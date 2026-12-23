@@ -55,7 +55,7 @@ struct TabsSheet: View {
                 Text("tabs.profile \(model.profileTitle)")
             }
             .font(.footnote)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.tintedSecondaryText)
             .padding(.horizontal, 6)
         }
         .padding(.horizontal, Gap.m)
@@ -86,8 +86,8 @@ struct TabsSheet: View {
 
     private var searchField: some View {
         HStack(spacing: Gap.s) {
-            IconView(.search, size: 17).foregroundStyle(.secondary)
-            TextField("tabs.search", text: $query)
+            IconView(.search, size: 17).foregroundStyle(.fieldHint)
+            TextField("tabs.search", text: $query, prompt: Text("tabs.search").foregroundStyle(.fieldHint))
                 .font(.subheadline)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
@@ -95,7 +95,7 @@ struct TabsSheet: View {
             if !query.isEmpty {
                 Button { query = "" } label: { IconView(.close, size: 14).frame(width: 32, height: 32).contentShape(Rectangle()) }
                     .buttonStyle(.plain)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.fieldHint)
                     .accessibilityLabel(Text("tabs.search.clear"))
             }
         }
@@ -136,7 +136,7 @@ struct TabsSheet: View {
         let hits = model.tabsMatching(query)
         Section {
             if hits.isEmpty {
-                Text("tabs.search.none").font(.subheadline).foregroundStyle(.secondary)
+                Text("tabs.search.none").font(.subheadline).foregroundStyle(.secondaryText)
             }
             ForEach(hits) { tab in TabRowView(model: model, tab: tab, showsClose: !tab.pinned) }
         } header: {
@@ -158,7 +158,7 @@ struct TabsSheet: View {
             }
         }
         Section {
-            if pinned.isEmpty { Text("tabs.pinned.empty").font(.subheadline).foregroundStyle(.secondary) }
+            if pinned.isEmpty { Text("tabs.pinned.empty").font(.subheadline).foregroundStyle(.secondaryText) }
             ForEach(pinned) { row in
                 switch row {
                 case .tab(let tab): TabRowView(model: model, tab: tab)
@@ -184,6 +184,7 @@ struct TabsSheet: View {
                     Spacer()
                     Button("tabs.archive-all") { model.archiveToday() }
                         .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.accentText)
                         .textCase(nil)
                         .frame(minHeight: 32)
                         .disabled(today.allSatisfy { model.isShown($0) })
@@ -193,11 +194,11 @@ struct TabsSheet: View {
         Section {
             Button { model.showKept(model.keptList) } label: {
                 HStack(spacing: Gap.m) {
-                    IconView(.bookmark, size: 22).foregroundStyle(.secondary)
+                    IconView(.bookmark, size: 22).foregroundStyle(.secondaryText)
                     Text("kept.title").font(.subheadline)
                     Spacer(minLength: 8)
-                    Text("kept.count \(model.bookmarks.count + model.readLaterPages.count)").font(.footnote).foregroundStyle(.secondary)
-                    IconView(.chevron, size: 16).foregroundStyle(.secondary)
+                    Text("kept.count \(model.bookmarks.count + model.readLaterPages.count)").font(.footnote).foregroundStyle(.secondaryText)
+                    IconView(.chevron, size: 16).foregroundStyle(.secondaryText)
                 }
                 .frame(minHeight: 48)
                 .contentShape(Rectangle())
@@ -208,11 +209,11 @@ struct TabsSheet: View {
             Section {
                 Button { path.append(.archive) } label: {
                     HStack(spacing: Gap.m) {
-                        IconView(.archive, size: 22).foregroundStyle(.secondary)
+                        IconView(.archive, size: 22).foregroundStyle(.secondaryText)
                         Text("archive.title").font(.subheadline)
                         Spacer(minLength: 8)
-                        Text("archive.count \(model.archiveCount)").font(.footnote).foregroundStyle(.secondary)
-                        IconView(.chevron, size: 16).foregroundStyle(.secondary)
+                        Text("archive.count \(model.archiveCount)").font(.footnote).foregroundStyle(.secondaryText)
+                        IconView(.chevron, size: 16).foregroundStyle(.secondaryText)
                     }
                     .frame(minHeight: 48)
                     .contentShape(Rectangle())
@@ -223,7 +224,7 @@ struct TabsSheet: View {
     }
 
     private func sectionTitle(_ text: Text) -> some View {
-        text.font(.caption.weight(.semibold)).tracking(0.6).textCase(.uppercase).foregroundStyle(.secondary).accessibilityAddTraits(.isHeader)
+        text.font(.caption.weight(.semibold)).tracking(0.6).textCase(.uppercase).foregroundStyle(.secondaryText).accessibilityAddTraits(.isHeader)
     }
 
     // MARK: Footer

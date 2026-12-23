@@ -23,7 +23,7 @@ struct SettingsScreen: View {
                     Section {
                         ForEach(group.rows) { row in rowView(row) }
                     } header: {
-                        if let title = Self.title(of: group.section) { Text(title) }
+                        if let title = Self.title(of: group.section) { Text(title).foregroundStyle(.secondaryText) }
                     } footer: {
                         footer(of: group.section)
                     }
@@ -56,7 +56,7 @@ struct SettingsScreen: View {
 
     @ViewBuilder private func footer(of section: SettingsSection) -> some View {
         switch section {
-        case .reset: Text(model.changedSettingsRows.isEmpty ? "settings.reset.none" : "settings.reset.footer")
+        case .reset: Text(model.changedSettingsRows.isEmpty ? "settings.reset.none" : "settings.reset.footer").foregroundStyle(.secondaryText)
         default: EmptyView()
         }
     }
@@ -119,6 +119,7 @@ struct SettingsScreen: View {
                     value()
                     if model.changedSettingsRows.contains(row) { ChangedMark() }
                 }
+                .foregroundStyle(.secondaryText)
             } label: { Text(title) }
                 .frame(minHeight: 44)
         }
@@ -164,12 +165,12 @@ struct AboutScreen: View {
     var body: some View {
         List {
             Section {
-                LabeledContent("settings.about.version") { Text(verbatim: Self.versionText).textSelection(.enabled) }
+                LabeledContent("settings.about.version") { Text(verbatim: Self.versionText).textSelection(.enabled).foregroundStyle(.secondaryText) }
                     .frame(minHeight: 44)
                 Link("settings.about.site", destination: AboutLinks.site(languageCode: languageCode)).frame(minHeight: 44)
                 Link("settings.about.help", destination: AboutLinks.help(languageCode: languageCode)).frame(minHeight: 44)
             } footer: {
-                Text("settings.about.footer")
+                Text("settings.about.footer").foregroundStyle(.secondaryText)
             }
         }
         .navigationTitle("settings.about.title")
@@ -220,9 +221,9 @@ struct TabsSettingsScreen: View {
                     SettingsChoiceRow(title: Self.archiveName(hours: hours), selected: true) {}
                 }
             } header: {
-                Text("settings.tabs.archive.header")
+                Text("settings.tabs.archive.header").foregroundStyle(.secondaryText)
             } footer: {
-                Text("settings.tabs.archive.footer \(model.profileTitle)")
+                Text("settings.tabs.archive.footer \(model.profileTitle)").foregroundStyle(.secondaryText)
             }
             Section {
                 ForEach(BrowserState.awakeLimitPresets, id: \.self) { limit in
@@ -232,9 +233,9 @@ struct TabsSettingsScreen: View {
                     SettingsChoiceRow(title: Self.awakeName(model.awakeLimit), selected: true) {}
                 }
             } header: {
-                Text("settings.tabs.awake.header")
+                Text("settings.tabs.awake.header").foregroundStyle(.secondaryText)
             } footer: {
-                Text("settings.tabs.awake.footer")
+                Text("settings.tabs.awake.footer").foregroundStyle(.secondaryText)
             }
         }
         .navigationTitle("settings.tabs.title")
@@ -269,16 +270,16 @@ struct HistorySettingsScreen: View {
                 Toggle("settings.history.record", isOn: Binding(get: { model.recordsHistory }, set: { model.chooseRecordsHistory($0) }))
                     .frame(minHeight: 44)
             } footer: {
-                Text("settings.history.record.footer \(model.profileTitle)")
+                Text("settings.history.record.footer \(model.profileTitle)").foregroundStyle(.secondaryText)
             }
             Section {
                 ForEach(HistoryBook.retentionPresets, id: \.self) { days in
                     SettingsChoiceRow(title: Self.retentionName(days: days), selected: model.history.retentionDays == days) { model.chooseHistoryRetention(days: days) }
                 }
             } header: {
-                Text("settings.history.keep.header")
+                Text("settings.history.keep.header").foregroundStyle(.secondaryText)
             } footer: {
-                Text("settings.history.keep.footer")
+                Text("settings.history.keep.footer").foregroundStyle(.secondaryText)
             }
             Section {
                 Button("settings.history.clear", role: .destructive) { confirmingClear = true }
@@ -291,7 +292,7 @@ struct HistorySettingsScreen: View {
                         Text("settings.history.clear.message")
                     }
             } footer: {
-                Text("settings.history.count \(count)")
+                Text("settings.history.count \(count)").foregroundStyle(.secondaryText)
             }
         }
         .navigationTitle("settings.history.title")
@@ -312,7 +313,7 @@ struct SettingsChoiceRow: View {
             HStack(spacing: Gap.m) {
                 title.foregroundStyle(Color.primary)
                 Spacer(minLength: 8)
-                if let detail { detail.foregroundStyle(Color.secondary) }
+                if let detail { detail.foregroundStyle(Color.secondaryText) }
                 if selected { IconView(.check).foregroundStyle(.accentText) }
             }
             .frame(minHeight: 44)
@@ -345,7 +346,7 @@ struct SearchEngineScreen: View {
                     row(Text("settings.search.custom \(customEngine)"), selected: true) {}
                 }
             } footer: {
-                Text("settings.search.footer \(model.profileTitle)")
+                Text("settings.search.footer \(model.profileTitle)").foregroundStyle(.secondaryText)
             }
         }
         .navigationTitle("settings.search.title")
@@ -405,7 +406,7 @@ struct AppearanceScreen: View {
                     .accessibilityAddTraits(selected ? .isSelected : [])
                 }
             } footer: {
-                Text("settings.appearance.footer")
+                Text("settings.appearance.footer").foregroundStyle(.secondaryText)
             }
         }
         .navigationTitle("settings.appearance.title")
