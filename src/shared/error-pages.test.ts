@@ -23,7 +23,7 @@ import {
   type CertificateFacts,
   type ErrorPageModel
 } from './error-pages'
-import { setLanguage } from './i18n'
+import { setLanguage, t } from './i18n'
 import { frenchSpaces } from './french-typography'
 
 const facts: CertificateFacts = { fingerprint: 'sha256/AAAA', subject: 'localhost', issuer: 'Autorité <test>', validFrom: 1_700_000_000, validUntil: 1_800_000_000 }
@@ -460,5 +460,28 @@ describe('a proxy that does not answer while an extension drives it', () => {
 
   it('says nothing of the extension for a failure that is not the proxy’s', () => {
     expect(describeLoadError('ERR_NAME_NOT_RESOLVED', 'x', false, 'Mon VPN')).toEqual(describeLoadError('ERR_NAME_NOT_RESOLVED', 'x'))
+  })
+})
+
+describe('the page of a proxy an extension drives', () => {
+  it.each(['fr', 'en', 'es'] as const)('names the button the page has in its advice, not an icon the sidebar no longer draws (%s)', (language) => {
+    setLanguage(language)
+    try {
+      const advice = describeLoadError('ERR_PROXY_CONNECTION_FAILED', 'example.com', false, 'VPN').hints.join(' ')
+      expect(advice).toContain(t('errpage.arreter-le-proxy'))
+      expect(advice).not.toMatch(/bouclier|shield|escudo/i)
+    } finally {
+      setLanguage('fr')
+    }
+  })
+
+  const model = { kind: 'load', url: 'https://x.example/', name: 'ERR_PROXY_CONNECTION_FAILED', nonce: 'n1' } as const
+
+  it('offers to stop it, and only there', () => {
+    const href = `href="${errorActionUrl('stop-proxy', 'n1')}"`
+    expect(renderErrorPage({ ...model, proxyExtension: 'VPN' }).body).toContain(href)
+    expect(renderErrorPage(model).body).not.toContain(href)
+    expect(renderErrorPage({ ...model, name: 'ERR_NAME_NOT_RESOLVED', proxyExtension: 'VPN' }).body).not.toContain(href)
+    expect(parseErrorAction(errorActionUrl('stop-proxy', 'n1'))).toEqual({ action: 'stop-proxy', nonce: 'n1' })
   })
 })

@@ -168,7 +168,7 @@ export abstract class BrowserCommands extends BrowserOverlay {
    */
   showToast(message: string, action?: { label: string; run: () => void; second?: { label: string; run: () => void; cross?: boolean } }, durationMs?: number, more: ToastMore = {}): void {
     const done = more.done === true && !action
-    const stays = toastDurationMs(action !== undefined, durationMs ?? (done ? TOAST_DONE_MS : undefined))
+    const stays = more.exactly ?? toastDurationMs(action !== undefined, durationMs ?? (done ? TOAST_DONE_MS : undefined))
     const toast: ShownToast = {
       id: ++this.toastCounter,
       message: this.guestWords(message),
@@ -178,7 +178,8 @@ export abstract class BrowserCommands extends BrowserOverlay {
       ...(action?.second ? { secondAction: action.second.label, runSecond: action.second.run, ...(action.second.cross ? { secondAsCross: true } : {}) } : {}),
       ...(more.detail !== undefined ? { detail: this.guestWords(more.detail) } : {}),
       ...(more.progress ? { progress: { ...more.progress } } : {}),
-      ...(more.attention === true ? { attention: true } : {})
+      ...(more.attention === true ? { attention: true } : {}),
+      ...(more.whole === true ? { whole: true } : {})
     }
     this.noticeLog.record(toast.id, Date.now(), toast.message, toast.detail)
     if (!isCardNotice(toast)) return this.presentToast(toast)
@@ -197,6 +198,8 @@ export abstract class BrowserCommands extends BrowserOverlay {
   protected presentToast(toast: ShownToast): void {
     if (this.toastTimer) clearTimeout(this.toastTimer)
     this.toast = toast
+    // A notice on several lines is measured with the whole room: the size of a shorter one before it would squeeze it.
+    if (toast.whole) this.messagesSize = null
     this.toastClock.start(toast.durationMs, Date.now())
     this.toastTimer = setTimeout(() => this.dismissToast(), toast.durationMs)
     this.publish()

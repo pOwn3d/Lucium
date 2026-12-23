@@ -53,6 +53,13 @@ export const PILOT_LOGIN_WAIT_MS = 15_000
  */
 export const PILOT_RESEND_MS = 1500
 export const PILOT_RESENDS = 2
+/** How many times the login of a pilot's proxy is asked again for one request that gets another 407, after the first question, as Chrome asks again. */
+export const PILOT_ASKS_AGAIN = 2
+/**
+ * How long the questions about one address and proxy count as those of one request: the `login` events name no request. Longer than the longest wait
+ * for an answer (`PILOT_LOGIN_WAIT_MS` + `AUTH_WAIT_MS`).
+ */
+export const PILOT_SAME_REQUEST_MS = 30_000
 
 /** An extension late this many times in a row is no longer waited for during `SLOW_PAUSE_MS`: a hung extension costs a few requests a second, not every request. */
 export const SLOW_STRIKES = 3

@@ -42,7 +42,7 @@ import { strictTransportHosts } from './strict-transport'
 import { strictTransportStore, type StoredSession } from './strict-transport-store'
 import type { UpgradeFailure } from './https-upgrade'
 import { PageCover } from './page-cover'
-import { routedBy } from './proxy-pilot'
+import { routedBy, stopRouting } from './proxy-pilot'
 import { focusGate } from './focus-gate'
 import { safeGate } from './safe-gate'
 import { typoGate } from './typo-gate'
@@ -362,6 +362,12 @@ export class PageErrors {
       // The home of the site the answer came from (its origin, a web address by construction): the page that answered goes, and so does our page with it.
       const home = homeOf(shown.url)
       if (home) this.wc.loadURL(home).catch((error: unknown) => console.warn('[engine] cannot open the home of the site:', (error as Error).message))
+    } else if (action === 'stop-proxy' && shown.kind === 'load' && shown.proxyExtension !== undefined) {
+      // The address is asked for again once the session left the proxy.
+      void stopRouting.get(this.wc.session)?.().then(
+        () => this.host.reload(),
+        (error: unknown) => console.warn('[engine] cannot stop the proxy of the extension:', error instanceof Error ? error.message : String(error))
+      )
     } else if (action === 'network-settings' && shown.kind === 'load' && process.platform === 'darwin' && isLocalNetworkFailure(shown.name, shown.url)) {
       // The pane of the permission « Réseau local »: a constant address, offered only on the page of a device of the local network that macOS refused.
       shell.openExternal(LOCAL_NETWORK_SETTINGS_URL).catch((error: unknown) => console.warn('[engine] cannot open the settings of the local network:', (error as Error).message))

@@ -264,6 +264,10 @@ export interface ToastMore {
   progress?: ToastProgress
   /** The notice only confirms what was just done (« Lien copié »): a check, no button, TOAST_DONE_MS. */
   done?: boolean
+  /** Never cut: see ToastState.whole. */
+  whole?: boolean
+  /** How long it stays whatever it offers, in ms. */
+  exactly?: number
 }
 
 /** A run of "Actualiser tous les onglets" under way (browser-sleep.ts): how far it is, what ended it, and the notice that tells it. */
@@ -525,6 +529,8 @@ export abstract class BrowserBase {
   /** The same for the view of the card: without the publication that ends it, it would keep the card it drew. */
   protected tabCardShown = false
   protected messagesSize: MessagesSize | null = null
+  /** How many times the proxy an extension drives failed a page, by profile, since this window was made. */
+  protected readonly proxyFailures: Record<string, number> = {}
   /** Whether the view of the messages was sent a snapshot showing a notice at the last publish: it is sent the one that ends it too. */
   protected messagesShown = false
   /** The questions "Quitter ce site ?" waiting for an answer, by id, with the page that asked (see `askLeave`). */

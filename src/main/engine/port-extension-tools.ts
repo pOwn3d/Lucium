@@ -71,6 +71,8 @@ export interface EngineExtensionTools {
   onExtensionProxy(handler: (profileId: string, extensionId: string, route: ProxyRoute | null) => void): void
   /** The proxy an extension drives for a profile failed a request. */
   onProxyFailure(handler: (profileId: string) => void): void
+  /** The person pressed « Arrêter le proxy » on an error page. */
+  onProxyStop(handler: (profileId: string, extensionId: string) => void): void
   /** The person allowed, on the sheet of its installation, an extension to drive the proxy of a profile: told before it is loaded. */
   onExtensionProxyAllowed(handler: (profileId: string, extensionId: string, name: string) => void): void
   /**

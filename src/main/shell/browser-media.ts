@@ -68,7 +68,13 @@ export abstract class BrowserMedia extends BrowserActions {
     const held = this.store.get().settings.profiles[profileId]?.proxyPilot
     if (held?.id !== extensionId) return
     this.dispatch({ type: 'extension/forget-proxy-control', profileId, extensionId, removed })
-    if (removed && held.server !== undefined) this.noticeWindow().showToast(t('browser.name-a-rendu-le-proxy', { name: held.name }))
+    if (removed && held.server !== undefined) this.sayProxyGivenBack(t('extension-actions.proxy-rendu-name-est-desinstallee', { name: held.name }))
+  }
+
+  /** The proxy of a profile failed a page: the mark of the sidebar blinks once, to show where the proxy comes from. */
+  blinkProxyMark(profileId: string): void {
+    this.proxyFailures[profileId] = (this.proxyFailures[profileId] ?? 0) + 1
+    this.publish()
   }
 
   /** As for the capture: an extension that left the profile, or is no longer the one that was chosen, has to be allowed to run user scripts again. */
@@ -85,7 +91,7 @@ export abstract class BrowserMedia extends BrowserActions {
     const held = this.store.get().settings.profiles[profileId]?.proxyPilot
     if (held?.id !== extensionId) return
     this.dispatch({ type: 'extension/set-proxy-route', profileId, extensionId, route })
-    if (route === null && held.server !== undefined) this.noticeWindow().showToast(t('browser.name-a-rendu-le-proxy', { name: held.name }))
+    if (route === null && held.server !== undefined) this.sayProxyGivenBack(t('browser.name-a-rendu-le-proxy', { name: held.name }))
   }
 
   /**

@@ -1,0 +1,4 @@
+/* The popover of the mark of an extension's proxy (ProxyPilotMark.tsx, mock-up PX01): the name of the extension is whole, broken anywhere. */
+.sb-proxy-name { margin: 0 0 var(--e-1); overflow-wrap: anywhere; font-weight: var(--g-fort); }
+.sb-proxy-scope { margin: 0 0 var(--e-2); color: var(--texte-2); font-size: var(--t-aide); line-height: 16px; }
+.sb-proxy-buttons { display: flex; flex-wrap: wrap; gap: var(--e-2); }

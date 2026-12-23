@@ -11,9 +11,9 @@ import { formatClock } from './focus-mode'
 import type { SafeCategory } from './safe-browsing'
 
 export const ERROR_SCHEME = 'lucium-error:'
-export type ErrorAction = 'retry' | 'proceed' | 'http' | 'back' | 'reload' | 'wait' | 'network-settings' | 'home' | 'copy-address' | 'open-mini-window' | 'toggle-blocker' | 'end-focus' | 'unsafe-continue' | 'unsafe-except' | 'typo-continue' | 'typo-similar' | 'report'
+export type ErrorAction = 'retry' | 'proceed' | 'http' | 'back' | 'reload' | 'wait' | 'network-settings' | 'home' | 'copy-address' | 'open-mini-window' | 'toggle-blocker' | 'end-focus' | 'unsafe-continue' | 'unsafe-except' | 'typo-continue' | 'typo-similar' | 'report' | 'stop-proxy'
 
-const ACTIONS: readonly ErrorAction[] = ['retry', 'proceed', 'http', 'back', 'reload', 'wait', 'network-settings', 'home', 'copy-address', 'open-mini-window', 'toggle-blocker', 'end-focus', 'unsafe-continue', 'unsafe-except', 'typo-continue', 'typo-similar', 'report']
+const ACTIONS: readonly ErrorAction[] = ['retry', 'proceed', 'http', 'back', 'reload', 'wait', 'network-settings', 'home', 'copy-address', 'open-mini-window', 'toggle-blocker', 'end-focus', 'unsafe-continue', 'unsafe-except', 'typo-continue', 'typo-similar', 'report', 'stop-proxy']
 
 /** The address of a button. `nonce` is drawn for each page shown and only that page contains it: a site cannot forge a click on it. */
 export function errorActionUrl(action: ErrorAction, nonce: string): string {
@@ -501,12 +501,14 @@ export function renderErrorPage(model: ErrorPageModel): ErrorPage {
     const blocked = model.name === 'ERR_BLOCKED_BY_CLIENT'
     const sentence = blocked ? t('errpage.blocked-text') : reason
     const networkDown = NETWORK_DOWN.includes(model.name)
+    // The proxy of an extension failed the page: it can be taken back from here (mock-up PX01).
+    const stopProxy = model.proxyExtension !== undefined && PROXY_ERRORS.has(model.name) ? button('stop-proxy', model.nonce, t('errpage.arreter-le-proxy'), 'quiet') : ''
     const actions = blocked
       ? `${button('toggle-blocker', model.nonce, t('errpage.desactiver-le-bloqueur-pour-ce-site'))}${model.canGoBack === true ? button('back', model.nonce, t('errpage.retour'), 'quiet') : button('retry', model.nonce, t('errpage.reessayer'), 'quiet')}`
       : networkDown
         ? // Offline there is nothing else to do with the address: one button (mockup T04b).
           button('retry', model.nonce, t('errpage.reessayer'))
-        : `${button('retry', model.nonce, t('errpage.reessayer'))}${local ? button('network-settings', model.nonce, t('errpage.ouvrir-les-reglages-reseau-local'), 'quiet') : ''}${button('copy-address', model.nonce, t('errpage.copier-l-adresse'), 'quiet')}`
+        : `${button('retry', model.nonce, t('errpage.reessayer'))}${stopProxy}${local ? button('network-settings', model.nonce, t('errpage.ouvrir-les-reglages-reseau-local'), 'quiet') : ''}${button('copy-address', model.nonce, t('errpage.copier-l-adresse'), 'quiet')}`
     return document_(
       site,
       errorFrame({

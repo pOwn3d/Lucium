@@ -4,7 +4,11 @@
 
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
+import { toastMessage } from '@shared/message-queue'
+import { Messages } from './ui/Messages'
 
 const read = (name: string): string => readFileSync(join(__dirname, name), 'utf8')
 
@@ -14,6 +18,19 @@ describe('the notice of the window', () => {
     expect(sidebar).not.toContain('toast-region')
     expect(sidebar).not.toContain('SidebarToast')
     expect(read('sidebar.css')).not.toMatch(/\.sidebar \.toast\b/)
+  })
+
+  it('breaks onto lines when it must be read whole: the name of an extension that gave the proxy back', () => {
+    const name = 'S'.repeat(60)
+    const message = toastMessage({ id: 1, message: `${name} a rendu le proxy`, durationMs: 1000, whole: true })
+    const markup = renderToStaticMarkup(createElement(Messages, { messages: [message], closeLabel: 'x', onDismiss: () => undefined, onAction: () => undefined }))
+    expect(markup).toContain('lu-message whole')
+    expect(markup).toContain(name)
+    expect(read('ui/ui.css')).toContain('width: 420px; height: auto;')
+    const rule = read('ui/ui.css').split('\n').find((line) => line.startsWith('.lu-message.whole .lu-message-text {')) ?? ''
+    expect(rule).toContain('white-space: normal')
+    expect(rule).toContain('overflow-wrap: anywhere')
+    expect(rule).not.toContain('ellipsis')
   })
 
   it('is drawn by the view of the messages, which answers through the channels of the notice and keeps no clock of its own', () => {

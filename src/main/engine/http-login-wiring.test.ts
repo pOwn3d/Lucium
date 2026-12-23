@@ -4,7 +4,7 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { makePage, settle } from './electron-page.test-support'
-import { listenerLogins, sessionNets, type ExtensionNet, type ProxyLogin } from './extension-net'
+import { listenerLogins, sessionNets, ExtensionNet, type ProxyLogin } from './extension-net'
 import { ProxyApplier } from './network'
 
 vi.mock('electron', async () => (await import('./electron-page.test-support')).electronStub())
@@ -123,9 +123,32 @@ describe('a login asked while a page is shown', () => {
     expect((await page.login({ url: 'https://evil.example/401', isRequestForNavigation: true, firstAuthAttempt: true })).answered).toEqual([[]])
   })
 
+  it('asks the pilot of the proxy again at a second 407, with the same requestId, then the user once the bound is reached', async () => {
+    const page = await pageAsking()
+    const told: Array<{ requestId: unknown; ask?: string }> = []
+    const net = new ExtensionNet({ saved: () => undefined, save: () => undefined, siteOf: () => null, changed: () => {}, warn: () => {}, badge: () => {}, ruleGivenUp: () => {}, readRuleset: async () => [], send: (_id, _event, details, _wake, _contexts, ask) => void told.push({ requestId: details['requestId'], ask }) })
+    net.add('a', '/ext/a', { manifest_version: 3, permissions: ['webRequest', 'webRequestAuthProvider'], host_permissions: ['<all_urls>'] })
+    net.listen('a', 'worker:a', 'onAuthRequired', { urls: ['<all_urls>'] }, ['asyncBlocking'], true)
+    net.pilot = { id: 'a', name: 'A', server: 'proxy.example:443', bypass: [] }
+    sessionNets.set(page.wc.session, net)
+    const attempt = async (firstAuthAttempt: boolean) => {
+      const before = told.length
+      const asked = page.login({ url: 'https://cdn.example/a.png', isRequestForNavigation: false, firstAuthAttempt }, { isProxy: true, host: 'proxy.example' })
+      if (told.length > before) net.answer('a', 'worker:a', told.at(-1)!.ask, [{ authCredentials: { username: 'from', password: 'the extension' } }])
+      return (await asked).answered
+    }
+    for (const first of [true, false, false]) expect(await attempt(first)).toEqual([['from', 'the extension']])
+    expect(page.authenticate).not.toHaveBeenCalled()
+    expect(await attempt(false)).toEqual([['ada', 'the password']])
+    expect(told).toHaveLength(3)
+    expect(new Set(told.map((each) => each.requestId)).size).toBe(1)
+  })
+
   it('asks the extensions of its session for the login of a proxy, at the first attempt only, and the user when they say nothing', async () => {
     const page = await pageAsking()
-    const proxyLogin = vi.fn((_login: ProxyLogin) => Promise.resolve<{ credentials: { username: string; password: string } } | null>({ credentials: { username: 'from', password: 'the extension' } }))
+    const answer = vi.fn(() => Promise.resolve<{ credentials: { username: string; password: string } } | null>({ credentials: { username: 'from', password: 'the extension' } }))
+    // As ExtensionNet does for a proxy no extension drives: nobody is asked again.
+    const proxyLogin = vi.fn((login: ProxyLogin) => (login.again ? null : answer()))
     sessionNets.set(page.wc.session, { proxyLogin } as unknown as ExtensionNet)
     const url = 'https://cdn.example/a.png'
     const proxy = { isProxy: true, host: 'proxy.example', realm: 'p' }
@@ -134,14 +157,14 @@ describe('a login asked while a page is shown', () => {
     expect(page.authenticate).not.toHaveBeenCalled()
     // They were wrong: the listeners are not asked again.
     expect((await page.login({ url, isRequestForNavigation: false, firstAuthAttempt: false }, proxy)).answered).toEqual([['ada', 'the password']])
-    expect(proxyLogin).toHaveBeenCalledTimes(1)
-    proxyLogin.mockResolvedValueOnce(null)
+    expect(answer).toHaveBeenCalledTimes(1)
+    answer.mockResolvedValueOnce(null)
     expect((await page.login({ url, isRequestForNavigation: false, firstAuthAttempt: true }, proxy)).answered).toEqual([['ada', 'the password']])
     // A server's login is not a proxy's.
     await page.login({ url: 'https://bank.example/private', isRequestForNavigation: false, firstAuthAttempt: true })
-    expect(proxyLogin).toHaveBeenCalledTimes(2)
+    expect(answer).toHaveBeenCalledTimes(2)
     const error = vi.spyOn(console, 'error').mockImplementation(() => {})
-    proxyLogin.mockRejectedValueOnce(new Error('broken'))
+    answer.mockRejectedValueOnce(new Error('broken'))
     expect((await page.login({ url, isRequestForNavigation: false, firstAuthAttempt: true }, proxy)).answered).toEqual([['ada', 'the password']])
     expect(error).toHaveBeenCalledWith('[engine] cannot ask the extensions for the login of a proxy:', 'broken')
   })

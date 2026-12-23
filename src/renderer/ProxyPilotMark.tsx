@@ -1,15 +1,19 @@
-// The mark of a window whose profile is routed by a VPN extension (shared/extension-proxy.ts), with the way to stop it. The icon of the footer stays
-// as long as the proxy is set, whether or not the extension runs: the pages of the profile go through that proxy or nowhere. The banner is passing:
-// shown once per launch, it hides by itself or is folded by the person, and a click on the icon brings it back.
+// The mark of a window whose profile is routed by a VPN extension (shared/extension-proxy.ts), with the way to stop it (mock-up PX01). It stays at the
+// foot of the sidebar, above the choice of the space, as long as the proxy is set, whether or not the extension runs: the pages of the profile go
+// through that proxy or nowhere. A click opens a popover, drawn over the window so that the folded column has it in place too.
 
 import type { ExtensionInfo } from '@shared/ipc'
 import type { Settings } from '@shared/model'
-import { pilotShownName, routeOf } from '@shared/extension-proxy'
+import type { PlusAnchor } from '@shared/plus-menu'
+import { routeOf } from '@shared/extension-proxy'
+import { profileLabel } from '@shared/profiles'
 import { t } from '@shared/i18n'
-import { proxyMarkIsDue, proxyMarkKey, rememberProxyMark } from '@shared/proxy-mark-session'
-import { messageDurationMs } from '@shared/message-queue'
-import { useEffect, useState, useSyncExternalStore } from 'react'
-import { ChevronDownGlyph, ShieldGlyph } from './sidebar-icons'
+import { useEffect, useState } from 'react'
+import { rectOf } from './anchor'
+import { api, useSnapshot } from './api'
+import { ProxyGlyph } from './sidebar-icons'
+import { Popover } from './ui/surfaces'
+import './proxy-popover.css'
 
 interface Of {
   settings: Pick<Settings, 'profiles'>
@@ -17,84 +21,90 @@ interface Of {
   extensions: readonly ExtensionInfo[]
 }
 
-/** What the banner and its icon say of the proxy of a profile, or null when no extension routes it. */
+/** What the mark says of the proxy of a profile, or null when no extension routes it. */
 function proxyOf({ settings, profileId, extensions }: Of) {
-  const own = settings.profiles[profileId]
-  const pilot = own?.proxyPilot
+  const pilot = settings.profiles[profileId]?.proxyPilot
   const route = routeOf(pilot)
   if (!pilot || !route) return null
   const extension = extensions.find((each) => each.id === pilot.id && each.profileId === profileId)
-  const key = extension?.enabled ? 'sidebar.proxy-name' : 'sidebar.proxy-name-extension-arretee'
-  return { id: pilot.id, folded: own?.proxyMarkFolded === true, words: t(key, { name: pilotShownName(pilot.name, extension?.shortName) }), full: `${t(key, { name: pilot.name })} (${route.server})` }
+  return { id: pilot.id, name: pilot.name, server: route.server, stopped: !extension?.enabled, loaded: extension !== undefined }
 }
 
-// What this launch has already shown (not persisted: the next launch says it once more).
-const shownThisLaunch = new Set<string>()
-
-// A click on the icon asks for a banner already seen. Counted apart: the state does not change when the banner was never folded.
-let asked = 0
-const askListeners = new Set<() => void>()
-const onAsk = (listener: () => void) => {
-  askListeners.add(listener)
-  return () => void askListeners.delete(listener)
-}
-const askedSoFar = () => asked
-function askForBanner(profileId: string, extensionId: string) {
-  shownThisLaunch.delete(proxyMarkKey(profileId, extensionId))
-  asked += 1
-  for (const listener of askListeners) listener()
+type MarkProps = Of & {
+  /** The folded column: the icon and the dot alone, with the column's own class and bubble. */
+  compact?: boolean
+  className?: string
+  bubble?: (label: string) => object
+  /** How many times the proxy failed a page: the mark blinks once at each, to show where the proxy comes from. */
+  failures?: number
 }
 
-export function ProxyPilotMark({ onStop, onFold, ...of }: Of & { onStop: (extensionId: string) => void; onFold: () => void }) {
+export function ProxyPilotMark({ compact = false, failures = 0, className = 'sb-proxy-mark', bubble, ...of }: MarkProps) {
   const proxy = proxyOf(of)
-  const extensionId = proxy && !proxy.folded ? proxy.id : null
-  const key = extensionId ? proxyMarkKey(of.profileId, extensionId) : null
-  // Read at render: once the effect has remembered the banner, `showing` keeps it up until the clock ends.
-  const due = extensionId ? proxyMarkIsDue(shownThisLaunch, of.profileId, extensionId) : false
-  const [showing, setShowing] = useState<string | null>(null)
-  const { profileId } = of
-  const ask = useSyncExternalStore(onAsk, askedSoFar, askedSoFar)
-  useEffect(() => {
-    if (!key || !extensionId || !due) return
-    rememberProxyMark(shownThisLaunch, profileId, extensionId)
-    setShowing(key)
-    // Long enough for a message with an action, which « Stop » is. Read here, not at module level: at import no catalogue is loaded yet.
-    const shownMs = messageDurationMs({ action: t('sidebar.arreter-le-proxy') })
-    const timer = setTimeout(() => setShowing((now) => (now === key ? null : now)), shownMs)
-    // The banner goes with its clock: once seen it must not come back with the proxy (the memory says it was shown), nor stay up without a clock.
-    return () => {
-      clearTimeout(timer)
-      setShowing((now) => (now === key ? null : now))
-    }
-  // oxlint-disable-next-line react-hooks/exhaustive-deps -- only the identity of the banner starts the clock, and a click that asks for it again
-  }, [key, ask])
-  if (!proxy || proxy.folded || !(due || showing === key)) return null
+  // The failures already there when the mark shows a profile are old news: one mark serves every space, and each profile has its own count.
+  const [seen, setSeen] = useState({ profileId: of.profileId, failures })
+  if (seen.profileId !== of.profileId) setSeen({ profileId: of.profileId, failures })
+  if (!proxy) return null
+  const label = t('sidebar.proxy-actif-name', { name: proxy.name })
   return (
-    <div className="sb-proxy" role="status">
-      <span className="sb-proxy-words" title={proxy.full}>
-        {proxy.words}
+    <button
+      type="button"
+      className={className}
+      {...(bubble ? bubble(label) : { title: `${proxy.name} (${proxy.server})` })}
+      aria-label={label}
+      aria-haspopup="dialog"
+      onClick={(event) => api().openOverlay({ panel: 'proxy', anchor: rectOf(event.currentTarget), profileId: of.profileId })}
+    >
+      {/* A new key draws the two anew, which runs the blink once again. */}
+      <span key={failures} className={failures > seen.failures ? 'sb-proxy-face blink' : 'sb-proxy-face'}>
+        <ProxyGlyph />
+        {!compact && <span className="sb-proxy-words">{t('sidebar.proxy-repere', { name: proxy.name })}</span>}
+        <span className="sb-proxy-dot" aria-hidden="true" />
       </span>
-      <button type="button" className="sb-proxy-fold" aria-label={t('sidebar.reduire-le-bandeau-proxy')} title={t('sidebar.reduire-le-bandeau-proxy')} onClick={onFold}>
-        <ChevronDownGlyph />
-      </button>
-      <button type="button" className="sb-proxy-stop" onClick={() => onStop(proxy.id)}>
-        {t('sidebar.arreter-le-proxy')}
-      </button>
-    </div>
+    </button>
   )
 }
 
-/** The icon of the footer: there as long as a proxy routes the profile, it names the proxy and opens the banner, with « Stop », again. The folded column gives its own class and bubble. */
-export function ProxyPilotChip({ onOpen, className = 'footer-side footer-proxy', bubble = (label) => ({ 'data-tip': label }), ...of }: Of & { onOpen: () => void; className?: string; bubble?: (label: string) => object }) {
-  const proxy = proxyOf(of)
-  if (!proxy) return null
-  const open = () => {
-    askForBanner(of.profileId, proxy.id)
-    onOpen()
-  }
+/** The popover of the mark: the extension, what it covers, « Arrêter le proxy » and « Ouvrir l'extension ». It closes when the proxy goes away. */
+export function ProxyPopover({ anchor, profileId }: { anchor: PlusAnchor; profileId: string }) {
+  const snapshot = useSnapshot()
+  const act = api()
+  const proxy = snapshot ? proxyOf({ settings: snapshot.state.settings, profileId, extensions: snapshot.extensions }) : null
+  const gone = snapshot !== null && !proxy
+  useEffect(() => {
+    if (gone) act.closeOverlay()
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- only the proxy going away closes it
+  }, [gone])
+  if (!snapshot || !proxy) return null
   return (
-    <button type="button" className={className} {...bubble(proxy.words)} aria-label={`${proxy.full}. ${t('sidebar.ouvrir-le-bandeau-proxy')}`} onClick={open}>
-      <ShieldGlyph />
-    </button>
+    <Popover anchor={anchor} side="top" icon="proxy" title={t('sidebar.proxy-actif')} className="sb-proxy-pop" onClose={() => act.closeOverlay()}>
+      <p className="sb-proxy-name">{t('sidebar.proxy-ce-profil', { name: proxy.name })}</p>
+      {proxy.stopped && <p className="sb-proxy-scope">{t('sidebar.extension-arretee')}</p>}
+      <p className="sb-proxy-scope">{t('sidebar.proxy-portee', { profile: profileLabel(snapshot.state.settings, profileId) })}</p>
+      <div className="sb-proxy-buttons">
+        <button
+          type="button"
+          className="lu lu-btn primary sb-proxy-stop"
+          onClick={() => {
+            act.closeOverlay()
+            void act.dispatch({ type: 'extension/set-proxy-control', profileId, extensionId: proxy.id, allowed: false })
+          }}
+        >
+          {t('sidebar.arreter-le-proxy')}
+        </button>
+        {proxy.loaded && (
+          <button
+            type="button"
+            className="lu lu-btn secondary sb-proxy-extension"
+            onClick={() => {
+              act.closeOverlay()
+              act.openOverlay({ panel: 'extensions', target: { view: 'detail', extensionId: proxy.id, profileId } })
+            }}
+          >
+            {t('sidebar.ouvrir-l-extension')}
+          </button>
+        )}
+      </div>
+    </Popover>
   )
 }

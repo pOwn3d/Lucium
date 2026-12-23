@@ -30,6 +30,8 @@ export interface Message {
   body?: string
   /** The notice warns: amber, with the sign of a warning. */
   attention?: boolean
+  /** The words are never cut: they break onto lines. */
+  whole?: boolean
   /** Where this card stands among those that wait their turn. */
   waiting?: { current: number; total: number }
 }
@@ -79,6 +81,7 @@ export function toastMessage(toast: ToastState): Message {
     ...(toast.secondAsCross ? { secondAsCross: true } : {}),
     ...(toast.done ? { done: true } : {}),
     ...(toast.attention ? { attention: true } : {}),
+    ...(toast.whole ? { whole: true } : {}),
     ...(toast.waiting ? { waiting: toast.waiting } : {}),
     ...(toast.progress ? { progress: { ...toast.progress } } : {})
   }

@@ -3,7 +3,7 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { setLanguage } from '@shared/i18n'
-import { AUTH_WAIT_MS, BLOCKING_WAIT_MS, PENDING_ASKS_MAX, PILOT_LOGIN_WAIT_MS, PILOT_RESENDS, PILOT_RESEND_MS, SLOW_PAUSE_MS, SLOW_STRIKES } from '@shared/web-request-blocking'
+import { AUTH_WAIT_MS, BLOCKING_WAIT_MS, PENDING_ASKS_MAX, PILOT_LOGIN_WAIT_MS, PILOT_RESENDS, PILOT_RESEND_MS, PILOT_SAME_REQUEST_MS, SLOW_PAUSE_MS, SLOW_STRIKES } from '@shared/web-request-blocking'
 import { authChallenge, eventDetails, ExtensionNet, insideFolder, NET_LIMITS, ruleGivenUpNote, type ExtensionNetHost, type HookRequest, type WebRequestEvent } from './extension-net'
 
 interface Sent {
@@ -1063,6 +1063,46 @@ describe('the login of the proxy a VPN extension drives', () => {
     await vi.advanceTimersByTimeAsync(2)
     expect(got).toBeNull()
     expect(warnings).toHaveLength(1)
+  })
+
+  // The `login` events name no request: what is kept for an address lasts as long as it is asked about, and its count only as long as it is asked again.
+  const asking = () => {
+    vi.useFakeTimers()
+    const made = piloted()
+    listen(made.net, 'a')
+    /** One question, answered at once: the `requestId` the pilot was told, null when it was not asked. */
+    const question = (again: boolean): unknown => {
+      const before = made.sent.length
+      void made.net.proxyLogin({ ...login, again })
+      if (made.sent.length === before) return null
+      made.net.answer('a', 'worker:a', made.sent.at(-1)!.ask, [{ authCredentials: { username: 'u', password: 'p' } }])
+      return made.sent.at(-1)!.details['requestId']
+    }
+    return { question, wait: (ms: number) => vi.advanceTimersByTimeAsync(ms) }
+  }
+
+  it('keeps the requestId of a request whose address another request asked about long before', async () => {
+    const { question, wait } = asking()
+    question(false)
+    await wait(PILOT_SAME_REQUEST_MS - 1000)
+    const second = question(false)
+    await wait(2000)
+    expect(question(true)).toBe(second)
+    expect(question(true)).toBe(second)
+    expect(question(true)).toBeNull()
+  })
+
+  it('asks again for an address whose count was spent long ago, however often it was asked about since', async () => {
+    const { question, wait } = asking()
+    question(false)
+    question(true)
+    question(true)
+    await wait(PILOT_SAME_REQUEST_MS - 1000)
+    question(false)
+    expect(question(true)).toBeNull()
+    await wait(2000)
+    const later = question(false)
+    expect(question(true)).toBe(later)
   })
 
   it('leaves the other proxies to every extension that answers logins', () => {

@@ -231,6 +231,8 @@ type OverlayPanelRequest =
   | { panel: 'spacelist'; anchor: PlusAnchor }
   /** The media player as a popover of 280 px, from its button in the foot of the sidebar (a window too small for its row, SPEC § 18.4) or in the icons-only bar; `anchor` is that button. */
   | { panel: 'mediaplayer'; anchor: PlusAnchor }
+  /** The popover of the mark of an extension's proxy (ProxyPilotMark.tsx), for the profile of the space of the window. */
+  | { panel: 'proxy'; anchor: PlusAnchor; profileId: string }
   /** The popover of the « Extensions » button of the toolbar (or of its » button): a row for each extension of the profile, its pin, « Gérer les extensions… »; `anchor` is that button. Never in a private window (it has no extension). */
   | { panel: 'extmenu'; anchor: PlusAnchor }
   /** The popover of proportions of a split view of two (SPEC § 18.5), hung from its divider: 50/50 · 60/40 · 70/30 · 1/3 and « Inverser les côtés ». */
@@ -525,6 +527,8 @@ export interface ToastState {
   progress?: ToastProgress
   /** The notice warns: amber, with the sign of a warning. */
   attention?: boolean
+  /** Its words are never cut: they break onto as many lines as they need (the name of an extension). */
+  whole?: boolean
   /** A card with others behind it: « 1 sur 2 ». */
   waiting?: { current: number; total: number }
 }
@@ -561,6 +565,8 @@ export interface TabCardSnapshot {
 }
 
 export interface UiSnapshot {
+  /** How many times the proxy of an extension failed a page, by profile: the mark of the sidebar blinks at each. */
+  proxyFailures?: Record<string, number>
   tabCard?: TabCardSnapshot
   /** Counts the times the card went by its own doing; `tabId`: the row the keyboard goes back to (Escape). */
   tabCardDismissed?: { count: number; tabId?: string }

@@ -10,6 +10,7 @@ import { popupShareMenu } from './share-menu'
 import { withThemePreview } from '@shared/theme-preview'
 import { holdsOwnLookups } from '@shared/extension-proxy'
 import { totalmem } from 'node:os'
+import { PROXY_GIVEN_BACK_MS } from '@shared/toast'
 import { Menu, Notification, app, dialog, session, nativeImage, type WebContentsView } from 'electron'
 import type { OnDemandView } from './on-demand-view'
 import type { UiSnapshot } from '@shared/ipc'
@@ -143,7 +144,7 @@ export class Browser extends BrowserLayout {
         engine: this.engine,
         state: () => this.store.get(),
         dispatch: (action) => this.dispatch(action),
-        toast: (message, action) => this.noticeWindow().showToast(message, action),
+        toast: (message, action, givenBack) => this.noticeWindow().showToast(message, action, undefined, givenBack ? { whole: true, exactly: PROXY_GIVEN_BACK_MS } : {}),
         confirm: async ({ message, detail, ok }) => {
           const options = { type: 'warning' as const, message, detail, buttons: [ok, t('confirm-box.annuler')], defaultId: 1, cancelId: 1 }
           return (await dialog.showMessageBox(this.noticeWindow().win, options)).response === 0
@@ -161,7 +162,9 @@ export class Browser extends BrowserLayout {
       })
       this.engine.onExtensionProxy((profileId, extensionId, route) => this.holdExtensionProxy(profileId, extensionId, route))
       // The yes of the sheet of an installation. The reducer replaces no other extension that drives this proxy.
-      this.engine.onProxyFailure((profileId) => this.dispatch({ type: 'extension/fold-proxy-mark', profileId, folded: false }))
+      this.engine.onProxyFailure((profileId) => this.noticeWindow().blinkProxyMark(profileId))
+      // « Arrêter le proxy » of an error page: the same as the one of the mark.
+      this.engine.onProxyStop((profileId, extensionId) => this.dispatch({ type: 'extension/set-proxy-control', profileId, extensionId, allowed: false }))
       this.engine.onExtensionProxyAllowed((profileId, extensionId, name) => this.dispatch({ type: 'extension/set-proxy-control', profileId, extensionId, name, allowed: true }))
       this.engine.onExtensionsChanged(() => this.publish())
       this.engine.onExtensionMenu((action, profileId, extensionId) => this.extensionActions?.menu(action, profileId, extensionId))
@@ -585,10 +588,12 @@ export class Browser extends BrowserLayout {
             ...(this.toast.detail !== undefined ? { detail: this.toast.detail } : {}),
             ...(this.toast.progress ? { progress: { ...this.toast.progress } } : {}),
             ...(this.toast.attention ? { attention: true } : {}),
+            ...(this.toast.whole ? { whole: true } : {}),
             ...(currentCard(this.cardRing)?.id === this.toast.id && cardPosition(this.cardRing) ? { waiting: cardPosition(this.cardRing)! } : {})
           }
         : null,
       platform: process.platform,
+      ...(Object.keys(this.proxyFailures).length > 0 ? { proxyFailures: { ...this.proxyFailures } } : {}),
       ...(this.floatVisible && this.floatPhase ? { floating: this.floatPhase } : {}),
       ...(this.overlayRequest?.panel === 'plus' ? { plusOpen: true } : {}),
       ...(this.isPrivate() ? { private: true, ...(this.routeProfile !== 'default' ? { routeProfile: this.routeProfile } : {}), ...(this.options.guest === true ? { guest: true } : {}) } : { blocking: blockingService().status() }),

@@ -26,7 +26,7 @@ import {
   type WebRtcValue
 } from '@shared/extension-proxy'
 import type { AppliedProxy } from '@shared/proxy'
-import { loginOfListeners, type AuthAnswer } from '@shared/web-request-blocking'
+import { loginOfListeners, PILOT_ASKS_AGAIN, type AuthAnswer } from '@shared/web-request-blocking'
 import type { ProxyLogin } from './extension-net'
 
 export const PRIME_TIMEOUT_MS = 15_000
@@ -68,6 +68,8 @@ export interface PilotHost {
   emit(profileId: string, extensionId: string, api: string, event: string, args: unknown[]): void
   /** The proxy of a profile failed a request: the person is shown the banner again. */
   failure(profileId: string): void
+  /** The person takes the proxy of a profile back. */
+  stop(profileId: string, extensionId: string): void
   /** The hooks of a session are installed again: the errors of the requests are watched while an extension routes it. */
   rehook(session: object): void
   /** The proxy servers the settings give to anything but a pilot (`scheme://host:port`). */
@@ -85,6 +87,8 @@ export interface AppLogin {
 
 /** The extension that routes a session now, by the name the banner shows: what the error page of a proxy that fails names. */
 export const routedBy = new WeakMap<object, string>()
+/** « Arrêter le proxy » for a session an extension routes: what the button of its error page does. Resolves once the session changed route. */
+export const stopRouting = new WeakMap<object, () => Promise<void>>()
 
 const errorText = (error: unknown): string => (error instanceof Error ? error.message : String(error))
 
@@ -164,6 +168,7 @@ export class ProxyPilots {
     this.ids.delete(session)
     this.primed.delete(session)
     routedBy.delete(session)
+    stopRouting.delete(session)
     this.host.forceWebRtc(session, null)
   }
 
@@ -188,8 +193,16 @@ export class ProxyPilots {
 
   private nameRoute(profileId: string, session: object): void {
     const pilot = this.pilots.get(profileId)
-    if (pilot && routeOf(pilot) !== null) routedBy.set(session, pilotShownName(pilot.name))
-    else routedBy.delete(session)
+    if (pilot && routeOf(pilot) !== null) {
+      routedBy.set(session, pilotShownName(pilot.name))
+      stopRouting.set(session, async () => {
+        this.host.stop(profileId, pilot.id)
+        await this.host.settled(session)
+      })
+    } else {
+      routedBy.delete(session)
+      stopRouting.delete(session)
+    }
   }
 
   private webRtcOf(profileId: string): WebRtcValue | null {
@@ -245,7 +258,7 @@ export class ProxyPilots {
   private ask(session: object, net: PilotNet, pilot: ProxyPilot): Promise<boolean> {
     return new Promise((resolve) => {
       const request = this.host.request(session, PRIME_URL)
-      let answered = false
+      let asks = 0
       let done = false
       const finish = (accepted: boolean): void => {
         if (done) return
@@ -264,10 +277,10 @@ export class ProxyPilots {
             if (login !== null && login !== 'cancel') callback(login.username, login.password)
             else callback()
           })
-        // Once: a wrong password given again at every question loops (some thirty attempts in ten seconds).
-        if (answered || !info.isProxy || !isPilotChallenge(pilot, info.host, info.port)) return give(null)
-        answered = true
-        const asked = net.proxyLogin({ url: PRIME_URL, isRequestForNavigation: false, pageUrl: '', tabId: -1, scheme: info.scheme, realm: info.realm, host: info.host, port: info.port })
+        // Bounded: a wrong password given again at every question loops (some thirty attempts in ten seconds).
+        if (asks > PILOT_ASKS_AGAIN || !info.isProxy || !isPilotChallenge(pilot, info.host, info.port)) return give(null)
+        const again = asks++ > 0
+        const asked = net.proxyLogin({ url: PRIME_URL, isRequestForNavigation: false, pageUrl: '', tabId: -1, scheme: info.scheme, realm: info.realm, host: info.host, port: info.port, ...(again ? { again } : {}) })
         if (!asked) return give(null)
         asked.then(give, (error: unknown) => {
           console.warn('[proxy] cannot ask the extension for the login of its proxy:', errorText(error))
@@ -290,7 +303,8 @@ export class ProxyPilots {
 
   /**
    * A login nobody of a page answers. A request with no page does not say which profile it comes from: it is answered only when a single profile is
-   * routed to this very server, always once the event is over, and at the first attempt only. Anything else is left to Chromium, which refuses it.
+   * routed to this very server, and always once the event is over; the extension is asked again a bounded number of times when the proxy does not take
+   * its login. Anything else is left to Chromium, which refuses it.
    */
   login({ preventDefault, contents, details, info, callback }: AppLogin): void {
     if (!info.isProxy || (contents && contents.listenerCount('login') > 0)) return
@@ -300,11 +314,10 @@ export class ProxyPilots {
     if (!net) return
     preventDefault()
     const refuse = (): void => void setImmediate(() => callback())
-    if (details.firstAuthAttempt === false) return refuse()
     // The extension is told nothing of a private context or a container: neither the address nor what the answer carried. A request with no page
     // does not say where it comes from: while such a context of the profile is open, it is taken for one of its own.
     const hidden = contents ? this.covered.has(contents.session) : [...this.covered.values()].includes(profileId)
-    const asked = net.proxyLogin({ url: hidden ? PRIME_URL : details.url, isRequestForNavigation: false, pageUrl: '', tabId: -1, scheme: info.scheme, realm: info.realm, host: info.host, port: info.port, ...(details.responseHeaders && !hidden ? { responseHeaders: details.responseHeaders } : {}) })
+    const asked = net.proxyLogin({ url: hidden ? PRIME_URL : details.url, isRequestForNavigation: false, pageUrl: '', tabId: -1, scheme: info.scheme, realm: info.realm, host: info.host, port: info.port, ...(details.responseHeaders && !hidden ? { responseHeaders: details.responseHeaders } : {}), ...(details.firstAuthAttempt === false ? { again: true } : {}) })
     if (!asked) return refuse()
     asked.then(
       (answer) => {
@@ -326,7 +339,7 @@ export class ProxyPilots {
   coveredLogin(session: object, login: ProxyLogin): Promise<AuthAnswer | null> | null {
     const profileId = this.covered.get(session)
     if (profileId === undefined || !isPilotChallenge(this.pilots.get(profileId), login.host, login.port)) return null
-    return this.known.get(profileId)?.net.proxyLogin({ url: PRIME_URL, isRequestForNavigation: false, pageUrl: '', tabId: -1, scheme: login.scheme, realm: login.realm, host: login.host, port: login.port }) ?? null
+    return this.known.get(profileId)?.net.proxyLogin({ url: PRIME_URL, isRequestForNavigation: false, pageUrl: '', tabId: -1, scheme: login.scheme, realm: login.realm, host: login.host, port: login.port, ...(login.again ? { again: true } : {}) }) ?? null
   }
 
   /** A request of a routed session failed on the proxy: the pilot is told (`chrome.proxy.onProxyError`). */

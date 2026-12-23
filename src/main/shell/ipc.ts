@@ -178,6 +178,9 @@ export function validOverlay(request: unknown, store: Pick<StateStore, 'get'>): 
     // The extensions popover: the rows come from the snapshot of the window, whatever the request carries; only the button it hangs from is read.
     case 'extmenu':
       return isPlusAnchor(r.anchor)
+    // The popover of a proxy: a profile an extension drives, and the mark it hangs from.
+    case 'proxy':
+      return isPlusAnchor(r.anchor) && typeof r.profileId === 'string' && Object.hasOwn(store.get().settings.profiles, r.profileId) && store.get().settings.profiles[r.profileId]?.proxyPilot !== undefined
     // The popover of proportions: a split view that exists and has two panes (the only one it can set), and the divider it hangs from.
     case 'splitratios':
       return typeof r.splitId === 'string' && store.get().splits.some((split) => split.id === r.splitId && hasRatioPicker(split)) && isPlusAnchor(r.anchor)

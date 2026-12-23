@@ -106,6 +106,7 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
     failure: (profileId) => {
       for (const tell of this.proxyFailureListeners) tell(profileId)
     },
+    stop: (profileId, extensionId) => this.proxyStopHandler?.(profileId, extensionId),
     otherServers: () => {
       const plan = this.proxyPlan
       if (!plan) return []
@@ -117,6 +118,12 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
   protected readonly proxyFailureListeners: Array<(profileId: string) => void> = []
   /** Who holds the generic time zone and language in each renderer process, for every page of every context (engine/generic-locale.ts). */
   protected readonly locales = new ProcessLocales()
+
+  private proxyStopHandler: ((profileId: string, extensionId: string) => void) | null = null
+
+  onProxyStop(handler: (profileId: string, extensionId: string) => void): void {
+    this.proxyStopHandler = handler
+  }
 
   onProxyFailure(handler: (profileId: string) => void): void {
     this.proxyFailureListeners.push(handler)

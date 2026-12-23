@@ -4,8 +4,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ProxyPilot, ProxyRoute } from '@shared/extension-proxy'
 import type { AuthAnswer } from '@shared/web-request-blocking'
-import { ProxyPilots, PRIME_TIMEOUT_MS, routedBy, type PilotHost, type PrimingRequest, type ProxyAuthInfo } from './proxy-pilot'
+import { ProxyPilots, PRIME_TIMEOUT_MS, routedBy, stopRouting, type PilotHost, type PrimingRequest, type ProxyAuthInfo } from './proxy-pilot'
 import { WebRtcGate } from './webrtc-gate'
+import { ExtensionNet, type ExtensionNetHost } from './extension-net'
 
 const VPN = 'a'.repeat(32)
 const route: ProxyRoute = { server: 'proxy.example:443', bypass: [] }
@@ -33,6 +34,7 @@ function world(options: { listens?: boolean; answer?: AuthAnswer | null; isOn?: 
     emit: vi.fn(),
     rehook: vi.fn(),
     failure: vi.fn(),
+    stop: vi.fn(),
     otherServers: () => []
   }
   const pilots = new ProxyPilots(host)
@@ -78,7 +80,7 @@ describe('priming a session', () => {
     expect(host.request).toHaveBeenCalledTimes(2)
   })
 
-  it('gives the login of the extension once, after the event, and does not prime again', async () => {
+  it('gives the login of the extension after the event, asks again twice at most, and does not prime again', async () => {
     const { pilots, handlers, host, net } = world()
     pilots.configure({ default: pilot })
     await settle()
@@ -90,11 +92,14 @@ describe('priming a session', () => {
     expect(callback).not.toHaveBeenCalled()
     await settle()
     expect(callback).toHaveBeenCalledWith('u', 'p')
-    const again = vi.fn()
-    handlers['login']!(info, again)
+    // The proxy did not take it: asked again twice, then refused.
+    for (let time = 0; time < 2; time++) handlers['login']!(info, vi.fn())
+    const spent = vi.fn()
+    handlers['login']!(info, spent)
     await settle()
-    expect(again).toHaveBeenCalledWith()
-    expect(net.proxyLogin).toHaveBeenCalledTimes(1)
+    expect(spent).toHaveBeenCalledWith()
+    expect(net.proxyLogin).toHaveBeenCalledTimes(3)
+    expect((net.proxyLogin.mock.calls as unknown as Array<[{ again?: boolean }]>).map(([login]) => login.again === true)).toEqual([false, true, true])
     handlers['response']!({ statusCode: 502, on: (event: string, listener: () => void) => event === 'end' && listener() })
     await settle()
     await pilots.prime('default')
@@ -156,13 +161,41 @@ describe('a login with no page', () => {
     expect(asked.callback).toHaveBeenCalledWith('u', 'p')
   })
 
-  it('is refused after a first attempt', async () => {
+  it('second 407 posé à l’extension, même requestId, borne tenue', async () => {
+    // The real listeners of the profile, so that what the extension is told is read as it is sent.
+    const told: Array<{ details: Record<string, unknown>; ask?: string }> = []
+    const extensions = new ExtensionNet({ saved: () => undefined, save: () => undefined, siteOf: () => null, changed: () => {}, warn: () => {}, badge: () => {}, ruleGivenUp: () => {}, readRuleset: async () => [], send: (_id, _event, details, _wake, _contexts, ask) => void told.push({ details, ask }) } satisfies ExtensionNetHost)
+    extensions.add(VPN, '/ext/vpn', { manifest_version: 3, permissions: ['webRequest', 'webRequestAuthProvider'], host_permissions: ['<all_urls>'] })
+    extensions.listen(VPN, 'worker:vpn', 'onAuthRequired', { urls: ['<all_urls>'] }, ['asyncBlocking'], true)
+    const { host } = world()
+    const pilots = new ProxyPilots(host)
+    pilots.attach('default', {}, extensions)
+    pilots.configure({ default: pilot })
+    const attempt = async (first: boolean) => {
+      const asked = question({ firstAuthAttempt: first })
+      const before = told.length
+      pilots.login(asked)
+      if (told.length > before) extensions.answer(VPN, 'worker:vpn', told.at(-1)!.ask, [{ authCredentials: { username: 'u', password: `p${told.length}` } }])
+      await settle()
+      return asked.callback.mock.calls[0]
+    }
+    expect(await attempt(true)).toEqual(['u', 'p1'])
+    expect(await attempt(false)).toEqual(['u', 'p2'])
+    expect(await attempt(false)).toEqual(['u', 'p3'])
+    expect(await attempt(false)).toEqual([])
+    expect(told).toHaveLength(3)
+    expect(new Set(told.map((each) => each.details['requestId'])).size).toBe(1)
+    // Another request to the same address is asked about, and does not give the spent one a new count.
+    expect(await attempt(true)).toEqual(['u', 'p4'])
+    expect(told.at(-1)!.details['requestId']).not.toBe(told[0]!.details['requestId'])
+    expect(await attempt(false)).toEqual([])
+  })
+
+  it('tells the extension that a later attempt is the same question put again', async () => {
     const { pilots, net } = ready()
-    const asked = question({ firstAuthAttempt: false })
-    pilots.login(asked)
+    pilots.login(question({ firstAuthAttempt: false }))
     await settle()
-    expect(asked.callback).toHaveBeenCalledWith()
-    expect(net.proxyLogin).not.toHaveBeenCalled()
+    expect(net.proxyLogin).toHaveBeenCalledWith(expect.objectContaining({ again: true }))
   })
 
   it('is left alone when two profiles use the server, or a page listens', () => {
@@ -231,6 +264,17 @@ describe('chrome.proxy', () => {
     // The person is shown the banner again, for the same failures.
     expect(host.failure).toHaveBeenCalledTimes(1)
     expect(host.failure).toHaveBeenCalledWith('default')
+  })
+})
+
+describe('« Arrêter le proxy » of an error page', () => {
+  it('takes the proxy of the profile back, and is gone once nothing routes it', async () => {
+    const { pilots, host, session } = world({ listens: false })
+    pilots.configure({ default: pilot })
+    await stopRouting.get(session)!()
+    expect(host.stop).toHaveBeenCalledWith('default', VPN)
+    pilots.configure({})
+    expect(stopRouting.get(session)).toBeUndefined()
   })
 })
 

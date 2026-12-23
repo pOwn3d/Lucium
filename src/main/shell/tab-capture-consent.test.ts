@@ -37,7 +37,8 @@ function windowWith() {
     forgetTabCaptureConsent: (profileId: string, extensionId: string) => shell['forgetTabCaptureConsent']!.call(fake.self, profileId, extensionId),
     forgetUserScriptsConsent: (profileId: string, extensionId: string) => shell['forgetUserScriptsConsent']!.call(fake.self, profileId, extensionId),
     forgetProxyConsent: (profileId: string, extensionId: string, removed: boolean) => shell['forgetProxyConsent']!.call(fake.self, profileId, extensionId, removed),
-    noticeWindow: () => ({ showToast: (message: string) => void toasts.push(message) })
+    sayProxyGivenBack: (name: string) => shell['sayProxyGivenBack']!.call(fake.self, name),
+    noticeWindow: () => ({ showToast: (message: string) => void toasts.push(message), openExtensionsTab: () => undefined })
   })
   shell['start']!.call(fake.self)
   const registered = fake.calls.filter((call) => call.name === 'engine.onExtensionForgotten')

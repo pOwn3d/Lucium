@@ -175,9 +175,9 @@ export function ReloadedGlyph() {
 }
 
 /** The arrow of a download in the chip and in the bubbles. */
-/** A shield: the proxy of the profile, once its banner is folded. */
-export function ShieldGlyph() {
-  return <Glyph name="shield" size={16} />
+/** A tunnel: the proxy an extension routes the profile through. */
+export function ProxyGlyph() {
+  return <Glyph name="proxy" size={16} />
 }
 
 /** A tick (a download that came to its end) and a warning triangle (one that did not): the colour is never the only signal. */

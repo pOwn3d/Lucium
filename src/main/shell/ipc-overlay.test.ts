@@ -314,3 +314,17 @@ describe('the list of work views', () => {
     expect(validOverlay({ panel: 'workviews' }, withViews(false))).toBe(false)
   })
 })
+
+describe('the popover of an extension proxy', () => {
+  it('is taken for a profile an extension drives, with the mark it hangs from, and for nothing else', async () => {
+    const anchor = { x: 8, y: 700, width: 200, height: 32 }
+    const state = createInitialState({ now: 1, newId: () => 'x' })
+    const driven = { get: () => ({ ...state, settings: { ...state.settings, profiles: { default: { proxyPilot: { id: 'a'.repeat(32), name: 'VPN' } } } } }) }
+    expect(validOverlay({ panel: 'proxy', anchor, profileId: 'default' }, driven as never)).toBe(true)
+    for (const request of [{ panel: 'proxy', anchor }, { panel: 'proxy', anchor, profileId: 'work' }, { panel: 'proxy', anchor, profileId: 'toString' }, { panel: 'proxy', profileId: 'default' }]) {
+      expect(validOverlay(request, driven as never), JSON.stringify(request)).toBe(false)
+    }
+    const { canOpenInPrivate } = await import('@shared/private-window')
+    expect(canOpenInPrivate('proxy')).toBe(false)
+  })
+})

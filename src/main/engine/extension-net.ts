@@ -48,8 +48,10 @@ import {
   mergeRequestHeaders,
   mergeResponseHeaders,
   PENDING_ASKS_MAX,
+  PILOT_ASKS_AGAIN,
   PILOT_RESEND_MS,
   PILOT_RESENDS,
+  PILOT_SAME_REQUEST_MS,
   readBlockingResponse,
   RESPONSES_MAX,
   SLOW_PAUSE_MS,
@@ -97,6 +99,8 @@ export interface ProxyLogin {
   port: number
   /** The headers the proxy sent with its question, when the browser tells them. */
   responseHeaders?: Record<string, string | string[]>
+  /** Another 407 of a request already asked about: the proxy did not take the login. Only the pilot of the proxy is asked again. */
+  again?: boolean
 }
 
 /** The events of chrome.webRequest. */
@@ -285,6 +289,8 @@ export class ExtensionNet {
   private readonly asks = new Map<string, PendingAsk>()
   private askCount = 0
   private proxyLogins = 0
+  /** The requests the pilot was asked a login for, by address, proxy and tab (see `pilotRequestId`). */
+  private readonly pilotAsks = new Map<string, { id: number; again: number; againAt: number; last: number }>()
   private readonly slow = new SlowListeners()
   /** The journal was told that the asks waiting at once reached their bound (told again once it went down). */
   private toldCrowded = false
@@ -1028,12 +1034,39 @@ export class ExtensionNet {
     }
     const extras: EventExtras = { statusCode: 407, challenge: { isProxy: true, scheme: login.scheme.toLowerCase(), realm: login.realm, challenger: { host: login.host, port: login.port } }, ...(login.responseHeaders ? { responseHeaders: login.responseHeaders } : {}) }
     const pilot = this.pilot
-    if (!pilot || !isPilotChallenge(pilot, login.host, login.port)) return this.blockAuth(request, extras)
+    if (!pilot || !isPilotChallenge(pilot, login.host, login.port)) return login.again ? null : this.blockAuth(request, extras)
     // The proxy a VPN extension set: its login is that extension's, and no other is told of it. One that is not loaded yet is waited for.
     const entry = this.entries.get(pilot.id)
     if (entry && !entry.canAnswerLogins) return null
+    const id = this.pilotRequestId(login, request.id)
+    if (id === null) return null
+    request.id = id
     if (this.listensForLogins(pilot.id)) return this.blockAuth(request, extras, pilot.id, true)
     return this.listenerOf(pilot.id).then((listens) => (listens ? this.blockAuth(request, extras, pilot.id, true) : null))
+  }
+
+  /**
+   * The `requestId` the pilot is told for this question: `fresh` for a first 407, the one of the first question for the next ones, null once it was
+   * asked again `PILOT_ASKS_AGAIN` times (a wrong password given at every question loops). Two requests to one address cannot be told apart: they
+   * share the count, so that the bound holds for both.
+   */
+  private pilotRequestId(login: ProxyLogin, fresh: number): number | null {
+    const now = Date.now()
+    for (const [key, asked] of this.pilotAsks) if (now - asked.last > PILOT_SAME_REQUEST_MS) this.pilotAsks.delete(key)
+    const key = JSON.stringify([login.url, login.host, login.port, login.tabId])
+    const asked = this.pilotAsks.get(key)
+    // Any question keeps the entry: a later 407 of the same request must find its `requestId`.
+    if (asked) asked.last = now
+    if (!login.again) {
+      // A first question does not renew the time of the count: an address asked over and over would else never be asked again once it is spent.
+      const again = asked && now - asked.againAt <= PILOT_SAME_REQUEST_MS ? asked.again : 0
+      this.pilotAsks.set(key, { id: fresh, again, againAt: asked?.againAt ?? 0, last: now })
+      return fresh
+    }
+    if (asked && asked.again >= PILOT_ASKS_AGAIN) return null
+    const id = asked?.id ?? fresh
+    this.pilotAsks.set(key, { id, again: (asked?.again ?? 0) + 1, againAt: now, last: now })
+    return id
   }
 
   /** Resolves true once the extension puts its listener of the logins, false if it has not within `PILOT_LOGIN_WAIT_MS`. */

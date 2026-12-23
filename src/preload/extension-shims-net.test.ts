@@ -274,6 +274,23 @@ describe('the listeners of chrome.webRequest', () => {
     expect(calls('webRequest', 'answer')).toEqual([['login', [{ authCredentials: { username: 'u', password: 'p' } }, { cancel: true }]]])
   })
 
+  it('the same token delivered twice calls the listener once, whether it was waiting for it or not', async () => {
+    const { chrome, calls, ask } = await worker(['webRequest', 'webRequestAuthProvider'])
+    const listener = vi.fn(() => ({ authCredentials: { username: 'u', password: 'p' } }))
+    const login = { url: 'https://x.example/private', type: 'main_frame', tabId: 4 }
+    // Put twice before the listener is back (a worker that starts), then twice after.
+    ask('onAuthRequired', login, 'woken')
+    ask('onAuthRequired', login, 'woken')
+    chrome.webRequest.onAuthRequired.addListener(listener, { urls: ['<all_urls>'] }, ['blocking'])
+    await settle()
+    expect(listener).toHaveBeenCalledTimes(1)
+    ask('onAuthRequired', login, 'live')
+    ask('onAuthRequired', login, 'live')
+    await settle()
+    expect(listener).toHaveBeenCalledTimes(2)
+    expect(calls('webRequest', 'answer').map(([token]) => token)).toEqual(['woken', 'live'])
+  })
+
   it('a worker started for a login keeps the token until its listener is back, and answers it', async () => {
     const { chrome, calls, ask } = await worker(['webRequest', 'webRequestAuthProvider'])
     ask('onAuthRequired', { url: 'https://x.example/private', type: 'main_frame', tabId: 4 }, 'woken')
@@ -282,6 +299,33 @@ describe('the listeners of chrome.webRequest', () => {
     await new Promise((resolve) => setTimeout(resolve, 5))
     await settle()
     expect(calls('webRequest', 'answer')).toEqual([['woken', [{ authCredentials: { username: 'u', password: 'p' } }]]])
+  })
+
+  // A worker that awaits something between two listeners: the question must outlive the first one, with or without being put again.
+  it('keeps a login asked until its own listener is back, when the worker puts another listener of chrome.webRequest first', async () => {
+    const { chrome, calls, ask } = await worker(['webRequest', 'webRequestAuthProvider'])
+    ask('onAuthRequired', { url: 'https://x.example/private', type: 'main_frame', tabId: 4 }, 'woken')
+    chrome.webRequest.onBeforeRequest.addListener(() => undefined, { urls: ['<all_urls>'] })
+    await settle()
+    const listener = vi.fn(() => ({ authCredentials: { username: 'u', password: 'p' } }))
+    chrome.webRequest.onAuthRequired.addListener(listener, { urls: ['<all_urls>'] }, ['blocking'])
+    await settle()
+    expect(calls('webRequest', 'answer')).toEqual([['woken', [{ authCredentials: { username: 'u', password: 'p' } }]]])
+    ask('onAuthRequired', { url: 'https://x.example/private', type: 'main_frame', tabId: 4 }, 'woken')
+    await settle()
+    expect(listener).toHaveBeenCalledTimes(1)
+  })
+
+  it('tells a listener of the logins that does not block once, though the question is put again', async () => {
+    const { chrome, ask } = await worker(['webRequest'])
+    const login = { url: 'https://x.example/private', type: 'main_frame', tabId: 4 }
+    ask('onAuthRequired', login, 'woken')
+    const listener = vi.fn()
+    chrome.webRequest.onAuthRequired.addListener(listener, { urls: ['<all_urls>'] })
+    await settle()
+    ask('onAuthRequired', login, 'woken')
+    await settle()
+    expect(listener).toHaveBeenCalledTimes(1)
   })
 
   it('a context that held a blocking listener always answers, so that the request never waits for it in vain; one that never held one stays silent', async () => {
