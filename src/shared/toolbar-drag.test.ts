@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { dropTarget, placeSlot, slotPlace, stepSlot, type BarGeometry, type Box } from './toolbar-drag'
-import { defaultToolbarLayout } from './toolbar-layout'
+import { defaultToolbarLayout, type ToolbarButton } from './toolbar-layout'
 
 const box = (left: number, width: number): Box => ({ left, right: left + width, top: 0, bottom: 40 })
 const geometry: BarGeometry = {
@@ -29,22 +29,22 @@ describe('where a dragged button would land', () => {
 })
 
 describe('the order after a drop or an arrow', () => {
-  const layout = defaultToolbarLayout()
+  const layout = { ...defaultToolbarLayout(), hidden: ['capture', 'downloads', 'split', 'reader', 'floating', 'translate', 'annotate', 'share'] as ToolbarButton[] }
 
   it('puts the button there and shows it again, and leaves a fixed slot alone', () => {
-    expect(placeSlot({ ...layout, hidden: ['site'] }, 'site', 'address')).toEqual({ order: ['nav', 'reload', 'purge', 'site', 'address', 'extensions'], hidden: [] })
-    expect(placeSlot(layout, 'reload', null).order).toEqual(['nav', 'purge', 'address', 'site', 'extensions', 'reload'])
+    expect(placeSlot({ ...layout, hidden: ['site', ...layout.hidden] }, 'site', 'address')).toEqual({ order: ['nav', 'reload', 'purge', 'site', 'address', 'extensions', 'capture', 'downloads', 'split', 'reader', 'floating', 'translate', 'annotate', 'share'], hidden: ['capture', 'downloads', 'split', 'reader', 'floating', 'translate', 'annotate', 'share'] })
+    expect(placeSlot(layout, 'reload', null).order).toEqual(['nav', 'purge', 'address', 'site', 'extensions', 'capture', 'downloads', 'split', 'reader', 'floating', 'translate', 'annotate', 'share', 'reload'])
     expect(placeSlot(layout, 'address', 'nav')).toBe(layout)
   })
 
   it('steps over a hidden button, so that every arrow shows', () => {
-    expect(stepSlot({ ...layout, hidden: ['site'] }, 'extensions', -1).order).toEqual(['nav', 'reload', 'purge', 'extensions', 'address', 'site'])
-    expect(stepSlot(layout, 'reload', 1).order).toEqual(['nav', 'purge', 'reload', 'address', 'site', 'extensions'])
+    expect(stepSlot({ ...layout, hidden: ['site', ...layout.hidden] }, 'extensions', -1).order).toEqual(['nav', 'reload', 'purge', 'extensions', 'address', 'site', 'capture', 'downloads', 'split', 'reader', 'floating', 'translate', 'annotate', 'share'])
+    expect(stepSlot(layout, 'reload', 1).order).toEqual(['nav', 'purge', 'reload', 'address', 'site', 'extensions', 'capture', 'downloads', 'split', 'reader', 'floating', 'translate', 'annotate', 'share'])
     expect(stepSlot(layout, 'extensions', 1)).toBe(layout)
   })
 
   it('counts the positions among the movable buttons shown, and names what stands before', () => {
     expect(slotPlace(layout, 'site')).toEqual({ position: 3, total: 4, after: 'address' })
-    expect(slotPlace({ ...layout, hidden: ['reload'] }, 'site')).toEqual({ position: 2, total: 3, after: 'address' })
+    expect(slotPlace({ ...layout, hidden: ['reload', ...layout.hidden] }, 'site')).toEqual({ position: 2, total: 3, after: 'address' })
   })
 })

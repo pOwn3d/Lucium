@@ -143,7 +143,7 @@ export type LittleCommand =
   | `goto-tab:${string}`
   | `dismiss-download:${string}`
 
-export type NavCommand = 'back' | 'forward' | 'reload' | 'stop' | 'purge'
+export type NavCommand = 'back' | 'forward' | 'reload' | 'stop' | 'purge' | 'reader' | 'float'
 
 /**
  * A tooltip the UI asks the shell to show: a navy capsule, drawn in a small window of its own so that it can overlap the page
@@ -416,10 +416,10 @@ export type MenuTarget =
   /** The button « Plus d'actions » (…) of the toolbar: the capture and the QR code of the page. */
   /**
    * The menu « ⋯ » of the toolbar; `anchor`: the button, in the CSS pixels of the interface, which the menu hangs under. `capture` is the submenu « Capturer »
-   * alone, opened at the pointer by the tile of the site panel.
+   * alone, opened at the pointer by the tile of the site panel, or under its button of the toolbar (`anchor`).
    */
   | { kind: 'toolbar'; id: 'more'; anchor?: PlusAnchor }
-  | { kind: 'toolbar'; id: 'capture' }
+  | { kind: 'toolbar'; id: 'capture'; anchor?: PlusAnchor }
   /** A right click on a part of the sidebar that had no menu (MENUS.md § 1.9 to 1.11): the header « Aujourd'hui », the row « Nouvel onglet », a button of the foot. */
   | { kind: 'part'; id: SidebarPart }
 
@@ -577,6 +577,10 @@ export interface UiSnapshot {
   scrollSyncedSplits?: string[]
   /** The page annotation is on (by default; LUCIUM_ANNOTATE=0 turns it off, from the sources or in a smoke run only): the toolbar shows its button « Annoter » at all times. Absent when off. */
   annotateEnabled?: true
+  /** The page annotation runs in this window: the toolbar's button shows it lit. Absent otherwise. */
+  annotating?: true
+  /** The page on screen is drawn by the PDF viewer (its address does not always say so): the toolbar greys what does nothing there. */
+  onPdf?: true
   /** The battery saver is on (shared/battery-saver.ts): the video behind a space pauses meanwhile. Absent when it is off. */
   batterySaverOn?: true
   /** macOS saves energy (its low power mode, or a low battery: shared/energy.ts): the video behind a space is a still picture. Absent otherwise. */

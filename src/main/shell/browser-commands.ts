@@ -66,7 +66,17 @@ export abstract class BrowserCommands extends BrowserOverlay {
     // A site in Developer Mode reloads without the HTTP cache: what a developer wants after editing a file.
     else if (command === 'reload') this.isDeveloperPage() ? page.reloadIgnoringCache() : page.reload()
     else if (command === 'purge') void this.clearSiteCacheAndReload()
+    else if (command === 'reader') void this.toggleReader().catch((error: unknown) => console.error('[toolbar] reader mode failed:', error instanceof Error ? error.message : String(error)))
+    else if (command === 'float') this.floatActivePage()
     else page.stop()
+  }
+
+  /** « Fenêtre flottante » of the toolbar: the page on screen goes to the mini window, or its window comes to the front when it is already there. */
+  private floatActivePage(): void {
+    const tab = activeTab(this.store.get())
+    if (!tab) return
+    if (this.leader.callWindow?.tab() === tab.id) this.floatingVideoTab(tab.id, 'show')
+    else this.openCall(tab.id)
   }
 
   /** Whether Back would close this tab and return to the one it was opened from (rules: `backClosesTab`). */

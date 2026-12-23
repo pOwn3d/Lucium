@@ -883,6 +883,9 @@ export abstract class BrowserBase {
   protected abstract noteDownload(download: DownloadInfo, sourcePageId: string | undefined): void
   protected abstract noteProfileUsed(profileId: string | undefined): void
   abstract openOverlay(request: OverlayRequest): void
+  /** The mini window of a whole page (browser-media.ts), for the toolbar's button (browser-commands.ts). */
+  abstract openCall(tabId: string, quiet?: boolean): boolean
+  abstract floatingVideoTab(tabId: string, command: 'show' | 'back'): void
   /** The sheet of recent files leaves the screen without an answer (browser-downloads.ts). */
   protected abstract dismissFileOffer(): void
   protected abstract followFileOffer(): void

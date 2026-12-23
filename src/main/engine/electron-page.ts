@@ -180,6 +180,12 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
     wc.on('did-stop-loading', () => {
       // Nothing loads any more: no navigation to the Extensions page is under way (a refused or cancelled one ends here).
       if (!wc.isLoading()) this.heading.ended()
+      // Looked for only while the toolbar draws « Mode lecture », which is greyed on a page without an article.
+      if (events.readsArticle?.() === true) {
+        void this.reader.probablyReadable().then((article) => {
+          if (article !== null && !wc.isDestroyed()) events.update({ article })
+        })
+      }
       // The page's own language (its lang attribute): the translation entry is offered only for another language. Read once per document
       // of the page (see LanguageReads), only while the translation is on, and in the translation's isolated world (the page cannot see it): a
       // frame that ends its loading after the page does not make the whole page be sampled again. The answer comes later: a navigation meanwhile
@@ -318,7 +324,7 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
         if (this.errors.certificateUntrusted()) events.update({ untrustedCertificate: true })
       }
     }))
-    this.reader = new ReaderMode(wc, this.hang({ win, radius: PAGE_RADIUS, navigate: (url) => this.loadURL(url), readAloud: () => events.menuOptions?.().readAloud === true, focused: () => events.focused(), clicked: () => events.pressed?.(), progress: (share) => events.readProgress?.(share) }))
+    this.reader = new ReaderMode(wc, this.hang({ win, radius: PAGE_RADIUS, navigate: (url) => this.loadURL(url), readAloud: () => events.menuOptions?.().readAloud === true, focused: () => events.focused(), clicked: () => events.pressed?.(), progress: (share) => events.readProgress?.(share), shown: (open) => events.update({ reader: open }) }))
     this.markdown = new MarkdownPicker(wc)
     // HTTPS first: the page tells the upgrade state when a navigation starts or commits, and can be sent back to http.
     upgrades.attach(wc.id, {

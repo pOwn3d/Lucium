@@ -54,6 +54,10 @@ export interface PageUpdate {
   pageLanguage?: string
   /** What was done with the cookie banner of the document on screen. */
   cookieBanner?: BannerState
+  /** Reader mode was laid over the page (true) or taken off it (false). */
+  reader?: boolean
+  /** Whether the document looks like it has an article; null: not known any more (the address changed within the page). Sent only while `readsArticle` says so. */
+  article?: boolean | null
   /** With `url`: a new document of the page (a navigation, not one within the page): what belonged to the document before it (its translation) is over. */
   newDocument?: true
 }
@@ -232,6 +236,8 @@ export interface PageEvents {
   pageTools?(): PageTools
   /** Which entries the page's menu adds (see `PageMenuOptions`); absent: none. */
   menuOptions?(): PageMenuOptions
+  /** Whether the interface needs to know that a page has an article (the toolbar draws « Mode lecture »). */
+  readsArticle?(): boolean
   /**
    * Shows the page's menu drawn by Lucium (shell/drawn-menu.ts) and answers whether it did; absent, or false: the engine shows the system's menu
    * instead, with the same entries.

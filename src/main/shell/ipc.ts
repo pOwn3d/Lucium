@@ -111,7 +111,7 @@ const HISTORY_QUERY_MAX = 500
 const QR_TEXT_MAX = 4096
 /** A multiple selection or drag can hold many tabs, not an unbounded list. */
 const TAB_IDS_MAX = 1000
-const NAV_COMMANDS = new Set<NavCommand>(['back', 'forward', 'reload', 'stop', 'purge'])
+const NAV_COMMANDS = new Set<NavCommand>(['back', 'forward', 'reload', 'stop', 'purge', 'reader', 'float'])
 const DOWNLOAD_COMMANDS = new Set<DownloadCommand>(['open', 'reveal', 'cancel', 'clear', 'pause', 'resume', 'open-with'])
 const MENU_KINDS = new Set<MenuTarget['kind']>(['tab', 'space', 'folder', 'download', 'split', 'nav', 'favorite', 'workview', 'toolbar', 'part'])
 

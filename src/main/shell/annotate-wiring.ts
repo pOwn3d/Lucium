@@ -73,7 +73,11 @@ export function installAnnotation({ sharedStore, load, preloadDir, windowManager
         load: (target, query) => load(target, { page: 'page-annotate-command', query }),
         preload: join(preloadDir, 'page-annotate-command.js'),
         language: () => getLanguage(),
-        changed: () => refreshMenu(),
+        changed: () => {
+          refreshMenu()
+          // The toolbar's button of each window says whether the annotation runs there.
+          for (const record of windowManager().list()) record.browser.republish()
+        },
         // ⌥⌘M system-wide only when the user asks for it; a closed shared window frees the annotation.
         globalToggle: () => sharedStore.get().settings.annotateGlobalShortcut,
         windowOpen: (window) => annotatedBrowser(window) !== undefined,

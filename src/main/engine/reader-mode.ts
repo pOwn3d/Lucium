@@ -6,6 +6,7 @@
 import type { BrowserWindow, Input, WebContents } from 'electron'
 // The library's own file, as text: it runs inside the page (it needs the page's DOM), not in this process.
 import readabilitySource from '@mozilla/readability/Readability.js?raw'
+import readerableSource from '@mozilla/readability/Readability-readerable.js?raw'
 import { randomBytes } from 'node:crypto'
 import { canRead, cleanArticle, readerDocument } from '@shared/reader'
 import { DEFAULT_READER_PREFS, readerMessage, type ReaderPrefs } from '@shared/reader-pill'
@@ -16,6 +17,11 @@ import type { Bounds } from './types'
 /** An isolated world of its own: the page cannot see the library or tamper with it. Any number outside the ones Chromium hands to extensions would do. */
 const READER_WORLD = 4_200_018
 const EXTRACT_TIMEOUT_MS = 8000
+
+/** Readability's own cheap guess of whether a page holds an article: it reads the text nodes, it extracts nothing. */
+const PROBE = `(() => { const module = undefined;
+${readerableSource}
+return isProbablyReaderable(document) })()`
 
 const EXTRACT = `
 ${readabilitySource}
@@ -47,6 +53,8 @@ export interface ReaderHost {
   clicked?(): void
   /** How far the article on screen was scrolled, 0 to 1. */
   progress?(share: number): void
+  /** The reader was laid over the page, or taken off it: the toolbar lights its button. */
+  shown?(open: boolean): void
 }
 
 export class ReaderMode {
@@ -75,6 +83,19 @@ export class ReaderMode {
       this.documents++
       this.close()
     })
+  }
+
+  /** Whether the page on screen looks like it has an article (the toolbar greys « Mode lecture » otherwise); null when it cannot be told. */
+  async probablyReadable(): Promise<boolean | null> {
+    if (this.wc.isDestroyed() || !canRead(this.wc.getURL())) return null
+    const shown = this.documents
+    try {
+      const found: unknown = await this.wc.executeJavaScriptInIsolatedWorld(READER_WORLD, [{ code: PROBE }])
+      return shown === this.documents && typeof found === 'boolean' ? found : null
+    } catch (error) {
+      if (!this.wc.isDestroyed()) console.warn('[reader] the page could not be looked at for an article:', error instanceof Error ? error.message : String(error))
+      return null
+    }
   }
 
   isOpen(): boolean {
@@ -140,6 +161,7 @@ export class ReaderMode {
       if (this.cover !== cover) return 'unavailable'
       cover.place(this.bounds)
       cover.focus()
+      this.host.shown?.(true)
       return 'opened'
     } catch (error) {
       console.error('[reader] cannot open the reader:', error)
@@ -153,6 +175,7 @@ export class ReaderMode {
     const cover = this.cover
     if (!cover) return
     this.cover = null
+    this.host.shown?.(false)
     // A zoom in the reader must not stay on what the next cover (a crashed tab, another article) shows: they share the data: scheme.
     if (this.factor !== 1 && !cover.webContents.isDestroyed()) cover.webContents.setZoomFactor(1)
     cover.dispose()

@@ -42,7 +42,7 @@ import { energyWatch } from './energy-watch'
 import { scrollBarsOfSnapshot, systemScrollBars } from './system-scroll-bars'
 import { littleShortcutOfSnapshot } from './little-shortcut'
 import { shortcutDeliveryOfSnapshot } from './shortcut-delivery'
-import { annotateShortcutOfSnapshot } from './page-annotate'
+import { annotateShortcutOfSnapshot, annotatingOfSnapshot } from './page-annotate'
 import { runTransfer, type TransferResult, type TransferSide } from './tab-transfer'
 import { leavesWindowEmpty, tabIsLive } from '@shared/tab-transfer'
 import { NEW_WINDOW, windowMoveRefusal, type WindowChoice } from '@shared/window-move'
@@ -556,6 +556,8 @@ export class Browser extends BrowserLayout {
       ...this.scrollSyncedOfSnapshot(raw),
       // The page annotation (on by default; LUCIUM_ANNOTATE=0 turns it off, from the sources or in a smoke run only): the toolbar shows its button only then.
       ...annotateToolbarFlag(process.env),
+      ...annotatingOfSnapshot(() => this.annotationSource()),
+      ...(this.showsPdf(activeTab(raw)?.id ?? '') ? { onPdf: true as const } : {}),
       ...this.saverOfSnapshot(),
       ...this.videoPauseOfSnapshot(),
       // The system always shows the scroll bars: the lists that hide theirs draw them (shared/scroll-bars.ts).

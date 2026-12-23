@@ -163,3 +163,25 @@ describe('the sheet of the bar (SPEC § 18.5)', () => {
     expect(css).toMatch(/:root\[data-contrast='more'\] \.pane-bar \{ box-shadow: inset 0 -1px 0 var\(--ligne-forte\); \}/)
   })
 })
+
+describe('« Vue scindée » on the bar of the focused pane (board TB02: a split view draws no toolbar)', () => {
+  const bar = (focused: boolean, splitButton?: 'open' | 'full') =>
+    mount(createElement(PaneBar, { tab: tab('a'), runtime, focused, style: {}, splitButton, onSelect: () => undefined, onClose: () => undefined, onExpand: () => undefined }))
+  const button = (host: HTMLElement) => host.querySelector<HTMLButtonElement>('.pb-split')
+
+  it('is lit, said as on, and adds a pane', () => {
+    const found = button(bar(true, 'open'))!
+    expect([found.getAttribute('aria-label'), found.getAttribute('aria-pressed')]).toEqual(['Vue scindée', 'true'])
+    act(() => found.click())
+    expect(calls.overlays).toEqual([{ panel: 'commandbar', mode: 'split', initial: '' }])
+  })
+
+  it('is greyed at four panes, and drawn on no other pane nor when taken off the toolbar', () => {
+    const found = button(bar(true, 'full'))!
+    expect([found.disabled, found.getAttribute('aria-disabled')]).toEqual([false, 'true'])
+    act(() => found.click())
+    expect(calls.overlays).toEqual([])
+    expect(button(bar(false, 'open'))).toBeNull()
+    expect(button(bar(true))).toBeNull()
+  })
+})

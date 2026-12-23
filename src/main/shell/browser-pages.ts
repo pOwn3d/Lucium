@@ -314,6 +314,7 @@ export abstract class BrowserPages extends BrowserTools {
       sitePictureInPicture: () => void this.takeSitePictureInPicture(tab.id).catch((error: unknown) => console.error('[pip] the site\'s Picture in Picture could not be taken into Lucium\'s window:', error instanceof Error ? error.message : String(error))),
       pageTools: () => this.toolsFor(tab.id),
       menuOptions: () => this.menuOptionsFor(tab.id),
+      readsArticle: () => !this.store.get().settings.toolbarLayout.hidden.includes('reader'),
       // The menu drawn by Lucium over this window; without it (the tests of the windows), the system's.
       drawMenu: (menu) => drawnMenus()?.show(this.win, menu) ?? false,
       // The language of a page is read only while the translation is on: switched off, nothing runs in the pages for it.
@@ -673,12 +674,15 @@ export abstract class BrowserPages extends BrowserTools {
     }
     // A frozen page cannot start loading by itself: someone navigated it, which gives it a live document again.
     if (loading === true && this.frozen.delete(id)) this.setAwake(id, true)
-    const { failed: wasFailed, unread: _wasUnread, unreadMark: _wasMark, changedIcon: wasIcon, untrustedCertificate: wasUntrusted, pageLanguage: wasLanguage, translation: wasTranslation, cookieBanner: wasBanner, ...current } =
+    const { failed: wasFailed, unread: _wasUnread, unreadMark: _wasMark, changedIcon: wasIcon, untrustedCertificate: wasUntrusted, pageLanguage: wasLanguage, translation: wasTranslation, cookieBanner: wasBanner, reader: wasReader, noArticle: wasNoArticle, ...current } =
       this.runtime.tabs[id] ?? { loading: false, audible: false, muted: false, awake: true }
     // A new document: the language and the translation of the one before are over. The language a page tells is another one than the target (or '').
     const fresh = patch.newDocument === true
     const pageLanguage = patch.pageLanguage ?? (fresh ? '' : (wasLanguage ?? ''))
     const translation = fresh ? undefined : wasTranslation
+    const reader = patch.reader ?? wasReader === true
+    // A new document, or another address within one, is not known to lack an article.
+    const noArticle = patch.article !== undefined ? patch.article === false : fresh || url !== undefined ? false : wasNoArticle === true
     const cookieBanner = patch.cookieBanner !== undefined ? { state: patch.cookieBanner, at: Date.now() } : fresh ? undefined : wasBanner
     // The icon's address is only compared (the image is never read, nothing is sent): a change while the tab is in the background gets its dot, if the switch is on.
     const iconMarked =
@@ -709,6 +713,8 @@ export abstract class BrowserPages extends BrowserTools {
           ...(pageLanguage !== '' ? { pageLanguage } : {}),
           ...(translation ? { translation } : {}),
           ...(cookieBanner ? { cookieBanner } : {}),
+          ...(reader ? { reader: true as const } : {}),
+          ...(noArticle ? { noArticle: true as const } : {}),
           loading: loading ?? current.loading,
           audible: audible ?? current.audible,
           ...(trackActions ? { previous: trackActions.previous, next: trackActions.next } : {}),

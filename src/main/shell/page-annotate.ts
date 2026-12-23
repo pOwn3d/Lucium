@@ -67,7 +67,8 @@ import {
   type PageBrush,
   type PageEdit,
   type PageMode,
-  type PageNote
+  type PageNote,
+  windowNumber
 } from '@shared/page-annotate'
 import { pageLayerCall, type PageLayerConfig } from '@shared/page-annotate-layer'
 import { isAutoClear, type AutoClear } from '@shared/annotate-auto-clear'
@@ -163,6 +164,15 @@ let toggleTaken = false
 /** What the snapshot says of the system-wide ⌥⌘M: present while the setting is on and the system refused the keys. */
 export function annotateShortcutOfSnapshot(): Pick<UiSnapshot, 'annotateGlobalTaken'> {
   return toggleTaken ? { annotateGlobalTaken: true } : {}
+}
+
+/** The window the annotation runs in (null: any of them), absent while it does not run: one for the application, like `PageAnnotate`. */
+let running: { window: string | null } | null = null
+
+/** What the snapshot of a window says of a running annotation; `source` (the media source id of the window) is asked only while one runs. */
+export function annotatingOfSnapshot(source: () => string): Pick<UiSnapshot, 'annotating'> {
+  if (!running || (running.window !== null && windowNumber(running.window) !== windowNumber(source()))) return {}
+  return { annotating: true }
 }
 
 const listeners = new Set<(tabId: string, page: Page) => void>()
@@ -429,6 +439,7 @@ export class PageAnnotate {
     this.deps.beforeStart?.(source)
     this.on = true
     this.window = source
+    running = { window: source }
     this.autoClearTold = this.autoClearKey()
     this.lettersTold = this.letterKeys()
     // The first time the bar opens (the hint was not dismissed yet), a bubble beside the bar says where to take it.
@@ -466,6 +477,7 @@ export class PageAnnotate {
   stop(): void {
     if (!this.on) return
     this.on = false
+    running = null
     this.autoTab = null
     this.stopKeys?.()
     this.stopKeys = null

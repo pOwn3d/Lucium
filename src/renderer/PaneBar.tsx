@@ -30,6 +30,8 @@ export interface PaneBarProps {
   style: CSSProperties
   /** Room kept empty at the start of the bar for the traffic lights (a bar of the top row with the sidebar at the right). */
   leading?: number
+  /** « Vue scindée » is on the toolbar: the focused pane shows it lit; `full`: no pane can be added. */
+  splitButton?: 'open' | 'full' | undefined
   /** The button ☰ starts the bar: the window has no menu bar (Windows) and this bar is at the window's top left. */
   menu?: boolean
   /** The buttons of the system lie over the end of this bar (the window's top right). */
@@ -45,7 +47,7 @@ export interface PaneBarProps {
   onExpand: () => void
 }
 
-export function PaneBar({ tab, runtime, focused, style, leading = 0, menu = false, underControls = false, draggable = false, badges = false, keys, suffixes, onSelect, onClose, onExpand }: PaneBarProps) {
+export function PaneBar({ tab, runtime, focused, style, leading = 0, menu = false, underControls = false, draggable = false, badges = false, splitButton, keys, suffixes, onSelect, onClose, onExpand }: PaneBarProps) {
   const info = tab ? runtime.tabs[tab.id] : undefined
   const address = tab ? toolbarAddress(tab.url, false) : { host: '', rest: '' }
   // What stands for the site is taken from the address alone, never from the title, which the page writes.
@@ -83,6 +85,12 @@ export function PaneBar({ tab, runtime, focused, style, leading = 0, menu = fals
       </span>
       {tab && info?.capturedBy !== undefined && <CaptureMark by={info.capturedBy} tabId={tab.id} />}
       <span className="pb-actions">
+        {focused && splitButton !== undefined && (
+          // Unavailable without `disabled`, as on the toolbar: it stays in the order of Tab and says why.
+          <button type="button" className="pb-button pb-split" data-action="pane-split" aria-label={t('toolbar.vue-scindee')} aria-pressed="true" aria-disabled={splitButton === 'full' ? true : undefined} {...tipProps(t('toolbar.vue-scindee'), undefined, undefined, undefined, splitButton === 'full' ? t('split-drop.quatre-volets-au-plus') : undefined)} onClick={splitButton === 'full' ? undefined : () => api().openOverlay({ panel: 'commandbar', mode: 'split', initial: '' })}>
+            <Icon name="split" />
+          </button>
+        )}
         <button type="button" className="pb-button" data-action="pane-expand" aria-label={t('split-bar.agrandir-ce-volet')} {...tipProps(t('split-bar.agrandir-ce-volet'))} disabled={!tab} onClick={onExpand}>
           <Icon name="expand" />
         </button>
