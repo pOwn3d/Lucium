@@ -53,6 +53,8 @@ export function drawnBackground(background: SpaceBackground | undefined, platfor
 // and the strength is 35 % at a luminance of 10 or less, 65 % at 60 or more, in a straight line between, rounded to 5 (the step of the slider).
 // To redo it after a video changed: make its picture again (resources/backgrounds/README.md), measure it, write the figure in LEFT_LUMA, and update the
 // strengths pinned by builtin-backgrounds.test.ts.
+// The auroras are the exception: the sky of their video was darkened on 2026-12-23, and their figure stays the one of the first video, because it only serves
+// to recognise a background saved with the first look (65 %) and to compare with the sidebar's own measure.
 // Measured on 2026-11-07:
 //   aurores-boreales 58.6 → 65   temple-brume 49.8 → 60 (the value the maintainer validated)   village 52.1 → 60
 //   foret 42.7 → 55   montagnes 41.2 → 55   ville-cyberpunk 46.8 → 55
@@ -90,7 +92,7 @@ const LEFT_LUMA: Record<BuiltinBackgroundId, number> = {
 // The strength of the even veil each video comes with, and the least it is drawn with under light letters: from the measure of the whole loop
 // (scripts/background-contrast/measure.mjs; the rule and the report: docs/contraste-fonds-video.md), the least multiple of 5 at which white text holds
 // 4.5:1 over the 90th percentile of the picture under the rows, and never under the figures approved on the board FV03 (floating island 35, auroras 25,
-// pirate ship 20, the others 15). Checked by builtin-contrast.test.ts. The auroras keep an accepted exception: their brightest streaks stay under 4.5:1.
+// pirate ship 20, the others 15). Checked by builtin-contrast.test.ts.
 const MIN_VEIL: Record<BuiltinBackgroundId, number> = {
   'aurores-boreales': 25,
   'temple-brume': 15,

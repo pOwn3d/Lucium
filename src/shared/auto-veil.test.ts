@@ -197,11 +197,11 @@ describe('the look of a measured file', () => {
 
 describe('the calibration on the videos of Lucium', () => {
   // Mean luma, 95th and 5th percentiles of relative luminance, and the strength of builtin-backgrounds.ts (validated by eye for the first nine only). Measured on
-  // 2026-11-12 (the last five on 2026-12-05, the eight after them on 2026-12-17) with ffmpeg, 8 frames of each video from 5 % to 95 % of its length, brought down to 72 × 128, the left 60 % of each:
+  // 2026-11-12 (the last five on 2026-12-05, the eight after them on 2026-12-17, the auroras again on 2026-12-23) with ffmpeg, 8 frames of each video from 5 % to 95 % of its length, brought down to 72 × 128, the left 60 % of each:
   //   ffmpeg -ss <time> -i lucium-<id>.mp4 -frames:v 1 -vf scale=72:128:flags=area -f rawvideo -pix_fmt rgb24 -
   // then, on every pixel, luma = 0.299 R + 0.587 G + 0.114 B and the WCAG relative luminance, whose percentiles are taken over all the frames.
   const EIGHT_FRAMES: Record<BuiltinBackgroundId, [meanY: number, p95: number, p05: number]> = {
-    'aurores-boreales': [55.6, 0.261, 0.0036],
+    'aurores-boreales': [52.9, 0.235, 0.0033],
     'temple-brume': [45.0, 0.177, 0.003],
     village: [50.4, 0.129, 0.0097],
     foret: [41.1, 0.063, 0.0087],
@@ -228,7 +228,7 @@ describe('the calibration on the videos of Lucium', () => {
   //   ffmpeg -ss <time> -i lucium-<id>.mp4 -frames:v 1 -vf "crop=<0.45 × height>:<height>:<centred>:0,scale=64:<height>:flags=area" ...
   // and the left 38 columns.
   const AS_THE_PANEL: Record<BuiltinBackgroundId, [meanY: number, p95: number, p05: number]> = {
-    'aurores-boreales': [57.8, 0.29, 0.0037],
+    'aurores-boreales': [55.0, 0.254, 0.003],
     'temple-brume': [47.8, 0.197, 0.0032],
     village: [51.4, 0.134, 0.0109],
     foret: [41.9, 0.064, 0.0096],

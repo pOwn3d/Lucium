@@ -10,7 +10,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { AA_TEXT } from './contrast'
 import { NOT_GUARANTEED_COLUMN, cellContrasts, effectiveContrast, leastScrim, leastVeil, worstCell, type CellContrast, type ContrastResults } from './background-contrast'
-import { BUILTIN_BACKGROUND_IDS, builtinBackground, builtinButtonScrim, builtinScrimOf, builtinVeil, builtinVideoFile, type BuiltinBackgroundId } from './builtin-backgrounds'
+import { BUILTIN_BACKGROUND_IDS, builtinBackground, builtinButtonScrim, builtinScrimOf, builtinVideoFile, type BuiltinBackgroundId } from './builtin-backgrounds'
 
 const ROOT = join(__dirname, '..', '..')
 const results = JSON.parse(readFileSync(join(ROOT, 'scripts', 'background-contrast', 'results.json'), 'utf8')) as ContrastResults
@@ -61,10 +61,6 @@ function report(): string {
     lines.push(`| ${id} | ${veil} % | ${text.contrast.toFixed(2)} | ${where(text)} | ${lead.contrast.toFixed(2)} | ${trailing(id).contrast.toFixed(2)} | ${builtinScrimOf(id)} % | ${trailing(id, builtinScrimOf(id)).contrast.toFixed(2)} | ${under(id).toFixed(1)} % |`)
   }
   lines.push(
-    '',
-    '## L’exception des aurores',
-    '',
-    `Décision du chef (22/12) : les reflets les plus vifs des aurores boréales restent sous 4,5:1, ce sont des éclats brefs dans la boucle. Mesuré avec le voile livré (${builtinVeil('aurores-boreales')} %) : ${under('aurores-boreales').toFixed(1)} % des pixels sous les lignes. Le 90e centile, lui, tient les 4,5:1.`,
     ''
   )
   return lines.join('\n')
