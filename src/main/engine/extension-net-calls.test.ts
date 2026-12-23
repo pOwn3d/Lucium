@@ -12,6 +12,8 @@ import { afterAll, describe, expect, it, vi } from 'vitest'
 import { ActiveTabGrants } from '@shared/extension-access'
 import { guardedScript, NO_PAGE_ACCESS, SCRIPT_WORLDS_FROM, ScriptWorlds } from '@shared/active-tab-script'
 import { AUTH_ERRORS } from '@shared/chrome-compat'
+import { withProxyForgotten, type ProfileOverrides } from '@shared/profiles'
+import { ProxyPilots } from './proxy-pilot'
 import { constructEngine, emitApp } from './engine-constructed.test-support'
 import { LentAsks } from './lent-asks'
 import { inertEngine, madeSessions, type FakeProfileSession } from '../profile-made.test-support'
@@ -209,6 +211,44 @@ describe('what the person allowed an extension to capture, when the extension go
     known.set('p:other', { path: '/Users/jane/elsewhere', info: { profileId: 'p', id: 'other' } })
     methods['forgetExtensionFolder']!.call(world.engine, folder)
     expect(forgotten.sort()).toEqual([['p', EXT], ['q', EXT]])
+  })
+
+  // A folder that did not load in this launch: the ledger still knows its identifier, and the settings still hold the route it set.
+  const notLoaded = (idOfPath: string | undefined, holder = EXT) => {
+    const world = profileMade()
+    const pilots = new ProxyPilots({} as never)
+    let profiles: ProfileOverrides = { p: { proxyPilot: { id: holder, name: 'Proxy', server: 'http://127.0.0.1:8080', bypass: [] } } }
+    pilots.configure({ p: profiles['p']!.proxyPilot! })
+    Object.assign(world.engine, { proxyPilots: pilots, extensionLedger: () => ({ idOfPath: (path: string) => (path === folder ? idOfPath : undefined) }) })
+    ;(world.engine as unknown as { onExtensionForgotten(listener: (profileId: string, extensionId: string, removed: boolean) => void): void }).onExtensionForgotten(
+      (profileId, extensionId, removed) => void (profiles = withProxyForgotten(profiles, profileId, extensionId, removed))
+    )
+    return { ...world, forget: () => methods['forgetExtensionFolder']!.call(world.engine, folder), route: () => profiles['p']?.proxyPilot }
+  }
+
+  it('gives the route back when a folder that was not loaded in this launch is forgotten', () => {
+    const world = notLoaded(EXT)
+    world.forget()
+    expect(world.route()).toBeUndefined()
+  })
+
+  it('leaves the route of another extension, and does nothing for a folder the ledger never saw', () => {
+    for (const world of [notLoaded(EXT, 'b'.repeat(32)), notLoaded(undefined)]) {
+      world.forget()
+      expect(world.route()).toBeDefined()
+    }
+  })
+
+  it('keeps the route when the same extension still comes from somewhere else: loaded in the profile, or another folder of the list', () => {
+    const loaded = notLoaded(EXT)
+    ;(loaded.engine['known'] as Map<string, unknown>).set(`p:${EXT}`, { path: '/Users/jane/copy', info: { profileId: 'p', id: EXT } })
+    loaded.forget()
+    expect(loaded.route()).toBeDefined()
+    const listed = notLoaded(EXT)
+    ;(listed.engine['extensionPaths'] as Set<string>).add('/Users/jane/copy')
+    Object.assign(listed.engine, { extensionLedger: () => ({ idOfPath: () => EXT }) })
+    listed.forget()
+    expect(listed.route()).toBeDefined()
   })
 
   it('is told when the folder of an extension is loaded again with other permissions, and not when they are the same: a version or a name that changes is no reason', () => {

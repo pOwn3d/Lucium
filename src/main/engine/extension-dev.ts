@@ -217,11 +217,16 @@ export class ExtensionDev implements ExtensionDevTools {
     return entry ? this.removeFolderAt(entry.path) : null
   }
 
-  /** The same, named by the folder (a folder taken out of Settings): null when no extension known in any profile comes from it, as when it was removed already. */
+  /**
+   * The same, named by the folder (a folder taken out of Settings): null when no extension known in any profile comes from it, as when it was
+   * removed already or did not load in this launch. The engine forgets such a folder all the same: what it left in the settings goes with it.
+   */
   removeFolderAt(path: string): { path: string; name: string } | null {
-    const entry = this.host.known().find((e) => e.path === path && e.info.source === 'unpacked')
-    if (!entry) return null
+    const from = this.host.known().filter((e) => e.path === path)
+    const entry = from.find((e) => e.info.source === 'unpacked')
+    // A folder of the Web Store is uninstalled, never forgotten.
+    if (!entry && from.length > 0) return null
     this.host.forgetFolder(path)
-    return { path, name: entry.info.name }
+    return entry ? { path, name: entry.info.name } : null
   }
 }

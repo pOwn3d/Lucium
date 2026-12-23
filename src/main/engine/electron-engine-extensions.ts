@@ -369,7 +369,20 @@ export abstract class ElectronEngineExtensions extends ElectronEngineNetwork {
       this.loaded.delete(key)
       this.extensionForgotten(entry.info.profileId, entry.info.id, true)
     }
+    this.forgetRouteOfFolder(path)
     this.extensionsChanged()
+  }
+
+  /**
+   * A folder that did not load in this launch is in no profile, but the route its extension set stays in the settings: the ledger gives its
+   * identifier. A profile where the same extension still comes from somewhere else keeps it.
+   */
+  private forgetRouteOfFolder(path: string): void {
+    const id = this.extensionLedger().idOfPath(path)
+    if (id === undefined || [...this.extensionPaths].some((other) => this.extensionLedger().idOfPath(other) === id)) return
+    for (const profileId of this.proxyPilots.profilesOf(id)) {
+      if (!this.known.has(`${profileId}:${id}`)) this.extensionForgotten(profileId, id, true)
+    }
   }
 
   /**

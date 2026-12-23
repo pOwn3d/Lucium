@@ -113,6 +113,11 @@ export class ProxyPilots {
     return this.pilots.get(profileId)
   }
 
+  /** The profiles whose settings name this extension as the one that drives their proxy. */
+  profilesOf(extensionId: string): string[] {
+    return [...this.pilots].flatMap(([profileId, pilot]) => (pilot.id === extensionId ? [profileId] : []))
+  }
+
   /** Whether a session is routed by an extension now. */
   routes(session: object): boolean {
     const profileId = this.ids.get(session)
