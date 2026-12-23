@@ -4,4 +4,4 @@
 
 ### Fixed
 
-- **Extension proxy login**: when the proxy refuses the login, the extension is asked again, twice at most.
+- **Extension proxy login**: when the proxy refuses the login, the extension is asked again, twice at most. A password refused that way is not tried again for the other requests for half a minute.

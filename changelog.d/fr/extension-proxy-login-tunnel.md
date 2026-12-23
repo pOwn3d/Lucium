@@ -4,4 +4,4 @@
 
 ### Corrections
 
-- **Identifiants du proxy d’extension** : quand le proxy refuse l’identifiant, l’extension est interrogée de nouveau, deux fois au plus.
+- **Identifiants du proxy d’extension** : quand le proxy refuse l’identifiant, l’extension est interrogée de nouveau, deux fois au plus. Un mot de passe ainsi refusé n’est pas réessayé pour les autres requêtes pendant une demi-minute.

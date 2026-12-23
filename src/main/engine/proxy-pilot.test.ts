@@ -94,16 +94,48 @@ describe('priming a session', () => {
     expect(callback).toHaveBeenCalledWith('u', 'p')
     // The proxy did not take it: asked again twice, then refused.
     for (let time = 0; time < 2; time++) handlers['login']!(info, vi.fn())
+    // The fourth 407 proves the third answer wrong: the net is told of it, and says no.
+    net.proxyLogin.mockReturnValueOnce(null)
     const spent = vi.fn()
     handlers['login']!(info, spent)
+    const beyond = vi.fn()
+    handlers['login']!(info, beyond)
     await settle()
     expect(spent).toHaveBeenCalledWith()
-    expect(net.proxyLogin).toHaveBeenCalledTimes(3)
-    expect((net.proxyLogin.mock.calls as unknown as Array<[{ again?: boolean }]>).map(([login]) => login.again === true)).toEqual([false, true, true])
+    expect(beyond).toHaveBeenCalledWith()
+    expect(net.proxyLogin).toHaveBeenCalledTimes(4)
+    expect((net.proxyLogin.mock.calls as unknown as Array<[{ again?: boolean }]>).map(([login]) => login.again === true)).toEqual([false, true, true, true])
     handlers['response']!({ statusCode: 502, on: (event: string, listener: () => void) => event === 'end' && listener() })
     await settle()
     await pilots.prime('default')
     expect(host.request).toHaveBeenCalledTimes(1)
+  })
+
+  it('tells the real net of the last refusal, so that a page is not asked again with a password the priming saw refused', async () => {
+    const told: Array<{ ask?: string }> = []
+    const extensions = new ExtensionNet({ saved: () => undefined, save: () => undefined, siteOf: () => null, changed: () => {}, warn: () => {}, badge: () => {}, ruleGivenUp: () => {}, readRuleset: async () => [], send: (_id, _event, _details, _wake, _contexts, ask) => void told.push({ ask }) } satisfies ExtensionNetHost)
+    extensions.add(VPN, '/ext/vpn', { manifest_version: 3, permissions: ['webRequest', 'webRequestAuthProvider'], host_permissions: ['<all_urls>'] })
+    extensions.listen(VPN, 'worker:vpn', 'onAuthRequired', { urls: ['<all_urls>'] }, ['asyncBlocking'], true)
+    const { host, handlers } = world()
+    const pilots = new ProxyPilots(host)
+    pilots.attach('default', {}, extensions)
+    pilots.configure({ default: pilot })
+    await settle()
+    const answer = () => extensions.answer(VPN, 'worker:vpn', told.at(-1)!.ask, [{ authCredentials: { username: 'u', password: 'wrong' } }])
+    for (let time = 0; time < 4; time++) {
+      const before = told.length
+      handlers['login']!(info, vi.fn())
+      if (told.length > before) answer()
+      await settle()
+    }
+    expect(told).toHaveLength(3)
+    pilots.login(question())
+    answer()
+    await settle()
+    expect(told).toHaveLength(4)
+    pilots.login(question({ firstAuthAttempt: false }))
+    await settle()
+    expect(told).toHaveLength(4)
   })
 
   it('gives nothing to another server, and still answers the question', async () => {

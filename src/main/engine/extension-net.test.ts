@@ -1071,9 +1071,9 @@ describe('the login of the proxy a VPN extension drives', () => {
     const made = piloted()
     listen(made.net, 'a')
     /** One question, answered at once: the `requestId` the pilot was told, null when it was not asked. */
-    const question = (again: boolean): unknown => {
+    const question = (again: boolean, url = login.url): unknown => {
       const before = made.sent.length
-      void made.net.proxyLogin({ ...login, again })
+      void made.net.proxyLogin({ ...login, url, again })
       if (made.sent.length === before) return null
       made.net.answer('a', 'worker:a', made.sent.at(-1)!.ask, [{ authCredentials: { username: 'u', password: 'p' } }])
       return made.sent.at(-1)!.details['requestId']
@@ -1103,6 +1103,20 @@ describe('the login of the proxy a VPN extension drives', () => {
     await wait(2000)
     const later = question(false)
     expect(question(true)).toBe(later)
+  })
+
+  // A wrong password: each request has its own count, so without this the pilot's refused password would be given again for every one of them.
+  it('asks no other request again once the proxy refused every answer given for one, and asks again later', async () => {
+    const { question, wait } = asking()
+    for (const again of [false, true, true]) expect(question(again)).not.toBeNull()
+    expect(question(true)).toBeNull()
+    const other = 'https://y.example/b'
+    // Its first question is still asked: the person may have corrected the password meanwhile.
+    expect(question(false, other)).not.toBeNull()
+    expect(question(true, other)).toBeNull()
+    await wait(PILOT_SAME_REQUEST_MS + 1)
+    expect(question(false, other)).not.toBeNull()
+    expect(question(true, other)).not.toBeNull()
   })
 
   it('leaves the other proxies to every extension that answers logins', () => {

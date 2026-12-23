@@ -44,8 +44,7 @@
 }
 .pb-button:hover:not(:disabled) { background: var(--survol); color: var(--texte); }
 .pb-button:active:not(:disabled) { background: var(--presse); }
-.pb-button:disabled, .pb-button[aria-disabled='true'] { opacity: 0.45; }
-.pane-bar .pb-split[aria-pressed='true'] { color: var(--accent-text); background: var(--accent-soft); }
+.pb-button:disabled { opacity: 0.45; }
 .pb-domain:focus-visible, .pb-button:focus-visible { outline: var(--focus-largeur) solid var(--focus); outline-offset: -1px; }
 
 /* A pane too narrow for its bar (four panes in a small window): the icon and the address give their room first, then the buttons shrink together, so that

@@ -15,7 +15,11 @@ final class EraseAndRetryTests: BrowserCoreTestCase {
 
         _ = await model.clearSiteDataAndRetry(host: try XCTUnwrap(SiteData.host(of: failed)))
 
-        try await eventually("the failed address is on screen", { model.webView?.url?.absoluteString == failed })
-        XCTAssertNil(model.loadFailures[tab])
+        // The URL of a web view is the requested one as soon as `load` is called, before WebKit has told anything: the proof is the page that was served,
+        // its title, and the screen of the failure taken down by the navigation.
+        try await eventually("the failed address is loaded", {
+            model.webView?.url?.absoluteString == failed && model.activeTab?.title == "Page A" && model.loadFailures[tab] == nil
+        })
+        XCTAssertTrue(server.requestedPaths.contains("/a.html"), "\(server.requestedPaths)")
     }
 }

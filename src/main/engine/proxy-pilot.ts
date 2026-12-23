@@ -277,8 +277,9 @@ export class ProxyPilots {
             if (login !== null && login !== 'cancel') callback(login.username, login.password)
             else callback()
           })
-        // Bounded: a wrong password given again at every question loops (some thirty attempts in ten seconds).
-        if (asks > PILOT_ASKS_AGAIN || !info.isProxy || !isPilotChallenge(pilot, info.host, info.port)) return give(null)
+        // Bounded: a wrong password given again at every question loops (some thirty attempts in ten seconds). The net is told of one refusal
+        // more than it answers, so that it learns the last answer was wrong; this bound is one above its own.
+        if (asks > PILOT_ASKS_AGAIN + 1 || !info.isProxy || !isPilotChallenge(pilot, info.host, info.port)) return give(null)
         const again = asks++ > 0
         const asked = net.proxyLogin({ url: PRIME_URL, isRequestForNavigation: false, pageUrl: '', tabId: -1, scheme: info.scheme, realm: info.realm, host: info.host, port: info.port, ...(again ? { again } : {}) })
         if (!asked) return give(null)

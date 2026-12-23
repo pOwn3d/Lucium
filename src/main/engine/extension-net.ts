@@ -291,6 +291,8 @@ export class ExtensionNet {
   private proxyLogins = 0
   /** The requests the pilot was asked a login for, by address, proxy and tab (see `pilotRequestId`). */
   private readonly pilotAsks = new Map<string, { id: number; again: number; againAt: number; last: number }>()
+  /** The proxy that refused every answer given for one request, and when the last of them was given. */
+  private pilotRefusal: { server: string; at: number } | null = null
   private readonly slow = new SlowListeners()
   /** The journal was told that the asks waiting at once reached their bound (told again once it went down). */
   private toldCrowded = false
@@ -1048,7 +1050,9 @@ export class ExtensionNet {
   /**
    * The `requestId` the pilot is told for this question: `fresh` for a first 407, the one of the first question for the next ones, null once it was
    * asked again `PILOT_ASKS_AGAIN` times (a wrong password given at every question loops). Two requests to one address cannot be told apart: they
-   * share the count, so that the bound holds for both.
+   * share the count, so that the bound holds for both. Once a request spent its count and was still refused, the password is known wrong: no
+   * other request of this proxy is asked again while that count lives (each would else try it `PILOT_ASKS_AGAIN` times more). Their first
+   * question is still asked, so a corrected password is taken at once.
    */
   private pilotRequestId(login: ProxyLogin, fresh: number): number | null {
     const now = Date.now()
@@ -1063,7 +1067,12 @@ export class ExtensionNet {
       this.pilotAsks.set(key, { id: fresh, again, againAt: asked?.againAt ?? 0, last: now })
       return fresh
     }
-    if (asked && asked.again >= PILOT_ASKS_AGAIN) return null
+    const server = `${login.host}:${login.port}`
+    if (asked && asked.again >= PILOT_ASKS_AGAIN) {
+      this.pilotRefusal = { server, at: asked.againAt }
+      return null
+    }
+    if (this.pilotRefusal?.server === server && now - this.pilotRefusal.at <= PILOT_SAME_REQUEST_MS) return null
     const id = asked?.id ?? fresh
     this.pilotAsks.set(key, { id, again: (asked?.again ?? 0) + 1, againAt: now, last: now })
     return id
