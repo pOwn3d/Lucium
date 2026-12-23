@@ -26,6 +26,7 @@ import { gaugeTip } from '@shared/resources'
 import { reloadButtonBusy } from '@shared/reload-all'
 import { ReloadButton } from './ReloadButton'
 import { MediaPlayerButton } from './MediaPlayer'
+import { ProxyPilotChip } from './ProxyPilotMark'
 import { SpaceMark } from './SpaceMark'
 import { Icon } from './ui/Icon'
 import { ReloadAllIcon, ReloadSpaceIcon, SidebarIcon, UnfoldSidebarIcon } from './Toolbar'
@@ -209,6 +210,20 @@ export function DockedSidebar({ snapshot, space, right }: { snapshot: UiSnapshot
           <button className="dock-tool" aria-label={t('sidebar.bottom.library')} {...tipProps(t('sidebar.bottom.library'), undefined, undefined, side)} onClick={() => act.openOverlay({ panel: 'filelibrary' })}>
             <Icon name="library" />
           </button>
+        )}
+        {/* The proxy of an extension: the column has no room for its banner, a click unfolds the sidebar, where « Arrêter » is. */}
+        {!snapshot.private && (
+          <ProxyPilotChip
+            settings={state.settings}
+            profileId={space.profileId}
+            extensions={snapshot.extensions}
+            className="dock-tool dock-proxy"
+            bubble={(label) => tipProps(label, undefined, undefined, side)}
+            onOpen={() => {
+              void act.dispatch({ type: 'extension/fold-proxy-mark', profileId: space.profileId, folded: false })
+              act.windowSidebar({ op: 'dock', docked: false })
+            }}
+          />
         )}
         <button className="dock-tool" aria-label={t('sidebar.bottom.downloads')} {...tipProps(t('sidebar.bottom.downloads'), keysOf(effectiveAccelerator('downloads', state.settings.keyBindings, platform)), undefined, side)} onClick={() => act.openOverlay({ panel: 'downloads' })}>
           <Icon name="download" />

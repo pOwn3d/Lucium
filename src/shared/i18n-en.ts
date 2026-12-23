@@ -1797,7 +1797,7 @@ export const en: Record<MessageKey, string> = {
   'errpage.verifiez-les-droits-sur-ce-fichier': 'Check the permissions on this file.',
   'errpage.verifiez-les-reglages-du-proxy-de-votre-systeme': 'Check your system’s proxy settings.',
   'errpage.l-extension-name-pilote-le-proxy': 'The proxy is driven by the extension {name}, not by your system’s settings.',
-  'errpage.changez-de-serveur-ou-arretez-le-proxy': 'Choose another server in that extension, or click “Stop” in the proxy banner of the sidebar.',
+  'errpage.changez-de-serveur-ou-arretez-le-proxy': 'Choose another server in that extension, or click the shield icon at the bottom of the sidebar (not in private browsing), then “Stop”.',
   'errpage.verifiez-que-l-adresse-est-correcte': 'Check that the address is correct.',
   'errpage.verifiez-votre-connexion-internet': 'Check your Internet connection.',
   'errpage.votre-connexion-n-est-pas-privee': 'Your connection isn’t private',

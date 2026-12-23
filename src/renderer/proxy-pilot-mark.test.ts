@@ -1,4 +1,4 @@
-// The banner of the proxy a VPN extension holds a profile to, and the icon it folds to: one of the two is always there while a proxy is set.
+// The banner of the proxy a VPN extension holds a profile to, and the icon it folds to: the icon is there as long as a proxy is set.
 
 import { readFileSync } from 'node:fs'
 import { createElement } from 'react'
@@ -20,9 +20,9 @@ const banner = (profiles: ProfileOverrides, shortName?: string) => renderToStati
 const chip = (profiles: ProfileOverrides) => renderToStaticMarkup(createElement(ProxyPilotChip, { ...of(profiles), onOpen: () => undefined }))
 
 describe('the banner of the proxy', () => {
-  it('is replaced by an icon when folded, and one of the two is always there', () => {
+  it('leaves its icon alone when folded, and the icon is there with the banner too', () => {
     expect(banner(routed)).toContain('sb-proxy')
-    expect(chip(routed)).toBe('')
+    expect(chip(routed)).toContain('footer-proxy')
     expect(banner(folded)).toBe('')
     expect(chip(folded)).toContain('footer-proxy')
     // The icon names the proxy whole, and is a button a keyboard reaches.

@@ -396,3 +396,32 @@ describe('a private tab in the folded column', () => {
     expect(attr(drive, 'aria-label')).toBe('Drive, onglet privé, onglet 3 sur 3')
   })
 })
+
+describe('a profile an extension holds to a proxy, in the folded column', () => {
+  const routed = () => {
+    const { state } = fixture()
+    return { ...state, settings: { ...state.settings, profiles: { ...state.settings.profiles, default: { proxyPilot: { id: 'a'.repeat(32), name: 'Some VPN', server: 'proxy.example:443' } } } } }
+  }
+  const marks = (snapshot: UiSnapshot) => [...markupOf(snapshot).matchAll(/<button[^>]*class="dock-tool dock-proxy"[^>]*>/g)].map((match) => match[0])
+
+  it('has the shield at its foot, named after the proxy', () => {
+    const [mark, ...others] = marks(snapshotOf(routed(), { docked: true } as WindowSidebar))
+    expect(others).toEqual([])
+    expect(attr(mark!, 'aria-label')).toMatch(/Some VPN.*\(proxy\.example:443\)/)
+  })
+
+  it('unfolds the sidebar and its banner on a click, where « Arrêter » is', () => {
+    const shield = elements(snapshotOf(routed(), { docked: true } as WindowSidebar)).find((element) => element.type === 'button' && element.props['className'] === 'dock-tool dock-proxy')!
+    ;(shield.props['onClick'] as () => void)()
+    expect(holder.calls).toEqual([
+      ['dispatch', { type: 'extension/fold-proxy-mark', profileId: 'default', folded: false }],
+      ['windowSidebar', { op: 'dock', docked: false }]
+    ])
+  })
+
+  it('has none without a proxy, nor in a private window', () => {
+    const docked = { docked: true } as WindowSidebar
+    expect(marks(snapshotOf(fixture().state, docked))).toEqual([])
+    expect(marks({ ...snapshotOf(routed(), docked), private: true })).toEqual([])
+  })
+})
