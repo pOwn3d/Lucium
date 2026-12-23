@@ -126,6 +126,8 @@ describe('the toolbar button « Vider le cache du site et recharger »', () => {
       runtime: { tabs: { [id]: options.clearing ? { cacheClearing: true } : {} } },
       win: { isDestroyed: () => false },
       markCache: shell['markCache'],
+      cacheAsking: false,
+      confirmClearSiteCache: async () => true,
       publish: () => void marks.push((fake.self as unknown as { runtime: { tabs: Record<string, unknown> } }).runtime.tabs[id]),
       showToast: toast
     })
@@ -181,6 +183,8 @@ describe('the toolbar button « Vider le cache du site et recharger »', () => {
       runtime: { tabs: {} },
       win: { isDestroyed: () => false },
       markCache: shell['markCache'],
+      cacheAsking: false,
+      confirmClearSiteCache: async () => true,
       publish: () => undefined,
       showToast: () => undefined
     })

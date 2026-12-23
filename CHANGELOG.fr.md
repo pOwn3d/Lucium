@@ -23,7 +23,7 @@ On peut personnaliser la barre d’outils par glisser-déposer, vider le cache d
 - **Plusieurs mots-clés d’un coup** : « Raccourci pour ce site » accepte plusieurs mots-clés, séparés par des espaces ou des virgules, et nomme ceux déjà pris sans bloquer les autres.
 - **Mes styles** : dans le panneau du thème, enregistrez jusqu’à 20 styles d’apparence, renommez-les, exportez-les en fichier de thème et importez-les.
 - **Copier le texte d’une image** (macOS et Windows) : un clic droit sur une image propose « Copier le texte de l’image ». La reconnaissance est faite par le système, sur votre ordinateur : rien n’est envoyé. Non disponible sous Linux.
-- **Vider le cache du site et recharger** : un bouton à côté d’Actualiser (aussi ⌥⌘R) vide le cache du site affiché puis le recharge, sans toucher aux cookies ni aux identifiants.
+- **Vider le cache du site et recharger** : un bouton à côté d’Actualiser (aussi ⌥⌘R) vide le cache du site affiché puis le recharge, sans toucher aux cookies ni aux identifiants. Une confirmation est demandée avant ; « Annuler » est le choix par défaut.
 
 ### Changements
 
