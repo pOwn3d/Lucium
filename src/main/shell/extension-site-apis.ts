@@ -102,7 +102,7 @@ export class ExtensionSiteApis {
   javascriptGet(details: unknown): { setting: 'allow' | 'block' } {
     const url = isRecord(details) ? details['primaryUrl'] : undefined
     if (typeof url !== 'string' || url.length > 8192 || !URL.canParse(url)) throw new Error('Invalid primaryUrl.')
-    if (isRecord(details) && details['incognito'] === true) throw new Error('Extensions do not run in private windows in Lucium.')
+    if (isRecord(details) && details['incognito'] === true) throw new Error('Lucium: Extensions do not run in private windows in Lucium.')
     return { setting: isJavascriptOff(this.deps.javascriptOff(), url) ? 'block' : 'allow' }
   }
 

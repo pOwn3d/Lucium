@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs'
 import { createElement, type ReactElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { setLanguage } from '@shared/i18n'
+import { setLanguage, t } from '@shared/i18n'
 import type { UiSnapshot } from '@shared/ipc'
 import type { RuntimeState, SidebarState, TabRuntime } from '@shared/model'
 import { createInitialState, reduce, type Action } from '@shared/sidebar'
@@ -32,6 +32,7 @@ import { tileBubble, tileLabel } from './DockedSidebar'
 import { TOOLTIP_TEXT_MAX } from '@shared/tooltip'
 import { SidebarUiContext, type SidebarUi } from './SidebarRows'
 import { frenchSpaces } from '@shared/french-typography'
+import { iconShapes } from './ui/Icon'
 
 let n = 0
 const ctx = { now: 1, newId: () => `id${++n}` }
@@ -404,19 +405,20 @@ describe('a profile an extension holds to a proxy, in the folded column', () => 
   }
   const marks = (snapshot: UiSnapshot) => [...markupOf(snapshot).matchAll(/<button[^>]*class="dock-tool dock-proxy"[^>]*>/g)].map((match) => match[0])
 
-  it('has the shield at its foot, named after the proxy', () => {
+  it('has the tunnel icon at its foot, named after the proxy', () => {
     const [mark, ...others] = marks(snapshotOf(routed(), { docked: true } as WindowSidebar))
     expect(others).toEqual([])
-    expect(attr(mark!, 'aria-label')).toMatch(/Some VPN.*\(proxy\.example:443\)/)
+    expect(attr(mark!, 'aria-label')).toBe(t('sidebar.proxy-actif-name', { name: 'Some VPN' }))
+    // The tunnel of the proxy, not the shield of the protection of the site (mock-up PX01).
+    const whole = markupOf(snapshotOf(routed(), { docked: true } as WindowSidebar)).match(/<button[^>]*class="dock-tool dock-proxy"[\s\S]*?<\/button>/)![0]
+    expect(whole).toContain(`d="${iconShapes('proxy')[0]!.props['d']}"`)
+    expect(whole).not.toContain(`d="${iconShapes('shield')[0]!.props['d']}"`)
   })
 
-  it('unfolds the sidebar and its banner on a click, where « Arrêter » is', () => {
-    const shield = elements(snapshotOf(routed(), { docked: true } as WindowSidebar)).find((element) => element.type === 'button' && element.props['className'] === 'dock-tool dock-proxy')!
-    ;(shield.props['onClick'] as () => void)()
-    expect(holder.calls).toEqual([
-      ['dispatch', { type: 'extension/fold-proxy-mark', profileId: 'default', folded: false }],
-      ['windowSidebar', { op: 'dock', docked: false }]
-    ])
+  it('opens its popover in place on a click, without unfolding the sidebar', () => {
+    const icon = elements(snapshotOf(routed(), { docked: true } as WindowSidebar)).find((element) => element.type === 'button' && element.props['className'] === 'dock-tool dock-proxy')!
+    ;(icon.props['onClick'] as (event: unknown) => void)({ currentTarget: { getBoundingClientRect: () => ({ x: 4, y: 500, width: 32, height: 32 }) } })
+    expect(holder.calls).toEqual([['openOverlay', { panel: 'proxy', anchor: { x: 4, y: 500, width: 32, height: 32 }, profileId: 'default' }]])
   })
 
   it('has none without a proxy, nor in a private window', () => {

@@ -20,7 +20,7 @@ struct StartView: View {
                     Spacer(minLength: 24)
                     Text(privacyNote)
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.tintedSecondaryText)
                         .multilineTextAlignment(.center)
                         .frame(maxWidth: .infinity)
                 }
@@ -62,10 +62,10 @@ struct StartView: View {
     private var searchField: some View {
         Button { model.commandBarShown = true } label: {
             HStack(spacing: 10) {
-                IconView(.search, size: 18).foregroundStyle(.secondary)
+                IconView(.search, size: 18).foregroundStyle(.tintedSecondaryText)
                 Text("bar.address.placeholder")
                     .font(.body)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.tintedSecondaryText)
                     .multilineTextAlignment(.leading)
                     .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
                 Spacer(minLength: 0)
@@ -92,7 +92,7 @@ struct StartView: View {
         case .noFavorites:
             Text("start.favorites.empty")
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.tintedSecondaryText)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
                 .padding(.horizontal, Gap.s)
@@ -101,7 +101,7 @@ struct StartView: View {
                 ProjectIcon(name: .privateMask, size: 18)
                 Text("spaces.private.detail").font(.subheadline).multilineTextAlignment(.leading)
             }
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.tintedSecondaryText)
             .frame(maxWidth: .infinity)
             .accessibilityElement(children: .combine)
         case .hidden:

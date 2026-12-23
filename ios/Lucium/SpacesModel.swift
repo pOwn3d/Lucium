@@ -207,6 +207,16 @@ extension BrowserModel {
         return await eraseSiteData(host: host, profileId: activeSpace.profileId)
     }
 
+    /// What the confirmation of « Clear this site's data » runs. When the screen of a loop of redirects of that site is up, its address is loaded again,
+    /// once the erasure is over. The failure is read first: the reload of the erasure takes the screen down.
+    func clearSiteDataAndRetry(host: String) async -> Int {
+        let tab = activeTab?.id
+        let failure = tab.flatMap { loadFailures[$0] }
+        return await LoadFailure.eraseThenReload(failure, host: host, erase: { await clearSiteData(host: host) }) { address in
+            if let tab { navigationPolicy.load(address, tab: tab) }
+        }
+    }
+
     /// The erasure itself, for a profile: what `clearSiteData` does for the active space, and what « Effacer à la fermeture » does for each of its sites.
     func eraseSiteData(host: String, profileId: String) async -> Int {
         let store = dataStore(forProfile: profileId)

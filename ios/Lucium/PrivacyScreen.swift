@@ -18,9 +18,9 @@ struct PrivacyForm: View {
                     Picker("privacy.level.title", selection: level) { levelTags }.pickerStyle(.segmented)
                 }
             } header: {
-                Text("privacy.level.title")
+                Text("privacy.level.title").foregroundStyle(.secondaryText)
             } footer: {
-                Text(levelHelp)
+                Text(levelHelp).foregroundStyle(.secondaryText)
             }
             Section {
                 Toggle("privacy.ads", isOn: flag(\.blockAds))
@@ -33,7 +33,7 @@ struct PrivacyForm: View {
                 }
                 .frame(minHeight: 44)
             } header: {
-                Text("privacy.blocker.title")
+                Text("privacy.blocker.title").foregroundStyle(.secondaryText)
             } footer: {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("privacy.ads-help")
@@ -42,35 +42,36 @@ struct PrivacyForm: View {
                     if model.blockerModeBusy { Text("privacy.mode.busy") }
                     Text("privacy.blocker.lists")
                 }
+                .foregroundStyle(.secondaryText)
             }
             Section {
                 NavigationLink {
                     BlockExceptionsPage(model: model)
                 } label: {
-                    LabeledContent { SiteCount(count: model.privacySettings.blockExceptions.count) } label: { Text("privacy.exceptions.title") }
+                    LabeledContent { SiteCount(count: model.privacySettings.blockExceptions.count).foregroundStyle(.secondaryText) } label: { Text("privacy.exceptions.title") }
                         .frame(minHeight: 44)
                 }
                 NavigationLink {
                     ClearOnClosePage(model: model)
                 } label: {
-                    LabeledContent { Text(model.privacySettings.clearOnClose.enabled ? "settings.lock.on" : "settings.lock.off") } label: { Text("privacy.clear.title") }
+                    LabeledContent { Text(model.privacySettings.clearOnClose.enabled ? "settings.lock.on" : "settings.lock.off").foregroundStyle(.secondaryText) } label: { Text("privacy.clear.title") }
                         .frame(minHeight: 44)
                 }
             }
             Section {
                 Toggle("privacy.https", isOn: flag(\.httpsUpgrade))
             } footer: {
-                Text("privacy.https-help")
+                Text("privacy.https-help").foregroundStyle(.secondaryText)
             }
             Section {
                 Toggle("privacy.gpc", isOn: flag(\.sendGpc))
             } footer: {
-                Text("privacy.gpc-help")
+                Text("privacy.gpc-help").foregroundStyle(.secondaryText)
             }
             Section {
                 Toggle("privacy.strip", isOn: flag(\.stripTrackingParams))
             } footer: {
-                Text("privacy.strip-help")
+                Text("privacy.strip-help").foregroundStyle(.secondaryText)
             }
         }
         .navigationTitle("settings.privacy")

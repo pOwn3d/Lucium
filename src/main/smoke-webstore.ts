@@ -18,6 +18,7 @@ import { STORE_TRUST_THRESHOLD, STORE_VERSION_REPORTED, compareChromium, isStore
 import { newTestKey, packageOf, testPublisherKeys, type TestEntry } from './engine/crx-test-support'
 import { STAGING_DIR, STORE_DIR } from './engine/web-store-files'
 import type { SmokeContext } from './smoke'
+import type { PageEvents } from './engine/port-page-events'
 import { getWindowManager, MAIN_WINDOW_ID, type WindowRecord } from './shell/windows'
 import { noteCheck, skippedBecause, sleep, waiterOf } from './smoke-kit'
 import { frenchSpaces } from '@shared/french-typography'
@@ -298,6 +299,27 @@ export async function smokeWebStore(ctx: SmokeContext, check: Check): Promise<vo
     const afterDebugged = (engine as unknown as { lastUserInput: number }).lastUserInput
     check('web store: input that reaches a page while a debugger is attached to it is not the user\'s gesture, and the same input is once the debugger is gone', whileDebugged === 0 && afterDebugged > 0, JSON.stringify({ whileDebugged, afterDebugged }))
     ;(engine as unknown as { lastUserInput: number }).lastUserInput = 0
+
+    // ---- 3 bis. a native view that is no tab of the state (what a store drawn inside the Extensions page would be) passes the gate or not ----
+    {
+      const noop = (): void => {}
+      // Real keys, not a Proxy: the engine spreads these events (declared-icon.ts), which would drop everything a Proxy only answers to.
+      const events: PageEvents = { update: noop, openWindow: noop, focused: noop, domReady: noop, found: noop, searchSelection: noop }
+      const view = engine.createPage({ id: 'smoke-store-view', profileId: profileA }, events)
+      try {
+        view.show({ x: 0, y: 0, width: 600, height: 400 })
+        view.loadURL(`${STORE}/detail/outil`)
+        const wc = (view as unknown as { webContents: WebContents }).webContents
+        const ready = await waitFor(async () => !wc.isLoading() && ((await wc.executeJavaScript('window.hasBridge?.() === true')) as boolean))
+        const asking = ready ? installFrom(wc, wide1.id) : Promise.resolve('NO-BRIDGE')
+        const sheetShown = ready && (await askedForReview())
+        if (sheetShown) await clickSheet('Annuler')
+        const answer = await asking
+        check('web store: a native view of a profile that is no tab of the state gets the bridge and opens the sheet from a top-level store page', sheetShown && answer === 'user_cancelled' && !infoOf(profileA, wide1.id), JSON.stringify({ ready, sheetShown, answer, warnings: warnings.slice(-2) }))
+      } finally {
+        view.destroy()
+      }
+    }
 
     // ---- 4. the sheet shows the manifest of the package that was downloaded, not what the page claims; refusing leaves nothing ----
     const answering = installFrom(real.wc, wide1.id)

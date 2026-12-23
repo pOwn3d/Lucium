@@ -71,6 +71,8 @@ export interface EngineExtensionTools {
   onExtensionProxy(handler: (profileId: string, extensionId: string, route: ProxyRoute | null) => void): void
   /** The proxy an extension drives for a profile failed a request. */
   onProxyFailure(handler: (profileId: string) => void): void
+  /** The person pressed « Arrêter le proxy » on an error page. */
+  onProxyStop(handler: (profileId: string, extensionId: string) => void): void
   /** The person allowed, on the sheet of its installation, an extension to drive the proxy of a profile: told before it is loaded. */
   onExtensionProxyAllowed(handler: (profileId: string, extensionId: string, name: string) => void): void
   /**
@@ -116,6 +118,8 @@ export interface ExtensionDevTools {
   failureOf(profileId: string, extensionId: string): string | undefined
   /** Unloads the extension from the profile (when it is loaded) and loads its folder again; an extension whose last load failed is only loaded. Rejects with a sentence for the person (an `ExtensionDevError`) or the engine's own error. */
   reload(profileId: string, extensionId: string): Promise<ExtensionInfo>
+  /** Wakes the service worker of an extension loaded in the profile. Rejects with an `ExtensionDevError`, or the engine's error when it does not start. */
+  startWorker(profileId: string, extensionId: string): Promise<void>
   /** Takes an extension loaded from a folder out of every profile and forgets the folder; null (nothing done) for one that is not one. */
   removeFolder(extensionId: string): { path: string; name: string } | null
   /** The same, named by the folder it was loaded from; null (nothing done) when no extension known in any profile comes from that folder. */
@@ -140,6 +144,7 @@ export const NO_EXTENSION_TOOLS: ExtensionDevTools = {
   folderOf: () => null,
   failureOf: () => undefined,
   reload: () => Promise.reject(new Error('Extensions do not run in a private window')),
+  startWorker: () => Promise.reject(new Error('Extensions do not run in a private window')),
   removeFolder: () => null,
   removeFolderAt: () => null,
   watchConsoles: () => () => undefined,

@@ -8,7 +8,7 @@ import { join } from 'node:path'
 import { createElement, isValidElement, type ReactElement, type ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { setLanguage } from '@shared/i18n'
+import { setLanguage, t as tr } from '@shared/i18n'
 import type { SidebarState } from '@shared/model'
 import { createInitialState, reduce } from '@shared/sidebar'
 import { sectionTitle } from '@shared/site-sections'
@@ -28,6 +28,7 @@ vi.mock('./api', () => ({
 }))
 
 import { SitePanel } from './SitePanel'
+import { iconShapes } from './ui/Icon'
 
 const ctx = { now: 1, newId: (() => { let n = 0; return () => `id${++n}` })() }
 
@@ -173,6 +174,27 @@ describe('the foot of the site panel', () => {
     expect(markup).not.toContain('scc-more')
     // The settings and the erasing live in the sections above (permissions, « Cookies et données »), which stay.
     expect(markup).toContain(sectionTitle('data'))
+  })
+})
+
+// The row opens the sheet « Effacer les données du site », whose title carries the bin: the row draws the same picture (card 2093). The broom is the cache's.
+describe('the row that erases the data of a site', () => {
+  it.each(['fr', 'en', 'es'] as const)('draws the bin, hidden from screen readers, and is named by its words (%s)', (language) => {
+    setLanguage(language)
+    snapshotWith({})
+    let tree: ReactNode = null
+    const Probe = () => {
+      tree = SitePanel({})
+      return null
+    }
+    renderToStaticMarkup(createElement(Probe))
+    // A folded section is not in the markup, its rows are in the tree all the same.
+    const erase = elementsOf(tree).find((element) => element.type === 'button' && element.props['className'] === 'scc-setting' && renderToStaticMarkup(element).includes(`<strong>${tr('site-panel.effacer-les-donnees')}</strong>`))
+    const row = renderToStaticMarkup(erase!)
+    const paths = [...row.matchAll(/ d="([^"]*)"/g)].map((m) => m[1])
+    expect(paths).toEqual(iconShapes('trash').map(({ props }) => props.d))
+    expect(row).toContain('aria-hidden="true"')
+    expect(row).not.toContain('aria-label')
   })
 })
 

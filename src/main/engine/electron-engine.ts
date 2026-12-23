@@ -1,6 +1,8 @@
 // The engine port implemented with Electron (types.ts is the port). The class ElectronEngine is a chain of layers, one file each, from
 // electron-engine-base.ts to this one (the order: docs/architecture.md); this last one makes the pages and the private contexts.
 
+import { confinePage } from './confine-page'
+import type { PageConfine } from './port-engine'
 import { existsSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { app, BrowserWindow, session, WebContentsView, type Session } from 'electron'
@@ -36,7 +38,7 @@ export class ElectronEngine extends ElectronEngineDownloads implements Engine {
     this.colorSchemes.set(scheme)
   }
 
-  createPage(opts: { id: string; profileId: string; extensionPanel?: boolean; windowId?: string; autoplay?: AutoplayMode; adopt?: OpenedWindow; ownSpace?: boolean }, events: PageEvents): Page {
+  createPage(opts: { id: string; profileId: string; extensionPanel?: boolean; windowId?: string; autoplay?: AutoplayMode; adopt?: OpenedWindow; ownSpace?: boolean; confine?: PageConfine; notATab?: boolean }, events: PageEvents): Page {
     // A private context has no profile and no extensions: its pages are not tabs for the extension runtime.
     const scope = this.scopes.get(opts.profileId)
     const profile = scope ? undefined : this.ensureProfile(opts.profileId)
@@ -62,6 +64,7 @@ export class ElectronEngine extends ElectronEngineDownloads implements Engine {
     })
     const wc = view.webContents
     const contentsId = wc.id
+    if (opts.confine) confinePage(wc, opts.confine)
     // While the JSON viewer is on, the documents of the page are looked at as they load (nothing is bound while it is off).
     this.jsonViewer.attach(wc)
     // A tab dragged onto another window takes its page there: the window, and the one the extension runtime of Lucium sees the tab in (`tabMeta`).
@@ -107,7 +110,7 @@ export class ElectronEngine extends ElectronEngineDownloads implements Engine {
     if (!opts.extensionPanel) this.colorSchemes.add(page)
     // A panel hosting an extension page is not a tab: keep it out of chrome.tabs, but let it receive shim events.
     if (opts.extensionPanel) this.extensionFrames.add(view.webContents)
-    else if (profile) {
+    else if (profile && !opts.notATab) {
       profile.extensions.addTab(view.webContents, win)
       // The first page of this profile in the window the user is in: only now does the library know the window (see `followFocusedWindow`).
       // A window made with the focus says so before the application knows it (`followFocusedWindow` then ignores it): the window is asked too.
@@ -117,7 +120,7 @@ export class ElectronEngine extends ElectronEngineDownloads implements Engine {
     // The frames and the workers of the first document are protected from its first line: the session is attached before the page loads anything.
     if (!opts.extensionPanel) this.primeInnerGuard(wc)
     // Only a page that extensions see as a tab has a tab number worth resolving (not a panel, not a private page).
-    if (profile && !opts.extensionPanel) {
+    if (profile && !opts.extensionPanel && !opts.notATab) {
       this.tabMeta.set(contentsId, { profileId: opts.profileId, win })
       // What an extension was lent of this tab (activeTab) ends when the tab shows a document of another origin.
       wc.on('did-navigate', (_event, url) => {

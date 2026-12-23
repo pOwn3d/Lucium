@@ -24,9 +24,9 @@ const LIST_MENUS: ReadonlySet<MenuTarget['kind']> = new Set(['nav'])
 /** Between a button of the toolbar and the menu that hangs from it. */
 const UNDER_BUTTON = 8
 
-/** The menu « ⋯ » hangs under its button, right edges aligned; any other one, and a request that names no usable place, opens at the pointer. */
+/** A menu of a button of the toolbar (« ⋯ », « Capturer ») hangs under it, right edges aligned; any other one, and a request that names no usable place, opens at the pointer. */
 function under(target: MenuTarget, browser: Browser): { x: number; y: number; align: 'end' } | undefined {
-  if (target.kind !== 'toolbar' || target.id !== 'more' || !isPlusAnchor(target.anchor)) return undefined
+  if (target.kind !== 'toolbar' || !isPlusAnchor(target.anchor)) return undefined
   const button = browser.windowRect(target.anchor)
   return { x: button.x + button.width, y: button.y + button.height + UNDER_BUTTON, align: 'end' }
 }

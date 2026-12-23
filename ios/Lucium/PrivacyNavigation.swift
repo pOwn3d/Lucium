@@ -273,10 +273,29 @@ final class PrivacyNavigation: NSObject, WKNavigationDelegate {
 
     /// « Try again »: the address that failed is loaded once more, as the person's own load (the loop guard of HTTPS first forgets what it knew).
     func retry(tab: String) {
-        guard let failure = model?.loadFailures[tab], let address = failure.retryAddress, var request = request(for: address),
-              let view = model?.webViews[tab] else { return }
+        guard let address = model?.loadFailures[tab]?.retryAddress else { return }
+        load(address, tab: tab)
+    }
+
+    /// An address loaded as the person's own load.
+    func load(_ address: String, tab: String) {
+        guard var request = request(for: address), let view = model?.webViews[tab] else { return }
         prepare(&request, for: view)
         view.load(request)
+    }
+
+    /// What « Go back » would do on the failure screen of a tab, nil when there is nowhere to go (`LoadFailure.backStep`).
+    func backStep(tab: String) -> LoadFailure.BackStep? {
+        guard let failure = model?.loadFailures[tab], let view = model?.webViews[tab] else { return nil }
+        return failure.backStep(currentPage: view.backForwardList.currentItem?.url.absoluteString, canGoBack: view.canGoBack)
+    }
+
+    func goBack(tab: String) {
+        switch backStep(tab: tab) {
+        case .reveal: model?.loadFailures[tab] = nil
+        case .goBack: model?.webViews[tab]?.goBack()
+        case nil: break
+        }
     }
 
     /// « Open over HTTP » on the screen of a failed secure connection to a device of the person's own network (`LoadFailure.httpAddress`): the person's

@@ -13,13 +13,13 @@ import { frenchSpaces } from '@shared/french-typography'
 
 vi.mock('electron', () => ({ app: {}, dialog: {}, shell: {} }))
 // The programs are not started: the stand-in keeps what was asked of `spawn`, and the test ends each child itself.
-const spawned = vi.hoisted(() => ({ calls: [] as Array<{ path: string; args: string[]; options: Record<string, unknown> }>, children: [] as Array<import('node:events').EventEmitter & { unref: () => void }> }))
+const spawned = vi.hoisted(() => ({ macPid: 4242 as number | undefined, calls: [] as Array<{ path: string; args: string[]; options: Record<string, unknown> }>, children: [] as Array<import('node:events').EventEmitter & { unref: () => void }> }))
 vi.mock('node:child_process', async (original) => {
   const { EventEmitter: Emitter } = await import('node:events')
   return {
     ...(await original<typeof import('node:child_process')>()),
     spawn: (path: string, args: string[], options: Record<string, unknown>) => {
-      const child = Object.assign(new Emitter(), { unref: vi.fn() })
+      const child = Object.assign(new Emitter(), { unref: vi.fn(), pid: path.endsWith('osascript') ? spawned.macPid : 1 })
       spawned.calls.push({ path, args, options })
       spawned.children.push(child)
       return child
@@ -27,7 +27,7 @@ vi.mock('node:child_process', async (original) => {
   }
 })
 
-const { BOX_COMMAND, BOX_HELPERS, OPEN_PROGRAM, RESTRICTION_FILE, endRefusedLaunch, hasRefusalBox, helperArguments, helperEnv, localeOfEnv, readRestrictionFile, refusalBox, sandboxCause, startBox } = await import('./launch-refusal')
+const { BOX_COMMAND, BOX_HELPERS, OPEN_PROGRAM, RESTRICTION_FILE, endRefusedLaunch, hasRefusalBox, helperArguments, helperEnv, localeOfEnv, readRestrictionFile, refusalBox, sandboxCause, startBox, OSASCRIPT, endTamperedLaunch, isOpenedByTheSystem, startMacBox } = await import('./launch-refusal')
 type LaunchEnd = import('./launch-refusal').LaunchEnd
 type RefusalBox = import('./launch-refusal').RefusalBox
 
@@ -36,8 +36,12 @@ function system(over: Partial<LaunchEnd> = {}) {
   const exits: number[] = []
   const boxes: Array<{ helper: string; box: RefusalBox; page: string }> = []
   const logged: Array<[string, unknown]> = []
+  const macBoxes: Array<[string, string]> = []
   const deps: LaunchEnd = {
     platform: 'linux',
+    ppid: 1,
+    locale: () => 'fr-FR',
+    tellMac: (title, message) => void macBoxes.push([title, message]),
     env: { DISPLAY: ':0', LANG: 'fr_FR.UTF-8' },
     readRestriction: () => '1\n',
     findHelper: () => 'zenity',
@@ -46,7 +50,7 @@ function system(over: Partial<LaunchEnd> = {}) {
     log: (line, error) => void logged.push([line, error]),
     ...over
   }
-  return { deps, exits, boxes, logged }
+  return { deps, exits, boxes, logged, macBoxes }
 }
 /** The microtasks of the chain `startBox().catch().finally()` have run. */
 const settle = async (): Promise<void> => {
@@ -347,5 +351,69 @@ describe('the end of a refused launch', () => {
     expect(broken.logged).toHaveLength(1)
     expect(broken.logged[0]![0]).toContain('zenity could not be started to show why the launch was refused')
     expect((broken.logged[0]![1] as Error).message).toBe('spawn /bin/sh ENOENT')
+  })
+})
+
+describe('a launch refused on macOS', () => {
+  it('tells a launch made by the system which switch was refused, in its language, and ends with code 1', () => {
+    const stand = system({ platform: 'darwin', locale: () => 'en-GB' })
+    endRefusedLaunch(['remote-debugging-port'], stand.deps)
+    expect(stand.macBoxes).toEqual([['Lucium cannot start', expect.stringContaining('--remote-debugging-port')]])
+    expect(stand.exits).toEqual([1])
+    expect(stand.boxes).toEqual([])
+  })
+
+  it('tells that files were changed, and ends with code 1', () => {
+    const stand = system({ platform: 'darwin' })
+    endTamperedLaunch(stand.deps)
+    expect(stand.macBoxes).toEqual([['Lucium ne peut pas démarrer', expect.stringContaining('Réinstallez Lucium')]])
+    expect(stand.exits).toEqual([1])
+  })
+
+  it('ends with code 1 and says why when the box throws at once, as a blocked osascript does', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const denied = new Error('spawn EPERM')
+    const stand = system({ platform: 'darwin', tellMac: () => { throw denied } })
+    try {
+      endRefusedLaunch(['smoke'], stand.deps)
+      endTamperedLaunch(stand.deps)
+      expect(stand.exits).toEqual([1, 1])
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('could not be shown'), denied)
+    } finally {
+      warn.mockRestore()
+    }
+  })
+
+  it('opens nothing for a launch from a terminal or a script (verify:app), nor on another system', () => {
+    for (const over of [{ platform: 'darwin', ppid: 812 }, { platform: 'linux' }, { platform: 'win32' }]) {
+      const stand = system(over)
+      endRefusedLaunch(['smoke'], stand.deps)
+      endTamperedLaunch(stand.deps)
+      expect(stand.macBoxes, JSON.stringify(over)).toEqual([])
+      expect(stand.exits).toEqual([1, 1])
+    }
+    expect(isOpenedByTheSystem('darwin', 1)).toBe(true)
+  })
+
+  it('draws the box with osascript, detached, the texts as arguments', () => {
+    startMacBox('a "title"', 'a message')
+    const [call] = spawned.calls
+    expect(call?.path).toBe(OSASCRIPT)
+    expect(call?.args.slice(-2)).toEqual(['a "title"', 'a message'])
+    expect(call?.args.filter((arg) => arg.includes('title') && arg.includes('display'))).toEqual([])
+    expect(call?.options).toMatchObject({ detached: true, stdio: 'ignore' })
+    expect(spawned.children[0]?.unref).toHaveBeenCalled()
+  })
+
+  it('writes a line when the box cannot be started', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    spawned.macPid = undefined
+    try {
+      startMacBox('title', 'message')
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('osascript could not be started'), '')
+    } finally {
+      spawned.macPid = 4242
+      warn.mockRestore()
+    }
   })
 })

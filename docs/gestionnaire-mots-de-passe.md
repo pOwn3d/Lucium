@@ -76,7 +76,12 @@ de passe (à la seconde page, le remplissage se redemande). Il faut un seul cham
 `autocomplete="username"` ou `webauthn`, ou le champ e-mail ou texte d'un formulaire qui se dit de connexion (son identifiant, son nom, sa
 classe, son adresse d'envoi). Un champ
 qui déclare un code à usage unique ou un mot de passe (`autocomplete="one-time-code"`, `current-password`, `new-password`), ou dont le nom
-ou l'identifiant désigne un code (`otp`, `code`) ou un mot de passe (`passw`), n'est pas écrit. Rien n'est écrit non plus au moindre signe
+ou l'identifiant désigne un code (`otp`, `code`) ou un mot de passe (`passw`), n'est pas écrit. Sans
+déclaration `username` ou `webauthn`, un champ dont le nom ou l'identifiant contient le mot entier `pin`, `pass`, `pwd`, `mdp`, `mfa`, `2fa` ou
+`token`, ou un composé comme `passcode`, `pincode`, `smscode` ou `motdepasse`, n'est pas écrit non plus (`shipping` reste rempli). Le même tri
+s'applique au formulaire qui affiche son mot de passe, pour le remplissage comme pour la saisie relevée à l'envoi : un tel champ n'est jamais
+l'identifiant. Là, le texte indicatif et l'`aria-label` sont lus aussi (`code`, `vérification`, `código` compris), et un champ `type=email` ou
+déclaré `username`, `webauthn` ou `email` reste un identifiant. Rien n'est écrit non plus au moindre signe
 d'inscription, de lettre d'information ou de mot de passe oublié (mots reconnus en français, en anglais et en espagnol, lus sans les
 accents), ni devant un nouveau mot de passe même masqué ou plusieurs champs possibles. Ces signes sont cherchés dans le formulaire
 (identifiant, nom, classe, adresse d'envoi, `aria-label`), dans le champ (nom, identifiant, texte indicatif, `aria-label`) et dans ses

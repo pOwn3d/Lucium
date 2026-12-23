@@ -183,3 +183,30 @@ describe('the article read for the offline copy of « Lire plus tard »', () => 
     expect(wc.extractions).toHaveLength(1)
   })
 })
+
+describe('what the toolbar is told about the reader', () => {
+  it('says when the reader is laid over the page and when it is taken off', async () => {
+    const wc = new FakePage()
+    const shown: boolean[] = []
+    const reader = new ReaderMode(wc as never, { win: {} as never, radius: 8, navigate: () => undefined, shown: (open) => void shown.push(open) })
+    const outcome = reader.open()
+    wc.extractions[0]!(ARTICLE)
+    expect(await outcome).toBe('opened')
+    wc.arrives('https://b.example/')
+    expect(shown).toEqual([true, false])
+  })
+
+  it('tells whether a web page looks like it has an article, and nothing of another page or of one that was left meanwhile', async () => {
+    const { wc, reader } = page()
+    const found = reader.probablyReadable()
+    wc.extractions[0]!(false)
+    expect(await found).toBe(false)
+    const left = reader.probablyReadable()
+    wc.arrives('https://b.example/')
+    wc.extractions[1]!(true)
+    expect(await left).toBeNull()
+    wc.url = 'file:///tmp/a.html'
+    expect(await reader.probablyReadable()).toBeNull()
+    expect(wc.extractions).toHaveLength(2)
+  })
+})

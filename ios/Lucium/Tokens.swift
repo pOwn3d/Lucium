@@ -1,10 +1,12 @@
 import LuciumKit
 import SwiftUI
+import UIKit
 
 /// The design tokens of Lucium on iOS: the roles that `src/renderer/tokens.css` gives the Mac (radius, rhythm, status colours, accent),
 /// so that a view names a role and never a number or a colour of its own. `LuciumKitTests/DesignTokensTests.swift` refuses a
 /// literal corner radius, a hex colour or a named system colour in any other file of this folder.
-/// Colours come from the system (they follow light, dark and increased contrast) or from the asset catalogue (`AccentColor`).
+/// Colours come from the system (they follow light, dark and increased contrast), from `InterfaceRole` in LuciumKit (the secondary
+/// texts the system's colours held under 4.5:1) or from the asset catalogue (`AccentColor`).
 
 /// Corner radii, from the smallest (a tag) to the largest (a card). Same names as `--r-s … --r-xl` of the Mac.
 enum Radius {
@@ -33,6 +35,12 @@ enum Stroke {
 }
 
 /// Roles of colour. The accent is the one of the space (`SpaceAccentStyle.swift`; `AccentColor` is only the fallback); the status colours are the system's, which adapt to the scheme.
+extension ShapeStyle where Self == Color {
+    static var secondaryText: Color { Color.secondaryText }
+    static var fieldHint: Color { Color.fieldHint }
+    static var tintedSecondaryText: Color { Color.tintedSecondaryText }
+}
+
 extension Color {
     /// An error or a destructive action.
     static let danger = Color(.systemRed)
@@ -50,6 +58,28 @@ extension Color {
     static let scrim = Color.black.opacity(0.32)
     /// The shadow of a floating surface.
     static let shadow = Color.black.opacity(0.28)
+
+    /// A secondary line that has to be read (the system's `.secondary` is 3.4:1 on white): 4.5:1 and more in both schemes (`HistoryListTests`).
+    static let detailText = Color("DetailText")
+
+    /// A secondary text on a plain ground. Never `.secondary`: the system's is under 4.5:1 on a light ground.
+    static let secondaryText = Color(role: .secondaryText)
+    /// The hint of a search field, and a secondary text on a filled field.
+    static let fieldHint = Color(role: .fieldHint)
+    /// A secondary text over the pale colour of a space or in a filled box.
+    static let tintedSecondaryText = Color(role: .tintedSecondaryText)
+
+    /// The second line of a row that may be tinted as chosen (`InterfaceRole.rowDetail`).
+    static func rowDetail(chosen: Bool) -> Color { Color(role: .rowDetail(chosen: chosen)) }
+
+    /// Follows the scheme and "Increase contrast", as the system colours do.
+    private init(role: InterfaceRole) {
+        self.init(uiColor: UIColor { traits in
+            let dark = traits.userInterfaceStyle == .dark
+            if dark, role.keepsTheSystemColorInDark { return UIColor.secondaryLabel.resolvedColor(with: traits) }
+            return UIColor(Color(role.color(dark: dark, increasedContrast: traits.accessibilityContrast == .high)))
+        })
+    }
 
     /// A colour that is data, read from the state (the theme of a space, written by the Mac): the only place where an RGB value becomes a colour.
     init(_ hex: HexColor) {

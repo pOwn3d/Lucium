@@ -7,7 +7,6 @@ import type { SidebarState } from '@shared/model'
 import type { ExtensionInfo } from '@shared/ipc'
 import { t } from '@shared/i18n'
 import { ToastClock } from '@shared/toast'
-import { pilotShownName } from '@shared/extension-proxy'
 import { fakeBrowser, methodsOf } from './browser-fake.test-support'
 
 vi.mock('electron', () => new Proxy({}, { get: () => ({}) }))
@@ -28,9 +27,10 @@ const enabled = (value: boolean, extensionId = VPN): Action => ({ type: 'extensi
 function windowAfter(before: Action[]) {
   let state: SidebarState = before.reduce((current, action) => reduce(current, action, ctx), createInitialState(ctx))
   const toasts: string[] = []
+  const said: Array<{ link?: string; whole?: boolean; exactly?: number }> = []
   const store = { get: () => state, dispatch: (action: Action) => void (state = reduce(state, action, ctx)), root: () => store }
-  const fake = fakeBrowser({ store, pages: new Map(), group: new Set(), noticeWindow: () => ({ showToast: (text: string) => void toasts.push(text) }) })
-  return { send: (action: Action) => shell['dispatch']!.call(fake.self, action), server: () => state.settings.profiles['default']?.proxyPilot?.server, toasts }
+  const fake = fakeBrowser({ store, pages: new Map(), group: new Set(), sayProxyGivenBack: (words: string) => shell['sayProxyGivenBack']!.call(fake.self, words), noticeWindow: () => ({ showToast: (text: string, action?: { label: string }, _duration?: number, more?: { whole?: boolean; exactly?: number }) => void (toasts.push(text), said.push({ link: action?.label, ...more })), openExtensionsTab: () => undefined }) })
+  return { send: (action: Action) => shell['dispatch']!.call(fake.self, action), server: () => state.settings.profiles['default']?.proxyPilot?.server, toasts, said }
 }
 
 describe('switching off the extension that routes a profile', () => {
@@ -40,6 +40,8 @@ describe('switching off the extension that routes a profile', () => {
     expect(win.server()).toBeUndefined()
     expect(win.toasts).toHaveLength(1)
     expect(win.toasts[0]).toContain('Surf VPN')
+    // Whole, with the way back to the extensions, for 8 s (mock-up PX01).
+    expect(win.said).toEqual([{ link: t('browser.rouvrir-les-extensions'), whole: true, exactly: 8000 }])
     win.send(enabled(false))
     win.send(enabled(true))
     expect(win.toasts).toHaveLength(1)
@@ -63,6 +65,16 @@ describe('switching off the extension that routes a profile', () => {
   })
 })
 
+describe('a page the proxy of a profile failed', () => {
+  it('counts one failure more for that profile and tells the window, so that its mark blinks again', () => {
+    const published: Array<Record<string, number>> = []
+    const proxyFailures: Record<string, number> = {}
+    const fake = fakeBrowser({ proxyFailures, publish: () => void published.push({ ...proxyFailures }) })
+    for (const profileId of ['default', 'default', 'work']) shell['blinkProxyMark']!.call(fake.self, profileId)
+    expect(published).toEqual([{ default: 1 }, { default: 2 }, { default: 2, work: 1 }])
+  })
+})
+
 /**
  * The menu of the icon adds a notice of its own after the one of the dispatch, and a plain notice takes the place of the one before it: only the
  * notice LEFT on screen counts. The real `ExtensionActions`, `dispatch`, `forgetProxyConsent` and `showToast` run over the real reducer.
@@ -76,7 +88,7 @@ function menuAfter(before: Action[], vpnName = 'Surf VPN', shortName?: string) {
   }
   const fake = fakeBrowser(own)
   for (const name of ['dispatch', 'showToast', 'presentToast', 'forgetProxyConsent']) own[name] = (...args: unknown[]) => shell[name]!.call(fake.self, ...args)
-  const self = fake.self as unknown as { dispatch(action: Action): void; showToast(message: string, action?: { label: string; run: () => void }): void; forgetProxyConsent(profileId: string, extensionId: string, removed: boolean): void; toast?: { message: string; action?: string } }
+  const self = fake.self as unknown as { dispatch(action: Action): void; showToast(message: string, action?: { label: string; run: () => void; second?: { label: string; run: () => void } }, durationMs?: number, more?: { whole?: boolean; exactly?: number }): void; forgetProxyConsent(profileId: string, extensionId: string, removed: boolean): void; toast?: { message: string; action?: string; secondAction?: string; whole?: boolean; durationMs: number } }
   const info = (id: string, name: string): ExtensionInfo => ({ id, name, version: '1', profileId: 'default', source: 'store', enabled: true })
   const actions = new ExtensionActions({
     engine: {
@@ -87,7 +99,7 @@ function menuAfter(before: Action[], vpnName = 'Surf VPN', shortName?: string) {
     },
     state: () => state,
     dispatch: (action) => self.dispatch(action),
-    toast: (message, action) => self.showToast(message, action),
+    toast: (message, action, givenBack) => self.showToast(message, action, undefined, givenBack ? { whole: true, exactly: 8000 } : {}),
     confirm: async () => true,
     openExtensions: () => undefined
   })
@@ -99,8 +111,6 @@ function menuAfter(before: Action[], vpnName = 'Surf VPN', shortName?: string) {
 /** What the notice says of the proxy, when it says it together with what became of the extension. */
 const GIVEN_BACK = /^Proxy rendu : /
 const PROXY = /proxy/i
-/** A notice with no second line is one line, cut with an ellipsis: this many characters fit the narrowest window with its button. */
-const ONE_LINE_MAX = 110
 
 describe('the notice the menu of the icon leaves on screen', () => {
   it('says both that the extension is off and that its proxy is given back, and still offers to undo', () => {
@@ -110,6 +120,10 @@ describe('the notice the menu of the icon leaves on screen', () => {
     expect(win.left()?.message).toMatch(GIVEN_BACK)
     expect(win.left()?.message).toContain('« Surf VPN » est désactivée')
     expect(win.left()?.action).toBe(t('menu.annuler'))
+    // The planche's sentence and its way back, for 8 s.
+    expect(win.left()?.message).toContain('Les pages passent de nouveau en direct.')
+    expect(win.left()?.secondAction).toBe(t('browser.rouvrir-les-extensions'))
+    expect(win.left()?.durationMs).toBe(8000)
   })
 
   it('says both that the extension is uninstalled and that its proxy is given back', async () => {
@@ -118,23 +132,18 @@ describe('the notice the menu of the icon leaves on screen', () => {
     expect(win.server()).toBeUndefined()
     expect(win.left()?.message).toMatch(GIVEN_BACK)
     expect(win.left()?.message).toContain('« Surf VPN » est désinstallée')
+    expect(win.left()?.action).toBe(t('browser.rouvrir-les-extensions'))
   })
 
-  it.each(['disable', 'uninstall'] as const)('reads whole with a long name: %s names it once, cut as on the banner', async (gesture) => {
-    const win = menuAfter([{ ...allow, name: LONG } as Action, connect], LONG)
+  it.each(['disable', 'uninstall'] as const)('keeps a long name whole, on as many lines as it needs: %s names it once', async (gesture) => {
+    const win = menuAfter([{ ...allow, name: LONG } as Action, connect], LONG, 'Surfshark')
     if (gesture === 'disable') win.actions.menu('disable', 'default', VPN)
     else await win.actions.uninstall('default', VPN)
     const message = win.left()!.message
     expect(message).toMatch(GIVEN_BACK)
     expect(message.split('Surfshark')).toHaveLength(2)
-    expect(message).toContain(`« ${pilotShownName(LONG)} »`)
-    expect(message.length).toBeLessThanOrEqual(ONE_LINE_MAX)
-  })
-
-  it('takes the short name of the extension when it has one, as the banner does', () => {
-    const win = menuAfter([{ ...allow, name: LONG } as Action, connect], LONG, 'Surfshark')
-    win.actions.menu('disable', 'default', VPN)
-    expect(win.left()?.message).toContain('« Surfshark » est désactivée')
+    expect(message).toContain(`« ${LONG} »`)
+    expect(win.left()?.whole).toBe(true)
   })
 
   it('says nothing of the proxy when no route is taken away', async () => {

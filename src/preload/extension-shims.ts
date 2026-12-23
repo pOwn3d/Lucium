@@ -1178,12 +1178,22 @@ function mainWorldShims(namespacePermission: Readonly<Record<string, string>>, d
         })
         .catch((error: any) => console.warn(`[lucium] chrome.webRequest.${name}: the answer of this listener could not be handed to the browser, so the request went on without it:`, error && error.message))
     }
+    // The browser puts a question again when no answer came: the same token delivered twice is one question, the listeners are called once.
+    const takenAsks = new Set<string>()
     bridge.onEvent((api: string, name: string, args: any[]) => {
       if (api !== 'webRequest') return
       const ask = args[1] && typeof args[1].ask === 'string' ? (args[1].ask as string) : undefined
+      if (ask !== undefined) {
+        if (takenAsks.has(ask)) return
+        takenAsks.add(ask)
+        if (takenAsks.size > 256) takenAsks.delete(takenAsks.values().next().value as string)
+      }
       if ((heldBy[name] || []).length > 0 || (ask !== undefined && askedOn.has(name))) return tell(name, args[0], ask)
       early.push({ name, details: args[0], ask, at: Date.now() })
-      if (early.length > 50) early.shift()
+      if (early.length > 50) {
+        const dropped = early.shift()
+        if (dropped?.ask !== undefined) takenAsks.delete(dropped.ask)
+      }
     })
     for (const name of ['onBeforeRequest', 'onBeforeSendHeaders', 'onSendHeaders', 'onHeadersReceived', 'onAuthRequired', 'onBeforeRedirect', 'onResponseStarted', 'onCompleted', 'onErrorOccurred']) {
       const held: Held[] = (heldBy[name] = [])
@@ -1205,7 +1215,15 @@ function mainWorldShims(namespacePermission: Readonly<Record<string, string>>, d
           invoke('webRequest', 'listen', [name, { urls: filter.urls, types: filter.types, tabId: filter.tabId }, asked, fresh]).catch((error: any) => console.warn(`[lucium] chrome.webRequest.${name}: the browser did not take the listener, so it will hear nothing:`, error && error.message))
           fresh = false
           setTimeout(() => {
-            for (const waited of early.splice(0)) if (Date.now() - waited.at < WAIT_MS) tell(waited.name, waited.details, waited.ask)
+            for (const waited of early.splice(0)) {
+              if (Date.now() - waited.at >= WAIT_MS) {
+                // Given up on: if it is put again, it is heard.
+                if (waited.ask !== undefined) takenAsks.delete(waited.ask)
+              }
+              // This listener is of another event: a question stays until its own is back, as it may not be put again.
+              else if (waited.ask !== undefined && (heldBy[waited.name] || []).length === 0 && !askedOn.has(waited.name)) early.push(waited)
+              else tell(waited.name, waited.details, waited.ask)
+            }
           }, 0)
         },
         removeListener: (fn: unknown) => {

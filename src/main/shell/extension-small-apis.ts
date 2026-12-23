@@ -39,7 +39,7 @@ const appLocked = (): boolean => getLockService()?.isAppLocked() === true
 
 /** `chrome.readingList.addEntry`, `removeEntry`, `updateEntry` and `query`. */
 export function readingList(browser: Browser, state: () => SidebarState, { profileId, method, args }: ShimCall): unknown {
-  if (appLocked()) throw new Error('The reading list is not available while Lucium is locked.')
+  if (appLocked()) throw new Error('Lucium: The reading list is not available while Lucium is locked.')
   const info = readingListArgs(method, args[0])
   const visible = (): ReadLaterItem[] => readingListOf(shownState(state(), getLockService()?.view()).readLater, profileId, knownProfiles(state()))
   const url = typeof info['url'] === 'string' ? readingListUrl(info['url']) : undefined

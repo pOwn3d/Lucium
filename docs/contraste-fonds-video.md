@@ -17,7 +17,7 @@ La dernière colonne donne la part des pixels sous les lignes, sur toute la bouc
 
 | Vidéo | Voile livré | Pire texte (≥ 4,5) | Sur quoi | Pire icône de gauche (≥ 3) | Icônes de droite sans pastille | Pastille | Avec pastille (≥ 3) | Pixels sous 4,5:1 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| aurores-boreales | 25 % | 5.41 | cadrage 0.3 / 50 %, à 3.7 s | 4.07 | 3.86 | 0 % | 3.86 | 4.9 % |
+| aurores-boreales | 25 % | 5.64 | cadrage 0.3 / 50 %, à 3.7 s | 4.37 | 4.23 | 0 % | 4.23 | 0.7 % |
 | temple-brume | 15 % | 5.57 | cadrage 0.3 / 50 %, à 2.2 s | 4.52 | 5.96 | 0 % | 5.96 | 3.0 % |
 | serre-lucioles | 15 % | 12.10 | cadrage 0.45 / 75 %, à 4.8 s | 9.59 | 6.44 | 0 % | 6.44 | 0.3 % |
 | village | 15 % | 7.53 | cadrage 0.45 / 25 %, à 2.5 s | 5.79 | 6.28 | 0 % | 6.28 | 1.3 % |
@@ -39,7 +39,3 @@ La dernière colonne donne la part des pixels sous les lignes, sur toute la bouc
 | cerisiers-etang | 45 % | 5.02 | cadrage 0.3 / 50 %, à 4.2 s | 4.25 | 4.27 | 0 % | 4.27 | 0.1 % |
 | lavande | 30 % | 4.53 | cadrage 0.45 / 75 %, à 4.9 s | 4.31 | 3.05 | 0 % | 3.05 | 7.6 % |
 | cascade-mousse | 15 % | 6.37 | cadrage 0.45 / 75 %, à 1.6 s | 9.45 | 3.48 | 0 % | 3.48 | 2.9 % |
-
-## L’exception des aurores
-
-Décision du chef (22/12) : les reflets les plus vifs des aurores boréales restent sous 4,5:1, ce sont des éclats brefs dans la boucle. Mesuré avec le voile livré (25 %) : 4.9 % des pixels sous les lignes. Le 90e centile, lui, tient les 4,5:1.

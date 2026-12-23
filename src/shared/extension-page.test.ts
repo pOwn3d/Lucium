@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { ExtensionInfo } from './ipc'
 import type { JournalEntry } from './extension-journal'
 import { setLanguage } from './i18n'
-import {
+import { inspectDisabledReason,
   ManifestRefusal,
   manifestTooLongMessage,
   checkManifestText,
@@ -145,6 +145,11 @@ describe('where the page opens', () => {
     expect(extensionsPath({ view: 'detail', extensionId: A })).toBe(`/?id=${A}`)
     expect(parseExtensionsLocation('/', '')).toEqual({ view: 'list' })
     expect(parseExtensionsLocation('/shortcuts', '')).toEqual({ view: 'shortcuts' })
+    expect(parseExtensionsLocation('/', '?view=store')).toEqual({ view: 'store' })
+    expect(parseExtensionsLocation('/', '?view=elsewhere')).toEqual({ view: 'list' })
+    expect(extensionsPath({ view: 'store' })).toBe('/?view=store')
+    expect(cleanExtensionsTarget({ view: 'store' })).toEqual({ view: 'store' })
+    expect(cleanExtensionsTarget({ view: 'store', extensionId: A })).toBeNull()
     expect(parseExtensionsLocation('/', `?id=${A}&profile=work`)).toEqual({ view: 'detail', extensionId: A, profileId: 'work' })
     expect(parseExtensionsLocation('/', `?id=${A}`)).toEqual({ view: 'detail', extensionId: A })
   })
@@ -566,5 +571,20 @@ describe('developer mode of the page', () => {
     expect(writeDeveloperMode(false, broken)).toBe(false)
     expect(debug).toHaveBeenCalledTimes(2)
     debug.mockRestore()
+  })
+})
+
+describe('the debugging requests of the page', () => {
+  const id = 'a'.repeat(32)
+
+  it('takes a worker to start by its profile and extension, and a line to copy by its number, nothing else', () => {
+    expect(parseExtensionsRequest({ op: 'start-worker', profileId: 'default', extensionId: id })).toEqual({ op: 'start-worker', profileId: 'default', extensionId: id })
+    expect(parseExtensionsRequest({ op: 'copy-entry', entryId: 3 })).toEqual({ op: 'copy-entry', entryId: 3 })
+    expect(parseExtensionsRequest({ op: 'set-noise', entryId: 3, known: true })).toEqual({ op: 'set-noise', entryId: 3, known: true })
+    for (const bad of [{ op: 'set-noise', entryId: 3 }, { op: 'set-noise', entryId: 3, known: 'yes' }, { op: 'set-noise', entryId: 3, known: true, text: 'x' }, { op: 'start-worker', extensionId: id }, { op: 'start-worker', profileId: 'default', extensionId: 'x' }, { op: 'copy-entry', entryId: 0 }, { op: 'copy-entry', entryId: '3' }, { op: 'copy-entry', entryId: 3, text: 'rm' }]) expect(parseExtensionsRequest(bad), JSON.stringify(bad)).toBeNull()
+  })
+
+  it('says in the words of the designer that « Inspecter » is not possible yet', () => {
+    expect(inspectDisabledReason()).toBe('Inspecter n’est pas encore possible pour les extensions')
   })
 })

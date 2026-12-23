@@ -10,6 +10,7 @@ import { popupShareMenu } from './share-menu'
 import { withThemePreview } from '@shared/theme-preview'
 import { holdsOwnLookups } from '@shared/extension-proxy'
 import { totalmem } from 'node:os'
+import { PROXY_GIVEN_BACK_MS } from '@shared/toast'
 import { Menu, Notification, app, dialog, session, nativeImage, type WebContentsView } from 'electron'
 import type { OnDemandView } from './on-demand-view'
 import type { UiSnapshot } from '@shared/ipc'
@@ -42,7 +43,7 @@ import { energyWatch } from './energy-watch'
 import { scrollBarsOfSnapshot, systemScrollBars } from './system-scroll-bars'
 import { littleShortcutOfSnapshot } from './little-shortcut'
 import { shortcutDeliveryOfSnapshot } from './shortcut-delivery'
-import { annotateShortcutOfSnapshot } from './page-annotate'
+import { annotateShortcutOfSnapshot, annotatingOfSnapshot } from './page-annotate'
 import { runTransfer, type TransferResult, type TransferSide } from './tab-transfer'
 import { leavesWindowEmpty, tabIsLive } from '@shared/tab-transfer'
 import { NEW_WINDOW, windowMoveRefusal, type WindowChoice } from '@shared/window-move'
@@ -143,7 +144,7 @@ export class Browser extends BrowserLayout {
         engine: this.engine,
         state: () => this.store.get(),
         dispatch: (action) => this.dispatch(action),
-        toast: (message, action) => this.noticeWindow().showToast(message, action),
+        toast: (message, action, givenBack) => this.noticeWindow().showToast(message, action, undefined, givenBack ? { whole: true, exactly: PROXY_GIVEN_BACK_MS } : {}),
         confirm: async ({ message, detail, ok }) => {
           const options = { type: 'warning' as const, message, detail, buttons: [ok, t('confirm-box.annuler')], defaultId: 1, cancelId: 1 }
           return (await dialog.showMessageBox(this.noticeWindow().win, options)).response === 0
@@ -161,7 +162,9 @@ export class Browser extends BrowserLayout {
       })
       this.engine.onExtensionProxy((profileId, extensionId, route) => this.holdExtensionProxy(profileId, extensionId, route))
       // The yes of the sheet of an installation. The reducer replaces no other extension that drives this proxy.
-      this.engine.onProxyFailure((profileId) => this.dispatch({ type: 'extension/fold-proxy-mark', profileId, folded: false }))
+      this.engine.onProxyFailure((profileId) => this.noticeWindow().blinkProxyMark(profileId))
+      // « Arrêter le proxy » of an error page: the same as the one of the mark.
+      this.engine.onProxyStop((profileId, extensionId) => this.dispatch({ type: 'extension/set-proxy-control', profileId, extensionId, allowed: false }))
       this.engine.onExtensionProxyAllowed((profileId, extensionId, name) => this.dispatch({ type: 'extension/set-proxy-control', profileId, extensionId, name, allowed: true }))
       this.engine.onExtensionsChanged(() => this.publish())
       this.engine.onExtensionMenu((action, profileId, extensionId) => this.extensionActions?.menu(action, profileId, extensionId))
@@ -502,6 +505,7 @@ export class Browser extends BrowserLayout {
     this.webPanel?.page.destroy()
     // The console of the extensions is no longer listened to for the pages this window held.
     this.internalPages.dispose()
+    this.storeViews.dispose()
     for (const page of this.pages.values()) page.destroy()
     this.pages.clear()
     this.privatePages.clear()
@@ -556,6 +560,8 @@ export class Browser extends BrowserLayout {
       ...this.scrollSyncedOfSnapshot(raw),
       // The page annotation (on by default; LUCIUM_ANNOTATE=0 turns it off, from the sources or in a smoke run only): the toolbar shows its button only then.
       ...annotateToolbarFlag(process.env),
+      ...annotatingOfSnapshot(() => this.annotationSource()),
+      ...(this.showsPdf(activeTab(raw)?.id ?? '') ? { onPdf: true as const } : {}),
       ...this.saverOfSnapshot(),
       ...this.videoPauseOfSnapshot(),
       // The system always shows the scroll bars: the lists that hide theirs draw them (shared/scroll-bars.ts).
@@ -583,10 +589,12 @@ export class Browser extends BrowserLayout {
             ...(this.toast.detail !== undefined ? { detail: this.toast.detail } : {}),
             ...(this.toast.progress ? { progress: { ...this.toast.progress } } : {}),
             ...(this.toast.attention ? { attention: true } : {}),
+            ...(this.toast.whole ? { whole: true } : {}),
             ...(currentCard(this.cardRing)?.id === this.toast.id && cardPosition(this.cardRing) ? { waiting: cardPosition(this.cardRing)! } : {})
           }
         : null,
       platform: process.platform,
+      ...(Object.keys(this.proxyFailures).length > 0 ? { proxyFailures: { ...this.proxyFailures } } : {}),
       ...(this.floatVisible && this.floatPhase ? { floating: this.floatPhase } : {}),
       ...(this.overlayRequest?.panel === 'plus' ? { plusOpen: true } : {}),
       ...(this.isPrivate() ? { private: true, ...(this.routeProfile !== 'default' ? { routeProfile: this.routeProfile } : {}), ...(this.options.guest === true ? { guest: true } : {}) } : { blocking: blockingService().status() }),
@@ -661,7 +669,9 @@ export class Browser extends BrowserLayout {
       paused: () => getLockService()?.isAppLocked() === true,
       onChange: (reason) => {
         this.videoPause = reason
-        if (reason && !this.win.isDestroyed()) this.showToast(t(reason === 'capture' ? 'video-load-pause.appel' : 'video-load-pause.charge'))
+        // The notice is about a moving background: with none in any space there is nothing to tell (the pause itself stays).
+        const videoBehind = (): boolean => this.store.get().spaces.some((space) => space.background?.type === 'video')
+        if (reason && !this.win.isDestroyed() && videoBehind()) this.showToast(t(reason === 'capture' ? 'video-load-pause.appel' : 'video-load-pause.charge'))
         if (!this.win.isDestroyed()) this.publish()
       }
     })

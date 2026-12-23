@@ -509,12 +509,12 @@ export function reduceSpaces(state: SidebarState, action: Action, ctx: Ctx, agai
       const { translateModelsDir, proxyEnabled, proxy, dohCustom, dohMode, dohProvider, dohCustomUrl } = state.settings
       const profiles = Object.fromEntries(
         [...new Set([...Object.keys(restored.settings.profiles), ...Object.keys(state.settings.profiles)])].flatMap((id) => {
-          const { downloadDir: _folder, proxy: _proxy, proxyPilot: _pilot, tabCaptureExtensions: _captures, userScriptExtensions: _scripts, newTabExtension: _newTab, ...fromFile } = restored.settings.profiles[id] ?? {}
+          const { downloadDir: _folder, proxy: _proxy, proxyPilot: _pilot, tabCaptureExtensions: _captures, userScriptExtensions: _scripts, newTabExtension: _newTab, extensionNoise: _noise, ...fromFile } = restored.settings.profiles[id] ?? {}
           const here = state.settings.profiles[id]
           // An extension switched off on this installation stays off: a file may switch more of them off, never one back on.
           // Those of here come first: the list is cut at its limit when it is read again, and the cut must fall on the file's.
           const off = [...new Set([...(here?.disabledExtensions ?? []), ...(fromFile.disabledExtensions ?? [])])].slice(0, DISABLED_EXTENSIONS_MAX)
-          const own = { ...fromFile, ...(off.length > 0 ? { disabledExtensions: off } : {}), ...(here?.downloadDir !== undefined ? { downloadDir: here.downloadDir } : {}), ...(here?.proxy !== undefined ? { proxy: here.proxy } : {}), ...consentsOf(here) }
+          const own = { ...fromFile, ...(off.length > 0 ? { disabledExtensions: off } : {}), ...(here?.downloadDir !== undefined ? { downloadDir: here.downloadDir } : {}), ...(here?.proxy !== undefined ? { proxy: here.proxy } : {}), ...consentsOf(here), ...(here?.extensionNoise !== undefined ? { extensionNoise: here.extensionNoise } : {}) }
           return Object.keys(own).length > 0 ? [[id, own]] : []
         })
       )

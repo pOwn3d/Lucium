@@ -42,11 +42,17 @@ export function cleanSavedLook(raw: unknown): Look | null {
 
 export type StyleId = 'default' | 'reading' | 'night' | 'right'
 
-export const READY_STYLES: ReadonlyArray<{ id: StyleId; name: () => string; look: Look }> = [
-  { id: 'default', name: () => t('styles.default'), look: { interfaceAppearance: 'auto', accentColor: DEFAULT_ACCENT, sidebarRight: false, density: DENSITY_DEFAULT, shape: SHAPE_DEFAULT } },
-  { id: 'reading', name: () => t('styles.reading'), look: { interfaceAppearance: 'light', accentColor: 'teal', sidebarRight: false, density: DENSITY_DEFAULT, shape: SHAPE_DEFAULT } },
-  { id: 'night', name: () => t('styles.night'), look: { interfaceAppearance: 'dark', accentColor: DEFAULT_ACCENT, sidebarRight: false, density: DENSITY_DEFAULT, shape: SHAPE_DEFAULT } },
-  { id: 'right', name: () => t('styles.right'), look: { interfaceAppearance: 'auto', accentColor: 'blue', sidebarRight: true, density: DENSITY_DEFAULT, shape: SHAPE_DEFAULT } }
+/** What a ready style sets, and all its note announces (`styles.note`): the density and the shape stay the person's. */
+export type ReadyLook = Pick<Look, 'interfaceAppearance' | 'accentColor' | 'sidebarRight'>
+
+/** The look on screen once a ready style is applied to it. */
+export const readyLook = (style: ReadyLook, current: Look): Look => ({ ...current, ...style })
+
+export const READY_STYLES: ReadonlyArray<{ id: StyleId; name: () => string; look: ReadyLook }> = [
+  { id: 'default', name: () => t('styles.default'), look: { interfaceAppearance: 'auto', accentColor: DEFAULT_ACCENT, sidebarRight: false } },
+  { id: 'reading', name: () => t('styles.reading'), look: { interfaceAppearance: 'light', accentColor: 'teal', sidebarRight: false } },
+  { id: 'night', name: () => t('styles.night'), look: { interfaceAppearance: 'dark', accentColor: DEFAULT_ACCENT, sidebarRight: false } },
+  { id: 'right', name: () => t('styles.right'), look: { interfaceAppearance: 'auto', accentColor: 'blue', sidebarRight: true } }
 ]
 
 // ---------- what « Annuler » goes back to ----------

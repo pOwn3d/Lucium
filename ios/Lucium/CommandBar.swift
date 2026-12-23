@@ -9,6 +9,9 @@ struct CommandBar: View {
     @State private var text: String
     @State private var filter: Filter?
     @FocusState private var focused: Bool
+    @State private var forgetting = HistoryForgetting()
+    @Environment(\.locale) private var locale
+    @ScaledMetric(relativeTo: .body) private var bodyLine = 22.0
     @Environment(\.dynamicTypeSize) private var typeSize
 
     enum Filter { case commands, tabs, history }
@@ -26,12 +29,17 @@ struct CommandBar: View {
             Color.clear.frame(height: 0).background { SpaceGradient(colors: model.colors(of: model.activeSpace)).ignoresSafeArea(edges: .top) }
             field
             chips
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 0) { results }
-                    .padding(.horizontal, Gap.s)
-                    .padding(.bottom, Gap.xl)
+            // The history alone is a `List`, the only container that gives its rows a swipe.
+            if filter == .history {
+                historyList
+            } else {
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 0) { results }
+                        .padding(.horizontal, Gap.s)
+                        .padding(.bottom, Gap.xl)
+                }
+                .scrollDismissesKeyboard(.interactively)
             }
-            .scrollDismissesKeyboard(.interactively)
         }
         .background(Color(.systemBackground))
         .onAppear { focused = true }
@@ -40,10 +48,20 @@ struct CommandBar: View {
     // MARK: Field and filters
 
     private var field: some View {
-        HStack(spacing: 10) {
+        // At the accessibility sizes « Cancel » takes its own line, above a field that has the whole width.
+        let large = typeSize.isAccessibilitySize
+        let layout = large ? AnyLayout(VStackLayout(alignment: .trailing, spacing: Gap.xs)) : AnyLayout(HStackLayout(spacing: 10))
+        return layout {
+            if large { cancelButton }
             HStack(spacing: Gap.s) {
-                IconView(.search, size: 18).foregroundStyle(.secondary)
-                TextField("bar.address.placeholder", text: $text)
+                IconView(.search, size: 18).foregroundStyle(.fieldHint)
+                TextField(large ? "" : "bar.address.placeholder", text: $text, prompt: large ? nil : Text("bar.address.placeholder").foregroundStyle(.fieldHint))
+                    // The system shrinks a placeholder that does not fit: at those sizes it is drawn here, at full size, on two lines.
+                    .overlay(alignment: .leading) {
+                        if large && text.isEmpty {
+                            Text("bar.address.placeholder").foregroundStyle(.fieldHint).lineLimit(2).allowsHitTesting(false).accessibilityHidden(true)
+                        }
+                    }
                     .font(.body)
                     .focused($focused)
                     .keyboardType(.webSearch)
@@ -54,24 +72,31 @@ struct CommandBar: View {
                     .accessibilityLabel(Text("bar.address.placeholder"))
             }
             .padding(.horizontal, Gap.m)
-            .frame(height: 48)
+            .frame(minHeight: large ? 96 : 48)
             .background(.fill.tertiary, in: RoundedRectangle(cornerRadius: Radius.l, style: .continuous))
             .overlay { RoundedRectangle(cornerRadius: Radius.l, style: .continuous).strokeBorder(.accentFill, lineWidth: Stroke.ring) }
-            Button("command.cancel") { model.commandBarShown = false }
-                .frame(minHeight: 44)
+            if !large { cancelButton }
         }
         .padding(.leading, Gap.l)
         .padding(.trailing, Gap.m)
         .padding(.top, Gap.xs)
     }
 
+    private var cancelButton: some View {
+        Button("command.cancel") { model.commandBarShown = false }
+            .frame(minHeight: 44)
+    }
+
     private var chips: some View {
-        HStack(spacing: Gap.s) {
-            chip(.commands, icon: .commands, title: "command.filter.commands")
-            chip(.tabs, icon: .tabs, title: "command.filter.tabs")
-            // The chip leads somewhere only while the profile keeps pages (or has some): otherwise it is not drawn.
-            if model.historyAvailable || filter == .history { chip(.history, icon: .history, title: "command.filter.history") }
-            Spacer(minLength: 0)
+        // The chips keep their whole words and scroll sideways when the row is too narrow.
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: Gap.s) {
+                chip(.commands, icon: .commands, title: "command.filter.commands")
+                chip(.tabs, icon: .tabs, title: "command.filter.tabs")
+                // The chip leads somewhere only while the profile keeps pages (or has some): otherwise it is not drawn.
+                if model.historyAvailable || filter == .history { chip(.history, icon: .history, title: "command.filter.history") }
+            }
+            .fixedSize()
         }
         .padding(.horizontal, Gap.l)
         .padding(.top, Gap.m)
@@ -85,9 +110,9 @@ struct CommandBar: View {
                 IconView(icon, size: 15)
                 Text(title).font(.footnote)
             }
-            .foregroundStyle(on ? AnyShapeStyle(.accentText) : AnyShapeStyle(.secondary))
+            .foregroundStyle(on ? AnyShapeStyle(.accentText) : AnyShapeStyle(Color.secondaryText))
             .padding(.horizontal, Gap.m)
-            .frame(height: 36)
+            .frame(minHeight: 36)
             .background(on ? AnyShapeStyle(.accentFill.opacity(0.14)) : AnyShapeStyle(Color(.systemBackground)), in: Capsule())
             .overlay { Capsule().strokeBorder(on ? AnyShapeStyle(.accentFill) : AnyShapeStyle(Color.primary.opacity(0.1)), lineWidth: Stroke.hairline) }
         }
@@ -121,25 +146,69 @@ struct CommandBar: View {
         }
     }
 
+    private var historyList: some View {
+        List {
+            ForEach(HistoryDay.group(content.history, calendar: .current, now: model.clock())) { day in
+                Section {
+                    ForEach(day.entries) { entry in
+                        historyRow(entry)
+                            // No destructive role: the system would take the row away before the person said yes.
+                            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                                Button("command.history.forget") { forgetting.ask(entry) }.tint(.danger)
+                            }
+                            .listRowInsets(EdgeInsets(top: 0, leading: Gap.s, bottom: 0, trailing: Gap.s))
+                            .listRowSeparator(.hidden)
+                    }
+                } header: {
+                    header(dayTitle(day), ink: .detailText).listRowInsets(EdgeInsets(top: 0, leading: Gap.s, bottom: 0, trailing: Gap.s))
+                }
+            }
+        }
+        .listStyle(.plain)
+        .scrollDismissesKeyboard(.interactively)
+        .confirmationDialog("history.forget.title", isPresented: Binding(get: { forgetting.pending != nil }, set: { if !$0 { forgetting.cancel() } }),
+                            titleVisibility: .visible, presenting: forgetting.pending) { entry in
+            // The entry presented, not `forgetting.confirm()` alone: the dialog may clear its binding before the button runs.
+            Button("command.history.forget", role: .destructive) {
+                forgetting.ask(entry)
+                if let confirmed = forgetting.confirm() { model.forgetHistoryEntry(confirmed) }
+            }
+            Button("spaces.cancel", role: .cancel) { forgetting.cancel() }
+        } message: { entry in
+            Text(verbatim: entry.title.isEmpty ? AddressResolver.host(of: entry.url) : entry.title)
+        }
+    }
+
+    private func dayTitle(_ day: HistoryDay) -> Text {
+        switch day.label {
+        case .today: Text("history.day.today")
+        case .yesterday: Text("history.day.yesterday")
+        case .date: Text(verbatim: day.start.formatted(Date.FormatStyle(date: .long, time: .omitted).locale(locale)))
+        }
+    }
+
     /// The line the Go key runs, first in the list and drawn as the one that is chosen (the tint of a chosen row), as the Mac's bar does.
     @ViewBuilder private func enterRow(_ resolved: ResolvedInput, query: String) -> some View {
         switch resolved {
         case .url(let address):
             header("command.section.open")
-            row(icon: AnyView(plainTile(.link)), title: Text(verbatim: AddressResolver.host(of: address).isEmpty ? address : AddressResolver.host(of: address)),
-                detail: Text(verbatim: address), selected: false, chosen: true) { model.open(query) }
+            let host = AddressResolver.host(of: address)
+            row(icon: AnyView(plainTile(.link)), title: Text(verbatim: address), detail: Text(verbatim: address), selected: false, chosen: true,
+                titleView: host.isEmpty ? nil : AnyView(HostText(host: host))) { model.open(query) }
         case .search:
             header("command.section.search")
             row(icon: AnyView(plainTile(.search)), title: Text(verbatim: "« \(query) »"), detail: Text(verbatim: model.searchEngineName), selected: false, chosen: true) { model.open(query) }
         }
     }
 
-    private func header(_ key: LocalizedStringKey) -> some View {
-        Text(key)
+    private func header(_ key: LocalizedStringKey) -> some View { header(Text(key)) }
+
+    private func header(_ title: Text, ink: Color? = nil) -> some View {
+        title
             .font(.caption.weight(.semibold))
             .tracking(0.6)
             .textCase(.uppercase)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(ink.map { AnyShapeStyle($0) } ?? AnyShapeStyle(Color.secondaryText))
             .padding(.horizontal, Gap.m)
             .padding(.top, Gap.m)
             .padding(.bottom, Gap.xs)
@@ -150,24 +219,31 @@ struct CommandBar: View {
         let space = model.spaces.first { $0.id == tab.spaceId }
         let shown = model.isShown(tab) && tab.spaceId == model.activeSpace.id
         return row(icon: AnyView(SiteTile(address: tab.url, size: 28)),
-                   title: Text(verbatim: tab.title.isEmpty ? AddressResolver.host(of: tab.url) : tab.title),
-                   detail: Text(verbatim: AddressResolver.host(of: tab.url)), selected: shown,
-                   trailing: space.map { AnyView(spaceChip($0)) }) { model.show(tab) }
+                   title: Text(verbatim: tab.title),
+                   detail: nil, selected: shown,
+                   trailing: space.map { AnyView(spaceChip($0)) }, titleView: tab.title.isEmpty ? AnyView(HostText(host: AddressResolver.host(of: tab.url))) : nil,
+                   detailView: hostDetail(tab.url, chosen: shown)) { model.show(tab) }
     }
 
     private func favoriteRow(_ favorite: Favorite) -> some View {
         row(icon: AnyView(SiteTile(address: favorite.url, size: 28)), title: Text(verbatim: favorite.title),
-            detail: Text(verbatim: AddressResolver.host(of: favorite.url)), selected: model.isShown(favorite),
-            trailing: AnyView(IconView(.chevron, size: 18).foregroundStyle(.accentText))) { model.openFavorite(favorite) }
+            detail: nil, selected: model.isShown(favorite),
+            trailing: AnyView(IconView(.chevron, size: 18).foregroundStyle(.accentText)), detailView: hostDetail(favorite.url, chosen: model.isShown(favorite))) { model.openFavorite(favorite) }
     }
 
     /// A page of the history. A long press (or the VoiceOver action) forgets it; the row opens it in the tab on screen, as the Go key does.
     private func historyRow(_ entry: HistoryEntry) -> some View {
         let name = entry.title.isEmpty ? AddressResolver.host(of: entry.url) : entry.title
+        let host = AddressResolver.host(of: entry.url)
         return row(icon: AnyView(SiteTile(address: entry.url, size: 28)), title: Text(verbatim: name),
-                   detail: Text(verbatim: AddressResolver.host(of: entry.url)), selected: false) { model.open(entry.url) }
+                   detail: nil, selected: false, titleView: entry.title.isEmpty ? AnyView(HostText(host: host)) : nil,
+                   detailView: AnyView(HostText(host: host).font(.footnote).foregroundStyle(Color.detailText))) { model.open(entry.url) }
             .contextMenu { Button("command.history.forget", role: .destructive) { model.forgetHistoryEntry(entry) } }
             .accessibilityAction(named: Text("command.history.forget")) { model.forgetHistoryEntry(entry) }
+    }
+
+    private func hostDetail(_ url: String, chosen: Bool) -> AnyView {
+        AnyView(HostText(host: AddressResolver.host(of: url)).font(.footnote).foregroundStyle(Color.rowDetail(chosen: chosen)))
     }
 
     private func commandRow(_ item: CommandItem) -> some View {
@@ -178,22 +254,24 @@ struct CommandBar: View {
     }
 
     private func plainTile(_ icon: Icon) -> some View {
-        IconView(icon, size: 16).foregroundStyle(.secondary).frame(width: 28, height: 28)
+        IconView(icon, size: 16).foregroundStyle(.fieldHint).frame(width: 28, height: 28)
             .background(.fill.tertiary, in: RoundedRectangle(cornerRadius: Radius.s, style: .continuous))
     }
 
     /// The space a tab is in: its pastille (the emoji on the colours of its theme), the name beside.
     private func spaceChip(_ space: Space) -> some View { SpaceChip(space: space, colors: model.colors(of: space)) }
 
-    private func row(icon: AnyView, title: Text, detail: Text?, selected: Bool, chosen: Bool = false, trailing: AnyView? = nil, action: @escaping () -> Void) -> some View {
+    private func row(icon: AnyView, title: Text, detail: Text?, selected: Bool, chosen: Bool = false, trailing: AnyView? = nil,
+                     titleView: AnyView? = nil, detailView: AnyView? = nil, action: @escaping () -> Void) -> some View {
         // At the largest sizes of text a row gives its words the whole width: the chip of the space goes under them, and a title may take lines.
         let large = typeSize.isAccessibilitySize
         return Button(action: action) {
             HStack(alignment: large ? .top : .center, spacing: Gap.m) {
-                icon
+                if large { icon.onFirstLine(bodyLine) } else { icon }
                 VStack(alignment: .leading, spacing: Gap.hair) {
-                    title.font(.body).lineLimit(large ? 4 : 1)
-                    if let detail { detail.font(.footnote).foregroundStyle(.secondary).lineLimit(large ? 3 : 1) }
+                    if let titleView { titleView.font(.body) } else { title.font(.body).lineLimit(large ? 4 : 1) }
+                    if let detailView { detailView }
+                    if let detail { detail.font(.footnote).foregroundStyle(Color.rowDetail(chosen: selected || chosen)).lineLimit(large ? 3 : 1) }
                     if large, let trailing { trailing.padding(.top, Gap.xs) }
                 }
                 Spacer(minLength: 8)

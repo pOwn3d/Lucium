@@ -16,6 +16,7 @@ import { t } from '@shared/i18n'
 import { localFileUrls } from '@shared/local-documents'
 import { isProfileId } from '@shared/profiles'
 import { resolveSettingsTarget } from '@shared/settings-catalog'
+import { cleanStoreViewRect, type StoreViewRect } from '@shared/store-view'
 import { answerExtensionsRequest } from './extensions-ipc'
 import type { ExtensionsService } from './extensions-service'
 import type { ScopedIpc } from './ipc-scope'
@@ -38,6 +39,8 @@ export interface InternalPageHost {
   appLocked(): boolean
   openSettings(pane: SettingsPane, anchor?: SettingsAnchor): void
   openWebStore(): void
+  /** The store of the tab « Boutique » over the page of this web contents, at `rect` (points), or none (null). */
+  storeView(contentsId: number, rect: StoreViewRect | null): boolean
   /** « Rechercher les mises à jour » (no target), or the sheet of one update (`profileId` and `extensionId` are checked ids). */
   updates(target?: { profileId: string; extensionId: string }): void
   openFiles(urls: string[], refused: number): void
@@ -102,6 +105,19 @@ export function registerInternalPageIpc(ipcMain: ScopedIpc, host: InternalPageHo
 
   ipcMain.on(InternalChannel.openWebStore, (event) => {
     if (guard(event, InternalChannel.openWebStore)) host.openWebStore()
+  })
+
+  // The store drawn in the page: the rectangle is read again, and turned into points with the zoom the main process knows.
+  ipcMain.handle(InternalChannel.storeView, (event, raw: unknown): boolean => {
+    if (!guard(event, InternalChannel.storeView)) return false
+    const rect = cleanStoreViewRect(raw)
+    if (rect === undefined) {
+      console.warn('[internal-page] a place for the store that is no rectangle was ignored')
+      return false
+    }
+    if (rect === null) return host.storeView(event.sender.id, null)
+    const zoom = event.sender.getZoomFactor()
+    return host.storeView(event.sender.id, { x: rect.x * zoom, y: rect.y * zoom, width: rect.width * zoom, height: rect.height * zoom })
   })
 
   // Settings, at a place that exists: the target is resolved as an address of Settings is, and anything else is not opened.

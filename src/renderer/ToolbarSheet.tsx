@@ -7,14 +7,18 @@ import { t } from '@shared/i18n'
 import { placeSlot, stepSlot } from '@shared/toolbar-drag'
 import { api, useSnapshot } from './api'
 import { Button, Checkbox } from './ui/controls'
+import { Icon } from './ui/Icon'
 import { Sheet } from './ui/surfaces'
-import { ToolbarGhost } from './ToolbarGhost'
+import { GLYPH, ToolbarGhost } from './ToolbarGhost'
 import { useSlotDrag } from './use-slot-drag'
+import { offeredSlot } from './ToolbarAction'
 import { buttonName, dragAnnouncement } from './toolbar-words'
 import './toolbar-sheet.css'
 
 export function ToolbarSheet() {
-  const layout = useSnapshot()?.state.settings.toolbarLayout
+  const snapshot = useSnapshot()
+  const layout = snapshot?.state.settings.toolbarLayout
+  const offered = (slot: ToolbarSlot) => offeredSlot(slot, snapshot)
   const list = useRef<HTMLOListElement>(null)
   // The button that moved a row: React moves the row in the list, which may take the focus away, so it is given back once the new order is drawn.
   const moved = useRef<string | null>(null)
@@ -60,6 +64,17 @@ export function ToolbarSheet() {
       {name} <span>({t('toolbar-layout.always')})</span>
     </span>
   )
+
+  /** A button as a chip shows it (board PB02): its icon and its name. */
+  const chipContent = (slot: ToolbarSlot) => {
+    const glyph = GLYPH[slot]
+    return (
+      <>
+        {glyph && <Icon name={glyph} />}
+        <span>{buttonName(slot)}</span>
+      </>
+    )
+  }
 
   const bar = drag?.preview ?? grab?.layout ?? layout
   const isHidden = (slot: ToolbarSlot) => (bar.hidden as readonly ToolbarSlot[]).includes(slot)
@@ -121,7 +136,7 @@ export function ToolbarSheet() {
         {t('toolbar-drag.bar')}
       </h3>
       <div className={`tbs-strip${drag ? ` arranging ${drag.kind}` : ''}`} role="group" aria-labelledby="tbs-bar" ref={strip}>
-        {bar.order.map((slot) =>
+        {bar.order.filter(offered).map((slot) =>
           !isMovable(slot) ? (
             <span key={slot} className="tbs-chip fixed" data-slot={slot} data-fixed="">
               {buttonName(slot)}
@@ -142,7 +157,7 @@ export function ToolbarSheet() {
                 if (e.relatedTarget) letGo()
               }}
             >
-              <span>{buttonName(slot)}</span>
+              {chipContent(slot)}
             </button>
           )
         )}
@@ -151,14 +166,14 @@ export function ToolbarSheet() {
         {t('toolbar-drag.palette')}
       </h3>
       <div className="tbs-strip" role="group" aria-labelledby="tbs-palette" ref={palette}>
-        {MOVABLE_SLOTS.map((slot) =>
+        {MOVABLE_SLOTS.filter(offered).map((slot) =>
           (layout.hidden as readonly ToolbarSlot[]).includes(slot) ? (
             <button key={slot} type="button" className="tbs-chip" onPointerDown={(e) => press(slot, e)} onClick={() => add(slot)}>
-              {buttonName(slot)}
+              {chipContent(slot)}
             </button>
           ) : (
             <span key={slot} className="tbs-chip fixed">
-              {buttonName(slot)} {t('toolbar-drag.in-bar')}
+              {chipContent(slot)} {t('toolbar-drag.in-bar')}
             </span>
           )
         )}
@@ -167,7 +182,7 @@ export function ToolbarSheet() {
         {t('toolbar-layout.order')}
       </h3>
       <ol className="tbs-list" aria-labelledby="tbs-order" ref={list}>
-        {layout.order.map((slot) => (
+        {layout.order.filter(offered).map((slot) => (
           <li key={slot} data-slot={slot}>
             {slot === 'nav' ? (
               fixed(t('toolbar-layout.nav'))
@@ -178,10 +193,10 @@ export function ToolbarSheet() {
                 {box(slot)}
                 {isMovable(slot) && (
                   <span className="tbs-moves">
-                    <Button dataAction={`${slot}:-1`} ariaLabel={t('toolbar-layout.up-name', { name: buttonName(slot) })} disabled={layout.order[0] === slot} onClick={() => move(slot, -1)}>
+                    <Button dataAction={`${slot}:-1`} ariaLabel={t('toolbar-layout.up-name', { name: buttonName(slot) })} disabled={layout.order.filter(offered)[0] === slot} onClick={() => move(slot, -1)}>
                       {t('toolbar-layout.up')}
                     </Button>
-                    <Button dataAction={`${slot}:1`} ariaLabel={t('toolbar-layout.down-name', { name: buttonName(slot) })} disabled={layout.order.at(-1) === slot} onClick={() => move(slot, 1)}>
+                    <Button dataAction={`${slot}:1`} ariaLabel={t('toolbar-layout.down-name', { name: buttonName(slot) })} disabled={layout.order.filter(offered).at(-1) === slot} onClick={() => move(slot, 1)}>
                       {t('toolbar-layout.down')}
                     </Button>
                   </span>

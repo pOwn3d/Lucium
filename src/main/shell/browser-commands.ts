@@ -66,7 +66,17 @@ export abstract class BrowserCommands extends BrowserOverlay {
     // A site in Developer Mode reloads without the HTTP cache: what a developer wants after editing a file.
     else if (command === 'reload') this.isDeveloperPage() ? page.reloadIgnoringCache() : page.reload()
     else if (command === 'purge') void this.clearSiteCacheAndReload()
+    else if (command === 'reader') void this.toggleReader().catch((error: unknown) => console.error('[toolbar] reader mode failed:', error instanceof Error ? error.message : String(error)))
+    else if (command === 'float') this.floatActivePage()
     else page.stop()
+  }
+
+  /** « Fenêtre flottante » of the toolbar: the page on screen goes to the mini window, or its window comes to the front when it is already there. */
+  private floatActivePage(): void {
+    const tab = activeTab(this.store.get())
+    if (!tab) return
+    if (this.leader.callWindow?.tab() === tab.id) this.floatingVideoTab(tab.id, 'show')
+    else this.openCall(tab.id)
   }
 
   /** Whether Back would close this tab and return to the one it was opened from (rules: `backClosesTab`). */
@@ -158,7 +168,7 @@ export abstract class BrowserCommands extends BrowserOverlay {
    */
   showToast(message: string, action?: { label: string; run: () => void; second?: { label: string; run: () => void; cross?: boolean } }, durationMs?: number, more: ToastMore = {}): void {
     const done = more.done === true && !action
-    const stays = toastDurationMs(action !== undefined, durationMs ?? (done ? TOAST_DONE_MS : undefined))
+    const stays = more.exactly ?? toastDurationMs(action !== undefined, durationMs ?? (done ? TOAST_DONE_MS : undefined))
     const toast: ShownToast = {
       id: ++this.toastCounter,
       message: this.guestWords(message),
@@ -168,7 +178,8 @@ export abstract class BrowserCommands extends BrowserOverlay {
       ...(action?.second ? { secondAction: action.second.label, runSecond: action.second.run, ...(action.second.cross ? { secondAsCross: true } : {}) } : {}),
       ...(more.detail !== undefined ? { detail: this.guestWords(more.detail) } : {}),
       ...(more.progress ? { progress: { ...more.progress } } : {}),
-      ...(more.attention === true ? { attention: true } : {})
+      ...(more.attention === true ? { attention: true } : {}),
+      ...(more.whole === true ? { whole: true } : {})
     }
     this.noticeLog.record(toast.id, Date.now(), toast.message, toast.detail)
     if (!isCardNotice(toast)) return this.presentToast(toast)
@@ -187,6 +198,8 @@ export abstract class BrowserCommands extends BrowserOverlay {
   protected presentToast(toast: ShownToast): void {
     if (this.toastTimer) clearTimeout(this.toastTimer)
     this.toast = toast
+    // A notice on several lines is measured with the whole room: the size of a shorter one before it would squeeze it.
+    if (toast.whole) this.messagesSize = null
     this.toastClock.start(toast.durationMs, Date.now())
     this.toastTimer = setTimeout(() => this.dismissToast(), toast.durationMs)
     this.publish()
@@ -347,7 +360,7 @@ export abstract class BrowserCommands extends BrowserOverlay {
     this.pages.get(tab.id)?.reloadIgnoringCache()
   }
 
-  /** « Vider » / « Annuler », drawn in this window; the box of the system when it cannot be shown there. Return and Escape answer « Annuler ». */
+  /** « Vider et recharger » / « Annuler », drawn in this window; the box of the system when it cannot be shown there. Return and Escape answer « Annuler ». */
   private async confirmClearSiteCache(host: string): Promise<boolean> {
     const options = {
       type: 'question' as const,

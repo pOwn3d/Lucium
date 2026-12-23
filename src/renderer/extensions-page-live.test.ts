@@ -4,11 +4,13 @@
 
 import { createElement } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { JournalEntry } from '@shared/extension-journal'
-import { setLanguage, t } from '@shared/i18n'
-import type { LuciumApi, UiSnapshot } from '@shared/ipc'
+import { noiseKey, noiseMark, type JournalEntry } from '@shared/extension-journal'
+import { describeManifest, type ExtensionRow } from '@shared/extension-page'
+import { setLanguage, t, tp } from '@shared/i18n'
+import type { InternalPageApi, UiSnapshot } from '@shared/ipc'
 import { createInitialState } from '@shared/sidebar'
-import { ExtensionsPage, JournalLines } from './ExtensionsPage'
+import { DetailRows, ExtensionCard, ExtensionsPage, JournalLines } from './ExtensionsPage'
+import { JournalActions, JournalPanel } from './ExtensionJournal'
 import { JOURNAL_END_SLACK, followJournal, journalAtEnd } from './journal-scroll'
 import { mount, settle, type Mounted } from './dom.test-support'
 
@@ -25,9 +27,10 @@ describe('a request of the page that fails', () => {
   async function page(failure: Error): Promise<HTMLElement> {
     // One extension: the page asks for the details of the manifests when the list it is given changes.
     const snapshot = { state: createInitialState({ now: 1, newId: () => 'id' }), extensions: [{ id: 'a'.repeat(32), name: 'Sonde', version: '1.0.0', profileId: 'default', source: 'store', enabled: true }] } as unknown as UiSnapshot
-    ;(window as unknown as { lucium: Partial<LuciumApi> }).lucium = {
+    ;(window as unknown as { lucium: Partial<InternalPageApi> }).lucium = {
       getSnapshot: async () => snapshot,
       onSnapshot: () => () => undefined,
+      storeView: async () => false,
       extensionsPage: () => Promise.reject(failure)
     }
     mounted = mount(createElement(ExtensionsPage))
@@ -57,9 +60,10 @@ describe('the requests the page makes by itself', () => {
   async function page(extensions: unknown[], answer: (request: { op: string }) => Promise<unknown>) {
     const asked: string[] = []
     const snapshot = { state: createInitialState({ now: 1, newId: () => 'id' }), extensions } as unknown as UiSnapshot
-    ;(window as unknown as { lucium: Partial<LuciumApi> }).lucium = {
+    ;(window as unknown as { lucium: Partial<InternalPageApi> }).lucium = {
       getSnapshot: async () => snapshot,
       onSnapshot: () => () => undefined,
+      storeView: async () => false,
       extensionsPage: ((request: { op: string }) => {
         asked.push(request.op)
         return answer(request)
@@ -171,9 +175,10 @@ describe('the page in a tab', () => {
   async function pageAt(path: string) {
     history.replaceState(null, '', path)
     const snapshot = { state: createInitialState({ now: 1, newId: () => 'id' }), extensions } as unknown as UiSnapshot
-    ;(window as unknown as { lucium: Partial<LuciumApi> }).lucium = {
+    ;(window as unknown as { lucium: Partial<InternalPageApi> }).lucium = {
       getSnapshot: async () => snapshot,
       onSnapshot: () => () => undefined,
+      storeView: async () => false,
       extensionsPage: (async () => ({ ok: true, details: [], journal: [] })) as never
     }
     mounted = mount(createElement(ExtensionsPage))
@@ -222,5 +227,141 @@ describe('the page in a tab', () => {
     document.title = ''
     await pageAt('/')
     expect(document.title).toBe(t('extpage.extensions'))
+  })
+})
+
+describe('reading the errors of an extension', () => {
+  const id = 'a'.repeat(32)
+  const said = (n: number, level: JournalEntry['level'], message: string, source: JournalEntry['source'] = 'worker'): JournalEntry => ({ id: n, at: n * 1000, level, source, extensionId: id, profileId: 'default', message })
+  const entries = [said(1, 'info', 'port opened'), said(2, 'error', 'port closed'), said(3, 'error', '[lucium] no tab', 'page')]
+  const button = (name: string): HTMLButtonElement => [...mounted!.container.querySelectorAll('button')].find((b) => b.textContent!.startsWith(name))!
+  const rows = (): string[] => [...mounted!.container.querySelectorAll('.xp-journal li')].map((li) => li.textContent ?? '')
+  const click = async (element: HTMLElement): Promise<void> => settle(() => void element.click())
+
+  function panel(noise: ReadonlySet<string> = new Set()) {
+    const actions = { noise, setNoise: vi.fn(), copy: vi.fn() }
+    mounted = mount(createElement(JournalActions.Provider, { value: actions }, createElement(JournalPanel, { entries })))
+    return actions
+  }
+
+  it('sets the errors proven to be Lucium’s apart, under their label, and labels no other line', () => {
+    panel()
+    expect(mounted!.container.querySelector('.xp-ours')?.textContent).toBe(t('extpage.lucium-a-nous-signaler'))
+    expect(rows()[2]).toContain(t('extpage.vient-de-lucium'))
+    expect(rows()[1]).not.toContain(t('extpage.vient-de-lucium'))
+  })
+
+  it('says for each action of a line which line it is, for a screen reader', () => {
+    panel()
+    const buttons = [...mounted!.container.querySelectorAll('.xp-entry-acts button')]
+    expect(buttons.length).toBeGreaterThan(3)
+    for (const element of buttons) expect(element.getAttribute('aria-description'), element.textContent!).toMatch(/\d/)
+  })
+
+  it('shows the event before an error when asked, filters by level with a count, and says when nothing matches', async () => {
+    panel()
+    expect(rows()[1]).not.toContain('port opened')
+    await click(button(t('extpage.voir-l-evenement-qui-a-precede')))
+    expect(rows()[1]).toContain('port opened')
+    expect(button(t('extpage.erreurs')).textContent).toBe(`${t('extpage.erreurs')} 2`)
+    await click(button(t('extpage.informations')))
+    expect(rows()).toHaveLength(2)
+    expect(rows()[0]).toContain('port opened')
+    await click(button(t('extpage.erreurs')))
+    await click(button(t('extpage.avertissements')))
+    expect(mounted!.container.querySelector('[role="status"]')?.textContent).toBe(t('extpage.aucune-ligne-pour-ces-filtres'))
+  })
+
+  it('keeps the previous event open and the focus in place when the error is said again', async () => {
+    const actions = { noise: new Set<string>(), setNoise: vi.fn(), copy: vi.fn() }
+    const tree = (list: readonly JournalEntry[]) => createElement(JournalActions.Provider, { value: actions }, createElement(JournalPanel, { entries: list }))
+    mounted = mount(tree(entries.slice(0, 2)))
+    const toggle = button(t('extpage.voir-l-evenement-qui-a-precede'))
+    await click(toggle)
+    toggle.focus()
+    mounted.rerender(tree([...entries.slice(0, 2), said(4, 'error', 'port closed')]))
+    expect(rows()[1]).toContain('×2')
+    expect(rows()[1]).toContain('port opened')
+    expect(button(t('extpage.voir-l-evenement-qui-a-precede'))).toBe(toggle)
+    expect(toggle.getAttribute('aria-expanded')).toBe('true')
+    expect(document.activeElement).toBe(toggle)
+  })
+
+  it('copies a line, marks an error, and finds a marked one under « Bruit connu » only', async () => {
+    const actions = panel()
+    await click(button(t('extpage.copier-les-details')))
+    expect(actions.copy).toHaveBeenCalledWith(1)
+    await click(button(t('extpage.marquer-comme-bruit-connu')))
+    expect(actions.setNoise).toHaveBeenCalledWith(2, true)
+    mounted!.unmount()
+    panel(new Set([noiseKey(entries[1]!)]))
+    expect(rows().some((row) => row.includes('port closed') && row.includes(t('extpage.retirer-du-bruit-connu')))).toBe(false)
+    await click(button(t('extpage.bruit-connu')))
+    expect(rows().some((row) => row.includes('port closed') && row.includes(t('extpage.retirer-du-bruit-connu')))).toBe(true)
+  })
+
+  it('takes a marked error out of the count of the card once the state says it is marked', async () => {
+    const state = createInitialState({ now: 1, newId: () => 'id' })
+    const extensions = [{ id, name: 'Sonde', version: '1.0.0', profileId: 'default', source: 'store', enabled: true }]
+    let push: (snapshot: UiSnapshot) => void = () => undefined
+    let served = false
+    ;(window as unknown as { lucium: Partial<InternalPageApi> }).lucium = {
+      storeView: async () => true,
+      getSnapshot: async () => ({ state, extensions }) as unknown as UiSnapshot,
+      onSnapshot: (listener) => {
+        push = listener
+        return () => undefined
+      },
+      extensionsPage: (async (request: { op: string }) => {
+        if (request.op === 'set-noise') push({ extensions, state: { ...state, settings: { ...state.settings, profiles: { default: { extensionNoise: [noiseMark(entries[1]!)] } } } } } as unknown as UiSnapshot)
+        if (request.op !== 'journal' || served) return { ok: true, details: [], journal: [] }
+        served = true
+        return { ok: true, journal: entries.slice(0, 2), lastId: 2 }
+      }) as never
+    }
+    mounted = mount(createElement(ExtensionsPage))
+    for (let turn = 0; turn < 6; turn++) await settle(() => new Promise((resolve) => setTimeout(resolve, 0)))
+    const counted = (): boolean => mounted!.container.textContent!.includes(tp('extpage.count-erreurs-extension', 1))
+    expect(counted()).toBe(true)
+    await click(button(t('extpage.afficher-les-erreurs')))
+    await click(button(t('extpage.marquer-comme-bruit-connu')))
+    await settle()
+    expect(counted()).toBe(false)
+    expect(button(t('extpage.bruit-connu')).textContent).toBe(`${t('extpage.bruit-connu')} 1`)
+  })
+})
+
+describe('« Démarrer » on a stopped service worker', () => {
+  const id = 'a'.repeat(32)
+  const info = { id, name: 'Sonde', version: '1.0.0', profileId: 'work', source: 'store' as const, enabled: true }
+  const facts = describeManifest({ manifest_version: 3, background: { service_worker: 'sw.js' } })
+  const row: ExtensionRow = { info, detail: { profileId: 'work', id, path: '/x', facts, workerRunning: false }, state: 'enabled', errors: 0, warnings: 0 }
+  const places = {
+    card: (act: (request: unknown) => Promise<{ ok: true }>) => createElement(ExtensionCard, { row, dev: true, busy: false, own: [], act, onDetails: () => undefined, onClearJournal: () => undefined, profiles: {} }),
+    details: (act: (request: unknown) => Promise<{ ok: true }>) => createElement(DetailRows, { row, copies: [info], settings: createInitialState({ now: 1, newId: () => 'id' }).settings, dev: true, busy: false, act, onCopy: () => undefined, onGone: () => undefined })
+  }
+
+  for (const [place, draw] of Object.entries(places)) {
+    it(`asks the main process to start the worker of this extension in this profile (${place})`, async () => {
+      const act = vi.fn(async () => ({ ok: true as const }))
+      mounted = mount(draw(act))
+      await settle(() => [...mounted!.container.querySelectorAll('button')].find((b) => b.textContent === t('extpage.demarrer'))!.click())
+      expect(act.mock.calls).toEqual([[{ op: 'start-worker', profileId: 'work', extensionId: id }]])
+    })
+  }
+})
+
+describe('the store drawn in the page', () => {
+  it('asks for a view over its room on the tab « Boutique », and for none once another tab is shown', async () => {
+    history.replaceState(null, '', '/?view=store')
+    const storeView = vi.fn(async () => true)
+    const snapshot = { state: createInitialState({ now: 1, newId: () => 'id' }), extensions: [] } as unknown as UiSnapshot
+    ;(window as unknown as { lucium: Partial<InternalPageApi> }).lucium = { getSnapshot: async () => snapshot, onSnapshot: () => () => undefined, extensionsPage: (async () => ({ ok: true, details: [], journal: [] })) as never, storeView }
+    mounted = mount(createElement(ExtensionsPage))
+    for (let turn = 0; turn < 6; turn++) await settle(() => new Promise((resolve) => setTimeout(resolve, 0)))
+    expect(storeView).toHaveBeenLastCalledWith({ x: 0, y: 0, width: 0, height: 0 })
+    await settle(async () => mounted!.container.querySelector<HTMLButtonElement>('#xp-tab-list')!.click())
+    expect(storeView).toHaveBeenLastCalledWith(null)
+    history.replaceState(null, '', '/')
   })
 })

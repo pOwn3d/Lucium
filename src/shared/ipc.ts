@@ -143,7 +143,7 @@ export type LittleCommand =
   | `goto-tab:${string}`
   | `dismiss-download:${string}`
 
-export type NavCommand = 'back' | 'forward' | 'reload' | 'stop' | 'purge'
+export type NavCommand = 'back' | 'forward' | 'reload' | 'stop' | 'purge' | 'reader' | 'float'
 
 /**
  * A tooltip the UI asks the shell to show: a navy capsule, drawn in a small window of its own so that it can overlap the page
@@ -231,6 +231,8 @@ type OverlayPanelRequest =
   | { panel: 'spacelist'; anchor: PlusAnchor }
   /** The media player as a popover of 280 px, from its button in the foot of the sidebar (a window too small for its row, SPEC § 18.4) or in the icons-only bar; `anchor` is that button. */
   | { panel: 'mediaplayer'; anchor: PlusAnchor }
+  /** The popover of the mark of an extension's proxy (ProxyPilotMark.tsx), for the profile of the space of the window. */
+  | { panel: 'proxy'; anchor: PlusAnchor; profileId: string }
   /** The popover of the « Extensions » button of the toolbar (or of its » button): a row for each extension of the profile, its pin, « Gérer les extensions… »; `anchor` is that button. Never in a private window (it has no extension). */
   | { panel: 'extmenu'; anchor: PlusAnchor }
   /** The popover of proportions of a split view of two (SPEC § 18.5), hung from its divider: 50/50 · 60/40 · 70/30 · 1/3 and « Inverser les côtés ». */
@@ -416,10 +418,10 @@ export type MenuTarget =
   /** The button « Plus d'actions » (…) of the toolbar: the capture and the QR code of the page. */
   /**
    * The menu « ⋯ » of the toolbar; `anchor`: the button, in the CSS pixels of the interface, which the menu hangs under. `capture` is the submenu « Capturer »
-   * alone, opened at the pointer by the tile of the site panel.
+   * alone, opened at the pointer by the tile of the site panel, or under its button of the toolbar (`anchor`).
    */
   | { kind: 'toolbar'; id: 'more'; anchor?: PlusAnchor }
-  | { kind: 'toolbar'; id: 'capture' }
+  | { kind: 'toolbar'; id: 'capture'; anchor?: PlusAnchor }
   /** A right click on a part of the sidebar that had no menu (MENUS.md § 1.9 to 1.11): the header « Aujourd'hui », the row « Nouvel onglet », a button of the foot. */
   | { kind: 'part'; id: SidebarPart }
 
@@ -525,6 +527,8 @@ export interface ToastState {
   progress?: ToastProgress
   /** The notice warns: amber, with the sign of a warning. */
   attention?: boolean
+  /** Its words are never cut: they break onto as many lines as they need (the name of an extension). */
+  whole?: boolean
   /** A card with others behind it: « 1 sur 2 ». */
   waiting?: { current: number; total: number }
 }
@@ -561,6 +565,8 @@ export interface TabCardSnapshot {
 }
 
 export interface UiSnapshot {
+  /** How many times the proxy of an extension failed a page, by profile: the mark of the sidebar blinks at each. */
+  proxyFailures?: Record<string, number>
   tabCard?: TabCardSnapshot
   /** Counts the times the card went by its own doing; `tabId`: the row the keyboard goes back to (Escape). */
   tabCardDismissed?: { count: number; tabId?: string }
@@ -577,6 +583,10 @@ export interface UiSnapshot {
   scrollSyncedSplits?: string[]
   /** The page annotation is on (by default; LUCIUM_ANNOTATE=0 turns it off, from the sources or in a smoke run only): the toolbar shows its button « Annoter » at all times. Absent when off. */
   annotateEnabled?: true
+  /** The page annotation runs in this window: the toolbar's button shows it lit. Absent otherwise. */
+  annotating?: true
+  /** The page on screen is drawn by the PDF viewer (its address does not always say so): the toolbar greys what does nothing there. */
+  onPdf?: true
   /** The battery saver is on (shared/battery-saver.ts): the video behind a space pauses meanwhile. Absent when it is off. */
   batterySaverOn?: true
   /** macOS saves energy (its low power mode, or a low battery: shared/energy.ts): the video behind a space is a still picture. Absent otherwise. */

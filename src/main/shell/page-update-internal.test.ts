@@ -41,6 +41,7 @@ function window_(options: { isPrivate?: boolean; tab?: Extract<Action, { type: '
   })
   return {
     id,
+    entry: () => (fake.self['runtime'] as { tabs: Record<string, Record<string, unknown>> }).tabs[id],
     update: (patch: Record<string, unknown>) => shell['handlePageUpdate']!.call(fake.self, id, patch),
     get state() {
       return state
@@ -84,5 +85,26 @@ describe('the address the engine reports for a tab', () => {
       w.update({ url })
       expect(w.state.tabs[0]?.url, url).toBe('https://example.org/')
     }
+  })
+})
+
+describe('what the toolbar reads of a page: the reader over it, and no article', () => {
+  const entry = (w: ReturnType<typeof window_>) => w.entry()
+
+  it('keeps « reader » and « no article » until the page says otherwise or goes elsewhere', () => {
+    const w = window_()
+    w.update({ url: 'https://example.org/', newDocument: true })
+    w.update({ reader: true })
+    w.update({ article: false })
+    w.update({ loading: false })
+    expect(entry(w)).toMatchObject({ reader: true, noArticle: true })
+    w.update({ reader: false })
+    expect(entry(w)).not.toHaveProperty('reader')
+    // Another address within the same document is not known to lack an article.
+    w.update({ url: 'https://example.org/other' })
+    expect(entry(w)).not.toHaveProperty('noArticle')
+    w.update({ article: false })
+    w.update({ newDocument: true })
+    expect(entry(w)).not.toHaveProperty('noArticle')
   })
 })

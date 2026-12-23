@@ -204,10 +204,10 @@ struct Sidebar: View {
                 SpacePastille(space: model.activeSpace, colors: model.colors(of: model.activeSpace), size: 30)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(verbatim: model.activeSpace.name).font(.subheadline.weight(.semibold)).lineLimit(1)
-                    Text("sidebar.profile \(model.profileTitle)").font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    Text("sidebar.profile \(model.profileTitle)").font(.caption).foregroundStyle(.tintedSecondaryText).lineLimit(1)
                 }
                 Spacer(minLength: 0)
-                IconView(.chevron, size: 14).rotationEffect(.degrees(90)).foregroundStyle(.secondary)
+                IconView(.chevron, size: 14).rotationEffect(.degrees(90)).foregroundStyle(.tintedSecondaryText)
             }
             .padding(.horizontal, Gap.s)
             .frame(minHeight: 44)
@@ -237,7 +237,7 @@ struct Sidebar: View {
 
     /// A locked space lists nothing: not a title, not a site (the model's lists are empty; this says why).
     @ViewBuilder private var lockedNotice: some View {
-        Text("lock.sheet.locked").font(.subheadline).foregroundStyle(.secondary).padding(.horizontal, 10).padding(.vertical, 6).sidebarRow()
+        Text("lock.sheet.locked").font(.subheadline).foregroundStyle(.tintedSecondaryText).padding(.horizontal, 10).padding(.vertical, 6).sidebarRow()
         Button { model.requestUnlock() } label: { Text("lock.screen.unlock").fontWeight(.semibold).padding(.horizontal, 10).frame(minHeight: 44, alignment: .leading) }
             .buttonStyle(.borderless)
             .sidebarRow()
@@ -254,7 +254,7 @@ struct Sidebar: View {
                 .accessibilityLabel(Text("folder.new"))
         }
         .sidebarRow()
-        if outline.isEmpty { Text("tabs.pinned.empty").font(.subheadline).foregroundStyle(.secondary).sidebarRow() }
+        if outline.isEmpty { Text("tabs.pinned.empty").font(.subheadline).foregroundStyle(.tintedSecondaryText).sidebarRow() }
         ForEach(outline) { entry in
             switch entry.row {
             case .tab(let tab):
@@ -289,7 +289,7 @@ struct Sidebar: View {
                 Text("tabs.new").font(.subheadline)
                 Spacer(minLength: 0)
             }
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.tintedSecondaryText)
             .padding(.horizontal, 10)
             .frame(minHeight: 42)
             .contentShape(Rectangle())
@@ -300,7 +300,7 @@ struct Sidebar: View {
     }
 
     private func sectionTitle(_ text: Text) -> some View {
-        text.font(.caption.weight(.semibold)).tracking(0.6).textCase(.uppercase).foregroundStyle(.secondary).padding(.leading, 10).accessibilityAddTraits(.isHeader)
+        text.font(.caption.weight(.semibold)).tracking(0.6).textCase(.uppercase).foregroundStyle(.tintedSecondaryText).padding(.leading, 10).accessibilityAddTraits(.isHeader)
     }
 
     private func toggle(_ folderId: String) {
@@ -414,7 +414,7 @@ struct SidebarTabRow: View {
             Button { model.openTab(tab) } label: {
                 HStack(spacing: 10) {
                     SiteTile(address: tab.url, size: 20)
-                    if tab.isPrivate { ProjectIcon(name: .privateMask, size: 16).foregroundStyle(Color.secondary) }
+                    if tab.isPrivate { ProjectIcon(name: .privateMask, size: 16).foregroundStyle(Color.tintedSecondaryText) }
                     TabTitle(tab: tab).font(.subheadline).fontWeight(shown ? .semibold : .regular).lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
                     Spacer(minLength: 4)
                 }
@@ -426,7 +426,7 @@ struct SidebarTabRow: View {
             if showsClose {
                 Button { model.close(tab) } label: { IconView(.close, size: 14).frame(width: 32, height: 32).contentShape(Rectangle()) }
                     .buttonStyle(.plain)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.tintedSecondaryText)
                     .accessibilityLabel(Text("tabs.close"))
             }
         }
@@ -455,15 +455,15 @@ struct SidebarFolderRow: View {
                     // The largest text leaves a name no room beside its count (the iPhone's sidebar has it too): the count goes under the name.
                     VStack(alignment: .leading, spacing: Gap.hair) {
                         Text(verbatim: folder.name).font(.subheadline).lineLimit(3)
-                        Text("folder.tabs \(count)").font(.footnote).foregroundStyle(.secondary)
+                        Text("folder.tabs \(count)").font(.footnote).foregroundStyle(.tintedSecondaryText)
                     }
                     Spacer(minLength: 4)
                 } else {
                     Text(verbatim: folder.name).font(.subheadline).lineLimit(1)
                     Spacer(minLength: 4)
-                    Text("folder.tabs \(count)").font(.footnote).foregroundStyle(.secondary)
+                    Text("folder.tabs \(count)").font(.footnote).foregroundStyle(.tintedSecondaryText)
                 }
-                IconView(.chevron, size: 14).rotationEffect(.degrees(isExpanded ? 90 : 0)).foregroundStyle(.secondary)
+                IconView(.chevron, size: 14).rotationEffect(.degrees(isExpanded ? 90 : 0)).foregroundStyle(.tintedSecondaryText)
             }
             .padding(.leading, 10 + CGFloat(depth) * 18)
             .padding(.trailing, Gap.s)

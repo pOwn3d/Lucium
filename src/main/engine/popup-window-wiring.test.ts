@@ -116,6 +116,17 @@ describe('the window of the popup of an extension icon, with several windows on 
     expect(world.library.followWindow).toHaveBeenCalledWith(world.windows.get('main')!.id)
   })
 
+  it('keeps a page that is no tab (the store view) out of chrome.tabs, and protects it like any page', async () => {
+    const world = await engineForPages({ ready: null, currentWindowId: 1 })
+    const primed = vi.mocked((world.engine as unknown as { primeInnerGuard(wc: unknown): void }).primeInnerGuard)
+    const tabMeta = (world.engine as unknown as { tabMeta: Map<number, unknown> }).tabMeta
+    world.create('store-view-1', 'main', false, {}, { notATab: true })
+    expect(world.library.addTab).not.toHaveBeenCalled()
+    expect(world.library.followWindow).not.toHaveBeenCalled()
+    expect(tabMeta.size).toBe(0)
+    expect(primed).toHaveBeenCalledTimes(1)
+  })
+
   it('tells it again when a window the user is in gets its first page of a profile, the moment the library learns of the window', async () => {
     const focused = await engineForPages({ ready: null, currentWindowId: 1 })
     const { view } = focused.create('t')

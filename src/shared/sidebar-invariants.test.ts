@@ -548,6 +548,7 @@ const GENERATORS: Generators = {
   'extension/fold-proxy-mark': (g) => ({ type: 'extension/fold-proxy-mark', profileId: g.pick(PROFILES), folded: g.chance(0.5) }),
   'extension/forget-proxy-control': (g) => ({ type: 'extension/forget-proxy-control', profileId: g.pick(PROFILES), extensionId: 'a'.repeat(32) }),
   'extension/set-proxy-route': (g) => ({ type: 'extension/set-proxy-route', profileId: g.chance(0.8) ? (Object.keys(g.state.settings.profiles).find((id) => g.state.settings.profiles[id]?.proxyPilot) ?? 'default') : g.pick(PROFILES), extensionId: 'a'.repeat(32), route: g.chance(0.5) ? { server: 'proxy.example:443', bypass: ['<local>'] } : null }),
+  'extension/set-noise': (g) => ({ type: 'extension/set-noise', profileId: g.pick(PROFILES), mark: `${'a'.repeat(32)}:${'0'.repeat(16)}`, known: g.chance(0.5) }),
   'extension/set-user-scripts': (g) => ({ type: 'extension/set-user-scripts', profileId: g.pick(PROFILES), extensionId: 'a'.repeat(32), allowed: g.chance(0.5) }),
   'extension/set-new-tab': (g) => ({ type: 'extension/set-new-tab', profileId: g.pick(PROFILES), extensionId: 'a'.repeat(32), allowed: g.chance(0.5) }),
   'readlater/put': (g) => ({ type: 'readlater/put', url: g.pick(['https://a.example/', 'https://b.example/', 'file:///x']), title: g.text(), read: g.chance(0.5), profileId: g.pick(PROFILES) }),

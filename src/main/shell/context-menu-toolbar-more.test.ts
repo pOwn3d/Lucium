@@ -51,7 +51,7 @@ describe('the menu « Plus d’actions » of the toolbar (SPEC § 19.9)', () => 
     expect(labels.indexOf('Rechercher dans la page')).toBeLessThan(labels.indexOf('Capturer'))
     expect(labels.indexOf('Retoucher ce site')).toBeGreaterThan(labels.indexOf('—'))
     // The arranging of the bar closes the menu, after a rule of its own.
-    expect(labels.slice(-3)).toEqual(['Ajouter une vue scindée', '—', 'Personnaliser la barre d’outils…'])
+    expect(labels.slice(-4)).toEqual(['Ajouter une vue scindée', 'Autres actions', '—', 'Personnaliser la barre d’outils…'])
   })
 
   it('gives each action the icon of its own, and the capture three ways', () => {
@@ -72,7 +72,7 @@ describe('the menu « Plus d’actions » of the toolbar (SPEC § 19.9)', () => 
   })
 
   it('adds the QR code last while its function is on, and leaves it out otherwise; the request cannot add an entry', () => {
-    expect(menu({ kind: 'toolbar', id: 'more' }, stateWith([tab()], { qrCode: true })).labels.at(-3)).toBe('Code QR de cette page')
+    expect(menu({ kind: 'toolbar', id: 'more' }, stateWith([tab()], { qrCode: true })).labels.at(-4)).toBe('Code QR de cette page')
     expect(menu({ kind: 'toolbar', id: 'more' }, stateWith([tab()])).labels).not.toContain('Code QR de cette page')
     expect(menu({ kind: 'toolbar', id: 'more', folded: true } as never, stateWith([tab()])).labels).toEqual(menu({ kind: 'toolbar', id: 'more' }, stateWith([tab()])).labels)
   })
@@ -108,6 +108,21 @@ describe('the menu « Plus d’actions » of the toolbar (SPEC § 19.9)', () => 
     const whole = menu({ kind: 'toolbar', id: 'more' }, stateWith([tab()])).items.find((item) => item.label === 'Capturer')
     expect(labels).toEqual((whole!.submenu as { label?: string; type?: string }[]).map((item) => (item.type === 'separator' ? '—' : item.label)))
     expect(labels).toHaveLength(6)
+  })
+})
+
+describe('what the toolbar can give up stays in « ⋯ »', () => {
+  const inside = (own: Record<string, unknown> = {}) => {
+    const { items } = menu({ kind: 'toolbar', id: 'more' }, stateWith([tab()]), own)
+    return items.find((item) => item.label === 'Autres actions')!.submenu as { label: string; click: () => void }[]
+  }
+
+  it('offers the cache, the downloads, the reader and the floating window, each with the command of its button', () => {
+    const asked: unknown[] = []
+    const entries = inside({ nav: (command: string) => void asked.push(command), openOverlay: (request: unknown) => void asked.push(request), toggleReader: async () => void asked.push('reader'), callEntry: () => 'move-page' })
+    expect(entries.map((entry) => entry.label)).toEqual(['Vider le cache du site et recharger', 'Téléchargements', 'Mode lecture', 'Ouvrir en fenêtre flottante'])
+    for (const entry of entries) entry.click()
+    expect(asked).toEqual(['purge', { panel: 'downloads' }, 'reader', 'float'])
   })
 })
 

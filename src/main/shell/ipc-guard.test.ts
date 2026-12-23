@@ -229,7 +229,9 @@ describe('the door of a window while the application is locked', () => {
       [Channel.searchPageContent, ['x'], 'searchPageContent'],
       [Channel.clearPageIndex, [], 'clearPageIndex'],
       [Channel.nav, ['back'], 'nav'],
-      [Channel.nav, ['purge'], 'nav']
+      [Channel.nav, ['purge'], 'nav'],
+      [Channel.nav, ['reader'], 'nav'],
+      [Channel.nav, ['float'], 'nav']
     ] as const) {
       lock.locked = true
       await message(UI, channel, ...args)

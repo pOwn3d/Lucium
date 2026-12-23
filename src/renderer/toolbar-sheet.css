@@ -10,7 +10,7 @@
 
 /* The bar and the palette of the sheet: chips that are dragged, or taken with Space and moved with the arrows. */
 .tbs-strip { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2); min-height: 36px; padding: var(--e-2); border: 1px solid var(--ligne); border-radius: var(--r-petit); }
-.tbs-chip { padding: 2px var(--e-2); border: 1px solid var(--ligne-forte); border-radius: var(--r-petit); color: var(--texte); cursor: grab; touch-action: none; }
+.tbs-chip { display: inline-flex; align-items: center; gap: var(--e-1); padding: 2px var(--e-2); border: 1px solid var(--ligne-forte); border-radius: var(--r-petit); color: var(--texte); cursor: grab; touch-action: none; }
 .tbs-chip.fixed { border-style: dotted; color: var(--texte-3); cursor: default; }
 .tbs-chip[aria-pressed='true'] { border-color: var(--accent); box-shadow: var(--ombre-petite); }
 .tbs-strip.arranging, .tbs-strip.arranging * { cursor: grabbing; }

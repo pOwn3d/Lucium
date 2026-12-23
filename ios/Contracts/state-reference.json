@@ -423,9 +423,23 @@
         "purge",
         "address",
         "site",
-        "extensions"
+        "extensions",
+        "capture",
+        "downloads",
+        "split",
+        "reader",
+        "floating",
+        "translate",
+        "annotate",
+        "share"
       ],
-      "hidden": []
+      "hidden": [
+        "reader",
+        "floating",
+        "translate",
+        "annotate",
+        "share"
+      ]
     },
     "showReloadAllButton": false,
     "reloadAllWakes": false,

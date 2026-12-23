@@ -13,21 +13,21 @@ struct LockSettingsForm: View {
             Section {
                 Toggle("lock.settings.app", isOn: appBinding)
             } footer: {
-                Text("lock.settings.app.footer")
+                Text("lock.settings.app.footer").foregroundStyle(.secondaryText)
             }
             Section {
                 ForEach(spaces) { space in
                     Toggle(isOn: spaceBinding(space)) { Text(verbatim: "\(space.emoji) \(space.name)") }
                 }
             } header: {
-                Text("lock.settings.spaces.header")
+                Text("lock.settings.spaces.header").foregroundStyle(.secondaryText)
             } footer: {
-                Text("lock.settings.spaces.footer")
+                Text("lock.settings.spaces.footer").foregroundStyle(.secondaryText)
             }
             if let notice = lock.notice {
                 Section { Text(notice.text) }
             }
-            Section { Text("lock.settings.limits").font(.footnote).foregroundStyle(.secondary) }
+            Section { Text("lock.settings.limits").font(.footnote).foregroundStyle(.secondaryText) }
         }
         .navigationTitle("lock.settings.title")
         .navigationBarTitleDisplayMode(.inline)

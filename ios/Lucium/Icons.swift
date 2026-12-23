@@ -62,7 +62,7 @@ struct SiteTile: View {
                 if let letter {
                     Text(verbatim: letter).font(.system(size: size * 0.5, weight: .bold)).foregroundStyle(Color.onTile)
                 } else {
-                    IconView(.plus, size: size * 0.55).foregroundStyle(.secondary)
+                    IconView(.plus, size: size * 0.55).foregroundStyle(.secondaryText)
                 }
             }
             .accessibilityHidden(true)

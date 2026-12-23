@@ -14,7 +14,7 @@ struct DownloadStrip: View {
                     HStack(spacing: Gap.s) {
                         text(of: strip).font(.footnote).lineLimit(1).truncationMode(.middle)
                         Spacer(minLength: 0)
-                        if case .running(_, _, let more) = strip, more > 0 { Text(verbatim: "+\(more)").font(.footnote).foregroundStyle(.secondary) }
+                        if case .running(_, _, let more) = strip, more > 0 { Text(verbatim: "+\(more)").font(.footnote).foregroundStyle(.fieldHint) }
                     }
                     if case .running(_, let fraction, _) = strip {
                         if let fraction { ProgressView(value: fraction) } else { ProgressView().progressViewStyle(.linear) }
@@ -47,11 +47,15 @@ struct DownloadsSheet: View {
     var body: some View {
         NavigationStack {
             List {
+                // A row of the list and not an overlay: at the largest sizes of text an overlay is drawn across the sentence of the foot.
+                if downloads.visibleItems.isEmpty {
+                    Text("downloads.empty").foregroundStyle(.secondaryText).frame(maxWidth: .infinity).accessibilityIdentifier("downloads-empty")
+                }
                 ForEach(downloads.visibleItems) { item in row(item) }
-                Section { Text("downloads.where").font(.footnote).foregroundStyle(.secondary) }
-            }
-            .overlay {
-                if downloads.visibleItems.isEmpty { Text("downloads.empty").foregroundStyle(.secondary) }
+                Section {
+                    // The folder is named as the Files app names it: "On My iPhone" or "On My iPad".
+                    Text("downloads.where \(UIDevice.current.model)").font(.footnote).foregroundStyle(.secondaryText).accessibilityIdentifier("downloads-where")
+                }
             }
             .navigationTitle("downloads.title")
             .navigationBarTitleDisplayMode(.inline)
@@ -89,8 +93,8 @@ struct DownloadsSheet: View {
             if item.phase == .running {
                 if let fraction = item.fraction { ProgressView(value: fraction) } else { ProgressView().progressViewStyle(.linear) }
             }
-            status(item).font(.footnote).foregroundStyle(.secondary)
-            if !item.source.isEmpty { Text("download.from \(item.source)").font(.footnote).foregroundStyle(.secondary) }
+            status(item).font(.footnote).foregroundStyle(.secondaryText)
+            if !item.source.isEmpty { Text("download.from \(item.source)").font(.footnote).foregroundStyle(.secondaryText) }
         }
         .contentShape(Rectangle())
         .onTapGesture { if let file { preview = file } }

@@ -25,6 +25,7 @@ const MIGRATED: Record<string, { exempt?: RegExp[]; why?: string }> = {
   'shortcut-help.css': {},
   'site-panel.css': {},
   'plus-menu.css': {},
+  'proxy-popover.css': {},
   'bookmarks.css': {},
   'passwords.css': {},
   'notes.css': {},

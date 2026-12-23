@@ -316,6 +316,7 @@ describe('the features a profile may override', () => {
     proxyPilot: null,
     userScriptExtensions: null,
     newTabExtension: null,
+    extensionNoise: null,
         proxyMarkFolded: null,
     historyOff: 'history-off',
     proxy: 'proxy'

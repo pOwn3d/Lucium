@@ -97,7 +97,7 @@ import { removePreviousAppImage } from './update-appimage-file'
 import { installPrepareBeforeQuit, installUpdateQuitCheck } from './shell/update-quit-check'
 import { currentUpdateSources } from './shell/update-source'
 import { dropDevelopmentEnv, isBuiltApp, isSmokeRun, readDevelopmentEnv, refusalMessage, refusedSwitches, smokeWindowOptions } from './runtime'
-import { refuseLaunch } from './launch-refusal'
+import { refuseLaunch, refuseTamperedLaunch } from './launch-refusal'
 import { checkUnpackedFiles, tamperedMessage } from './unpacked-integrity'
 import { DEMO_HOST_RULES, demoLaunchOf, demoOverlayRequest, demoSettingsPatch, demoUpdateOffer } from '@shared/demo-state'
 import { startDemo } from './shell/demo-answers'
@@ -113,6 +113,7 @@ import { openedCommunityFile } from './shell/community-open'
 
 // The built application starts with none of the switches that hand the profile to the command line (the engine test, the DevTools protocol, the
 // ones that weaken TLS or the keychain: runtime.ts): the launch says which one and ends here, before the instance lock and before anything is read.
+// On macOS a launch nobody can read gets a box of the system as well, and still ends at once.
 // It ends at once, except for an AppImage whose AppRun added `--no-sandbox` on a screen: a person who double-clicked it has no terminal to read the line
 // in, and Electron opens no box before `ready`, so the end waits for a box of the system (launch-refusal.ts) and nothing else of the launch runs.
 /** How many `will-quit` handlers the application may hold (about fifteen today; room for the next ones, but a leak made at each call still shows). */
@@ -127,7 +128,7 @@ if (refused.length > 0) {
 const tampered = isBuiltApp() && refused.length === 0 ? checkUnpackedFiles(process.resourcesPath) : []
 if (tampered.length > 0) {
   console.error(tamperedMessage(tampered))
-  app.exit(1)
+  refuseTamperedLaunch()
 }
 // The engine test: from the sources only (runtime.ts).
 const smoke = isSmokeRun(process.argv)
@@ -222,7 +223,7 @@ app.on('open-file', (event, path) => {
 // The demonstration runs in a data folder of its own, beside the application of the person, as the engine test does: it asks for no lock.
 const primaryInstance = refused.length === 0 && tampered.length === 0 && demoLaunch.kind !== 'refused' && (demo ? true : isPrimaryInstance(smoke, () => app.requestSingleInstanceLock(), process.argv))
 if (!primaryInstance) {
-  // A refused launch (a switch, or an unpacked script that is not the one built) is already on its way out (`refuseLaunch` or `app.exit`, above, which may be waiting for its box): it is neither ended twice nor quit as a second instance.
+  // A refused launch (a switch, or an unpacked script that is not the one built) is already on its way out (`refuseLaunch` or `refuseTamperedLaunch`, above; the first may be waiting for its box): it is neither ended twice nor quit as a second instance.
   if (smoke || demoLaunch.kind === 'refused') app.exit(1)
   else if (refused.length === 0 && tampered.length === 0) app.quit()
 }

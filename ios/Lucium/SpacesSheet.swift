@@ -34,7 +34,7 @@ struct SpacesList: View {
     var body: some View {
         List {
             ForEach(model.state.profileIds, id: \.self) { profileId in profileSection(profileId) }
-            Section {} footer: { Text("spaces.profile.explain") }
+            Section {} footer: { Text("spaces.profile.explain").foregroundStyle(.secondaryText) }
             privateSection
             Section {
                 row(icon: .plus, title: "spaces.new.space", accent: true) { adding = true }
@@ -49,7 +49,7 @@ struct SpacesList: View {
         .navigationDestination(isPresented: $adding) { SpaceForm(model: model, mode: .add) }
         .navigationDestination(item: $editing) { id in SpaceForm(model: model, mode: .edit(id)) }
         .alert("spaces.new.profile", isPresented: $askingProfileName) {
-            TextField("spaces.profile.placeholder", text: $profileName)
+            TextField("spaces.profile.placeholder", text: $profileName, prompt: Text("spaces.profile.placeholder").foregroundStyle(.secondaryText))
             Button("spaces.create") { if case .failure(let error) = model.addProfile(named: profileName) { failure = error } }
             Button("spaces.cancel", role: .cancel) {}
         } message: {
@@ -85,11 +85,11 @@ struct SpacesList: View {
         Section {
             ForEach(spaces) { space in spaceRow(space) }
             if spaces.isEmpty {
-                Text("spaces.profile.empty").foregroundStyle(Color.secondary)
+                Text("spaces.profile.empty").foregroundStyle(Color.secondaryText)
                 Button("spaces.profile.remove", role: .destructive) { profileRemoval = profileId }
             }
         } header: {
-            Text("spaces.profile.of \(label)")
+            Text("spaces.profile.of \(label)").foregroundStyle(.secondaryText)
         }
     }
 
@@ -104,7 +104,7 @@ struct SpacesList: View {
                 VStack(alignment: .leading, spacing: Gap.hair) {
                     // A name is data, never looked up in the catalogue. Colours are given as colours: a style such as `.primary` would take the tint of the button.
                     Text(verbatim: space.name).foregroundStyle(Color.primary).fontWeight(.semibold)
-                    Text(model.tabCount(in: space).map(Self.count) ?? "lock.sheet.short").font(.footnote).foregroundStyle(Color.secondary)
+                    Text(model.tabCount(in: space).map(Self.count) ?? "lock.sheet.short").font(.footnote).foregroundStyle(Color.secondaryText)
                 }
                 Spacer(minLength: 0)
                 if selected { ProjectIcon(name: .check).foregroundStyle(.accentText) }
@@ -128,7 +128,7 @@ struct SpacesList: View {
                         .background(Color(.label), in: Circle())
                     VStack(alignment: .leading, spacing: Gap.hair) {
                         Text("spaces.private").foregroundStyle(Color.primary)
-                        Text("spaces.private.detail").font(.footnote).foregroundStyle(Color.secondary)
+                        Text("spaces.private.detail").font(.footnote).foregroundStyle(Color.secondaryText)
                     }
                 }
                 .frame(minHeight: 44)
@@ -193,10 +193,12 @@ struct SpaceForm: View {
 
     var body: some View {
         Form {
-            Section("spaces.form.name") {
-                TextField("spaces.form.name.placeholder", text: $name)
+            Section {
+                TextField("spaces.form.name.placeholder", text: $name, prompt: Text("spaces.form.name.placeholder").foregroundStyle(.secondaryText))
+            } header: {
+                Text("spaces.form.name").foregroundStyle(.secondaryText)
             }
-            Section("spaces.form.emoji") {
+            Section {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 6), spacing: 6) {
                     ForEach(choices, id: \.self) { candidate in
                         Button { emoji = candidate } label: {
@@ -207,8 +209,10 @@ struct SpaceForm: View {
                         .accessibilityAddTraits(candidate == emoji ? .isSelected : [])
                     }
                 }
+            } header: {
+                Text("spaces.form.emoji").foregroundStyle(.secondaryText)
             }
-            Section("spaces.form.color") {
+            Section {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 8), spacing: 6) {
                     ForEach(Array(SpaceTheme.huePresets.enumerated()), id: \.offset) { index, candidate in
                         let number = ordinal(index)
@@ -225,13 +229,15 @@ struct SpaceForm: View {
                         .accessibilityAddTraits(hue == candidate ? .isSelected : [])
                     }
                 }
+            } header: {
+                Text("spaces.form.color").foregroundStyle(.secondaryText)
             }
             Section {
                 ReadyThemePicker(selection: $ready) { hue = nil }
             } header: {
-                Text("spaces.form.ready")
+                Text("spaces.form.ready").foregroundStyle(.secondaryText)
             } footer: {
-                Text("spaces.form.ready.explain")
+                Text("spaces.form.ready.explain").foregroundStyle(.secondaryText)
             }
             if case .add = mode {
                 Section {
@@ -239,9 +245,9 @@ struct SpaceForm: View {
                         ForEach(model.state.profileIds, id: \.self) { id in Text(verbatim: model.label(ofProfile: id)).tag(id) }
                         Text("spaces.new.profile").tag(Self.newProfileTag)
                     }
-                    if profileTag == Self.newProfileTag { TextField("spaces.profile.placeholder", text: $newProfileName) }
+                    if profileTag == Self.newProfileTag { TextField("spaces.profile.placeholder", text: $newProfileName, prompt: Text("spaces.profile.placeholder").foregroundStyle(.secondaryText)) }
                 } footer: {
-                    Text("spaces.form.profile.explain")
+                    Text("spaces.form.profile.explain").foregroundStyle(.secondaryText)
                 }
             }
             if case .edit = mode {
@@ -250,7 +256,7 @@ struct SpaceForm: View {
                         ForEach(model.state.profileIds, id: \.self) { id in Text(verbatim: model.label(ofProfile: id)).tag(id) }
                     }
                 } footer: {
-                    Text("spaces.form.profile.change")
+                    Text("spaces.form.profile.change").foregroundStyle(.secondaryText)
                 }
             }
             if let failure { Section { Text(SpacesList.message(of: failure)).foregroundStyle(Color.danger) } }
@@ -315,7 +321,7 @@ struct SiteDataFlow: ViewModifier {
         return content
             .confirmationDialog("sitedata.title", isPresented: Binding(get: { model.siteDataAsked != nil }, set: { if !$0 { model.siteDataAsked = nil } }),
                                 titleVisibility: .visible, presenting: model.siteDataAsked) { host in
-                Button("sitedata.erase \(host)", role: .destructive) { Task { erased = await model.clearSiteData(host: host) } }
+                Button("sitedata.erase \(host)", role: .destructive) { Task { erased = await model.clearSiteDataAndRetry(host: host) } }
                 Button("spaces.cancel", role: .cancel) {}
             } message: { host in
                 Text("sitedata.message \(host) \(profile)")

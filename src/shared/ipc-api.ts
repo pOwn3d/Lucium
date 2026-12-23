@@ -1,6 +1,7 @@
 // `window.lucium`: everything the interface can ask of the main process, as the preload exposes it. Moved out of ipc.ts as it was;
 // ipc.ts still exports it.
 
+import type { StoreViewRect } from './store-view'
 import type { FileOfferAnswer, FileOfferReply } from './file-offer'
 import type { TabCardAnchor, TabCardCommand, TabCardRequest, TabCardSize } from './tab-card'
 import type { AboutUpdateState } from './about'
@@ -504,4 +505,7 @@ export type PageSummaryReply = { ok: true; summary: string; model: string; durat
  * What the Extensions page is given as `window.lucium` when it is a tab (preload/internal-extensions.ts): eight of the calls above and nothing else, so that the
  * page is the same component as before. `openOverlay` opens Settings only, and every call goes over a channel of its own (`InternalChannel`).
  */
-export type InternalPageApi = Pick<LuciumApi, 'getSnapshot' | 'onSnapshot' | 'extensionsPage' | 'extensionUpdates' | 'openWebStore' | 'openOverlay' | 'pathOfDroppedFile' | 'openLocalFiles'>
+export type InternalPageApi = Pick<LuciumApi, 'getSnapshot' | 'onSnapshot' | 'extensionsPage' | 'extensionUpdates' | 'openWebStore' | 'openOverlay' | 'pathOfDroppedFile' | 'openLocalFiles'> & {
+  /** Draws the store over this rectangle of the page (CSS pixels), or takes it away (null). Answers whether it is drawn. */
+  storeView(rect: StoreViewRect | null): Promise<boolean>
+}

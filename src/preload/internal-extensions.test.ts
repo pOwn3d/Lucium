@@ -44,9 +44,9 @@ describe('the preload of the Extensions page', () => {
     expect(exposed[0]?.name).toBe('lucium')
   })
 
-  it('gives eight calls and nothing else', async () => {
+  it('gives nine calls and nothing else', async () => {
     const api = await load('lucium-ui://extensions')
-    expect(Object.keys(api!).sort()).toEqual(['extensionUpdates', 'extensionsPage', 'getSnapshot', 'onSnapshot', 'openLocalFiles', 'openOverlay', 'openWebStore', 'pathOfDroppedFile'])
+    expect(Object.keys(api!).sort()).toEqual(['extensionUpdates', 'extensionsPage', 'getSnapshot', 'onSnapshot', 'openLocalFiles', 'openOverlay', 'openWebStore', 'pathOfDroppedFile', 'storeView'])
   })
 
   it('gives nothing to another origin, a prefix of the page’s, another scheme, or a frame inside the page', async () => {
@@ -62,9 +62,10 @@ describe('the preload of the Extensions page', () => {
     api['extensionsPage']!({ op: 'details' })
     api['extensionUpdates']!()
     api['openWebStore']!()
+    api['storeView']!(null)
     api['openLocalFiles']!(['/Users/jane/a.pdf'])
     const channels = [...ipcRenderer.invoke.mock.calls, ...ipcRenderer.send.mock.calls].map((call) => call[0] as string)
-    expect(channels).toEqual([InternalChannel.getSnapshot, InternalChannel.extensionsPage, InternalChannel.extensionUpdates, InternalChannel.openWebStore, InternalChannel.openLocalFiles])
+    expect(channels).toEqual([InternalChannel.getSnapshot, InternalChannel.extensionsPage, InternalChannel.storeView, InternalChannel.extensionUpdates, InternalChannel.openWebStore, InternalChannel.openLocalFiles])
     for (const channel of channels) expect(channel).toMatch(/^lucium-ui:/)
     expect(ipcRenderer.send).toHaveBeenCalledWith(InternalChannel.openLocalFiles, ['/Users/jane/a.pdf'])
     expect(ipcRenderer.invoke).toHaveBeenCalledWith(InternalChannel.extensionsPage, { op: 'details' })

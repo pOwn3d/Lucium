@@ -18,7 +18,7 @@ export const DATA_APIS: readonly string[] = ['history', 'bookmarks', 'browsingDa
 export { DATA_API_EVENTS, DATA_API_METHODS } from './extension-data-api'
 
 /** The error an extension gets for a call that needs a write Lucium does not offer it. */
-export const readOnlyError = (name: string): string => `chrome.${name} is not supported in Lucium: history and bookmarks are read-only for extensions.`
+export const readOnlyError = (name: string): string => `Lucium: chrome.${name} is not supported in Lucium: history and bookmarks are read-only for extensions.`
 
 // ---------- chrome.history ----------
 
@@ -289,8 +289,8 @@ export function parseBrowsingData(rawOptions: unknown, rawTypes: unknown): Brows
   const options = rawOptions === undefined || rawOptions === null ? {} : rawOptions
   if (!isRecord(options)) return refuse('Invalid options for browsingData.')
   if (!isRecord(rawTypes)) return refuse('Invalid data types for browsingData.')
-  if (options['since'] !== undefined && options['since'] !== 0) return refuse('options.since is not supported in Lucium: the data of a site is erased whole.')
-  if (options['excludeOrigins'] !== undefined && options['origins'] === undefined) return refuse('options.excludeOrigins needs options.origins in Lucium.')
+  if (options['since'] !== undefined && options['since'] !== 0) return refuse('Lucium: options.since is not supported in Lucium: the data of a site is erased whole.')
+  if (options['excludeOrigins'] !== undefined && options['origins'] === undefined) return refuse('Lucium: options.excludeOrigins needs options.origins in Lucium.')
   const origins = options['origins']
   if (!Array.isArray(origins) || origins.length === 0) return refuse('Lucium erases browsing data for named sites only: give options.origins.')
   if (origins.length > BROWSING_ORIGINS_MAX) return refuse(`At most ${BROWSING_ORIGINS_MAX} origins at once.`)

@@ -262,6 +262,10 @@
 .lu-message-body { margin: 0; color: var(--texte-2); display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
 .lu-message-buttons, .lu-message-waiting { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--e-2); }
 .lu-message-text { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+/* A notice that must be read whole (the name of an extension, mock-up PX01): 420 px, the words on the full width, broken anywhere, even in a word; its
+   buttons on the row under them. */
+.lu-message.whole { flex-wrap: wrap; justify-content: flex-end; width: 420px; height: auto; min-height: 40px; padding-top: var(--e-2); padding-bottom: var(--e-2); }
+.lu-message.whole .lu-message-text { flex: 1 0 100%; overflow: visible; white-space: normal; overflow-wrap: anywhere; line-height: 18px; }
 .lu-message-action, .lu-message-close { display: inline-flex; flex: none; align-items: center; justify-content: center; height: 26px; border: 0; border-radius: var(--r-petit); background: transparent; color: inherit; cursor: pointer; white-space: nowrap; }
 .lu-message-action { padding: 0 var(--e-2); color: var(--avis-action); font-weight: var(--g-fort); }
 .lu-message-close { width: 26px; color: var(--avis-discret); }

@@ -14,18 +14,20 @@ struct TabRowView: View {
     let tab: TabItem
     var showsClose = false
     @Environment(\.dynamicTypeSize) private var typeSize
+    @ScaledMetric(relativeTo: .subheadline) private var titleLine = 20.0
 
     var body: some View {
         let shown = model.isShown(tab)
+        let large = typeSize.isAccessibilitySize
         HStack(spacing: Gap.m) {
             Button { model.openTab(tab) } label: {
-                HStack(spacing: Gap.m) {
-                    SiteTile(address: tab.url, size: 22)
-                    if tab.isPrivate { ProjectIcon(name: .privateMask, size: 18).foregroundStyle(Color.secondary) }
+                HStack(alignment: large ? .top : .center, spacing: Gap.m) {
+                    if large { SiteTile(address: tab.url, size: 22).onFirstLine(titleLine) } else { SiteTile(address: tab.url, size: 22) }
+                    if tab.isPrivate { ProjectIcon(name: .privateMask, size: 18).foregroundStyle(Color.secondaryText) }
                     VStack(alignment: .leading, spacing: 1) {
                         // The largest sizes of text give a title room to be read: three lines instead of one.
                         TabTitle(tab: tab).font(.subheadline).fontWeight(shown ? .semibold : .regular).lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
-                        detail(shown: shown).font(.caption).foregroundStyle(.secondary).lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
+                        detail(shown: shown).font(.caption).foregroundStyle(.secondaryText)
                     }
                     Spacer(minLength: 8)
                     if shown && tab.pinned { IconView(.check, size: 18).foregroundStyle(.accentText) }
@@ -37,7 +39,7 @@ struct TabRowView: View {
             if showsClose {
                 Button { model.close(tab) } label: { IconView(.close, size: 15).frame(width: 32, height: 32).contentShape(Rectangle()) }
                     .buttonStyle(.borderless)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.secondaryText)
                     .accessibilityLabel(Text("tabs.close"))
             }
         }
@@ -46,14 +48,16 @@ struct TabRowView: View {
         .tabActions(tab, model: model)
     }
 
+    private var sentenceLines: Int { typeSize.isAccessibilitySize ? 2 : 1 }
+
     @ViewBuilder private func detail(shown: Bool) -> some View {
         let host = AddressResolver.host(of: tab.url)
         if tab.isBlank {
-            if shown { Text("tabs.on-screen") }
+            if shown { Text("tabs.on-screen").lineLimit(sentenceLines) }
         } else if shown {
-            Text("tabs.site-on-screen \(host)")
+            Text("tabs.site-on-screen \(host)").lineLimit(sentenceLines)
         } else {
-            Text(verbatim: host)
+            HostText(host: host)
         }
     }
 }
@@ -66,8 +70,10 @@ struct TabTitle: View {
     var body: some View {
         if tab.isBlank {
             Text("tabs.blank")
+        } else if tab.title.isEmpty {
+            HostText(host: AddressResolver.host(of: tab.url))
         } else {
-            Text(verbatim: tab.title.isEmpty ? AddressResolver.host(of: tab.url) : tab.title)
+            Text(verbatim: tab.title)
         }
     }
 }
@@ -131,11 +137,11 @@ struct FolderRowView: View {
     var body: some View {
         Button(action: open) {
             HStack(spacing: Gap.m) {
-                IconView(.folder, size: 22).foregroundStyle(.secondary)
+                IconView(.folder, size: 22).foregroundStyle(.secondaryText)
                 Text(verbatim: folder.name).font(.subheadline).lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
                 Spacer(minLength: 8)
-                Text("folder.tabs \(count)").font(.footnote).foregroundStyle(.secondary)
-                IconView(.chevron, size: 16).foregroundStyle(.secondary)
+                Text("folder.tabs \(count)").font(.footnote).foregroundStyle(.secondaryText)
+                IconView(.chevron, size: 16).foregroundStyle(.secondaryText)
             }
             .frame(minHeight: 48)
             .contentShape(Rectangle())

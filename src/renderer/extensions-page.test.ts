@@ -19,10 +19,11 @@ import rootSource from './root.tsx?raw'
 import logSource from './ui-error-log.ts?raw'
 import surfaceSource from './surface.ts?raw'
 
-const holder = vi.hoisted(() => ({ snapshot: null as unknown }))
-vi.mock('./api', () => ({ api: () => ({}), useSnapshot: () => holder.snapshot }))
+const holder = vi.hoisted(() => ({ snapshot: null as unknown, openWebStore: vi.fn(), storeView: vi.fn(async () => true) }))
+vi.mock('./api', () => ({ api: () => ({ openWebStore: holder.openWebStore, storeView: holder.storeView }), useSnapshot: () => holder.snapshot }))
 
-import { DetailRows, ExtensionCard, ExtensionsPage } from './ExtensionsPage'
+import { DetailRows, ExtensionCard, ExtensionsPage, StorePanel, ViewTabs, addedFromStore, navigate, placeOf, watchNetwork } from './ExtensionsPage'
+import { tabListKeys } from './radio-keys'
 import css from './extensions-page.css?raw'
 import { dropDown, dropDowns } from './render.test-support'
 import { frenchSpaces } from '@shared/french-typography'
@@ -69,7 +70,8 @@ describe('the list', () => {
     // Each state pill has its word and its icon (mockup T06); the colour alone tells nothing.
     expect(markup).toMatch(/xp-chip ok">(?:(?!<\/span>).)*<svg(?:(?!xp-chip).)*Activée</)
     expect(markup).toMatch(/xp-chip ">(?:(?!<\/span>).)*<svg(?:(?!xp-chip).)*Non empaquetée</)
-    expect(markup).toMatch(/<h2 class="xp-label">Installées <span class="xp-count">3</)
+    // The count is on the tab alone, not said again over the cards.
+    expect(markup.match(/>Installées</g)).toHaveLength(1)
     expect(markup).toMatch(/<span class="xp-label">Développeur<\/span>/)
     expect(markup.match(/tk-btn quiet xp-remove/g)).toHaveLength(3)
     expect(css).toContain('.settings-window .xp-acts .xp-remove { color: var(--danger-ink); }')
@@ -117,22 +119,146 @@ describe('the list', () => {
   })
 })
 
+describe('the tabs « Installées » and « Boutique »', () => {
+  const tabOf = (markup: string, id: string): string => markup.match(new RegExp(`<button id="xp-tab-${id}"[^>]*>.*?</button>`))?.[0] ?? ''
+
+  it('are a tab list, « Installées » shown and the one stop of Tab, the store not offered yet', () => {
+    const markup = show(infos)
+    expect(markup).toContain('role="tablist"')
+    expect(tabOf(markup, 'list')).toMatch(/role="tab" aria-selected="true" aria-controls="xp-panel" tabindex="0">Installées<span class="xp-count"> (?:<!-- -->)?3<\/span></)
+    expect(tabOf(markup, 'store')).toMatch(/aria-selected="false" tabindex="-1"><span class="lu-sized"[^>]*>.*<svg.*Boutique</)
+    expect(markup).toMatch(/role="tabpanel" aria-labelledby="xp-tab-list"/)
+    expect(markup).not.toContain('Ouvrir la boutique')
+  })
+
+  it('answer the arrows, and a tab chosen is asked for', () => {
+    const onShow = vi.fn()
+    const bar = ViewTabs({ view: 'list', installed: 3, storeAllowed: true, onShow })
+    const [list] = [bar.props.children].flat()
+    expect(list.props.onKeyDown).toBe(tabListKeys)
+    for (const tab of [list.props.children].flat().filter((child) => child?.type === 'button')) tab.props.onClick()
+    expect(onShow.mock.calls).toEqual([['list'], ['store']])
+  })
+
+  it('show at « ?view=store » the way to the store in a tab, without the cards, and ask for it on the click only', () => {
+    const markup = show(infos, { at: 'view=store' })
+    expect(tabOf(markup, 'store')).toMatch(/aria-selected="true"/)
+    expect(markup).toMatch(/role="tabpanel" aria-labelledby="xp-tab-store"/)
+    expect(markup).toContain('>Ouvrir la boutique dans un onglet</button>')
+    expect(markup).not.toContain('<article')
+    expect(markup).not.toContain('xp-search')
+    holder.openWebStore.mockClear()
+    const panel = StorePanel({ allowed: true, online: true, onRetry: () => undefined })!
+    expect(holder.openWebStore).not.toHaveBeenCalled()
+    const bar = [panel.props.children].flat()[0]
+    bar.props.children.props.onClick()
+    expect(holder.openWebStore).toHaveBeenCalledTimes(1)
+  })
+
+  it('keep a room for the store, and offer only the tab when it cannot be drawn there', () => {
+    const panel = (drawn: boolean | null) => renderToStaticMarkup(createElement(StorePanel, { allowed: true, online: true, onRetry: () => undefined, drawn }))
+    for (const drawn of [null, true]) expect(panel(drawn)).toContain('class="xp-store-room"')
+    expect(panel(false)).not.toContain('xp-store-room')
+    expect(panel(false)).toContain(frenchSpaces('La boutique ne s’affiche pas ici'))
+  })
+
+  it('show the address of the store above the view, and above the way out when there is no view', () => {
+    const line = '<p class="xp-store-address">chromewebstore.google.com</p>'
+    expect(show(infos, { at: 'view=store' })).toContain(`${line}<div class="xp-store-room">`)
+    vi.stubGlobal('navigator', { onLine: false })
+    expect(show(infos, { at: 'view=store' })).toContain(`${line}<b>`)
+  })
+
+  it('measure the room of the store in whole pixels, and see what was added from it', () => {
+    expect(placeOf({ getBoundingClientRect: () => ({ left: 1.4, top: 2.6, width: 100.2, height: 50 }) as DOMRect })).toEqual({ x: 1, y: 3, width: 100, height: 50 })
+    const store = { ...infos[0]!, source: 'store' as const }
+    expect(addedFromStore(new Set(), [store])).toEqual([store])
+    expect(addedFromStore(new Set([`${store.profileId}:${store.id}`]), [store])).toEqual([])
+    expect(addedFromStore(new Set(), [{ ...store, source: 'unpacked' as const }])).toEqual([])
+  })
+
+  it('says the store cannot be reached while the system is offline, and reads the network again on « Réessayer »', () => {
+    vi.stubGlobal('navigator', { onLine: false })
+    const markup = show(infos, { at: 'view=store' })
+    expect(markup).toContain(frenchSpaces('La boutique n’est pas joignable'))
+    expect(markup).toContain('>Réessayer</button>')
+    expect(markup).not.toContain('Ouvrir la boutique dans un onglet')
+    holder.openWebStore.mockClear()
+    const onRetry = vi.fn()
+    const panel = StorePanel({ allowed: true, online: false, onRetry })!
+    ;[panel.props.children].flat().find((child) => child.type === 'button').props.onClick()
+    expect([onRetry.mock.calls.length, holder.openWebStore.mock.calls.length]).toEqual([1, 0])
+  })
+
+  it('read the network again when the system says it came or went, until the page stops listening', () => {
+    const source = new EventTarget()
+    const read = vi.fn()
+    const stop = watchNetwork(source as unknown as Window, read)
+    source.dispatchEvent(new Event('offline'))
+    source.dispatchEvent(new Event('online'))
+    expect(read).toHaveBeenCalledTimes(2)
+    stop()
+    source.dispatchEvent(new Event('offline'))
+    source.dispatchEvent(new Event('online'))
+    expect(read).toHaveBeenCalledTimes(2)
+  })
+
+  it('add no step to Back when the tab shown is chosen again', () => {
+    const pushState = vi.fn()
+    vi.stubGlobal('history', { pushState })
+    vi.stubGlobal('PopStateEvent', class {})
+    vi.stubGlobal('window', { dispatchEvent: () => true })
+    vi.stubGlobal('location', { pathname: '/', search: '?view=store' })
+    navigate({ view: 'store' })
+    expect(pushState).not.toHaveBeenCalled()
+    navigate({ view: 'list' })
+    expect(pushState).toHaveBeenCalledWith(null, '', '/')
+  })
+
+  it('grey the store out with its reason while installing from it is switched off', () => {
+    const markup = show(infos, { webStore: false })
+    expect(tabOf(markup, 'store')).toMatch(/aria-describedby="xp-store-off"[^>]*disabled=""/)
+    expect(markup).toMatch(/<p id="xp-store-off" class="xp-note">[^<]*désactivée/)
+    const addressed = show(infos, { at: 'view=store', webStore: false })
+    expect(addressed).not.toContain('Ouvrir la boutique dans un onglet')
+    expect(addressed).toContain('id="xp-store-off"')
+    expect(show(infos)).not.toContain('xp-store-off')
+  })
+})
+
 describe('a card', () => {
   const row = (over: Partial<ExtensionRow> = {}, detail?: ExtensionDetail): ExtensionRow => ({ info: infos[0]!, ...(detail ? { detail } : {}), state: extensionState(infos[0]!, detail), errors: 0, warnings: 0, ...over })
   const line = (id: number, level: JournalEntry['level']): JournalEntry => ({ id, at: 1_700_000_000_000 + id, level, source: 'worker', extensionId: PROBE, profileId: 'default', message: `line ${id}` })
   const card = (entries: JournalEntry[], r = row({ errors: entries.filter((e) => e.level === 'error').length }), dev = true) =>
     renderToStaticMarkup(createElement(ExtensionCard, { row: r, dev, busy: false, own: entries, act: async () => ({ ok: true }), onDetails: () => undefined, onClearJournal: () => undefined, profiles: {} }))
 
-  it('has "Erreurs" in developer mode, open by itself when the journal holds an error and folded when it holds only news', () => {
+  it('keeps the journal folded even with an error: a button shows it, and no badge is red', () => {
     const withError = card([line(1, 'info'), line(2, 'error')])
-    expect(withError).toMatch(/aria-expanded="true"[^>]*>Erreurs</)
-    expect(withError).toContain('line 2')
-    expect(withError).toContain('1 erreur')
-    const news = card([line(1, 'info')])
-    expect(news).toMatch(/aria-expanded="false"[^>]*>Erreurs</)
-    expect(news).not.toContain('line 1')
-    expect(card([])).not.toContain('>Erreurs<')
-    expect(card([line(2, 'error')], undefined, false)).not.toContain('>Erreurs<')
+    expect(withError).toMatch(/aria-expanded="false"[^>]*>Afficher les erreurs</)
+    expect(withError).not.toContain('line 2')
+    expect(withError).toContain('xp-chip outline">1 erreur de l’extension<')
+    expect(withError).not.toContain('xp-chip danger')
+    expect(card([])).not.toContain('>Afficher les erreurs<')
+    // Outside developer mode the button is there for an error, which the card counts, and not for news alone.
+    expect(card([line(2, 'error')], undefined, false)).toContain('>Afficher les erreurs<')
+    expect(card([line(1, 'info')], undefined, false)).not.toContain('>Afficher les erreurs<')
+  })
+
+  it('counts the errors proven to be Lucium’s apart, and offers to start a stopped service worker', () => {
+    const mixed = card([], row({ errors: 3, lucium: 1 }))
+    expect(mixed).toContain('2 erreurs de l’extension')
+    expect(mixed).toContain('1 erreur de Lucium')
+    const facts = describeManifest({ manifest_version: 3, background: { service_worker: 'sw.js' } })
+    const worker = (workerRunning: boolean): ExtensionDetail => ({ profileId: 'default', id: PROBE, path: '/x', facts, workerRunning })
+    expect(card([], row({}, worker(false)))).toContain('>Démarrer<')
+    expect(card([], row({}, worker(true)))).not.toContain('>Démarrer<')
+  })
+
+  it('greys « Inspecter », with its reason beside the button and as its tooltip', () => {
+    const markup = renderToStaticMarkup(createElement(DetailRows, { row: row(), copies: [infos[0]!], settings: initialState().settings, dev: true, busy: false, act: async () => ({ ok: true }), onCopy: () => undefined, onGone: () => undefined }))
+    const reason = 'Inspecter n’est pas encore possible pour les extensions'
+    expect(markup).toContain(`<div class="xp-hint">${reason}</div>`)
+    expect(markup).toMatch(new RegExp(`<button class="tk-btn" aria-disabled="true" title="${reason}">Inspecter</button>`))
   })
 
   it('shows why an extension is not loaded in place of its description', () => {

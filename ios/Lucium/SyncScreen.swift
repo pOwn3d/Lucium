@@ -16,7 +16,7 @@ struct SyncScreen: View {
                 Toggle("sync.toggle", isOn: enabled)
                     .frame(minHeight: 44)
             } footer: {
-                Text("sync.toggle.footer")
+                Text("sync.toggle.footer").foregroundStyle(.secondaryText)
             }
             if controller.settings.enabled {
                 macSection
@@ -29,9 +29,9 @@ struct SyncScreen: View {
                 SyncTexts.status(controller.status)
                     .accessibilityAddTraits(.updatesFrequently)
             } header: {
-                Text("sync.status.header")
+                Text("sync.status.header").foregroundStyle(.secondaryText)
             } footer: {
-                Text("sync.limits")
+                Text("sync.limits").foregroundStyle(.secondaryText)
             }
         }
         .navigationTitle("sync.title")
@@ -76,7 +76,7 @@ struct SyncScreen: View {
                     .frame(minHeight: 44)
             }
         } header: {
-            Text("sync.mac.header")
+            Text("sync.mac.header").foregroundStyle(.secondaryText)
         }
     }
 
@@ -92,9 +92,9 @@ struct SyncScreen: View {
             }
             .frame(minHeight: 44)
         } header: {
-            Text("sync.interval.header")
+            Text("sync.interval.header").foregroundStyle(.secondaryText)
         } footer: {
-            Text("sync.interval.footer")
+            Text("sync.interval.footer").foregroundStyle(.secondaryText)
         }
     }
 
@@ -119,7 +119,7 @@ struct SyncScreen: View {
                     .frame(minHeight: 44, alignment: .leading)
             }
         } header: {
-            Text("sync.last.header")
+            Text("sync.last.header").foregroundStyle(.secondaryText)
         }
     }
 
@@ -132,7 +132,7 @@ struct SyncScreen: View {
                 HStack {
                     Text("sync.conflicts.last")
                     Spacer()
-                    Text("conflict.count \(controller.lastConflicts.count)").foregroundStyle(.secondary)
+                    Text("conflict.count \(controller.lastConflicts.count)").foregroundStyle(.secondaryText)
                 }
             }
             .frame(minHeight: 44)
@@ -150,16 +150,16 @@ struct SyncScreen: View {
                 Toggle(isOn: Binding(get: { controller.isOn(category) && !blocked }, set: { controller.setCategory(category, on: $0) })) {
                     VStack(alignment: .leading, spacing: Gap.hair) {
                         Text(Self.title(of: category))
-                        Text(blocked ? Self.needs(of: category) : Self.detail(of: category)).font(.footnote).foregroundStyle(.secondary)
+                        Text(blocked ? Self.needs(of: category) : Self.detail(of: category)).font(.footnote).foregroundStyle(.secondaryText)
                     }
                 }
                 .disabled(blocked)
                 .frame(minHeight: 44)
             }
         } header: {
-            Text("sync.categories.header")
+            Text("sync.categories.header").foregroundStyle(.secondaryText)
         } footer: {
-            Text("sync.categories.footer")
+            Text("sync.categories.footer").foregroundStyle(.secondaryText)
         }
     }
 

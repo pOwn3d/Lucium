@@ -4,11 +4,11 @@
 // Erreurs, the switch at the bottom right) and a page "Détails" with its rows. Nothing is decided here: each action is one request to the main
 // process (shared/extension-page.ts), which checks it and answers with a sentence; the list itself comes with the snapshots.
 
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
-import type { ExtensionInfo } from '@shared/ipc'
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode, type Ref } from 'react'
+import type { ExtensionInfo, InternalPageApi } from '@shared/ipc'
 import type { Settings } from '@shared/model'
 import type { JournalEntry } from '@shared/extension-journal'
-import { JOURNAL_MAX, journalRuns } from '@shared/extension-journal'
+import { JOURNAL_MAX, journalCounts, journalRuns, noiseOf } from '@shared/extension-journal'
 import { takenExtensionShortcuts } from '@shared/keybindings'
 import {
   copyToShow,
@@ -38,6 +38,7 @@ import {
   type ExtensionsRequest,
   type ExtensionsTarget
 } from '@shared/extension-page'
+import { STORE_ORIGIN } from '@shared/web-store'
 import { profileLabel, type ProfileOverrides } from '@shared/profiles'
 import { captureOffLine, captureSwitch } from '@shared/tab-capture'
 import { userScriptsSwitch } from '@shared/extension-user-scripts'
@@ -47,9 +48,14 @@ import { SizedIcon } from './ui/SizedIcon'
 import { Select } from './ui/Select'
 import { getLanguage, t, tp } from '@shared/i18n'
 import { ipcErrorText } from '@shared/ipc-error'
-import { followJournal, journalAtEnd } from './journal-scroll'
+import { JournalActions, JournalPanel } from './ExtensionJournal'
+import { tabListKeys } from './radio-keys'
+import { settingsPath } from '@shared/settings-path'
 
 const POLL_MS = 1500
+
+/** The calls only the tab of this page has (preload/internal-extensions.ts). */
+const pageApi = (): InternalPageApi => api() as unknown as InternalPageApi
 
 interface Notice {
   text: string
@@ -58,16 +64,18 @@ interface Notice {
   undo?: boolean
 }
 
-const time = (at: number): string => new Date(at).toLocaleTimeString(getLanguage())
-
 /**
  * Moves the page to a view. The address of the tab follows it (`history.pushState`, which reloads nothing and which the tab's Back goes back through), as
  * `chrome://extensions/shortcuts` and `chrome://extensions/?id=<extension>` do in Chrome; the page itself listens to `popstate` for what the address asks.
  */
-function navigate(target: ExtensionsTarget): void {
+export function navigate(target: ExtensionsTarget): void {
+  // The view already shown (its tab clicked again) is not a step for Back to go through.
+  if (extensionsPath(target) === `${location.pathname}${location.search}`) return
   history.pushState(null, '', extensionsPath(target))
   window.dispatchEvent(new PopStateEvent('popstate'))
 }
+
+export { JournalLines } from './ExtensionJournal'
 
 // ---- small pieces ----
 
@@ -93,7 +101,7 @@ function Picture({ row }: { row: Pick<ExtensionRow, 'info' | 'detail'> }) {
 }
 
 /** A word on a pastille: the state is written, the colour and the icon only repeat it. */
-function Chip({ tone, icon, children }: { tone?: 'ok' | 'danger' | 'warn'; icon?: string; children: ReactNode }) {
+function Chip({ tone, icon, children }: { tone?: 'ok' | 'danger' | 'warn' | 'outline'; icon?: string; children: ReactNode }) {
   return (
     <span className={`xp-chip ${tone ?? ''}`}>
       {icon && <SizedIcon name={icon} size={12} />}
@@ -112,7 +120,8 @@ function NameLine({ row, nameId }: { row: ExtensionRow; nameId: string }) {
         </span>
         <Chip tone={row.state === 'enabled' ? 'ok' : row.state === 'failed' ? 'danger' : undefined} {...(row.state === 'enabled' ? { icon: 'check' } : {})}>{stateLabel(row.state)}</Chip>
       </div>
-      {row.errors > 0 && <Chip tone="danger">{tp('extpage.count-erreurs', row.errors)}</Chip>}
+      {row.errors - (row.lucium ?? 0) > 0 && <Chip tone="outline">{tp('extpage.count-erreurs-extension', row.errors - (row.lucium ?? 0))}</Chip>}
+      {(row.lucium ?? 0) > 0 && <Chip tone="outline">{tp('extpage.count-erreurs-lucium', row.lucium ?? 0)}</Chip>}
       {row.info.source === 'unpacked' && <Chip icon="folder">{t('extpage.non-empaquetee')}</Chip>}
     </div>
   )
@@ -178,7 +187,99 @@ function MainMenu({ view, webStore }: { view: ExtensionsTarget['view']; webStore
   )
 }
 
-function Frame({ title, menu, back, tools, children }: { title: string; menu: ReactNode; back?: () => void; tools?: ReactNode; children: ReactNode }) {
+type ListView = 'list' | 'store'
+
+/** The two tabs at the top of the page. « Boutique » is greyed out, with the reason written beside it, while installing from the store is switched off. */
+export function ViewTabs({ view, installed, storeAllowed, onShow }: { view: ListView; installed: number; storeAllowed: boolean; onShow: (view: ListView) => void }) {
+  const tab = (id: ListView, label: string, count?: number, disabled = false) => (
+    <button
+      id={`xp-tab-${id}`}
+      className="xp-tab"
+      role="tab"
+      aria-selected={view === id}
+      aria-controls={view === id ? 'xp-panel' : undefined}
+      aria-describedby={disabled ? 'xp-store-off' : undefined}
+      tabIndex={view === id ? 0 : -1}
+      disabled={disabled}
+      onClick={() => onShow(id)}
+    >
+      {id === 'store' && <SizedIcon name="store" size={14} />}
+      {label}
+      {count !== undefined && <span className="xp-count"> {count}</span>}
+    </button>
+  )
+  return (
+    <div className="xp-tabbar">
+      <div className="xp-tabs" role="tablist" aria-label={t('extpage.extensions')} onKeyDown={tabListKeys}>
+        {tab('list', t('extpage.installees'), installed)}
+        {/* The tab shown stays reachable: an address can lead to the store's tab while the store is off. */}
+        {tab('store', t('extpage.boutique'), undefined, !storeAllowed && view !== 'store')}
+      </div>
+      {!storeAllowed && (
+        <p id="xp-store-off" className="xp-note">
+          {t('browser.l-installation-depuis-le-chrome-web-store-est', { settingsPath: settingsPath('webStoreInstall') })}
+        </p>
+      )}
+    </div>
+  )
+}
+
+/** Whose page the tab « Boutique » shows, in sight above it: the address of the tab says « Extensions ». */
+const StoreAddress = () => <p className="xp-store-address">{new URL(STORE_ORIGIN).host}</p>
+
+/**
+ * What the tab « Boutique » shows: the store itself, drawn by the main process over the room kept here (shell/store-view.ts; the store refuses to be
+ * framed, `x-frame-options: DENY`), with the way to the store in a tab above it. When it is not drawn, or the system says there is no network, that
+ * way is all there is. Nothing is asked of Google while another tab is shown.
+ */
+export function StorePanel({ allowed, online, onRetry, drawn = null, room }: { allowed: boolean; online: boolean; onRetry: () => void; drawn?: boolean | null; room?: Ref<HTMLDivElement> }) {
+  if (!allowed) return null
+  if (online && drawn !== false) {
+    return (
+      <>
+        <div className="xp-store-bar">
+          <button className="tk-btn quiet" onClick={() => api().openWebStore()}>
+            {t('extpage.ouvrir-la-boutique-dans-un-onglet')}
+          </button>
+        </div>
+        <StoreAddress />
+        <div ref={room} className="xp-store-room" />
+      </>
+    )
+  }
+  return (
+    <div className="tk-empty" role="status">
+      <StoreAddress />
+      <b>{online ? t('extpage.la-boutique-ne-s-affiche-pas-ici') : t('extpage.la-boutique-n-est-pas-joignable')}</b>
+      <button className="tk-btn primary" onClick={online ? () => api().openWebStore() : onRetry}>
+        {online ? t('extpage.ouvrir-la-boutique-dans-un-onglet') : t('extpage.reessayer')}
+      </button>
+    </div>
+  )
+}
+
+/** The place of an element in the page, as the main process takes it (CSS pixels, whole). */
+export function placeOf(element: Pick<Element, 'getBoundingClientRect'>): { x: number; y: number; width: number; height: number } {
+  const { left, top, width, height } = element.getBoundingClientRect()
+  return { x: Math.round(left), y: Math.round(top), width: Math.round(width), height: Math.round(height) }
+}
+
+/** The extensions from the store that are in `now` and were not in `before`. */
+export function addedFromStore(before: ReadonlySet<string>, now: readonly ExtensionInfo[]): ExtensionInfo[] {
+  return now.filter((info) => info.source === 'store' && !before.has(`${info.profileId}:${info.id}`))
+}
+
+/** Calls `read` each time the system says the network came or went; answers how to stop listening. */
+export function watchNetwork(source: Pick<Window, 'addEventListener' | 'removeEventListener'>, read: () => void): () => void {
+  source.addEventListener('online', read)
+  source.addEventListener('offline', read)
+  return () => {
+    source.removeEventListener('online', read)
+    source.removeEventListener('offline', read)
+  }
+}
+
+function Frame({ title, menu, back, tools, tabs, view, children }: { title: string; menu: ReactNode; back?: () => void; tools?: ReactNode; tabs?: ReactNode; view?: ListView; children: ReactNode }) {
   return (
     <div className="xp">
       <header className="xp-titlebar" lang={getLanguage()}>
@@ -191,9 +292,16 @@ function Frame({ title, menu, back, tools, children }: { title: string; menu: Re
         )}
         <h1 className="xp-title">{title}</h1>
         <div className="xp-tools">{tools}</div>
+        {tabs}
       </header>
       <main className="xp-main" lang={getLanguage()}>
-        {children}
+        {view === undefined ? (
+          children
+        ) : (
+          <div id="xp-panel" className="xp-panel" role="tabpanel" aria-labelledby={`xp-tab-${view}`}>
+            {children}
+          </div>
+        )}
       </main>
     </div>
   )
@@ -221,27 +329,6 @@ function Line({ label, hint, children }: { label: ReactNode; hint?: ReactNode | 
   )
 }
 
-export function JournalLines({ entries, names }: { entries: readonly JournalEntry[]; names?: ReadonlyMap<string, string> }) {
-  const list = useRef<HTMLUListElement>(null)
-  // Whether the list showed its last line before the lines that come: known from the last scroll, since the new lines are already in it when the effect runs.
-  const atEnd = useRef(true)
-  useEffect(() => {
-    if (list.current) followJournal(list.current, atEnd.current)
-  }, [entries.length])
-  return (
-    <ul ref={list} className="xp-journal" aria-label={t('extpage.journal')} onScroll={(e) => void (atEnd.current = journalAtEnd(e.currentTarget))}>
-      {journalRuns(entries).map(({ entry, count }) => (
-        <li key={entry.id} className={entry.level}>
-          <span className="at">{time(entry.at)}</span> {entry.extensionId !== undefined && names?.get(entry.extensionId) ? <strong>{names.get(entry.extensionId)} </strong> : null}
-          {entry.message}
-          {entry.where ? <span className="where"> ({entry.where})</span> : null}
-          {count > 1 ? <span className="times"> {tp('extpage.repetee', count)}</span> : null}
-        </li>
-      ))}
-    </ul>
-  )
-}
-
 function ClearFoot({ onClear }: { onClear: () => void }) {
   return (
     <div className="xp-errs-foot">
@@ -252,17 +339,15 @@ function ClearFoot({ onClear }: { onClear: () => void }) {
   )
 }
 
-/** "Erreurs et journal", folded: the count of lines in the summary, "Effacer" beside it. Open by itself when there is an error. */
+/** "Erreurs et journal", folded until the person opens it: the count of lines in the summary, "Effacer" beside it. */
 function JournalBox({ entries, names, onClear, className }: { entries: readonly JournalEntry[]; names?: ReadonlyMap<string, string>; onClear: () => void; className?: string }) {
-  const runs = journalRuns(entries)
-  const errors = runs.filter((r) => r.entry.level === 'error').length
   return (
-    <details className={`xp-errs ${className ?? ''}`} open={errors > 0}>
+    <details className={`xp-errs ${className ?? ''}`}>
       <summary>
-        <Chip tone={errors > 0 ? 'danger' : undefined}>{t('extpage.erreurs-et-journal')}</Chip>
-        <span>{errors > 0 ? `${tp('extpage.count-erreurs', errors)} · ` : ''}{tp('extpage.count-lignes', runs.length)}</span>
+        <Chip>{t('extpage.erreurs-et-journal')}</Chip>
+        <span>{tp('extpage.count-lignes', journalRuns(entries).length)}</span>
       </summary>
-      <JournalLines entries={entries} {...(names ? { names } : {})} />
+      <JournalPanel entries={entries} {...(names ? { names } : {})} />
       <ClearFoot onClear={onClear} />
     </details>
   )
@@ -286,8 +371,8 @@ export function ExtensionCard({ row, dev, busy, own, act, onDetails, onClearJour
   const { info, detail } = row
   const nameId = useId()
   const errorsId = useId()
-  // The "Erreurs" button: the journal opens by itself while it holds an error, until the person toggles it.
-  const [toggled, setToggled] = useState<boolean | undefined>()
+  // The journal of a card is folded until the person asks for it: an error count is not an alarm.
+  const [shown, setShown] = useState(false)
   const facts = detail?.facts ?? null
   const removal = removalOf(info)
   const description = detail?.failure ? <span className="xp-failed">{t('extpage.non-chargee-text', { text: detail.failure })}</span> : facts?.description
@@ -297,8 +382,8 @@ export function ExtensionCard({ row, dev, busy, own, act, onDetails, onClearJour
   const proxyControl = proxyControlLine(facts, pilot.on)
   // The old format is said on the card for the same reason, and outside developer mode too: it is a warning about what the extension does, not a tool.
   const legacy = legacyManifestLine(facts)
-  const hasJournal = dev && own.length > 0
-  const shown = toggled ?? row.errors > 0
+  // Outside developer mode too once there is an error: the card counts it, so the person must be able to read it.
+  const hasJournal = own.length > 0 && (dev || own.some((entry) => entry.level === 'error'))
   return (
     <article className={`xp-card ${info.enabled ? '' : 'off'}`} aria-labelledby={nameId}>
       <div className="xp-top">
@@ -332,6 +417,11 @@ export function ExtensionCard({ row, dev, busy, own, act, onDetails, onClearJour
               {facts?.hasWorker && (
                 <span>
                   <b>{t('extpage.service-worker')}</b> {detail?.workerRunning ? t('extpage.actif') : t('extpage.arrete')}
+                  {detail && !detail.workerRunning && row.state === 'enabled' && (
+                    <button className="tk-btn" aria-describedby={nameId} disabled={busy} onClick={() => void act({ op: 'start-worker', profileId: info.profileId, extensionId: info.id })}>
+                      {t('extpage.demarrer')}
+                    </button>
+                  )}
                 </span>
               )}
             </div>
@@ -346,8 +436,8 @@ export function ExtensionCard({ row, dev, busy, own, act, onDetails, onClearJour
           {t('extpage.supprimer')}
         </button>
         {hasJournal && (
-          <button className="tk-btn" aria-describedby={nameId} aria-expanded={shown} aria-controls={errorsId} onClick={() => setToggled(!shown)}>
-            {t('extpage.erreurs')}
+          <button className="tk-btn" aria-describedby={nameId} aria-expanded={shown} aria-controls={errorsId} onClick={() => setShown(!shown)}>
+            {shown ? t('extpage.masquer-les-erreurs') : t('extpage.afficher-les-erreurs')}
           </button>
         )}
         <span className="xp-end">
@@ -368,7 +458,7 @@ export function ExtensionCard({ row, dev, busy, own, act, onDetails, onClearJour
       </div>
       {hasJournal && shown && (
         <div id={errorsId} className="xp-errs">
-          <JournalLines entries={own} />
+          <JournalPanel entries={own} />
           <ClearFoot onClear={onClearJournal} />
         </div>
       )}
@@ -444,13 +534,18 @@ export function DetailRows({ row, copies, settings, dev, busy, act, onCopy, onGo
         {dev && (
           <>
             <Line label={t('extpage.inspecter-les-vues')} hint={inspectDisabledReason()}>
-              <button className="tk-btn" aria-disabled="true">
+              <button className="tk-btn" aria-disabled="true" title={inspectDisabledReason()}>
                 {t('extpage.inspecter')}
               </button>
             </Line>
             {facts?.hasWorker && (
               <Line label={t('extpage.service-worker')}>
                 <span className="muted">{detail?.workerRunning ? t('extpage.actif') : t('extpage.arrete-il-demarre-quand-l-extension-en-a-besoin')}</span>
+                {detail && !detail.workerRunning && row.state === 'enabled' && (
+                  <button className="tk-btn" disabled={busy} onClick={() => void act({ op: 'start-worker', profileId: info.profileId, extensionId: info.id })}>
+                    {t('extpage.demarrer')}
+                  </button>
+                )}
               </Line>
             )}
             <Line label={t('extpage.recharger')} hint={t('extpage.decharge-l-extension-et-la-recharge-depuis-son-dossier')}>
@@ -647,7 +742,50 @@ export function ExtensionsPage() {
   const [notice, setNotice] = useState<Notice | null>(null)
   const [busy, setBusy] = useState(false)
   const [dev, setDev] = useState(() => readDeveloperMode())
+  const [online, setOnline] = useState(() => navigator.onLine !== false)
   const lastId = useRef(0)
+  // The store drawn over the page: null while not asked or not answered yet, false when the main process cannot draw it.
+  const [drawn, setDrawn] = useState<boolean | null>(null)
+  const storeRoom = useRef<HTMLDivElement>(null)
+  const [, setResized] = useState(0)
+  const [added, setAdded] = useState(false)
+  const storeBefore = useRef<Set<string> | null>(null)
+
+  useEffect(() => {
+    const resized = () => setResized((n) => n + 1)
+    window.addEventListener('resize', resized)
+    return () => window.removeEventListener('resize', resized)
+  }, [])
+
+  // Without dependencies on purpose: the room moves with anything the page draws, and the same answer sets nothing again.
+  // At every render: where the room of the store is now, or that there is none (another tab of the page, another view, offline, switched off).
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- the state set here does not change on the next run, so it does not loop
+  useEffect(() => {
+    const room = storeRoom.current
+    if (!room) {
+      void pageApi().storeView(null).catch((error: unknown) => console.warn('[extensions] the store could not be taken away:', error))
+      if (target.view !== 'store') setDrawn(null)
+      return
+    }
+    pageApi()
+      .storeView(placeOf(room))
+      .then(setDrawn, (error: unknown) => {
+        console.warn('[extensions] the store could not be drawn in the page:', error)
+        setDrawn(false)
+      })
+  })
+
+  // « Extension ajoutée »: something from the store that was not there when the tab « Boutique » was opened.
+  useEffect(() => {
+    if (target.view !== 'store' || !snapshot) {
+      storeBefore.current = null
+      setAdded(false)
+    } else if (storeBefore.current === null) storeBefore.current = new Set(snapshot.extensions.map((info) => `${info.profileId}:${info.id}`))
+    else if (addedFromStore(storeBefore.current, snapshot.extensions).length > 0) setAdded(true)
+  }, [target.view, snapshot])
+
+  const readNetwork = useCallback(() => setOnline(navigator.onLine !== false), [])
+  useEffect(() => watchNetwork(window, readNetwork), [readNetwork])
 
   useEffect(() => {
     const onPlace = () => setTarget(parseExtensionsLocation(location.pathname, location.search))
@@ -757,6 +895,16 @@ export function ExtensionsPage() {
     settings.keyBindings
   )
   const goBack = () => navigate({ view: 'list' })
+  const noise = noiseOf(settings.profiles)
+  const tell = async (request: ExtensionsRequest) => {
+    const reply = await send(request)
+    setNotice(reply.message ? { text: reply.message, failed: !reply.ok } : null)
+  }
+  const journalActions = {
+    noise,
+    setNoise: (entryId: number, known: boolean) => void tell({ op: 'set-noise', entryId, known }),
+    copy: (entryId: number) => void tell({ op: 'copy-entry', entryId })
+  }
   const devSwitch = <DeveloperSwitch on={dev} onChange={toggleDev} />
   const menu = <MainMenu view={target.view} webStore={settings.webStoreInstall} />
 
@@ -788,9 +936,9 @@ export function ExtensionsPage() {
     const copies = infos.filter((e) => e.id === info.id)
     const detail = details.find((d) => d.profileId === info.profileId && d.id === info.id)
     const own = journalOf(journal, info)
-    const runs = journalRuns(own)
-    const row: ExtensionRow = { info, ...(detail ? { detail } : {}), state: extensionState(info, detail), errors: runs.filter((r) => r.entry.level === 'error').length, warnings: runs.filter((r) => r.entry.level === 'warning').length }
+    const row: ExtensionRow = { info, ...(detail ? { detail } : {}), state: extensionState(info, detail), ...journalCounts(own, noise) }
     return (
+      <JournalActions.Provider value={journalActions}>
       <Frame title={info.name} menu={menu} back={goBack} tools={devSwitch}>
         {noticeBar}
         <DetailRows row={row} copies={copies} settings={settings} dev={dev} busy={busy} act={act} onCopy={(id) => void copy(id)} onGone={goBack} />
@@ -812,6 +960,7 @@ export function ExtensionsPage() {
           )}
         </Section>
       </Frame>
+      </JournalActions.Provider>
     )
   }
 
@@ -834,10 +983,12 @@ export function ExtensionsPage() {
     )
   }
 
-  // ---- the list ----
+  // ---- the list, or the store: one frame for both, so that the focused tab stays where it is ----
+  const view: ListView = target.view === 'store' ? 'store' : 'list'
   const profiles = listedProfiles(infos)
-  const allRows: ExtensionRow[] = profile === undefined ? [] : sortRows(extensionRows(infos, details, journal, profile))
+  const allRows: ExtensionRow[] = profile === undefined ? [] : sortRows(extensionRows(infos, details, journal, profile, noise))
   const rows = filterRows(allRows, query)
+  const tabs = <ViewTabs view={view} installed={allRows.length} storeAllowed={settings.webStoreInstall} onShow={(next) => navigate({ view: next })} />
   const general = profile === undefined ? [] : unlistedJournal(journal, allRows.map((row) => row.info), profile)
   const folders = allRows.filter((row) => row.info.source === 'unpacked')
   const tools = (
@@ -864,8 +1015,27 @@ export function ExtensionsPage() {
       {devSwitch}
     </>
   )
+  if (view === 'store') {
+    return (
+      <JournalActions.Provider value={journalActions}>
+        <Frame title={t('extpage.extensions')} menu={menu} tabs={tabs} view={view}>
+          {noticeBar}
+          {added && (
+            <div className="xp-notice" role="status">
+              <span>{t('extpage.extension-ajoutee')}</span>
+              <button className="tk-btn" onClick={() => navigate({ view: 'list' })}>
+                {t('extpage.voir-dans-installees')}
+              </button>
+            </div>
+          )}
+          <StorePanel allowed={settings.webStoreInstall} online={online} onRetry={readNetwork} drawn={drawn} room={storeRoom} />
+        </Frame>
+      </JournalActions.Provider>
+    )
+  }
   return (
-    <Frame title={t('extpage.extensions')} menu={menu} tools={tools}>
+    <JournalActions.Provider value={journalActions}>
+    <Frame title={t('extpage.extensions')} menu={menu} tools={tools} tabs={tabs} view={view}>
       {dev && (
         <div className="xp-devbar">
           <span className="xp-label">{t('extpage.developpeur')}</span>
@@ -916,11 +1086,6 @@ export function ExtensionsPage() {
           {infos.length > 0 && <p>{t('extpage.cherchez-par-nom-ou-effacez-la-recherche-avec-echap')}</p>}
         </div>
       )}
-      {rows.length > 0 && (
-        <h2 className="xp-label">
-          {t('extpage.installees')} <span className="xp-count">{rows.length}</span>
-        </h2>
-      )}
       <div className="xp-grid">
         {rows.map((row) => (
           <ExtensionCard
@@ -939,5 +1104,6 @@ export function ExtensionsPage() {
 
       {general.length > 0 && <JournalBox entries={general} names={names} onClear={() => void clearShown(general)} />}
     </Frame>
+    </JournalActions.Provider>
   )
 }

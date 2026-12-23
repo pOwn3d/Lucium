@@ -109,3 +109,20 @@ describe('error page: a proxy an extension drives', () => {
     expect(written).not.toContain('<b>VPN')
   })
 })
+
+describe('error page: « Arrêter le proxy »', () => {
+  it('stops the proxy of the session, then asks for the address again', async () => {
+    const { stopRouting, routedBy } = await import('./proxy-pilot')
+    const wc = new FakeContents()
+    const host = fakeHost()
+    new PageErrors(wc as never, host as never)
+    routedBy.set(wc.session, 'VPN')
+    const stop = vi.fn(async () => undefined)
+    stopRouting.set(wc.session, stop)
+    wc.fail('https://absent.example/', -130, 'ERR_PROXY_CONNECTION_FAILED')
+    wc.click('stop-proxy')
+    expect(stop).toHaveBeenCalledOnce()
+    await settle()
+    expect(host.reload).toHaveBeenCalledOnce()
+  })
+})

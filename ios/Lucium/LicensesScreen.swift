@@ -28,11 +28,13 @@ struct LicensesScreen: View {
 
     var body: some View {
         List {
-            Section("licenses.app.header") {
+            Section {
                 Text("licenses.app.summary")
                 ForEach(LicenseText.allCases) { text in
                     NavigationLink(text.title) { LicenseTextScreen(text: text) }
                 }
+            } header: {
+                Text("licenses.app.header").foregroundStyle(.secondaryText)
             }
             Section {
                 if let registry {
@@ -41,9 +43,9 @@ struct LicensesScreen: View {
                     Text(problem == nil ? "licenses.lists.none" : "licenses.lists.unreadable")
                 }
             } header: {
-                Text("licenses.lists.header")
+                Text("licenses.lists.header").foregroundStyle(.secondaryText)
             } footer: {
-                Text("licenses.lists.footer")
+                Text("licenses.lists.footer").foregroundStyle(.secondaryText)
             }
         }
         .navigationTitle("licenses.title")
@@ -67,7 +69,7 @@ private struct FilterListRow: View {
             Text("licenses.list.author \(author)")
             Text("licenses.list.license \(license)")
             Text("licenses.list.copy \(copy)")
-            Text("licenses.list.rules \(rules)").foregroundStyle(.secondary)
+            Text("licenses.list.rules \(rules)").foregroundStyle(.secondaryText)
             if let source = URL(string: list.sourceUrl) { Link("licenses.list.source", destination: source) }
             if let terms = URL(string: list.licenseUrl) { Link("licenses.list.terms", destination: terms) }
         }

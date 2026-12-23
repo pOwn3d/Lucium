@@ -11,7 +11,7 @@
 // app.asar is read with `original-fs`, never with Node's `fs`: inside Electron the latter takes an archive for a folder and cannot open it (EISDIR),
 // so the check of 1.1.25 found "no archive" in every built application, which then did not start.
 //
-// Not shown to the person and not made a sound of: the launch ends with its line on the standard error, as a refused switch does (index.ts).
+// The launch ends with its line on the standard error and, on macOS when nobody can read it, with a box of the system (launch-refusal.ts).
 import { createHash } from 'node:crypto'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'

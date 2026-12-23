@@ -50,6 +50,8 @@ private struct SpaceAccentModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             .environment(\.spaceHue, hue)
-            .tint(Color(SpaceAccent.accent(hue: hue, dark: scheme == .dark)))
+            .tint(Color(SpaceAccent.tint(hue: hue, dark: scheme == .dark)))
+            // A switch is not text: it keeps the fill accent, as a filled button does (`.tint(AccentFill())`).
+            .toggleStyle(SwitchToggleStyle(tint: Color(SpaceAccent.accent(hue: hue, dark: scheme == .dark))))
     }
 }

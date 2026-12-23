@@ -31,6 +31,8 @@ export interface ProfileSettings {
   newTabExtension?: string
   /** The banner of the proxy of this profile is folded to its icon in the footer (ProxyPilotMark.tsx). */
   proxyMarkFolded?: true
+  /** Messages of extensions the person marked as known noise on the Extensions page (`noiseMark`, shared/extension-journal.ts). */
+  extensionNoise?: string[]
   /** Visited pages of this profile are not recorded (true) or are, whatever the global setting says (false). */
   historyOff?: boolean
   /** The proxy of this profile, instead of the global one (only used while `proxyEnabled` is on). */
@@ -232,6 +234,23 @@ export function withProxyMarkFolded(profiles: ProfileOverrides, profileId: strin
   return Object.keys(kept).length > 0 ? { ...others, [profileId]: kept } : others
 }
 
+/** The marks of known noise one profile keeps; the oldest goes when a new one does not fit. */
+const NOISE_MAX = 200
+const NOISE_MARK = /^[a-p]{32}:[0-9a-f]{16}$/
+
+const cleanNoise = (input: unknown): string[] => (Array.isArray(input) ? [...new Set(input.filter((mark): mark is string => typeof mark === 'string' && NOISE_MARK.test(mark)))].slice(-NOISE_MAX) : [])
+
+/** Marks a message of an extension as known noise in a profile, or takes the mark back. */
+export function withExtensionNoise(profiles: ProfileOverrides, profileId: string, mark: string, known: boolean): ProfileOverrides {
+  if (!PROFILE_ID.test(profileId) || !NOISE_MARK.test(mark)) return profiles
+  const { extensionNoise: held = [], ...rest } = profiles[profileId] ?? {}
+  if (held.includes(mark) === known) return profiles
+  const noise = known ? cleanNoise([...held, mark]) : held.filter((other) => other !== mark)
+  const kept: ProfileSettings = noise.length > 0 ? { ...rest, extensionNoise: noise } : rest
+  const { [profileId]: _old, ...others } = profiles
+  return Object.keys(kept).length > 0 ? { ...others, [profileId]: kept } : others
+}
+
 /** What the person switched on for extensions in a profile: only the switch of each moves it, never a patch of the profiles nor a restored file. */
 const CONSENT_KEYS = ['proxyPilot', 'tabCaptureExtensions', 'userScriptExtensions', 'newTabExtension'] as const
 
@@ -285,6 +304,8 @@ export function cleanProfileOverrides(input: unknown): ProfileOverrides {
     if (scripting.length > 0) own.userScriptExtensions = scripting
     const newTab = value['newTabExtension']
     if (typeof newTab === 'string' && /^[a-p]{32}$/.test(newTab)) own.newTabExtension = newTab
+    const noise = cleanNoise(value['extensionNoise'])
+    if (noise.length > 0) own.extensionNoise = noise
     if (value['proxyMarkFolded'] === true) own.proxyMarkFolded = true
     if (typeof value['historyOff'] === 'boolean') own.historyOff = value['historyOff']
     // "System" is a choice too: it lets a profile ignore a global proxy.

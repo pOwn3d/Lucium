@@ -148,10 +148,10 @@ describe('the buttons of the bar (design handoff § 6.1)', () => {
     expect(windowOf({ qrCode: true }, 'darwin').markup).toMatch(/class="tb-button tb-more"/)
   })
 
-  it('always draws « Plus d’actions » (its menu holds the page actions, SPEC § 19.9), and no capture button on the bar', () => {
+  it('always draws « Plus d’actions » (its menu holds the page actions, SPEC § 19.9), beside the three buttons board TB02 puts on the bar', () => {
     expect(label(windowOf({}, 'darwin').markup, 'Plus d’actions')).toBe(true)
     expect(label(windowOf({ qrCode: true }, 'darwin').markup, 'Plus d’actions')).toBe(true)
-    expect(windowOf({ qrCode: true }, 'darwin').markup).not.toMatch(/aria-label="Captur/)
+    expect(windowOf({ qrCode: true }, 'darwin').markup).toMatch(/aria-label="Capturer la page/)
   })
 })
 

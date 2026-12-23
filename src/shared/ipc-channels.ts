@@ -14,6 +14,7 @@ export const InternalChannel = {
   extensionsPage: 'lucium-ui:extensions-page',
   extensionUpdates: 'lucium-ui:extension-updates',
   openWebStore: 'lucium-ui:open-web-store',
+  storeView: 'lucium-ui:store-view',
   openSettings: 'lucium-ui:open-settings',
   openLocalFiles: 'lucium-ui:open-local-files'
 } as const

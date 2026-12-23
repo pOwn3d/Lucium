@@ -8,33 +8,43 @@ import SwiftUI
 struct BottomBar: View {
     @Bindable var model: BrowserModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+
+    private var singleRow: Bool { TabsSheetLayout.choose(compactHeight: verticalSizeClass == .compact, largeText: false).singleRowBar }
 
     var body: some View {
         VStack(spacing: Gap.xs) {
             DownloadStrip(downloads: model.downloads)
-            HStack(spacing: 6) {
-                // The sidebar button (card 664) is in this row: the row below already holds seven buttons. It is the iPhone's (the iPad has its own toggle).
-                if EdgeDrawer.isAvailable(layout: .bottomBar, isPhone: model.isPhone) {
-                    barButton(.sidebar, label: model.drawerShown ? "sidebar.hide" : "sidebar.show", enabled: true) {
-                        withAnimation(reduceMotion ? nil : .snappy(duration: 0.3)) { model.toggleDrawer() }
-                    }
-                    .accessibilityIdentifier("bar-sidebar")
+            if singleRow {
+                // A phone held sideways: one row, the spaces in a menu (board IL01).
+                HStack(spacing: Gap.hair) {
+                    sidebarButton
+                    spacesMenu
+                    backAndForward
+                    addressPill
+                    barButton(.settings, label: "settings.title", enabled: true) { model.openSettings() }
+                    PageActionsMenu(model: model)
+                    tabsButton.overlay { tabCount }
                 }
-                addressPill
-                barButton(.settings, label: "settings.title", enabled: true) { model.openSettings() }
-            }
-            HStack(spacing: Gap.hair) {
-                ForEach(model.spaces) { space in spaceButton(space) }
-                Spacer(minLength: 0)
-                barButton(.back, label: "bar.back", enabled: model.canGoBack, action: model.goBack)
-                barButton(.forward, label: "bar.forward", enabled: model.canGoForward, action: model.goForward)
-                PageActionsMenu(model: model)
-                barButton(.tabs, label: "bar.tabs.of \(model.activeSpace.name)", enabled: true) { model.tabsSheetShown = true }
+            } else {
+                HStack(spacing: 6) {
+                    sidebarButton
+                    addressPill
+                    barButton(.settings, label: "settings.title", enabled: true) { model.openSettings() }
+                }
+                HStack(spacing: Gap.hair) {
+                    ForEach(model.spaces) { space in spaceButton(space) }
+                    Spacer(minLength: 0)
+                    backAndForward
+                    PageActionsMenu(model: model)
+                    tabsButton
+                }
             }
         }
         .padding(.horizontal, 10)
-        .padding(.top, Gap.s)
-        .padding(.bottom, Gap.xs)
+        // 56 pt for the single row (board IL01).
+        .padding(.top, singleRow ? 6 : Gap.s)
+        .padding(.bottom, singleRow ? 6 : Gap.xs)
         .background(.bar)
         .overlay(alignment: .top) { Divider() }
         // Pull the bar up: the tabs come out (card 679). Simultaneous, so that a tap on a button still works; `BarPull` decides which drags count.
@@ -45,6 +55,49 @@ struct BottomBar: View {
                 }
             }
         )
+    }
+
+    /// The sidebar button (card 664): the iPhone's only (the iPad has its own toggle).
+    @ViewBuilder private var sidebarButton: some View {
+        if EdgeDrawer.isAvailable(layout: .bottomBar, isPhone: model.isPhone) {
+            barButton(.sidebar, label: model.drawerShown ? "sidebar.hide" : "sidebar.show", enabled: true) {
+                withAnimation(reduceMotion ? nil : .snappy(duration: 0.3)) { model.toggleDrawer() }
+            }
+            .accessibilityIdentifier("bar-sidebar")
+        }
+    }
+
+    @ViewBuilder private var backAndForward: some View {
+        barButton(.back, label: "bar.back", enabled: model.canGoBack, action: model.goBack)
+        barButton(.forward, label: "bar.forward", enabled: model.canGoForward, action: model.goForward)
+    }
+
+    private var tabsButton: some View {
+        barButton(.tabs, label: "bar.tabs.of \(model.activeSpace.name)", enabled: true) { model.tabsSheetShown = true }
+    }
+
+    private var tabCount: some View {
+        Text(verbatim: "\(model.todayTabs.count)").font(.caption2.weight(.semibold)).dynamicTypeSize(...DynamicTypeSize.large)
+            .offset(x: -2, y: 2).allowsHitTesting(false)
+    }
+
+    private var spacesMenu: some View {
+        Menu {
+            // A picker, not buttons: the system draws the check mark on the current space and VoiceOver says it is selected.
+            Picker("spaces.title", selection: Binding(get: { model.activeSpace.id }, set: { model.selectSpace($0) })) {
+                ForEach(model.spaces) { space in Text(verbatim: "\(space.emoji) \(space.name)").tag(space.id) }
+            }
+            .pickerStyle(.inline)
+            .labelsHidden()
+            Divider()
+            Button("spaces.title") { model.spacesSheetShown = true }
+            Button("spaces.private.new") { model.newPrivateTab() }
+        } label: {
+            SpacePastille(space: model.activeSpace, colors: model.colors(of: model.activeSpace), size: 30)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .accessibilityLabel(Text("bar.space.of \(model.activeSpace.name)"))
     }
 
     private var addressPill: some View {
@@ -67,7 +120,7 @@ struct BottomBar: View {
                 IconView(model.isLoading ? .close : .reload, size: 18).frame(width: 44, height: 44).contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.fieldHint)
             .accessibilityLabel(Text(model.isLoading ? "bar.stop" : "bar.reload"))
         }
         .frame(height: 44)
@@ -112,12 +165,12 @@ struct AddressLabel: View {
     var body: some View {
         HStack(spacing: 6) {
             if model.activeTab?.isPrivate == true {
-                ProjectIcon(name: .privateMask, size: 16).foregroundStyle(.secondary)  // what a private tab is, always in sight
+                ProjectIcon(name: .privateMask, size: 16).foregroundStyle(.fieldHint)  // what a private tab is, always in sight
             } else {
-                IconView(.link, size: 15).foregroundStyle(.secondary)
+                IconView(.link, size: 15).foregroundStyle(.fieldHint)
             }
             if model.host.isEmpty {
-                Text("bar.address.placeholder").foregroundStyle(.secondary)
+                Text("bar.address.placeholder").foregroundStyle(.fieldHint)
             } else {
                 Text(verbatim: model.host)
             }

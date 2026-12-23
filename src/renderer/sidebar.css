@@ -368,18 +368,18 @@
 /* ---- the notice of the window is no longer here: it is the view of the messages (messages.tsx, ui/ui.css § 4.9). `toast-in` stays: the bubble of a download uses it. ---- */
 @keyframes toast-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
-/* The proxy a VPN extension holds the profile to (ProxyPilotMark.tsx). It sits on the 8 px margins of the foot, as the pill of the space does, and is one row of 32 px
-   (the height of that pill) whose three parts are centred on its middle; « Arrêter » and the fold button keep a target of 24 px (WCAG 2.5.8). The rules were lost
-   with the menu migration, which left the banner unstyled: flush left and high. */
-.sidebar .sb-proxy { position: relative; z-index: 1; flex: none; display: flex; align-items: center; gap: var(--e-2); box-sizing: border-box; min-height: 32px; margin: 0 var(--e-2) var(--e-1); padding: var(--e-1) var(--e-1) var(--e-1) var(--e-3); border: 1px solid var(--ligne); border-radius: var(--r-moyen); background: var(--sb-tile); color: var(--sb-text); font-size: var(--t-aide); line-height: 16px; }
-.sidebar .sb-proxy-words { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.sidebar .sb-proxy-stop { flex: none; display: inline-flex; align-items: center; justify-content: center; min-height: 24px; padding: 0 var(--e-2); border-radius: 6px; color: var(--sb-text); font-weight: var(--g-fort); line-height: 16px; }
-.sidebar .sb-proxy-stop:hover { background: var(--survol); }
-.sidebar .sb-proxy-stop:focus-visible { outline: var(--focus-largeur) solid var(--focus); outline-offset: 1px; }
-.sidebar .sb-proxy-fold { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; color: var(--sb-text); }
-.sidebar .sb-proxy-fold:hover { background: var(--survol); }
-.sidebar .sb-proxy-fold:focus-visible { outline: var(--focus-largeur) solid var(--focus); outline-offset: 1px; }
-.sidebar .footer-side.footer-proxy { color: var(--sb-text); }
+/* The proxy a VPN extension holds the profile to (ProxyPilotMark.tsx, mock-up PX01): one row of the whole width above the foot, on its 8 px margins,
+   the icon, « Proxy · name » cut at the end, and a green dot that does not move. In the folded column, the icon and the dot alone. */
+.sidebar .sb-proxy-mark { position: relative; z-index: 1; flex: none; display: flex; align-items: center; box-sizing: border-box; min-height: 32px; margin: 0 var(--e-2) var(--e-1); padding: var(--e-1) var(--e-3); border: 1px solid var(--ligne); border-radius: var(--r-moyen); background: var(--sb-tile); color: var(--sb-text); font-size: var(--t-aide); line-height: 16px; text-align: left; }
+.sidebar .sb-proxy-mark:hover { background: var(--survol); }
+.sidebar .sb-proxy-mark:focus-visible { outline: var(--focus-largeur) solid var(--focus); outline-offset: 1px; }
+.sidebar .sb-proxy-face { display: flex; flex: 1; min-width: 0; align-items: center; justify-content: center; gap: var(--e-2); }
+.sidebar .sb-proxy-words { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.sidebar .sb-proxy-dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--succes); }
+.sidebar .sb-proxy-face.blink { animation: sb-proxy-blink 0.8s ease-in-out 1; }
+@keyframes sb-proxy-blink { 50% { opacity: 0.2; } }
+@media (prefers-reduced-motion: reduce) { .sidebar .sb-proxy-face.blink { animation: none; } }
+:root[data-motion='reduce'] .sidebar .sb-proxy-face.blink { animation: none; }
 
 /* ---- the foot (SPEC § 5.5): the line of the list edge only when the list runs under it; two rows of 32 px, 4 px apart, 76 px in all (122 px under the media player's
    40 + 6: § 18.4 counts on that total). The spec's padding of 6 px and its 76 px do not add up with two rows of 32 and a gap of 4 (that is 80): the total is kept, the

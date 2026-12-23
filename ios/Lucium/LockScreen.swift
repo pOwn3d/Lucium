@@ -39,11 +39,12 @@ struct LockScreen: View {
                 .frame(width: 56, height: 56)
                 .accessibilityHidden(true)
             title.font(.title2.weight(.semibold)).multilineTextAlignment(.center).accessibilityAddTraits(.isHeader)
-            Text("lock.screen.hint").font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
-            Button(action: unlock) { Text("lock.screen.unlock").frame(minWidth: 160, minHeight: 44) }
+            Text("lock.screen.hint").font(.subheadline).foregroundStyle(.secondaryText).multilineTextAlignment(.center)
+            Button(action: unlock) { Text("lock.screen.unlock").frame(minWidth: 160, minHeight: 44).foregroundStyle(.onAccent) }
                 .buttonStyle(.borderedProminent)
+                .tint(AccentFill())
                 .disabled(lock.isAuthenticating)
-            if let notice = lock.notice { Text(notice.text).font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center) }
+            if let notice = lock.notice { Text(notice.text).font(.footnote).foregroundStyle(.secondaryText).multilineTextAlignment(.center) }
             Spacer(minLength: 0)
         }
         .padding(Gap.xl)

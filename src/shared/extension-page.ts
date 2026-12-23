@@ -11,7 +11,7 @@ import { newTabOverride } from './extension-small-apis'
 import type { GrantedFacts } from './optional-permissions'
 import { cleanText, describeAccess, isExtensionId, resolveMessage, DESCRIPTION_MAX, type ReviewedPermission, type ReviewedSites } from './extension-review'
 import type { ExtensionInfo } from './ipc'
-import { JOURNAL_MAX, journalRuns, type JournalEntry } from './extension-journal'
+import { JOURNAL_MAX, journalCounts, type JournalEntry } from './extension-journal'
 import { isProfileId } from './profiles'
 import { INTERNAL_ORIGIN } from './internal-page'
 import { t } from './i18n'
@@ -147,6 +147,12 @@ export type ExtensionsRequest =
   | { op: 'set-user-scripts'; profileId: string; extensionId: string; allowed: boolean }
   | { op: 'set-new-tab'; profileId: string; extensionId: string; allowed: boolean }
   | { op: 'reload'; profileId: string; extensionId: string }
+  /** « Démarrer »: wakes the stopped service worker of an extension loaded in the profile. */
+  | { op: 'start-worker'; profileId: string; extensionId: string }
+  /** Puts one entry of the journal on the clipboard. Named by its number: the page does not hand the main process a text to write. */
+  | { op: 'copy-entry'; entryId: number }
+  /** « Marquer comme bruit connu », and back: the line is named by its number, the main process reads what it says. */
+  | { op: 'set-noise'; entryId: number; known: boolean }
   /**
    * An extension of the Web Store: asks, then removes it from the profile with its files and its data. `asked`: the interface asked the same
    * question in place and the person answered it (the panel of the site), so the box of the system does not ask it a second time.
@@ -237,7 +243,12 @@ export function parseExtensionsRequest(raw: unknown): ExtensionsRequest | null {
       const extensionId = id('extensionId')
       return keys === 'allowed,extensionId,profileId' && profileId !== null && extensionId !== null && typeof raw['allowed'] === 'boolean' ? { op: raw['op'], profileId, extensionId, allowed: raw['allowed'] } : null
     }
+    case 'copy-entry':
+      return keys === 'entryId' && Number.isSafeInteger(raw['entryId']) && (raw['entryId'] as number) > 0 ? { op: 'copy-entry', entryId: raw['entryId'] as number } : null
+    case 'set-noise':
+      return keys === 'entryId,known' && Number.isSafeInteger(raw['entryId']) && (raw['entryId'] as number) > 0 && typeof raw['known'] === 'boolean' ? { op: 'set-noise', entryId: raw['entryId'] as number, known: raw['known'] } : null
     case 'reload':
+    case 'start-worker':
     case 'open-options': {
       const profileId = profile()
       const extensionId = id('extensionId')
@@ -265,24 +276,26 @@ export function parseExtensionsRequest(raw: unknown): ExtensionsRequest | null {
 // ---- where the page opens ----
 
 /** What the page is told to show: the list, or the page of one extension (`?id=` of the address), or the shortcuts of all of them. */
-export type ExtensionsTarget = { view: 'list' } | { view: 'detail'; extensionId: string; profileId?: string } | { view: 'shortcuts' }
+export type ExtensionsTarget = { view: 'list' } | { view: 'detail'; extensionId: string; profileId?: string } | { view: 'shortcuts' } | { view: 'store' }
 
-/** A target the interface sent, checked: exactly the keys of one of the three views, an id and a profile that are really ones. Null for anything else. */
+/** A target the interface sent, checked: exactly the keys of one of the four views, an id and a profile that are really ones. Null for anything else. */
 export function cleanExtensionsTarget(raw: unknown): ExtensionsTarget | null {
   if (!isRecord(raw)) return null
   const keys = Object.keys(raw).sort().join(',')
-  if (raw['view'] === 'list' || raw['view'] === 'shortcuts') return keys === 'view' ? ({ view: raw['view'] } as ExtensionsTarget) : null
+  if (raw['view'] === 'list' || raw['view'] === 'shortcuts' || raw['view'] === 'store') return keys === 'view' ? ({ view: raw['view'] } as ExtensionsTarget) : null
   if (raw['view'] !== 'detail' || !isExtensionId(raw['extensionId'])) return null
   if (keys === 'extensionId,view') return { view: 'detail', extensionId: raw['extensionId'] }
   return keys === 'extensionId,profileId,view' && isProfileId(raw['profileId']) ? { view: 'detail', extensionId: raw['extensionId'], profileId: raw['profileId'] } : null
 }
 
 /**
- * The path and query the page keeps its place in: `/` for the list, `/shortcuts`, `/?id=<extension>&profile=<profile>` for one extension. The page writes them to
+ * The path and query the page keeps its place in: `/` for the list, `/shortcuts`, `/?id=<extension>&profile=<profile>` for one extension, `/?view=store` for the tab « Boutique ». The page writes them to
  * its own address as it goes (history.pushState, so that nothing reloads), and the tab shows them after `chrome://extensions`, as Chrome does.
  */
 export function extensionsPath(target: ExtensionsTarget): string {
   if (target.view === 'shortcuts') return '/shortcuts'
+  // A query of `/`: the gate of the addresses of the page (shared/internal-page.ts) has no path to learn.
+  if (target.view === 'store') return '/?view=store'
   if (target.view === 'detail') return `/?id=${target.extensionId}${target.profileId !== undefined ? `&profile=${encodeURIComponent(target.profileId)}` : ''}`
   return '/'
 }
@@ -291,6 +304,7 @@ export function extensionsPath(target: ExtensionsTarget): string {
 export function parseExtensionsLocation(pathname: string, search: string): ExtensionsTarget {
   if (pathname === '/shortcuts') return { view: 'shortcuts' }
   const params = new URLSearchParams(search)
+  if (params.get('view') === 'store') return { view: 'store' }
   const extensionId = params.get('id')
   if (!isExtensionId(extensionId)) return { view: 'list' }
   const profileId = params.get('profile')
@@ -318,21 +332,23 @@ export interface ExtensionRow {
   state: ExtensionState
   /** The errors in the journal for this copy of the extension. */
   errors: number
+  /** Those among them that are proven to be Lucium's (`fromLucium`). */
+  lucium?: number
   warnings: number
 }
 
 const fold = foldAccentsAndQuotes
 
 /** The rows of one profile, with what the page needs to draw each one. */
-export function extensionRows(infos: readonly ExtensionInfo[], details: readonly ExtensionDetail[], journal: readonly JournalEntry[], profileId: string): ExtensionRow[] {
+export function extensionRows(infos: readonly ExtensionInfo[], details: readonly ExtensionDetail[], journal: readonly JournalEntry[], profileId: string, noise: ReadonlySet<string> = new Set()): ExtensionRow[] {
   const known = new Map(details.map((d) => [`${d.profileId}:${d.id}`, d]))
   return infos
     .filter((info) => info.profileId === profileId)
     .map((info) => {
       const detail = known.get(`${info.profileId}:${info.id}`)
       // The counts are the lines the page shows: a message said twelve times is one error (journalRuns).
-      const own = journalRuns(journal.filter((e) => e.extensionId === info.id && e.profileId === info.profileId))
-      return { info, ...(detail ? { detail } : {}), state: extensionState(info, detail), errors: own.filter((r) => r.entry.level === 'error').length, warnings: own.filter((r) => r.entry.level === 'warning').length }
+      const counts = journalCounts(journal.filter((e) => e.extensionId === info.id && e.profileId === info.profileId), noise)
+      return { info, ...(detail ? { detail } : {}), state: extensionState(info, detail), ...counts }
     })
 }
 
@@ -430,8 +446,11 @@ export function stateLabel(state: ExtensionState): string {
   return state === 'enabled' ? t('extpage.activee') : state === 'failed' ? t('extpage.non-chargee') : t('extpage.desactivee')
 }
 
-/** Why the link "Inspecter" of the service worker cannot be used: Electron has no way to open the developer tools of a worker. */
-export const inspectDisabledReason = (): string => t('extpage.electron-ne-permet-pas-d-ouvrir-les-outils-de-developpement')
+/**
+ * Why « Inspecter » cannot be used: `webContents.inspectServiceWorker()` exists but takes no argument, and Electron 45 opens the first service
+ * worker of the whole application (shell/browser/api/electron_api_web_contents.cc), of another extension or of a site as likely as not.
+ */
+export const inspectDisabledReason = (): string => t('extpage.inspecter-indisponible')
 
 /** A folder Lucium itself refuses to load, with the sentence for the person as its message. */
 export class ManifestRefusal extends Error {}

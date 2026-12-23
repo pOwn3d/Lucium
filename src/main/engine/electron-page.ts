@@ -180,6 +180,12 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
     wc.on('did-stop-loading', () => {
       // Nothing loads any more: no navigation to the Extensions page is under way (a refused or cancelled one ends here).
       if (!wc.isLoading()) this.heading.ended()
+      // Looked for only while the toolbar draws « Mode lecture », which is greyed on a page without an article.
+      if (events.readsArticle?.() === true) {
+        void this.reader.probablyReadable().then((article) => {
+          if (article !== null && !wc.isDestroyed()) events.update({ article })
+        })
+      }
       // The page's own language (its lang attribute): the translation entry is offered only for another language. Read once per document
       // of the page (see LanguageReads), only while the translation is on, and in the translation's isolated world (the page cannot see it): a
       // frame that ends its loading after the page does not make the whole page be sampled again. The answer comes later: a navigation meanwhile
@@ -318,7 +324,7 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
         if (this.errors.certificateUntrusted()) events.update({ untrustedCertificate: true })
       }
     }))
-    this.reader = new ReaderMode(wc, this.hang({ win, radius: PAGE_RADIUS, navigate: (url) => this.loadURL(url), readAloud: () => events.menuOptions?.().readAloud === true, focused: () => events.focused(), clicked: () => events.pressed?.(), progress: (share) => events.readProgress?.(share) }))
+    this.reader = new ReaderMode(wc, this.hang({ win, radius: PAGE_RADIUS, navigate: (url) => this.loadURL(url), readAloud: () => events.menuOptions?.().readAloud === true, focused: () => events.focused(), clicked: () => events.pressed?.(), progress: (share) => events.readProgress?.(share), shown: (open) => events.update({ reader: open }) }))
     this.markdown = new MarkdownPicker(wc)
     // HTTPS first: the page tells the upgrade state when a navigation starts or commits, and can be sent back to http.
     upgrades.attach(wc.id, {
@@ -473,16 +479,17 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
       }
       // What a blocking listener of chrome.webRequest.onAuthRequired answered (extension-net.ts): a cancel ends the login without a question; its
       // credentials are given once, at the first attempt (a second challenge means they were wrong: the user is asked).
-      const answerWith = (kept: AuthAnswer | null): void => {
-        const fromListeners = loginOfListeners(kept, details.firstAuthAttempt)
+      const answerWith = (kept: AuthAnswer | null, first = details.firstAuthAttempt): void => {
+        const fromListeners = loginOfListeners(kept, first)
         if (fromListeners === 'cancel') return void setImmediate(() => callback())
         if (fromListeners !== null) return void setImmediate(() => callback(fromListeners.username, fromListeners.password))
         askUser()
       }
       // A server's answer is already held (its listeners were asked as it arrived); a proxy's listeners are asked now, those of this session only.
-      const proxy = info.isProxy && details.firstAuthAttempt ? sessionNets.get(wc.session)?.proxyLogin({ url: details.url, isRequestForNavigation: details.isRequestForNavigation, pageUrl: wc.getURL(), tabId: wc.id, scheme: info.scheme, realm: info.realm, host: info.host, port: info.port, responseHeaders: (details as { responseHeaders?: Record<string, string[]> }).responseHeaders }) : null
+      // After a first attempt only the pilot of the proxy is asked again, a bounded number of times (ExtensionNet.proxyLogin); then the user is.
+      const proxy = info.isProxy ? sessionNets.get(wc.session)?.proxyLogin({ url: details.url, isRequestForNavigation: details.isRequestForNavigation, pageUrl: wc.getURL(), tabId: wc.id, scheme: info.scheme, realm: info.realm, host: info.host, port: info.port, responseHeaders: (details as { responseHeaders?: Record<string, string[]> }).responseHeaders, ...(details.firstAuthAttempt ? {} : { again: true }) }) : null
       if (!proxy) return answerWith(listenerLogins.take(wc.session, details.url, Date.now()))
-      proxy.then(answerWith, (error: unknown) => {
+      proxy.then((answer) => answerWith(answer, true), (error: unknown) => {
         console.error('[engine] cannot ask the extensions for the login of a proxy:', error instanceof Error ? error.message : String(error))
         askUser()
       })

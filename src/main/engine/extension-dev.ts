@@ -6,9 +6,10 @@
 import { readFile, stat } from 'node:fs/promises'
 import { resolve, sep } from 'node:path'
 import { app, nativeImage, webContents, type Session } from 'electron'
-import { describeLoadError, describeManifest, type ExtensionDetail } from '@shared/extension-page'
+import { declaresServiceWorker, describeLoadError, describeManifest, type ExtensionDetail } from '@shared/extension-page'
 import { ExtensionJournal, type JournalEntry, type JournalFilter } from '@shared/extension-journal'
 import { ExtensionConsoleWatch, type ConsoleSource } from './extension-console'
+import { workerStarter } from './worker-start'
 import type { ExtensionInfo } from '@shared/ipc'
 import { t } from '@shared/i18n'
 import type { ExtensionDevTools } from './types'
@@ -205,6 +206,15 @@ export class ExtensionDev implements ExtensionDevTools {
     if (this.host.isLoaded(profileId, extensionId)) this.host.unload(profileId, extensionId)
     else if (this.failure(profileId, entry.path) === undefined) throw new ExtensionDevError(t('extpage.activez-l-extension-avant-de-la-recharger'))
     return this.host.load(profileId, entry.path)
+  }
+
+  /** Wakes the service worker of an extension loaded in the profile; a running one is left as it is. Rejects when it cannot be started. */
+  async startWorker(profileId: string, extensionId: string): Promise<void> {
+    const entry = this.host.known().find((e) => e.info.profileId === profileId && e.info.id === extensionId)
+    const source = this.host.sources().find((s) => s.profileId === profileId)
+    if (!entry || !source || !this.host.isLoaded(profileId, extensionId)) throw new ExtensionDevError(t('extpage.cette-extension-n-est-pas-chargee-dans-ce-profil'))
+    if (!declaresServiceWorker(entry.manifest)) throw new ExtensionDevError(t('extpage.cette-extension-n-a-pas-de-service-worker'))
+    await workerStarter(source.session.serviceWorkers)(`chrome-extension://${extensionId}/`, extensionId, 'start')
   }
 
   revokeGranted(profileId: string, extensionId: string, name: string): boolean {

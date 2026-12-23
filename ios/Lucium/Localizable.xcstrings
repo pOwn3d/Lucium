@@ -2889,24 +2889,24 @@
         }
       }
     },
-    "downloads.where": {
+    "downloads.where %@": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Files are saved in the Downloads folder of Lucium, in the Files app (On My iPhone)."
+            "value": "Files are saved in the Downloads folder of Lucium, in the Files app (On My %@)."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los archivos se guardan en la carpeta Descargas de Lucium, en la app Archivos (En mi iPhone)."
+            "value": "Los archivos se guardan en la carpeta Descargas de Lucium, en la app Archivos (En mi %@)."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les fichiers sont enregistrés dans le dossier Downloads de Lucium, dans l’app Fichiers (Sur mon iPhone)."
+            "value": "Les fichiers sont enregistrés dans le dossier Downloads de Lucium, dans l’app Fichiers (Sur mon %@)."
           }
         }
       }
@@ -3260,19 +3260,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No bookmarks yet. Open a page, then choose “Add to bookmarks” in the ⋯ menu."
+            "value": "No bookmarks yet. Open a page, then choose “Add to bookmarks” in the page menu."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Todavía no hay marcadores. Abre una página y elige «Añadir a marcadores» en el menú ⋯."
+            "value": "Todavía no hay marcadores. Abre una página y elige «Añadir a marcadores» en el menú de la página."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aucun signet pour l’instant. Ouvrez une page, puis choisissez « Ajouter aux signets » dans le menu ⋯."
+            "value": "Aucun signet pour l’instant. Ouvrez une page, puis choisissez « Ajouter aux signets » dans le menu de la page."
           }
         }
       }
@@ -3428,19 +3428,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nothing to read later. Open a page, then choose “Read later” in the ⋯ menu: its tab closes and the page waits here."
+            "value": "Nothing to read later. Open a page, then choose “Read later” in the page menu: its tab closes and the page waits here."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No hay nada para leer más tarde. Abre una página y elige «Leer más tarde» en el menú ⋯: su pestaña se cierra y la página espera aquí."
+            "value": "No hay nada para leer más tarde. Abre una página y elige «Leer más tarde» en el menú de la página: su pestaña se cierra y la página espera aquí."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rien à lire plus tard. Ouvrez une page, puis choisissez « Lire plus tard » dans le menu ⋯ : son onglet se ferme et la page vous attend ici."
+            "value": "Rien à lire plus tard. Ouvrez une page, puis choisissez « Lire plus tard » dans le menu de la page : son onglet se ferme et la page vous attend ici."
           }
         }
       }
@@ -6214,19 +6214,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "“System” follows the iPhone. With it, a space whose theme is light or dark keeps its own look while you browse in it. This choice stays on this device."
+            "value": "“System” follows this device. With it, a space whose theme is light or dark keeps its own look while you browse in it. This choice stays on this device."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "«Sistema» sigue al iPhone. Con esta opción, un espacio cuyo tema es claro u oscuro conserva su propio aspecto mientras navegas en él. Esta elección se queda en este dispositivo."
+            "value": "«Sistema» sigue al dispositivo. Con esta opción, un espacio cuyo tema es claro u oscuro conserva su propio aspecto mientras navegas en él. Esta elección se queda en este dispositivo."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "« Système » suit l’iPhone. Avec lui, un espace dont le thème est clair ou sombre garde son propre aspect quand vous y naviguez. Ce choix reste sur cet appareil."
+            "value": "« Système » suit l’appareil. Avec lui, un espace dont le thème est clair ou sombre garde son propre aspect quand vous y naviguez. Ce choix reste sur cet appareil."
           }
         }
       }
@@ -6346,19 +6346,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The pages noted on this iPhone for this profile are forgotten. Open tabs, favorites and the history of other profiles do not change."
+            "value": "The pages noted on this device for this profile are forgotten. Open tabs, favorites and the history of other profiles do not change."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Las páginas anotadas en este iPhone para este perfil se olvidan. Las pestañas abiertas, los favoritos y el historial de los demás perfiles no cambian."
+            "value": "Las páginas anotadas en este dispositivo para este perfil se olvidan. Las pestañas abiertas, los favoritos y el historial de los demás perfiles no cambian."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les pages notées sur cet iPhone pour ce profil sont oubliées. Les onglets ouverts, les favoris et l’historique des autres profils ne changent pas."
+            "value": "Les pages notées sur cet appareil pour ce profil sont oubliées. Les onglets ouverts, les favoris et l’historique des autres profils ne changent pas."
           }
         }
       }
@@ -6506,19 +6506,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Older pages are forgotten on their own. This setting belongs to this iPhone."
+            "value": "Older pages are forgotten on their own. This setting belongs to this device."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Las páginas más antiguas se olvidan solas. Este ajuste es de este iPhone."
+            "value": "Las páginas más antiguas se olvidan solas. Este ajuste es de este dispositivo."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les pages plus anciennes sont oubliées d’elles-mêmes. Ce réglage est propre à cet iPhone."
+            "value": "Les pages plus anciennes sont oubliées d’elles-mêmes. Ce réglage est propre à cet appareil."
           }
         }
       }
@@ -6660,19 +6660,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The pages you visit in the profile “%@” are noted on this iPhone so you can find them again from the command bar. Nothing is noted in a private tab, and the history is never synchronized with the Mac."
+            "value": "The pages you visit in the profile “%@” are noted on this device so you can find them again from the command bar. Nothing is noted in a private tab, and the history is never synchronized with the Mac."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Las páginas que visitas en el perfil «%@» se anotan en este iPhone para que puedas volver a encontrarlas desde la barra de comandos. En una pestaña privada no se anota nada, y el historial nunca se sincroniza con el Mac."
+            "value": "Las páginas que visitas en el perfil «%@» se anotan en este dispositivo para que puedas volver a encontrarlas desde la barra de comandos. En una pestaña privada no se anota nada, y el historial nunca se sincroniza con el Mac."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les pages que vous visitez dans le profil « %@ » sont notées sur cet iPhone, pour les retrouver depuis la barre de commandes. Rien n’est noté dans un onglet privé, et l’historique n’est jamais synchronisé avec le Mac."
+            "value": "Les pages que vous visitez dans le profil « %@ » sont notées sur cet appareil, pour les retrouver depuis la barre de commandes. Rien n’est noté dans un onglet privé, et l’historique n’est jamais synchronisé avec le Mac."
           }
         }
       }
@@ -9476,19 +9476,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This iPhone could not create the synchronization key (the keychain refused). Unlock the device and try again."
+            "value": "This device could not create the synchronization key (the keychain refused). Unlock the device and try again."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Este iPhone no pudo crear la clave de sincronización (el llavero la ha rechazado). Desbloquea el dispositivo e inténtalo de nuevo."
+            "value": "Este dispositivo no pudo crear la clave de sincronización (el llavero la ha rechazado). Desbloquea el dispositivo e inténtalo de nuevo."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cet iPhone n’a pas pu créer la clé de la synchronisation (le trousseau a refusé). Déverrouillez l’appareil et réessayez."
+            "value": "Cet appareil n’a pas pu créer la clé de la synchronisation (le trousseau a refusé). Déverrouillez l’appareil et réessayez."
           }
         }
       }
@@ -9498,19 +9498,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A problem occurred on this iPhone. Try again."
+            "value": "A problem occurred on this device. Try again."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ha habido un problema en este iPhone. Inténtalo de nuevo."
+            "value": "Ha habido un problema en este dispositivo. Inténtalo de nuevo."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un problème est survenu sur cet iPhone. Réessayez."
+            "value": "Un problème est survenu sur cet appareil. Réessayez."
           }
         }
       }
@@ -9564,19 +9564,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This Mac no longer knows this iPhone. Pair them again."
+            "value": "This Mac no longer knows this device. Pair them again."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Este Mac ya no conoce este iPhone. Vincúlalos de nuevo."
+            "value": "Este Mac ya no conoce este dispositivo. Vincúlalos de nuevo."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ce Mac ne connaît plus cet iPhone. Appairez-les de nouveau."
+            "value": "Ce Mac ne connaît plus cet appareil. Appairez-les de nouveau."
           }
         }
       }
@@ -9696,19 +9696,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The Mac and the iPhone did not understand each other. Try again; if it keeps happening, update Lucium on both."
+            "value": "The Mac and this device did not understand each other. Try again; if it keeps happening, update Lucium on both."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El Mac y el iPhone no se han entendido. Inténtalo de nuevo; si sigue pasando, actualiza Lucium en los dos."
+            "value": "El Mac y este dispositivo no se han entendido. Inténtalo de nuevo; si sigue pasando, actualiza Lucium en los dos."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le Mac et l’iPhone ne se sont pas compris. Réessayez ; si cela continue, mettez Lucium à jour des deux côtés."
+            "value": "Le Mac et cet appareil ne se sont pas compris. Réessayez ; si cela continue, mettez Lucium à jour des deux côtés."
           }
         }
       }
@@ -10288,19 +10288,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Both devices must be on, on the same network, with Lucium open on both. Synchronization runs by itself while Lucium is open on the iPhone; iOS pauses it in the background. Passwords, cookies, sessions, automatic sign-ins to websites, locks and history are never sent."
+            "value": "Both devices must be on, on the same network, with Lucium open on both. Synchronization runs by itself while Lucium is open on this device; iOS pauses it in the background. Passwords, cookies, sessions, automatic sign-ins to websites, locks and history are never sent."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los dos dispositivos deben estar encendidos, en la misma red, con Lucium abierto en ambos. La sincronización se hace sola mientras Lucium esté abierto en el iPhone; iOS la pausa en segundo plano. Las contraseñas, las cookies, las sesiones, los inicios de sesión automáticos en sitios web, los bloqueos y el historial no se envían nunca."
+            "value": "Los dos dispositivos deben estar encendidos, en la misma red, con Lucium abierto en ambos. La sincronización se hace sola mientras Lucium esté abierto en este dispositivo; iOS la pausa en segundo plano. Las contraseñas, las cookies, las sesiones, los inicios de sesión automáticos en sitios web, los bloqueos y el historial no se envían nunca."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les deux appareils doivent être allumés, sur le même réseau, Lucium ouvert sur les deux. La synchronisation se fait toute seule tant que Lucium est ouvert sur l’iPhone ; iOS la met en pause en arrière-plan. Les mots de passe, les cookies, les sessions, les connexions automatiques aux sites, les verrous et l’historique ne sont jamais envoyés."
+            "value": "Les deux appareils doivent être allumés, sur le même réseau, Lucium ouvert sur les deux. La synchronisation se fait toute seule tant que Lucium est ouvert sur cet appareil ; iOS la met en pause en arrière-plan. Les mots de passe, les cookies, les sessions, les connexions automatiques aux sites, les verrous et l’historique ne sont jamais envoyés."
           }
         }
       }
@@ -10354,19 +10354,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This iPhone will no longer connect to it. For the Mac to forget this iPhone too, forget it in Lucium’s settings on the Mac."
+            "value": "This device will no longer connect to it. For the Mac to forget this device too, forget it in Lucium’s settings on the Mac."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Este iPhone dejará de conectarse a él. Para que el Mac olvide también este iPhone, olvídalo en los ajustes de Lucium del Mac."
+            "value": "Este dispositivo dejará de conectarse a él. Para que el Mac olvide también este dispositivo, olvídalo en los ajustes de Lucium del Mac."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cet iPhone ne s’y connectera plus. Pour que le Mac l’oublie aussi, oubliez cet iPhone dans les réglages de Lucium sur le Mac."
+            "value": "Cet appareil ne s’y connectera plus. Pour que le Mac l’oublie aussi, oubliez cet appareil dans les réglages de Lucium sur le Mac."
           }
         }
       }
@@ -10948,19 +10948,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This Mac already knows this iPhone. On the Mac, forget this iPhone in the list of devices, then try again."
+            "value": "This Mac already knows this device. On the Mac, forget this device in the list of devices, then try again."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Este Mac ya conoce este iPhone. En el Mac, olvida este iPhone en la lista de dispositivos y vuelve a intentarlo."
+            "value": "Este Mac ya conoce este dispositivo. En el Mac, olvida este dispositivo en la lista de dispositivos y vuelve a intentarlo."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ce Mac connaît déjà cet iPhone. Sur le Mac, oubliez cet iPhone dans la liste des appareils, puis réessayez."
+            "value": "Ce Mac connaît déjà cet appareil. Sur le Mac, oubliez cet appareil dans la liste des appareils, puis réessayez."
           }
         }
       }
@@ -11564,19 +11564,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Between your iPhone and your Mac, over your local network or a VPN you manage. No Lucium server. Off until you turn it on."
+            "value": "Between this device and your Mac, over your local network or a VPN you manage. No Lucium server. Off until you turn it on."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Entre tu iPhone y tu Mac, por tu red local o una VPN que tú gestionas. Sin servidores de Lucium. Desactivada hasta que la actives."
+            "value": "Entre este dispositivo y tu Mac, por tu red local o una VPN que tú gestionas. Sin servidores de Lucium. Desactivada hasta que la actives."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Entre votre iPhone et votre Mac, par votre réseau local ou un VPN que vous gérez. Aucun serveur de Lucium. Désactivée tant que vous ne l’activez pas."
+            "value": "Entre cet appareil et votre Mac, par votre réseau local ou un VPN que vous gérez. Aucun serveur de Lucium. Désactivée tant que vous ne l’activez pas."
           }
         }
       }
@@ -12216,19 +12216,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This address isn’t valid. Check it, then try again."
+            "value": "“%@” isn’t a valid address. Check the spelling, or search for this text."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esta dirección no es válida. Revísala e inténtalo de nuevo."
+            "value": "«%@» no es una dirección válida. Revisa la ortografía o busca este texto."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cette adresse n’est pas valide. Vérifiez-la, puis réessayez."
+            "value": "« %@ » n’est pas une adresse valide. Vérifiez l’orthographe, ou cherchez ce texte."
           }
         }
       }
@@ -13388,19 +13388,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ presented a security certificate that this iPhone doesn’t trust: it may be expired, signed by the site itself, or issued for another name. Nothing was loaded."
+            "value": "%@ presented a security certificate that this device doesn’t trust: it may be expired, signed by the site itself, or issued for another name. Nothing was loaded."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ ha presentado un certificado de seguridad en el que este iPhone no confía: puede que esté caducado, firmado por el propio sitio o emitido para otro nombre. No se ha cargado nada."
+            "value": "%@ ha presentado un certificado de seguridad en el que este dispositivo no confía: puede que esté caducado, firmado por el propio sitio o emitido para otro nombre. No se ha cargado nada."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ a présenté un certificat de sécurité que cet iPhone ne reconnaît pas : il est peut-être expiré, signé par le site lui-même ou émis pour un autre nom. Rien n’a été chargé."
+            "value": "%@ a présenté un certificat de sécurité que cet appareil ne reconnaît pas : il est peut-être expiré, signé par le site lui-même ou émis pour un autre nom. Rien n’a été chargé."
           }
         }
       }
@@ -13467,6 +13467,160 @@
           "stringUnit": {
             "state": "translated",
             "value": "Si vous avez saisi un nom en .local, essayez plutôt l’adresse IP de l’appareil (par exemple 192.168.1.20:8123) : un tel nom est cherché par DNS multicast, qu’iOS peut refuser à une application."
+          }
+        }
+      }
+    },
+    "loadfailure.go-back": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Go back"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volver atrás"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revenir en arrière"
+          }
+        }
+      }
+    },
+    "loadfailure.erase-site-data": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete this site’s cookies"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eliminar las cookies de este sitio"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer les cookies de ce site"
+          }
+        }
+      }
+    },
+    "history.day.today": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoy"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aujourd’hui"
+          }
+        }
+      }
+    },
+    "history.day.yesterday": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yesterday"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ayer"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hier"
+          }
+        }
+      }
+    },
+    "history.forget.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove this page from history?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Quitar esta página del historial?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retirer cette page de l’historique ?"
+          }
+        }
+      }
+    },
+    "loadfailure.search %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search for “%@”"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscar «%@»"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rechercher « %@ »"
+          }
+        }
+      }
+    },
+    "tabs.others": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otros"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autres"
           }
         }
       }

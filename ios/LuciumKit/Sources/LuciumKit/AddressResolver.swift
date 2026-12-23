@@ -39,6 +39,11 @@ public enum AddressResolver {
         return search(text, searchTemplate)
     }
 
+    /// The page of the results of the engine for some words, even when they read as an address.
+    public static func searchAddress(for query: String, template: String) -> String {
+        template.replacingOccurrences(of: "%s", with: encodeURIComponent(query))
+    }
+
     /// The host of an address without its "www.", or "" when it is not an address (the Mac's `hostOf`). Like JavaScript's `URL.host`, it
     /// keeps a port that is not the default one of the scheme and writes an IPv6 address between brackets.
     public static func host(of address: String) -> String {

@@ -92,9 +92,9 @@ struct KeptPagesScreen: View {
         let shown = Keepsakes.filter(all, query: query, tags: tag.map { [$0] } ?? [])
         return List {
             if all.isEmpty {
-                Text("kept.bookmarks.empty").font(.subheadline).foregroundStyle(.secondary)
+                Text("kept.bookmarks.empty").font(.subheadline).foregroundStyle(.secondaryText)
             } else if shown.isEmpty {
-                Text("kept.none").font(.subheadline).foregroundStyle(.secondary)
+                Text("kept.none").font(.subheadline).foregroundStyle(.secondaryText)
             }
             if !Keepsakes.tagCounts(all).isEmpty { tagRow(Keepsakes.tagCounts(all)) }
             ForEach(shown) { mark in
@@ -136,9 +136,9 @@ struct KeptPagesScreen: View {
         let shown = Keepsakes.filter(all, query: query)
         return List {
             if all.isEmpty {
-                Text("kept.later.empty").font(.subheadline).foregroundStyle(.secondary)
+                Text("kept.later.empty").font(.subheadline).foregroundStyle(.secondaryText)
             } else if shown.isEmpty {
-                Text("kept.none").font(.subheadline).foregroundStyle(.secondary)
+                Text("kept.none").font(.subheadline).foregroundStyle(.secondaryText)
             }
             ForEach(shown) { page in
                 row(address: page.url, title: page.title, detail: nil, age: Date(timeIntervalSince1970: page.savedAt / 1000)) {
@@ -159,10 +159,14 @@ struct KeptPagesScreen: View {
             HStack(spacing: Gap.m) {
                 SiteTile(address: address, size: 22)
                 VStack(alignment: .leading, spacing: Gap.hair) {
-                    Text(verbatim: title.isEmpty ? host : title).font(.subheadline).lineLimit(lines)
-                    Text(verbatim: host).font(.caption).foregroundStyle(.secondary).lineLimit(lines)
-                    if let detail { Text(verbatim: detail).font(.caption).foregroundStyle(.secondary).lineLimit(lines) }
-                    if let age { Text(age, format: .relative(presentation: .named)).font(.caption).foregroundStyle(.secondary) }
+                    if title.isEmpty {
+                        HostText(host: host).font(.subheadline)
+                    } else {
+                        Text(verbatim: title).font(.subheadline).lineLimit(lines)
+                    }
+                    HostText(host: host).font(.caption).foregroundStyle(.secondaryText)
+                    if let detail { Text(verbatim: detail).font(.caption).foregroundStyle(.secondaryText).lineLimit(lines) }
+                    if let age { Text(age, format: .relative(presentation: .named)).font(.caption).foregroundStyle(.secondaryText) }
                 }
                 Spacer(minLength: 8)
             }

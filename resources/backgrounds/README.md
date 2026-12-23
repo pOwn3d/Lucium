@@ -35,6 +35,10 @@ Chaque vidéo arrive avec un voile noir uni dont la force vient de la mesure de 
 
 Aucune vidéo de banque d'images (Mixkit) ici : leur licence permet de s'en servir dans un projet, pas de les redistribuer telles quelles.
 
+## Les aurores, le 23 décembre 2026
+
+Le graphiste du projet a assombri le ciel de `lucium-aurores-boreales.mp4` à partir du fichier de novembre, puis l'a réencodé (même format : H.264, 1080×1920, 24 i/s, 219 images). Le fichier est copié tel quel ; il porte un manifeste C2PA qui nomme Anthropic (Claude), à ne pas retirer (détail dans [`NOTICE-MEDIA.fr.md`](../../NOTICE-MEDIA.fr.md)). Sa vignette est prise à 2 s (`scale=180:320:flags=lanczos`, `-q:v 4`).
+
 ## Les cinq de décembre 2026
 
 Image fixe : GPT Image 2.6 « Sunburst » (qualité High, 2K). Animation : Kling 3.0, 720p, 5 s, son coupé, la même image en début et en fin (H.264, 720×1276, 24 i/s, 121 images, 0,9 à 2,1 Mio). Les fichiers sont ceux que le service a rendus : ni réencodés, ni coupés, ni fondus. La première et la dernière image sont proches sans être identiques.

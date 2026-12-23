@@ -28,6 +28,10 @@ public enum SpaceAccent {
         return SpaceTheme.hex(from: .init(h: h, s: 0.70, l: dark ? 0.78 : lightness(hue: h) - 0.14))
     }
 
+    /// The tint of the system's controls, which write their own labels in it. In the dark scheme the fill accent is under 4.5:1 as text on the grouped
+    /// ground of a form (a blue hue), so the tint is the text accent there; the dark ink of `onAccent` holds on it too.
+    public static func tint(hue: Double, dark: Bool) -> HexColor { dark ? text(hue: hue, dark: true) : accent(hue: hue, dark: false) }
+
     /// `--on-accent`: the ink on an accent fill, white in the light scheme and a near-black blue in the dark one.
     public static func onAccent(dark: Bool) -> HexColor { dark ? HexColor(red: 0x0c, green: 0x0f, blue: 0x1a) : HexColor(red: 255, green: 255, blue: 255) }
 

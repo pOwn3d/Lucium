@@ -89,7 +89,7 @@ function MessageRow({ message, onDismiss, onAction, onHold, closeLabel, onNext, 
     )
   }
   return (
-    <div className={`lu lu-message${message.attention ? ' attention' : ''}`} role={message.failure ? 'alert' : 'status'} aria-label={message.full} {...hold} onKeyDown={(event) => event.key === 'Escape' && onDismiss(message.id)}>
+    <div className={`lu lu-message${message.attention ? ' attention' : ''}${message.whole ? ' whole' : ''}`} role={message.failure ? 'alert' : 'status'} aria-label={message.full} {...hold} onKeyDown={(event) => event.key === 'Escape' && onDismiss(message.id)}>
       {done && (
         <span className="lu-message-done" aria-hidden="true">
           <Icon name="check" />

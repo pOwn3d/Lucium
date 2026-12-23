@@ -631,6 +631,10 @@ export abstract class BrowserLayout extends BrowserPages {
     return { visible: at.visible, position: { x: scaled(at.position.x, k), y: scaled(at.position.y, k) } }
   }
 
+  protected relayout(): void {
+    this.layout()
+  }
+
   /** Z-order, bottom to top: chrome UI, pages, floating sidebar, overlay panel, notice over a page in full screen, Glance page. */
   protected layout(): void {
     // A timer (the end of a notice) can fire after the window is closed: there is nothing left to lay out.
@@ -647,6 +651,8 @@ export abstract class BrowserLayout extends BrowserPages {
     const sharp = settings.shape === 'sharp' ? PAGE_RADIUS_SHARP : undefined
     const active = activeTab(state)
     const split = active ? splitFor(state, active.id) : undefined
+    // Where the pages of the tabs on screen go: the store of the Extensions page is drawn inside one of them.
+    const shown = new Map<string, Bounds>()
     // A page in HTML full screen fills the window, above everything else (the sidebar, the docked panel and the floating sidebar stay under it or away).
     const fullscreenPage = this.fullscreenTab !== null ? this.pages.get(this.fullscreenTab) : undefined
     if (fullscreenPage) {
@@ -664,14 +670,20 @@ export abstract class BrowserLayout extends BrowserPages {
       split.tabIds.forEach((id, i) => {
         // The focused pane's page leaves room for its ring (drawn by the UI, under the page view, on the pane's own edge).
         const page = this.fromCss(paneContent(panes[i]!, id === active?.id))
-        this.pages.get(id)?.show(this.phoneRoom(id, { x: stage.x + page.x, y: stage.y + page.y, width: page.width, height: page.height }), this.phoneRadius(id) ?? scaled(cardRadius(this.store.get().settings.shape, id === active?.id), k))
+        const room = this.phoneRoom(id, { x: stage.x + page.x, y: stage.y + page.y, width: page.width, height: page.height })
+        this.pages.get(id)?.show(room, this.phoneRadius(id) ?? scaled(cardRadius(this.store.get().settings.shape, id === active?.id), k))
+        shown.set(id, room)
       })
     } else if (this.overlayRequest?.panel === 'splitdrop') {
       // The veil draws a picture of the page where the page was: the page itself is put away until the drag ends.
       this.activePage()?.hide()
     } else {
-      this.activePage()?.show(this.pageStage(stage), (active ? this.phoneRadius(active.id) : undefined) ?? sharp)
+      const room = this.pageStage(stage)
+      this.activePage()?.show(room, (active ? this.phoneRadius(active.id) : undefined) ?? sharp)
+      if (active) shown.set(active.id, room)
     }
+
+    this.storeViews.layout(shown)
 
     const docked = this.sidePanel?.page ?? this.webPanel?.page
     if (docked && frame.panel && !fullscreenPage) docked.show(frame.panel, sharp)

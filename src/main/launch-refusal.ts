@@ -14,7 +14,13 @@
 // AppRun draws its own errors (`zenity`, or `kdialog`, by their absolute paths, with the library path of the AppImage taken off), **detached**, and ends at once
 // with code 1, as it always did. The box outlives it, an ordinary program with nothing of Lucium in it, and its first button opens the download page (`xdg-open`,
 // run by the same small shell command, once the box answered). Nothing of the interface is made (no window, no page, no session, no read of the profile).
-// Without either program, or without a screen, or for any other refusal or system, the launch ends at once as before, with its line.
+// Without either program, or without a screen, or for any other refusal on Linux, or on Windows, the launch ends at once as before, with its line.
+//
+// macOS has the same silence: an application opened from the Finder, the Dock or `open` has nobody reading its standard error, so a refused switch or an
+// altered script (unpacked-integrity.ts) looked like an application that does not open. There too the box is drawn by a program of the system
+// (`osascript`), detached, and the launch ends at once: `dialog.showErrorBox` would keep the process, and the switch it refuses, alive until the box is
+// closed. It is shown only to a launch made by the system (parent: launchd); a launch from a terminal or a script has the line, and `pnpm verify:app`,
+// which starts the built application to see it refuse, stays without a window.
 
 import { spawn } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
@@ -78,9 +84,46 @@ export function localeOfEnv(env: NodeJS.ProcessEnv): string {
   return candidates.find((value): value is string => typeof value === 'string' && value !== '' && value !== 'C' && value !== 'POSIX') ?? ''
 }
 
-/** What ending a refused launch needs from the system; `endRefusedLaunch` is tested with stand-ins for each. */
-export interface LaunchEnd {
+export const OSASCRIPT = '/usr/bin/osascript'
+
+/** Whether a launch refused on macOS has nobody to read its line: the Finder, the Dock and `open` start an application as a child of launchd. */
+export const isOpenedByTheSystem = (platform: string, ppid: number): boolean => platform === 'darwin' && ppid === 1
+
+/** The texts are arguments of the script, never pasted into it: nothing in them is read as AppleScript. */
+export const macBoxArguments = (title: string, message: string): string[] => ['-e', 'on run argv', '-e', 'display alert (item 1 of argv) message (item 2 of argv) as critical', '-e', 'end run', title, message]
+
+/** Starts the box of macOS, detached: it outlives this process. The launch does not wait for it, and ends the same when it cannot be started. */
+export function startMacBox(title: string, message: string): void {
+  const failed = (error?: unknown): void => console.warn('[launch] osascript could not be started to show why the launch was refused', error ?? '')
+  const child = spawn(OSASCRIPT, macBoxArguments(title, message), { stdio: 'ignore', detached: true })
+  child.once('error', failed)
+  // No process id: the start failed, and the `error` event may come after this process is gone.
+  if (child.pid === undefined) failed()
+  child.unref()
+}
+
+/** What telling a refused launch on macOS needs. */
+export interface MacTell {
   platform: string
+  ppid: number
+  /** The language of the system: the profile is not read for a launch that is refused. */
+  locale: () => string
+  tellMac: (title: string, message: string) => void
+}
+
+function tellOnMac(deps: MacTell, message: () => string): void {
+  if (!isOpenedByTheSystem(deps.platform, deps.ppid)) return
+  // The box is a courtesy: whatever it throws, the refused launch must still end.
+  try {
+    setLanguage(languageOfLocale(deps.locale()))
+    deps.tellMac(t('engine.lucium-ne-peut-pas-demarrer'), message())
+  } catch (error) {
+    console.warn('[launch] the box saying why the launch was refused could not be shown', error)
+  }
+}
+
+/** What ending a refused launch needs from the system; `endRefusedLaunch` is tested with stand-ins for each. */
+export interface LaunchEnd extends MacTell {
   env: NodeJS.ProcessEnv
   /** The content of `RESTRICTION_FILE`, or null when it cannot be read. */
   readRestriction: () => string | null
@@ -98,6 +141,7 @@ export interface LaunchEnd {
  * the browser of the system, where the .deb package is.
  */
 export function endRefusedLaunch(refused: readonly string[], deps: LaunchEnd): void {
+  tellOnMac(deps, () => t('launch-refusal.commutateurs', { switches: refused.map((name) => `--${name}`).join(', ') }))
   const screenHere = Boolean(deps.env['DISPLAY'] || deps.env['WAYLAND_DISPLAY'])
   if (!screenHere || !hasRefusalBox(refused, deps.platform)) {
     deps.exit(1)
@@ -157,10 +201,22 @@ export function startBox(helper: BoxHelper, box: RefusalBox, page: string): Prom
   })
 }
 
+/** Ends, with exit code 1, a launch whose scripts outside app.asar are not the ones it was built with. The line for the standard error was written before. */
+export function endTamperedLaunch(deps: MacTell & { exit: (code: number) => void }): void {
+  tellOnMac(deps, () => t('engine.des-fichiers-de-l-application-ont-ete-modifies'))
+  deps.exit(1)
+}
+
+const macTell = (): MacTell => ({ platform: process.platform, ppid: process.ppid, locale: () => app.getPreferredSystemLanguages()[0] ?? '', tellMac: startMacBox })
+
+export function refuseTamperedLaunch(): void {
+  endTamperedLaunch({ ...macTell(), exit: (code) => app.exit(code) })
+}
+
 /** Ends the launch the built application refused, in this process (index.ts). */
 export function refuseLaunch(refused: readonly string[]): void {
   endRefusedLaunch(refused, {
-    platform: process.platform,
+    ...macTell(),
     env: process.env,
     readRestriction: () => readRestrictionFile(),
     findHelper: () => BOX_HELPERS.find((candidate) => existsSync(candidate.path))?.name ?? null,

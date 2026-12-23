@@ -20,6 +20,21 @@
 .settings-window .xp-search .tk-field { height: var(--target); font-size: var(--t-s); }
 .settings-window .xp-icon { width: var(--target); min-width: var(--target); padding: 0; justify-content: center; }
 
+/* ---- « Installées » and « Boutique »: a line of their own under the title; the shown one is underlined, not only coloured ---- */
+.settings-window .xp-tabbar { display: flex; flex-basis: 100%; flex-wrap: wrap; align-items: center; gap: var(--sp-3); }
+.settings-window .xp-tabbar .xp-note { margin: 0; }
+.settings-window .xp-tabs { display: flex; gap: var(--sp-1); }
+.settings-window .xp-tab { display: inline-flex; align-items: center; gap: var(--sp-1); min-height: var(--target); padding: 0 var(--sp-3); border: 0; border-bottom: 2px solid transparent; background: none; color: var(--text-2); font: inherit; font-size: var(--t-s); font-weight: var(--w-semibold); cursor: pointer; }
+.settings-window .xp-tab:hover:not(:disabled) { color: var(--text); }
+.settings-window .xp-tab[aria-selected='true'] { border-bottom-color: var(--accent); color: var(--text); }
+.settings-window .xp-tab:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* ---- The store drawn over the page: its room takes what is left of the window ---- */
+.settings-window .xp-panel[aria-labelledby='xp-tab-store'] { display: flex; flex-direction: column; min-height: 100%; }
+.settings-window .xp-store-bar { display: flex; justify-content: flex-end; margin-bottom: var(--sp-2); }
+.settings-window .xp-store-address { margin: 0 0 var(--sp-1); font: var(--t-s)/1.4 var(--mono); color: var(--text-2); user-select: text; }
+.settings-window .xp-store-room { flex: 1; min-height: 320px; }
+
 /* ---- The ☰ menu and the box of "Empaqueter l'extension": a list under the button ---- */
 .settings-window .xp-menu, .settings-window .xp-pack { position: relative; }
 .settings-window .xp-pop { position: absolute; top: calc(100% + var(--sp-1)); left: 0; z-index: 2; display: grid; min-width: 220px; padding: var(--sp-1); border: 1px solid var(--line); border-radius: var(--r-m); background: var(--surface); box-shadow: var(--shadow-s); }
@@ -37,7 +52,6 @@
 /* ---- The developer's commands, named as such, then the profile (when there are several) ---- */
 .settings-window .xp-devbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin-bottom: var(--sp-4); }
 .settings-window .xp-label { margin: 0 var(--sp-2) 0 0; color: var(--text-2); font-size: var(--t-xs); font-weight: var(--w-semibold); letter-spacing: 0.04em; text-transform: uppercase; }
-.settings-window h2.xp-label { margin-bottom: var(--sp-3); }
 .settings-window .xp-count { margin-left: var(--sp-1); color: var(--text-3); font-variant-numeric: tabular-nums; }
 .settings-window .xp-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin-bottom: var(--sp-3); }
 .settings-window .xp-bar .xp-note { margin: 0; }
@@ -80,17 +94,29 @@
 .settings-window .xp-chip.warn { background: color-mix(in srgb, var(--warn) 16%, transparent); color: var(--warn-ink); }
 
 /* ---- the journal: folded under the card (or under the list), open when it holds an error ---- */
-.settings-window .xp-errs { margin: 0 14px var(--sp-3); border: 1px solid color-mix(in srgb, var(--danger) 35%, transparent); border-radius: var(--r-s); overflow: hidden; }
-.settings-window .xp-errs:not(:has(.xp-journal li.error)) { border-color: var(--line); }
+.settings-window .xp-errs { margin: 0 14px var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-s); overflow: hidden; }
 .settings-window .xp-errs summary { display: flex; align-items: center; gap: var(--sp-2); min-height: var(--target); padding: var(--sp-1) 10px; cursor: pointer; font-size: var(--t-s); background: var(--surface-2); list-style: none; }
 .settings-window .xp-errs summary::-webkit-details-marker { display: none; }
 .settings-window .xp-errs-foot { display: flex; justify-content: flex-end; padding: var(--sp-1) var(--sp-2); border-top: 1px solid var(--line); }
 .settings-window .xp-errs.flat { margin: 0; border: 0; border-radius: 0; }
-.settings-window .xp-main > .xp-errs { margin: 0 0 var(--sp-3); background: var(--surface); }
+.settings-window .xp-panel > .xp-errs, .settings-window .xp-main > .xp-errs { margin: 0 0 var(--sp-3); background: var(--surface); }
 .settings-window .xp-journal { margin: 0; padding: 6px 10px; max-height: 260px; overflow-y: auto; font: var(--t-xs)/1.5 var(--mono); background: var(--surface-2); user-select: text; }
 .settings-window .xp-journal li { list-style: none; padding: 2px 0; white-space: pre-wrap; word-break: break-word; }
-.settings-window .xp-journal .error { color: var(--danger-ink); }
-.settings-window .xp-journal .warning { color: var(--warn-ink); }
+.settings-window .xp-journal .error .xp-level { color: var(--danger-ink); }
+.settings-window .xp-journal .warning .xp-level { color: var(--warn-ink); }
+.settings-window .xp-filters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1); padding: var(--sp-1) var(--sp-2); border-bottom: 1px solid var(--line); }
+.settings-window .xp-filters [aria-pressed='true'] { background: var(--tile); }
+.settings-window .xp-chip.outline { background: transparent; border: 1px solid var(--line-strong); }
+.settings-window .xp-no-line { padding: var(--sp-2) 10px; }
+.settings-window .xp-ours { display: flex; align-items: center; gap: var(--sp-1); margin: 0; padding: var(--sp-1) 10px; font-size: var(--t-s); color: var(--warn-ink); }
+.settings-window .xp-entry-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1); font-family: var(--font); }
+.settings-window .xp-dot { width: 8px; height: 8px; border-radius: 999px; background: var(--text-3); }
+.settings-window .xp-journal .error .xp-dot { background: var(--danger); }
+.settings-window .xp-journal .warning .xp-dot { background: var(--warn); }
+.settings-window .xp-journal li.known, .settings-window .xp-journal li.known .xp-level { color: var(--text-3); }
+.settings-window .xp-before { color: var(--text-3); }
+.settings-window .xp-entry-acts { display: flex; flex-wrap: wrap; gap: var(--sp-3); font-family: var(--font); }
+.settings-window .xp-link { padding: 0; border: 0; background: none; color: var(--accent-text); font: inherit; cursor: pointer; text-decoration: underline; }
 .settings-window .xp-journal .at, .settings-window .xp-journal .where { color: var(--text-3); }
 .settings-window .xp-journal .times { color: var(--text-3); font-weight: var(--w-semibold); white-space: nowrap; }
 
@@ -115,7 +141,7 @@
 .settings-window .xp-broad { color: var(--danger-ink); }
 .settings-window .xp-empty-line { margin: 0; color: var(--text-3); }
 
-.settings-window .xp-main > .tk-empty { padding: var(--sp-5) var(--sp-4); }
+.settings-window .xp-panel > .tk-empty, .settings-window .xp-main > .tk-empty { padding: var(--sp-5) var(--sp-4); }
 
 @media (prefers-contrast: more) {
   .settings-window .xp-chip { outline: 1px solid currentColor; outline-offset: -1px; }

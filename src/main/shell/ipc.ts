@@ -111,7 +111,7 @@ const HISTORY_QUERY_MAX = 500
 const QR_TEXT_MAX = 4096
 /** A multiple selection or drag can hold many tabs, not an unbounded list. */
 const TAB_IDS_MAX = 1000
-const NAV_COMMANDS = new Set<NavCommand>(['back', 'forward', 'reload', 'stop', 'purge'])
+const NAV_COMMANDS = new Set<NavCommand>(['back', 'forward', 'reload', 'stop', 'purge', 'reader', 'float'])
 const DOWNLOAD_COMMANDS = new Set<DownloadCommand>(['open', 'reveal', 'cancel', 'clear', 'pause', 'resume', 'open-with'])
 const MENU_KINDS = new Set<MenuTarget['kind']>(['tab', 'space', 'folder', 'download', 'split', 'nav', 'favorite', 'workview', 'toolbar', 'part'])
 
@@ -178,6 +178,9 @@ export function validOverlay(request: unknown, store: Pick<StateStore, 'get'>): 
     // The extensions popover: the rows come from the snapshot of the window, whatever the request carries; only the button it hangs from is read.
     case 'extmenu':
       return isPlusAnchor(r.anchor)
+    // The popover of a proxy: a profile an extension drives, and the mark it hangs from.
+    case 'proxy':
+      return isPlusAnchor(r.anchor) && typeof r.profileId === 'string' && Object.hasOwn(store.get().settings.profiles, r.profileId) && store.get().settings.profiles[r.profileId]?.proxyPilot !== undefined
     // The popover of proportions: a split view that exists and has two panes (the only one it can set), and the divider it hangs from.
     case 'splitratios':
       return typeof r.splitId === 'string' && store.get().splits.some((split) => split.id === r.splitId && hasRatioPicker(split)) && isPlusAnchor(r.anchor)
@@ -846,6 +849,7 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
       appLocked: () => getLockService()?.isAppLocked() === true,
       openSettings: (pane, anchor) => browser.openOverlay({ panel: 'settings', pane, ...(anchor !== undefined ? { anchor } : {}) }),
       openWebStore: () => browser.openWebStore(),
+      storeView: (id, rect) => browser.placeStoreView(id, rect),
       updates: (target) => void (target ? browser.extensionControl?.reviewUpdate(target.profileId, target.extensionId) : browser.extensionControl?.checkUpdates()),
       openFiles: (urls, refused) => {
         urls.forEach((url, i) => browser.dispatch({ type: 'tab/open', url, background: i > 0 }))

@@ -1,6 +1,7 @@
 import './cookie-banner.css'
 import { Fragment, memo, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
 import { rectOf } from './anchor'
+import { isActionSlot, ToolbarAction } from './ToolbarAction'
 import type { RuntimeState, Space, TabItem } from '@shared/model'
 import { connectionIcon, toolbarAddress } from '@shared/toolbar'
 import { sameToolbar } from '@shared/row-equality'
@@ -254,6 +255,7 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
           )}
         </Fragment>
       )
+    if (isActionSlot(id) && shown(id)) return <ToolbarAction key={id} id={id} current={current} held={movable(id)} keys={keys} suffixes={suffixes} />
     return null
   }
 

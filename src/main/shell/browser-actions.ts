@@ -7,10 +7,11 @@ import { newlyArchived } from '@shared/archive'
 import { javascriptHostOf } from '@shared/site-javascript'
 import { parseSiteHost } from '@shared/site-data'
 import { referencedImages } from '@shared/space-image'
-import { activeProfileId, profilesInUse } from '@shared/profiles'
+import { activeProfileId, profileLabel, profilesInUse } from '@shared/profiles'
 import { changedSettings, inheritedSettings, privateAction } from '@shared/private-window'
 import { guestInherited } from '@shared/guest-window'
 import { touchesWindowLook } from '@shared/window-look'
+import { PROXY_GIVEN_BACK_MS } from '@shared/toast'
 import { containerById } from '@shared/containers'
 import { readLaterNotice, readLaterOffersList, readLaterOutcome } from '@shared/read-later'
 import { paneClosedUndo } from '@shared/split-bar'
@@ -44,6 +45,12 @@ import { isListedTab } from '@shared/model'
 const closedPlaces = new WeakMap<object, Map<string, { window: unknown; index: number; parentId: string | undefined }>>()
 
 export abstract class BrowserActions extends BrowserNetwork {
+  /** « Proxy rendu » (mock-up PX01): the whole name of the extension, and the way back to the extensions. */
+  protected sayProxyGivenBack(words: string): void {
+    const window = this.noticeWindow()
+    window.showToast(words, { label: t('browser.rouvrir-les-extensions'), run: () => window.openExtensionsTab() }, undefined, { whole: true, exactly: PROXY_GIVEN_BACK_MS })
+  }
+
   /**
    * An action the interface asks for. The interface was never shown the tabs and folders a lock hides, so an action that names one (an id it
    * could only have forged or kept from before) is refused; the main process' own actions on them go through `dispatch`.
@@ -281,7 +288,7 @@ export abstract class BrowserActions extends BrowserNetwork {
     if (action.type === 'extension/set-enabled') {
       const held = state.settings.profiles[action.profileId]?.proxyPilot
       if (held?.server !== undefined && this.store.get().settings.profiles[action.profileId]?.proxyPilot?.server === undefined) {
-        this.noticeWindow().showToast(t('browser.name-a-rendu-le-proxy', { name: held.name }))
+        this.sayProxyGivenBack(t('extension-actions.proxy-rendu-name-est-desactivee', { name: held.name, profile: profileLabel(state.settings, action.profileId) }))
       }
     }
     // Settings that change what pages receive are applied to the open pages right away.

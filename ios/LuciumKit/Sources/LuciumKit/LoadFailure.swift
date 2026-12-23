@@ -36,6 +36,50 @@ public struct LoadFailure: Equatable, Sendable {
     /// screen, and nil when the failure was not made from an error (the tests, a screen built by hand).
     public let detail: String?
 
+    /// The one main button of the screen: what can actually get the person out of this kind of failure.
+    public enum Action: Equatable, Sendable { case retry, editAddress, goBack, eraseSiteData, search }
+
+    /// Nil when nothing useful can be offered: no dead button. A refused certificate or a failed secure connection leads back first (the designer's table),
+    /// and the cookies of a private tab are not in the profile that « Clear this site's data » erases, so it keeps « Try again ».
+    public func action(canGoBack: Bool, isPrivate: Bool = false) -> Action? {
+        switch kind {
+        case .badAddress: editableAddress == nil ? nil : .editAddress
+        // A device of the person's own network keeps « Try again » (the designer's last row): what else to do is already on the screen.
+        case .certificate, .secureConnection: canGoBack && !isLocalNetwork ? .goBack : (retryAddress == nil ? nil : .retry)
+        case .tooManyRedirects: retryAddress == nil ? nil : (isPrivate ? .retry : .eraseSiteData)
+        case .offline, .hostNotFound, .timedOut, .cannotConnect, .connectionLost, .other: retryAddress == nil ? nil : .retry
+        }
+    }
+
+    /// The quieter button under the main one: « Try again » where the main one is something else, and for a wrong address a search of what was
+    /// written, with the engine already chosen. Nothing is sent before the tap.
+    public func secondaryAction(canGoBack: Bool, isPrivate: Bool = false) -> Action? {
+        if kind == .badAddress { return site.isEmpty ? nil : .search }
+        guard retryAddress != nil else { return nil }
+        return switch action(canGoBack: canGoBack, isPrivate: isPrivate) {
+        case .goBack, .eraseSiteData: .retry
+        case .retry, .editAddress, .search, nil: nil
+        }
+    }
+
+    /// « Clear this site's data », asked while this screen may be up: the erasure, and then only, the address of a loop of redirects of that site
+    /// loaded again. Answers what `erase` answered.
+    @MainActor
+    public static func eraseThenReload(_ failure: LoadFailure?, host: String, erase: @MainActor () async -> Int, reload: @MainActor (String) -> Void) async -> Int {
+        let erased = await erase()
+        if let failure, failure.kind == .tooManyRedirects, SiteData.host(of: failure.address) == host, let address = failure.retryAddress { reload(address) }
+        return erased
+    }
+
+    public enum BackStep: Equatable, Sendable { case reveal, goBack }
+
+    /// How to leave the failed page. A load that never committed leaves the web view on the page that was there: showing it again is the step back, and
+    /// `goBack()` would skip past it. `goBack()` is for a failure of the current page itself (a reload, a step through the history).
+    public func backStep(currentPage: String?, canGoBack: Bool) -> BackStep? {
+        if let currentPage, currentPage != address { return .reveal }
+        return canGoBack ? .goBack : nil
+    }
+
     /// The name of the site for the sentence: the host without its "www.", or the address itself when it has none.
     public var site: String {
         let host = AddressResolver.host(of: address)

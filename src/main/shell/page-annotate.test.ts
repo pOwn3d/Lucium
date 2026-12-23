@@ -6,7 +6,7 @@ import { BAR_METRICS, BAR_SNAP_DISTANCE, barBounds, hintBounds, popoverBounds, d
 import { DEFAULT_BAR_POSITION, type BarPosition } from '@shared/annotate-bar-position'
 import type { Bounds, PageKey } from '../engine/types'
 import { drawn, hostOf, stroke, stubWindow, type StubWindow } from '../../shared/page-annotate-test-support'
-import { PageAnnotate, annotateShortcutOfSnapshot, notifyAnnotateRequest, notifyOwnWindowShare, notifyPageDocument, type PageAnnotateDeps, type PageAnnotateTarget } from './page-annotate'
+import { PageAnnotate, annotateShortcutOfSnapshot, annotatingOfSnapshot, notifyAnnotateRequest, notifyOwnWindowShare, notifyPageDocument, type PageAnnotateDeps, type PageAnnotateTarget } from './page-annotate'
 import { ghostCall, ghostPage, tokenDeclaration } from './annotate-bar-ghost'
 import { setLockService } from '../lock-service'
 import type { AutoClear } from '@shared/annotate-auto-clear'
@@ -701,6 +701,18 @@ describe('the toolbar button', () => {
     expect(annotate.isOn()).toBe(true)
     notifyAnnotateRequest(OWN)
     expect(annotate.isOn()).toBe(false)
+  })
+
+  it('tells the window that is annotated, and no other one, that the annotation runs', async () => {
+    const a = fakePage('a')
+    target = asTarget(a, 'https://example.org/a', 'tab-a')
+    expect(annotatingOfSnapshot(() => OWN)).toEqual({})
+    notifyAnnotateRequest(OWN)
+    await flush()
+    expect(annotatingOfSnapshot(() => OWN)).toEqual({ annotating: true })
+    expect(annotatingOfSnapshot(() => 'window:999999:0')).toEqual({})
+    annotate.stop()
+    expect(annotatingOfSnapshot(() => OWN)).toEqual({})
   })
 
   // Guard: the sharing is over once the page that shared has a new document; then any window may start

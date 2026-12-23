@@ -12,13 +12,13 @@ struct ArchiveScreen: View {
         let groups = model.archiveGroups
         List {
             if groups.isEmpty {
-                Text("archive.empty").font(.subheadline).foregroundStyle(.secondary)
+                Text("archive.empty").font(.subheadline).foregroundStyle(.secondaryText)
             }
             ForEach(groups) { group in
                 Section {
                     ForEach(group.entries) { entry in row(entry) }
                 } header: {
-                    Text(title(of: group.bucket)).font(.caption.weight(.semibold)).tracking(0.6).textCase(.uppercase)
+                    Text(title(of: group.bucket)).font(.caption.weight(.semibold)).tracking(0.6).textCase(.uppercase).foregroundStyle(.secondaryText)
                 }
             }
         }
@@ -45,12 +45,16 @@ struct ArchiveScreen: View {
             HStack(spacing: Gap.m) {
                 SiteTile(address: entry.url, size: 22)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(verbatim: entry.title.isEmpty ? AddressResolver.host(of: entry.url) : entry.title).font(.subheadline).lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
-                    Text(verbatim: AddressResolver.host(of: entry.url)).font(.caption).foregroundStyle(.secondary).lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
+                    if entry.title.isEmpty {
+                        HostText(host: AddressResolver.host(of: entry.url)).font(.subheadline)
+                    } else {
+                        Text(verbatim: entry.title).font(.subheadline).lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
+                    }
+                    HostText(host: AddressResolver.host(of: entry.url)).font(.caption).foregroundStyle(.secondaryText)
                 }
                 Spacer(minLength: 8)
-                if entry.pinned { IconView(.pin, size: 16).foregroundStyle(.secondary) }
-                IconView(.restore, size: 18).foregroundStyle(.secondary)
+                if entry.pinned { IconView(.pin, size: 16).foregroundStyle(.secondaryText) }
+                IconView(.restore, size: 18).foregroundStyle(.secondaryText)
             }
             .frame(minHeight: 48)
             .contentShape(Rectangle())

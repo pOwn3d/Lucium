@@ -1,95 +1,108 @@
 // @vitest-environment happy-dom
-// The banner of the extension proxy is said once per launch: a proxy that goes away and comes back within the clock must not leave it up for good.
+// The mark of the extension proxy and its popover, driven in a document.
 
-import { act, createElement, Fragment } from 'react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, createElement } from 'react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ExtensionInfo } from '@shared/ipc'
-import { ProxyPilotChip, ProxyPilotMark } from './ProxyPilotMark'
+import { t } from '@shared/i18n'
+import { defaultSettings } from '@shared/model'
+import { ProxyPilotMark, ProxyPopover } from './ProxyPilotMark'
 import { mount, type Mounted } from './dom.test-support'
+import { iconShapes } from './ui/Icon'
 
-// Each test has its own profile: what the launch has shown is kept by the module.
-function scene(profileId: string) {
-  const extension = { id: 'vpn', name: 'Some VPN', profileId, enabled: true } as ExtensionInfo
-  const routed = { profiles: { [profileId]: { proxyPilot: { id: 'vpn', name: 'Some VPN', server: 'proxy.example:443' } } } }
-  const cleared = { profiles: { [profileId]: {} } }
-  const mark = (settings: object) => createElement(ProxyPilotMark, { settings: settings as never, profileId, extensions: [extension], onStop: () => undefined, onFold: () => undefined })
-  return { routed, cleared, mark }
-}
+const holder = vi.hoisted(() => ({ calls: [] as unknown[][], snapshot: null as unknown }))
+vi.mock('./api', () => ({
+  api: () => Object.fromEntries(['openOverlay', 'closeOverlay', 'dispatch'].map((name) => [name, (...args: unknown[]) => void holder.calls.push([name, ...args])])),
+  useSnapshot: () => holder.snapshot
+}))
+
+const extension = { id: 'vpn', name: 'Some VPN', profileId: 'default', enabled: true } as ExtensionInfo
+const routed = { ...defaultSettings(), profiles: { default: { proxyPilot: { id: 'vpn', name: 'Some VPN', server: 'proxy.example:443' } } } }
+const cleared = { ...defaultSettings(), profiles: {} }
+const anchor = { x: 8, y: 700, width: 200, height: 32 }
 
 let mounted: Mounted | null = null
-beforeEach(() => vi.useFakeTimers())
 afterEach(() => {
   mounted?.unmount()
   mounted = null
-  vi.useRealTimers()
+  holder.calls.length = 0
 })
 
-describe('ProxyPilotMark', () => {
-  it('does not show the banner again when the proxy goes away and comes back within the clock', () => {
-    const { routed, cleared, mark } = scene('back')
-    mounted = mount(mark(routed))
-    expect(mounted.container.querySelector('.sb-proxy')).not.toBeNull()
-    mounted.rerender(mark(cleared))
-    act(() => void vi.advanceTimersByTime(2_000))
-    mounted.rerender(mark(routed))
-    expect(mounted.container.querySelector('.sb-proxy')).toBeNull()
-    act(() => void vi.advanceTimersByTime(60_000))
-    expect(mounted.container.querySelector('.sb-proxy')).toBeNull()
+const find = <T extends HTMLElement = HTMLButtonElement>(selector: string) => document.querySelector<T>(selector)
+const click = (selector: string) => act(() => find(selector)!.click())
+/** The first path of an icon, as the document writes it. */
+const drawing = (name: string) => `d="${iconShapes(name)[0]!.props['d']}"`
+
+describe('the mark at the foot', () => {
+  const mark = (settings: object, more: { failures?: number; compact?: boolean } = {}) => createElement(ProxyPilotMark, { settings: settings as never, profileId: 'default', extensions: [extension], ...more })
+
+  it.each([false, true])('opens the popover over the window, in place (folded column: %s)', (compact) => {
+    mounted = mount(mark(routed, { compact }))
+    expect(find('.sb-proxy-words') === null).toBe(compact)
+    click('.sb-proxy-mark')
+    expect(holder.calls).toEqual([['openOverlay', expect.objectContaining({ panel: 'proxy', profileId: 'default' })]])
   })
 
-  it('hides the banner by itself once the clock ends', () => {
-    const { routed, mark } = scene('ends')
-    mounted = mount(mark(routed))
-    expect(mounted.container.querySelector('.sb-proxy')).not.toBeNull()
-    act(() => void vi.advanceTimersByTime(60_000))
-    expect(mounted.container.querySelector('.sb-proxy')).toBeNull()
+  it('blinks once at each failure of the proxy, not for the ones before it appeared', () => {
+    mounted = mount(mark(routed, { failures: 2 }))
+    expect(find('.sb-proxy-face.blink')).toBeNull()
+    mounted.rerender(mark(routed, { failures: 3 }))
+    expect(find('.sb-proxy-face.blink')).not.toBeNull()
+  })
+
+  it('does not blink for the failures a profile already had when its space is shown', () => {
+    const profiles = { ...routed.profiles, work: routed.profiles.default }
+    const shown = (profileId: string, failures?: number) => createElement(ProxyPilotMark, { settings: { ...routed, profiles } as never, profileId, extensions: [extension, { ...extension, profileId: 'work' }], failures })
+    mounted = mount(shown('default'))
+    mounted.rerender(shown('work', 2))
+    expect(find('.sb-proxy-mark')).not.toBeNull()
+    expect(find('.sb-proxy-face.blink')).toBeNull()
+    mounted.rerender(shown('work', 3))
+    expect(find('.sb-proxy-face.blink')).not.toBeNull()
+    // Back on it later: that blink was run once already.
+    mounted.rerender(shown('default'))
+    mounted.rerender(shown('work', 3))
+    expect(find('.sb-proxy-face.blink')).toBeNull()
+  })
+
+  it('goes with the proxy', () => {
+    mounted = mount(mark(cleared))
+    expect(find('.sb-proxy-mark')).toBeNull()
   })
 })
 
-describe('the icon of the footer', () => {
-  // Sidebar draws the two apart; `onOpen` stands for the dispatch that unfolds the banner.
-  function both(profileId: string) {
-    const { routed, cleared, mark } = scene(profileId)
-    const folded = { profiles: { [profileId]: { ...routed.profiles[profileId], proxyMarkFolded: true } } }
-    const extension = { id: 'vpn', name: 'Some VPN', profileId, enabled: true } as ExtensionInfo
-    const onOpen = vi.fn()
-    const pair = (settings: object) => createElement(Fragment, null, mark(settings), createElement(ProxyPilotChip, { settings: settings as never, profileId, extensions: [extension], onOpen }))
-    const find = (selector: string) => mounted!.container.querySelector<HTMLButtonElement>(selector)
-    const click = () => act(() => find('.footer-proxy')!.click())
-    const wait = () => act(() => void vi.advanceTimersByTime(60_000))
-    return { routed, cleared, folded, pair, onOpen, find, click, wait }
+describe('the popover of the mark', () => {
+  const popover = (settings: object) => {
+    holder.snapshot = { state: { settings }, extensions: [extension] }
+    return createElement(ProxyPopover, { anchor, profileId: 'default' })
   }
 
-  it('stays once the banner is gone, as long as the proxy routes the profile', () => {
-    const { routed, cleared, pair, find, wait } = both('stays')
-    mounted = mount(pair(routed))
-    wait()
-    expect(find('.sb-proxy')).toBeNull()
-    expect(find('.footer-proxy')).not.toBeNull()
-    mounted.rerender(pair(cleared))
-    expect(find('.footer-proxy')).toBeNull()
+  it('says which extension the profile goes through, and that the other profiles are not concerned', () => {
+    mounted = mount(popover(routed))
+    const words = find('.sb-proxy-pop')!.textContent
+    expect(words).toContain(t('sidebar.proxy-actif'))
+    expect(words).toContain(t('sidebar.proxy-ce-profil', { name: 'Some VPN' }))
+    expect(words).toContain(t('sidebar.proxy-portee', { profile: t('menu.profil-par-defaut') }))
+    // The tunnel of the proxy (mock-up PX01): the shield is the protection of the site.
+    expect(find('.sb-proxy-pop .lu-popover-head')!.innerHTML).toContain(drawing('proxy'))
+    expect(find('.sb-proxy-pop .lu-popover-head')!.innerHTML).not.toContain(drawing('shield'))
   })
 
-  it('brings back a banner already seen, with « Arrêter », for one more clock', () => {
-    const { routed, pair, onOpen, find, click, wait } = both('again')
-    mounted = mount(pair(routed))
-    wait()
-    click()
-    expect(onOpen).toHaveBeenCalledOnce()
-    expect(find('.sb-proxy-stop')).not.toBeNull()
-    wait()
-    expect(find('.sb-proxy')).toBeNull()
-    click()
-    expect(find('.sb-proxy-stop')).not.toBeNull()
+  it('stops the proxy with « Arrêter le proxy »', () => {
+    mounted = mount(popover(routed))
+    click('.sb-proxy-stop')
+    expect(holder.calls).toEqual([['closeOverlay'], ['dispatch', { type: 'extension/set-proxy-control', profileId: 'default', extensionId: 'vpn', allowed: false }]])
   })
 
-  it('brings back a banner that was seen and then folded', () => {
-    const { routed, folded, pair, find, click } = both('refolded')
-    mounted = mount(pair(routed))
-    mounted.rerender(pair(folded))
-    expect(find('.sb-proxy')).toBeNull()
-    click()
-    mounted.rerender(pair(routed))
-    expect(find('.sb-proxy')).not.toBeNull()
+  it('opens the page of the extension', () => {
+    mounted = mount(popover(routed))
+    click('.sb-proxy-extension')
+    expect(holder.calls).toEqual([['closeOverlay'], ['openOverlay', { panel: 'extensions', target: { view: 'detail', extensionId: 'vpn', profileId: 'default' } }]])
+  })
+
+  it('closes itself when the proxy goes away', () => {
+    mounted = mount(popover(cleared))
+    expect(find('.sb-proxy-pop')).toBeNull()
+    expect(holder.calls).toEqual([['closeOverlay']])
   })
 })

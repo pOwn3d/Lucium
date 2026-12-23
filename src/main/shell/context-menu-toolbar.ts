@@ -10,6 +10,8 @@ import { NOTES_LIST_REQUEST } from '@shared/notes'
 import { annotateToolbarFlag } from '@shared/page-annotate'
 import { PLATFORM_FACTS, platformOf } from '@shared/platform'
 import { isPdfViewerUrl } from '@shared/pdf-viewer'
+import { canRead } from '@shared/reader'
+import { hasSiteCache } from '@shared/toolbar-layout'
 import { siteActions, type SiteActionId } from '@shared/site-actions'
 import type { StateStore } from '../store'
 import type { Browser } from './browser'
@@ -104,6 +106,15 @@ export function moreMenuItems(target: Extract<MenuTarget, { kind: 'toolbar' }>, 
     }
   }
   const items = entries.map((entry): Item => (entry === 'separator' ? { type: 'separator' } : item(entry)))
+  // What the toolbar can take off, or gives up in a narrow window, stays reachable here (not in `siteActions`: they are no tiles of the site panel). One
+  // entry with a submenu, so that the list stays short.
+  const givenUp: Item[] = [
+    { label: t('toolbar.vider-le-cache-et-recharger'), glyph: 'cache-clear', accelerator: acc('clearSiteCache'), enabled: hasSiteCache(tab.url), click: () => browser.nav('purge') },
+    { label: t('toolbar.telechargements'), glyph: 'download', click: () => browser.openOverlay({ panel: 'downloads' }) },
+    { label: t('menu.mode-lecture'), glyph: 'reader', accelerator: acc('readerMode'), enabled: canRead(tab.url), click: () => void browser.toggleReader().catch(report('reader mode')) },
+    { label: t('toolbar.ouvrir-en-fenetre-flottante'), glyph: 'mini-window', enabled: browser.callEntry(tab.id) !== null, click: () => browser.nav('float') }
+  ]
+  items.push({ label: t('toolbar.autres-actions'), submenu: givenUp })
   // A private window writes no setting of its own: the bar is arranged from a normal one.
   if (browser.isPrivate()) return items
   return [...items, { type: 'separator' }, { label: t('toolbar-layout.menu'), click: () => browser.openOverlay({ panel: 'toolbarlayout' }) }]

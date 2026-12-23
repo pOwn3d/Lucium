@@ -13,11 +13,11 @@ struct BrowserScreen: View {
     @State private var cover = PrivacyCover()
     /// What the iPad's sidebar remembers while the window is turned or narrowed and the bottom bar takes over: whether it is shown, and which folders are open.
     @State private var expandedFolders: Set<String> = []
+    @State private var barScroll = BarScroll()
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         content
-            // The accent of the interface is the one of the space on screen, worked out from its hue as on the Mac (`SpaceAccent`).
-            .spaceAccent(of: model.activeSpace)
             // The appearance the person chose, or the one of the space on screen's theme; nil follows the system. A sheet or a cover does not inherit it: each one is given it below.
             .preferredColorScheme(model.forcedColorScheme)
             // The device lost its passcode, so the lock was turned off: the person is told, once, wherever they are.
@@ -64,6 +64,11 @@ struct BrowserScreen: View {
             } message: {
                 Text(notice)
             }
+            // Outside every sheet and cover, so that theirs follow it too.
+            .toggleStyle(LargeTextToggleStyle())
+            // The accent of the interface is the one of the space on screen, worked out from its hue as on the Mac (`SpaceAccent`). Last, outside every
+            // sheet and cover: what they present would otherwise take the fixed `AccentColor` of the catalogue, a second accent.
+            .spaceAccent(of: model.activeSpace)
     }
 
     private var switchedOffShown: Binding<Bool> {
@@ -94,12 +99,25 @@ struct BrowserScreen: View {
     }
 
     private var pageAndBar: some View {
-        VStack(spacing: 0) {
+        // Only the single row of a phone held sideways slides away, never for VoiceOver, and never where there is no page to scroll.
+        let hidden = verticalSizeClass == .compact && !UIAccessibility.isVoiceOverRunning && model.activeTab?.isBlank == false
+            && model.activeTab.map { model.loadFailures[$0.id] == nil } == true && barScroll.collapse.hidden
+        return VStack(spacing: 0) {
             SyncClosedBanner(model: model)
             KeepBanner(model: model)
             PageArea(model: model)
-            BottomBar(model: model)
+            if !hidden { BottomBar(model: model).transition(reduceMotion ? .opacity : .move(edge: .bottom)) }
         }
+        // A touch at the bottom of the screen brings the bar back.
+        .overlay(alignment: .bottom) {
+            if hidden {
+                Button { barScroll.reveal() } label: { Color.clear.frame(maxWidth: .infinity, maxHeight: 24).contentShape(Rectangle()) }
+                    .accessibilityLabel(Text("bar.address.placeholder"))
+            }
+        }
+        .animation(.easeOut(duration: 0.2), value: hidden)
+        .onChange(of: model.webView, initial: true) { barScroll.follow(model.webView) }
+        .onChange(of: model.host) { barScroll.reveal() }
     }
 
     /// What the person is told when the saved state could not be read (the file is kept aside, never deleted).
@@ -130,7 +148,15 @@ struct PageArea: View {
                 if let tab = model.activeTab?.id, let failure = model.loadFailures[tab] {
                     LoadFailureView(failure: failure, retry: { model.navigationPolicy.retry(tab: tab) },
                                     openOverHttp: { model.navigationPolicy.openOverHttp(tab: tab) },
-                                    editAddress: { model.commandBarSeed = failure.editableAddress ?? ""; model.commandBarShown = true })
+                                    editAddress: { model.commandBarSeed = failure.editableAddress ?? ""; model.commandBarShown = true },
+                                    goBack: { model.navigationPolicy.goBack(tab: tab) },
+                                    canGoBack: model.navigationPolicy.backStep(tab: tab) != nil,
+                                    eraseSiteData: { model.siteDataAsked = SiteData.host(of: failure.address) },
+                                    isPrivate: model.activeTab?.isPrivate == true,
+                                    search: {
+                                        let template = model.state.searchTemplate(forSpace: model.activeSpace.id)
+                                        model.navigationPolicy.load(AddressResolver.searchAddress(for: failure.site, template: template), tab: tab)
+                                    })
                 }
             }
         } else {

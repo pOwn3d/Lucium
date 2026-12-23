@@ -65,7 +65,7 @@ import { getLanguage, t, tp } from '@shared/i18n'
 import { reloadButtonBusy } from '@shared/reload-all'
 import { proxyMarkedTabs } from '@shared/proxy-mark'
 import { sidebarHoldsMenu } from '@shared/window-controls'
-import { ProxyPilotChip, ProxyPilotMark } from './ProxyPilotMark'
+import { ProxyPilotMark } from './ProxyPilotMark'
 import './sidebar.css'
 import './sidebar-interactions.css'
 import './sidebar-states.css'
@@ -996,7 +996,7 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
         <BackgroundVideoControls space={shownSpace} still={stillReason({ systemReducesMotion: systemReduceMotion, forceReduceMotion: state.settings.forceReduceMotion, saverStill: saverHoldsStill(snapshot, state.settings.saverStillVideo), saverMode: snapshot.batterySaverOn === true })} platform={snapshot.platform} saving={videoHeldStill(snapshot)} autoPause={snapshot.videoLoadPause} />
 
         {/* A VPN extension routes the profile of this space: said as long as it does. A private window has its tabs marked instead. */}
-        {!snapshot.private && <ProxyPilotMark settings={state.settings} profileId={space.profileId} extensions={snapshot.extensions} onFold={() => void act.dispatch({ type: 'extension/fold-proxy-mark', profileId: space.profileId, folded: true })} onStop={(extensionId) => void act.dispatch({ type: 'extension/set-proxy-control', profileId: space.profileId, extensionId, allowed: false })} />}
+        {!snapshot.private && <ProxyPilotMark settings={state.settings} profileId={space.profileId} extensions={snapshot.extensions} failures={snapshot.proxyFailures?.[space.profileId]} />}
 
         {/* The notice of the window is no longer drawn here: it is the view of the messages, at the bottom left of the page area (renderer/messages.tsx). */}
         <footer className={`footer ${scrolls ? 'edge' : ''}`}>
@@ -1115,7 +1115,6 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
                 <Icon name="library" />
               </button>
             )}
-            {!snapshot.private && <ProxyPilotChip settings={state.settings} profileId={space.profileId} extensions={snapshot.extensions} onOpen={() => void act.dispatch({ type: 'extension/fold-proxy-mark', profileId: space.profileId, folded: false })} />}
             <FooterDownloads
               enabled={state.settings.downloadStatusChip}
               downloads={downloads}

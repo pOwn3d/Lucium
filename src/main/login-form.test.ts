@@ -172,6 +172,41 @@ describe('filling a sign-in form', () => {
     expect(password.value).toBe('p4ss-secret')
   })
 
+  it.each<[string, Parameters<typeof input>[0]]>([
+    ['declared a one-time code', { name: 'x', autocomplete: 'one-time-code' }],
+    ['declared a password shown as text', { name: 'x', autocomplete: 'current-password' }],
+    ['named token', { name: 'token' }],
+    ['with a pin id', { id: 'userPin' }],
+    ['named otp', { name: 'totp' }],
+    ['with a code placeholder', { placeholder: 'Code à 6 chiffres' }],
+    ['with a verification placeholder', { placeholder: 'Vérification' }],
+    ['with a Spanish code placeholder', { placeholder: 'Código' }]
+  ])('never takes as username a field %s', (_what, patch) => {
+    // Alone before the password: nothing takes the username.
+    const form = new FakeForm()
+    const secret = input({ type: 'text', form, ...patch })
+    const password = input({ type: 'password', form })
+    expect(run({ inputs: [secret, password] })).toEqual({ ok: true, username: false })
+    expect(secret.value).toBe('')
+    // Nearer to the password than an unhinted field: the other one is taken.
+    const other = input({ type: 'text', name: 'x', form })
+    run({ inputs: [other, secret, password] })
+    expect([other.value, secret.value]).toEqual(['ana@example.com', ''])
+  })
+
+  it.each<[string, Parameters<typeof input>[0]]>([
+    ['declared username', { name: 'pin', autocomplete: 'username' }],
+    ['declared email', { name: 'token', autocomplete: 'email' }],
+    ['of type email', { type: 'email', placeholder: 'E-mail (un code vous sera envoyé)' }],
+    ['whose name only contains such a word', { name: 'shipping' }]
+  ])('still takes as username a field %s', (_what, patch) => {
+    const form = new FakeForm()
+    const user = input({ type: 'text', form, ...patch })
+    const password = input({ type: 'password', form })
+    expect(run({ inputs: [user, password] })).toEqual({ ok: true, username: true })
+    expect(user.value).toBe('ana@example.com')
+  })
+
   it('leaves the fields of another form alone', () => {
     const a = signInForm()
     const b = signInForm()
@@ -461,6 +496,39 @@ describe('a sign-in page that asks for the identifier first', () => {
     expect(user.value).toBe('')
   })
 
+  it.each(['passcode', 'pincode', 'verificationcode', 'authcode', 'mfacode', 'smscode', 'securitycode', 'onetimecode', 'pin', 'mfa', '2fa', 'token', 'pwd', 'mdp', 'motdepasse', 'pass'])(
+    'writes nothing into an undeclared field named %s',
+    (name) => {
+      const { user } = step({ type: 'text', name }, { action: '/login' })
+      expect(run({ inputs: [user] })).toEqual(nothing)
+      expect(user.value).toBe('')
+    }
+  )
+
+  it.each<[string, Parameters<typeof input>[0]]>([
+    ['a bracketed name', { name: 'user[pin]' }],
+    ['a camelCase id', { id: 'accessToken' }],
+    ['a compound name in two words', { name: 'pass_code' }],
+    ['a compound name after a prefix', { name: 'user_mot_de_passe' }],
+    ['capitals', { name: 'PIN' }]
+  ])('reads the words of %s', (_what, patch) => {
+    const { user } = step(patch, { action: '/login' })
+    expect(run({ inputs: [user] })).toEqual(nothing)
+    expect(user.value).toBe('')
+  })
+
+  it.each(['shipping', 'pinterest', 'postcode', 'passenger_email', 'tokenizedUser'])('still fills a field named %s, which only contains a secret word', (name) => {
+    const { user } = step({ type: 'text', name }, { action: '/login' })
+    expect(run({ inputs: [user] })).toEqual(filled)
+  })
+
+  it.each(['username', 'webauthn'])('lets a field declared %s win over its name', (autocomplete) => {
+    for (const name of ['pin', 'token', 'user_pass']) {
+      const { user } = step({ name, autocomplete })
+      expect(run({ inputs: [user] }), name).toEqual(filled)
+    }
+  })
+
   it.each(['username', 'email', 'user[login]', 'unicode_id', 'barcodeUser'])('still fills a sign-in field named %s', (name) => {
     const { user } = step({ type: 'text', name }, { action: '/users/sign_in' })
     expect(run({ inputs: [user] })).toEqual(filled)
@@ -540,6 +608,17 @@ describe('reading a submitted form', () => {
     user.value = 'ana'
     password.value = 'typed-pw'
     expect(kit([user, password]).capture(form)).toEqual({ username: 'ana', password: 'typed-pw' })
+  })
+
+  it('never captures a code, a PIN or a token as the username', () => {
+    for (const patch of [{ autocomplete: 'one-time-code' }, { name: 'token' }, { placeholder: 'Code PIN' }]) {
+      const form = new FakeForm()
+      const secret = input({ type: 'text', form, ...patch })
+      secret.value = '123456'
+      const password = input({ type: 'password', form })
+      password.value = 'typed-pw'
+      expect(kit([secret, password]).capture(form), JSON.stringify(patch)).toEqual({ username: '', password: 'typed-pw' })
+    }
   })
 
   it('gives nothing without a typed password, or for a form that is not the submitted one', () => {

@@ -399,10 +399,10 @@ describe('the sheet of a permission an extension asks for', () => {
     expect(hook.slice(0, 220)).toContain("type: 'extension/set-proxy-control', profileId, extensionId, name, allowed: true")
   })
 
-  it('opens the folded banner again when the proxy fails', () => {
+  it('blinks the mark when the proxy fails, and takes the proxy back from an error page', () => {
     const source = readFileSync(fileURLToPath(new URL('./browser.ts', import.meta.url)), 'utf8')
-    const hook = source.slice(source.indexOf('onProxyFailure('))
-    expect(hook.slice(0, 160)).toContain("type: 'extension/fold-proxy-mark', profileId, folded: false")
+    expect(source.slice(source.indexOf('onProxyFailure(')).slice(0, 120)).toContain('blinkProxyMark(profileId)')
+    expect(source.slice(source.indexOf('onProxyStop(')).slice(0, 180)).toContain("type: 'extension/set-proxy-control', profileId, extensionId, allowed: false")
   })
 
   it('is what the answer of the interface goes through', () => {

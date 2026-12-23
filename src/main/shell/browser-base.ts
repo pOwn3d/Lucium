@@ -10,6 +10,7 @@ import type { LittleOrigin } from '@shared/little'
 import type { SiteMute } from '@shared/muted-sites'
 import type { BrowserWindow, WebContents, WebContentsView } from 'electron'
 import { InternalPages } from './internal-pages'
+import { StoreViews } from './store-view'
 import type { ScreenWatch } from './screen-notice'
 import type { OnDemandView } from './on-demand-view'
 import type { AskSheetAnswer, AskSheetRequest } from '@shared/ask-sheet'
@@ -264,6 +265,10 @@ export interface ToastMore {
   progress?: ToastProgress
   /** The notice only confirms what was just done (« Lien copié »): a check, no button, TOAST_DONE_MS. */
   done?: boolean
+  /** Never cut: see ToastState.whole. */
+  whole?: boolean
+  /** How long it stays whatever it offers, in ms. */
+  exactly?: number
 }
 
 /** A run of "Actualiser tous les onglets" under way (browser-sleep.ts): how far it is, what ended it, and the notice that tells it. */
@@ -368,6 +373,16 @@ export abstract class BrowserBase {
   protected readonly colorUnread = new Set<string>()
   /** The summary tabs: they stay on about:blank while their text is written, and are never closed as empty tabs. */
   protected readonly summaryTabs = new Set<string>()
+  /** The store drawn in the tab « Boutique » of the Extensions page (shell/store-view.ts). */
+  protected readonly storeViews = new StoreViews({
+    create: (tabId) => this.createStorePage(tabId),
+    allowed: (tabId) => this.storeViewAllowed(tabId),
+    relayout: () => this.relayout()
+  })
+  protected abstract createStorePage(tabId: string): Page | null
+  protected abstract storeViewAllowed(tabId: string): boolean
+  protected abstract relayout(): void
+
   /** The Extensions page in the tabs of this window (shell/internal-pages.ts): which tabs have it, what the gate is told of them, what the page is sent, the console it needs. */
   protected readonly internalPages = new InternalPages({
     tabs: () => this.store.get().tabs,
@@ -525,6 +540,8 @@ export abstract class BrowserBase {
   /** The same for the view of the card: without the publication that ends it, it would keep the card it drew. */
   protected tabCardShown = false
   protected messagesSize: MessagesSize | null = null
+  /** How many times the proxy an extension drives failed a page, by profile, since this window was made. */
+  protected readonly proxyFailures: Record<string, number> = {}
   /** Whether the view of the messages was sent a snapshot showing a notice at the last publish: it is sent the one that ends it too. */
   protected messagesShown = false
   /** The questions "Quitter ce site ?" waiting for an answer, by id, with the page that asked (see `askLeave`). */
@@ -883,6 +900,9 @@ export abstract class BrowserBase {
   protected abstract noteDownload(download: DownloadInfo, sourcePageId: string | undefined): void
   protected abstract noteProfileUsed(profileId: string | undefined): void
   abstract openOverlay(request: OverlayRequest): void
+  /** The mini window of a whole page (browser-media.ts), for the toolbar's button (browser-commands.ts). */
+  abstract openCall(tabId: string, quiet?: boolean): boolean
+  abstract floatingVideoTab(tabId: string, command: 'show' | 'back'): void
   /** The sheet of recent files leaves the screen without an answer (browser-downloads.ts). */
   protected abstract dismissFileOffer(): void
   protected abstract followFileOffer(): void

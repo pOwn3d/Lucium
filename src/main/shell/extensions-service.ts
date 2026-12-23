@@ -8,6 +8,7 @@ import type { ExtensionInfo } from '@shared/ipc'
 import { profileLabel } from '@shared/profiles'
 import type { SidebarState } from '@shared/model'
 import type { Action } from '@shared/sidebar'
+import { journalCopyText, noiseMark } from '@shared/extension-journal'
 import { checkManifestText, describeLoadError, doneMessages, filesNamedBy, isLegacyManifest, type ExtensionsReply, type ExtensionsRequest } from '@shared/extension-page'
 import { cleanText, resolveMessage } from '@shared/extension-review'
 import { t } from '@shared/i18n'
@@ -96,6 +97,30 @@ export class ExtensionsService {
         // The agreement of the person: asked on this page, and nowhere else.
         this.env.dispatch({ type: 'extension/set-new-tab', profileId: request.profileId, extensionId: request.extensionId, allowed: request.allowed })
         return { ok: true }
+      }
+      case 'start-worker': {
+        const info = known(this.env, request.profileId, request.extensionId)
+        if (!info) return { ok: false, message: t('extension-actions.cette-extension-n-est-pas-installee-dans-ce') }
+        try {
+          await this.env.engine.extensionTools.startWorker(request.profileId, request.extensionId)
+          return { ok: true }
+        } catch (error) {
+          if (error instanceof ExtensionDevError) return { ok: false, message: error.message }
+          console.warn(`[extensions] the worker of ${request.extensionId} in profile ${request.profileId} did not start:`, error)
+          return { ok: false, message: t('extpage.le-service-worker-de-name-n-a-pas-demarre', { name: info.name }) }
+        }
+      }
+      case 'set-noise': {
+        const entry = this.env.engine.extensionTools.readJournal().find((e) => e.id === request.entryId)
+        if (entry?.profileId === undefined || entry.extensionId === undefined) return { ok: false, message: t('extpage.cette-ligne-n-est-plus-au-journal') }
+        this.env.dispatch({ type: 'extension/set-noise', profileId: entry.profileId, mark: noiseMark(entry), known: request.known })
+        return { ok: true }
+      }
+      case 'copy-entry': {
+        const entry = this.env.engine.extensionTools.readJournal().find((e) => e.id === request.entryId)
+        if (!entry) return { ok: false, message: t('extpage.cette-ligne-n-est-plus-au-journal') }
+        this.env.copyText(journalCopyText(entry))
+        return { ok: true, message: t('extpage.copie') }
       }
       case 'reload':
         return this.reload(request.profileId, request.extensionId)

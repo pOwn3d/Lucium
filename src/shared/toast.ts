@@ -8,6 +8,8 @@ export const TOAST_PLAIN_MS = 5000
 export const TOAST_DONE_MS = 3000
 /** How long a notice with an action stays: the one duration of all of them, paused while the pointer or the focus is on it. */
 export const ACTION_NOTICE_MS = 10_000
+/** « Proxy rendu » (mock-up PX01): its link is a way back, not the only one, and it stays a little less than an offer. */
+export const PROXY_GIVEN_BACK_MS = 8000
 
 /**
  * How long a notice stays: what the caller asked for, else the plain or the action duration. A notice with an action is never shorter than

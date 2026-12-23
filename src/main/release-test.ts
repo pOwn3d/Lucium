@@ -330,7 +330,8 @@ async function steps(options: ReleaseTestOptions, deps: ReleaseTestDeps): Promis
   // ── What no script can try, then the tag.
   deps.say(
     `\nTry dist-drm/Lucium-${v}-arm64.dmg now, on a clean Mac or account (docs/community/release-process.md, step 10): first launch without warning, a page,` +
-      '\nthe Settings, Netflix plays 30 s, Touch ID unlocks the vault, a local HTML file and a PDF, quit, default browser, the extensions of the list.'
+      '\nthe Settings, Netflix plays 30 s, Touch ID unlocks the vault, a local HTML file and a PDF, quit, default browser, the extensions of the list.' +
+      '\nStart the signed package once with --user-data-dir on a new folder: a window must open.'
   )
   const sums = options.dryRun ? [] : sumLines(deps, v)
   /** After a question, which can wait for hours: the commit, the build and the files tried are still those. */

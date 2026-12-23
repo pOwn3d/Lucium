@@ -86,6 +86,37 @@ export function loginToolkit(win: Dom, doc: Dom) {
     }
     return [...byForm.values()]
   }
+  // A field that declares, or is named for, a secret of its own (a one-time code, a password shown as text) is not the identifier.
+  const SECRET_TOKENS = ['one-time-code', 'current-password', 'new-password']
+  const SECRET_NAME = /otp|(?<![a-z])code(?![a-z])|passw/
+  // Names too short or too common to be searched inside a word (`shipping`, `pinterest`): they must be whole words of the name.
+  const SECRET_WORDS = ['passcode', 'pincode', 'verificationcode', 'authcode', 'mfacode', 'smscode', 'securitycode', 'onetimecode', 'pin', 'mfa', '2fa', 'token', 'pwd', 'mdp', 'motdepasse', 'pass']
+  // What a placeholder or a label says in plain words (read without accents).
+  const SECRET_LABEL_WORDS = [...SECRET_WORDS, 'code', 'codigo', 'verification', 'verificacion']
+  // Words of names and addresses, `signUp` read as two words.
+  const split = (text: string): string => text.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase()
+  /** Whether a word of the text, or neighbouring words put together (`pass_code`), is one of `secrets`. */
+  const namesSecret = (text: string, secrets = SECRET_WORDS): boolean => {
+    const parts = split(text).split(/[^a-z0-9]+/)
+    return parts.some((_part, from) => parts.slice(from).some((_last, length) => secrets.includes(parts.slice(from, from + length + 1).join(''))))
+  }
+  const declaresSecret = (el: Dom): boolean => tokens(el).some((token) => SECRET_TOKENS.includes(token))
+  /** Read as written and with `smsCode` as two words. */
+  const secretName = (el: Dom): boolean => {
+    const named = `${el.name ?? ''} ${el.id ?? ''}`
+    return SECRET_NAME.test(named.toLowerCase()) || SECRET_NAME.test(split(named))
+  }
+  /** Whether the name or the id holds a word of the list. */
+  const secretWordName = (el: Dom): boolean => namesSecret(String(el.name ?? '')) || namesSecret(String(el.id ?? ''))
+  /**
+   * Whether a field before a password asks for a secret of its own. What the page declares (a username, an e-mail) wins over its words.
+   */
+  const secretBeforePassword = (el: Dom): boolean => {
+    if (declaresSecret(el)) return true
+    if (el.type === 'email' || tokens(el).some((token) => token === 'username' || token === 'webauthn' || token === 'email')) return false
+    if (secretName(el) || secretWordName(el)) return true
+    return [attribute(el, 'placeholder'), attribute(el, 'aria-label')].some((label) => namesSecret(label.normalize('NFD').replace(/\p{M}/gu, ''), SECRET_LABEL_WORDS))
+  }
   const TEXTUAL = ['text', 'email', 'tel', 'url']
   const HINT = /user|login|e-?mail|mail|ident|account|compte|pseudo|member|membre/i
   /** The field of a group that holds the username for `password`: the best one before it (nearest on a tie). Null when there is none. */
@@ -94,7 +125,7 @@ export function loginToolkit(win: Dom, doc: Dom) {
     let bestScore = 0
     for (const el of group) {
       if (el === password) break
-      if (!TEXTUAL.includes(el.type) || !usable(el) || (needsValue && !el.value)) continue
+      if (!TEXTUAL.includes(el.type) || !usable(el) || (needsValue && !el.value) || secretBeforePassword(el)) continue
       const t = tokens(el)
       const hint = `${el.name ?? ''} ${el.id ?? ''} ${attribute(el, 'placeholder')} ${attribute(el, 'aria-label')}`
       const score = t.includes('username') || t.includes('email') ? 3 : HINT.test(hint) ? 2 : 1
@@ -135,12 +166,7 @@ export function loginToolkit(win: Dom, doc: Dom) {
     const OTHER = /sign[-_ ]?up|regist|inscri|subscri|suscri|abonn|newsletter|creat|creer|(?<![a-z])(?:crea(?:r|me)?|cree[rz]?|creons)(?![a-z])|forgot|reset|reinitiali|recover|recup|restable[cz]|oubli|olvid|perdu|perdid|(?<![a-z])lost(?![a-z])|lost[-_ ]?(?:pass|pw)|(?<![a-z])(?:join|rejoin|rejoign|unete|unirse|apuntate|de[-_ ]alta)/
     // A field that searches takes no identifier, whatever address its form is sent to.
     const SEARCH = /(?<![a-z])(?:q|query)(?![a-z])|search|recherch|busca|busque/
-    // A field that declares, or is named for, a secret of its own (a one-time code, a password shown as text) is not the identifier.
-    const SECRET_TOKENS = ['one-time-code', 'current-password', 'new-password']
-    const SECRET_NAME = /otp|(?<![a-z])code(?![a-z])|passw/
     const plain = (text: string): string => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
-    // Words of names and addresses, `signUp` read as two words.
-    const split = (text: string): string => text.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase()
     const words = (el: Dom, names: string[]): string => split(names.map((name) => attribute(el, name)).join(' '))
     const all = fields()
     // A page longer than what is read may hold a password field further down.
@@ -156,11 +182,11 @@ export function loginToolkit(win: Dom, doc: Dom) {
       const about = form ? words(form, ['id', 'name', 'class', 'action', 'aria-label']) : ''
       // What may say « sign-in »: not the query nor the fragment of the address (`?session=`, `?next=/login`).
       const signing = form ? `${words(form, ['id', 'name', 'class', 'aria-label'])} ${split(attribute(form, 'action').replace(/[?#].*/s, ''))}` : ''
-      const named = `${field.name ?? ''} ${field.id ?? ''}`
-      const own = named.toLowerCase()
-      // Read as written and with `smsCode` as two words.
-      if (tokens(field).some((token) => SECRET_TOKENS.includes(token)) || SECRET_NAME.test(own) || SECRET_NAME.test(split(named))) continue
+      const own = `${field.name ?? ''} ${field.id ?? ''}`.toLowerCase()
+      if (declaresSecret(field) || secretName(field)) continue
       const declared = tokens(field).some((token) => token === 'username' || token === 'webauthn')
+      // What the page declares wins over the word list.
+      if (!declared && secretWordName(field)) continue
       if (!declared && !((field.type === 'email' || field.type === 'text') && SIGN_IN.test(signing))) continue
       const labels = buttons
         // With no form, the buttons tied to none are read, those of `type=button` too: it is how such a page sends.

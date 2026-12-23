@@ -20,7 +20,7 @@ export function javascriptChange(details: unknown): JavascriptChange {
   if (details['setting'] !== 'allow' && details['setting'] !== 'block') return refused("The setting must be 'allow' or 'block'.")
   const secondary = details['secondaryPattern']
   if ((secondary !== undefined && secondary !== '<all_urls>') || details['resourceIdentifier'] !== undefined) return refused('Lucium has no secondary pattern or resource for this setting.')
-  if (details['scope'] !== undefined && details['scope'] !== 'regular') return refused("Only the 'regular' scope exists in Lucium.")
+  if (details['scope'] !== undefined && details['scope'] !== 'regular') return refused("Lucium: Only the 'regular' scope exists in Lucium.")
   const pattern = details['primaryPattern']
   const match = typeof pattern === 'string' && pattern.length <= 2048 ? /^(?:\*|https?):\/\/([^/*?#@\s]+)\/\*$/.exec(pattern) : null
   const host = match ? javascriptHostOf(`https://${match[1]}/`) : null

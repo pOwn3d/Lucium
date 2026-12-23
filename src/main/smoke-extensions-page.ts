@@ -52,7 +52,7 @@ function probeScript(targets: string[], referrerPolicy: string): string {
 
 type Fired = Array<{ kind: string; url: string; event: string }>
 
-const CALLS = ['extensionUpdates', 'extensionsPage', 'getSnapshot', 'onSnapshot', 'openLocalFiles', 'openOverlay', 'openWebStore', 'pathOfDroppedFile']
+const CALLS = ['extensionUpdates', 'extensionsPage', 'getSnapshot', 'onSnapshot', 'openLocalFiles', 'openOverlay', 'openWebStore', 'pathOfDroppedFile', 'storeView']
 
 export async function smokeExtensionsPage({ browser, store }: SmokeContext, check: Check): Promise<void> {
   // A page of the web, on a server of its own, that tries every road to the page and tells what it found of the bridge.
