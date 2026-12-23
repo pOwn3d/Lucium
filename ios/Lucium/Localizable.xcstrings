@@ -12216,19 +12216,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This address isn’t valid. Check it, then try again."
+            "value": "“%@” isn’t a valid address. Check the spelling, or search for this text."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esta dirección no es válida. Revísala e inténtalo de nuevo."
+            "value": "«%@» no es una dirección válida. Revisa la ortografía o busca este texto."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cette adresse n’est pas valide. Vérifiez-la, puis réessayez."
+            "value": "« %@ » n’est pas une adresse valide. Vérifiez l’orthographe, ou cherchez ce texte."
           }
         }
       }
@@ -13467,6 +13467,160 @@
           "stringUnit": {
             "state": "translated",
             "value": "Si vous avez saisi un nom en .local, essayez plutôt l’adresse IP de l’appareil (par exemple 192.168.1.20:8123) : un tel nom est cherché par DNS multicast, qu’iOS peut refuser à une application."
+          }
+        }
+      }
+    },
+    "loadfailure.go-back": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Go back"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volver atrás"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revenir en arrière"
+          }
+        }
+      }
+    },
+    "loadfailure.erase-site-data": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete this site’s cookies"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eliminar las cookies de este sitio"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer les cookies de ce site"
+          }
+        }
+      }
+    },
+    "history.day.today": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoy"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aujourd’hui"
+          }
+        }
+      }
+    },
+    "history.day.yesterday": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yesterday"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ayer"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hier"
+          }
+        }
+      }
+    },
+    "history.forget.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove this page from history?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Quitar esta página del historial?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retirer cette page de l’historique ?"
+          }
+        }
+      }
+    },
+    "loadfailure.search %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search for “%@”"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscar «%@»"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rechercher « %@ »"
+          }
+        }
+      }
+    },
+    "tabs.others": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otros"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autres"
           }
         }
       }

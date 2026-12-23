@@ -9,16 +9,24 @@ struct TabsSheet: View {
     @State private var query = ""
     @State private var namingFolder = false
     @State private var nameText = ""
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    private var layout: TabsSheetLayout { TabsSheetLayout.choose(compactHeight: verticalSizeClass == .compact, largeText: typeSize.isAccessibilitySize) }
 
     var body: some View {
         NavigationStack(path: $path) {
             VStack(spacing: 0) {
-                header
-                searchField
+                if layout.topBar {
+                    topBar.background { headerGround }
+                } else {
+                    header.background { headerGround }
+                    searchField
+                }
                 content
             }
             .background(Color(.systemGroupedBackground))
-            .safeAreaInset(edge: .bottom, spacing: 0) { footer }
+            .safeAreaInset(edge: .bottom, spacing: 0) { if !layout.topBar { footer } }
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: SheetRoute.self) { route in
                 switch route {
@@ -50,21 +58,73 @@ struct TabsSheet: View {
                         .accessibilityLabel(Text("spaces.title"))
                 }
             }
-            HStack(spacing: 6) {
-                IconView(.person, size: 14)
-                Text("tabs.profile \(model.profileTitle)")
+            if layout.showsProfile {
+                HStack(spacing: 6) {
+                    IconView(.person, size: 14)
+                    Text("tabs.profile \(model.profileTitle)")
+                }
+                .font(.footnote)
+                .foregroundStyle(.tintedSecondaryText)
+                .padding(.horizontal, 6)
             }
-            .font(.footnote)
-            .foregroundStyle(.tintedSecondaryText)
-            .padding(.horizontal, 6)
         }
         .padding(.horizontal, Gap.m)
         .padding(.top, Gap.xs)
         .padding(.bottom, Gap.m)
         .frame(maxWidth: .infinity, alignment: .leading)
-        // The colours of the theme are strong (they colour a whole window on the Mac); under text they are laid pale on the ground, as on the mockup.
-        .background { SpaceGradient(colors: model.colors(of: model.activeSpace)).ignoresSafeArea(edges: .top) }
     }
+
+    /// The one bar of a phone held sideways (board IL02): the space in a menu, the search, « + » and « Done ».
+    private var topBar: some View {
+        VStack(spacing: Gap.xs) {
+            HStack(spacing: Gap.s) {
+                spaceMenu
+                if layout.searchInTopBar { searchBox } else { Spacer(minLength: 0) }
+                Button { model.newTab() } label: { IconView(.plus).frame(width: 44, height: 44).contentShape(Rectangle()) }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(.accentText)
+                    .disabled(model.activeSpaceCovered)
+                    .opacity(model.activeSpaceCovered ? 0.4 : 1)
+                    .accessibilityLabel(Text("tabs.new"))
+                Button { model.tabsSheetShown = false } label: { Text("tabs.done").fontWeight(.semibold).frame(minHeight: 44).contentShape(Rectangle()) }
+                    .buttonStyle(.plain)
+            }
+            if !layout.searchInTopBar { searchBox }
+        }
+        .padding(.horizontal, Gap.l)
+        .padding(.vertical, Gap.xs)
+    }
+
+    /// The spaces, the profile of the one on screen, and the way to manage them.
+    private var spaceMenu: some View {
+        Menu {
+            Section {
+                Picker("spaces.title", selection: Binding(get: { model.activeSpace.id }, set: { model.selectSpace($0) })) {
+                    ForEach(model.spaces) { space in Text(verbatim: "\(space.emoji) \(space.name)").tag(space.id) }
+                }
+                .pickerStyle(.inline)
+            } header: {
+                Text("tabs.profile \(model.profileTitle)")
+            }
+            Button("spaces.title") {
+                model.tabsSheetShown = false
+                model.spacesSheetShown = true
+            }
+        } label: {
+            HStack(spacing: 6) {
+                SpacePastille(space: model.activeSpace, colors: model.colors(of: model.activeSpace), size: 22)
+                Text(verbatim: model.activeSpace.name).font(.subheadline.weight(.semibold)).lineLimit(1)
+                IconView(.chevron, size: 12).rotationEffect(.degrees(90))
+            }
+            .foregroundStyle(Color.primary)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .accessibilityLabel(Text("bar.space.of \(model.activeSpace.name)"))
+    }
+
+    // The colours of the theme are strong (they colour a whole window on the Mac); under text they are laid pale on the ground, as on the mockup.
+    private var headerGround: some View { SpaceGradient(colors: model.colors(of: model.activeSpace)).ignoresSafeArea(edges: .top) }
 
     private func spacePill(_ space: Space) -> some View {
         let active = space.id == model.activeSpace.id
@@ -75,7 +135,8 @@ struct TabsSheet: View {
             }
             .padding(.leading, Gap.s)
             .padding(.trailing, Gap.m)
-            .frame(height: 44)
+            .fixedSize(horizontal: true, vertical: false)
+            .frame(minHeight: 44)
             .background(active ? Color(.systemBackground).opacity(0.72) : Color.clear, in: Capsule())
             .contentShape(Capsule())
         }
@@ -85,6 +146,13 @@ struct TabsSheet: View {
     }
 
     private var searchField: some View {
+        searchBox
+            .padding(.horizontal, Gap.l)
+            .padding(.top, Gap.m)
+            .padding(.bottom, Gap.xs)
+    }
+
+    private var searchBox: some View {
         HStack(spacing: Gap.s) {
             IconView(.search, size: 17).foregroundStyle(.fieldHint)
             TextField("tabs.search", text: $query, prompt: Text("tabs.search").foregroundStyle(.fieldHint))
@@ -100,28 +168,47 @@ struct TabsSheet: View {
             }
         }
         .padding(.horizontal, Gap.m)
-        .frame(height: 40)
+        .frame(minHeight: 40)
         .disabled(model.activeSpaceCovered)
         .background(.fill.tertiary, in: RoundedRectangle(cornerRadius: Radius.m, style: .continuous))
-        .padding(.horizontal, Gap.l)
-        .padding(.top, Gap.m)
-        .padding(.bottom, Gap.xs)
     }
 
     // MARK: Lists
 
     @ViewBuilder private var content: some View {
         let searching = !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        List {
-            if searching {
-                searchResults
-            } else {
-                if model.activeSpaceCovered { lockedNotice } else { library }
+        if layout.twoColumns && !searching && !model.activeSpaceCovered {
+            // Each column scrolls by itself.
+            HStack(spacing: 0) {
+                list {
+                    favoriteRow
+                    pinnedSection
+                }
+                list {
+                    todaySection
+                    otherSection
+                }
+            }
+        } else {
+            list {
+                if searching {
+                    searchResults
+                } else if model.activeSpaceCovered {
+                    lockedNotice
+                } else {
+                    library
+                }
             }
         }
-        .listStyle(.insetGrouped)
-        .scrollContentBackground(.hidden)
-        .scrollDismissesKeyboard(.interactively)
+    }
+
+    private func list<Rows: View>(@ViewBuilder _ rows: () -> Rows) -> some View {
+        List { rows() }
+            .listStyle(.insetGrouped)
+            .listSectionSpacing(layout.topBar ? .compact : .default)
+            .contentMargins(.top, layout.topBar ? Gap.xs : nil, for: .scrollContent)
+            .scrollContentBackground(.hidden)
+            .scrollDismissesKeyboard(.interactively)
     }
 
     /// A locked space lists nothing: not a title, not a site, not a favourite (the lists of the model are empty; this says why).
@@ -145,9 +232,15 @@ struct TabsSheet: View {
     }
 
     @ViewBuilder private var library: some View {
+        if !layout.favoritesLast { favoriteGrid }
+        pinnedSection
+        todaySection
+        if layout.favoritesLast { favoriteLines }
+        if layout.topBar { otherSection } else { keptAndArchive }
+    }
+
+    @ViewBuilder private var favoriteGrid: some View {
         let favorites = model.favorites
-        let pinned = model.pinnedRows()
-        let today = model.todayTabs
         if !favorites.isEmpty {
             Section {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Gap.s), count: 4), spacing: Gap.s) {
@@ -157,7 +250,40 @@ struct TabsSheet: View {
                 .listRowBackground(Color.clear)
             }
         }
-        Section {
+    }
+
+    /// One row of low tiles, which scrolls sideways past the fourth (board IL02).
+    @ViewBuilder private var favoriteRow: some View {
+        let favorites = model.favorites
+        if !favorites.isEmpty {
+            Section {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: Gap.s) {
+                        ForEach(favorites) { favorite in FavoriteTile(model: model, favorite: favorite, height: 36).containerRelativeFrame(.horizontal, count: 4, spacing: Gap.s) }
+                    }
+                }
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
+            } header: {
+                sectionTitle(Text("command.section.favorites"))
+            }
+        }
+    }
+
+    @ViewBuilder private var favoriteLines: some View {
+        let favorites = model.favorites
+        if !favorites.isEmpty {
+            Section {
+                ForEach(favorites) { favorite in favoriteLine(favorite) }
+            } header: {
+                sectionTitle(Text("command.section.favorites"))
+            }
+        }
+    }
+
+    private var pinnedSection: some View {
+        let pinned = model.pinnedRows()
+        return Section {
             if pinned.isEmpty { Text("tabs.pinned.empty").font(.subheadline).foregroundStyle(.secondaryText) }
             ForEach(pinned) { row in
                 switch row {
@@ -175,6 +301,10 @@ struct TabsSheet: View {
                     .accessibilityLabel(Text("folder.new"))
             }
         }
+    }
+
+    @ViewBuilder private var todaySection: some View {
+        let today = model.todayTabs
         if !today.isEmpty {
             Section {
                 ForEach(today) { tab in TabRowView(model: model, tab: tab, showsClose: true) }
@@ -191,35 +321,66 @@ struct TabsSheet: View {
                 }
             }
         }
+    }
+
+    @ViewBuilder private var keptAndArchive: some View {
+        Section { keptRow }
+        if model.archiveCount > 0 { Section { archiveRow } }
+    }
+
+    private var otherSection: some View {
         Section {
-            Button { model.showKept(model.keptList) } label: {
-                HStack(spacing: Gap.m) {
-                    IconView(.bookmark, size: 22).foregroundStyle(.secondaryText)
-                    Text("kept.title").font(.subheadline)
-                    Spacer(minLength: 8)
-                    Text("kept.count \(model.bookmarks.count + model.readLaterPages.count)").font(.footnote).foregroundStyle(.secondaryText)
-                    IconView(.chevron, size: 16).foregroundStyle(.secondaryText)
-                }
-                .frame(minHeight: 48)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
+            keptRow
+            if model.archiveCount > 0 { archiveRow }
+        } header: {
+            sectionTitle(Text("tabs.others"))
         }
-        if model.archiveCount > 0 {
-            Section {
-                Button { path.append(.archive) } label: {
-                    HStack(spacing: Gap.m) {
-                        IconView(.archive, size: 22).foregroundStyle(.secondaryText)
-                        Text("archive.title").font(.subheadline)
-                        Spacer(minLength: 8)
-                        Text("archive.count \(model.archiveCount)").font(.footnote).foregroundStyle(.secondaryText)
-                        IconView(.chevron, size: 16).foregroundStyle(.secondaryText)
-                    }
-                    .frame(minHeight: 48)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
+    }
+
+    private var keptRow: some View {
+        Button { model.showKept(model.keptList) } label: {
+            HStack(spacing: Gap.m) {
+                IconView(.bookmark, size: 22).foregroundStyle(.secondaryText)
+                Text("kept.title").font(.subheadline)
+                Spacer(minLength: 8)
+                Text("kept.count \(model.bookmarks.count + model.readLaterPages.count)").font(.footnote).foregroundStyle(.secondaryText)
+                IconView(.chevron, size: 16).foregroundStyle(.secondaryText)
             }
+            .frame(minHeight: 48)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var archiveRow: some View {
+        Button { path.append(.archive) } label: {
+            HStack(spacing: Gap.m) {
+                IconView(.archive, size: 22).foregroundStyle(.secondaryText)
+                Text("archive.title").font(.subheadline)
+                Spacer(minLength: 8)
+                Text("archive.count \(model.archiveCount)").font(.footnote).foregroundStyle(.secondaryText)
+                IconView(.chevron, size: 16).foregroundStyle(.secondaryText)
+            }
+            .frame(minHeight: 48)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func favoriteLine(_ favorite: Favorite) -> some View {
+        Button { model.openFavorite(favorite) } label: {
+            HStack(spacing: Gap.m) {
+                SiteTile(address: favorite.url, size: 22)
+                Text(verbatim: favorite.title).font(.subheadline).lineLimit(1)
+                Spacer(minLength: 8)
+            }
+            .frame(minHeight: 48)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(model.isShown(favorite) ? .isSelected : [])
+        .contextMenu {
+            Button(role: .destructive) { model.removeFavorite(favorite) } label: { Label { Text("tabs.remove-favorite") } icon: { IconView(.trash) } }
         }
     }
 
@@ -230,7 +391,10 @@ struct TabsSheet: View {
     // MARK: Footer
 
     private var footer: some View {
-        HStack(spacing: 10) {
+        // At the accessibility sizes the two buttons stack, each the whole width: « New tab » above, « Done » under it.
+        let large = typeSize.isAccessibilitySize
+        let layout = large ? AnyLayout(VStackLayout(spacing: Gap.s)) : AnyLayout(HStackLayout(spacing: 10))
+        return layout {
             Button { model.newTab() } label: {
                 HStack(spacing: 6) {
                     IconView(.plus, size: 18)
@@ -247,7 +411,7 @@ struct TabsSheet: View {
             Button { model.tabsSheetShown = false } label: {
                 Text("tabs.done").fontWeight(.semibold)
                     .padding(.horizontal, 18)
-                    .frame(minHeight: 46)
+                    .frame(maxWidth: large ? .infinity : nil, minHeight: 46)
                     .background(Color(.systemBackground), in: RoundedRectangle(cornerRadius: Radius.l, style: .continuous))
                     .overlay { RoundedRectangle(cornerRadius: Radius.l, style: .continuous).strokeBorder(Color.primary.opacity(0.1), lineWidth: Stroke.hairline) }
             }

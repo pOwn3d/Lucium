@@ -321,7 +321,7 @@ struct SiteDataFlow: ViewModifier {
         return content
             .confirmationDialog("sitedata.title", isPresented: Binding(get: { model.siteDataAsked != nil }, set: { if !$0 { model.siteDataAsked = nil } }),
                                 titleVisibility: .visible, presenting: model.siteDataAsked) { host in
-                Button("sitedata.erase \(host)", role: .destructive) { Task { erased = await model.clearSiteData(host: host) } }
+                Button("sitedata.erase \(host)", role: .destructive) { Task { erased = await model.clearSiteDataAndRetry(host: host) } }
                 Button("spaces.cancel", role: .cancel) {}
             } message: { host in
                 Text("sitedata.message \(host) \(profile)")

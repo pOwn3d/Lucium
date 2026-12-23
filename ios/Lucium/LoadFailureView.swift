@@ -1,7 +1,7 @@
 import LuciumKit
 import SwiftUI
 
-/// The screen of a page that did not load: what happened in one sentence, and « Try again ». It replaces the blank page WebKit leaves.
+/// The screen of a page that did not load: what happened in one sentence, and the one action that fits it (`LoadFailure.action`). It replaces the blank page WebKit leaves.
 /// The Mac says the same things in `src/shared/error-pages.ts`; a refused certificate keeps its own prompt (`PrivacyScreen`).
 struct LoadFailureView: View {
     let failure: LoadFailure
@@ -10,6 +10,14 @@ struct LoadFailureView: View {
     var openOverHttp: () -> Void = {}
     /// « Change the address » for a `.local` name that did not answer: the command bar opens with the address, to replace the name by the IP address.
     var editAddress: () -> Void = {}
+    /// « Go back » for a refused certificate, offered only when there is a page to go back to.
+    var goBack: () -> Void = {}
+    var canGoBack = false
+    /// « Delete the cookies of this site » for a loop of redirects: asks first (`SiteDataFlow`).
+    var eraseSiteData: () -> Void = {}
+    var isPrivate = false
+    /// « Search for … » for an address that is not one.
+    var search: () -> Void = {}
     @Environment(\.openURL) private var openURL
 
     var body: some View {
@@ -41,14 +49,21 @@ struct LoadFailureView: View {
                         .foregroundStyle(.secondaryText)
                         .multilineTextAlignment(.center)
                 }
-                if failure.retryAddress != nil {
-                    Button(action: retry) {
-                        Text("loadfailure.retry").frame(maxWidth: .infinity, minHeight: 44).foregroundStyle(.onAccent)
+                if let action = failure.action(canGoBack: canGoBack, isPrivate: isPrivate) {
+                    Button(action: handler(action)) {
+                        Text(Self.label(action, site: failure.site)).frame(maxWidth: .infinity, minHeight: 44).foregroundStyle(.onAccent)
                     }
                     .buttonStyle(.borderedProminent)
                     .tint(AccentFill())
                     .frame(maxWidth: 360)
                     .padding(.top, 8)
+                }
+                if let second = failure.secondaryAction(canGoBack: canGoBack, isPrivate: isPrivate) {
+                    Button(action: handler(second)) {
+                        Text(Self.label(second, site: failure.site)).frame(maxWidth: .infinity, minHeight: 44).foregroundStyle(.accentText)
+                    }
+                    .buttonStyle(.bordered)
+                    .frame(maxWidth: 360)
                 }
                 if failure.httpAddress != nil {
                     Button(action: openOverHttp) {
@@ -57,7 +72,7 @@ struct LoadFailureView: View {
                     .buttonStyle(.bordered)
                     .frame(maxWidth: 360)
                 }
-                if failure.suggestsIpAddress, failure.editableAddress != nil {
+                if failure.suggestsIpAddress, failure.editableAddress != nil, failure.action(canGoBack: canGoBack, isPrivate: isPrivate) != .editAddress {
                     Button(action: editAddress) {
                         Text("loadfailure.edit-address").frame(maxWidth: .infinity, minHeight: 44).foregroundStyle(.accentText)
                     }
@@ -88,6 +103,26 @@ struct LoadFailureView: View {
         .scrollBounceBehavior(.basedOnSize)
         .background(Color(.systemBackground))
         .accessibilityElement(children: .contain)
+    }
+
+    private func handler(_ action: LoadFailure.Action) -> () -> Void {
+        switch action {
+        case .retry: retry
+        case .editAddress: editAddress
+        case .goBack: goBack
+        case .eraseSiteData: eraseSiteData
+        case .search: search
+        }
+    }
+
+    static func label(_ action: LoadFailure.Action, site: String = "") -> LocalizedStringKey {
+        switch action {
+        case .retry: "loadfailure.retry"
+        case .editAddress: "loadfailure.edit-address"
+        case .goBack: "loadfailure.go-back"
+        case .eraseSiteData: "loadfailure.erase-site-data"
+        case .search: "loadfailure.search \(site)"
+        }
     }
 
     /// Written out key by key: the catalogue test reads the keys from the sources, and a key built from the kind would be invisible to it.

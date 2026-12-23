@@ -14,18 +14,20 @@ struct TabRowView: View {
     let tab: TabItem
     var showsClose = false
     @Environment(\.dynamicTypeSize) private var typeSize
+    @ScaledMetric(relativeTo: .subheadline) private var titleLine = 20.0
 
     var body: some View {
         let shown = model.isShown(tab)
+        let large = typeSize.isAccessibilitySize
         HStack(spacing: Gap.m) {
             Button { model.openTab(tab) } label: {
-                HStack(spacing: Gap.m) {
-                    SiteTile(address: tab.url, size: 22)
+                HStack(alignment: large ? .top : .center, spacing: Gap.m) {
+                    if large { SiteTile(address: tab.url, size: 22).onFirstLine(titleLine) } else { SiteTile(address: tab.url, size: 22) }
                     if tab.isPrivate { ProjectIcon(name: .privateMask, size: 18).foregroundStyle(Color.secondaryText) }
                     VStack(alignment: .leading, spacing: 1) {
                         // The largest sizes of text give a title room to be read: three lines instead of one.
                         TabTitle(tab: tab).font(.subheadline).fontWeight(shown ? .semibold : .regular).lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
-                        detail(shown: shown).font(.caption).foregroundStyle(.secondaryText).lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
+                        detail(shown: shown).font(.caption).foregroundStyle(.secondaryText).lineLimit(1)
                     }
                     Spacer(minLength: 8)
                     if shown && tab.pinned { IconView(.check, size: 18).foregroundStyle(.accentText) }
@@ -53,7 +55,7 @@ struct TabRowView: View {
         } else if shown {
             Text("tabs.site-on-screen \(host)")
         } else {
-            Text(verbatim: host)
+            HostText(host: host)
         }
     }
 }

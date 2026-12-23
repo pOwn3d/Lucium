@@ -59,6 +59,9 @@ extension Color {
     /// The shadow of a floating surface.
     static let shadow = Color.black.opacity(0.28)
 
+    /// A secondary line that has to be read (the system's `.secondary` is 3.4:1 on white): 4.5:1 and more in both schemes (`HistoryListTests`).
+    static let detailText = Color("DetailText")
+
     /// A secondary text on a plain ground. Never `.secondary`: the system's is under 4.5:1 on a light ground.
     static let secondaryText = Color(role: .secondaryText)
     /// The hint of a search field, and a secondary text on a filled field.

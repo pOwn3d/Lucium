@@ -75,7 +75,7 @@ struct SettingsScreen: View {
     @ViewBuilder private func rowView(_ row: SettingsRow) -> some View {
         switch row {
         case .searchEngine:
-            link(row, "settings.search.title") { Text(verbatim: SearchEngine.name(forTemplate: model.searchTemplate)) }
+            link(row, "settings.search.title") { Text(verbatim: SearchEngine.name(forTemplate: model.searchTemplate)).wholeWord() }
         case .tabs:
             link(row, "settings.tabs.title") { TabsSettingsScreen.archiveName(hours: model.archiveHours) }
         case .appearance:
@@ -338,7 +338,7 @@ struct SearchEngineScreen: View {
                     row(Text("settings.search.inherited \(defaultEngine)"), selected: choice == .inherited) { model.chooseSearchEngine(.inherited) }
                 }
                 ForEach(SearchEngine.presets, id: \.url) { preset in
-                    row(Text(verbatim: preset.name), selected: choice == .engine(preset.url)) { model.chooseSearchEngine(.engine(preset.url)) }
+                    row(Text(verbatim: preset.name), oneWord: true, selected: choice == .engine(preset.url)) { model.chooseSearchEngine(.engine(preset.url)) }
                 }
                 if case .engine(let template) = choice, !SearchEngine.isPreset(template) {
                     // Typed on the Mac, where the address can be checked: it stays until another engine is chosen.
@@ -354,10 +354,10 @@ struct SearchEngineScreen: View {
     }
 
     /// A choice: its name, and a check on the one that is in force. VoiceOver reads it as selected.
-    private func row(_ title: Text, selected: Bool, action: @escaping () -> Void) -> some View {
+    private func row(_ title: Text, oneWord: Bool = false, selected: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: Gap.m) {
-                title.foregroundStyle(Color.primary)
+                title.foregroundStyle(Color.primary).lineLimit(oneWord ? 1 : nil).minimumScaleFactor(oneWord ? 0.5 : 1)
                 Spacer(minLength: 8)
                 if selected { IconView(.check).foregroundStyle(.accentText) }
             }
