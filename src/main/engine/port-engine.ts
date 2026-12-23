@@ -36,13 +36,19 @@ export interface PermissionPolicy {
 /** What the form guard asks of the shell before a password goes to an `http:` address: the host it goes to and the page that holds the form (absent for a popup). True lets it go. */
 export type InsecureFormAsk = (request: { host: string; pageId?: string }) => Promise<boolean>
 
+/** A page held to the addresses it is made for: a navigation that leaves them is stopped, and its address handed back. */
+export interface PageConfine {
+  allows(url: string): boolean
+  left(url: string): void
+}
+
 export interface EnginePages {
   info(): EngineInfo
   /**
    * `extensionPanel` hosts an extension page (side panel): it is not a tab, so extensions must not see it in chrome.tabs. `autoplay` is the
    * mode the page is made with and keeps for its life (Electron cannot change it later); absent, the general choice of `setDefaultAutoplay`.
    */
-  createPage(opts: { id: string; profileId: string; extensionPanel?: boolean; windowId?: string; autoplay?: AutoplayMode; adopt?: OpenedWindow; ownSpace?: boolean }, events: PageEvents): Page
+  createPage(opts: { id: string; profileId: string; extensionPanel?: boolean; windowId?: string; autoplay?: AutoplayMode; adopt?: OpenedWindow; ownSpace?: boolean; confine?: PageConfine }, events: PageEvents): Page
   /**
    * The password manager's page bridge: loads the script that reports submitted sign-in forms into the main frame of the pages of every profile,
    * or takes it away (a page keeps what it has until it is loaded again). Off, nothing is registered and no message is heard. A private context

@@ -10,6 +10,7 @@ import type { LittleOrigin } from '@shared/little'
 import type { SiteMute } from '@shared/muted-sites'
 import type { BrowserWindow, WebContents, WebContentsView } from 'electron'
 import { InternalPages } from './internal-pages'
+import { StoreViews } from './store-view'
 import type { ScreenWatch } from './screen-notice'
 import type { OnDemandView } from './on-demand-view'
 import type { AskSheetAnswer, AskSheetRequest } from '@shared/ask-sheet'
@@ -372,6 +373,16 @@ export abstract class BrowserBase {
   protected readonly colorUnread = new Set<string>()
   /** The summary tabs: they stay on about:blank while their text is written, and are never closed as empty tabs. */
   protected readonly summaryTabs = new Set<string>()
+  /** The store drawn in the tab « Boutique » of the Extensions page (shell/store-view.ts). */
+  protected readonly storeViews = new StoreViews({
+    create: (tabId) => this.createStorePage(tabId),
+    allowed: (tabId) => this.storeViewAllowed(tabId),
+    relayout: () => this.relayout()
+  })
+  protected abstract createStorePage(tabId: string): Page | null
+  protected abstract storeViewAllowed(tabId: string): boolean
+  protected abstract relayout(): void
+
   /** The Extensions page in the tabs of this window (shell/internal-pages.ts): which tabs have it, what the gate is told of them, what the page is sent, the console it needs. */
   protected readonly internalPages = new InternalPages({
     tabs: () => this.store.get().tabs,

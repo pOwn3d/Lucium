@@ -849,6 +849,7 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
       appLocked: () => getLockService()?.isAppLocked() === true,
       openSettings: (pane, anchor) => browser.openOverlay({ panel: 'settings', pane, ...(anchor !== undefined ? { anchor } : {}) }),
       openWebStore: () => browser.openWebStore(),
+      storeView: (id, rect) => browser.placeStoreView(id, rect),
       updates: (target) => void (target ? browser.extensionControl?.reviewUpdate(target.profileId, target.extensionId) : browser.extensionControl?.checkUpdates()),
       openFiles: (urls, refused) => {
         urls.forEach((url, i) => browser.dispatch({ type: 'tab/open', url, background: i > 0 }))

@@ -2,6 +2,8 @@
 // events, their adoption by another window, their end, and what follows a change of a page.
 
 
+import { getLockService } from '../lock-service'
+import { STORE_VIEW_URL, storeViewShows } from '@shared/store-view'
 import { containerSessionKey } from '@shared/private-route'
 import { ownSpaceWanted, takesSpace } from '@shared/video-space'
 import type { SpaceOwner } from './video-space'
@@ -68,6 +70,8 @@ export abstract class BrowserPages extends BrowserTools {
     }
   }
 
+  private storeViewCounter = 0
+
   protected ensurePage(tab: TabItem): Page {
     const existing = this.pages.get(tab.id)
     if (existing) return existing
@@ -125,6 +129,38 @@ export abstract class BrowserPages extends BrowserTools {
     else page.loadURL(tab.url)
     this.internalPages.reconcile()
     return page
+  }
+
+  /** The store of the tab « Boutique »: a page of the profile of the tab's space that is no tab, held to the store (shared/store-view.ts). */
+  protected createStorePage(tabId: string): Page | null {
+    const state = this.store.get()
+    const tab = state.tabs.find((t) => t.id === tabId)
+    if (!tab) return null
+    const profileId = state.spaces.find((s) => s.id === tab.spaceId)?.profileId ?? 'default'
+    const open = (url: string): void => {
+      if (/^https?:\/\//i.test(url)) this.dispatch({ type: 'tab/open', url })
+    }
+    const noop = (): void => {}
+    const page = this.engine.createPage(
+      { id: this.pageId(`store-view-${++this.storeViewCounter}`), profileId, windowId: this.options.windowId, confine: { allows: storeViewShows, left: open } },
+      { update: noop, openWindow: open, focused: noop, domReady: noop, found: noop, searchSelection: noop }
+    )
+    page.loadURL(STORE_VIEW_URL)
+    return page
+  }
+
+  protected storeViewAllowed(tabId: string): boolean {
+    const tab = this.store.get().tabs.find((t) => t.id === tabId)
+    return (
+      !this.isPrivate() &&
+      this.store.get().settings.webStoreInstall &&
+      getLockService()?.isAppLocked() !== true &&
+      this.pages.has(tabId) &&
+      tab !== undefined &&
+      tab.private !== true &&
+      tab.container === undefined &&
+      isInternalPageUrl(tab.url)
+    )
   }
 
   /**

@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { noiseKey, noiseMark, type JournalEntry } from '@shared/extension-journal'
 import { describeManifest, type ExtensionRow } from '@shared/extension-page'
 import { setLanguage, t, tp } from '@shared/i18n'
-import type { LuciumApi, UiSnapshot } from '@shared/ipc'
+import type { InternalPageApi, UiSnapshot } from '@shared/ipc'
 import { createInitialState } from '@shared/sidebar'
 import { DetailRows, ExtensionCard, ExtensionsPage, JournalLines } from './ExtensionsPage'
 import { JournalActions, JournalPanel } from './ExtensionJournal'
@@ -27,9 +27,10 @@ describe('a request of the page that fails', () => {
   async function page(failure: Error): Promise<HTMLElement> {
     // One extension: the page asks for the details of the manifests when the list it is given changes.
     const snapshot = { state: createInitialState({ now: 1, newId: () => 'id' }), extensions: [{ id: 'a'.repeat(32), name: 'Sonde', version: '1.0.0', profileId: 'default', source: 'store', enabled: true }] } as unknown as UiSnapshot
-    ;(window as unknown as { lucium: Partial<LuciumApi> }).lucium = {
+    ;(window as unknown as { lucium: Partial<InternalPageApi> }).lucium = {
       getSnapshot: async () => snapshot,
       onSnapshot: () => () => undefined,
+      storeView: async () => false,
       extensionsPage: () => Promise.reject(failure)
     }
     mounted = mount(createElement(ExtensionsPage))
@@ -59,9 +60,10 @@ describe('the requests the page makes by itself', () => {
   async function page(extensions: unknown[], answer: (request: { op: string }) => Promise<unknown>) {
     const asked: string[] = []
     const snapshot = { state: createInitialState({ now: 1, newId: () => 'id' }), extensions } as unknown as UiSnapshot
-    ;(window as unknown as { lucium: Partial<LuciumApi> }).lucium = {
+    ;(window as unknown as { lucium: Partial<InternalPageApi> }).lucium = {
       getSnapshot: async () => snapshot,
       onSnapshot: () => () => undefined,
+      storeView: async () => false,
       extensionsPage: ((request: { op: string }) => {
         asked.push(request.op)
         return answer(request)
@@ -173,9 +175,10 @@ describe('the page in a tab', () => {
   async function pageAt(path: string) {
     history.replaceState(null, '', path)
     const snapshot = { state: createInitialState({ now: 1, newId: () => 'id' }), extensions } as unknown as UiSnapshot
-    ;(window as unknown as { lucium: Partial<LuciumApi> }).lucium = {
+    ;(window as unknown as { lucium: Partial<InternalPageApi> }).lucium = {
       getSnapshot: async () => snapshot,
       onSnapshot: () => () => undefined,
+      storeView: async () => false,
       extensionsPage: (async () => ({ ok: true, details: [], journal: [] })) as never
     }
     mounted = mount(createElement(ExtensionsPage))
@@ -302,7 +305,8 @@ describe('reading the errors of an extension', () => {
     const extensions = [{ id, name: 'Sonde', version: '1.0.0', profileId: 'default', source: 'store', enabled: true }]
     let push: (snapshot: UiSnapshot) => void = () => undefined
     let served = false
-    ;(window as unknown as { lucium: Partial<LuciumApi> }).lucium = {
+    ;(window as unknown as { lucium: Partial<InternalPageApi> }).lucium = {
+      storeView: async () => true,
       getSnapshot: async () => ({ state, extensions }) as unknown as UiSnapshot,
       onSnapshot: (listener) => {
         push = listener
@@ -345,4 +349,19 @@ describe('« Démarrer » on a stopped service worker', () => {
       expect(act.mock.calls).toEqual([[{ op: 'start-worker', profileId: 'work', extensionId: id }]])
     })
   }
+})
+
+describe('the store drawn in the page', () => {
+  it('asks for a view over its room on the tab « Boutique », and for none once another tab is shown', async () => {
+    history.replaceState(null, '', '/?view=store')
+    const storeView = vi.fn(async () => true)
+    const snapshot = { state: createInitialState({ now: 1, newId: () => 'id' }), extensions: [] } as unknown as UiSnapshot
+    ;(window as unknown as { lucium: Partial<InternalPageApi> }).lucium = { getSnapshot: async () => snapshot, onSnapshot: () => () => undefined, extensionsPage: (async () => ({ ok: true, details: [], journal: [] })) as never, storeView }
+    mounted = mount(createElement(ExtensionsPage))
+    for (let turn = 0; turn < 6; turn++) await settle(() => new Promise((resolve) => setTimeout(resolve, 0)))
+    expect(storeView).toHaveBeenLastCalledWith({ x: 0, y: 0, width: 0, height: 0 })
+    await settle(async () => mounted!.container.querySelector<HTMLButtonElement>('#xp-tab-list')!.click())
+    expect(storeView).toHaveBeenLastCalledWith(null)
+    history.replaceState(null, '', '/')
+  })
 })

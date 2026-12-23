@@ -505,6 +505,7 @@ export class Browser extends BrowserLayout {
     this.webPanel?.page.destroy()
     // The console of the extensions is no longer listened to for the pages this window held.
     this.internalPages.dispose()
+    this.storeViews.dispose()
     for (const page of this.pages.values()) page.destroy()
     this.pages.clear()
     this.privatePages.clear()

@@ -4,8 +4,8 @@
 // Erreurs, the switch at the bottom right) and a page "Détails" with its rows. Nothing is decided here: each action is one request to the main
 // process (shared/extension-page.ts), which checks it and answers with a sentence; the list itself comes with the snapshots.
 
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
-import type { ExtensionInfo } from '@shared/ipc'
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode, type Ref } from 'react'
+import type { ExtensionInfo, InternalPageApi } from '@shared/ipc'
 import type { Settings } from '@shared/model'
 import type { JournalEntry } from '@shared/extension-journal'
 import { JOURNAL_MAX, journalCounts, journalRuns, noiseOf } from '@shared/extension-journal'
@@ -52,6 +52,9 @@ import { tabListKeys } from './radio-keys'
 import { settingsPath } from '@shared/settings-path'
 
 const POLL_MS = 1500
+
+/** The calls only the tab of this page has (preload/internal-extensions.ts). */
+const pageApi = (): InternalPageApi => api() as unknown as InternalPageApi
 
 interface Notice {
   text: string
@@ -221,12 +224,24 @@ export function ViewTabs({ view, installed, storeAllowed, onShow }: { view: List
 }
 
 /**
- * What the tab « Boutique » shows: the way to the store in a tab of its own. The store refuses to be framed (`x-frame-options: DENY`), and a
- * view of its own over the page is not proven (the engine check of smoke-webstore.ts). Nothing is asked of Google before the click: « offline »
- * is what the system says of the network, not a try.
+ * What the tab « Boutique » shows: the store itself, drawn by the main process over the room kept here (shell/store-view.ts; the store refuses to be
+ * framed, `x-frame-options: DENY`), with the way to the store in a tab above it. When it is not drawn, or the system says there is no network, that
+ * way is all there is. Nothing is asked of Google while another tab is shown.
  */
-export function StorePanel({ allowed, online, onRetry }: { allowed: boolean; online: boolean; onRetry: () => void }) {
+export function StorePanel({ allowed, online, onRetry, drawn = null, room }: { allowed: boolean; online: boolean; onRetry: () => void; drawn?: boolean | null; room?: Ref<HTMLDivElement> }) {
   if (!allowed) return null
+  if (online && drawn !== false) {
+    return (
+      <>
+        <div className="xp-store-bar">
+          <button className="tk-btn quiet" onClick={() => api().openWebStore()}>
+            {t('extpage.ouvrir-la-boutique-dans-un-onglet')}
+          </button>
+        </div>
+        <div ref={room} className="xp-store-room" />
+      </>
+    )
+  }
   return (
     <div className="tk-empty" role="status">
       <b>{online ? t('extpage.la-boutique-ne-s-affiche-pas-ici') : t('extpage.la-boutique-n-est-pas-joignable')}</b>
@@ -235,6 +250,17 @@ export function StorePanel({ allowed, online, onRetry }: { allowed: boolean; onl
       </button>
     </div>
   )
+}
+
+/** The place of an element in the page, as the main process takes it (CSS pixels, whole). */
+export function placeOf(element: Pick<Element, 'getBoundingClientRect'>): { x: number; y: number; width: number; height: number } {
+  const { left, top, width, height } = element.getBoundingClientRect()
+  return { x: Math.round(left), y: Math.round(top), width: Math.round(width), height: Math.round(height) }
+}
+
+/** The extensions from the store that are in `now` and were not in `before`. */
+export function addedFromStore(before: ReadonlySet<string>, now: readonly ExtensionInfo[]): ExtensionInfo[] {
+  return now.filter((info) => info.source === 'store' && !before.has(`${info.profileId}:${info.id}`))
 }
 
 /** Calls `read` each time the system says the network came or went; answers how to stop listening. */
@@ -712,6 +738,45 @@ export function ExtensionsPage() {
   const [dev, setDev] = useState(() => readDeveloperMode())
   const [online, setOnline] = useState(() => navigator.onLine !== false)
   const lastId = useRef(0)
+  // The store drawn over the page: null while not asked or not answered yet, false when the main process cannot draw it.
+  const [drawn, setDrawn] = useState<boolean | null>(null)
+  const storeRoom = useRef<HTMLDivElement>(null)
+  const [, setResized] = useState(0)
+  const [added, setAdded] = useState(false)
+  const storeBefore = useRef<Set<string> | null>(null)
+
+  useEffect(() => {
+    const resized = () => setResized((n) => n + 1)
+    window.addEventListener('resize', resized)
+    return () => window.removeEventListener('resize', resized)
+  }, [])
+
+  // Without dependencies on purpose: the room moves with anything the page draws, and the same answer sets nothing again.
+  // At every render: where the room of the store is now, or that there is none (another tab of the page, another view, offline, switched off).
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- the state set here does not change on the next run, so it does not loop
+  useEffect(() => {
+    const room = storeRoom.current
+    if (!room) {
+      void pageApi().storeView(null).catch((error: unknown) => console.warn('[extensions] the store could not be taken away:', error))
+      if (target.view !== 'store') setDrawn(null)
+      return
+    }
+    pageApi()
+      .storeView(placeOf(room))
+      .then(setDrawn, (error: unknown) => {
+        console.warn('[extensions] the store could not be drawn in the page:', error)
+        setDrawn(false)
+      })
+  })
+
+  // « Extension ajoutée »: something from the store that was not there when the tab « Boutique » was opened.
+  useEffect(() => {
+    if (target.view !== 'store' || !snapshot) {
+      storeBefore.current = null
+      setAdded(false)
+    } else if (storeBefore.current === null) storeBefore.current = new Set(snapshot.extensions.map((info) => `${info.profileId}:${info.id}`))
+    else if (addedFromStore(storeBefore.current, snapshot.extensions).length > 0) setAdded(true)
+  }, [target.view, snapshot])
 
   const readNetwork = useCallback(() => setOnline(navigator.onLine !== false), [])
   useEffect(() => watchNetwork(window, readNetwork), [readNetwork])
@@ -949,7 +1014,15 @@ export function ExtensionsPage() {
       <JournalActions.Provider value={journalActions}>
         <Frame title={t('extpage.extensions')} menu={menu} tabs={tabs} view={view}>
           {noticeBar}
-          <StorePanel allowed={settings.webStoreInstall} online={online} onRetry={readNetwork} />
+          {added && (
+            <div className="xp-notice" role="status">
+              <span>{t('extpage.extension-ajoutee')}</span>
+              <button className="tk-btn" onClick={() => navigate({ view: 'list' })}>
+                {t('extpage.voir-dans-installees')}
+              </button>
+            </div>
+          )}
+          <StorePanel allowed={settings.webStoreInstall} online={online} onRetry={readNetwork} drawn={drawn} room={storeRoom} />
         </Frame>
       </JournalActions.Provider>
     )

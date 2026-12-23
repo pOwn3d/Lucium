@@ -1927,6 +1927,8 @@ export const fr = {
   'extpage.la-boutique-n-est-pas-joignable': 'La boutique n’est pas joignable',
   'extpage.reessayer': 'Réessayer',
   'extpage.ouvrir-la-boutique-dans-un-onglet': 'Ouvrir la boutique dans un onglet',
+  'extpage.extension-ajoutee': 'Extension ajoutée',
+  'extpage.voir-dans-installees': 'Voir dans Installées',
   'extpage.empaqueter-l-extension-points': 'Empaqueter l’extension…',
   'extpage.cherchez-par-nom-ou-effacez-la-recherche-avec-echap': 'Cherchez par nom ou identifiant, ou effacez la recherche avec Échap.',
   'extpage.le-moteur-a-refuse-l-extension-sans-dire-pourquoi': 'Le moteur a refusé l’extension sans dire pourquoi.',

@@ -19,10 +19,10 @@ import rootSource from './root.tsx?raw'
 import logSource from './ui-error-log.ts?raw'
 import surfaceSource from './surface.ts?raw'
 
-const holder = vi.hoisted(() => ({ snapshot: null as unknown, openWebStore: vi.fn() }))
-vi.mock('./api', () => ({ api: () => ({ openWebStore: holder.openWebStore }), useSnapshot: () => holder.snapshot }))
+const holder = vi.hoisted(() => ({ snapshot: null as unknown, openWebStore: vi.fn(), storeView: vi.fn(async () => true) }))
+vi.mock('./api', () => ({ api: () => ({ openWebStore: holder.openWebStore, storeView: holder.storeView }), useSnapshot: () => holder.snapshot }))
 
-import { DetailRows, ExtensionCard, ExtensionsPage, StorePanel, ViewTabs, navigate, watchNetwork } from './ExtensionsPage'
+import { DetailRows, ExtensionCard, ExtensionsPage, StorePanel, ViewTabs, addedFromStore, navigate, placeOf, watchNetwork } from './ExtensionsPage'
 import { tabListKeys } from './radio-keys'
 import css from './extensions-page.css?raw'
 import { dropDown, dropDowns } from './render.test-support'
@@ -150,8 +150,24 @@ describe('the tabs « Installées » and « Boutique »', () => {
     holder.openWebStore.mockClear()
     const panel = StorePanel({ allowed: true, online: true, onRetry: () => undefined })!
     expect(holder.openWebStore).not.toHaveBeenCalled()
-    ;[panel.props.children].flat().find((child) => child.type === 'button').props.onClick()
+    const bar = [panel.props.children].flat()[0]
+    bar.props.children.props.onClick()
     expect(holder.openWebStore).toHaveBeenCalledTimes(1)
+  })
+
+  it('keep a room for the store, and offer only the tab when it cannot be drawn there', () => {
+    const panel = (drawn: boolean | null) => renderToStaticMarkup(createElement(StorePanel, { allowed: true, online: true, onRetry: () => undefined, drawn }))
+    for (const drawn of [null, true]) expect(panel(drawn)).toContain('class="xp-store-room"')
+    expect(panel(false)).not.toContain('xp-store-room')
+    expect(panel(false)).toContain(frenchSpaces('La boutique ne s’affiche pas ici'))
+  })
+
+  it('measure the room of the store in whole pixels, and see what was added from it', () => {
+    expect(placeOf({ getBoundingClientRect: () => ({ left: 1.4, top: 2.6, width: 100.2, height: 50 }) as DOMRect })).toEqual({ x: 1, y: 3, width: 100, height: 50 })
+    const store = { ...infos[0]!, source: 'store' as const }
+    expect(addedFromStore(new Set(), [store])).toEqual([store])
+    expect(addedFromStore(new Set([`${store.profileId}:${store.id}`]), [store])).toEqual([])
+    expect(addedFromStore(new Set(), [{ ...store, source: 'unpacked' as const }])).toEqual([])
   })
 
   it('says the store cannot be reached while the system is offline, and reads the network again on « Réessayer »', () => {

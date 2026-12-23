@@ -43,6 +43,7 @@ function setup(over: Partial<{ tab: InternalTabFacts | null; isPrivate: boolean;
     appLocked: () => over.locked === true,
     openSettings: (pane, anchor) => void calls.push(['settings', pane, anchor]),
     openWebStore: () => void calls.push(['store']),
+    storeView: (id, rect) => (calls.push(['storeView', id, rect]), true),
     updates: (target) => void calls.push(['updates', target]),
     openFiles: (urls, refused) => void calls.push(['files', urls, refused]),
     asking: (sender) => void calls.push(['asking', (sender as { id: number } | null)?.id])
@@ -62,9 +63,9 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks())
 
 describe('the channels of the Extensions page', () => {
-  it('are the six it answers, all of its own and none of them a channel of the interface', () => {
+  it('are the seven it answers, all of its own and none of them a channel of the interface', () => {
     const { handlers } = setup()
-    expect([...handlers.keys()].sort()).toEqual(['lucium-ui:extension-updates', 'lucium-ui:extensions-page', 'lucium-ui:get-snapshot', 'lucium-ui:open-local-files', 'lucium-ui:open-settings', 'lucium-ui:open-web-store'])
+    expect([...handlers.keys()].sort()).toEqual(['lucium-ui:extension-updates', 'lucium-ui:extensions-page', 'lucium-ui:get-snapshot', 'lucium-ui:open-local-files', 'lucium-ui:open-settings', 'lucium-ui:open-web-store', 'lucium-ui:store-view'])
     for (const channel of handlers.keys()) expect(channel).toMatch(/^lucium-ui:/)
     expect(Object.values(InternalChannel)).toContain('lucium-ui:snapshot')
   })
@@ -92,6 +93,16 @@ describe('the channels of the Extensions page', () => {
     ])
   })
 
+  it('pass the place of the store in points, read again, and take nothing that is no rectangle', () => {
+    const t = setup()
+    const event = message()
+    Object.assign(event.sender, { getZoomFactor: () => 2 })
+    expect(t.send(InternalChannel.storeView, event, { x: 1, y: 2, width: 3, height: 4 })).toBe(true)
+    expect(t.send(InternalChannel.storeView, event, null)).toBe(true)
+    expect(t.send(InternalChannel.storeView, event, { x: -1, y: 0, width: 1, height: 1 })).toBe(false)
+    expect(t.calls).toEqual([['storeView', 7, { x: 2, y: 4, width: 6, height: 8 }], ['storeView', 7, null]])
+  })
+
   it('tell nothing of the application while it is locked, and ask nothing of the service', async () => {
     const t = setup({ locked: true })
     expect(await t.send(InternalChannel.getSnapshot, message())).toBeNull()
@@ -107,6 +118,7 @@ describe('a message that is not the page’s', () => {
       await t.send(InternalChannel.getSnapshot, event),
       await t.send(InternalChannel.extensionsPage, event, { op: 'details' }),
       await t.send(InternalChannel.openSettings, event, { pane: 'tools', anchor: 'extensions' }),
+      await t.send(InternalChannel.storeView, event, null),
       await t.send(InternalChannel.openWebStore, event),
       await t.send(InternalChannel.extensionUpdates, event),
       await t.send(InternalChannel.openLocalFiles, event, ['/Users/jane/a.pdf'])
@@ -121,7 +133,7 @@ describe('a message that is not the page’s', () => {
     expect(t.calls).toEqual([])
     expect(t.service.handle).not.toHaveBeenCalled()
     const lines = warn.mock.calls.map((call) => String(call[0]))
-    expect(lines.filter((line) => reason.test(line))).toHaveLength(6)
+    expect(lines.filter((line) => reason.test(line))).toHaveLength(7)
     for (const channel of ['get-snapshot', 'extensions-page', 'open-settings', 'open-web-store', 'extension-updates', 'open-local-files']) expect(lines.some((line) => line.includes(`lucium-ui:${channel} refused`))).toBe(true)
   }
 

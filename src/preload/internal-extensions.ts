@@ -3,7 +3,7 @@
 // page's, in the top frame, and gives nothing to any other. If the registration were refused, nothing would be registered at all (a script that runs in every
 // page of a session is a cost and a risk the limit was made to avoid), and a page that did get here by any other road would find nothing to call.
 //
-// What it gives is eight of the calls of the interface (`InternalPageApi`), so that the page is the same component as it was in a window of its own, and each
+// What it gives is nine of the calls of the interface (`InternalPageApi`), so that the page is the same component as it was in a window of its own, and each
 // one goes over a channel of its own (`InternalChannel`): never one of the `lucium:` channels of the interface. The main process checks the sender of every message
 // again (shared/internal-gate.ts) and everything the page sends.
 
@@ -24,6 +24,7 @@ if (location.origin === INTERNAL_ORIGIN && window === window.top) {
     extensionsPage: (request) => ipcRenderer.invoke(InternalChannel.extensionsPage, request),
     extensionUpdates: (target) => ipcRenderer.send(InternalChannel.extensionUpdates, target),
     openWebStore: () => ipcRenderer.send(InternalChannel.openWebStore),
+    storeView: (rect) => ipcRenderer.invoke(InternalChannel.storeView, rect),
     // Settings, and nothing else: the page has no other panel to open, and the main process reads the target again.
     openOverlay: (request) => {
       if (request.panel === 'settings') ipcRenderer.send(InternalChannel.openSettings, { pane: request.pane, anchor: request.anchor })

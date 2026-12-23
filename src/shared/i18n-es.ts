@@ -1923,6 +1923,8 @@ export const es: Record<MessageKey, string> = {
   'extpage.la-boutique-n-est-pas-joignable': 'No se puede acceder a la tienda',
   'extpage.reessayer': 'Reintentar',
   'extpage.ouvrir-la-boutique-dans-un-onglet': 'Abrir la tienda en una pestaña',
+  'extpage.extension-ajoutee': 'Extensión añadida',
+  'extpage.voir-dans-installees': 'Ver en Instaladas',
   'extpage.empaqueter-l-extension-points': 'Empaquetar la extensión…',
   'extpage.cherchez-par-nom-ou-effacez-la-recherche-avec-echap': 'Busca por nombre o identificador, o borra la búsqueda con Esc.',
   'extpage.le-moteur-a-refuse-l-extension-sans-dire-pourquoi': 'El motor ha rechazado la extensión sin decir por qué.',

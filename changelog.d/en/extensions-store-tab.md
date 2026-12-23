@@ -1,3 +1,3 @@
 ### Added
 
-- **Store tab on the Extensions page**: next to Installed, it opens the Chrome Web Store in a tab; nothing is loaded before you click.
+- **Store tab on the Extensions page**: next to Installed, it shows the Chrome Web Store inside the page, to browse and add extensions. Google is contacted when you open the tab, not before; links that leave the store open in a tab.

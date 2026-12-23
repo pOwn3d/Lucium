@@ -1,6 +1,7 @@
 // A layer of the class Browser (browser.ts; the order of the layers: docs/architecture.md). Captures of the page, the history of a profile,
 // and the openers of the surfaces of their own (settings, the tooltip window), and the Extensions page, which is a tab.
 
+import type { StoreViewRect } from '@shared/store-view'
 import { type WebContents } from 'electron'
 import type { SettingsAnchor, SettingsPane, TooltipRequest } from '@shared/ipc'
 import { activeProfileId, isProfileId, knownProfiles, profileOfSpace } from '@shared/profiles'
@@ -373,6 +374,12 @@ export abstract class BrowserCapture extends BrowserReload {
   }
 
   /** What the gate of the Extensions page is told of a web contents of this window (shell/internal-pages.ts). */
+  /** The page of the Extensions tab of this web contents asks for the store over itself, or for none. */
+  placeStoreView(contentsId: number, rect: StoreViewRect | null): boolean {
+    for (const id of this.pages.keys()) if (this.engine.tabNumberOf(id) === contentsId) return this.storeViews.place(id, rect)
+    return false
+  }
+
   internalPageTab(contentsId: number): InternalTabFacts | null {
     return this.internalPages.tabOf(contentsId)
   }
