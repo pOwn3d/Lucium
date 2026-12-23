@@ -38,6 +38,7 @@ import {
   type ExtensionsRequest,
   type ExtensionsTarget
 } from '@shared/extension-page'
+import { STORE_ORIGIN } from '@shared/web-store'
 import { profileLabel, type ProfileOverrides } from '@shared/profiles'
 import { captureOffLine, captureSwitch } from '@shared/tab-capture'
 import { userScriptsSwitch } from '@shared/extension-user-scripts'
@@ -223,6 +224,9 @@ export function ViewTabs({ view, installed, storeAllowed, onShow }: { view: List
   )
 }
 
+/** Whose page the tab « Boutique » shows, in sight above it: the address of the tab says « Extensions ». */
+const StoreAddress = () => <p className="xp-store-address">{new URL(STORE_ORIGIN).host}</p>
+
 /**
  * What the tab « Boutique » shows: the store itself, drawn by the main process over the room kept here (shell/store-view.ts; the store refuses to be
  * framed, `x-frame-options: DENY`), with the way to the store in a tab above it. When it is not drawn, or the system says there is no network, that
@@ -238,12 +242,14 @@ export function StorePanel({ allowed, online, onRetry, drawn = null, room }: { a
             {t('extpage.ouvrir-la-boutique-dans-un-onglet')}
           </button>
         </div>
+        <StoreAddress />
         <div ref={room} className="xp-store-room" />
       </>
     )
   }
   return (
     <div className="tk-empty" role="status">
+      <StoreAddress />
       <b>{online ? t('extpage.la-boutique-ne-s-affiche-pas-ici') : t('extpage.la-boutique-n-est-pas-joignable')}</b>
       <button className="tk-btn primary" onClick={online ? () => api().openWebStore() : onRetry}>
         {online ? t('extpage.ouvrir-la-boutique-dans-un-onglet') : t('extpage.reessayer')}

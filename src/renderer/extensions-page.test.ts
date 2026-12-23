@@ -162,6 +162,13 @@ describe('the tabs « Installées » and « Boutique »', () => {
     expect(panel(false)).toContain(frenchSpaces('La boutique ne s’affiche pas ici'))
   })
 
+  it('show the address of the store above the view, and above the way out when there is no view', () => {
+    const line = '<p class="xp-store-address">chromewebstore.google.com</p>'
+    expect(show(infos, { at: 'view=store' })).toContain(`${line}<div class="xp-store-room">`)
+    vi.stubGlobal('navigator', { onLine: false })
+    expect(show(infos, { at: 'view=store' })).toContain(`${line}<b>`)
+  })
+
   it('measure the room of the store in whole pixels, and see what was added from it', () => {
     expect(placeOf({ getBoundingClientRect: () => ({ left: 1.4, top: 2.6, width: 100.2, height: 50 }) as DOMRect })).toEqual({ x: 1, y: 3, width: 100, height: 50 })
     const store = { ...infos[0]!, source: 'store' as const }

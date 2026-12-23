@@ -32,6 +32,7 @@
 /* ---- The store drawn over the page: its room takes what is left of the window ---- */
 .settings-window .xp-panel[aria-labelledby='xp-tab-store'] { display: flex; flex-direction: column; min-height: 100%; }
 .settings-window .xp-store-bar { display: flex; justify-content: flex-end; margin-bottom: var(--sp-2); }
+.settings-window .xp-store-address { margin: 0 0 var(--sp-1); font: var(--t-s)/1.4 var(--mono); color: var(--text-2); user-select: text; }
 .settings-window .xp-store-room { flex: 1; min-height: 320px; }
 
 /* ---- The ☰ menu and the box of "Empaqueter l'extension": a list under the button ---- */
