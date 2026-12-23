@@ -2917,6 +2917,7 @@ export const es: Record<MessageKey, string> = {
   'lang.hint': 'Menús, barra lateral, barra de herramientas, barra de comandos, paneles y ajustes. El francés es el idioma original: un texto sin traducción se queda en francés.',
   'lang.interface': 'Idioma de la interfaz',
   'lang.langue': 'Idioma',
+  'launch-refusal.commutateurs': 'Lucium no se inicia con la opción {switches}. Cierra lo que la añade y abre Lucium desde su icono.',
   'launch-refusal.message': 'El entorno aislado de seguridad del motor no puede iniciarse en este equipo.',
   'launch-refusal.cause-apparmor': 'Ubuntu 24.04 y posteriores impiden que un programa ordinario cree el espacio aislado del que se compone este entorno, salvo que lo permita una regla de AppArmor, y un AppImage no puede llevar esa regla. Lucium nunca se inicia sin su entorno aislado.',
   'launch-refusal.cause-autre': 'Este sistema no deja que un programa ordinario cree el espacio aislado del que se compone este entorno (los espacios de nombres de usuario están desactivados o restringidos). Lucium nunca se inicia sin su entorno aislado.',

@@ -2921,6 +2921,7 @@ export const fr = {
   'lang.hint': 'Menus, barre latérale, barre d’outils, barre de commandes, panneaux et réglages. Le français est la langue d’origine : un texte sans traduction reste en français.',
   'lang.interface': 'Langue de l’interface',
   'lang.langue': 'Langue',
+  'launch-refusal.commutateurs': 'Lucium ne démarre pas avec l’option {switches}. Fermez ce qui l’ajoute, puis ouvrez Lucium depuis son icône.',
   'launch-refusal.message': 'Le bac à sable de sécurité du moteur ne peut pas démarrer sur cet ordinateur.',
   'launch-refusal.cause-apparmor': 'Ubuntu 24.04 et les versions suivantes interdisent à un programme ordinaire de créer l’espace isolé dont ce bac à sable est fait, sauf si une règle AppArmor le permet, et une AppImage ne peut pas porter cette règle. Lucium ne démarre jamais sans bac à sable.',
   'launch-refusal.cause-autre': 'Ce système n’autorise pas un programme ordinaire à créer l’espace isolé dont ce bac à sable est fait (espaces de noms d’utilisateur désactivés ou restreints). Lucium ne démarre jamais sans bac à sable.',

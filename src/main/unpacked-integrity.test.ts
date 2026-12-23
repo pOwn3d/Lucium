@@ -184,7 +184,7 @@ describe('the end of the launch', () => {
     const check = index.indexOf('checkUnpackedFiles(process.resourcesPath)')
     expect(check).toBeGreaterThan(-1)
     expect(index.slice(check - 40, check)).toContain('isBuiltApp()')
-    expect(index.slice(check, check + 400)).toMatch(/if \(tampered\.length > 0\) \{\s*console\.error\(tamperedMessage\(tampered\)\)\s*app\.exit\(1\)/)
+    expect(index.slice(check, check + 400)).toMatch(/if \(tampered\.length > 0\) \{\s*console\.error\(tamperedMessage\(tampered\)\)\s*refuseTamperedLaunch\(\)/)
     expect(check).toBeLessThan(index.indexOf('requestSingleInstanceLock()'))
     expect(index).toMatch(/const primaryInstance = refused\.length === 0 && tampered\.length === 0/)
   })

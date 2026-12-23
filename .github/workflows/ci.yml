@@ -206,6 +206,12 @@ jobs:
           pnpm build:native
           pnpm exec electron-builder --mac --dir --arm64 --publish never
           test -d dist/mac-arm64/Lucium.app
+      # A package that refuses its own scripts does not open (1.1.25): the two checks of the launch, run on the folder just packaged, without
+      # starting it. In the Electron of the project as Node (the check needs `original-fs`), never in the packaged binary, whose `runAsNode` fuse is off.
+      - name: Launch check of the packaged application (no window)
+        env:
+          ELECTRON_RUN_AS_NODE: '1'
+        run: node_modules/electron/dist/Electron.app/Contents/MacOS/Electron scripts/check-packaged-launch.mjs dist/mac-arm64/Lucium.app
       # The same folder for the Intel Macs (x64): it proves that the commit packages for that processor too (the helpers of native/ are universal, the
       # optional binaries of koffi are fetched here with `--cpu=arm64,x64`, once and for this job only: a setting in pnpm-workspace.yaml would add the x64 build of every
       # native module to the Linux arm64 runner, where the .deb check refuses it). Cross-built on the Apple silicon runner, never started,

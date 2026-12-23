@@ -2917,6 +2917,7 @@ export const en: Record<MessageKey, string> = {
   'lang.hint': 'Menus, sidebar, toolbar, command bar, panels and settings. French is the original language: a text with no translation stays in French.',
   'lang.interface': 'Interface language',
   'lang.langue': 'Language',
+  'launch-refusal.commutateurs': 'Lucium doesn’t start with the option {switches}. Close what adds it, then open Lucium from its icon.',
   'launch-refusal.message': 'The security sandbox of the engine can’t start on this computer.',
   'launch-refusal.cause-apparmor': 'Ubuntu 24.04 and later forbid an ordinary program to create the isolated space this sandbox is made of, unless an AppArmor rule allows it, and an AppImage can’t carry that rule. Lucium never starts without its sandbox.',
   'launch-refusal.cause-autre': 'This system doesn’t let an ordinary program create the isolated space this sandbox is made of (user namespaces are disabled or restricted). Lucium never starts without its sandbox.',
