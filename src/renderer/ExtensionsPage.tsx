@@ -48,6 +48,8 @@ import { Select } from './ui/Select'
 import { getLanguage, t, tp } from '@shared/i18n'
 import { ipcErrorText } from '@shared/ipc-error'
 import { JournalActions, JournalPanel } from './ExtensionJournal'
+import { tabListKeys } from './radio-keys'
+import { settingsPath } from '@shared/settings-path'
 
 const POLL_MS = 1500
 
@@ -62,7 +64,9 @@ interface Notice {
  * Moves the page to a view. The address of the tab follows it (`history.pushState`, which reloads nothing and which the tab's Back goes back through), as
  * `chrome://extensions/shortcuts` and `chrome://extensions/?id=<extension>` do in Chrome; the page itself listens to `popstate` for what the address asks.
  */
-function navigate(target: ExtensionsTarget): void {
+export function navigate(target: ExtensionsTarget): void {
+  // The view already shown (its tab clicked again) is not a step for Back to go through.
+  if (extensionsPath(target) === `${location.pathname}${location.search}`) return
   history.pushState(null, '', extensionsPath(target))
   window.dispatchEvent(new PopStateEvent('popstate'))
 }
@@ -179,7 +183,71 @@ function MainMenu({ view, webStore }: { view: ExtensionsTarget['view']; webStore
   )
 }
 
-function Frame({ title, menu, back, tools, children }: { title: string; menu: ReactNode; back?: () => void; tools?: ReactNode; children: ReactNode }) {
+type ListView = 'list' | 'store'
+
+/** The two tabs at the top of the page. « Boutique » is greyed out, with the reason written beside it, while installing from the store is switched off. */
+export function ViewTabs({ view, installed, storeAllowed, onShow }: { view: ListView; installed: number; storeAllowed: boolean; onShow: (view: ListView) => void }) {
+  const tab = (id: ListView, label: string, count?: number, disabled = false) => (
+    <button
+      id={`xp-tab-${id}`}
+      className="xp-tab"
+      role="tab"
+      aria-selected={view === id}
+      aria-controls={view === id ? 'xp-panel' : undefined}
+      aria-describedby={disabled ? 'xp-store-off' : undefined}
+      tabIndex={view === id ? 0 : -1}
+      disabled={disabled}
+      onClick={() => onShow(id)}
+    >
+      {id === 'store' && <SizedIcon name="store" size={14} />}
+      {label}
+      {count !== undefined && <span className="xp-count"> {count}</span>}
+    </button>
+  )
+  return (
+    <div className="xp-tabbar">
+      <div className="xp-tabs" role="tablist" aria-label={t('extpage.extensions')} onKeyDown={tabListKeys}>
+        {tab('list', t('extpage.installees'), installed)}
+        {/* The tab shown stays reachable: an address can lead to the store's tab while the store is off. */}
+        {tab('store', t('extpage.boutique'), undefined, !storeAllowed && view !== 'store')}
+      </div>
+      {!storeAllowed && (
+        <p id="xp-store-off" className="xp-note">
+          {t('browser.l-installation-depuis-le-chrome-web-store-est', { settingsPath: settingsPath('webStoreInstall') })}
+        </p>
+      )}
+    </div>
+  )
+}
+
+/**
+ * What the tab « Boutique » shows: the way to the store in a tab of its own. The store refuses to be framed (`x-frame-options: DENY`), and a
+ * view of its own over the page is not proven (the engine check of smoke-webstore.ts). Nothing is asked of Google before the click: « offline »
+ * is what the system says of the network, not a try.
+ */
+export function StorePanel({ allowed, online, onRetry }: { allowed: boolean; online: boolean; onRetry: () => void }) {
+  if (!allowed) return null
+  return (
+    <div className="tk-empty" role="status">
+      <b>{online ? t('extpage.la-boutique-ne-s-affiche-pas-ici') : t('extpage.la-boutique-n-est-pas-joignable')}</b>
+      <button className="tk-btn primary" onClick={online ? () => api().openWebStore() : onRetry}>
+        {online ? t('extpage.ouvrir-la-boutique-dans-un-onglet') : t('extpage.reessayer')}
+      </button>
+    </div>
+  )
+}
+
+/** Calls `read` each time the system says the network came or went; answers how to stop listening. */
+export function watchNetwork(source: Pick<Window, 'addEventListener' | 'removeEventListener'>, read: () => void): () => void {
+  source.addEventListener('online', read)
+  source.addEventListener('offline', read)
+  return () => {
+    source.removeEventListener('online', read)
+    source.removeEventListener('offline', read)
+  }
+}
+
+function Frame({ title, menu, back, tools, tabs, view, children }: { title: string; menu: ReactNode; back?: () => void; tools?: ReactNode; tabs?: ReactNode; view?: ListView; children: ReactNode }) {
   return (
     <div className="xp">
       <header className="xp-titlebar" lang={getLanguage()}>
@@ -192,9 +260,16 @@ function Frame({ title, menu, back, tools, children }: { title: string; menu: Re
         )}
         <h1 className="xp-title">{title}</h1>
         <div className="xp-tools">{tools}</div>
+        {tabs}
       </header>
       <main className="xp-main" lang={getLanguage()}>
-        {children}
+        {view === undefined ? (
+          children
+        ) : (
+          <div id="xp-panel" className="xp-panel" role="tabpanel" aria-labelledby={`xp-tab-${view}`}>
+            {children}
+          </div>
+        )}
       </main>
     </div>
   )
@@ -635,7 +710,11 @@ export function ExtensionsPage() {
   const [notice, setNotice] = useState<Notice | null>(null)
   const [busy, setBusy] = useState(false)
   const [dev, setDev] = useState(() => readDeveloperMode())
+  const [online, setOnline] = useState(() => navigator.onLine !== false)
   const lastId = useRef(0)
+
+  const readNetwork = useCallback(() => setOnline(navigator.onLine !== false), [])
+  useEffect(() => watchNetwork(window, readNetwork), [readNetwork])
 
   useEffect(() => {
     const onPlace = () => setTarget(parseExtensionsLocation(location.pathname, location.search))
@@ -833,10 +912,12 @@ export function ExtensionsPage() {
     )
   }
 
-  // ---- the list ----
+  // ---- the list, or the store: one frame for both, so that the focused tab stays where it is ----
+  const view: ListView = target.view === 'store' ? 'store' : 'list'
   const profiles = listedProfiles(infos)
   const allRows: ExtensionRow[] = profile === undefined ? [] : sortRows(extensionRows(infos, details, journal, profile, noise))
   const rows = filterRows(allRows, query)
+  const tabs = <ViewTabs view={view} installed={allRows.length} storeAllowed={settings.webStoreInstall} onShow={(next) => navigate({ view: next })} />
   const general = profile === undefined ? [] : unlistedJournal(journal, allRows.map((row) => row.info), profile)
   const folders = allRows.filter((row) => row.info.source === 'unpacked')
   const tools = (
@@ -863,9 +944,19 @@ export function ExtensionsPage() {
       {devSwitch}
     </>
   )
+  if (view === 'store') {
+    return (
+      <JournalActions.Provider value={journalActions}>
+        <Frame title={t('extpage.extensions')} menu={menu} tabs={tabs} view={view}>
+          {noticeBar}
+          <StorePanel allowed={settings.webStoreInstall} online={online} onRetry={readNetwork} />
+        </Frame>
+      </JournalActions.Provider>
+    )
+  }
   return (
     <JournalActions.Provider value={journalActions}>
-    <Frame title={t('extpage.extensions')} menu={menu} tools={tools}>
+    <Frame title={t('extpage.extensions')} menu={menu} tools={tools} tabs={tabs} view={view}>
       {dev && (
         <div className="xp-devbar">
           <span className="xp-label">{t('extpage.developpeur')}</span>
@@ -915,11 +1006,6 @@ export function ExtensionsPage() {
           <b>{infos.length === 0 ? t('extension-settings.aucune-extension-installee') : t('extpage.aucune-extension-ne-correspond')}</b>
           {infos.length > 0 && <p>{t('extpage.cherchez-par-nom-ou-effacez-la-recherche-avec-echap')}</p>}
         </div>
-      )}
-      {rows.length > 0 && (
-        <h2 className="xp-label">
-          {t('extpage.installees')} <span className="xp-count">{rows.length}</span>
-        </h2>
       )}
       <div className="xp-grid">
         {rows.map((row) => (

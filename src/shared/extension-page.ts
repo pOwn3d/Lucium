@@ -276,24 +276,26 @@ export function parseExtensionsRequest(raw: unknown): ExtensionsRequest | null {
 // ---- where the page opens ----
 
 /** What the page is told to show: the list, or the page of one extension (`?id=` of the address), or the shortcuts of all of them. */
-export type ExtensionsTarget = { view: 'list' } | { view: 'detail'; extensionId: string; profileId?: string } | { view: 'shortcuts' }
+export type ExtensionsTarget = { view: 'list' } | { view: 'detail'; extensionId: string; profileId?: string } | { view: 'shortcuts' } | { view: 'store' }
 
-/** A target the interface sent, checked: exactly the keys of one of the three views, an id and a profile that are really ones. Null for anything else. */
+/** A target the interface sent, checked: exactly the keys of one of the four views, an id and a profile that are really ones. Null for anything else. */
 export function cleanExtensionsTarget(raw: unknown): ExtensionsTarget | null {
   if (!isRecord(raw)) return null
   const keys = Object.keys(raw).sort().join(',')
-  if (raw['view'] === 'list' || raw['view'] === 'shortcuts') return keys === 'view' ? ({ view: raw['view'] } as ExtensionsTarget) : null
+  if (raw['view'] === 'list' || raw['view'] === 'shortcuts' || raw['view'] === 'store') return keys === 'view' ? ({ view: raw['view'] } as ExtensionsTarget) : null
   if (raw['view'] !== 'detail' || !isExtensionId(raw['extensionId'])) return null
   if (keys === 'extensionId,view') return { view: 'detail', extensionId: raw['extensionId'] }
   return keys === 'extensionId,profileId,view' && isProfileId(raw['profileId']) ? { view: 'detail', extensionId: raw['extensionId'], profileId: raw['profileId'] } : null
 }
 
 /**
- * The path and query the page keeps its place in: `/` for the list, `/shortcuts`, `/?id=<extension>&profile=<profile>` for one extension. The page writes them to
+ * The path and query the page keeps its place in: `/` for the list, `/shortcuts`, `/?id=<extension>&profile=<profile>` for one extension, `/?view=store` for the tab « Boutique ». The page writes them to
  * its own address as it goes (history.pushState, so that nothing reloads), and the tab shows them after `chrome://extensions`, as Chrome does.
  */
 export function extensionsPath(target: ExtensionsTarget): string {
   if (target.view === 'shortcuts') return '/shortcuts'
+  // A query of `/`: the gate of the addresses of the page (shared/internal-page.ts) has no path to learn.
+  if (target.view === 'store') return '/?view=store'
   if (target.view === 'detail') return `/?id=${target.extensionId}${target.profileId !== undefined ? `&profile=${encodeURIComponent(target.profileId)}` : ''}`
   return '/'
 }
@@ -302,6 +304,7 @@ export function extensionsPath(target: ExtensionsTarget): string {
 export function parseExtensionsLocation(pathname: string, search: string): ExtensionsTarget {
   if (pathname === '/shortcuts') return { view: 'shortcuts' }
   const params = new URLSearchParams(search)
+  if (params.get('view') === 'store') return { view: 'store' }
   const extensionId = params.get('id')
   if (!isExtensionId(extensionId)) return { view: 'list' }
   const profileId = params.get('profile')

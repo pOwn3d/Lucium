@@ -7,8 +7,8 @@ const files = import.meta.glob('./icons/*.svg', { query: '?raw', import: 'defaul
 
 describe('the icons of the new interface', () => {
   // The three others are `tidy`, and `reload-all` and `reload-space`: the buttons of the two scopes must not share a drawing with each other, nor with the reload of a page.
-  it('are the 136 of the handoff, the two captures of the capture menu and the reloads of a space and of every space, « Ranger », « Coller et aller » and « Vider le cache »', () => {
-    expect(Object.keys(files)).toHaveLength(143)
+  it('are the 136 of the handoff, the two captures of the capture menu and the reloads of a space and of every space, « Ranger », « Coller et aller », « Vider le cache » and the bag of the store', () => {
+    expect(Object.keys(files)).toHaveLength(144)
   })
 
   // Icon draws the shapes of a file and nothing else: anything more in a file would be lost without a word.

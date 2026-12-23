@@ -20,6 +20,15 @@
 .settings-window .xp-search .tk-field { height: var(--target); font-size: var(--t-s); }
 .settings-window .xp-icon { width: var(--target); min-width: var(--target); padding: 0; justify-content: center; }
 
+/* ---- « Installées » and « Boutique »: a line of their own under the title; the shown one is underlined, not only coloured ---- */
+.settings-window .xp-tabbar { display: flex; flex-basis: 100%; flex-wrap: wrap; align-items: center; gap: var(--sp-3); }
+.settings-window .xp-tabbar .xp-note { margin: 0; }
+.settings-window .xp-tabs { display: flex; gap: var(--sp-1); }
+.settings-window .xp-tab { display: inline-flex; align-items: center; gap: var(--sp-1); min-height: var(--target); padding: 0 var(--sp-3); border: 0; border-bottom: 2px solid transparent; background: none; color: var(--text-2); font: inherit; font-size: var(--t-s); font-weight: var(--w-semibold); cursor: pointer; }
+.settings-window .xp-tab:hover:not(:disabled) { color: var(--text); }
+.settings-window .xp-tab[aria-selected='true'] { border-bottom-color: var(--accent); color: var(--text); }
+.settings-window .xp-tab:disabled { opacity: 0.5; cursor: not-allowed; }
+
 /* ---- The ☰ menu and the box of "Empaqueter l'extension": a list under the button ---- */
 .settings-window .xp-menu, .settings-window .xp-pack { position: relative; }
 .settings-window .xp-pop { position: absolute; top: calc(100% + var(--sp-1)); left: 0; z-index: 2; display: grid; min-width: 220px; padding: var(--sp-1); border: 1px solid var(--line); border-radius: var(--r-m); background: var(--surface); box-shadow: var(--shadow-s); }
@@ -37,7 +46,6 @@
 /* ---- The developer's commands, named as such, then the profile (when there are several) ---- */
 .settings-window .xp-devbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin-bottom: var(--sp-4); }
 .settings-window .xp-label { margin: 0 var(--sp-2) 0 0; color: var(--text-2); font-size: var(--t-xs); font-weight: var(--w-semibold); letter-spacing: 0.04em; text-transform: uppercase; }
-.settings-window h2.xp-label { margin-bottom: var(--sp-3); }
 .settings-window .xp-count { margin-left: var(--sp-1); color: var(--text-3); font-variant-numeric: tabular-nums; }
 .settings-window .xp-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin-bottom: var(--sp-3); }
 .settings-window .xp-bar .xp-note { margin: 0; }
@@ -85,7 +93,7 @@
 .settings-window .xp-errs summary::-webkit-details-marker { display: none; }
 .settings-window .xp-errs-foot { display: flex; justify-content: flex-end; padding: var(--sp-1) var(--sp-2); border-top: 1px solid var(--line); }
 .settings-window .xp-errs.flat { margin: 0; border: 0; border-radius: 0; }
-.settings-window .xp-main > .xp-errs { margin: 0 0 var(--sp-3); background: var(--surface); }
+.settings-window .xp-panel > .xp-errs, .settings-window .xp-main > .xp-errs { margin: 0 0 var(--sp-3); background: var(--surface); }
 .settings-window .xp-journal { margin: 0; padding: 6px 10px; max-height: 260px; overflow-y: auto; font: var(--t-xs)/1.5 var(--mono); background: var(--surface-2); user-select: text; }
 .settings-window .xp-journal li { list-style: none; padding: 2px 0; white-space: pre-wrap; word-break: break-word; }
 .settings-window .xp-journal .error .xp-level { color: var(--danger-ink); }
@@ -127,7 +135,7 @@
 .settings-window .xp-broad { color: var(--danger-ink); }
 .settings-window .xp-empty-line { margin: 0; color: var(--text-3); }
 
-.settings-window .xp-main > .tk-empty { padding: var(--sp-5) var(--sp-4); }
+.settings-window .xp-panel > .tk-empty, .settings-window .xp-main > .tk-empty { padding: var(--sp-5) var(--sp-4); }
 
 @media (prefers-contrast: more) {
   .settings-window .xp-chip { outline: 1px solid currentColor; outline-offset: -1px; }
