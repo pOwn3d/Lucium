@@ -347,7 +347,7 @@ export abstract class BrowserCommands extends BrowserOverlay {
     this.pages.get(tab.id)?.reloadIgnoringCache()
   }
 
-  /** « Vider » / « Annuler », drawn in this window; the box of the system when it cannot be shown there. Return and Escape answer « Annuler ». */
+  /** « Vider et recharger » / « Annuler », drawn in this window; the box of the system when it cannot be shown there. Return and Escape answer « Annuler ». */
   private async confirmClearSiteCache(host: string): Promise<boolean> {
     const options = {
       type: 'question' as const,

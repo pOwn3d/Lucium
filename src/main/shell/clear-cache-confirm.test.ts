@@ -4,7 +4,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createInitialState, reduce } from '@shared/sidebar'
 import type { AskSheetContent } from '@shared/ask-sheet'
-import { t } from '@shared/i18n'
+import { setLanguage, t } from '@shared/i18n'
 import { fakeBrowser, methodsOf } from './browser-fake.test-support'
 
 const box = vi.hoisted(() => ({ response: 1, asked: [] as unknown[] }))
@@ -89,12 +89,12 @@ describe('the question before the cache of a site is cleared', () => {
     const { entries, cleared, reload, sheets } = open(1)
     entries[way]()
     await settled()
-    expect(sheets).toEqual([expect.objectContaining({ name: 'clear-cache', title: t('browser.vider-le-cache-question', { host: 'site.example' }), buttons: ['Vider', 'Annuler'], defaultId: 1, cancelId: 1 })])
+    expect(sheets).toEqual([expect.objectContaining({ name: 'clear-cache', title: t('browser.vider-le-cache-question', { host: 'site.example' }), buttons: ['Vider et recharger', 'Annuler'], defaultId: 1, cancelId: 1 })])
     expect(cleared).not.toHaveBeenCalled()
     expect(reload).not.toHaveBeenCalled()
   })
 
-  it.each(WAYS)('%s: clears and reloads on « Vider »', async (way) => {
+  it.each(WAYS)('%s: clears and reloads on « Vider et recharger »', async (way) => {
     const { entries, cleared, reload } = open(0)
     entries[way]()
     await settled()
@@ -102,11 +102,28 @@ describe('the question before the cache of a site is cleared', () => {
     expect(reload).toHaveBeenCalledTimes(1)
   })
 
+  // The words of the designer's board (PB05): the button says both things it does, and the line says what stays.
+  it.each([
+    ['fr', 'Vider et recharger', 'Annuler', 'La page sera rechargée. Vos cookies et vos identifiants sont gardés.'],
+    ['en', 'Clear and reload', 'Cancel', 'The page will be reloaded. Your cookies and sign-ins are kept.'],
+    ['es', 'Vaciar y recargar', 'Cancelar', 'La página se recargará. Se conservan sus cookies e inicios de sesión.']
+  ] as const)('says in %s what the button does and what is kept', async (language, confirm, cancel, detail) => {
+    setLanguage(language)
+    try {
+      const { nav, sheets } = open(1)
+      nav()
+      await settled()
+      expect(sheets).toEqual([expect.objectContaining({ lines: [detail], buttons: [confirm, cancel], defaultId: 1, cancelId: 1 })])
+    } finally {
+      setLanguage('fr')
+    }
+  })
+
   it('asks with the box of the system when the window cannot draw the question', async () => {
     const { nav, cleared } = open(null)
     nav()
     await settled()
-    expect(box.asked).toEqual([expect.objectContaining({ buttons: ['Vider', 'Annuler'], defaultId: 1, cancelId: 1 })])
+    expect(box.asked).toEqual([expect.objectContaining({ buttons: ['Vider et recharger', 'Annuler'], defaultId: 1, cancelId: 1 })])
     expect(cleared).not.toHaveBeenCalled()
   })
 

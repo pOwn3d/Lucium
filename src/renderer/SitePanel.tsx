@@ -51,7 +51,9 @@ const SITE_TILES: Record<SiteActionId, { title: () => string; icon: string }> = 
 const ROW_GLYPHS = {
   developer: 'bug',
   pip: 'pip',
-  erase: 'clean',
+  // The bin of the sheet it opens (« Effacer les données du site »); the broom stays with what runs by itself on close.
+  erase: 'trash',
+  onClose: 'clean',
   speaker: 'sound',
   sound: 'sound',
   code: 'code',
@@ -293,7 +295,7 @@ export function SitePanel({ closing = false }: { closing?: boolean }) {
           {clearable && (
             <button className="scc-setting" title={t('site-panel.effacer-les-cookies-et-le-stockage-de-ce-site', { settingsPath: settingsPath('clearOnClose') })} role="switch" aria-checked={clearOnClose} onClick={() => void act.dispatch({ type: 'siteclear/site', site: tab.url, on: !clearOnClose, tabId: tab.id })}>
               <Disc on={clearOnClose}>
-                <RowGlyph path={ROW_GLYPHS.erase} />
+                <RowGlyph path={ROW_GLYPHS.onClose} />
               </Disc>
               <span className="scc-setting-text">
                 <strong>{t('site-panel.effacer-a-la-fermeture')}</strong>

@@ -833,7 +833,7 @@ export const en: Record<MessageKey, string> = {
   'browser.cache-du-site-non-vide': 'The cache of {host} could not be cleared. The page was not reloaded.',
   'browser.vider-le-cache-question': 'Clear the cache of {host}?',
   'browser.vider-le-cache-detail': 'The page will be reloaded. Your cookies and sign-ins are kept.',
-  'browser.vider-le-cache-confirmer': 'Clear',
+  'browser.vider-le-cache-confirmer': 'Clear and reload',
   'browser.lien-markdown-copie': 'Markdown link copied',
   'browser.mode-developpeur-active-pour-site-l': 'Developer mode turned on for {site}: reloading ignores the cache; on this Mac or the local network, an invalid certificate is accepted without asking (“Not secure”)',
   'browser.mode-developpeur-active-pour-site-l.hors-mac': 'Developer mode turned on for {site}: reloading ignores the cache; on this machine or the local network, an invalid certificate is accepted without asking (“Not secure”)',
