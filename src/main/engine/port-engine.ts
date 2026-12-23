@@ -47,8 +47,10 @@ export interface EnginePages {
   /**
    * `extensionPanel` hosts an extension page (side panel): it is not a tab, so extensions must not see it in chrome.tabs. `autoplay` is the
    * mode the page is made with and keeps for its life (Electron cannot change it later); absent, the general choice of `setDefaultAutoplay`.
+   * `notATab` is a web page of Lucium's own (the store view): protected and coloured like any page, but no extension sees it in chrome.tabs,
+   * where it could be driven out of what `confine` allows.
    */
-  createPage(opts: { id: string; profileId: string; extensionPanel?: boolean; windowId?: string; autoplay?: AutoplayMode; adopt?: OpenedWindow; ownSpace?: boolean; confine?: PageConfine }, events: PageEvents): Page
+  createPage(opts: { id: string; profileId: string; extensionPanel?: boolean; windowId?: string; autoplay?: AutoplayMode; adopt?: OpenedWindow; ownSpace?: boolean; confine?: PageConfine; notATab?: boolean }, events: PageEvents): Page
   /**
    * The password manager's page bridge: loads the script that reports submitted sign-in forms into the main frame of the pages of every profile,
    * or takes it away (a page keeps what it has until it is loaded again). Off, nothing is registered and no message is heard. A private context

@@ -28,10 +28,11 @@ afterEach(() => {
 })
 
 /** A window of a group of two whose pages may hold the camera: `capturing` says which tab. */
-function aGroup(capturing: { current: string | null }) {
+function aGroup(capturing: { current: string | null }, background: 'video' | 'image' = 'video') {
   const pageOf = (id: string) => ({ usesCapture: () => capturing.current === id })
   const win = (id: string) => ({ pages: new Map([[id, pageOf(id)]]), win: { isDestroyed: () => false } })
-  const main = fakeBrowser({ ...win('a'), publish: vi.fn(), showToast: vi.fn(), videoPause: null })
+  const store = { get: () => ({ spaces: [{}, { background: { type: background } }] }) }
+  const main = fakeBrowser({ ...win('a'), publish: vi.fn(), showToast: vi.fn(), videoPause: null, store })
   const other = fakeBrowser({ ...win('b'), publish: vi.fn(), showToast: vi.fn() })
   const group = new Set([main.self, other.self])
   for (const w of [main, other]) Object.assign(w.self, { group, leader: main.self })
@@ -114,6 +115,25 @@ describe('what it does', () => {
       await vi.advanceTimersByTimeAsync(15_000)
       expect(main.self['videoPause']).toBe('load')
       expect(main.self['showToast']).toHaveBeenCalledWith(t('video-load-pause.charge'))
+      stop()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it.each([
+    ['a call', 'capture', 'a', 10],
+    ['a load', 'load', null, 300]
+  ] as const)('says nothing for %s when no space has a video behind it, the pause holding all the same', async (_case, reason, tab, cpu) => {
+    vi.useFakeTimers()
+    try {
+      const { main } = aGroup({ current: tab }, 'image')
+      meter.cpu = cpu
+      const stop = started(main).start() as () => void
+      await vi.advanceTimersByTimeAsync(15_000 * LOAD_PAUSE_READINGS)
+      expect(main.self['videoPause']).toBe(reason)
+      expect(main.self['publish']).toHaveBeenCalled()
+      expect(main.self['showToast']).not.toHaveBeenCalled()
       stop()
     } finally {
       vi.useRealTimers()

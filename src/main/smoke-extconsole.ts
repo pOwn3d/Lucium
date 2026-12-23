@@ -234,8 +234,7 @@ export async function smokeExtConsole(ctx: SmokeContext, check: CheckFn): Promis
     // ---- « Démarrer » of the Extensions page: a service worker stopped for being idle is started again ----
     const running = async (): Promise<boolean> => (await engine.extensionTools.details()).some((detail) => detail.profileId === profile && detail.id === probe.id && detail.workerRunning)
     // Nothing stops a worker on demand: it is waited for until it is stopped for being idle, about 30 s after its last event.
-    let idle = false
-    for (let turn = 0; turn < 90 && !(idle = !(await running())); turn++) await sleep(1000)
+    const idle = await waiterOf(90_000, 1000)(async () => !(await running()))
     check('extconsole: the worker of the probe stops when idle', idle)
     if (idle) {
       await engine.extensionTools.startWorker(profile, probe.id)

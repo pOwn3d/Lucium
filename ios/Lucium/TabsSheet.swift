@@ -46,16 +46,22 @@ struct TabsSheet: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: Gap.s) {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: Gap.xs) {
-                    ForEach(model.spaces) { space in spacePill(space) }
-                    Button {
-                        // The spaces sheet takes this one's place, as it did before this screen was drawn.
-                        model.tabsSheetShown = false
-                        model.spacesSheetShown = true
-                    } label: { IconView(.more).frame(width: 44, height: 44).contentShape(Rectangle()) }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(Text("spaces.title"))
+            // At the largest sizes of text a row of pills cuts a name at the edge of the screen: the menu of the sideways bar shows the one in use
+            // whole, and lists the others.
+            if typeSize.isAccessibilitySize {
+                spaceMenu
+            } else {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: Gap.xs) {
+                        ForEach(model.spaces) { space in spacePill(space) }
+                        Button {
+                            // The spaces sheet takes this one's place, as it did before this screen was drawn.
+                            model.tabsSheetShown = false
+                            model.spacesSheetShown = true
+                        } label: { IconView(.more).frame(width: 44, height: 44).contentShape(Rectangle()) }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(Text("spaces.title"))
+                    }
                 }
             }
             if layout.showsProfile {
@@ -113,7 +119,7 @@ struct TabsSheet: View {
         } label: {
             HStack(spacing: 6) {
                 SpacePastille(space: model.activeSpace, colors: model.colors(of: model.activeSpace), size: 22)
-                Text(verbatim: model.activeSpace.name).font(.subheadline.weight(.semibold)).lineLimit(1)
+                Text(verbatim: model.activeSpace.name).font(.subheadline.weight(.semibold)).lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
                 IconView(.chevron, size: 12).rotationEffect(.degrees(90))
             }
             .foregroundStyle(Color.primary)

@@ -47,11 +47,15 @@ struct DownloadsSheet: View {
     var body: some View {
         NavigationStack {
             List {
+                // A row of the list and not an overlay: at the largest sizes of text an overlay is drawn across the sentence of the foot.
+                if downloads.visibleItems.isEmpty {
+                    Text("downloads.empty").foregroundStyle(.secondaryText).frame(maxWidth: .infinity).accessibilityIdentifier("downloads-empty")
+                }
                 ForEach(downloads.visibleItems) { item in row(item) }
-                Section { Text("downloads.where").font(.footnote).foregroundStyle(.secondaryText) }
-            }
-            .overlay {
-                if downloads.visibleItems.isEmpty { Text("downloads.empty").foregroundStyle(.secondaryText) }
+                Section {
+                    // The folder is named as the Files app names it: "On My iPhone" or "On My iPad".
+                    Text("downloads.where \(UIDevice.current.model)").font(.footnote).foregroundStyle(.secondaryText).accessibilityIdentifier("downloads-where")
+                }
             }
             .navigationTitle("downloads.title")
             .navigationBarTitleDisplayMode(.inline)

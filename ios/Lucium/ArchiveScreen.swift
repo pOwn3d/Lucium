@@ -45,8 +45,12 @@ struct ArchiveScreen: View {
             HStack(spacing: Gap.m) {
                 SiteTile(address: entry.url, size: 22)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(verbatim: entry.title.isEmpty ? AddressResolver.host(of: entry.url) : entry.title).font(.subheadline).lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
-                    Text(verbatim: AddressResolver.host(of: entry.url)).font(.caption).foregroundStyle(.secondaryText).lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
+                    if entry.title.isEmpty {
+                        HostText(host: AddressResolver.host(of: entry.url)).font(.subheadline)
+                    } else {
+                        Text(verbatim: entry.title).font(.subheadline).lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
+                    }
+                    HostText(host: AddressResolver.host(of: entry.url)).font(.caption).foregroundStyle(.secondaryText)
                 }
                 Spacer(minLength: 8)
                 if entry.pinned { IconView(.pin, size: 16).foregroundStyle(.secondaryText) }

@@ -1933,8 +1933,6 @@ export const es: Record<MessageKey, string> = {
   'extpage.copier': 'Copiar',
   'extpage.count-autorisations-facultatives-accordees-a-la-demande.one': '{count} permiso opcional, que solo se concede si lo aceptas cuando la extensión lo solicita',
   'extpage.count-autorisations-facultatives-accordees-a-la-demande.other': '{count} permisos opcionales, que solo se conceden si los aceptas cuando la extensión los solicita',
-  'extpage.count-erreurs.one': '{count} error',
-  'extpage.count-erreurs.other': '{count} errores',
   'extpage.count-extensions.one': '{count} extensión',
   'extpage.count-extensions.other': '{count} extensiones',
   'extpage.count-lignes.one': '{count} línea',

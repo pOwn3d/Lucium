@@ -651,7 +651,7 @@ export class ExtensionShims {
       }
       default:
         // Groups have no place in the sidebar, so there is nothing to move them to.
-        throw new Error(`chrome.tabGroups.${method} is not supported in Lucium.`)
+        throw new Error(`Lucium: chrome.tabGroups.${method} is not supported in Lucium.`)
     }
   }
 
@@ -921,8 +921,8 @@ export class ExtensionShims {
 
   private async identity({ extensionId, profileId, method, args }: ShimCall): Promise<unknown> {
     // Lucium has no browser account: these answer with a reason instead of a TypeError, and read nothing of the person (no token, no email, no account list).
-    if (ACCOUNT_METHODS.has(method)) throw new Error(`chrome.identity.${method} is not supported in Lucium: it has no browser account and gives no sign-in token. Use chrome.identity.launchWebAuthFlow.`)
-    if (method !== 'launchWebAuthFlow') throw new Error(`chrome.identity.${method} is not supported in Lucium.`)
+    if (ACCOUNT_METHODS.has(method)) throw new Error(`Lucium: chrome.identity.${method} is not supported in Lucium: it has no browser account and gives no sign-in token. Use chrome.identity.launchWebAuthFlow.`)
+    if (method !== 'launchWebAuthFlow') throw new Error(`Lucium: chrome.identity.${method} is not supported in Lucium.`)
     const details = asObject(args[0])
     if (!isAuthPageUrl(details.url)) throw new Error(AUTH_ERRORS.invalidUrl)
     const interactive = details.interactive === true
@@ -1017,7 +1017,7 @@ export class ExtensionShims {
   private async browsingDataApi({ profileId, method, args }: ShimCall): Promise<unknown> {
     if (method === 'settings') return browsingDataSettings()
     const shortcut = BROWSING_DATA_METHODS[method]
-    if (method !== 'remove' && shortcut === undefined) throw new Error(`chrome.browsingData.${method} is not supported in Lucium.`)
+    if (method !== 'remove' && shortcut === undefined) throw new Error(`Lucium: chrome.browsingData.${method} is not supported in Lucium.`)
     const parsed = parseBrowsingData(args[0], method === 'remove' ? args[1] : { [shortcut!]: true })
     if (!parsed.ok) throw new Error(parsed.error)
     const { sites, types } = parsed.request
@@ -1081,7 +1081,7 @@ export class ExtensionShims {
         const options = asObject(args[0])
         if (typeof options.url !== 'string') throw new Error('Invalid URL')
         // A request with a method, headers or a body cannot be handed to the browser's own download: say so instead of doing another one.
-        if ((options.method !== undefined && options.method !== 'GET') || options.headers !== undefined || options.body !== undefined) throw new Error('Only plain GET downloads are supported in Lucium.')
+        if ((options.method !== undefined && options.method !== 'GET') || options.headers !== undefined || options.body !== undefined) throw new Error('Lucium: Only plain GET downloads are supported in Lucium.')
         if (options.filename !== undefined && (typeof options.filename !== 'string' || safeDownloadName(options.filename) === null)) throw new Error('Invalid filename')
         const filename = typeof options.filename === 'string' ? options.filename : undefined
         const engineId = await this.engine.startDownload(profileId, options.url, { extensionId, ...(filename !== undefined ? { filename } : {}) })

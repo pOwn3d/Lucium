@@ -669,7 +669,9 @@ export class Browser extends BrowserLayout {
       paused: () => getLockService()?.isAppLocked() === true,
       onChange: (reason) => {
         this.videoPause = reason
-        if (reason && !this.win.isDestroyed()) this.showToast(t(reason === 'capture' ? 'video-load-pause.appel' : 'video-load-pause.charge'))
+        // The notice is about a moving background: with none in any space there is nothing to tell (the pause itself stays).
+        const videoBehind = (): boolean => this.store.get().spaces.some((space) => space.background?.type === 'video')
+        if (reason && !this.win.isDestroyed() && videoBehind()) this.showToast(t(reason === 'capture' ? 'video-load-pause.appel' : 'video-load-pause.charge'))
         if (!this.win.isDestroyed()) this.publish()
       }
     })

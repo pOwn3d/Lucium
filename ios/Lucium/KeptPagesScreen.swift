@@ -159,8 +159,12 @@ struct KeptPagesScreen: View {
             HStack(spacing: Gap.m) {
                 SiteTile(address: address, size: 22)
                 VStack(alignment: .leading, spacing: Gap.hair) {
-                    Text(verbatim: title.isEmpty ? host : title).font(.subheadline).lineLimit(lines)
-                    Text(verbatim: host).font(.caption).foregroundStyle(.secondaryText).lineLimit(lines)
+                    if title.isEmpty {
+                        HostText(host: host).font(.subheadline)
+                    } else {
+                        Text(verbatim: title).font(.subheadline).lineLimit(lines)
+                    }
+                    HostText(host: host).font(.caption).foregroundStyle(.secondaryText)
                     if let detail { Text(verbatim: detail).font(.caption).foregroundStyle(.secondaryText).lineLimit(lines) }
                     if let age { Text(age, format: .relative(presentation: .named)).font(.caption).foregroundStyle(.secondaryText) }
                 }

@@ -45,6 +45,37 @@ final class LargeTextSourceTests: XCTestCase {
         XCTAssertFalse(try source("CommandBar.swift").contains("detail: Text(verbatim: AddressResolver.host(of:"))
     }
 
+    /// A `lineLimit` of the row goes down to the views inside it: the cuts of a host on two lines were reduced to their first part.
+    func testNoLineLimitReducesAHostToItsFirstPart() throws {
+        XCTAssertTrue(try source("HostText.swift").contains("Text(verbatim: lines).lineLimit(nil).fixedSize()"))
+        XCTAssertFalse(try source("TabRows.swift").contains("detail(shown: shown).font(.caption).foregroundStyle(.secondaryText).lineLimit("))
+    }
+
+    func testEveryLineThatShowsAHostUsesTheViewThatKeepsItWhole() throws {
+        for name in ["ArchiveScreen.swift", "KeptPagesScreen.swift", "CommandBar.swift", "TabRows.swift"] {
+            let text = try source(name)
+            XCTAssertTrue(text.contains("HostText(host:"), name)
+            XCTAssertFalse(text.contains("Text(verbatim: host)") || text.contains("Text(verbatim: AddressResolver.host(of: entry.url))"), name)
+        }
+        XCTAssertFalse(try source("ArchiveScreen.swift").contains("entry.title.isEmpty ? AddressResolver.host"))
+        XCTAssertFalse(try source("KeptPagesScreen.swift").contains("title.isEmpty ? host"))
+        XCTAssertFalse(try source("TabRows.swift").contains("tab.title.isEmpty ? AddressResolver.host"))
+    }
+
+    /// A row of pills that scrolls sideways cuts the name at the edge of the screen.
+    func testTheSpacesOfTheSheetAreAMenuAtTheLargestSizes() throws {
+        let header = try part("TabsSheet.swift", from: "private var header", to: "private var topBar")
+        XCTAssertTrue(header.contains("if typeSize.isAccessibilitySize {\n                spaceMenu\n            } else {"))
+        XCTAssertFalse(try part("TabsSheet.swift", from: "private var spaceMenu", to: "private var headerGround").contains(".lineLimit(1)"))
+    }
+
+    /// An overlay ignores the height of the list under it: at the largest sizes the two sentences were drawn across each other.
+    func testTheEmptyDownloadsSentenceIsARowOfTheList() throws {
+        let sheet = try part("DownloadsSheet.swift", from: "struct DownloadsSheet", to: "private func row")
+        XCTAssertFalse(sheet.contains(".overlay"))
+        XCTAssertTrue(sheet.contains("downloads.empty"))
+    }
+
     func testTheIconOfARowSitsOnItsFirstLine() throws {
         XCTAssertTrue(try source("TabRows.swift").contains(".onFirstLine(titleLine)"))
         XCTAssertTrue(try source("CommandBar.swift").contains("icon.onFirstLine(bodyLine)"))

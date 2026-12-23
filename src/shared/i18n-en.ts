@@ -1933,8 +1933,6 @@ export const en: Record<MessageKey, string> = {
   'extpage.copier': 'Copy',
   'extpage.count-autorisations-facultatives-accordees-a-la-demande.one': '{count} optional permission, granted only if you accept when the extension asks for it',
   'extpage.count-autorisations-facultatives-accordees-a-la-demande.other': '{count} optional permissions, granted only if you accept when the extension asks for them',
-  'extpage.count-erreurs.one': '{count} error',
-  'extpage.count-erreurs.other': '{count} errors',
   'extpage.count-extensions.one': '{count} extension',
   'extpage.count-extensions.other': '{count} extensions',
   'extpage.count-lignes.one': '{count} line',

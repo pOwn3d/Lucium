@@ -38,7 +38,7 @@ export class ElectronEngine extends ElectronEngineDownloads implements Engine {
     this.colorSchemes.set(scheme)
   }
 
-  createPage(opts: { id: string; profileId: string; extensionPanel?: boolean; windowId?: string; autoplay?: AutoplayMode; adopt?: OpenedWindow; ownSpace?: boolean; confine?: PageConfine }, events: PageEvents): Page {
+  createPage(opts: { id: string; profileId: string; extensionPanel?: boolean; windowId?: string; autoplay?: AutoplayMode; adopt?: OpenedWindow; ownSpace?: boolean; confine?: PageConfine; notATab?: boolean }, events: PageEvents): Page {
     // A private context has no profile and no extensions: its pages are not tabs for the extension runtime.
     const scope = this.scopes.get(opts.profileId)
     const profile = scope ? undefined : this.ensureProfile(opts.profileId)
@@ -110,7 +110,7 @@ export class ElectronEngine extends ElectronEngineDownloads implements Engine {
     if (!opts.extensionPanel) this.colorSchemes.add(page)
     // A panel hosting an extension page is not a tab: keep it out of chrome.tabs, but let it receive shim events.
     if (opts.extensionPanel) this.extensionFrames.add(view.webContents)
-    else if (profile) {
+    else if (profile && !opts.notATab) {
       profile.extensions.addTab(view.webContents, win)
       // The first page of this profile in the window the user is in: only now does the library know the window (see `followFocusedWindow`).
       // A window made with the focus says so before the application knows it (`followFocusedWindow` then ignores it): the window is asked too.
@@ -120,7 +120,7 @@ export class ElectronEngine extends ElectronEngineDownloads implements Engine {
     // The frames and the workers of the first document are protected from its first line: the session is attached before the page loads anything.
     if (!opts.extensionPanel) this.primeInnerGuard(wc)
     // Only a page that extensions see as a tab has a tab number worth resolving (not a panel, not a private page).
-    if (profile && !opts.extensionPanel) {
+    if (profile && !opts.extensionPanel && !opts.notATab) {
       this.tabMeta.set(contentsId, { profileId: opts.profileId, win })
       // What an extension was lent of this tab (activeTab) ends when the tab shows a document of another origin.
       wc.on('did-navigate', (_event, url) => {

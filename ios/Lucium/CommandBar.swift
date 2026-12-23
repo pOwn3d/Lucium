@@ -192,8 +192,9 @@ struct CommandBar: View {
         switch resolved {
         case .url(let address):
             header("command.section.open")
-            row(icon: AnyView(plainTile(.link)), title: Text(verbatim: AddressResolver.host(of: address).isEmpty ? address : AddressResolver.host(of: address)),
-                detail: Text(verbatim: address), selected: false, chosen: true) { model.open(query) }
+            let host = AddressResolver.host(of: address)
+            row(icon: AnyView(plainTile(.link)), title: Text(verbatim: address), detail: Text(verbatim: address), selected: false, chosen: true,
+                titleView: host.isEmpty ? nil : AnyView(HostText(host: host))) { model.open(query) }
         case .search:
             header("command.section.search")
             row(icon: AnyView(plainTile(.search)), title: Text(verbatim: "« \(query) »"), detail: Text(verbatim: model.searchEngineName), selected: false, chosen: true) { model.open(query) }
@@ -218,9 +219,10 @@ struct CommandBar: View {
         let space = model.spaces.first { $0.id == tab.spaceId }
         let shown = model.isShown(tab) && tab.spaceId == model.activeSpace.id
         return row(icon: AnyView(SiteTile(address: tab.url, size: 28)),
-                   title: Text(verbatim: tab.title.isEmpty ? AddressResolver.host(of: tab.url) : tab.title),
+                   title: Text(verbatim: tab.title),
                    detail: nil, selected: shown,
-                   trailing: space.map { AnyView(spaceChip($0)) }, detailView: hostDetail(tab.url, chosen: shown)) { model.show(tab) }
+                   trailing: space.map { AnyView(spaceChip($0)) }, titleView: tab.title.isEmpty ? AnyView(HostText(host: AddressResolver.host(of: tab.url))) : nil,
+                   detailView: hostDetail(tab.url, chosen: shown)) { model.show(tab) }
     }
 
     private func favoriteRow(_ favorite: Favorite) -> some View {

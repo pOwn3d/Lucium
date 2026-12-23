@@ -27,7 +27,7 @@ struct TabRowView: View {
                     VStack(alignment: .leading, spacing: 1) {
                         // The largest sizes of text give a title room to be read: three lines instead of one.
                         TabTitle(tab: tab).font(.subheadline).fontWeight(shown ? .semibold : .regular).lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
-                        detail(shown: shown).font(.caption).foregroundStyle(.secondaryText).lineLimit(1)
+                        detail(shown: shown).font(.caption).foregroundStyle(.secondaryText)
                     }
                     Spacer(minLength: 8)
                     if shown && tab.pinned { IconView(.check, size: 18).foregroundStyle(.accentText) }
@@ -48,12 +48,14 @@ struct TabRowView: View {
         .tabActions(tab, model: model)
     }
 
+    private var sentenceLines: Int { typeSize.isAccessibilitySize ? 2 : 1 }
+
     @ViewBuilder private func detail(shown: Bool) -> some View {
         let host = AddressResolver.host(of: tab.url)
         if tab.isBlank {
-            if shown { Text("tabs.on-screen") }
+            if shown { Text("tabs.on-screen").lineLimit(sentenceLines) }
         } else if shown {
-            Text("tabs.site-on-screen \(host)")
+            Text("tabs.site-on-screen \(host)").lineLimit(sentenceLines)
         } else {
             HostText(host: host)
         }
@@ -68,8 +70,10 @@ struct TabTitle: View {
     var body: some View {
         if tab.isBlank {
             Text("tabs.blank")
+        } else if tab.title.isEmpty {
+            HostText(host: AddressResolver.host(of: tab.url))
         } else {
-            Text(verbatim: tab.title.isEmpty ? AddressResolver.host(of: tab.url) : tab.title)
+            Text(verbatim: tab.title)
         }
     }
 }

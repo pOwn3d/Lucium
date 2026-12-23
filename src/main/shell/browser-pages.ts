@@ -142,7 +142,7 @@ export abstract class BrowserPages extends BrowserTools {
     }
     const noop = (): void => {}
     const page = this.engine.createPage(
-      { id: this.pageId(`store-view-${++this.storeViewCounter}`), profileId, windowId: this.options.windowId, confine: { allows: storeViewShows, left: open } },
+      { id: this.pageId(`store-view-${++this.storeViewCounter}`), profileId, windowId: this.options.windowId, notATab: true, confine: { allows: storeViewShows, left: open } },
       { update: noop, openWindow: open, focused: noop, domReady: noop, found: noop, searchSelection: noop }
     )
     page.loadURL(STORE_VIEW_URL)

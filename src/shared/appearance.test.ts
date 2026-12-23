@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { undoOf, APPEARANCE_FILE_MAX_BYTES, APPEARANCE_NAME_MAX, APPEARANCE_SPACES_MAX, appearanceFileText, appearanceOf, appearanceRefusalMessage, chainApplied, cleanSavedLook, correctedTheme, importPlan, parseAppearanceFile, stillApplied, type Look } from './appearance'
+import { undoOf, APPEARANCE_FILE_MAX_BYTES, APPEARANCE_NAME_MAX, APPEARANCE_SPACES_MAX, appearanceFileText, appearanceOf, appearanceRefusalMessage, chainApplied, cleanSavedLook, READY_STYLES, readyLook, sameLook, correctedTheme, importPlan, parseAppearanceFile, stillApplied, type Look } from './appearance'
 import { defaultSettings } from './model'
 import { defaultSpaceHue } from './space-creation'
 import { cleanTheme, defaultTheme, themeFromHue, type SpaceTheme } from './theme'
@@ -182,5 +182,22 @@ describe('a kept style', () => {
   it('is read from a saved state only whole and valid', () => {
     expect(cleanSavedLook({ ...LOOK, extra: 1 })).toEqual(LOOK)
     for (const raw of [null, 'x', [], {}, { ...LOOK, interfaceAppearance: 'sepia' }, { ...LOOK, accentColor: 'red' }, { ...LOOK, sidebarRight: 'yes' }]) expect(cleanSavedLook(raw), JSON.stringify(raw)).toBeNull()
+  })
+})
+
+describe('a ready style', () => {
+  const mine: Look = { interfaceAppearance: 'light', accentColor: 'teal', sidebarRight: true, density: 'compact', shape: 'sharp' }
+
+  it.each([
+    ['default', 'auto', 'indigo', false],
+    ['reading', 'light', 'teal', false],
+    ['night', 'dark', 'indigo', false],
+    ['right', 'auto', 'blue', true]
+  ] as const)('« %s » sets the scheme, the accent and the side, and leaves the density and the shape', (id, interfaceAppearance, accentColor, sidebarRight) => {
+    const style = READY_STYLES.find((candidate) => candidate.id === id)!
+    const applied = readyLook(style.look, mine)
+    expect(applied).toEqual({ interfaceAppearance, accentColor, sidebarRight, density: 'compact', shape: 'sharp' })
+    // Marked as applied whatever the density and the shape are.
+    expect(sameLook(applied, readyLook(style.look, applied))).toBe(true)
   })
 })

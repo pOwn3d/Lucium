@@ -4,7 +4,7 @@
 
 import { useContext, useState, type CSSProperties } from 'react'
 import { ACCENT_COLORS, accentName } from '@shared/accent'
-import { appearanceOf, chainApplied, correctedTheme, importPlan, lookOf, READY_STYLES, sameLook, stillApplied, undoOf, type AppearanceState, type ImportPlan, type Look, type SpaceChange } from '@shared/appearance'
+import { appearanceOf, chainApplied, correctedTheme, importPlan, lookOf, READY_STYLES, readyLook, sameLook, stillApplied, undoOf, type AppearanceState, type ImportPlan, type Look, type SpaceChange } from '@shared/appearance'
 import { t, tp } from '@shared/i18n'
 import type { UiSnapshot } from '@shared/ipc'
 import type { Settings } from '@shared/model'
@@ -82,7 +82,7 @@ export function ReadyStyles({ snapshot, update }: { snapshot: UiSnapshot; update
   const { state } = snapshot
   const current = lookOf(state.settings)
   const { savedLook } = state.settings
-  const styles = [...READY_STYLES.map((style) => ({ id: style.id as string, name: style.name(), look: style.look })), ...(savedLook ? [{ id: 'mine', name: t('styles.mine'), look: savedLook }] : [])]
+  const styles = [...READY_STYLES.map((style) => ({ id: style.id as string, name: style.name(), look: readyLook(style.look, current) })), ...(savedLook ? [{ id: 'mine', name: t('styles.mine'), look: savedLook }] : [])]
   const back = applied && stillApplied(state, applied.after) ? applied : null
   const revert = back && (
     <button

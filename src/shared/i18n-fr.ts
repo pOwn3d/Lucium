@@ -1937,8 +1937,6 @@ export const fr = {
   'extpage.copier': 'Copier',
   'extpage.count-autorisations-facultatives-accordees-a-la-demande.one': '{count} autorisation facultative, accordée seulement si vous l’acceptez quand l’extension la demande',
   'extpage.count-autorisations-facultatives-accordees-a-la-demande.other': '{count} autorisations facultatives, accordées seulement si vous l’acceptez quand l’extension les demande',
-  'extpage.count-erreurs.one': '{count} erreur',
-  'extpage.count-erreurs.other': '{count} erreurs',
   'extpage.count-extensions.one': '{count} extension',
   'extpage.count-extensions.other': '{count} extensions',
   'extpage.count-lignes.one': '{count} ligne',
