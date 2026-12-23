@@ -309,7 +309,7 @@ function setupQuit(platform: string, options: { warn?: boolean; answer?: number 
   mainWin.on('closed', () => manager.closeOtherWindows())
   let confirmed = false
   installQuitFlow({
-    app: { on: (name: string, handler: (...args: unknown[]) => void) => events.on(name, handler), quit, exit: () => {} },
+    app: { on: (name: string, handler: (...args: unknown[]) => void) => events.on(name, handler), quit, exit: () => {}, focus: () => {} },
     dialog: { showMessageBox },
     proc: { on: () => {}, off: () => {} },
     power: { on: () => {}, off: () => {} },

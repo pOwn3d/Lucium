@@ -36,9 +36,9 @@ describe('the pause of a video background (WCAG 2.2.2)', () => {
     expect(videoBackgroundPaused(video, true)).toBe(true)
   })
 
-  it('follows the choice of the space before the wish for less motion: a pause holds, a « Lire » plays', () => {
+  it('holds still on a pause of the space and under reduced motion, where no « Lire » plays it', () => {
     expect(videoBackgroundPaused({ ...video, paused: true }, false)).toBe(true)
-    expect(videoBackgroundPaused({ ...video, paused: false }, true)).toBe(false)
+    expect(videoBackgroundPaused({ ...video, paused: false }, true)).toBe(true)
   })
 
   it('turns a click on the control into the opposite of what is shown, written as the choice of the space', () => {

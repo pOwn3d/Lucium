@@ -1,6 +1,9 @@
 // The state of the sidebar as it is created, read from a file, repaired and kept consistent: the defaults, the loading of a saved state, the
 // cleaning of the settings and of the Tweaks, and the pruning that keeps references from dangling. Pure; re-exported by `@shared/sidebar`.
 
+import { cleanDensity, cleanShape } from './density'
+import { cleanThemeStyles } from './theme-styles'
+import { cleanToolbarLayout } from './toolbar-layout'
 import { cleanAccent } from './accent'
 import { cleanSavedLook } from './appearance'
 import { cleanOllamaConfig } from './ollama'
@@ -75,6 +78,7 @@ import { cleanSiteVisits, cleanUnusedPermissionDays } from './unused-permissions
 import { cleanTabReminders, cleanArchive, cleanCommandBarUsage, cleanDelay, cleanExtensionPaths, cleanFavorites, cleanFolders, cleanLinkRoutes, cleanReadLater, cleanReadLaterFolders, cleanSearchDiscoverySeen, cleanSidePanelBehavior, cleanSiteDataRecents, cleanSiteSearches, cleanSitePermissions, cleanSpaces, cleanSplits, SITE_SEARCHES_MAX, cleanTabs, coerceSettings, isRecord, printable } from './state-clean'
 import { clampOr } from './clamp'
 import { cleanBarPosition } from './annotate-bar-position'
+import { cleanFloatingPlace } from './floating-video-place'
 import { cleanAutoClearSeconds } from './annotate-auto-clear'
 import type { Ctx } from './sidebar-actions'
 import { USAGE_LIMIT, pruneUsageProfiles } from './command-bar-usage'
@@ -104,6 +108,7 @@ export function createInitialState(ctx: Ctx): SidebarState {
     boosts: [],
     sessions: [],
     workViews: [],
+    themeStyles: [],
     settings: defaultSettings()
   }
 }
@@ -234,7 +239,8 @@ export function normalize(state: SidebarState): SidebarState {
     boosts: cleanBoosts(raw['boosts']),
     sessions: cleanSessions(raw['sessions']),
     // A file of a build before the work views has none: the list starts empty (no migration, see `STATE_REVISION`).
-    workViews: cleanWorkViews(raw['workViews'])
+    workViews: cleanWorkViews(raw['workViews']),
+    themeStyles: cleanThemeStyles(raw['themeStyles'])
   })))))))
   // A file's tree is read like the rest: what cannot hold is repaired, and it is flat when the setting is off.
   return settleTree(cleaned, cleaned)
@@ -409,6 +415,7 @@ export function clampSettings(input: Settings): Settings {
     profileNames: cleanProfileNames(settings.profileNames),
     profiles: cleanProfileOverrides(settings.profiles),
     appIcon: normalizeAppIcon(settings.appIcon),
+    toolbarLayout: cleanToolbarLayout(settings.toolbarLayout),
     ...normalizeSiteDataPrefs(settings),
     siteDataAnimation: cleanSiteDataAnimation(settings.siteDataAnimation),
     siteDataRecents: cleanSiteDataRecents(settings.siteDataRecents),
@@ -465,10 +472,14 @@ export function clampSettings(input: Settings): Settings {
     ...cleanFocusSettings(settings),
     openWithApps: cleanOpenWithApps(settings.openWithApps),
     annotateBar: cleanBarPosition(settings.annotateBar),
+    offerRecentFiles: settings.offerRecentFiles === true,
+    floatingVideoPlace: cleanFloatingPlace(settings.floatingVideoPlace),
     annotateAutoClearSeconds: cleanAutoClearSeconds(settings.annotateAutoClearSeconds),
     ...cleanReadableSettings(settings),
     ...cleanWindowLook(settings),
     uiScale: cleanUiScale(settings.uiScale),
+    density: cleanDensity(settings.density),
+    shape: cleanShape(settings.shape),
     minimumFontSize: cleanMinimumFontSize(settings.minimumFontSize),
     panelSizes: cleanPanelSizes(settings.panelSizes),
     // The old level of the Settings window, which nothing reads any more: kept as the file says it (a damaged value is false), never rewritten otherwise.

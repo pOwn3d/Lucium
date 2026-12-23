@@ -11,7 +11,7 @@ import { createInitialState } from '@shared/sidebar'
 import { fakeBrowser } from './browser-fake.test-support'
 import { invokeFrom } from './ipc-fake.test-support'
 
-vi.mock('electron', async () => (await import('./ipc-fake.test-support')).fakeElectron())
+vi.mock('electron', async () => ({ ...(await import('./ipc-fake.test-support')).fakeElectron(), BrowserWindow: { fromWebContents: () => null } }))
 
 const UI = 1
 const LOCKED_TITLE = 'canary-title-behind-the-lock'
@@ -29,7 +29,29 @@ vi.mock('./renderer-hosts', () => ({
   }
 }))
 
+/** What the system says of its memory: no resource panel is open in this file, so nothing else can tell the statement. */
+const system = vi.hoisted(() => ({ pressure: 'normal' as 'normal' | 'warning' | 'critical' }))
+vi.mock('./sleep-pressure', async (original) => ({
+  ...(await original<typeof import('./sleep-pressure')>()),
+  memoryPressure: () => Promise.resolve(system.pressure)
+}))
+
+/** What the statement of the task manager was given to write, and whether a folder was to be picked. */
+const written = vi.hoisted(() => ({ facts: null as null | { addresses: readonly string[]; memoryPressure: boolean }, choose: null as unknown }))
+vi.mock('./task-snapshot', async (original) => ({
+  ...(await original<typeof import('./task-snapshot')>()),
+  TaskSnapshot: class {
+    save(_win: unknown, facts: () => { addresses: readonly string[]; memoryPressure: boolean }, choose: boolean): Promise<{ status: 'cancelled' }> {
+      written.facts = facts()
+      written.choose = choose
+      return Promise.resolve({ status: 'cancelled' })
+    }
+    reveal(): void {}
+  }
+}))
+
 const { registerIpc } = await import('./ipc')
+const { BrowserResources } = await import('./browser-resources')
 const { setLockService } = await import('../lock-service')
 
 const initial = createInitialState({ now: 0, newId: () => 'x' })
@@ -46,9 +68,17 @@ const state = {
     tab('locked-live', 'vault', LOCKED_TITLE)
   ]
 }
-const store = { get: () => state, subscribe: () => () => {}, root: () => store, dispatch: () => {} } as never
+/** With windows of their own, the tabs of the other windows: in the state every window shares, not in the view of the first one (`store.get`). */
+const otherWindows: (typeof state.tabs)[number][] = []
+const root = { get: () => ({ ...state, tabs: [...state.tabs, ...otherWindows] }) }
+const store = { get: () => state, subscribe: () => () => {}, root: () => root, dispatch: () => {} } as never
 
 const browser = fakeBrowser({
+  store,
+  isTabLocked: (t: { spaceId: string }) => lock.spaces.includes(t.spaceId),
+  // The real method: which tabs the statement names is what these tests are about.
+  openTabAddresses: (): string[] => BrowserResources.prototype.openTabAddresses.call(browser.self as never),
+  isWindowLocked: () => false,
   pageProcesses: () => new Map([[11, 'Ouvert'], [12, LOCKED_TITLE], [13, PRIVATE_TITLE]]),
   pageTabs: () => new Map([[11, { tabId: 'open', space: 'Perso' }], [12, { tabId: 'locked-live', space: 'Coffre' }], [13, { tabId: 'private', space: 'Perso' }]]),
   rendererHosts: () =>
@@ -58,14 +88,15 @@ const browser = fakeBrowser({
     ]),
   sleepingTabs: () => [
     { tabId: 'asleep', name: 'Endormi', space: 'Perso' },
-    { tabId: 'locked-asleep', name: LOCKED_TITLE, space: 'Coffre' }
+    { tabId: 'locked-asleep', name: LOCKED_TITLE, space: 'Coffre' },
+    ...otherWindows.map((other) => ({ tabId: other.id, name: other.title, space: 'Perso' }))
   ]
 })
 
 /** The lock as the test sets it: the space « Coffre » locked, or nothing locked. */
-const lock = { spaces: [] as string[] }
+const lock = { spaces: [] as string[], app: false }
 const lockService = fakeBrowser({
-  isAppLocked: () => false,
+  isAppLocked: () => lock.app,
   lockedSpaces: () => lock.spaces,
   view: () => (lock.spaces.length === 0 ? undefined : { active: true, appLocked: false, lockedSpaces: lock.spaces, guardedSpaces: lock.spaces, touchId: false, retryInMs: 0 })
 })
@@ -77,6 +108,7 @@ const rows = async (): Promise<ProcessRow[]> => (await invokeFrom(UI, Channel.li
 beforeEach(() => {
   setLanguage('fr')
   lock.spaces = []
+  lock.app = false
 })
 
 describe('the rows of the task manager and the lock of a space', () => {
@@ -112,5 +144,95 @@ describe('the rows of the task manager and the lock of a space', () => {
     expect(JSON.stringify(listed)).not.toContain(PRIVATE_TITLE)
     expect(listed.find((row) => row.pid === 13)).toMatchObject({ kind: 'tab', name: 'Onglet privé', tabId: 'private' })
     expect(listed.find((row) => row.pid === 21)?.name).toBe(frenchSpaces('Sous-cadre de : Onglet privé'))
+  })
+})
+
+describe('the tabs of another window', () => {
+  it('are named, and those a lock or privacy hides stay hidden', async () => {
+    lock.spaces = ['vault']
+    otherWindows.push(tab('second', OPEN, 'Autre fenêtre'), tab('second-locked', 'vault', LOCKED_TITLE), tab('second-private', OPEN, PRIVATE_TITLE, { private: true }))
+    try {
+      const listed = await rows()
+      expect(listed.find((row) => row.tabId === 'second')).toMatchObject({ name: 'Autre fenêtre', closeAction: 'tab/archive' })
+      expect(listed.some((row) => row.tabId === 'second-locked')).toBe(false)
+      expect(JSON.stringify(listed)).not.toContain(PRIVATE_TITLE)
+      expect(asked.tabOnOrigin!('https://second.example')).toBe('Autre fenêtre')
+    } finally {
+      otherWindows.length = 0
+    }
+  })
+
+  it('is put to sleep by the window that holds it', async () => {
+    browser.calls.length = 0
+    await invokeFrom(UI, Channel.sleepTab, 'second')
+    expect(browser.calls.find((call) => call.name === 'sleepTabAnywhere')?.args).toEqual(['second'])
+  })
+
+  it('answers whether the tab was put to sleep', async () => {
+    for (const done of [true, false]) {
+      browser.self['sleepTabAnywhere'] = () => Promise.resolve(done)
+      expect(await invokeFrom(UI, Channel.sleepTab, 'second')).toBe(done)
+    }
+    expect(await invokeFrom(UI, Channel.sleepTab, 12)).toBe(false)
+  })
+})
+
+describe('the domains of « Enregistrer un relevé »', () => {
+  it('are those of the open tabs, without a private tab nor a locked space, and for no other sender', async () => {
+    lock.spaces = ['vault']
+    await invokeFrom(UI, Channel.taskSnapshot, false)
+    expect(written.facts!.addresses).toEqual(['https://open.example/', 'https://asleep.example/'])
+    written.facts = null
+    expect((await invokeFrom(99, Channel.taskSnapshot, false)) ?? null).toBeNull()
+    expect(written.facts).toBeNull()
+  })
+
+  it('are those of every window when each has its own tabs, with the same ones left out', async () => {
+    lock.spaces = ['vault']
+    otherWindows.push(
+      tab('second', OPEN, 'Autre fenêtre', { windowKey: 'window-2' }),
+      tab('second-private', OPEN, PRIVATE_TITLE, { private: true, windowKey: 'window-2' }),
+      tab('second-locked', 'vault', LOCKED_TITLE, { windowKey: 'window-2' })
+    )
+    try {
+      await invokeFrom(UI, Channel.taskSnapshot, false)
+      expect(written.facts!.addresses).toEqual(['https://open.example/', 'https://asleep.example/', 'https://second.example/'])
+    } finally {
+      otherWindows.length = 0
+    }
+  })
+
+  it('writes nothing while the application is locked', async () => {
+    written.facts = null
+    lock.app = true
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    expect((await invokeFrom(UI, Channel.taskSnapshot, false)) ?? null).toBeNull()
+    expect(written.facts).toBeNull()
+  })
+})
+
+describe('what the statement is given', () => {
+  it.each([['normal', false], ['warning', true], ['critical', true]] as const)('says the memory pressure with no resource panel open (%s)', async (level, short) => {
+    system.pressure = level
+    await invokeFrom(UI, Channel.taskSnapshot, false)
+    expect(written.facts!.memoryPressure).toBe(short)
+    system.pressure = 'normal'
+  })
+
+  it('opens the folder dialog for `true` alone, never for another value a message may carry', async () => {
+    await invokeFrom(UI, Channel.taskSnapshot, true)
+    expect(written.choose).toBe(true)
+    for (const forged of ['oui', 1, {}, undefined]) {
+      written.choose = null
+      await invokeFrom(UI, Channel.taskSnapshot, forged)
+      expect(written.choose).toBe(false)
+    }
+  })
+})
+
+describe('the private tabs and the statement', () => {
+  it('leaves their domains out with nothing locked, where no lock hides them', async () => {
+    await invokeFrom(UI, Channel.taskSnapshot, false)
+    expect(written.facts!.addresses).toEqual(['https://open.example/', 'https://asleep.example/', 'https://locked-asleep.example/', 'https://locked-live.example/'])
   })
 })

@@ -32,6 +32,11 @@ describe('parseTooltip', () => {
     expect(parseTooltip({ text: 'Piste suivante', x: 1, y: 2, variant: 'huge' })).toBeNull()
   })
 
+  it('keeps a second line, and refuses one that is empty, long or not a text', () => {
+    expect(parseTooltip({ text: 'ok', detail: 'why', x: 0, y: 0 })?.detail).toBe('why')
+    for (const detail of ['', 'x'.repeat(TOOLTIP_TEXT_MAX + 1), 4]) expect(parseTooltip({ text: 'ok', detail, x: 0, y: 0 })).toBeNull()
+  })
+
   it('refuses too many keycaps, empty ones, or long ones', () => {
     expect(parseTooltip({ text: 'ok', keys: Array.from({ length: TOOLTIP_KEYS_MAX + 1 }, () => 'a'), x: 0, y: 0 })).toBeNull()
     expect(parseTooltip({ text: 'ok', keys: [''], x: 0, y: 0 })).toBeNull()

@@ -77,6 +77,20 @@ describe('the appearance of the system', () => {
   })
 })
 
+describe('the card of a peek over a space that forces an appearance', () => {
+  it.each([
+    ['dark', false],
+    ['light', true]
+  ] as const)('is %s, whatever the system says (dark: %s)', (appearance, systemDark) => {
+    now = system(systemDark)
+    const state = createInitialState({ now: 1, newId: () => 'id' })
+    const space = state.spaces[0]!
+    holder.snapshot = { state: { ...state, spaces: [{ ...space, theme: { ...space.theme, appearance } }] }, peek: { url: 'https://exemple.org/page', title: 'Page' } } as unknown as UiSnapshot
+    mounted = mount(createElement(PeekHeader, { rect: { x: 0, y: 0, width: 800, height: 600 } }))
+    expect(mounted.container.querySelector('.pk-card')?.className).toBe(`pk-card lu ${appearance}`)
+  })
+})
+
 describe('the card of a peek over a space whose appearance is automatic', () => {
   const card = (): string => mounted!.container.querySelector('.pk-card')?.className ?? ''
 

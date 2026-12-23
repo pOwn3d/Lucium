@@ -10,6 +10,8 @@ import { fakeBrowser, methodsOf } from './browser-fake.test-support'
 
 // The shell reaches Electron only when a method runs.
 vi.mock('electron', () => new Proxy({}, { get: () => ({}) }))
+const copyTextOfImage = vi.hoisted(() => vi.fn((_copyImage: () => void, _say: (message: string) => void) => undefined))
+vi.mock('./image-text', () => ({ copyTextOfImage }))
 const { Browser } = await import('./browser')
 const shell = methodsOf(Browser.prototype)
 
@@ -54,6 +56,15 @@ describe('the history of the pages of a preview (Glance)', () => {
     shell['openPeek']!.call(fake.self, 'https://news.test/x')
     return { fake, visits, events: () => events!, showError: (on: boolean) => void (error = on) }
   }
+
+  it('offers « Copy Text from Image », and says what became of it in the notice of the window', () => {
+    const p = previewing(stateWith())
+    const copyImage = vi.fn()
+    p.events().copyImageText!(copyImage)
+    expect(copyTextOfImage).toHaveBeenLastCalledWith(copyImage, expect.any(Function))
+    copyTextOfImage.mock.lastCall![1]('Copied')
+    expect(p.fake.calls.filter((call) => call.name === 'showToast').map((call) => call.args[0])).toEqual(['Copied'])
+  })
 
   const recorded = (visits: ReturnType<typeof previewing>['visits']) => visits.filter((visit) => visit.kind === 'record')
 

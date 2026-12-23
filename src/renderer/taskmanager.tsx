@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useState } from 'react'
 import { mountRoot } from './root'
-import type { ProcessRow } from '@shared/ipc'
+import type { ProcessRow, TaskSnapshotResult } from '@shared/ipc'
 import { PROCESS_KIND_LABEL, filterProcessRows, memoryShare, processSummary, rowsBySpace, sleepTargetOf, sortProcessRows, sleepingLast, stepProcessRow, type ProcessSortKey } from '@shared/processes'
 import { ipcErrorText } from '@shared/ipc-error'
 import { api, useSnapshot } from './api'
@@ -10,6 +10,7 @@ import './forced-colors.css'
 import './settings.css'
 import { lockDocumentDrops } from './surface'
 import { t, tp } from '@shared/i18n'
+import { revealLabel, type PlatformId } from '@shared/platform'
 import { formatProcessor } from '@shared/resources'
 import { useWindowTitle } from './window-title'
 import { useActionNotice } from './notice-hold'
@@ -27,7 +28,7 @@ const COLUMNS: Array<{ key: ProcessSortKey; label: string; numeric?: boolean; na
   { key: 'pid', get label() { return t('taskmanager.id-du-processus') }, numeric: true, narrow: 'col-pid' }
 ]
 
-export function TaskManager() {
+export function TaskManager({ platform = 'darwin' }: { platform?: string } = {}) {
   const [rows, setRows] = useState<ProcessRow[]>([])
   const [selected, setSelected] = useState<number | null>(null)
   const [query, setQuery] = useState('')
@@ -36,10 +37,39 @@ export function TaskManager() {
   const [undo, setUndo] = useState<{ label: string; run: () => void } | null>(null)
   const undoNotice = useActionNotice(undo, () => setUndo(null))
   const [sort, setSort] = useState<{ key: ProcessSortKey | null; direction: 'asc' | 'desc' }>({ key: 'memoryMb', direction: 'desc' })
+  // The statement lives here: an « undo » at the foot takes its place for a moment and must not forget it was saved.
+  const [statement, setStatement] = useState<TaskSnapshotResult | null>(null)
   // Why the list could not be read, or a process ended: said above the list, which else stays empty or out of date with no word.
   const [failure, setFailure] = useState<string | null>(null)
   // The process that was not ended because a form of it is being filled: said at the foot, with the way to do it all the same.
   const [unsaved, setUnsaved] = useState<number | null>(null)
+  // The tab that stayed awake although it was asked to sleep (on screen, or its page asked to stay).
+  const [refused, setRefused] = useState<string | null>(null)
+  const sleep = (tabId: string): void => {
+    setRefused(null)
+    setUndo(null)
+    const asked = (done: boolean): void => {
+      if (done) setUndo({ label: t('taskmanager.onglet-mis-en-veille'), run: () => void api().dispatch({ type: 'tab/select', id: tabId }) })
+      else setRefused(tabId)
+    }
+    void api()
+      .sleepTab(tabId)
+      .then(asked, (error: unknown) => {
+        console.error('[task manager] the tab could not be put to sleep:', error)
+        setRefused(tabId)
+      })
+  }
+  const saveStatement = (choose: boolean): void =>
+    void api()
+      .saveTaskSnapshot(choose)
+      .then(
+        // Giving the dialog up changes nothing on screen.
+        (answer) => answer && answer.status !== 'cancelled' && setStatement(answer),
+        (error: unknown) => {
+          console.error('[task manager] the statement could not be saved:', error)
+          setStatement({ status: 'failed', reason: ipcErrorText(error) })
+        }
+      )
   const kill = (pid: number, confirmed?: boolean): void => {
     setUnsaved(null)
     void api()
@@ -75,7 +105,6 @@ export function TaskManager() {
       clearInterval(timer)
     }
   }, [])
-  const total = rows.reduce((sum, r) => sum + r.memoryMb, 0)
   const summary = processSummary(rows)
   // Sleeping tabs hold no process: at the bottom, whatever the column.
   const sorted = sleepingLast(sortProcessRows(filterProcessRows(rows, query), sort.key, sort.direction))
@@ -124,7 +153,7 @@ export function TaskManager() {
                 <th key={column.key} className={[column.numeric ? 'num' : '', column.narrow ?? ''].filter(Boolean).join(' ') || undefined} aria-sort={sort.key === column.key ? (sort.direction === 'asc' ? 'ascending' : 'descending') : 'none'}>
                   <button className="task-sort" onClick={() => sortBy(column.key)}>
                     {column.label}
-                    {sort.key === column.key && <span aria-hidden="true">{sort.direction === 'asc' ? ' ▲' : ' ▼'}</span>}
+                    {sort.key === column.key && <span aria-hidden="true">{sort.direction === 'asc' ? '\u00a0▲' : '\u00a0▼'}</span>}
                   </button>
                 </th>
               ))}
@@ -166,7 +195,8 @@ export function TaskManager() {
                   {row.asleep ? t('taskmanager.en-veille') : t('taskmanager.mb-mo', { mb: row.memoryMb })}
                 </td>
                 <td className="num">{row.asleep ? '—' : formatProcessor(row.cpu)}</td>
-                <td className="num col-pid">{row.pid}</td>
+                {/* A sleeping tab holds no process: its id is made up to tell the rows apart, and is not shown. */}
+                <td className="num col-pid">{row.pid > 0 ? row.pid : '—'}</td>
               </tr>
               </Fragment>
             ))}
@@ -175,7 +205,8 @@ export function TaskManager() {
         {shown.length === 0 && rows.length > 0 && <p className="task-empty">{t('taskmanager.aucun-processus-ne-correspond-query', { query })}</p>}
       </div>
       <div className="task-total">
-        <span>
+        {/* What is said has a line of its own, the whole width of the window: nothing of it is cut, whatever the buttons take under it. */}
+        <div className="task-message">
           {unsaved !== null && unsaved === selected ? (
             <span role="alert">
               {t('taskmanager.saisie-en-cours')}{' '}
@@ -186,6 +217,8 @@ export function TaskManager() {
                 {t('menu.annuler')}
               </button>
             </span>
+          ) : refused !== null && refused === sleepTarget ? (
+            <span className="task-note task-failure" role="alert">{t('taskmanager.mise-en-veille-refusee')}</span>
           ) : undo ? (
             <span role="status" {...undoNotice.props}>
               {undo.label} ·{' '}
@@ -194,12 +227,17 @@ export function TaskManager() {
               </button>
             </span>
           ) : (
-            <span className="task-count">{tp('taskmanager.processus-mo', rows.length, { mb: total })} · {t('taskmanager.rafraichissement')}</span>
+            <StatementMessage platform={platform} result={statement} onChoose={() => saveStatement(true)} />
           )}
-        </span>
+        </div>
+        {statement === null && (
+          <button className="button task-record" onClick={() => saveStatement(false)}>
+            {t('taskmanager.enregistrer-un-releve')}
+          </button>
+        )}
         <span className="task-actions">
           {/* The tab of a page, or the one the frames of another site of the row are in. */}
-          <button className="button" disabled={sleepTarget === null} onClick={() => sleepTarget && (api().sleepTab(sleepTarget), setUndo({ label: t('taskmanager.onglet-mis-en-veille'), run: () => void api().dispatch({ type: 'tab/select', id: sleepTarget }) }))}>
+          <button className="button" disabled={sleepTarget === null} onClick={() => sleepTarget && sleep(sleepTarget)}>
             {t('taskmanager.mettre-en-veille')}
           </button>
           <button
@@ -210,11 +248,12 @@ export function TaskManager() {
               if (!tabId) return
               // The rule of the sidebar's cross (shared/tab-close.ts): an open pinned tab is only put to sleep, and stays pinned.
               const action = picked?.closeAction ?? 'tab/archive'
+              setRefused(null)
               void api().dispatch({ type: action, id: tabId })
               setUndo(
                 action === 'tab/close'
                   ? { label: t('taskmanager.onglet-epingle-ferme'), run: () => void api().dispatch({ type: 'tab/select', id: tabId }) }
-                  : { label: t('taskmanager.onglet-ferme'), run: () => void api().dispatch({ type: 'archive/restore-last' }) }
+                  : { label: t('taskmanager.onglet-ferme'), run: () => void api().dispatch({ type: 'archive/restore', id: tabId, back: true }) }
               )
             }}
           >
@@ -234,12 +273,46 @@ export function TaskManager() {
   )
 }
 
+/** What the foot says of the statement (planche TG01): what it holds; after the click, the file and where to find it; after a failure, why. */
+function StatementMessage({ platform, result, onChoose }: { platform: string; result: TaskSnapshotResult | null; onChoose: () => void }) {
+  if (result?.status === 'saved') {
+    return (
+      <>
+        <span className="task-saved" role="status">
+          <Icon name="check" />
+          {t('taskmanager.releve-enregistre')}
+        </span>
+        <button className="link-button" onClick={() => api().revealTaskSnapshot()}>
+          {revealLabel(platform as PlatformId)}
+        </button>
+        <span className="task-note">{result.inDownloads ? t('taskmanager.releve-dans-telechargements', { file: result.file }) : t('taskmanager.releve-dans-dossier', { file: result.file, folder: result.folder ?? '' })}</span>
+      </>
+    )
+  }
+  if (result?.status === 'failed') {
+    const why = result.reason
+      ? t('taskmanager.releve-echec', { reason: result.reason })
+      : result.inDownloads
+        ? t('taskmanager.releve-telechargements-inaccessible')
+        : t('taskmanager.releve-dossier-inaccessible', { folder: result.folder ?? '' })
+    return (
+      <>
+        <span className="task-note task-failure" role="alert">{why}</span>
+        <button className="link-button" onClick={onChoose}>
+          {t('taskmanager.choisir-un-dossier')}
+        </button>
+      </>
+    )
+  }
+  return <span className="task-note">{t('taskmanager.releve-explication')}</span>
+}
+
 /** The window once the snapshot has set the language of the interface (as the Settings window does): before it, every text would be read in French. */
 function TaskManagerPage() {
   const snapshot = useSnapshot()
   useWindowTitle(snapshot ? t('app.gestionnaire-de-taches') : null)
   if (!snapshot) return null
-  return <TaskManager />
+  return <TaskManager platform={snapshot.platform} />
 }
 
 mountRoot(<TaskManagerPage />)

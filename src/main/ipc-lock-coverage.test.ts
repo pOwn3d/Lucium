@@ -22,6 +22,7 @@ const MAIN = join(ROOT, 'src/main')
  * on its own (main frame of a page of ours). Written as the first argument of the registration.
  */
 const PAGE_CHANNELS: Readonly<Record<string, string>> = {
+  'FILE_OFFER.wanted': 'a click on a file field of the main frame of a tab (preload/file-offer.ts)',
   'PAGE_DIALOG.alert': 'alert() of the main frame of a tab (preload/dialog-bridge.ts)',
   'PAGE_DIALOG.confirm': 'confirm() of the main frame of a tab (preload/dialog-bridge.ts)',
   'PAGE_DIALOG.prompt': 'prompt() of the main frame of a tab (preload/dialog-bridge.ts)',

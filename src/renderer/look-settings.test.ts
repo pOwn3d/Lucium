@@ -54,10 +54,10 @@ describe('the ready styles', () => {
   it('writes the look of the style clicked, and « Annuler » of the notice writes back the one before', async () => {
     const w = open((snapshot) => createElement(ReadyStyles, { snapshot, update }))
     await click(styleCard(w.container, t('styles.night')))
-    expect(w.sent).toEqual([{ type: 'settings/update', patch: { interfaceAppearance: 'dark', accentColor: 'indigo', sidebarRight: false } }])
+    expect(w.sent).toEqual([{ type: 'settings/update', patch: { interfaceAppearance: 'dark', accentColor: 'indigo', sidebarRight: false, density: 'standard', shape: 'round' } }])
     expect(w.notices[0]!.text).toBe(t('styles.applied', { name: t('styles.night') }))
     await settle(() => w.notices[0]!.undo!())
-    expect(w.sent[1]).toEqual({ type: 'settings/update', patch: { interfaceAppearance: 'auto', accentColor: 'indigo', sidebarRight: false } })
+    expect(w.sent[1]).toEqual({ type: 'settings/update', patch: { interfaceAppearance: 'auto', accentColor: 'indigo', sidebarRight: false, density: 'standard', shape: 'round' } })
     expect(w.notices.at(-1)).toBeNull()
   })
 
@@ -72,7 +72,7 @@ describe('the ready styles', () => {
     const patches: unknown[] = []
     const w = open((snapshot) => createElement(ReadyStyles, { snapshot, update: (patch) => void patches.push(patch) }))
     await click(styleCard(w.container, t('styles.keep')))
-    expect(patches).toEqual([{ savedLook: { interfaceAppearance: 'auto', accentColor: 'indigo', sidebarRight: false } }])
+    expect(patches).toEqual([{ savedLook: { interfaceAppearance: 'auto', accentColor: 'indigo', sidebarRight: false, density: 'standard', shape: 'round' } }])
   })
 
   it('offers « Revenir à l’apparence d’avant » while the style holds, and it writes the look of before', async () => {
@@ -85,7 +85,7 @@ describe('the ready styles', () => {
     await click(styleCard(mounted.container, t('styles.night')))
     mounted.rerender(view(after(base, sent)))
     await click(button(mounted.container, t('styles.back')))
-    expect(sent.at(-1)).toEqual({ type: 'settings/update', patch: { interfaceAppearance: 'auto', accentColor: 'indigo', sidebarRight: false } })
+    expect(sent.at(-1)).toEqual({ type: 'settings/update', patch: { interfaceAppearance: 'auto', accentColor: 'indigo', sidebarRight: false, density: 'standard', shape: 'round' } })
   })
 
   it('leaves an accent chosen by hand since, when the notice is undone', async () => {
@@ -93,7 +93,7 @@ describe('the ready styles', () => {
     await click(styleCard(w.container, t('styles.reading')))
     w.sent.push({ type: 'settings/update', patch: { accentColor: 'amber' } })
     await settle(() => w.notices[0]!.undo!())
-    expect(w.sent.at(-1)).toEqual({ type: 'settings/update', patch: { interfaceAppearance: 'auto', sidebarRight: false } })
+    expect(w.sent.at(-1)).toEqual({ type: 'settings/update', patch: { interfaceAppearance: 'auto', sidebarRight: false, density: 'standard', shape: 'round' } })
   })
 })
 
@@ -123,7 +123,7 @@ describe('the colours of the spaces', () => {
 })
 
 describe('importing an appearance', () => {
-  const fileFor = (name: string): AppearanceFile => ({ look: { interfaceAppearance: 'light', accentColor: 'teal', sidebarRight: true }, spaces: [{ name, theme: PALE }] })
+  const fileFor = (name: string): AppearanceFile => ({ look: { interfaceAppearance: 'light', accentColor: 'teal', sidebarRight: true, density: 'standard', shape: 'round' }, spaces: [{ name, theme: PALE }] })
   const sheet = () => {
     const closed = vi.fn()
     const w = open((snapshot) => createElement(ImportLook, { snapshot, picked: { name: 'x.lucium-apparence', size: 900, file: fileFor(snapshot.state.spaces[0]!.name) }, onAnother: () => undefined, onClose: closed }))
@@ -172,7 +172,7 @@ describe('importing an appearance', () => {
 describe('importing an « auto » theme that does not read', () => {
   it('fixes it on the appearance Lucium will have, and says so while « Corriger à l’import » is on', async () => {
     const theme = cleanTheme({ ...PALE, appearance: 'auto' })
-    const w = open((snapshot) => createElement(ImportLook, { snapshot, picked: { name: 'x', size: 900, file: { look: { interfaceAppearance: 'light', accentColor: 'teal', sidebarRight: true }, spaces: [{ name: snapshot.state.spaces[0]!.name, theme }] } }, onAnother: () => undefined, onClose: () => undefined }))
+    const w = open((snapshot) => createElement(ImportLook, { snapshot, picked: { name: 'x', size: 900, file: { look: { interfaceAppearance: 'light', accentColor: 'teal', sidebarRight: true, density: 'standard', shape: 'round' }, spaces: [{ name: snapshot.state.spaces[0]!.name, theme }] } }, onAnother: () => undefined, onClose: () => undefined }))
     const name = w.snapshot.state.spaces[0]!.name
     expect(w.container.textContent).toContain(t('import-look.pin-light', { name }))
     await click(w.container.querySelector('.import-look-fix input')!)
@@ -187,7 +187,7 @@ describe('importing an « auto » theme that does not read', () => {
   it('takes the appearance on screen when the file leaves Lucium on « auto »', async () => {
     vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: true, addEventListener: () => undefined, removeEventListener: () => undefined } as unknown as MediaQueryList)
     const theme = cleanTheme({ baseColors: ['#2a3b8f'], appearance: 'auto' })
-    const w = open((snapshot) => createElement(ImportLook, { snapshot, picked: { name: 'x', size: 900, file: { look: { interfaceAppearance: 'auto', accentColor: 'indigo', sidebarRight: false }, spaces: [{ name: snapshot.state.spaces[0]!.name, theme }] } }, onAnother: () => undefined, onClose: () => undefined }))
+    const w = open((snapshot) => createElement(ImportLook, { snapshot, picked: { name: 'x', size: 900, file: { look: { interfaceAppearance: 'auto', accentColor: 'indigo', sidebarRight: false, density: 'standard', shape: 'round' }, spaces: [{ name: snapshot.state.spaces[0]!.name, theme }] } }, onAnother: () => undefined, onClose: () => undefined }))
     expect(w.container.textContent).toContain(t('import-look.pin-dark', { name: w.snapshot.state.spaces[0]!.name }))
   })
 })
@@ -197,7 +197,7 @@ describe('importing « auto » while Lucium is forced to the other scheme than t
     // Lucium forced dark on a light system.
     vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: true, addEventListener: () => undefined, removeEventListener: () => undefined } as unknown as MediaQueryList)
     const theme = cleanTheme({ baseColors: ['#2a3b8f'], appearance: 'auto' })
-    const w = open((snapshot) => createElement(ImportLook, { snapshot, picked: { name: 'x', size: 900, systemScheme: 'light', file: { look: { interfaceAppearance: 'auto', accentColor: 'indigo', sidebarRight: false }, spaces: [{ name: snapshot.state.spaces[0]!.name, theme }] } }, onAnother: () => undefined, onClose: () => undefined }))
+    const w = open((snapshot) => createElement(ImportLook, { snapshot, picked: { name: 'x', size: 900, systemScheme: 'light', file: { look: { interfaceAppearance: 'auto', accentColor: 'indigo', sidebarRight: false, density: 'standard', shape: 'round' }, spaces: [{ name: snapshot.state.spaces[0]!.name, theme }] } }, onAnother: () => undefined, onClose: () => undefined }))
     expect(w.container.textContent).not.toContain(t('import-look.pin-dark', { name: w.snapshot.state.spaces[0]!.name }))
   })
 })

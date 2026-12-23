@@ -21,7 +21,8 @@ import { autoWindowWasClosed, floatingOnReturn } from '@shared/auto-pip'
 import { hostOf } from '@shared/url'
 import { localStripPresent, stageAboveStrip } from '@shared/local-site'
 import { visibleTabIds } from '@shared/window-selection'
-import { pageRadius, paneContent, splitLayout, splitPaneStage } from '@shared/split'
+import { paneContent, splitLayout, splitPaneStage } from '@shared/split'
+import { PAGE_RADIUS_SHARP, cardRadius } from '@shared/density'
 import { runtimeOfTabs } from '@shared/lock'
 import { withSleepingEntries } from '@shared/sleep'
 import { CYCLE_PANEL, cyclePanelWidth } from '@shared/tab-cycle'
@@ -33,6 +34,7 @@ import { AUTH_LAYER, PERMISSION_LAYER } from '@shared/permissions'
 import type { Bounds } from '../engine/types'
 import { prefersReducedMotion } from './motion'
 import { batterySaver } from './battery-saver'
+import { energyWatch } from './energy-watch'
 import { currentPlatform } from '../platform'
 import { popupApplicationMenu, type PopupMenu } from './app-menu-popup'
 import { SIDEBAR_SLIDE_MS, SIDEBAR_SLIDE_STEP_MS, THEME_MAX_HEIGHT, THEME_WIDTH } from './browser-base'
@@ -55,6 +57,7 @@ export abstract class BrowserLayout extends BrowserPages {
   protected sync(): void {
     this.configureExtensions()
     this.followRoutes()
+    this.followFileOffer()
     const state = this.store.get()
     // The page the active tab has now: if this sync leaves it another one (rebuilt), the extension runtime is told (see the end).
     const activeId = activeTab(state)?.id
@@ -96,7 +99,7 @@ export abstract class BrowserLayout extends BrowserPages {
       // A page that never loaded anything has no video to float (and no render frame to ask yet). A tab whose video is in Lucium's floating window
       // has its picture already: neither the system's nor the media player is opened for it.
       const callOut = this.leader.callWindow?.tab() ?? null
-      if (left && this.committed.has(previous) && !nextVisible.has(previous) && this.leader.floatingVideo?.floatingTab() !== previous && callOut !== previous) {
+      if (left && this.committed.has(previous) && !nextVisible.has(previous) && this.leader.floatingVideo?.floatingTab() !== previous && callOut !== previous && this.leader.videoSpace?.tab() !== previous) {
         // A video being watched floats (shared/auto-pip.ts), unless its site had its floating window closed too often this session; the player
         // is for the rest that makes sound (a sound alone, a video the page keeps from floating, a small one, or the setting off).
         const wantsPlayer = state.settings.mediaPlayer && opensPlayer(this.runtime.tabs[previous])
@@ -131,6 +134,7 @@ export abstract class BrowserLayout extends BrowserPages {
     }
     this.visible = nextVisible
     // A page in full screen that is no longer on show (another tab, another space) gives the window back: the window must not stay in full screen behind another page.
+    this.leader.videoSpace?.sync(this.spaceOwner(), nextVisible)
     const fullscreen = fullscreenAfterSync(this.fullscreenTab, nextVisible)
     this.fullscreenTab = fullscreen.tab
     if (fullscreen.leave !== null) void this.leaveHtmlFullscreen(fullscreen.leave)
@@ -216,6 +220,8 @@ export abstract class BrowserLayout extends BrowserPages {
     this.refreshCaretBrowsing()
     // The saver's setting is the main window's; every window reacts to the mode through the subscription made at `start`.
     if (!this.isPrivate() && !this.isSecondary()) batterySaver().configure(state.settings.batterySaver)
+    // The energy state of macOS is read only while a video behind a space may give way to its picture.
+    if (!this.isPrivate() && !this.isSecondary()) energyWatch().configure(process.platform === 'darwin' && state.settings.saverStillVideo && state.spaces.some((space) => space.background?.type === 'video'))
     this.pageWatcher?.refresh()
     this.publish()
   }
@@ -632,10 +638,13 @@ export abstract class BrowserLayout extends BrowserPages {
     const state = this.store.get()
     const settings = state.settings
     this.sidebarTrace.placement(this.sidebarFacts())
+    this.leader.callWindow?.themeChanged()
     this.syncUiZoom()
     const k = this.k()
     const frame = this.frame()
     const stage = frame.stage
+    // The corners of a native view in the sharp shape; undefined leaves it its own.
+    const sharp = settings.shape === 'sharp' ? PAGE_RADIUS_SHARP : undefined
     const active = activeTab(state)
     const split = active ? splitFor(state, active.id) : undefined
     // A page in HTML full screen fills the window, above everything else (the sidebar, the docked panel and the floating sidebar stay under it or away).
@@ -655,17 +664,17 @@ export abstract class BrowserLayout extends BrowserPages {
       split.tabIds.forEach((id, i) => {
         // The focused pane's page leaves room for its ring (drawn by the UI, under the page view, on the pane's own edge).
         const page = this.fromCss(paneContent(panes[i]!, id === active?.id))
-        this.pages.get(id)?.show(this.phoneRoom(id, { x: stage.x + page.x, y: stage.y + page.y, width: page.width, height: page.height }), this.phoneRadius(id) ?? scaled(pageRadius(id === active?.id), k))
+        this.pages.get(id)?.show(this.phoneRoom(id, { x: stage.x + page.x, y: stage.y + page.y, width: page.width, height: page.height }), this.phoneRadius(id) ?? scaled(cardRadius(this.store.get().settings.shape, id === active?.id), k))
       })
     } else if (this.overlayRequest?.panel === 'splitdrop') {
       // The veil draws a picture of the page where the page was: the page itself is put away until the drag ends.
       this.activePage()?.hide()
     } else {
-      this.activePage()?.show(this.pageStage(stage), active ? this.phoneRadius(active.id) : undefined)
+      this.activePage()?.show(this.pageStage(stage), (active ? this.phoneRadius(active.id) : undefined) ?? sharp)
     }
 
     const docked = this.sidePanel?.page ?? this.webPanel?.page
-    if (docked && frame.panel && !fullscreenPage) docked.show(frame.panel)
+    if (docked && frame.panel && !fullscreenPage) docked.show(frame.panel, sharp)
 
     // Showing the real sidebar ends the floating one: it must not come back by itself the next time the sidebar is hidden.
     if (settings.sidebarVisible && this.floatVisible) {
@@ -704,7 +713,8 @@ export abstract class BrowserLayout extends BrowserPages {
     // screen, which fills the window (its notice is said by `fullscreenNotice`).
     this.layoutMessages(onTop, stage, k, fullscreenPage === undefined)
     // Above everything, the page in full screen included: what the page draws cannot cover it, and it never takes the keyboard from the page.
-    const notice = this.fullscreenNotice.follow(fullscreenPage ? this.fullscreenTab : null, state.tabs.find((t) => t.id === this.fullscreenTab)?.url, this.win.getContentBounds())
+    const fullscreen = state.tabs.find((t) => t.id === this.fullscreenTab)
+    const notice = this.fullscreenNotice.follow(fullscreenPage ? this.fullscreenTab : null, fullscreen?.url, this.win.getContentBounds(), this.forcedScheme(fullscreen?.spaceId))
     if (notice) {
       notice.view.setBounds(notice.bounds)
       onTop.push(notice.view)

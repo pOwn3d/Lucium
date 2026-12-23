@@ -1,10 +1,10 @@
-// A question of Lucium itself (⌘Q, « Tout effacer »), drawn as a dialog of the window instead of the box of the system. The main process writes it and
+// A question of Lucium itself (⌘Q, « Tout effacer », the cache of a site), drawn as a dialog of the window instead of the box of the system. The main process writes it and
 // keeps the box of the system for the cases where no window can show it; no page ever writes a word of it.
 
 /** The question as it is drawn: the words and the buttons, in the order of the box of the system they stand for. */
 export interface AskSheetContent {
   /** A stable name for the checks that drive the window (the words change with the language). */
-  name: 'quit' | 'clear-all'
+  name: 'quit' | 'clear-all' | 'clear-cache'
   /** `destroy`: a red tile and a red main button. `question`: the accent. */
   tone: 'question' | 'destroy'
   /** An icon of src/renderer/ui/icons. */

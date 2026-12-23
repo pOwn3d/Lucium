@@ -53,7 +53,7 @@ Taken from [docs/ios.md](../../docs/ios.md) (sections 7, 9 and 10) and from the 
 
 ## The pictures
 
-`nice -n 15 scripts/ios-store-shots.sh [folder]` (default `out-ios-store/`, which Git ignores). Sizes App Store Connect takes: **1320 × 2868** for an iPhone of 6.9 inches, **2064 × 2752** for an iPad of 13 inches (a store accepts a few others; these are the ones the script writes and checks). Output: `<folder>/<en-US|fr-FR>/<iphone-6.9|ipad-13>/<NN-name>.png`, five per device and language, in this order:
+`nice -n 15 scripts/ios-store-shots.sh [folder]` (default `out-ios-store/`, which Git ignores). Sizes App Store Connect takes: **1206 × 2622** for an iPhone of 6.3 inches ("iPhone with Dynamic Island, medium display": a submission is blocked without it), **1320 × 2868** for an iPhone of 6.9 inches, **2064 × 2752** for an iPad of 13 inches (a store accepts a few others; these are the ones the script writes and checks). Output: `<folder>/<en-US|fr-FR>/<iphone-6.3|iphone-6.9|ipad-13>/<NN-name>.png`, five per device and language, in this order:
 
 | File | What it shows |
 |---|---|
@@ -70,7 +70,7 @@ How it is made, so that it can be trusted and redone:
 - The demo data is the test's own: titles on reserved `.example` domains, a page drawn from a string (the address bar reads `journal.example`), no real site, no product or company name, no account, nothing taken from a real profile. `src/shared/ios-store-listing.test.ts` refuses any host that is not `.example` in that test.
 - Each picture is checked against the size of its device, and rewritten without its alpha channel (the simulator writes one, the store takes none): `scripts/ios-store-shots/finish.mjs`.
 - The simulator draws the Dynamic Island in some pictures of an iPhone and not in others (it is not part of the screen it renders, and nothing here controls it). A set whose pictures disagree is taken again, up to three times (`finish.mjs --island` exit 3).
-- One simulator at a time on a machine others use (`AGENTS.md`, section 1): the script is heavy, about three minutes for all twenty pictures once the project is built.
+- One simulator at a time on a machine others use (`AGENTS.md`, section 1): the script is heavy: a build, then thirty pictures (twenty took about three minutes once the project was built; the thirty have not been timed).
 
 Retake them when the interface changes, and always before a submission. The iPad pictures are portrait, where the bottom bar of the iPhone is kept on the larger screen. **There is no picture of the permanent sidebar of an iPad held in landscape**, which is what an iPad listing would like to show: a headless simulator cannot be turned. An iPad in windowed mode refuses an application's request to change orientation (`requestGeometryUpdate`: "the current windowing mode does not allow for programmatic changes to interface orientation"), `XCUIDevice` refuses in a unit test ("Not authorized for performing UI testing actions"), and `simctl` has no command for it; turning it needs `Simulator.app` or a UI-testing target, neither of which is used here. The offscreen picture of the sidebar in `docs/images/` is not a screen of the device.
 

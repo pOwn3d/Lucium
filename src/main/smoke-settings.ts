@@ -241,8 +241,8 @@ export async function smokeSettings(ctx: SmokeContext, check: Check): Promise<vo
       // While a file comes, the button is the chip of the footer and its name is the file's (aria-label): it is found by its class, which both forms have.
       const button = await rectIn(win.webContents, '.footer-downloads')
       check(
-        'it sits just above the downloads button of the sidebar, bottom left, about 360 px wide',
-        !!card && !!button && card.y + card.height <= button.y + 1 && button.y - (card.y + card.height) < 40 && card.x <= button.x && card.x + card.width > button.x + button.width / 2 && Math.abs(card.width - 360) <= 2,
+        'it sits just above the downloads button of the sidebar, bottom left, about 400 px wide',
+        !!card && !!button && card.y + card.height <= button.y + 1 && button.y - (card.y + card.height) < 40 && card.x <= button.x && card.x + card.width > button.x + button.width / 2 && Math.abs(card.width - 400) <= 2,
         JSON.stringify({ card, button })
       )
       // Earlier checks of the same run may have downloaded files too: the list holds every one of them.

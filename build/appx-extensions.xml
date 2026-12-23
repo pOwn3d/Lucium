@@ -1,0 +1,36 @@
+<uap:Extension Category="windows.fileTypeAssociation">
+  <uap:FileTypeAssociation Name="lucium-web-page">
+    <uap:SupportedFileTypes>
+      <uap:FileType>.htm</uap:FileType>
+      <uap:FileType>.html</uap:FileType>
+      <uap:FileType>.xhtml</uap:FileType>
+      <uap:FileType>.xht</uap:FileType>
+    </uap:SupportedFileTypes>
+  </uap:FileTypeAssociation>
+</uap:Extension>
+<uap:Extension Category="windows.fileTypeAssociation">
+  <uap:FileTypeAssociation Name="lucium-pdf">
+    <uap:SupportedFileTypes>
+      <uap:FileType>.pdf</uap:FileType>
+    </uap:SupportedFileTypes>
+  </uap:FileTypeAssociation>
+</uap:Extension>
+<uap:Extension Category="windows.fileTypeAssociation">
+  <uap:FileTypeAssociation Name="lucium-image">
+    <uap:SupportedFileTypes>
+      <uap:FileType>.png</uap:FileType>
+      <uap:FileType>.jpg</uap:FileType>
+      <uap:FileType>.jpeg</uap:FileType>
+      <uap:FileType>.gif</uap:FileType>
+      <uap:FileType>.webp</uap:FileType>
+      <uap:FileType>.svg</uap:FileType>
+    </uap:SupportedFileTypes>
+  </uap:FileTypeAssociation>
+</uap:Extension>
+<uap:Extension Category="windows.fileTypeAssociation">
+  <uap:FileTypeAssociation Name="lucium-tweak">
+    <uap:SupportedFileTypes>
+      <uap:FileType>.lucium-boost</uap:FileType>
+    </uap:SupportedFileTypes>
+  </uap:FileTypeAssociation>
+</uap:Extension>

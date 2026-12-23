@@ -46,6 +46,7 @@ import { DEFAULT_WINDOW_LOOK_KEY } from '@shared/window-look'
 import type { PanelConfig } from '@shared/sidepanel'
 import type { Action } from '@shared/sidebar'
 import { activeTab, splitFor } from '@shared/sidebar'
+import { forcedScheme, type ResolvedAppearance } from '@shared/theme'
 import { CaptureShelf } from './capture-shelf'
 import { SearchDiscovery } from './search-discovery'
 import type { Bounds, EphemeralEngine, Engine, ExtensionTabHooks, Page, PageEvents, PageKey, RequestBlocker } from '../engine/types'
@@ -64,6 +65,7 @@ import { FeatureGates } from './feature-gate'
 import type { ThumbnailSource } from './thumbnails'
 import type { FloatingVideo } from './floating-video'
 import type { CallWindow } from './call-window'
+import type { VideoSpace } from './video-space'
 import type { StateStore } from '../store'
 import type { PasswordWindow } from './password-service'
 import { ReopenLedger } from './reopen-ledger'
@@ -393,6 +395,8 @@ export abstract class BrowserBase {
   })
   /** The tab whose page is in HTML full screen and fills the window (shared/html-fullscreen.ts), or null. */
   protected fullscreenTab: string | null = null
+  /** The window went full screen to follow a page prepared for a Space of its own (`followOwnSpacePage`). */
+  protected followedFullscreen = false
   protected runtime: RuntimeState = { tabs: {}, canGoBack: false, canGoForward: false }
   protected downloads: DownloadInfo[] = []
   /** The files opened without keeping that were already handed to their application: a download reports its end once, but the guard is cheap. */
@@ -580,6 +584,8 @@ export abstract class BrowserBase {
   protected floatingVideo: FloatingVideo | null = null
   /** The call mini window (shell/call-window.ts): the whole page of one tab in a call, for the whole group. Held by the leader; absent in a test. */
   protected callWindow: CallWindow | null = null
+  /** The full screen of a page in its own Space (video-space.ts), one for the group: the main window's browser holds it. */
+  protected videoSpace: VideoSpace | null = null
   /** Told when the calls the menu bar lists may have changed (a capture given, a call that left or came back): no state of the sidebar says it. */
   protected callsListener: (() => void) | null = null
   /** The notices of this window, kept for « Notifications récentes » (shared/notice-log.ts). */
@@ -638,6 +644,7 @@ export abstract class BrowserBase {
   /** The split views whose panes scroll together (View › Split view; volatile: it lasts as long as the window). */
   protected readonly syncedSplits = new Set<string>()
   protected unsubscribeSaver: (() => void) | null = null
+  protected unsubscribeEnergy: (() => void) | null = null
   protected unsubscribeScrollBars: (() => void) | null = null
   /** Looks at the watched pages now and then (only the main window runs it, and nothing runs while no page is watched). */
   protected pageWatcher: PageWatcher | null = null
@@ -772,6 +779,15 @@ export abstract class BrowserBase {
   }
 
   /**
+   * The appearance this window forces on what it draws outside its interface (tooltip, bubble of a link, call mini window), as `windowScheme` of
+   * the renderer does for the floating layers: a private window stays dark, else the space says, and undefined follows the application.
+   */
+  forcedScheme(spaceId: string | undefined = this.store.get().activeSpaceId): ResolvedAppearance | undefined {
+    if (this.isPrivate() && !this.isGuest()) return 'dark'
+    return forcedScheme(this.store.get().spaces.find((space) => space.id === spaceId)?.theme)
+  }
+
+  /**
    * Whether what is captured or saved now comes from a private window or tab: the file library never lists it. In a split view any private pane
    * counts, since a region is taken in the pane under it, which need not be the selected tab.
    */
@@ -843,7 +859,7 @@ export abstract class BrowserBase {
   // ---- what the lower layers call in the higher ones (implemented there; see docs/architecture.md, « browser.ts ») ----
   protected abstract activePage(): Page | undefined
   abstract followPaneFocus(): void
-  abstract closeOverlay(): void
+  abstract closeOverlay(refocus?: boolean): void
   /** Docks the extension's panel (browser-panels.ts); throws when it has no panel to show. */
   abstract openSidePanel(extensionId: string, tabKey: string | undefined): void
   protected abstract destroyPage(id: string, forSleep?: boolean): void
@@ -867,6 +883,9 @@ export abstract class BrowserBase {
   protected abstract noteDownload(download: DownloadInfo, sourcePageId: string | undefined): void
   protected abstract noteProfileUsed(profileId: string | undefined): void
   abstract openOverlay(request: OverlayRequest): void
+  /** The sheet of recent files leaves the screen without an answer (browser-downloads.ts). */
+  protected abstract dismissFileOffer(): void
+  protected abstract followFileOffer(): void
   protected abstract openedBy(origin: string, open: () => void): void
   protected abstract publish(): void
   protected abstract publishHere(): void

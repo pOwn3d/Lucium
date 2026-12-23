@@ -75,6 +75,19 @@ describe('the preview of the background of a space', () => {
     expect(builtinsBusy()).toBe(false)
   })
 
+  it('has no control to play it under reduced motion', async () => {
+    servesBuiltins = true
+    const video = (forceReduceMotion: boolean) => createElement(SpaceMediaPanel, { space: spaceWith('lucium-route-synthwave.mp4'), onMediaChange: () => undefined, forceReduceMotion })
+    for (const [reduce, controls] of [[true, false], [false, true]] as const) {
+      mounted = mount(video(reduce))
+      await act(async () => undefined)
+      await act(async () => undefined)
+      expect(mounted.container.querySelector('.media-preview video')!.hasAttribute('controls')).toBe(controls)
+      mounted.unmount()
+      mounted = null
+    }
+  })
+
   it('gives the preview of a video Lucium comes with its own picture as poster, so that a dark first frame does not show an empty box', async () => {
     servesBuiltins = true
     mounted = mount(panel('lucium-route-synthwave.mp4'))

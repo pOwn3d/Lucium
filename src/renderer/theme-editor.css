@@ -12,9 +12,10 @@
 .theme-pop .ip-seg { flex: none; }
 .theme-pop .tp-label { display: flex; white-space: nowrap; align-items: center; gap: var(--sp-2); min-height: 20px; margin-top: var(--sp-1); font-size: var(--t-xs); font-weight: var(--w-semibold); letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-3); }
 .theme-pop .tp-n { font-weight: var(--w-regular); letter-spacing: 0; font-variant-numeric: tabular-nums; }
-.theme-pop .tp-link { margin: 0 0 0 -6px; min-height: var(--target); padding: 0 6px; border: 0; border-radius: var(--r-s); background: none; color: var(--link); font: inherit; font-size: var(--t-xs); font-weight: var(--w-semibold); letter-spacing: 0; text-transform: none; cursor: pointer; }
+.theme-pop .tp-link { margin: 0 0 0 -6px; min-height: var(--target); padding: 0 6px; border: 0; border-radius: var(--r-s); background: none; color: var(--accent-text-settings); font: inherit; font-size: var(--t-xs); font-weight: var(--w-semibold); letter-spacing: 0; text-transform: none; cursor: pointer; }
 .theme-pop .tp-link:hover:not(:disabled) { background: var(--tile); }
-.theme-pop .tp-link:disabled { opacity: 0.4; cursor: default; }
+/* The secondary grey, not a faded accent: at 0.4 opacity the label of a disabled link could not be read. */
+.theme-pop .tp-link:disabled { color: var(--text-3); opacity: 1; cursor: default; } /* opacity: `button:disabled` of styles.css fades it otherwise */
 
 /* the ready themes: a row of named pills, and the whole list once « Tous les thèmes » is open */
 .theme-pop .tp-list { display: grid; gap: 2px; max-height: 232px; overflow-y: auto; scrollbar-width: thin; }
@@ -78,3 +79,12 @@
 .theme-pop .tp-foot .tk-btn { min-height: 32px; }
 .theme-pop .tp-spacer { flex: 1; }
 .theme-pop .tp-esc { margin: 0; font-size: var(--t-xs); color: var(--text-3); }
+
+/* « Mes styles »: the themes kept under a name, each with its own two actions. */
+.theme-pop .tp-styles { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-1); }
+.theme-pop .tp-style-list { display: grid; gap: 2px; max-height: 176px; margin: 0; padding: 2px; overflow-y: auto; list-style: none; scrollbar-width: thin; }
+.theme-pop .tp-style { display: flex; align-items: center; gap: 2px; }
+.theme-pop .tp-style .tp-theme { flex: 1; min-width: 0; }
+.theme-pop .tp-style-act { flex: none; width: var(--target); padding: 0; }
+.theme-pop .tp-style-form { display: flex; align-items: center; gap: var(--sp-1); }
+.theme-pop .tp-style-form .tk-field { flex: 1; min-width: 0; font-size: var(--t-s); }

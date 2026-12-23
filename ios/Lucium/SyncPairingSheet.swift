@@ -1,5 +1,6 @@
 import LuciumKit
 import SwiftUI
+import UIKit
 
 /// "Add a Mac" (docs/synchronisation.md §4.1): the camera reads the QR the Mac shows, or the person types the address and the code under it. Either way the text
 /// goes through `SyncPairingCode` (strict, local addresses only) before anything is sent, and the controller does the rest. The pairing waits for the person to say
@@ -11,9 +12,13 @@ struct SyncPairingSheet: View {
     @State private var camera = CameraAccess.current()
     @State private var address = ""
     @State private var code = ""
-    @State private var message: LocalizedStringKey?
+    @State private var failure: SyncController.PairingFailure?
+    /// The code of the last attempt, for « Réessayer ». Nil when what was read or typed was not a code.
+    @State private var lastTried: SyncPairingCode?
+    @Environment(\.openURL) private var openURL
+    @Environment(\.scenePhase) private var scenePhase
     @State private var working = false
-    @State private var lastScanned: String?
+    @State private var scanGate = SyncScanGate()
     /// The box « Partager aussi les onglets d'Aujourd'hui » (§27.8, [Q9]): unticked every time the sheet opens, and ticked in the settings only once the pairing went through.
     @State private var shareToday = false
 
@@ -27,43 +32,84 @@ struct SyncPairingSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section {
-                    Picker("sync.pairing.mode", selection: $mode) {
-                        Text("sync.pairing.mode.scan").tag(Mode.scan)
-                        Text("sync.pairing.mode.type").tag(Mode.type)
-                    }
-                    .pickerStyle(.segmented)
-                    .disabled(working)
-                }
-                if case .comparing(let proposal) = controller.pairingStep, working {
-                    compareSection(proposal)
-                } else if working {
-                    Section {
-                        HStack(spacing: Gap.m) {
-                            ProgressView()
-                            Text(controller.pairingStep == .waitingForMac ? "sync.pairing.waiting" : "sync.pairing.connecting")
-                        }
-                        .accessibilityElement(children: .combine)
-                        Button("sync.pairing.cancel", role: .cancel) { controller.cancelPairing() }
-                            .frame(minHeight: 44)
-                    }
-                } else if mode == .scan {
-                    scanSection
+                if case .paired(let macName) = controller.pairingStep {
+                    pairedSection(macName)
                 } else {
-                    typeSection
+                    pairingSections
                 }
-                if let message, !working {
-                    Section { Text(message).foregroundStyle(Color.danger).accessibilityAddTraits(.isStaticText) }
-                }
-                if !working { shareTodaySection }
-                Section { Text("sync.pairing.footer").font(.footnote).foregroundStyle(.secondary) }
             }
             .navigationTitle("sync.pairing.title")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("tabs.cancel") { controller.cancelPairing(); dismiss() } } }
+            .toolbar {
+                if !isPaired { ToolbarItem(placement: .cancellationAction) { Button("tabs.cancel") { controller.cancelPairing(); dismiss() } } }
+            }
             .task(id: mode) { await openCameraIfNeeded() }
         }
         .interactiveDismissDisabled(working)
+        // Back from the settings of iOS: the code the camera still sees is worth another try.
+        .onChange(of: scenePhase) { _, phase in if phase == .active, failure == .reach(.localNetworkDenied) { scanGate.forget() } }
+        .onDisappear { controller.acknowledgePairing() }
+    }
+
+    private var isPaired: Bool {
+        if case .paired = controller.pairingStep { return true }
+        return false
+    }
+
+    /// The Mac is kept: said with its name, until the person closes the sheet.
+    private func pairedSection(_ macName: String?) -> some View {
+        Section {
+            IconView(.check, size: 34)
+                .foregroundStyle(Color.success)
+                .frame(maxWidth: .infinity)
+                .accessibilityHidden(true)
+            Group {
+                if let macName { Text("sync.pairing.paired \(macName)") } else { Text("sync.pairing.paired.unnamed") }
+            }
+            .font(.headline)
+            .accessibilityAddTraits(.isHeader)
+            Text("sync.pairing.paired.syncing")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+            Button("sync.pairing.done") { dismiss() }
+                .frame(minHeight: 44)
+        }
+    }
+
+    @ViewBuilder private var pairingSections: some View {
+        Section {
+            Picker("sync.pairing.mode", selection: $mode) {
+                Text("sync.pairing.mode.scan").tag(Mode.scan)
+                Text("sync.pairing.mode.type").tag(Mode.type)
+            }
+            .pickerStyle(.segmented)
+            .disabled(working)
+        }
+        if case .comparing(let proposal) = controller.pairingStep, working {
+            compareSection(proposal)
+        } else if working {
+            Section {
+                HStack(spacing: Gap.m) {
+                    ProgressView()
+                    Text(controller.pairingStep == .waitingForMac ? "sync.pairing.waiting" : "sync.pairing.connecting")
+                }
+                .accessibilityElement(children: .combine)
+                Button("sync.pairing.cancel", role: .cancel) { controller.cancelPairing() }
+                    .frame(minHeight: 44)
+            }
+        } else if mode == .scan {
+            scanSection
+        } else {
+            typeSection
+        }
+        if let failure, let message = SyncTexts.pairing(failure), !working {
+            Section {
+                Text(message).foregroundStyle(Color.danger).accessibilityAddTraits(.isStaticText)
+                recoveryButton(failure)
+            }
+        }
+        if !working { shareTodaySection }
+        Section { Text("sync.pairing.footer").font(.footnote).foregroundStyle(.secondary) }
     }
 
     // MARK: « Partager aussi les onglets d'Aujourd'hui » (§27.8, [Q9])
@@ -110,6 +156,34 @@ struct SyncPairingSheet: View {
         }
     }
 
+    // MARK: The way out of a failure
+
+    @ViewBuilder private func recoveryButton(_ failure: SyncController.PairingFailure) -> some View {
+        // With no code to try again (what was read was not one), the way out is another code.
+        switch lastTried == nil ? .newCode : failure.recovery {
+        case .retry:
+            Button("sync.pairing.action.retry") { if let lastTried { start(lastTried) } }
+                .frame(minHeight: 44)
+        case .newCode:
+            // The gate keeps the old code: the camera reads the next one the Mac shows, not this one again.
+            Button("sync.pairing.action.new-code") { self.failure = nil; mode = .scan }
+                .frame(minHeight: 44)
+        case .restart:
+            // Same way back to the reading as a new code, under the words of the board.
+            Button("sync.pairing.action.restart") { self.failure = nil; mode = .scan }
+                .frame(minHeight: 44)
+        case .openSettings:
+            openSettingsButton
+        case nil:
+            EmptyView()
+        }
+    }
+
+    private var openSettingsButton: some View {
+        Button("sync.pairing.action.open-settings") { if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) } }
+            .frame(minHeight: 44)
+    }
+
     // MARK: The camera
 
     @ViewBuilder private var scanSection: some View {
@@ -129,6 +203,7 @@ struct SyncPairingSheet: View {
             Section {
                 Text("sync.pairing.camera.denied")
                 Button("sync.pairing.type.instead") { mode = .type }.frame(minHeight: 44)
+                openSettingsButton
             }
         case .unavailable:
             Section {
@@ -143,13 +218,12 @@ struct SyncPairingSheet: View {
         camera = await CameraAccess.request()
     }
 
-    /// A QR was seen. The same text is not tried twice in a row (the camera reports it many times a second); a text that is not a pairing code is said, once.
+    /// A QR was seen. The same text is not tried twice in a row (`SyncScanGate`); a text that is not a pairing code is said, once.
     private func scanned(_ text: String) {
-        guard !working, text != lastScanned else { return }
-        lastScanned = text
+        guard !working, scanGate.accepts(text) else { return }
         switch SyncPairingCode.parse(qr: text) {
         case .success(let parsed): start(parsed)
-        case .failure(let failure): message = SyncTexts.error(failure.code)
+        case .failure(let refused): reject(refused.code)
         }
     }
 
@@ -178,29 +252,35 @@ struct SyncPairingSheet: View {
 
     private func submitTyped() {
         guard let parts = SyncPairingCode.parse(address: address) else {
-            message = SyncTexts.error(.invalidCode)
+            reject(.invalidCode)
             return
         }
         switch SyncPairingCode.parse(typedCode: code, host: parts.host, port: parts.port) {
         case .success(let parsed): start(parsed)
-        case .failure(let failure): message = SyncTexts.error(failure.code)
+        case .failure(let refused): reject(refused.code)
         }
+    }
+
+    /// What was read or typed is not a code: nothing was sent, there is nothing to try again.
+    private func reject(_ code: SyncErrorCode) {
+        lastTried = nil
+        failure = .code(code)
     }
 
     // MARK: Pairing
 
     private func start(_ parsed: SyncPairingCode) {
-        message = nil
+        failure = nil
+        lastTried = parsed
         working = true
         Task {
             let result = await controller.pair(with: parsed, shareToday: shareToday && controller.isOn(.structure))
             working = false
             switch result {
-            case .success: dismiss()
-            case .failure(let failure):
-                message = SyncTexts.pairing(failure)
-                // A code that has been tried is not scanned again by itself: the person points the camera at a new one.
-                lastScanned = nil
+            case .success: break  // The controller moved to the success step: the sheet shows it.
+            case .failure(let why):
+                // The gate keeps the code: the camera still sees it, and it is not tried again by itself.
+                failure = why
             }
         }
     }

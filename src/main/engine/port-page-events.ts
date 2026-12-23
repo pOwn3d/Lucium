@@ -129,6 +129,8 @@ export interface PageEvents {
    * split view. A click in a frame of another site is not told (its process draws it); a key is, whichever frame has the keyboard (see `Page.hasFocus`).
    */
   focused(): void
+  /** A mouse button went down in this page, the frames of other sites included (which `focused` does not hear). */
+  pressed?(): void
   /** A new document is ready: time to apply per-site customizations. */
   domReady(): void
   /** Some media of the page started or stopped playing (the player of the sidebar asks the page what it is doing now). */
@@ -156,6 +158,8 @@ export interface PageEvents {
   searchSelection(text: string): void
   /** "Copier l'adresse du lien" chosen in the page context menu: answers the text to put on the clipboard for this address (the setting may clean it). Only wired for a tab of a normal or private window. */
   copyLink?(url: string): string
+  /** « Copy Text from Image »: `copyImage` is Chromium's own « Copy Image » at the place of the click. */
+  copyImageText?: (copyImage: () => void) => void
   /** "Copy as Markdown" chosen in the page context menu, on a text selection. Only wired where the page has such a menu entry to show. */
   copyAsMarkdown?(): void
   /** "Effacer les données du site" chosen in the page context menu (the extension's right-click entry). Only wired for a tab of a normal or private window. */
@@ -219,6 +223,11 @@ export interface PageEvents {
   sitePictureInPicture?(): void
   /** The user clicked a notification the page showed. Absent (a page that is no tab): nothing comes to the front. */
   notificationClicked?(): void
+  /**
+   * The user clicked a file field with this `accept`, taking several files or one; `fresh`: a real input of the person explains it, and had not opened a sheet yet. True: the window shows its sheet of recent files and will
+   * answer with `Page.giveFiles`, `Page.openFileField` or `Page.cancelFileField`. False or absent: the system's chooser opens.
+   */
+  fileWanted?(accept: string, multiple: boolean, fresh: boolean): boolean
   /** Which web tools the page carries, asked when a new document is ready (the site of the page may be one the gestures are left out of). */
   pageTools?(): PageTools
   /** Which entries the page's menu adds (see `PageMenuOptions`); absent: none. */

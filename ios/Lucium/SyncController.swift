@@ -15,30 +15,9 @@ import UIKit
 /// background task is promised. After three sessions in a row that did not go through (the Mac is off, elsewhere, locked) the interval slows down (`SyncAutoSchedule`).
 @MainActor @Observable
 final class SyncController {
-    /// Where a pairing is, for the sheet that shows it.
-    enum PairingStep: Equatable {
-        case idle
-        /// Looking for the Mac at the addresses of the code.
-        case connecting
-        /// The request is sent: the person has to say yes on the Mac (it waits 60 seconds).
-        case waitingForMac
-        /// The Mac proved it holds the secret and nothing is kept yet: the person compares the code with the one on the Mac and says yes or no (§4.6).
-        case comparing(SyncPairingProposal)
-    }
+    typealias PairingStep = SyncPairingStep
 
-    /// Why a pairing did not happen.
-    enum PairingFailure: Error, Equatable {
-        /// The Mac or the code said no, in the words of the protocol (`invalid-code`, `pairing-used`, `fingerprint-mismatch`…).
-        case code(SyncErrorCode)
-        case reach(SyncReachFailure)
-        /// This phone could not make its identity (the keychain refused).
-        case identity
-        /// The person was shown the code and did not confirm it in time: nothing was kept.
-        case notConfirmed
-        /// The Mac answered the pairing with the `hello` of a session: it still lists this phone (the `unpair` was lost). The person has to forget the phone on the Mac (card 652).
-        case macKnowsThisPhone
-        case cancelled
-    }
+    typealias PairingFailure = SyncPairingFailure
 
     private(set) var settings: SyncSettings
     private(set) var status: SyncStatus
@@ -141,11 +120,7 @@ final class SyncController {
         return settings.mac == nil ? .noDevice : .idle
     }
 
-    static func defaultDeviceName() -> String {
-        let name = UIDevice.current.name.trimmingCharacters(in: .whitespacesAndNewlines)
-        let scalars = name.unicodeScalars.prefix(SyncLimits.maxDeviceNameCharacters)
-        return scalars.isEmpty ? "iPhone" : String(String.UnicodeScalarView(scalars))
-    }
+    static func defaultDeviceName() -> String { SyncDeviceName.own(UIDevice.current.name) }
 
     static func defaultAppVersion() -> String {
         String((Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0").prefix(32))
@@ -253,7 +228,9 @@ final class SyncController {
         pairingTask = task
         let result = await task.value
         pairingTask = nil
-        pairingStep = .idle
+        var keptMacName: String?
+        if case .success = result { keptMacName = settings.mac?.name ?? "" }
+        pairingStep = .ended(keptMacName: keptMacName)
         if case .success = result {
             if shareToday { setCategory(.todayTabs, on: true) }
             requestSession(.manual)
@@ -263,6 +240,11 @@ final class SyncController {
     }
 
     func cancelPairing() { pairingTask?.cancel() }
+
+    /// The person closed the success screen.
+    func acknowledgePairing() {
+        if case .paired = pairingStep { pairingStep = .idle }
+    }
 
     /// The person's answer to the code (§4.6): `true` is « Appairer », `false` is « Annuler ». Nothing else keeps a Mac: no answer, a cancel of the pairing and the time
     /// given all end in a refusal.

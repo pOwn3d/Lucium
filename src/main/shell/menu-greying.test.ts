@@ -80,6 +80,7 @@ const TAB_ENTRIES = [
   'Édition › Rechercher › Aller à la sélection',
   'Affichage › Actualiser la page',
   'Affichage › Actualisation forcée',
+  'Affichage › Plus d’actualisation › Vider le cache du site et recharger',
   'Affichage › Plus d’actualisation › Effacer les cookies et actualiser',
   'Affichage › Plus d’actualisation › Effacer le cache et actualiser',
   'Affichage › Taille réelle',
@@ -140,7 +141,7 @@ describe('the menu bar greys out what has nothing to act on', () => {
     expect(view.slice(at('Actualiser la page'), at('Actualisation forcée') + 1)).toEqual(['Actualiser la page', 'Actualiser les onglets de cet espace', 'Actualiser tous les onglets de tous les espaces', 'Actualisation forcée'])
     // The rarer reloads and stopping are in « Plus d’actualisation » (MENUS.md § 3).
     const more = menuOf(withTab()).filter((item) => item.path.startsWith('Affichage › Plus d’actualisation › ')).map((item) => item.label)
-    expect(more).toEqual(['Effacer les cookies et actualiser', 'Effacer le cache et actualiser', 'Arrêter le chargement'])
+    expect(more).toEqual(['Vider le cache du site et recharger', 'Effacer les cookies et actualiser', 'Effacer le cache et actualiser', 'Arrêter le chargement'])
     expect(at('Notifications récentes')).toBeLessThan(at('Actualiser la page'))
   })
 
@@ -201,5 +202,16 @@ describe('the menu bar greys out what has nothing to act on', () => {
       else seen.set(key, item.path)
     }
     expect(clashes).toEqual([])
+  })
+})
+
+describe('« Vider le cache du site et recharger » of View', () => {
+  it('asks for the same command as the button of the toolbar', () => {
+    const asked: string[] = []
+    const spy = new Proxy({ nav: (command: string) => void asked.push(command) } as Record<string, unknown>, { get: (target, prop: string) => target[prop] ?? (browser as Record<string, unknown>)[prop] })
+    const state = withTab()
+    const entry = leaves(buildMenu(spy as never, { get: () => state } as never, actions as never) as unknown as Item[]).find((item) => item.path.endsWith('› Vider le cache du site et recharger'))!
+    ;(entry as unknown as { click: () => void }).click()
+    expect(asked).toEqual(['purge'])
   })
 })

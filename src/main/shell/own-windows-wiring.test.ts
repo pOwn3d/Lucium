@@ -31,7 +31,7 @@ describe('the windows of their own, and the size of the panels', () => {
   const ULTRAWIDE = displayOf('LG UltraWide', 3440, 1440)
   const sizes = withPanelSize({}, screenOf(ULTRAWIDE)!, 140, 1)
   /** The base size of each of the three, at 100 %. */
-  const bases = [SETTINGS_WINDOW_OPTIONS, { width: 720, height: 480, minWidth: 420, minHeight: 300 }, { width: 340, height: 520 }]
+  const bases = [SETTINGS_WINDOW_OPTIONS, { width: 760, height: 480, minWidth: 720, minHeight: 300 }, { width: 340, height: 520 }]
 
   /** The windows of the application the user is in, on the ultrawide screen whose choice is 140 %; the three windows of their own are opened. */
   async function opened(focused: boolean) {

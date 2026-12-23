@@ -2,6 +2,7 @@
 // Lucium's own, with the entries of the extensions and of the system after them, and how the main process checks the answer of the view that
 // draws it (shell/drawn-menu.ts). The engine builds the entries (engine/electron-page.ts); the actions stay in the main process, keyed by id.
 
+import type { Density, Shape } from './density'
 import { formatAcceleratorFor, type PlatformId } from './platform'
 
 /** An entry as the view draws it: the shape of the interface's menu (renderer/ui/Menu.tsx), with nothing that runs. */
@@ -271,6 +272,9 @@ export interface DrawnMenuMessage {
   /** `end`: the menu's right edge is at `x` (it hangs from a button), not its left one. */
   align?: 'end'
   label: string
+  /** Settings › Interface, only when not the default: this view draws no snapshot, so it is told (shared/density.ts). */
+  density?: Density
+  shape?: Shape
 }
 
 /** The menu on screen, as the main process knows it: the number of this opening and what can be chosen in it. */

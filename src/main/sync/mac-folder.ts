@@ -52,6 +52,8 @@ export const MAX_LISTED_FILES = 8
 /** §5.3: a reading every minute, never more often than every 15 s; and 30 s after a change of this Mac. */
 export const FOLDER_INTERVAL_MS = 60_000
 export const LOCAL_CHANGE_DELAY_MS = 30_000
+/** Failed readings in a row after which Lucium stops reading on its own: the person closes what holds the folder, then asks. */
+export const MAX_FOLDER_FAILURES = 3
 const ID_BYTES = 16
 const DEVICE_ID = /^[A-Za-z0-9_-]{1,64}$/
 
@@ -186,6 +188,9 @@ export interface MacFolderPorts {
 
 const sha = (bytes: Buffer | string): string => createHash('sha256').update(bytes).digest('hex')
 
+/** A code or a kind only: the message of a failure of the disk holds the path, whose folder names say which service copies it. */
+const failureCode = (error: unknown): string => (error instanceof MacSyncError ? error.kind : ((error as NodeJS.ErrnoException | null)?.code ?? (error as Error | null)?.name ?? typeof error))
+
 /** Why opening a file failed, as the state of the file. The error's message is never kept: it may name a path, and a state is what the page shows. */
 const stateOfError = (error: unknown): FolderFileState => (error instanceof MacSyncError && error.kind === 'wrong-passphrase' ? 'wrong-passphrase' : 'unreadable')
 
@@ -220,6 +225,8 @@ export class MacFolderSync {
   /** The identifier that cannot be opened was said in the log (once, not at every reading). */
   private unreadableSaid = false
   private again = false
+  /** Readings that failed in a row (card 2019); a reading that goes through, another folder or phrase, or the switch starts again from zero. */
+  private failures = 0
   private last: FolderStatus = emptyStatus('off', null)
   private lastConflicts: FolderView['lastConflicts'] = null
   /** The files opened only to be named (`describe`), by the hash of their bytes. */
@@ -411,10 +418,11 @@ export class MacFolderSync {
 
   private run(): void {
     const timers = this.timers
+    this.failures = 0
     this.follow()
     // 30 s after a change of this Mac (one reading for a burst of changes).
     this.unsubscribe ??= this.ports.subscribe(() => {
-      if (this.soon !== null) return
+      if (this.soon !== null || this.failures >= MAX_FOLDER_FAILURES) return
       this.soon = timers.set(() => {
         this.soon = null
         this.trigger()
@@ -465,8 +473,23 @@ export class MacFolderSync {
 
   /** One reading at a time (one scrypt at a time): a reading asked during another runs once after it. */
   private trigger(): void {
-    // A code or a kind only: the message of a failure of the disk holds the path, whose folder names say which service copies it.
-    void this.readNow().catch((error: unknown) => console.error('[mac-folder] the reading of the folder failed:', error instanceof MacSyncError ? error.kind : ((error as NodeJS.ErrnoException | null)?.code ?? (error as Error | null)?.name ?? typeof error)))
+    if (this.failures < MAX_FOLDER_FAILURES) void this.retry()
+  }
+
+  /** A reading whose failure is only said (the log, and the state the page draws): the one asked by the person, stopped or not, and those Lucium starts. */
+  async retry(): Promise<void> {
+    await this.readNow().catch((error: unknown) => console.error('[mac-folder] the reading of the folder failed:', failureCode(error)))
+  }
+
+  /** After a reading: too many failures in a row stop the timers, a reading that goes through sets the minute going again. */
+  private countReading(failed: boolean): void {
+    this.failures = failed ? this.failures + 1 : 0
+    if (this.failures >= MAX_FOLDER_FAILURES) {
+      if (this.interval !== null) this.timers.clear(this.interval)
+      if (this.soon !== null) this.timers.clear(this.soon)
+      this.interval = null
+      this.soon = null
+    } else if (this.unsubscribe !== null && this.interval === null) this.schedule()
   }
 
   /** Reads the folder now (or after the reading under way) and answers where it stands. */
@@ -482,7 +505,13 @@ export class MacFolderSync {
           this.again = false
           status = await this.cycle()
         }
+        this.countReading(false)
         return status
+      } catch (error) {
+        this.countReading(true)
+        // Said on the page too (and still thrown): the state of the reading before would pass for the state now.
+        this.last = { ...emptyStatus('failed', this.ports.now()), code: failureCode(error), ...(this.failures >= MAX_FOLDER_FAILURES ? { stopped: true } : {}) }
+        throw error
       } finally {
         this.running = null
       }
@@ -494,6 +523,7 @@ export class MacFolderSync {
 
   private forgetFiles(): void {
     this.generation++
+    this.failures = 0
     this.known.clear()
     this.listed.clear()
     this.ownBytesHash = null
@@ -641,7 +671,7 @@ export class MacFolderSync {
   }
 
   private async describe(folder: string, id: string, passphrase: string): Promise<FolderFileReport> {
-    const read = this.fs.read(this.pathIn(folder, id), this.limits().fileBytes)
+    const read = this.readOther(folder, id, this.limits().fileBytes)
     if (!read.ok) return { id, state: read.reason === 'not-downloaded' ? 'not-downloaded' : 'unreadable' }
     const hash = sha(read.bytes)
     const known = this.listed.get(id)
@@ -663,8 +693,21 @@ export class MacFolderSync {
     return join(folder, folderFileName(id))
   }
 
+  /**
+   * The file of another device. A refusal of the disk (Windows: held open by another process, the other computer on a share) is that file's alone: the others are read and
+   * this Mac's is written. Not for this Mac's own file: written over unread, a clone would not be seen.
+   */
+  private readOther(folder: string, id: string, maxBytes: number): FolderRead | { ok: false; reason: 'refused' } {
+    try {
+      return this.fs.read(this.pathIn(folder, id), maxBytes)
+    } catch (error) {
+      console.warn(`[mac-folder] the disk refuses the file of ${id}:`, failureCode(error))
+      return { ok: false, reason: 'refused' }
+    }
+  }
+
   private async readOne(folder: string, me: string, id: string, passphrase: string, maxBytes: number, generation: number): Promise<FolderFileReport> {
-    const read = this.fs.read(this.pathIn(folder, id), maxBytes)
+    const read = this.readOther(folder, id, maxBytes)
     if (!read.ok) {
       this.known.delete(id)
       return { id, state: read.reason === 'not-downloaded' ? 'not-downloaded' : 'unreadable' }

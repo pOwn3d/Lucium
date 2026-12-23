@@ -71,7 +71,15 @@ export interface PairingContext {
   onRequest?: () => void
 }
 
-export type PairingOutcome = { outcome: 'paired'; peer: PeerRecord } | { outcome: 'failed'; code: ErrorCode; detail: string }
+export type PairingOutcome = { outcome: 'paired'; peer: PeerRecord } | {
+  outcome: 'failed'
+  code: ErrorCode
+  detail: string
+  /** The iPhone's side ended it: it said no, left, or stayed silent too long. Absent: this Mac ended it. */
+  byPhone?: true
+  /** Set by the listener: a `pair.request` had come, so a pairing was really tried. */
+  attempted?: boolean
+}
 
 /** The answer of the person, or a refusal when they gave none in time (the timer is cleared as soon as an answer comes). */
 async function askPerson(ctx: PairingContext, request: PairingRequestInfo): Promise<'allow' | 'refuse'> {
@@ -100,7 +108,7 @@ export async function runPairing(channel: Channel, ctx: PairingContext): Promise
     const nonceMac = randomBytes(NONCE_BYTES)
     await channel.send({ t: 'pair.challenge', nonce: nonceMac.toString('base64url') })
     const request = await channel.receive()
-    if (request.t === 'error') return { outcome: 'failed', code: request.code, detail: 'the iPhone ended the pairing' }
+    if (request.t === 'error') return { outcome: 'failed', code: request.code, detail: 'the iPhone ended the pairing', byPhone: true }
     if (request.t !== 'pair.request') return fail('bad-message', `a ${request.t} is not expected in a pairing`)
     ctx.onRequest?.()
 
@@ -125,7 +133,7 @@ export async function runPairing(channel: Channel, ctx: PairingContext): Promise
     // The iPhone answers at once (no person is involved yet): the silence it is allowed is the one of the handshake, not the minute of a person.
     channel.allowSilence(ctx.revealMs ?? HANDSHAKE_TIMEOUT_MS)
     const reveal = await channel.receive()
-    if (reveal.t === 'error') return { outcome: 'failed', code: reveal.code, detail: 'the iPhone ended the pairing' }
+    if (reveal.t === 'error') return { outcome: 'failed', code: reveal.code, detail: 'the iPhone ended the pairing', byPhone: true }
     if (reveal.t !== 'pair.reveal') return fail('bad-message', `a ${reveal.t} is not expected after the code nonce`)
     const nonceCodePhone = Buffer.from(reveal.nonce, 'base64url')
     if (!commitmentOpens(request.commit, ctx.peerFingerprint, nonceCodePhone)) return fail('bad-proof', 'the nonce revealed does not open the commitment')
@@ -148,7 +156,7 @@ export async function runPairing(channel: Channel, ctx: PairingContext): Promise
     const gaveUp = ctx.waiting?.(info).then(() => 'gave-up' as const)
     const word = await (gaveUp === undefined ? channel.receive() : Promise.race([channel.receive(), gaveUp]))
     if (word === 'gave-up') return fail('pairing-refused', 'the person gave up while the iPhone was asked')
-    if (word.t === 'error') return { outcome: 'failed', code: word.code, detail: 'the iPhone did not agree to the pairing' }
+    if (word.t === 'error') return { outcome: 'failed', code: word.code, detail: 'the iPhone did not agree to the pairing', byPhone: true }
     if (word.t !== 'bye') return fail('bad-message', `a ${word.t} is not expected after the accept`)
     try {
       ctx.addPeer(peer)
@@ -160,10 +168,10 @@ export async function runPairing(channel: Channel, ctx: PairingContext): Promise
     return { outcome: 'paired', peer }
   } catch (error) {
     // The conversation ended under the flow (a bad frame, silence, the iPhone left): the channel already told the peer what it had to; the outcome says why.
-    if (error instanceof ProtocolError) return { outcome: 'failed', code: error.code, detail: error.detail }
+    if (error instanceof ProtocolError) return { outcome: 'failed', code: error.code, detail: error.detail, ...(error.code === 'timeout' ? { byPhone: true as const } : {}) }
     if (error instanceof ConnectionClosed) console.warn(`[sync] a pairing ended before it was done: ${error.message}`)
     else console.error('[sync] a pairing ended on an error:', error)
     channel.destroy()
-    return { outcome: 'failed', code: 'internal', detail: 'the connection ended before the pairing did' }
+    return { outcome: 'failed', code: 'internal', detail: 'the connection ended before the pairing did', ...(error instanceof ConnectionClosed ? { byPhone: true as const } : {}) }
   }
 }

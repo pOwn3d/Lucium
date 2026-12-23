@@ -56,7 +56,7 @@ describe('the bubble of a hovered link', () => {
     cursor.x = 400
     cursor.y = 700
     hover(id, 'https://exemple.fr/article')
-    expect(asked).toEqual([['show', 'https://exemple.fr/article', PAGE, { x: 300, y: 650 }]])
+    expect(asked).toEqual([['show', 'https://exemple.fr/article', PAGE, { x: 300, y: 650 }, undefined]])
   })
 
   it('goes when the pointer leaves the link, for a tab that is not on screen, and over a page in full screen', () => {

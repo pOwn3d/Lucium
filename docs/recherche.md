@@ -26,7 +26,7 @@ Dans la barre de commandes, un mot qui commence par `#` filtre les signets par �
 
 **Mot-clé de signet : décision du 22 novembre 2026 (option B).** Un signet n'a pas de champ « mot-clé » : l'état, le nettoyage `state-clean.ts`, la synchronisation iOS et `docs/ios.md` restent inchangés. Pour ouvrir un site en tapant un mot, on utilise « Recherche dans un site » (Réglages › Navigation, groupe « Recherche dans un site » : le mot-clé seul ouvre le site) ; pour retrouver un signet, `#étiquette` ou quelques mots de son titre.
 
-La liste tient 200 entrées (`SITE_SEARCHES_MAX`). Pleine, le formulaire et la feuille « Créer un raccourci pour ce site… » le disent et n'ajoutent rien ; « Rétablir les recherches par défaut » ne rend que ce qui tient.
+La liste tient 200 entrées (`SITE_SEARCHES_MAX`). La feuille « Créer un raccourci pour ce site… » accepte plusieurs mots-clés séparés par des espaces ou des virgules (une entrée chacun) et nomme ceux déjà pris sans bloquer les autres ; le formulaire des Réglages en prend un seul. Pleine, le formulaire et la feuille « Créer un raccourci pour ce site… » le disent et n'ajoutent rien ; « Rétablir les recherches par défaut » ne rend que ce qui tient.
 
 ## Calculatrice
 

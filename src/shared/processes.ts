@@ -283,7 +283,7 @@ export function filterProcessRows(rows: readonly ProcessRow[], query: string): P
   const fold = foldMarks
   const wanted = fold(query.trim())
   if (wanted === '') return [...rows]
-  return rows.filter((r) => fold(`${r.name} ${PROCESS_KIND_LABEL[r.kind]} ${r.pid}`).includes(wanted))
+  return rows.filter((r) => fold(`${r.name} ${PROCESS_KIND_LABEL[r.kind]} ${r.pid > 0 ? r.pid : ''}`).includes(wanted))
 }
 
 /** How much of the heaviest process's memory a row holds, from 0 to 1: the length of the bar behind its figure. */

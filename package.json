@@ -1,7 +1,7 @@
 {
   "name": "lucium",
   "productName": "Lucium",
-  "version": "1.1.26",
+  "version": "1.1.27",
   "packageManager": "pnpm@12.16.1",
   "description": "Navigateur à sidebar verticale et espaces, bâti sur Chromium (Electron)",
   "private": true,
@@ -32,8 +32,9 @@
     "package": "electron-vite build && pnpm build:native && electron-builder --mac --dir --arm64",
     "build:keychain": "bash native/vault-keychain/build.sh",
     "build:translate": "bash native/system-translate/build.sh",
+    "build:ocr": "bash native/ocr-vision/build.sh",
     "build:vault-xpc": "bash native/vault-xpc/build.sh",
-    "build:native": "pnpm build:keychain && pnpm build:vault-xpc && pnpm build:translate",
+    "build:native": "pnpm build:keychain && pnpm build:vault-xpc && pnpm build:translate && pnpm build:ocr",
     "build:drm": "bash scripts/build-drm-release.sh",
     "verify:app": "node scripts/verify-app.mjs",
     "fuses:read": "node scripts/fuses-read.mjs",
@@ -60,7 +61,7 @@
     "koffi": "3.5.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "tldts": "7.6.6"
+    "tldts": "7.6.7"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.0",

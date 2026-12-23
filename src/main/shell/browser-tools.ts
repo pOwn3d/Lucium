@@ -23,6 +23,7 @@ import { isSiteExcluded, setSiteExcluded } from '@shared/sleep'
 import { summaryAvailable } from '@shared/ollama'
 import type { PageMenuOptions } from '../engine/types'
 import { batterySaver } from './battery-saver'
+import { energyWatch } from './energy-watch'
 import { PAGE_WATCH_DEFAULT_MINUTES, addWatch, isWatchableUrl } from '@shared/page-watch'
 import { getLanguage, t } from '@shared/i18n'
 import { targetLanguage } from '@shared/translate-local'
@@ -64,8 +65,8 @@ export abstract class BrowserTools extends BrowserMedia {
   }
 
   /** What the snapshot says of the mode: the sidebar pauses the video behind a space while it is on (`applySaver` publishes each change). */
-  protected saverOfSnapshot(): Pick<UiSnapshot, 'batterySaverOn'> {
-    return batterySaver().active() ? { batterySaverOn: true } : {}
+  protected saverOfSnapshot(): Pick<UiSnapshot, 'batterySaverOn' | 'energySaving'> {
+    return { ...(batterySaver().active() ? { batterySaverOn: true as const } : {}), ...(energyWatch().saving() ? { energySaving: true as const } : {}) }
   }
 
   /** Why the video behind a space is held still by itself (a call, a load: shell/video-load-guard.ts), for every window of the group; nothing while it plays. */

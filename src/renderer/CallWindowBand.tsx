@@ -92,5 +92,10 @@ export function CallWindowBand({ act }: { act: (command: CallWindowCommand) => v
     const bare = t(state?.page ? 'call-window.page-titre-sans-site' : 'call-window.titre-sans-site')
     document.title = state?.site ? t(state.page ? 'call-window.page-titre' : 'call-window.titre', { site: state.site }) : bare
   }, [state?.site, state?.page])
+  // The band is of the space of the tab it shows, not of the application (tokens.css turns `data-theme` into `color-scheme`).
+  useEffect(() => {
+    if (state?.scheme) document.documentElement.dataset.theme = state.scheme
+    else delete document.documentElement.dataset.theme
+  }, [state?.scheme])
   return <CallBand state={state} act={act} />
 }

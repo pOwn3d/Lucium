@@ -290,6 +290,8 @@ export abstract class ElectronEngineDownloads extends ElectronEnginePermissions 
           startedAt
         }
         if (mimeType) info.mimeType = mimeType
+        // From a private window or tab (its context is named `ephemeral:`): the row is never offered to a page.
+        if (profileId.startsWith('ephemeral:')) info.private = true
         // Read only while the item is live: after its end Electron refuses to answer.
         if (!finished && state === 'progressing' && item.isPaused()) info.paused = true
         if (!finished && state === 'interrupted' && item.canResume()) info.resumable = true

@@ -29,6 +29,7 @@ export function actionToDispatch(action: CommandAction, state: SidebarState): Ac
     case 'settings':
     case 'edit-shortcuts':
     case 'clear-site-data':
+    case 'clear-site-cache':
     case 'export-markdown':
     case 'save-markdown':
     case 'save-session':
@@ -60,6 +61,7 @@ export function actionToDispatch(action: CommandAction, state: SidebarState): Ac
     case 'create-shortcut':
     case 'site-info':
     case 'copy-address':
+    case 'paste-and-go':
     case 'capture':
     case 'capture-full':
     case 'capture-region':

@@ -88,6 +88,8 @@ export interface PageErrorsHost {
   problemReporter?(): (() => void) | undefined
   /** The user clicked or typed in our page laid over the tab's (a crash): a press in the page, for its pane (`PageEvents.focused`); absent for a popup. */
   focused?(): void
+  /** A mouse button went down in that page (`PageEvents.pressed`). */
+  clicked?(): void
   /** Whether an address is on a site in Developer Mode (`developerHosts`): its invalid certificate is let through without a question. Absent: none is. */
   developerSite?(url: string): boolean
   /** An invalid certificate was let through for this page or something it loads (see `certificateUntrusted`). */
@@ -449,7 +451,7 @@ export class PageErrors {
 
   /** Lays our page for `model` over the page: its buttons are answered here, by nonce, like the ones of a failed load. */
   private coverWith(model: ErrorPageModel): void {
-    const cover = new PageCover(this.host.win, this.wc.session, this.radius, this.host.focused)
+    const cover = new PageCover(this.host.win, this.wc.session, this.radius, this.host.focused, this.host.clicked)
     cover.webContents.on('will-navigate', (event, url) => {
       event.preventDefault()
       const request = parseErrorAction(url)

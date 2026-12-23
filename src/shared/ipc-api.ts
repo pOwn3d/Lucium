@@ -1,6 +1,7 @@
 // `window.lucium`: everything the interface can ask of the main process, as the preload exposes it. Moved out of ipc.ts as it was;
 // ipc.ts still exports it.
 
+import type { FileOfferAnswer, FileOfferReply } from './file-offer'
 import type { TabCardAnchor, TabCardCommand, TabCardRequest, TabCardSize } from './tab-card'
 import type { AboutUpdateState } from './about'
 import type { LibraryReply, LibraryRequest } from './file-library'
@@ -58,7 +59,7 @@ import type { OfflineCopyReply, OfflineCopyRequest } from './offline-copy-ipc'
 import type { SyncReply, SyncRequest } from './sync-ipc'
 import type { NoteFileReply, NoteFileRequest } from './note-files'
 import type { ResourceAction, ResourceActionReply, ResourceReport } from './resources'
-import type { UiSnapshot, NavCommand, OverlayRequest, CommandBarMode, FindOptions, MenuTarget, DownloadCommand, LittleCommand, LittleState, ProcessRow, ExportRequest, ExportReply, TabResources, TooltipRequest, PeekAction } from './ipc'
+import type { UiSnapshot, NavCommand, OverlayRequest, CommandBarMode, FindOptions, MenuTarget, DownloadCommand, LittleCommand, LittleState, ProcessRow, ExportRequest, ExportReply, TabResources, TooltipRequest, PeekAction, TaskSnapshotResult } from './ipc'
 
 /** Surface exposed to the UI by the preload script as `window.lucium`. */
 export interface LuciumApi {
@@ -163,6 +164,10 @@ export interface LuciumApi {
   captureVisible(): void
   /** The picture the annotation sheet is for (a `data:` URL of the capture), or null when that sheet is not the one open or the id is not its. */
   annotateImage(id: string): Promise<string | null>
+  /** What the person did in the sheet of recent files (main/shell/file-offer.ts). */
+  fileOfferAnswer(answer: FileOfferAnswer): Promise<FileOfferReply>
+  /** The thumbnail of a picture row of that sheet; null when there is none. */
+  fileOfferThumbnail(id: string, key: number): Promise<string | null>
   /** The sheet's choice: copy, save or share the picture drawn on. The reply says how it went; the sheet closes itself on success. */
   annotateDone(request: AnnotateDoneRequest): Promise<AnnotateReply>
   /** Closes the extension side panel. */
@@ -233,6 +238,10 @@ export interface LuciumApi {
   /** Ends the process of a tab (it reloads when selected again). */
   /** Ends the process of a tab's page. `'unsaved'`: nothing was done, a tab of it holds input not sent; asked again with `confirmed`. */
   killProcess(pid: number, confirmed?: boolean): Promise<'unsaved' | void>
+  /** « Enregistrer un relevé » of the task manager: writes in Downloads, or in the folder the person picks (`choose`); null when refused. */
+  saveTaskSnapshot(choose: boolean): Promise<TaskSnapshotResult | null>
+  /** Shows the last statement written in the file manager of the system. */
+  revealTaskSnapshot(): void
   /** The tile « Partager » of the site panel: opens the system share menu for the current page (what Page › Share… does). */
   shareSite(): void
   /** Opens the developer tools of the current page. */
@@ -306,7 +315,7 @@ export interface LuciumApi {
   /** The mark of a tab an extension captures the sound of (the row, the bar): stops the capture. The main process checks the tab and what runs. */
   stopTabCapture(tabId: string): void
   /** Puts a tab to sleep now (the hover card's « Mettre en veille »): its page is dropped, as the delay of the settings would do. */
-  sleepTab(tabId: string): void
+  sleepTab(tabId: string): Promise<boolean>
   /** « Dégeler l'onglet » (the button on the row of a frozen tab): its page runs again where it was, without being shown or reloaded. */
   thawTab(tabId: string): void
   /** How many requests the blocker cancelled on a tab since it last navigated. */

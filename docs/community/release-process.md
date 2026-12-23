@@ -377,6 +377,7 @@ One line per check, `ok` or `FAIL` with what was found; every check is made, wha
 | license texts | `LICENSE`, `NOTICE`, `ADDITIONAL-PERMISSION.txt`, `THIRD-PARTY-NOTICES.txt`, `LICENSE.electron.txt` and `LICENSES.chromium.html` are in `Contents/Resources` |
 | entitlements | the app and its four helpers are each signed with the exact set of their plist (`src/main/mac-sign-order.ts`): the renderer and GPU helpers keep library validation |
 | translation helper | `Contents/Helpers/LuciumTranslate.app` is signed by the team, with no entitlement |
+| text recognition helper | `Contents/Helpers/LuciumOcr.app` is signed by the team, with no entitlement |
 | keychain service, keychain profile | `Contents/XPCServices/LuciumKeychain.xpc` has its own entitlements (`native/vault-keychain/entitlements.plist.in`), and the provisioning profile embedded in it authorizes them: its application, its access group, every Mac, not expired. Without them Touch ID is unavailable |
 | Gatekeeper, notarization ticket | `spctl --assess` answers `accepted`, `source=Notarized Developer ID`; `xcrun stapler validate` finds the ticket |
 | refuses `--smoke`, refuses `--remote-debugging-port`, refuses `--demo-state` | started with each switch on a throw-away data folder, the app leaves with code 1 and a line `[launch] refused` (`[demo] refused` for `--demo-state`) that names the switch, and writes no `DevToolsActivePort` |

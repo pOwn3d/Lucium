@@ -32,11 +32,13 @@ function windowInFullScreen(options: { pageGone?: boolean } = {}) {
   const follow = vi.fn((tab: string | null) => (tab === null ? null : { view: noticeView, bounds: noticeBounds }))
   const stacked: unknown[][] = []
   const content = { x: 0, y: 0, width: 1600, height: 1000 }
+  const forcedScheme = vi.fn(() => 'dark')
   const own: Record<string, unknown> = {
     store: { get: () => state },
     fullscreenTab: 'video',
     pages: new Map(options.pageGone ? [] : [['video', page]]),
     fullscreenNotice: { follow },
+    forcedScheme,
     frame: () => ({ stage: { x: 300, y: 50, width: 1200, height: 900 }, panel: null }),
     k: () => 1,
     floatVisible: false,
@@ -51,15 +53,17 @@ function windowInFullScreen(options: { pageGone?: boolean } = {}) {
   }
   const fake = fakeBrowser(own)
   const layout = () => shell['layout']!.call(fake.self)
-  return { layout, follow, noticeView, noticeBounds, stacked, page, content }
+  return { layout, follow, noticeView, noticeBounds, stacked, page, content, forcedScheme, spaceId: tab.spaceId }
 }
 
 describe('the layout of a window whose page is in full screen', () => {
   it('asks the notice for the tab that holds the window and its address, and puts it above everything, the page in full screen included', () => {
-    const { layout, follow, noticeView, noticeBounds, stacked, page, content } = windowInFullScreen()
+    const { layout, follow, noticeView, noticeBounds, stacked, page, content, forcedScheme, spaceId } = windowInFullScreen()
     layout()
     expect(page.show).toHaveBeenCalledWith({ x: 0, y: 0, width: content.width, height: content.height }, 0)
-    expect(follow).toHaveBeenCalledWith('video', 'https://video.example/watch', content)
+    // In the appearance of the space of that tab, which need not be the active one.
+    expect(forcedScheme).toHaveBeenCalledWith(spaceId)
+    expect(follow).toHaveBeenCalledWith('video', 'https://video.example/watch', content, 'dark')
     expect(noticeView.setBounds).toHaveBeenCalledWith(noticeBounds)
     expect(stacked.at(-1)?.at(-1)).toBe(noticeView)
   })
@@ -67,7 +71,7 @@ describe('the layout of a window whose page is in full screen', () => {
   it('asks for no notice when no page fills the window', () => {
     const { layout, follow, stacked, noticeView } = windowInFullScreen({ pageGone: true })
     layout()
-    expect(follow).toHaveBeenCalledWith(null, 'https://video.example/watch', expect.anything())
+    expect(follow).toHaveBeenCalledWith(null, 'https://video.example/watch', expect.anything(), 'dark')
     expect(stacked.flat()).not.toContain(noticeView)
   })
 })

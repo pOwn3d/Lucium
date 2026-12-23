@@ -1,5 +1,7 @@
 # Signature gratuite de l'installeur Windows : SignPath Foundation (carte 822)
 
+> **Caduc (22 décembre 2026)** : aucune candidature à SignPath Foundation n’est en cours ni à envoyer ; les builds Windows ne sont pas signées. D’autres voies gratuites sont à l’étude. Ce document reste comme trace.
+
 Étude du 23 novembre 2026. **Mise à jour du 21 décembre 2026 (carte 1947) : le paquet Windows porte désormais les 22 vidéos IA et leurs affiches (non libres, `NOTICE-MEDIA.md`) ; les passages ci-dessous qui parlent de neuf vidéos ou de leur retrait du paquet décrivent l'état du 23 novembre, et la variante B (déclarer les vidéos à la Fondation) est la seule qui reste ouverte sans retirer les vidéos.** **Étude seule** : aucun code appliqué, aucun compte, aucune candidature, aucune donnée du projet envoyée à un service extérieur. Décision du chef (23 nov.) : « On ne paye rien, le projet est open source » : donc ni certificat acheté ni Azure payant ; la voie instruite est le programme gratuit de la **SignPath Foundation**.
 
 Ce document est un état des lieux et un dossier prêt à l'emploi. Il ne dit pas que la signature est en place, ni qu'elle sera acceptée.

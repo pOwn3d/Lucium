@@ -1,0 +1,62 @@
+/* Density (compact, airy) and shape (sharp) of the interface, canvas X02. Standard and round are NOT written here: every selector is gated by an
+   attribute of the root that shared/density.ts only puts for another value, so the default interface is the one of the other sheets, unchanged.
+   The values are those of the board; where the board's « standard » is not what the build draws (sections, tiles, menu lines, settings rows, the
+   board's own step from its standard is kept (density-shape.test.ts lists them). Lengths only: no colour here. */
+
+/* ---- density: heights and spaces ---- */
+:root[data-density='compact'] {
+  --ligne-barre: 26px; --ligne-barre-compacte: 24px; --ligne-menu: 24px;
+  --d-section-head: 24px; --d-row-margin: 0.5px; --d-row-pad: 6px; --d-section-top: 7px; --d-section-bottom: 5px;
+  --d-tile: 30px; --d-field: 26px; --d-button: 24px; --d-pref-row: 36px;
+}
+:root[data-density='airy'] {
+  --ligne-barre: 38px; --ligne-barre-compacte: 34px; --ligne-menu: 30px;
+  --d-section-head: 32px; --d-row-margin: 2px; --d-row-pad: 10px; --d-section-top: 12px; --d-section-bottom: 8px;
+  --d-tile: 42px; --d-field: 34px; --d-button: 32px; --d-pref-row: 54px;
+}
+
+:root[data-density] .sidebar :is(.tab, .new-tab, .folder-title, .split-row) { margin-block: var(--d-row-margin); }
+:root[data-density] .sidebar :is(.tab, .new-tab, .folder-title) { padding-left: var(--d-row-pad); }
+:root[data-density] .sidebar .space-button { height: var(--ligne-barre); }
+:root[data-density] .sidebar .footer-space { height: var(--ligne-barre); }
+:root[data-density] .sidebar .footer:has(.footer-space) { height: calc(var(--ligne-barre) + 54px); }
+:root[data-density] .sidebar .space-header { height: calc(var(--ligne-barre) + 4px); }
+:root[data-density] .sidebar .today-head { height: var(--d-section-head); }
+:root[data-density] .sidebar .section-divider { margin-block: var(--d-section-top) var(--d-section-bottom); }
+:root[data-density] .sidebar .favorites:not(.named) .favorite { height: var(--d-tile); }
+:root[data-density] .sidebar .url-pill { height: var(--d-field); padding-block: 0; line-height: var(--d-field); }
+:root[data-density] .lu-field input { height: var(--d-field); }
+:root[data-density] .settings-window input.field:not(.settings-search) { height: var(--d-field); }
+:root[data-density] .settings-window .settings-nav input.field.settings-search { height: var(--d-field); }
+:root[data-density] .lu-btn:not(.large, .text, .text-danger) { height: var(--d-button); }
+:root[data-density] .settings-window .settings-shell :is(.pref-row, .pref-buttons, .security-card) .button { height: var(--d-button); line-height: var(--d-button); }
+:root[data-density] .page-toolbar .tb-button { width: var(--d-button); height: var(--d-button); }
+:root[data-density] .pref-row { min-height: var(--d-pref-row); }
+/* The toolbar keeps its 32 px row (the geometry of the window, in the main process): a field taller than the row would leave it. */
+:root[data-density='compact'] .tb-address-inner { height: 26px; }
+
+/* ---- shape: corners. Pills, switches, badges and counters stay round, the window keeps the corners of the system. ---- */
+:root[data-shape='sharp'] {
+  --r-petit: 4px; --r-moyen: 4px; --r-grand: 6px; --r-feuille: 8px;
+  --r-s: 4px; --r-m: 5px; --r-l: 8px; --r-xl: 8px;
+}
+:root[data-shape='sharp'] .sidebar :is(.tab, .new-tab, .folder-title, .split-row, .space-header-button, .space-button) { border-radius: 3px; }
+:root[data-shape='sharp'] .sidebar :is(.favorite, .url-pill) { border-radius: 4px; }
+:root[data-shape='sharp'] .sidebar .space-tile { border-radius: 3px; }
+:root[data-shape='sharp'] .sidebar :is(.footer-side, .today-actions button, .space-counter) { border-radius: 4px; }
+:root[data-shape='sharp'] .lu-menu-row { border-radius: 2px; }
+:root[data-shape='sharp'] .drawn-menu-box .lu-menu { border-radius: 6px; }
+:root[data-shape='sharp'] .drawn-menu-box .drawn-menu-arrow.up { border-radius: 6px 6px 0 0; }
+:root[data-shape='sharp'] .drawn-menu-box .drawn-menu-arrow.down { border-radius: 0 0 6px 6px; }
+:root[data-shape='sharp'] .drawn-menu-box .lu-menu-row.action { border-radius: 2px; }
+:root[data-shape='sharp'] .page-toolbar .tb-button { border-radius: 4px; }
+:root[data-shape='sharp'] .page-toolbar { border-radius: 5px 5px 0 0; }
+:root[data-shape='sharp'] .pane-edge, :root[data-shape='sharp'] .pane-ring { border-radius: 5px; }
+:root[data-shape='sharp'] .settings-window input.field { border-radius: 4px; }
+:root[data-shape='sharp'] :is(.settings-cat, .settings-close) { border-radius: 4px; }
+:root[data-shape='sharp'] .pref-group { border-radius: 5px; }
+:root[data-shape='sharp'] .settings-window .button { border-radius: 4px; }
+:root[data-shape='sharp'] .shell.outlined .stage::before { border-radius: 5px; }
+:root[data-shape='sharp'] .side-panel-header { border-radius: 5px 5px 0 0; }
+:root[data-shape='sharp'] .lu-message { border-radius: 6px; }
+:root[data-shape='sharp'] :is(.pref-callout, .profile-box) { border-radius: 5px; }

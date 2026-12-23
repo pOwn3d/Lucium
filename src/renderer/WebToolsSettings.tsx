@@ -161,6 +161,16 @@ export function WebToolsSettings({ snapshot, update }: Props) {
         checked={settings.batterySaver}
         onChange={(batterySaver) => update({ batterySaver })}
       />
+      {/* macOS saves energy by itself, whatever Lucium's mode says. */}
+      {(settings.batterySaver || snapshot.platform === 'darwin') && (
+        <Check
+          settingKey="saverStillVideo"
+          label={t('web-tools-settings.image-fixe-en-economie')}
+          hint={t('web-tools-settings.image-fixe-en-economie-aide')}
+          checked={settings.saverStillVideo}
+          onChange={(saverStillVideo) => update({ saverStillVideo })}
+        />
+      )}
     </Group>
   )
 }

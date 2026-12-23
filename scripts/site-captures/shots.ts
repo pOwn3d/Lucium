@@ -32,7 +32,7 @@ export const SETTINGS_SIZE: Size = { width: 920, height: 760 }
 /** The largest a mini window opens at (LITTLE_SIZE_MAX of src/shared/little-window.ts). */
 export const LITTLE_SIZE: Size = { width: 900, height: 650 }
 /** The size the task manager opens at (the TaskManager of src/main/index.ts). */
-export const TASK_MANAGER_SIZE: Size = { width: 720, height: 480 }
+export const TASK_MANAGER_SIZE: Size = { width: 760, height: 480 }
 
 /** The pages of the Settings window (SETTINGS_PAGES of src/shared/ipc.ts; features.test.ts compares the two). */
 export type SettingsPaneKey = 'home' | 'appearance' | 'tabs' | 'navigation' | 'protection' | 'files' | 'tools' | 'keyboard' | 'profiles' | 'features' | 'about'

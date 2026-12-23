@@ -26,6 +26,8 @@ import { themeNeedsAdjusting } from '@shared/theme-roles'
 import { t, tp } from '@shared/i18n'
 import { settingsPath } from '@shared/settings-path'
 import { noteExport } from './file-library'
+import { THEME_STYLES_MAX, THEME_STYLE_NAME_MAX } from '@shared/theme-styles'
+import { cutText } from '@shared/state-clean'
 
 export type ImportChoice = 'install' | 'install-without-script' | 'cancel'
 export type ExportChoice = 'with-script' | 'without-script' | 'cancel'
@@ -488,9 +490,58 @@ export function importThemeFromFile(env: ShareEnvironment, spaceId: string): Pro
   })
 }
 
+const goneStyle = (): string => t('theme-styles.ce-style-n-existe-plus')
+const stylesFull = (): string => t('theme-styles.la-liste-est-pleine', { max: THEME_STYLES_MAX })
+
+/** « Exporter » of a style: the same theme file as a space's, under the name of the style. */
+export function exportStyleToFile(env: ShareEnvironment, styleId: string): Promise<ShareReply> {
+  return exclusive(env, async () => {
+    if (env.isPrivate()) return fail(inPrivate())
+    const style = env.state().themeStyles.find((each) => each.id === styleId)
+    if (!style) return fail(goneStyle())
+    const path = await env.chooseSaveFile(t('boostshare.exporter-le-theme'), shareFileName(style.name, THEME_EXTENSION), THEME_EXTENSION)
+    if (path === null) return cancelled()
+    try {
+      await env.writeFile(path, themeFileText(style.theme, style.name))
+      noteExport(path)
+    } catch (error) {
+      console.error(`[share] cannot write ${path}:`, error)
+      return problem(env, t('boostshare.export-impossible'), notWritten(error))
+    }
+    const message = t('theme-styles.style-name-exporte', { name: style.name })
+    env.toast(message)
+    return { ok: true, message }
+  })
+}
+
+/** « Importer un style… »: a theme file, read by the same rules as for a space, added to the list. It replaces nothing, so nothing is asked. */
+export function importStyleFromFile(env: ShareEnvironment): Promise<ShareReply> {
+  return exclusive(env, async () => {
+    if (env.isPrivate()) return fail(inPrivate())
+    if (env.state().themeStyles.length >= THEME_STYLES_MAX) return fail(stylesFull())
+    const path = await env.chooseOpenFile(t('boostshare.importer-un-theme'))
+    if (path === null) return cancelled()
+    const read = await env.readFile(path, THEME_FILE_MAX_BYTES)
+    if (!read.ok) return problem(env, t('boostshare.theme-refuse'), fileFailureMessage(read, THEME_FILE_MAX_BYTES))
+    const parsed = parseThemeFile(read.text)
+    if (!parsed.ok) return problem(env, t('boostshare.theme-refuse'), shareRefusalMessage(parsed))
+    // The state is read after the dialog: the window can have turned private, or the list filled up.
+    if (env.isPrivate()) return fail(inPrivate())
+    if (env.state().themeStyles.length >= THEME_STYLES_MAX) return fail(stylesFull())
+    // A theme file holds a name of 60 characters and may have none: a style takes 40.
+    const name = cutText(parsed.name, THEME_STYLE_NAME_MAX).trim() || t('boostshare.sans-nom')
+    env.dispatch({ type: 'style/add', name, theme: parsed.theme })
+    const message = t('theme-styles.style-name-importe', { name })
+    env.toast(message)
+    return { ok: true, message }
+  })
+}
+
 /** One theme file request of the interface. */
 export function runThemeFileRequest(env: ShareEnvironment, request: ThemeFileRequest): Promise<ShareReply> {
   if (request.kind === 'export-appearance' || request.kind === 'pick-appearance') return runAppearanceFileRequest(env, request)
+  if (request.kind === 'export-style') return exportStyleToFile(env, request.styleId)
+  if (request.kind === 'import-style') return importStyleFromFile(env)
   return request.kind === 'export-file' ? exportThemeToFile(env, request.spaceId) : importThemeFromFile(env, request.spaceId)
 }
 

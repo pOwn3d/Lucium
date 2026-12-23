@@ -310,15 +310,20 @@ describe('the name and the tooltip of an icon button', () => {
 
   /**
    * The icon buttons of a source that have a name and no tooltip (SPEC § 16: « un `aria-label` et une info-bulle identiques »). A tooltip is a `title`, a `data-tip`
-   * (the capsule of the foot of the sidebar), the capsule of the shell given by a spread (`{...tipProps(…)}`, `{...tip(…)}`), or the name that a tile of the sidebar
-   * draws itself on the pointer and the focus (`favorite-name`). A switch carries its label beside it, and a button whose props are spread is judged by the engine test.
+   * (the capsule of the foot of the sidebar), the capsule of the shell given by a spread (`{...tipProps(…)}`, `{...tip(…)}`), or the name that a button draws itself on
+   * the pointer and the focus: the one of a tile of the sidebar (`favorite-name`), or a `cb-tip` of the command bar holding the very expression of the name. A switch carries its label beside it, and a button whose props are spread is judged by the engine test.
    */
+  function drawsOwnName(attributes: string, children: string): boolean {
+    const name = attributeValue(attributes, 'aria-label')
+    return !!name?.startsWith('{') && /[' "]cb-tip[' "]/.test(children) && children.replace(/\s+/g, '').includes(`>${name.replace(/\s+/g, '')}</span>`)
+  }
+
   function withoutTooltip(file: string, source: string): string[] {
     const problems: string[] = []
     for (const tag of tagsOf(withoutComments(source), ['button'])) {
       if (hasLabelInside(tag.children) || !hasAttribute(tag, 'aria-label') || /role=["']switch["']/.test(tag.attributes)) continue
       const spreadsOther = [...tag.attributes.matchAll(/\{\s*\.\.\.(\w+)/g)].some((found) => !['tipProps', 'tip'].includes(found[1]!))
-      if (spreadsOther || hasAttribute(tag, 'title', 'data-tip') || /\{\s*\.\.\.(?:tipProps|tip)\(/.test(tag.attributes) || /className="favorite-name"/.test(tag.children)) continue
+      if (spreadsOther || hasAttribute(tag, 'title', 'data-tip') || /\{\s*\.\.\.(?:tipProps|tip)\(/.test(tag.attributes) || /className="favorite-name"/.test(tag.children) || drawsOwnName(tag.attributes, tag.children)) continue
       problems.push(`${file}:${tag.line} has an aria-label and no tooltip`)
     }
     return problems
@@ -334,6 +339,8 @@ describe('the name and the tooltip of an icon button', () => {
     expect(withoutTooltip('C.tsx', `<button aria-label={t('a.b')} data-tip={t('a.b')}><i /></button>`)).toEqual([])
     expect(withoutTooltip('D.tsx', `<button aria-label={t('a.b')} {...tipProps(t('a.b'))}><i /></button>`)).toEqual([])
     expect(withoutTooltip('E.tsx', `<button aria-label={t('a.b')}><i /><span className="favorite-name" aria-hidden="true">{name}</span></button>`)).toEqual([])
+    expect(withoutTooltip('I.tsx', `<button aria-label={name}><i /><span className="cb-tip" aria-hidden="true">{name}</span></button>`)).toEqual([])
+    expect(withoutTooltip('J.tsx', `<button aria-label={name}><i /><span className="cb-tip" aria-hidden="true">{other}</span></button>`)).toEqual(['J.tsx:1 has an aria-label and no tooltip'])
     expect(withoutTooltip('F.tsx', `<button role="switch" aria-label={label} aria-checked={on} />`)).toEqual([])
     expect(withoutTooltip('G.tsx', `<button aria-label={t('a.b')}>Texte</button>`)).toEqual([])
     expect(withoutTooltip('H.tsx', `<button aria-label={t('a.b')} {...props}><i /></button>`)).toEqual([])

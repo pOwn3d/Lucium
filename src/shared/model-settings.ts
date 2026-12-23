@@ -1,6 +1,9 @@
 // The settings of the user: every key of `Settings`, with the types and the bounds of their values. The default of each one is in
 // model-defaults.ts. Moved out of model.ts as it was; model.ts still exports all of it.
 
+import type { Rect } from './window-layout'
+import type { Density, Shape } from './density'
+import type { ToolbarLayout } from './toolbar-layout'
 import type { TabCardActionId } from './tab-card'
 import type { CookieChoice } from './cookie-choice'
 import type { AccentId } from './accent'
@@ -94,6 +97,8 @@ export interface Settings {
   littleArcArchiveHours: number
   /** The toolbar shows the whole address instead of the site name. */
   fullUrlInToolbar: boolean
+  /** « Personnaliser la barre d'outils… »: which buttons of the bar above the page are drawn, and in what order (toolbar-layout.ts). */
+  toolbarLayout: ToolbarLayout
   /** The toolbar has a button after Reload that reloads the tabs of every space (also in the View menu and the command bar). Off by default. */
   showReloadAllButton: boolean
   /** "Actualiser tous les onglets" also wakes the tabs that sleep and loads them afresh (off: it offers to, in the notice). */
@@ -545,6 +550,8 @@ export interface Settings {
   jsonFormatter: boolean
   /** A page that is a JSON document (an answer of an API, a `.json` file) is shown as a tree that can be folded, searched and copied (see json-view-engine.ts), laid in the page itself: the address, the history and the raw text stay. Off by default. */
   jsonViewer: boolean
+  /** A page that asks for a file is answered with a sheet of the last downloads and captures (main/shell/file-offer.ts). Off by default. */
+  offerRecentFiles: boolean
   /** A click of the middle button on a page (not on a link or a field) starts autoscroll. */
   autoScroll: boolean
   /** The split view's menu offers to scroll its panes together. */
@@ -599,6 +606,8 @@ export interface Settings {
   readAloud: boolean
   /** Less activity in the background when the battery is low, or when asked (see battery-saver.ts). */
   batterySaver: boolean
+  /** While the battery saver is on, the video behind a space gives way to its still picture. Off, the video keeps playing. */
+  saverStillVideo: boolean
   /** The downloads popover gets a pause / resume button, and an interrupted download that can go on has a resume one. */
   downloadPause: boolean
   /**
@@ -645,6 +654,8 @@ export interface Settings {
   tabCycleRecent: boolean
   /** Two fingers across the list of tabs (a horizontal swipe of the trackpad) go to the space before or after, one per gesture (see space-swipe.ts). Off: the wheel only scrolls the list. */
   spaceSwipe: boolean
+  /** macOS: a page in full screen goes to a window of its own in a Space of its own, the browser window stays (shared/video-space.ts). Absent or off: as before. */
+  fullscreenOwnSpace: boolean
   /** A tab dragged from the sidebar onto the page shows where the split view would put it. Off: dragging over the page does nothing. */
   dragToSplit: boolean
   /** Ask before closing a window that shows several tabs (never the last window: closing it already is quitting). Off by default. */
@@ -672,6 +683,9 @@ export interface Settings {
   nameWindows: boolean
   /** Size of the interface (sidebar, toolbar, panels) in percent, 100 to 200; the page keeps its own zoom. 100 is the default size and does nothing. */
   uiScale: number
+  /** Density and shape of the interface (shared/density.ts). The defaults change nothing. */
+  density: Density
+  shape: Shape
   /**
    * The smallest size, in CSS pixels, the text of a page is drawn at (Chromium's `minimumFontSize`); 0 is off and changes nothing. A web preference is fixed
    * when a page is made: a new value reaches the tabs opened after it (shared/min-font-size.ts).
@@ -757,6 +771,11 @@ export interface Settings {
    * opens, once. A memory, not a function: it gates nothing.
    */
   annotateBarHintSeen: boolean
+  /**
+   * The place and the size the floating video window had last, written at the end of a move or of a resize and read after a restart; null before the
+   * first one. A memory, not a function. Cleaned on load (shared/floating-video-place.ts).
+   */
+  floatingVideoPlace: Rect | null
   /**
    * The tip of the day of « Découvrir Lucium » (shared/discover-tips.ts): one function to discover, the next one each day. On by default for someone who is
    * discovering Lucium; the card has a one-click « Ne plus afficher » and the page a box that turns it back on. Off: no tip is drawn. Nothing is counted or sent.

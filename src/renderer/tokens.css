@@ -1,3 +1,4 @@
+@import './density-shape.css';
 /*
  * Design tokens: the one visual system of Lucium.
  * Every surface (index, overlay, settings, littlearc, taskmanager, extensions) loads this file first; stylesheets then speak of roles
@@ -70,8 +71,6 @@
   --tone-on-dark-2: rgb(246 247 250 / 0.82);
   --tone-on-light: rgb(20 22 32);
   --tone-on-light-2: rgb(20 22 32 / 0.8);
-  /* The shadow behind the tab text (Ombre du texte): dark enough to separate the letters from a bright picture. */
-  --text-halo: light-dark(rgb(0 0 0 / 0.75), rgb(0 0 0 / 0.85));
 
   /* ---- text: AA on the surfaces and on the background of the space ---- */
   --text: light-dark(#16181f, #f1f2f6);

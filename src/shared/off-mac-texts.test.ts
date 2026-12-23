@@ -22,6 +22,8 @@ const NEVER_OFF_MAC = new Set([
   'about.mac-a-puce-apple', 'about.mac-intel',
   // The Finder's own name: shared/platform.ts `revealLabel` picks another key elsewhere.
   'panels.afficher-dans-le-finder',
+  // Why a video background is a still picture on a Mac: renderer/BackgroundVideoControls.tsx picks another key away from macOS.
+  'sidebar.fixe-animations-macos', 'sidebar.fixe-energie-macos',
   // The same for the copy of the sheet « données d'une version plus récente »: renderer/NewerDataSheet.tsx `revealCopyKey` picks the Explorer or the folder elsewhere.
   'newer-data.afficher-finder',
   // Notes of shortcuts that are only made on macOS (shared/shortcut-view.ts).
@@ -163,6 +165,8 @@ describe('the machine named in the sentences', () => {
     'launch-refusal.message': 'read on Linux only',
     'launch-refusal.conseil-apparmor': 'read on Linux only',
     'launch-refusal.conseil-autre': 'read on Linux only',
+    // renderer/BackgroundVideoControls.tsx: said neither on macOS nor on Windows, which have their own sentence.
+    'sidebar.fixe-energie-autre': 'read away from macOS and Windows only',
     // The family of monospaced fonts (« Machine », « Mono », « Máquina »).
     'boost.famille-machine': 'a kind of typeface, not the computer'
   }

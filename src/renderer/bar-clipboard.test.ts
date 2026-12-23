@@ -79,7 +79,7 @@ describe('"Coller"', () => {
   it('leaves the field as it is, and says why, when the clipboard has no text', async () => {
     for (const text of ['', '   ', '\n\r\n', '\u0000']) {
       const out = await pasteToBar(clipboardHolds({ ok: true, text }))
-      expect('notice' in out && problem(out.notice), JSON.stringify(text)).toBe('Aucun texte à coller.')
+      expect(out, JSON.stringify(text)).toEqual({ notice: { kind: 'empty' } })
     }
   })
 
@@ -112,7 +112,7 @@ describe('"Coller"', () => {
   it('says it in English when the interface is in English', async () => {
     setLanguage('en')
     const empty = await pasteToBar(clipboardHolds({ ok: true, text: '' }))
-    expect('notice' in empty && problem(empty.notice)).toBe('No text to paste.')
+    expect(empty).toEqual({ notice: { kind: 'empty' } })
     const unreadable = await pasteToBar(clipboardHolds({ ok: false, reason: 'unreadable' }))
     expect('notice' in unreadable && problem(unreadable.notice)).toBe('Cannot read the clipboard.')
   })
@@ -122,12 +122,12 @@ describe('the clock of the notice', () => {
   beforeEach(() => vi.useFakeTimers())
   afterEach(() => vi.useRealTimers())
 
-  it('keeps "Copié" for 1.5 seconds, then takes it away', () => {
+  it('keeps "Copié" for 2 seconds, then takes it away', () => {
     const shown: Array<BarClipNotice | null> = []
     const clock = noticeClock((notice) => shown.push(notice))
     clock.say({ kind: 'copied' })
-    expect(BAR_NOTICE_MS.copied).toBe(1500)
-    vi.advanceTimersByTime(1499)
+    expect(BAR_NOTICE_MS.copied).toBe(2000)
+    vi.advanceTimersByTime(1999)
     expect(shown).toEqual([{ kind: 'copied' }])
     vi.advanceTimersByTime(1)
     expect(shown).toEqual([{ kind: 'copied' }, null])
@@ -153,7 +153,7 @@ describe('the clock of the notice', () => {
     vi.advanceTimersByTime(1000)
     // 2 s after the first, 1 s after the second: still there.
     expect(shown.at(-1)).toEqual({ kind: 'copied' })
-    vi.advanceTimersByTime(500)
+    vi.advanceTimersByTime(1000)
     expect(shown.at(-1)).toBeNull()
   })
 

@@ -2,6 +2,7 @@
 // valid, and never keep what is not. These tests feed `normalize` / `parseSavedState` (the whole path of `loadState`) with old
 // files, wrong types in every setting, inconsistent structures, hostile keys, and check the result against the model's invariants.
 
+import { cleanToolbarLayout } from './toolbar-layout'
 import { isTabCardAction } from './tab-card'
 import { isDeepStrictEqual } from 'node:util'
 import { describe, expect, it } from 'vitest'
@@ -203,6 +204,7 @@ function rich(): SidebarState {
     littleDownloadBubble: true,
     guestProfile: true,
     fullUrlInToolbar: true,
+    toolbarLayout: { order: ['nav', 'address', 'reload', 'purge', 'site', 'extensions'], hidden: ['link'] },
     showReloadAllButton: true,
     reloadAllWakes: true,
     dragWindowFromToolbar: false,
@@ -211,6 +213,7 @@ function rich(): SidebarState {
     firstLaunchDone: false,
     arcGuideSeen: true,
     annotateBarHintSeen: true,
+    floatingVideoPlace: { x: -40, y: 60, width: 640, height: 360 },
     discoverTip: false,
     discoverTipDay: '2026-11-22',
     discoverPath: ['command-bar', 'capture'],
@@ -439,6 +442,7 @@ function rich(): SidebarState {
     downloadPause: true,
     downloadResume: true,
     downloadAskWhere: true,
+    offerRecentFiles: true,
     warnExecutableDownload: false,
     openWithMemory: true,
     openWithApps: { pdf: '/Applications/Preview.app' },
@@ -465,6 +469,8 @@ function rich(): SidebarState {
     showZoomIndicator: false,
     nameWindows: false,
     uiScale: 125,
+    density: 'compact',
+    shape: 'sharp',
     minimumFontSize: 14
   }
   return {
@@ -541,6 +547,7 @@ const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
   littleDownloadBubble: bool,
   guestProfile: bool,
   fullUrlInToolbar: bool,
+  toolbarLayout: (v) => JSON.stringify(v) === JSON.stringify(cleanToolbarLayout(v)),
   showReloadAllButton: bool,
   reloadAllWakes: bool,
   interfaceTranslated: bool,
@@ -793,9 +800,12 @@ const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
     ),
   readAloud: bool,
   batterySaver: bool,
+  fullscreenOwnSpace: bool,
+  saverStillVideo: bool,
   downloadPause: bool,
   downloadResume: bool,
   downloadAskWhere: bool,
+  offerRecentFiles: bool,
   warnExecutableDownload: bool,
   openWithMemory: bool,
   openWithApps: (v) => isRecord(v) && Object.getPrototypeOf(v) === Object.prototype && Object.keys(v).length <= OPEN_WITH_MAX && Object.entries(v).every(([type, app]) => isRememberableType(type) && isApplicationPath(app)),
@@ -823,6 +833,8 @@ const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
   showAdvancedSettings: bool,
   nameWindows: bool,
   uiScale: (v) => Number.isInteger(v) && (v as number) >= 100 && (v as number) <= 200,
+  density: (v) => v === 'compact' || v === 'standard' || v === 'airy',
+  shape: (v) => v === 'round' || v === 'sharp',
   minimumFontSize: (v) => Number.isInteger(v) && ((v as number) === 0 || ((v as number) >= 9 && (v as number) <= 32)),
   panelSizes: (v) =>
     isRecord(v) &&
@@ -864,6 +876,7 @@ const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
   annotateLetterKeys: bool,
   annotateAutoClearSeconds: (v) => (AUTO_CLEAR_SECONDS as readonly unknown[]).includes(v),
   // An edge of the four, or a floating place: whole coordinates from the corner of the window (no farther than 20 000) and a layout of the two.
+  floatingVideoPlace: (v) => v === null || (isRecord(v) && ['x', 'y', 'width', 'height'].every((key) => Number.isFinite(v[key]))),
   annotateBar: (v) =>
     isRecord(v) &&
     ((keysOf(v).sort().join() === 'edge,kind' && v['kind'] === 'edge' && ['right', 'left', 'top', 'bottom'].includes(v['edge'] as string)) ||
@@ -901,7 +914,7 @@ const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
 }
 
 const LOADABLE_URL = /^(https?|file|about|chrome-extension|devtools|view-source):/i
-const TOP_LEVEL = ['version', 'revision', 'spaces', 'tabs', 'folders', 'favorites', 'archive', 'readLater', 'readLaterFolders', 'tabReminders', 'bookmarks', 'activeSpaceId', 'activeTabBySpace', 'sitePermissions', 'siteVisits', 'sidePanelBehavior', 'commandBarUsage', 'splits', 'boosts', 'sessions', 'workViews', 'settings']
+const TOP_LEVEL = ['version', 'revision', 'spaces', 'tabs', 'folders', 'favorites', 'archive', 'readLater', 'readLaterFolders', 'tabReminders', 'bookmarks', 'activeSpaceId', 'activeTabBySpace', 'sitePermissions', 'siteVisits', 'sidePanelBehavior', 'commandBarUsage', 'splits', 'boosts', 'sessions', 'workViews', 'themeStyles', 'settings']
 
 /** Every way a state that went through `normalize` may still be unfit to use. Empty means well formed. */
 function problems(state: SidebarState): string[] {
@@ -1311,7 +1324,7 @@ describe('a state written by an older build', () => {
       extensionPaths: ['/Users/moi/extensions/une']
     })
     // The recent fields, one by one, so that a default that is silently missing is named.
-    for (const key of ['webStoreInstall', 'webStoreUpdates', 'sleepMode', 'sleepExcludedHosts', 'sleepSkipAudible', 'siteDataTypes', 'siteDataHttp', 'siteDataAnimation', 'siteZoom', 'blockExceptions', 'blockMode', 'blockModeSites', 'disabledFilterLists', 'developerHosts', 'usedProfiles', 'restoreWindows', 'chromeNativeHosts', 'profileNames', 'keyBindings', 'appIcon', 'updateFeedUrl', 'updateChannel', 'updateNotices', 'softwareNoticeMuted', 'resolveFavicons', 'autoplayPolicy', 'spellCheck', 'siteAutoplay', 'autoplayPerSite', 'siteDataClearOnCloseEnabled', 'siteDataClearOnClose', 'siteDataClearOnQuit', 'customFilterListsEnabled', 'customFilterLists', 'qrCode', 'autoScroll', 'scrollSync', 'rememberScroll', 'blockThirdPartyCookies', 'thirdPartyCookieExceptions', 'unwrapRedirects', 'unwrapExceptions', 'safeBrowsing', 'safeBrowsingExceptions', 'blockPings', 'trimReferer', 'httpsOnly', 'httpsOnlyExceptions', 'mouseGestures', 'mouseGestureExcludedHosts', 'pageIndexExcludedHosts', 'pageIndexOffSpaces', 'pageWatch', 'pageWatches', 'readAloud', 'batterySaver', 'downloadPause', 'downloadAskWhere', 'openWithMemory', 'openWithApps', 'openUnsaved', 'pdfWithSource', 'useReadLaterFolders', 'readLaterOfflineCopy', 'vimKeys', 'vimKeysExcludedHosts', 'tabGroupFolders', 'omniboxKeywords', 'blockScriptlets', 'reduceFingerprint', 'fingerprintStrict', 'fingerprintGenericLocale', 'fingerprintExceptions'] as const) {
+    for (const key of ['webStoreInstall', 'webStoreUpdates', 'sleepMode', 'sleepExcludedHosts', 'sleepSkipAudible', 'siteDataTypes', 'siteDataHttp', 'siteDataAnimation', 'siteZoom', 'blockExceptions', 'blockMode', 'blockModeSites', 'disabledFilterLists', 'developerHosts', 'usedProfiles', 'restoreWindows', 'chromeNativeHosts', 'profileNames', 'keyBindings', 'appIcon', 'updateFeedUrl', 'updateChannel', 'updateNotices', 'softwareNoticeMuted', 'resolveFavicons', 'autoplayPolicy', 'spellCheck', 'siteAutoplay', 'autoplayPerSite', 'siteDataClearOnCloseEnabled', 'siteDataClearOnClose', 'siteDataClearOnQuit', 'customFilterListsEnabled', 'customFilterLists', 'qrCode', 'autoScroll', 'scrollSync', 'rememberScroll', 'blockThirdPartyCookies', 'thirdPartyCookieExceptions', 'unwrapRedirects', 'unwrapExceptions', 'safeBrowsing', 'safeBrowsingExceptions', 'blockPings', 'trimReferer', 'httpsOnly', 'httpsOnlyExceptions', 'mouseGestures', 'mouseGestureExcludedHosts', 'pageIndexExcludedHosts', 'pageIndexOffSpaces', 'pageWatch', 'pageWatches', 'readAloud', 'batterySaver', 'downloadPause', 'downloadAskWhere', 'offerRecentFiles', 'openWithMemory', 'openWithApps', 'openUnsaved', 'pdfWithSource', 'useReadLaterFolders', 'readLaterOfflineCopy', 'vimKeys', 'vimKeysExcludedHosts', 'tabGroupFolders', 'omniboxKeywords', 'blockScriptlets', 'reduceFingerprint', 'fingerprintStrict', 'fingerprintGenericLocale', 'fingerprintExceptions'] as const) {
       expect(settings[key], key).toEqual(defaults[key])
     }
     expect(settings.siteDataTypes).toEqual(SITE_DATA_TYPES.filter((type) => type !== 'history'))

@@ -6,6 +6,7 @@
 // system on any machine (`createPlatform('win32')`), not a verification. Electron objects are handed in by the caller (a window, the system
 // preferences), so this file imports neither Electron nor, at start-up, anything that touches the disk.
 
+import { isStorePackage } from './windows-store'
 import { execFile } from 'node:child_process'
 import { readFile, readdir } from 'node:fs/promises'
 import { parsePmsetPercent, parseSysfsCapacity, parseWmiCharge } from '@shared/battery-saver'
@@ -200,7 +201,8 @@ export function createPlatform(id: PlatformId, seams: PlatformSeams = {}): Platf
       return true
     },
     declareAppUserModelId: (application) => {
-      if (id !== 'win32') return false
+      // A package of the Microsoft Store has the identity its manifest gives it: another one would part the windows from their tile and notifications.
+      if (id !== 'win32' || isStorePackage()) return false
       application.setAppUserModelId(APP_USER_MODEL_ID)
       return true
     },

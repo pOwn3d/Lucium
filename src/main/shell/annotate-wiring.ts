@@ -56,7 +56,7 @@ export function installAnnotation({ sharedStore, load, preloadDir, windowManager
         placement: (window) => annotatedBrowser(window)?.annotationPlacement() ?? null,
         hue: (window) => annotatedBrowser(window)?.annotationHue() ?? null,
         locked: (window) => annotatedBrowser(window)?.isShownSpaceLocked() === true,
-        // The theme editor stays open beside the page while the user works (it shows the theme live), but it covers the page the user is about to draw on.
+        // The theme editor closes on a press beside it, but not on a shortcut: it covers the page the user is about to draw on.
         beforeStart: (window) => {
           const browser = annotatedBrowser(window)
           if (browser?.currentOverlay()?.panel === 'theme') browser.closeOverlay()

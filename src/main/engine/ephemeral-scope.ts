@@ -107,11 +107,11 @@ export class EphemeralScope implements EphemeralEngine {
     return this.host.info()
   }
 
-  createPage(opts: { id: string; profileId: string; extensionPanel?: boolean; windowId?: string; autoplay?: AutoplayMode; adopt?: OpenedWindow }, events: PageEvents): Page {
+  createPage(opts: { id: string; profileId: string; extensionPanel?: boolean; windowId?: string; autoplay?: AutoplayMode; adopt?: OpenedWindow; ownSpace?: boolean }, events: PageEvents): Page {
     if (this.disposed) throw new Error('This private window is closed')
     // Whatever profile the shell asks for, the page goes to this window's own session.
     // The window of the page when the shell names one (private tabs of several normal windows share one context), else the context's own.
-    return this.host.createPage({ id: this.scope.prefix + opts.id, profileId: this.scope.key, windowId: opts.windowId ?? this.scope.windowId, ...(opts.autoplay ? { autoplay: opts.autoplay } : {}), ...(opts.adopt ? { adopt: opts.adopt } : {}) }, this.withInlineFavicons(events))
+    return this.host.createPage({ id: this.scope.prefix + opts.id, profileId: this.scope.key, windowId: opts.windowId ?? this.scope.windowId, ...(opts.autoplay ? { autoplay: opts.autoplay } : {}), ...(opts.adopt ? { adopt: opts.adopt } : {}), ...(opts.ownSpace ? { ownSpace: true } : {}) }, this.withInlineFavicons(events))
   }
 
   /** The popups of a private window take the general choice, which the main window sets. */
@@ -120,6 +120,9 @@ export class EphemeralScope implements EphemeralEngine {
 
   /** The media bridge follows the main window's setting for every session (see ElectronEngine.setMediaBridge). */
   setMediaBridge(): void {}
+
+  /** A private context is never offered the recent files. */
+  setFileOffer(): void {}
 
   /** The JSON viewer follows the main window's setting for every session (see ElectronEngine.setJsonViewer). */
   setJsonViewer(): void {}

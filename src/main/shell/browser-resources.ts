@@ -3,6 +3,7 @@
 // browser-commands.ts as it was.
 
 import { totalmem } from 'node:os'
+import type { BrowserWindow } from 'electron'
 import type { TabResources } from '@shared/ipc'
 import { tabResourcesOf, type RawProcess, type RendererHost } from '@shared/processes'
 import { releasePreviews, type ReleasePreview, type ResourceTab } from '@shared/resources'
@@ -13,7 +14,7 @@ import { tabName } from '@shared/model'
 import { t } from '@shared/i18n'
 import { BrowserCommands } from './browser-commands'
 import { LAUNCH_WAKE_GAP_MS } from './browser-base'
-import { saveResourceSnapshot } from './resource-snapshot-export'
+import { revealResourceSnapshot, saveResourceSnapshot } from './resource-snapshot-export'
 import { memoryPressure } from './sleep-pressure'
 
 export abstract class BrowserResources extends BrowserCommands {
@@ -23,9 +24,9 @@ export abstract class BrowserResources extends BrowserCommands {
     const tabs = new Map<number, { tabId: string; space: string }>()
     for (const browser of this.group) {
       for (const [id, page] of browser.pages) {
-        const tab = this.store.get().tabs.find((t) => t.id === id)
+        const tab = this.store.root().get().tabs.find((t) => t.id === id)
         const pid = page.processId()
-        const space = tab ? this.store.get().spaces.find((s) => s.id === tab.spaceId) : undefined
+        const space = tab ? this.store.root().get().spaces.find((s) => s.id === tab.spaceId) : undefined
         if (tab && space && pid > 0) tabs.set(pid, { tabId: tab.id, space: space.name })
       }
     }
@@ -36,7 +37,7 @@ export abstract class BrowserResources extends BrowserCommands {
   sleepingTabs(): Array<{ tabId: string; name: string; space: string }> {
     const live = new Set<string>()
     for (const browser of this.group) for (const [id, page] of browser.pages) if (page.processId() > 0) live.add(id)
-    const { tabs, spaces } = this.store.get()
+    const { tabs, spaces } = this.store.root().get()
     return tabs
       .filter((tab) => !live.has(tab.id) && tab.private !== true)
       .map((tab) => ({ tabId: tab.id, name: tabName(tab), space: spaces.find((s) => s.id === tab.spaceId)?.name ?? '' }))
@@ -57,10 +58,11 @@ export abstract class BrowserResources extends BrowserCommands {
   }
 
   pageProcesses(): Map<number, string> {
+    // Read from the shared state: with windows of their own, this window's view lacks the other windows' tabs.
     const named = new Map<number, string>()
     for (const browser of this.group) {
       for (const [id, page] of browser.pages) {
-        const tab = this.store.get().tabs.find((t) => t.id === id)
+        const tab = this.store.root().get().tabs.find((t) => t.id === id)
         const pid = page.processId()
         if (tab && pid > 0) named.set(pid, tabName(tab))
       }
@@ -82,7 +84,8 @@ export abstract class BrowserResources extends BrowserCommands {
       if (pid > 0) hosts.set(pid, [...(hosts.get(pid) ?? []), host])
     }
     const pidOf = (contents: { isDestroyed(): boolean; getOSProcessId(): number } | undefined): number => (contents && !contents.isDestroyed() ? contents.getOSProcessId() : 0)
-    const state = this.store.get()
+    // Every window's tabs: with windows of their own, this view lists the first one's only.
+    const state = this.store.root().get()
     ;[...this.group].forEach((browser, index) => {
       if (browser.win.isDestroyed()) return
       const named = state.settings.nameWindows ? browser.windowNames?.own() : undefined
@@ -133,8 +136,17 @@ export abstract class BrowserResources extends BrowserCommands {
    * from this window: the name of the window a tab lives in when it is another one, its space when it is not the one this window shows. `levels`
    * previews the three strengths of « Libérer maintenant » over every window of the group, without asking any page; `pids` gives the process of each tab.
    */
-  saveResourceState(raw: readonly RawProcess[], pressure: boolean): Promise<void> {
-    return saveResourceSnapshot({ win: this.win, toast: (message) => this.showToast(message), processes: raw, tabs: this.resourceTabCounts(), totalMemoryMb: totalmem() / 1024 / 1024, memoryPressure: pressure })
+  saveResourceState(raw: readonly RawProcess[], pressure: boolean, elsewhere: boolean, parent?: BrowserWindow): Promise<string | false | null> {
+    return saveResourceSnapshot({ win: parent ?? this.win, toast: (message) => this.showToast(message), processes: raw, tabs: this.resourceTabCounts(), totalMemoryMb: totalmem() / 1024 / 1024, memoryPressure: pressure, addresses: this.openTabAddresses() }, elsewhere)
+  }
+
+  revealResourceState(path: string): void {
+    revealResourceSnapshot(path)
+  }
+
+  /** The addresses of the open tabs of the group, for the domains of the file: not the tabs of a locked space, nor private ones. */
+  openTabAddresses(): string[] {
+    return this.store.root().get().tabs.filter((tab) => !this.isTabLocked(tab) && tab.private !== true).map((tab) => tab.url)
   }
 
   /** How many tabs are open and awake, over every window of the group: numbers only, and not the tabs of a locked space. */

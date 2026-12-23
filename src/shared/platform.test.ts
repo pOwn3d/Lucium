@@ -343,9 +343,9 @@ describe('shortcuts', () => {
     expect(typed).toEqual([])
   })
 
-  it('has a witness: the macOS defaults of 9 commands are such a press, which is what Windows replaces', () => {
+  it('has a witness: the macOS defaults of 10 commands are such a press, which is what Windows replaces', () => {
     const typed = COMMANDS.filter((command) => command.accelerator && bareAltGrPress(command.accelerator)).map((command) => command.id)
-    expect(typed.sort()).toEqual(['archive', 'captureVisible', 'devTools', 'findReplace', 'inspectElement', 'jsConsole', 'newLittleArc', 'newNote', 'viewSource'].sort())
+    expect(typed.sort()).toEqual(['archive', 'captureVisible', 'clearSiteCache', 'devTools', 'findReplace', 'inspectElement', 'jsConsole', 'newLittleArc', 'newNote', 'viewSource'].sort())
   })
 
   it('adds Shift to the Ctrl+Alt+letter shortcuts on Windows, and leaves macOS and Linux with Ctrl+Alt', () => {

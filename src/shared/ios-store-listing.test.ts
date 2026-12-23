@@ -217,10 +217,16 @@ describe('the pictures of the listing', () => {
     expect(drawn).toEqual(expected)
   })
 
-  it('have the sizes App Store Connect takes for a 6.9 inch iPhone and a 13 inch iPad, and the README says them with the names of the files', () => {
+  it('have the sizes App Store Connect takes for the iPhones and the 13 inch iPad, and the documents say them with the names of the files', () => {
+    // The 6.3 inch size is the one a submission requires ("iPhone with Dynamic Island, medium display"): 6.9 inch pictures alone block it.
+    expect(script).toMatch(/iphone-6\.3:com\.apple\.CoreSimulator\.SimDeviceType\.iPhone-17-Pro:1206x2622/)
     expect(script).toMatch(/iphone-6\.9:[^:]+:1320x2868/)
     expect(script).toMatch(/ipad-13:[^:]+:2064x2752/)
-    for (const size of ['1320 × 2868', '2064 × 2752']) expect(readme).toContain(size)
+    const guide = source('docs/ios.md').split('### 10.4 ')[1]?.split('\n## ')[0] ?? ''
+    for (const size of ['1206 × 2622', '1320 × 2868', '2064 × 2752']) {
+      expect(readme).toContain(size)
+      expect(guide, size).toContain(size)
+    }
     for (const name of drawn) expect(readme, name).toContain(name)
   })
 

@@ -95,7 +95,28 @@ body:is(.overlay, .little) .palette:not(.cb-little) .palette-info {
 body:is(.overlay, .little) .palette:not(.cb-little) .palette-info:hover, body:is(.overlay, .little) .palette:not(.cb-little) .palette-info.on { background: var(--tile); color: var(--text); }
 body:is(.overlay, .little) .scope-pill { height: var(--target); border-radius: var(--r-s); font-size: var(--t-m); font-weight: var(--w-semibold); }
 
-/* ---- the row under the field: the genres (chips) on the left, "Copier" and "Coller" on the right ---- */
+/* « Copier l'adresse » and « Coller et aller », after the field (mockup O01): 30 px, apart from the text by a rule. */
+body:is(.overlay, .little) .palette:not(.cb-little) .cb-head-actions { display: flex; flex: none; gap: 2px; align-items: center; padding-left: var(--e-2); border-left: 1px solid var(--ligne); }
+body:is(.overlay, .little) .palette:not(.cb-little) .cb-head-btn {
+  display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: var(--r-s); background: transparent; color: var(--texte-2);
+}
+body:is(.overlay, .little) .palette:not(.cb-little) .cb-head-btn svg { width: 15px; height: 15px; }
+body:is(.overlay, .little) .palette:not(.cb-little) .cb-head-btn:hover { background: var(--survol); color: var(--texte); }
+body:is(.overlay, .little) .palette:not(.cb-little) .cb-head-btn:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 0; }
+body:is(.overlay, .little) .palette:not(.cb-little) .cb-head-btn.done { color: var(--ok-ink); }
+body:is(.overlay, .little) .palette:not(.cb-little) .cb-head-copy { anchor-name: --cb-copy; }
+body:is(.overlay, .little) .palette:not(.cb-little) .cb-head-paste { anchor-name: --cb-paste; }
+/* The tooltip, above its button. Fixed and anchored: the card cuts what leaves it (overflow hidden), and the button is 11 px from its top. */
+body:is(.overlay, .little) .palette:not(.cb-little) .cb-tip {
+  position: fixed; position-area: top; margin: 0 0 6px; padding: 5px 8px; border-radius: var(--r-s); background: var(--inverse); color: var(--texte-inverse);
+  font-size: var(--t-xs); font-weight: var(--g-normal); white-space: nowrap; pointer-events: none; visibility: hidden; z-index: 1;
+}
+body:is(.overlay, .little) .palette:not(.cb-little) .cb-head-copy .cb-tip { position-anchor: --cb-copy; }
+body:is(.overlay, .little) .palette:not(.cb-little) .cb-head-paste .cb-tip { position-anchor: --cb-paste; }
+body:is(.overlay, .little) .palette:not(.cb-little) .cb-head-btn:is(:hover, :focus-visible) .cb-tip,
+body:is(.overlay, .little) .palette:not(.cb-little) .cb-tip.show { visibility: visible; }
+
+/* ---- the row under the field: the genres (chips) on the left ---- */
 body:is(.overlay, .little) .palette .cb-chips { display: flex; align-items: center; justify-content: space-between; gap: 6px 10px; padding: 0 var(--e-3) var(--e-2) var(--e-4); }
 body:is(.overlay, .little) .palette .cb-genres { display: flex; flex: 0 1 auto; flex-wrap: wrap; min-width: 0; gap: var(--e-1); }
 /* The filters are pills of 26 px; the chosen one is raised, as a segment elsewhere: the accent stays for the focus and the chosen line (mockup N10). */

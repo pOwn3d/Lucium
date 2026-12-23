@@ -33,6 +33,9 @@ export type SyncRequest =
   | { kind: 'category'; category: SyncCategory; on: boolean }
   | { kind: 'pair-start' }
   | { kind: 'pair-close' }
+  /** Copies what the sheet shows. The page sends no text: the main process takes the value from its own state. */
+  | { kind: 'copy-address' }
+  | { kind: 'copy-code' }
   /** `shareToday`: the box « Partager aussi les onglets d'Aujourd'hui » of the question (§27.8 [Q9]), unticked unless the person ticked it. Only meaningful with `allow`. */
   | { kind: 'answer'; allow: boolean; shareToday?: boolean }
   | { kind: 'forget'; id: string }
@@ -45,6 +48,8 @@ export type SyncRequest =
   | { kind: 'folder-passphrase'; passphrase: string; confirmation: string | null }
   | { kind: 'folder-forget' }
   | { kind: 'folder-new-identity' }
+  /** Reads the folder now: « Réessayer maintenant » after a failed reading. */
+  | { kind: 'folder-read' }
   // ---- the pairing code of the folder (docs/synchronisation.md §33.5): 128 bits made by the main process, never chosen by the person ----
   /** Starts a group in the empty folder with a code Lucium draws and the phrase typed once (the files are sealed with both); the reply carries the code. */
   | { kind: 'folder-code-new'; passphrase: string }
@@ -93,11 +98,17 @@ export type FolderState =
   | 'not-joined'
   /** A file under this Mac's identifier is newer than the last one it wrote: another Mac uses the same identity. Nothing is written or taken. */
   | 'clone'
+  /** The reading stopped on an error (the disk refused to list or to write): `code` says which. Tried again at the next reading. */
+  | 'failed'
   | 'ok'
 
 /** Where the folder stands. Holds no secret: identifiers, numbers and kinds, never the passphrase nor the content of a file. */
 export interface FolderStatus {
   state: FolderState
+  /** With `failed`: the code of the error (`EPERM`, `EBUSY`), never its message, which holds a path. */
+  code?: string
+  /** With `failed`: too many readings failed in a row, Lucium reads again only when asked. */
+  stopped?: boolean
   /** Files of other Macs read (« n fichiers lus »), not readable (« m illisibles »), not downloaded, old versions. */
   read: number
   unreadable: number
@@ -141,6 +152,8 @@ export interface SyncPairingView {
   address: string
   /** The milliseconds before the secret expires. */
   remainingMs: number
+  /** The secret ran out: the three texts above are empty and the sheet offers a new code. */
+  expired: boolean
 }
 
 /**
@@ -186,6 +199,8 @@ export interface SyncStatus {
   /** What the person may have to allow in the firewall of the system so that the iPhone reaches this computer (`windows-prompt`: the question of Windows); Lucium adds no rule. */
   firewall: FirewallAdvice
   pairing: SyncPairingView | null
+  /** A pairing was tried and nothing was kept: `phone` when the iPhone ended it, `other` otherwise. Said until the next try or the expiry of the code; null: nothing to say. */
+  pairingFailure: 'phone' | 'other' | null
   confirm: SyncConfirmView | null
   devices: SyncDeviceView[]
   /** The identity was made again (a restored profile, a keychain that refused): the devices that were paired are forgotten and have to be paired again. */
@@ -227,10 +242,13 @@ export function parseSyncRequest(raw: unknown): SyncRequest | null {
     case 'status':
     case 'pair-start':
     case 'pair-close':
+    case 'copy-address':
+    case 'copy-code':
     case 'leave':
     case 'folder-choose':
     case 'folder-forget':
     case 'folder-new-identity':
+    case 'folder-read':
     case 'folder-code-show':
     case 'folder-code-rotate':
       return hasOnly(request, ['kind']) ? { kind } : null

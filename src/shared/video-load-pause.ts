@@ -6,9 +6,14 @@
 /** Why the video is held still: a call, or a loaded machine. A call comes first when both hold. */
 export type VideoPauseReason = 'capture' | 'load'
 
-/** Whether the video behind the spaces is held still by itself: the battery saver is on, or a call or a load stops it (what the snapshot says). */
-export function videoHeldStill(flags: { batterySaverOn?: true; videoLoadPause?: VideoPauseReason }): boolean {
-  return flags.batterySaverOn === true || flags.videoLoadPause !== undefined
+/** Whether saving energy replaces the video by its still picture: Lucium's battery saver is on or macOS saves energy, and the setting allows it. */
+export function saverHoldsStill(flags: { batterySaverOn?: true; energySaving?: true }, saverStillVideo: boolean): boolean {
+  return (flags.batterySaverOn === true || flags.energySaving === true) && saverStillVideo
+}
+
+/** Whether a call or a load holds the video behind the spaces still by itself (what the snapshot says); its controls stay. */
+export function videoHeldStill(flags: { videoLoadPause?: VideoPauseReason }): boolean {
+  return flags.videoLoadPause !== undefined
 }
 
 /** From this processor (in % of one core, every process of the browser together) the machine counts as loaded… */

@@ -64,7 +64,18 @@ class FakeButton extends FakeElement {
   }
 }
 
+/** A button of a form, for the words it shows. */
+class FakeSubmit extends FakeElement {
+  constructor(
+    readonly form: FakeForm | null,
+    readonly textContent: string
+  ) {
+    super()
+  }
+}
+
 interface Page {
+  submits?: FakeSubmit[]
   /** The elements of the page that carry a `formaction`. */
   buttons?: FakeButton[]
   inputs: FakeInput[]
@@ -94,7 +105,7 @@ function world(page: Partial<Page> & { inputs: FakeInput[] }) {
   win['top'] = page.top === 'other' ? { other: true } : win
   const doc = {
     baseURI: `${page.origin ?? 'https://example.com'}/login`,
-    querySelectorAll: (selector: string) => (selector === 'input' ? page.inputs : selector === '[formaction]' ? (page.buttons ?? []) : (page.hosts ?? []))
+    querySelectorAll: (selector: string) => (selector === 'input' ? page.inputs : selector === '[formaction]' ? (page.buttons ?? []) : selector === '*' ? (page.hosts ?? []) : (page.submits ?? []))
   }
   return { window: win, document: doc, Element: FakeElement, HTMLInputElement: FakeInput, Event: class { constructor(readonly type: string) {} }, URL }
 }
@@ -282,6 +293,237 @@ describe('what it never fills', () => {
   it('a page with no password field', () => {
     expect(run({ inputs: [input({ type: 'text' })] })).toEqual({ ok: false, reason: 'no-form' })
     expect(run({ inputs: [] })).toEqual({ ok: false, reason: 'no-form' })
+  })
+})
+
+// The first step of a sign-in in two steps: the page asks for the identifier only, the password comes on the next screen.
+describe('a sign-in page that asks for the identifier first', () => {
+  const step = (patch: Parameters<typeof input>[0] = { autocomplete: 'username' }, attrs: Record<string, string> = {}) => {
+    const form = new FakeForm()
+    Object.assign(form.attrs, attrs)
+    return { form, user: input({ type: 'text', form, ...patch }) }
+  }
+  const filled = { ok: true, username: true }
+  const nothing = { ok: false, reason: 'no-form' }
+
+  it('writes the identifier, and never the password', () => {
+    for (const autocomplete of ['username', 'webauthn', 'username webauthn']) {
+      const { user } = step({ autocomplete })
+      expect(run({ inputs: [user] }), autocomplete).toEqual(filled)
+      expect(user.value).toBe('ana@example.com')
+      expect(user.events).toEqual(['input', 'change'])
+    }
+    const loose = input({ autocomplete: 'username' })
+    expect(run({ inputs: [loose] })).toEqual(filled)
+  })
+
+  it('writes it into the only e-mail or text field of a form that says it signs in', () => {
+    for (const attrs of <Array<Record<string, string>>>[{ action: '/login' }, { id: 'signin-form' }, { name: 'connexion' }, { 'aria-label': 'Sign in' }, { class: 'auth_form' }, { action: '/sessions' }]) {
+      const { user } = step({ type: 'email' }, attrs)
+      expect(run({ inputs: [user] }), JSON.stringify(attrs)).toEqual(filled)
+    }
+  })
+
+  it('a password field the page keeps hidden for the next step does not stop it, and stays empty', () => {
+    const { form, user } = step()
+    const later = input({ type: 'password', form, shown: false })
+    expect(run({ inputs: [user, later] })).toEqual(filled)
+    expect(later.value).toBe('')
+  })
+
+  it('writes nothing next to a password field on screen, even one that cannot be typed in yet', () => {
+    for (const patch of [{ readOnly: true }, { disabled: true }]) {
+      const { form, user } = step()
+      expect(run({ inputs: [user, input({ type: 'password', form, ...patch })] }), JSON.stringify(patch)).toEqual(nothing)
+      expect(user.value).toBe('')
+    }
+  })
+
+  it('writes nothing into a field with no sign of a sign-in', () => {
+    const { user } = step({ type: 'email', name: 'email' })
+    expect(run({ inputs: [user] })).toEqual(nothing)
+    const posted = step({ type: 'email' }, { action: '/contact' })
+    expect(run({ inputs: [posted.user] })).toEqual(nothing)
+    const loose = input({ type: 'email', name: 'login' })
+    expect(run({ inputs: [loose] })).toEqual(nothing)
+    expect([user.value, posted.user.value, loose.value]).toEqual(['', '', ''])
+  })
+
+  it('writes nothing into a registration, a newsletter or a forgotten password', () => {
+    for (const attrs of <Array<Record<string, string>>>[{ action: '/signup' }, { id: 'register' }, { class: 'newsletter' }, { action: '/subscribe' }, { name: 'inscription' }, { action: '/password/forgot' }, { action: '/account/reset' }, { action: '/join' }, { 'aria-label': 'Create account' }]) {
+      const { user } = step({ autocomplete: 'username' }, attrs)
+      expect(run({ inputs: [user] }), JSON.stringify(attrs)).toEqual(nothing)
+      expect(user.value).toBe('')
+    }
+    for (const label of ['Sign up', 'S’inscrire', 'Subscribe', 'Créer un compte']) {
+      const { form, user } = step()
+      expect(run({ inputs: [user], submits: [new FakeSubmit(form, label)] }), label).toEqual(nothing)
+    }
+    const field = step({ autocomplete: 'username', name: 'newsletter_email' })
+    expect(run({ inputs: [field.user] })).toEqual(nothing)
+  })
+
+  it('does not read a sign-in into a word that only starts like one', () => {
+    const cases: Array<[Parameters<typeof input>[0], Record<string, string>]> = [
+      [{ type: 'text', name: 'q' }, { action: '/authors/search' }],
+      [{ type: 'email' }, { class: 'author-contact' }],
+      [{ type: 'text' }, { id: 'signing-form' }],
+      [{ type: 'text' }, { id: 'logins-search' }],
+      [{ type: 'text' }, { class: 'connexions-pro' }]
+    ]
+    for (const [patch, attrs] of cases) {
+      const { user } = step(patch, attrs)
+      expect(run({ inputs: [user] }), JSON.stringify(attrs)).toEqual(nothing)
+      expect(user.value).toBe('')
+    }
+    for (const attrs of <Array<Record<string, string>>>[{ action: '/auth' }, { action: '/authentication' }, { id: 'authentification' }, { id: 'loginform' }, { id: 'signInForm' }]) {
+      const { user } = step({ type: 'email' }, attrs)
+      expect(run({ inputs: [user] }), JSON.stringify(attrs)).toEqual(filled)
+    }
+  })
+
+  it('reads neither the query nor the fragment of the address a form is sent to as a sign of a sign-in', () => {
+    for (const action of ['/search?session=abc', '/search?next=/login', '/search#login']) {
+      const { user } = step({ type: 'text', name: 'q' }, { action })
+      expect(run({ inputs: [user] }), action).toEqual(nothing)
+      expect(user.value).toBe('')
+    }
+  })
+
+  it('reads the buttons of a page that has no form around the field', () => {
+    for (const label of ['Create account', 'Sign up']) {
+      const user = input({ autocomplete: 'username' })
+      expect(run({ inputs: [user], submits: [new FakeSubmit(null, label)] }), label).toEqual(nothing)
+      // Without a form, a button of `type=button` is how such a page sends: it counts too.
+      const scripted = new FakeSubmit(null, label)
+      scripted.attrs['type'] = 'button'
+      expect(run({ inputs: [user], submits: [scripted] }), label).toEqual(nothing)
+      expect(user.value).toBe('')
+    }
+    // The button of some form says nothing about a field outside it.
+    const user = input({ autocomplete: 'username' })
+    expect(run({ inputs: [user], submits: [new FakeSubmit(new FakeForm(), 'Subscribe'), new FakeSubmit(null, 'Next')] })).toEqual(filled)
+  })
+
+  it('writes nothing into a reset, a recovery or a subscription, in French and in Spanish too', () => {
+    for (const action of ['/auth/reinitialisation', '/auth/recuperation', '/auth/restablecer']) {
+      const { user } = step({ autocomplete: 'username' }, { action })
+      expect(run({ inputs: [user] }), action).toEqual(nothing)
+    }
+    for (const label of ['Réinitialiser', 'S’abonner', 'Récupérer mon accès', 'Recuperar', 'Restablecer']) {
+      const { form, user } = step({ autocomplete: 'username' }, { action: '/login' })
+      expect(run({ inputs: [user], submits: [new FakeSubmit(form, label)] }), label).toEqual(nothing)
+      expect(user.value).toBe('')
+    }
+  })
+
+  // Each on a form that says it signs in and on a page with no form: only the word refuses.
+  const refusedByLabel = (label: string) => {
+    const { form, user } = step({ autocomplete: 'username' }, { action: '/login' })
+    expect(run({ inputs: [user], submits: [new FakeSubmit(form, label)] }), label).toEqual(nothing)
+    const loose = input({ autocomplete: 'username' })
+    expect(run({ inputs: [loose], submits: [new FakeSubmit(null, label)] }), `${label} (no form)`).toEqual(nothing)
+    expect([user.value, loose.value]).toEqual(['', ''])
+  }
+
+  it.each(['Crear cuenta', 'Crea tu cuenta', 'Cree una cuenta', 'Créez mon compte', 'Crée un compte', 'Créons votre compte', 'Création de compte'])('reads « %s » as a registration', refusedByLabel)
+
+  it.each(['Regístrate', 'Suscríbete', 'Suscripción', 'Inscríbete', 'Únete', 'Unirse', 'Apúntate', 'Darse de alta', 'Rejoignez-nous', 'Rejoindre'])('reads « %s » as a registration or a subscription', refusedByLabel)
+
+  it.each(['Réinitialisez', 'Restablezca su contraseña', 'Contraseña perdida', 'Mot de passe perdu', 'Lost your password?'])('reads « %s » as a recovery', refusedByLabel)
+
+  it.each<[string, Record<string, string>]>([
+    ['the WordPress lost password form', { id: 'lostpasswordform' }],
+    ['its address', { action: '/wp-login.php?action=lostpassword' }],
+    ['a French address', { action: '/connexion/mot-de-passe-perdu' }],
+    ['an accented name', { 'aria-label': 'Création de compte', class: 'login-form' }],
+    ['a camelCase class', { class: 'crearCuenta login' }]
+  ])('writes nothing into %s', (_what, attrs) => {
+    const { user } = step({ autocomplete: 'username' }, attrs)
+    expect(run({ inputs: [user], submits: [] })).toEqual(nothing)
+    expect(user.value).toBe('')
+  })
+
+  it.each<[string, string, Parameters<typeof input>[0]]>([
+    ['a one-time code under a sign-in address', '/users/sign_in', { name: 'user[otp_attempt]', autocomplete: 'one-time-code' }],
+    ['the second factor of a session', '/sessions/two-factor', { name: 'app_otp', autocomplete: 'one-time-code' }],
+    ['a field named code', '/login/verify', { name: 'code' }],
+    ['a text field that declares the current password', '/login', { autocomplete: 'current-password' }],
+    ['a declared one-time code with a neutral name', '/login', { name: 'token', autocomplete: 'one-time-code' }],
+    ['a text field that declares a new password', '/login', { autocomplete: 'new-password' }],
+    ['a field named for a one-time password', '/login', { name: 'otp' }],
+    ['a camelCase code', '/login', { id: 'smsCode' }],
+    ['a password shown as text', '/login', { name: 'passwd' }],
+    ['a password written in camelCase', '/login', { name: 'userPassWord' }]
+  ])('writes nothing into %s', (_what, action, patch) => {
+    const { user } = step(patch, { action })
+    expect(run({ inputs: [user] })).toEqual(nothing)
+    expect(user.value).toBe('')
+  })
+
+  it.each(['username', 'email', 'user[login]', 'unicode_id', 'barcodeUser'])('still fills a sign-in field named %s', (name) => {
+    const { user } = step({ type: 'text', name }, { action: '/users/sign_in' })
+    expect(run({ inputs: [user] })).toEqual(filled)
+  })
+
+  it.each(['q', 'query', 'search', 'recherche', 'busqueda'])('writes nothing into a search field named %s under a sessions address', (name) => {
+    const { user } = step({ type: 'text', name }, { action: '/sessions' })
+    expect(run({ inputs: [user] })).toEqual(nothing)
+    expect(user.value).toBe('')
+  })
+
+  it('writes nothing next to a new password the page keeps hidden, but goes on next to a hidden current one', () => {
+    const { form, user } = step({ type: 'email' }, { action: '/account/login' })
+    expect(run({ inputs: [user, input({ type: 'password', form, shown: false, autocomplete: 'new-password' })] })).toEqual(nothing)
+    expect(user.value).toBe('')
+    expect(run({ inputs: [user, input({ type: 'password', form, shown: false, autocomplete: 'current-password' })] })).toEqual(filled)
+  })
+
+  it.each(['Se connecter', 'Connexion', 'Iniciar sesión', 'Acceder', 'Siguiente', 'Continuar', 'Continuer', 'Suivant', 'Log In', 'Sign in', 'Next', 'Accéder à mon compte', 'Recuérdame', 'Remember me', 'Se souvenir de moi'])('still fills a sign-in whose button reads « %s »', (label) => {
+    const { form, user } = step({ autocomplete: 'username' }, { action: '/login' })
+    expect(run({ inputs: [user], submits: [new FakeSubmit(form, label)] })).toEqual(filled)
+  })
+
+  it('still fills real sign-in forms whose words only look like the refused ones', () => {
+    for (const attrs of <Array<Record<string, string>>>[{ id: 'loginform', action: '/wp-login.php' }, { class: 'screen login', action: '/login' }, { class: 'credentials', action: '/sessions' }, { class: 'g-recaptcha', action: '/signin' }]) {
+      const { user } = step({ type: 'text', name: 'log' }, attrs)
+      expect(run({ inputs: [user] }), JSON.stringify(attrs)).toEqual(filled)
+    }
+  })
+
+  it('writes nothing when several fields could take it', () => {
+    const one = step()
+    const two = step()
+    expect(run({ inputs: [one.user, two.user] })).toEqual(nothing)
+    const { form, user } = step({ type: 'email' }, { action: '/login' })
+    const other = input({ type: 'text', form })
+    expect(run({ inputs: [user, other] })).toEqual(nothing)
+    const first = step({ type: 'email' }, { action: '/login' })
+    const second = step({ type: 'email' }, { id: 'signin' })
+    expect(run({ inputs: [first.user, second.user] })).toEqual(nothing)
+    expect([one.user.value, user.value, other.value, first.user.value]).toEqual(['', '', '', ''])
+  })
+
+  it('writes nothing into a field the user cannot use, nor past the 300 fields it looks at', () => {
+    for (const patch of [{ shown: false }, { disabled: true }, { readOnly: true }, { type: 'search' }]) {
+      const { user } = step({ autocomplete: 'username', ...patch })
+      expect(run({ inputs: [user] }), JSON.stringify(patch)).toEqual(nothing)
+    }
+    const { user } = step()
+    const many = Array.from({ length: 300 }, () => input({ type: 'hidden' }))
+    expect(run({ inputs: [user, ...many] })).toEqual(nothing)
+    expect(user.value).toBe('')
+  })
+
+  it('keeps the other refusals: an entry with no identifier, another origin, a frame, a form sent elsewhere', () => {
+    const { form, user } = step()
+    expect(run({ inputs: [user] }, { ...PLAN, username: '' })).toEqual(nothing)
+    expect(run({ inputs: [user], origin: 'http://example.com' })).toEqual({ ok: false, reason: 'origin' })
+    expect(run({ inputs: [user], top: 'other' })).toEqual({ ok: false, reason: 'frame' })
+    expect(run({ inputs: [user], buttons: [new FakeButton(form, 'https://evil.test/collect')] })).toEqual({ ok: false, reason: 'action' })
+    form.attrs['action'] = 'https://evil.test/login'
+    expect(run({ inputs: [user] })).toEqual({ ok: false, reason: 'action' })
+    expect(user.value).toBe('')
   })
 })
 

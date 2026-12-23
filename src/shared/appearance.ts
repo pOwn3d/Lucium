@@ -7,6 +7,7 @@
 
 import { cleanAccent, DEFAULT_ACCENT, isAccentId, type AccentId } from './accent'
 import { t } from './i18n'
+import { cleanDensity, cleanShape, DENSITY_DEFAULT, SHAPE_DEFAULT, type Density, type Shape } from './density'
 import type { Settings } from './model'
 import { cleanTheme, withColorAt, type SpaceTheme } from './theme'
 import { encodeThemeCode, parseThemeCode, THEME_CODE_MAX_LENGTH } from './theme-code'
@@ -20,29 +21,32 @@ export interface Look {
   interfaceAppearance: Settings['interfaceAppearance']
   accentColor: AccentId
   sidebarRight: boolean
+  density: Density
+  shape: Shape
 }
 
-export const lookOf = (settings: Look): Look => ({ interfaceAppearance: settings.interfaceAppearance, accentColor: settings.accentColor, sidebarRight: settings.sidebarRight })
+export const lookOf = (settings: Look): Look => ({ interfaceAppearance: settings.interfaceAppearance, accentColor: settings.accentColor, sidebarRight: settings.sidebarRight, density: settings.density, shape: settings.shape })
 
-export const sameLook = (a: Look, b: Look): boolean => a.interfaceAppearance === b.interfaceAppearance && a.accentColor === b.accentColor && a.sidebarRight === b.sidebarRight
+export const sameLook = (a: Look, b: Look): boolean => a.interfaceAppearance === b.interfaceAppearance && a.accentColor === b.accentColor && a.sidebarRight === b.sidebarRight && a.density === b.density && a.shape === b.shape
 
 const isScheme = (value: unknown): value is Look['interfaceAppearance'] => value === 'auto' || value === 'light' || value === 'dark'
 
 /** A look read from a saved state: complete and valid, or null (no style was kept). */
 export function cleanSavedLook(raw: unknown): Look | null {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null
-  const { interfaceAppearance, accentColor, sidebarRight } = raw as Record<string, unknown>
+  const { interfaceAppearance, accentColor, sidebarRight, density, shape } = raw as Record<string, unknown>
   if (!isScheme(interfaceAppearance) || !isAccentId(accentColor) || typeof sidebarRight !== 'boolean') return null
-  return { interfaceAppearance, accentColor: cleanAccent(accentColor), sidebarRight }
+  // A style kept before the two settings has neither: it is the default ones.
+  return { interfaceAppearance, accentColor: cleanAccent(accentColor), sidebarRight, density: cleanDensity(density), shape: cleanShape(shape) }
 }
 
 export type StyleId = 'default' | 'reading' | 'night' | 'right'
 
 export const READY_STYLES: ReadonlyArray<{ id: StyleId; name: () => string; look: Look }> = [
-  { id: 'default', name: () => t('styles.default'), look: { interfaceAppearance: 'auto', accentColor: DEFAULT_ACCENT, sidebarRight: false } },
-  { id: 'reading', name: () => t('styles.reading'), look: { interfaceAppearance: 'light', accentColor: 'teal', sidebarRight: false } },
-  { id: 'night', name: () => t('styles.night'), look: { interfaceAppearance: 'dark', accentColor: DEFAULT_ACCENT, sidebarRight: false } },
-  { id: 'right', name: () => t('styles.right'), look: { interfaceAppearance: 'auto', accentColor: 'blue', sidebarRight: true } }
+  { id: 'default', name: () => t('styles.default'), look: { interfaceAppearance: 'auto', accentColor: DEFAULT_ACCENT, sidebarRight: false, density: DENSITY_DEFAULT, shape: SHAPE_DEFAULT } },
+  { id: 'reading', name: () => t('styles.reading'), look: { interfaceAppearance: 'light', accentColor: 'teal', sidebarRight: false, density: DENSITY_DEFAULT, shape: SHAPE_DEFAULT } },
+  { id: 'night', name: () => t('styles.night'), look: { interfaceAppearance: 'dark', accentColor: DEFAULT_ACCENT, sidebarRight: false, density: DENSITY_DEFAULT, shape: SHAPE_DEFAULT } },
+  { id: 'right', name: () => t('styles.right'), look: { interfaceAppearance: 'auto', accentColor: 'blue', sidebarRight: true, density: DENSITY_DEFAULT, shape: SHAPE_DEFAULT } }
 ]
 
 // ---------- what « Annuler » goes back to ----------
@@ -131,6 +135,9 @@ export function appearanceFileText(look: Look, spaces: ReadonlyArray<{ name: str
       appearance: look.interfaceAppearance,
       accent: look.accentColor,
       sidebar: look.sidebarRight ? 'right' : 'left',
+      // Written only when not the default: an earlier Lucium refuses a field it does not know, and still reads every other file.
+      ...(look.density === DENSITY_DEFAULT ? {} : { density: look.density }),
+      ...(look.shape === SHAPE_DEFAULT ? {} : { shape: look.shape }),
       spaces: spaces.slice(0, APPEARANCE_SPACES_MAX).map((space) => ({ name: space.name.slice(0, APPEARANCE_NAME_MAX), theme: encodeThemeCode(space.theme) }))
     },
     null,
@@ -138,7 +145,7 @@ export function appearanceFileText(look: Look, spaces: ReadonlyArray<{ name: str
   )}\n`
 }
 
-const TOP_FIELDS = ['format', 'version', 'appearance', 'accent', 'sidebar', 'spaces']
+const TOP_FIELDS = ['format', 'version', 'appearance', 'accent', 'sidebar', 'density', 'shape', 'spaces']
 const SPACE_FIELDS = ['name', 'theme']
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -161,9 +168,12 @@ export function parseAppearanceFile(input: unknown): AppearanceParse {
   const extra = extraField(value, TOP_FIELDS)
   if (extra !== undefined) return { ok: false, reason: 'unknown-field', field: shown(extra) }
   const { appearance, accent, sidebar, spaces } = value
+  const { density = DENSITY_DEFAULT, shape = SHAPE_DEFAULT } = value
   if (!isScheme(appearance)) return { ok: false, reason: 'bad-value', field: 'appearance' }
   if (!isAccentId(accent)) return { ok: false, reason: 'bad-value', field: 'accent' }
   if (sidebar !== 'left' && sidebar !== 'right') return { ok: false, reason: 'bad-value', field: 'sidebar' }
+  if (density !== cleanDensity(density)) return { ok: false, reason: 'bad-value', field: 'density' }
+  if (shape !== cleanShape(shape)) return { ok: false, reason: 'bad-value', field: 'shape' }
   if (!Array.isArray(spaces) || spaces.length > APPEARANCE_SPACES_MAX) return { ok: false, reason: 'bad-value', field: 'spaces' }
   const read: AppearanceFile['spaces'] = []
   for (const [index, space] of spaces.entries()) {
@@ -177,7 +187,7 @@ export function parseAppearanceFile(input: unknown): AppearanceParse {
     if (!code?.ok || code.kind !== 'theme') return { ok: false, reason: 'bad-value', field: `${at}.theme` }
     read.push({ name, theme: code.theme })
   }
-  return { ok: true, file: { look: { interfaceAppearance: appearance, accentColor: accent, sidebarRight: sidebar === 'right' }, spaces: read } }
+  return { ok: true, file: { look: { interfaceAppearance: appearance, accentColor: accent, sidebarRight: sidebar === 'right', density: cleanDensity(density), shape: cleanShape(shape) }, spaces: read } }
 }
 
 export function appearanceRefusalMessage(refusal: AppearanceRefusal): string {

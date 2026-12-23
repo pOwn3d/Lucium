@@ -45,7 +45,7 @@ react-dom 19.3.1 | MIT | https://github.com/react/react
 resolve-protobuf-schema 2.1.0 | MIT | https://github.com/mafintosh/resolve-protobuf-schema
 scheduler 0.28.0 | MIT | https://github.com/react/react
 supports-color 7.2.0 | MIT | https://github.com/chalk/supports-color
-tldts 7.6.6 | MIT | https://github.com/remusao/tldts
+tldts 7.6.7 | MIT | https://github.com/remusao/tldts
 tldts-core 7.4.22 | MIT | https://github.com/remusao/tldts
 tldts-core 7.6.9 | MIT | https://github.com/remusao/tldts
 tldts-experimental 7.4.22 | MIT | https://github.com/remusao/tldts
@@ -1529,7 +1529,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ====================================================================================================
-MIT: tldts 7.6.6, tldts-core 7.4.22, tldts-core 7.6.9, tldts-experimental 7.4.22
+MIT: tldts 7.6.7, tldts-core 7.4.22, tldts-core 7.6.9, tldts-experimental 7.4.22
 (LICENSE)
 ====================================================================================================
 

@@ -376,6 +376,7 @@ describe('runPairing: what it refuses', () => {
       expect(reply).toMatchObject({ t: 'error', code: 'pairing-refused' })
     })
     expect(outcome).toMatchObject({ outcome: 'failed', code: 'pairing-refused' })
+    expect(outcome).not.toHaveProperty('byPhone')
     expect(s.added).toEqual([])
   })
 
@@ -383,6 +384,7 @@ describe('runPairing: what it refuses', () => {
     const s = setup()
     const outcome = await run(s, async (phone) => void (await iphone(s, phone, { decision: 'refuse' })))
     expect(outcome).toMatchObject({ outcome: 'failed', code: 'pairing-refused' })
+    expect(outcome).toHaveProperty('byPhone', true)
     expect(s.added).toEqual([])
   })
 
@@ -390,6 +392,7 @@ describe('runPairing: what it refuses', () => {
     const s = setup({ confirmMs: 60 })
     const outcome = await run(s, async (phone) => void (await iphone(s, phone, { decision: 'silent' })))
     expect(outcome).toMatchObject({ outcome: 'failed', code: 'timeout' })
+    expect(outcome).toHaveProperty('byPhone', true)
     expect(s.added).toEqual([])
   })
 
@@ -398,6 +401,7 @@ describe('runPairing: what it refuses', () => {
     const s = setup({ confirmMs: 5_000, waiting: () => new Promise<void>((resolve) => void (giveUp = resolve)) })
     const outcome = await run(s, async (phone) => void (await iphone(s, phone, { decision: 'silent', onAccept: () => setTimeout(() => giveUp(), 20) })))
     expect(outcome).toMatchObject({ outcome: 'failed', code: 'pairing-refused' })
+    expect(outcome).not.toHaveProperty('byPhone')
     expect(s.added).toEqual([])
   })
 

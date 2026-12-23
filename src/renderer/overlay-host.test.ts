@@ -175,6 +175,30 @@ describe('the popovers at the side (the site, the downloads)', () => {
     await settle(() => show({ panel: 'downloads' }))
     const backdrop = container.querySelector<HTMLElement>('.backdrop.popover-left')!
     expect(backdrop.style.getPropertyValue('--sb-left')).toBe(`${window.innerWidth - 323}px`)
+    // The card of the downloads opens towards the page, its right end past the button (downloads-popover.ts).
+    expect(backdrop.classList.contains('popover-end')).toBe(true)
+    expect(backdrop.style.getPropertyValue('--dl-right')).toBe(`${323 - 167}px`)
+    expect(backdrop.style.getPropertyValue('--dl-width')).toBe('400px')
+  })
+})
+
+describe('the downloads popover with the sidebar at the left', () => {
+  it('keeps the place the stylesheet gives it: none of the variables of the right side', async () => {
+    const snapshot = { state: createInitialState({ now: 0, newId: ((n = 0) => () => `id${++n}`)() }), runtime: { tabs: {} }, downloads: [] } as unknown as UiSnapshot
+    const listeners = new Set<(value: UiSnapshot) => void>()
+    const container = host({
+      getSnapshot: async () => snapshot,
+      onSnapshot: (listener: (value: UiSnapshot) => void) => {
+        listeners.add(listener)
+        return () => void listeners.delete(listener)
+      }
+    })
+    act(() => listeners.forEach((listener) => listener(snapshot)))
+    await settle(() => show({ panel: 'downloads' }))
+    const backdrop = container.querySelector<HTMLElement>('.backdrop.popover-left')!
+    expect(backdrop.classList.contains('popover-end')).toBe(false)
+    expect(backdrop.style.getPropertyValue('--dl-right')).toBe('')
+    expect(backdrop.style.getPropertyValue('--dl-width')).toBe('')
   })
 })
 

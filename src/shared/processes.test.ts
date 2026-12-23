@@ -324,3 +324,9 @@ describe('sleepTargetOf', () => {
     expect(sleepTargetOf(undefined)).toBeNull()
   })
 })
+
+describe('the made up ids of the sleeping tabs', () => {
+  it('are not searched by the filter', () => {
+    expect(filterProcessRows([{ pid: -1, kind: 'tab', name: 'Page', cpu: 0, memoryMb: 0, asleep: true }], '1')).toEqual([])
+  })
+})

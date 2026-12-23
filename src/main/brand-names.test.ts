@@ -36,6 +36,9 @@ const IN_CATALOGUE: Readonly<Record<string, readonly Exception[]>> = {
   'engine-status.cette-variante-contacte-le-service-de-composants-de-google': [{ phrase: 'Google', why: 'says who the DRM build contacts at start-up (Widevine): honesty about the connections' }],
   'menu-actions.sans-action-de-votre-part-partent-du-reseau': [{ phrase: 'Google', why: 'the privacy policy says who the DRM build contacts at each launch (Widevine): honesty about the connections' }],
   'menu-actions.a-votre-demande-seulement-le-chrome-web-store': [{ phrase: 'Mozilla', why: 'the privacy policy says who hosts the translation models it downloads on request: honesty about the connections' }],
+  // A version installed from the Microsoft Store takes its updates from it: these two sentences have to say which store.
+  'menu-actions.les-mises-a-jour-viennent-du-microsoft-store': [{ phrase: 'Microsoft Store', why: 'the store this version comes from and is updated by: the name of the service' }],
+  'settings.cette-version-vient-du-microsoft-store': [{ phrase: 'Microsoft Store', why: 'the store this version comes from and is updated by: the name of the service' }],
   // The guide for people who have just imported from Arc (shared/arc-guide.ts): it is about that browser, so it names it three times and nowhere else.
   'arc-guide.importer-depuis-arc': [{ phrase: 'Arc', why: 'the main button of that guide (mock-up W12): it says what the import is from' }],
   'arc-guide.vous-venez-d-arc': [{ phrase: 'Arc', why: 'the title of the guide for people coming from that browser, and the Aide entry that opens it again' }],

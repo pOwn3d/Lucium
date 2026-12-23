@@ -486,13 +486,14 @@ describe('the readability of the panel (graphic designer, 17 Dec)', () => {
     }
   })
 
-  it('is up to 320 px wide but never wider than the sidebar that holds it, with a title and an address on one line', () => {
+  it('is up to 320 px wide but never wider than the sidebar that holds it, with a title that wraps and an address on one line', () => {
     // The panel hangs from .sidebar, which is 200 to 280 px wide and clips what leaves it (floating sidebar, native views over the page):
     // a floor of 320 px would be cut off, so the width is capped by the room the sidebar leaves.
     const width = rule('.sidebar .rp-panel').match(/width: ([^;]+);/)?.[1] ?? ''
     expect(width).toBe('min(320px, calc(100% - 2 * var(--e-2)))')
     expect(width).not.toMatch(/max\(/)
-    expect(rule('.sidebar .rp-head b')).toMatch(/white-space: nowrap/)
+    // The title is the reading itself (« Lucium : 3 % de la mémoire »): cut, the figure lost its meaning in a narrow sidebar.
+    expect(rule('.sidebar .rp-head b')).not.toMatch(/nowrap|ellipsis/)
     expect(rule('.sidebar .rp-address')).toMatch(/white-space: nowrap/)
     expect(rule('.sidebar .rp-address')).not.toMatch(/line-clamp/)
   })
@@ -520,11 +521,25 @@ describe('the readability of the panel (graphic designer, 17 Dec)', () => {
   })
 })
 
-describe('the button « Enregistrer l’état »', () => {
-  it('is at the foot of the panel, waits for the figures, and asks on a press', () => {
+describe('the button « Enregistrer un relevé »', () => {
+  it('is at the foot of the panel with what the file holds under it, waits for the figures, and asks on a press', () => {
     const onSaveState = vi.fn()
-    expect(body({ onSaveState })).toMatch(/<button[^>]*data-action="resources-save-state"[^>]*>/)
+    expect(body({ onSaveState })).toMatch(/<button[^>]*data-action="resources-save-state"[^>]*>.*Enregistrer un relevé/)
+    expect(body({ onSaveState })).toContain('Contient les domaines des onglets ouverts, pas leurs titres ni leurs adresses.')
     expect(body({ onSaveState, report: null })).toMatch(/<button(?=[^>]*data-action="resources-save-state")(?=[^>]*disabled)[^>]*>/)
     expect(onSaveState).not.toHaveBeenCalled()
+  })
+
+  it('says it was saved with a way to the file, or that Downloads cannot be written with another folder', () => {
+    const onSaveState = vi.fn()
+    expect(body({ onSaveState })).not.toMatch(/resources-reveal-state|resources-save-elsewhere/)
+    const saved = body({ onSaveState, saved: true })
+    expect(saved).toContain('✓ Relevé enregistré')
+    expect(saved).toMatch(/data-action="resources-reveal-state"[^>]*>.*Afficher dans le Finder/)
+    expect(body({ onSaveState, saved: true, platform: 'win32' })).not.toContain('Finder')
+    const failed = body({ onSaveState, saved: false })
+    expect(failed).toContain('Impossible d’écrire dans Téléchargements.')
+    expect(failed).toMatch(/data-action="resources-save-elsewhere"[^>]*>.*Choisir un autre dossier…/)
+    expect(failed).not.toContain('✓')
   })
 })

@@ -1,6 +1,8 @@
 // The settings of a new profile: the default of every key of `Settings` (model-settings.ts), the search engines and site searches Lucium
 // comes with, and the bounds of the widths. Moved out of model.ts as it was; model.ts still exports all of it.
 
+import { DENSITY_DEFAULT, SHAPE_DEFAULT } from './density'
+import { defaultToolbarLayout } from './toolbar-layout'
 import { TAB_CARD_DEFAULT } from './tab-card'
 import { DEFAULT_SITE_DATA_TYPES } from './site-data'
 import { DEFAULT_SITE_DATA_ANIMATION } from './site-data-overlay'
@@ -168,6 +170,7 @@ export function defaultSettings(): Settings {
     littleArcArchiveHours: 12,
     forgetUnusedPermissionsDays: 0,
     fullUrlInToolbar: false,
+    toolbarLayout: defaultToolbarLayout(),
     showReloadAllButton: false,
     reloadAllWakes: false,
     dragWindowFromToolbar: true,
@@ -321,6 +324,7 @@ export function defaultSettings(): Settings {
     qrCode: false,
     jsonFormatter: false,
     jsonViewer: false,
+    offerRecentFiles: false,
     autoScroll: false,
     scrollSync: false,
     rememberScroll: false,
@@ -347,6 +351,7 @@ export function defaultSettings(): Settings {
     pageWatches: [],
     readAloud: false,
     batterySaver: false,
+    saverStillVideo: true,
     downloadPause: false,
     downloadResume: false,
     downloadAskWhere: false,
@@ -369,6 +374,7 @@ export function defaultSettings(): Settings {
     backClosesOpenedTab: true,
     tabCycleRecent: true,
     spaceSwipe: true,
+    fullscreenOwnSpace: false,
     dragToSplit: true,
     warnBeforeClosingWindow: false,
     raiseAllWindows: true,
@@ -377,6 +383,8 @@ export function defaultSettings(): Settings {
     showZoomIndicator: true,
     nameWindows: false,
     uiScale: 100,
+    density: DENSITY_DEFAULT,
+    shape: SHAPE_DEFAULT,
     minimumFontSize: 0,
     panelSizes: {},
     showAdvancedSettings: false,
@@ -407,6 +415,7 @@ export function defaultSettings(): Settings {
     annotateGlobalShortcut: false,
     annotateBar: DEFAULT_BAR_POSITION,
     annotateBarHintSeen: false,
+    floatingVideoPlace: null,
     discoverTip: true,
     discoverTipDay: '',
     discoverPath: [],

@@ -133,22 +133,22 @@ export async function smokeAutoVeil(ctx: SmokeContext, check: Check): Promise<vo
     const bright = background()
     check('auto-veil: a bright picture added becomes the background of the space, measured', brightTime !== null && bright?.type === 'image' && bright.veilAuto === true, shown(bright))
     check('auto-veil: …within the time the measure is allowed (3 s), upload and reading back included', brightTime !== null && brightTime < MEASURE_TIMEOUT_MS, `${brightTime} ms`)
-    check('auto-veil: …with the light veil on the text side at 35 to 45 %, and dark text without the black shadow', bright?.veilColor === '#f4f4f6' && bright.textColor === '#0b0c12' && bright.textHalo === undefined && bright.veilShape === 'text' && bright.veil !== undefined && bright.veil >= 35 && bright.veil <= 45, shown(bright))
+    check('auto-veil: …with the light veil on the text side at 35 to 45 %, and dark text', bright?.veilColor === '#f4f4f6' && bright.textColor === '#0b0c12' && bright.veilShape === 'text' && bright.veil !== undefined && bright.veil >= 35 && bright.veil <= 45, shown(bright))
     check(
       'auto-veil: …drawn so in the sidebar (a light veil on the text side, dark text of its own colour)',
-      await waitFor(async () => (await evaluate<boolean>(chrome, `!!document.querySelector('.sidebar.custom-text .sidebar-background.image.veil.veil-text.text-dark') && !document.querySelector('.sidebar.text-halo')`))),
+      await waitFor(async () => (await evaluate<boolean>(chrome, `!!document.querySelector('.sidebar.custom-text .sidebar-background.image.veil.veil-text.text-dark')`))),
       await evaluate<string>(chrome, `document.querySelector('.sidebar-background')?.className ?? 'none'`)
     )
     check('auto-veil: the panel says the look was measured, and its button has nothing to bring back', (await waitFor(async () => (await textOf(ui, STATUS)) === t('space-media.veil-auto-on'))) && (await evaluate<string>(ui, `document.querySelector(${JSON.stringify(RESTORE)})?.getAttribute('aria-disabled') ?? ''`)) === 'true', await textOf(ui, STATUS))
 
-    // ---- a dark picture in its place: measured again, the dark veil and white text with its shadow ----
+    // ---- a dark picture in its place: measured again, the dark veil and white text ----
     const darkTime = await addFile(pictureScript('#0d0f18', '#2a2c3a'))
     const dark = background()
     check('auto-veil: a dark picture in place of the measured one is measured again', darkTime !== null && dark?.veilAuto === true && dark.value !== bright?.value, shown(dark))
-    check('auto-veil: …with the dark veil on the text side, white text and its shadow, at the low end of the line', dark?.veilColor === '#0b0c12' && dark.textColor === '#ffffff' && dark.textHalo === true && dark.veilShape === 'text' && dark.veil !== undefined && dark.veil >= 35 && dark.veil <= 45, shown(dark))
+    check('auto-veil: …with the dark veil on the text side, white text, at the low end of the line', dark?.veilColor === '#0b0c12' && dark.textColor === '#ffffff' && dark.veilShape === 'text' && dark.veil !== undefined && dark.veil >= 35 && dark.veil <= 45, shown(dark))
     check(
-      'auto-veil: …drawn so in the sidebar (light text, the shadow on)',
-      await waitFor(async () => (await evaluate<boolean>(chrome, `!!document.querySelector('.sidebar.custom-text.text-halo .sidebar-background.image.veil.veil-text.text-light')`))),
+      'auto-veil: …drawn so in the sidebar (light text)',
+      await waitFor(async () => (await evaluate<boolean>(chrome, `!!document.querySelector('.sidebar.custom-text .sidebar-background.image.veil.veil-text.text-light')`))),
       await evaluate<string>(chrome, `document.querySelector('.sidebar-background')?.className ?? 'none'`)
     )
 
@@ -186,8 +186,8 @@ export async function smokeAutoVeil(ctx: SmokeContext, check: Check): Promise<vo
     const brokenTime = await addFile(bytesScript(mp4.subarray(0, 2048), 'video/mp4', 'coupee.mp4'))
     const broken = background()
     check(
-      'auto-veil: a video cut in its index, which cannot decode, gets the safe veil (dark, text side, 60 %, white text and shadow)',
-      brokenTime !== null && broken?.type === 'video' && broken.veilAuto === true && broken.veil === AUTO_VEIL_FALLBACK.veil && broken.veilColor === AUTO_VEIL_FALLBACK.veilColor && broken.veilShape === 'text' && broken.textColor === '#ffffff' && broken.textHalo === true,
+      'auto-veil: a video cut in its index, which cannot decode, gets the safe veil (dark, text side, 60 %, white text)',
+      brokenTime !== null && broken?.type === 'video' && broken.veilAuto === true && broken.veil === AUTO_VEIL_FALLBACK.veil && broken.veilColor === AUTO_VEIL_FALLBACK.veilColor && broken.veilShape === 'text' && broken.textColor === '#ffffff',
       `${brokenTime} ms ${shown(broken)}`
     )
     check('auto-veil: …and the panel says it could not be measured', await waitFor(async () => (await evaluate<string>(ui, `document.querySelector('.space-media-panel .media-info[role="status"]')?.textContent ?? ''`)) === t('space-media.veil-auto-failed')))

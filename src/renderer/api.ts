@@ -3,6 +3,7 @@ import { useSyncExternalStore } from 'react'
 import './accent.css'
 import type { LuciumApi, UiSnapshot } from '@shared/ipc'
 import { applyAccessibility, applyIconSize } from '@shared/accessibility'
+import { applyDensityShape } from '@shared/density'
 import { applyScrollBars } from '@shared/scroll-bars'
 import { applyAccent } from '@shared/accent'
 import { followLanguage, loadDefaultLanguage, loadLanguageOf } from './document-language'
@@ -166,6 +167,8 @@ export function useSnapshot(): UiSnapshot | null {
     applyAccent(document.documentElement, snapshot.state.settings.accentColor)
     // « Taille de l’interface » above 125 %: the icons go from 16 to 20 px (`data-icons`, read by ui-tokens.css).
     applyIconSize(document.documentElement, snapshot.state.settings.uiScale)
+    // Density and shape (`data-density`, `data-shape`, read by density-shape.css); nothing for the defaults.
+    applyDensityShape(document.documentElement, snapshot.state.settings)
     // « Toujours afficher les barres de défilement » (macOS): the lists that hide their bar draw it (the stylesheets read `:root[data-scrollbars]`).
     applyScrollBars(document.documentElement, snapshot.scrollBarsAlways === true)
   }

@@ -246,3 +246,28 @@ describe('a tab changed while the menu is open', () => {
     expect(shown.dismissed).not.toHaveBeenCalled()
   })
 })
+
+describe('the density and shape told to the view (it reads no snapshot)', () => {
+  it('sends them with the menu only when they are not the default', () => {
+    const sent = (look: { density: 'standard' | 'airy'; shape: 'round' | 'sharp' }): unknown => {
+      let contents: FakeContents | undefined
+      const menus = new DrawnMenus({
+        trusted: new Set<number>(),
+        ipc: { on: vi.fn() } as never,
+        look: () => look,
+        createView: () => {
+          contents = new FakeContents()
+          return { webContents: contents, setBounds: vi.fn() } as never
+        }
+      })
+      const spy = vi.fn()
+      menus.show(new FakeWindow() as never, { entries: ENTRIES, at: { x: 1, y: 1 }, label: 'Menu', choose: vi.fn(), dismissed: vi.fn() })
+      contents!.send = spy
+      contents!.emit('did-finish-load')
+      return spy.mock.calls[0]?.[1]
+    }
+    expect(sent({ density: 'airy', shape: 'sharp' })).toMatchObject({ density: 'airy', shape: 'sharp' })
+    const plain = sent({ density: 'standard', shape: 'round' }) as Record<string, unknown>
+    expect([plain['density'], plain['shape']]).toEqual([undefined, undefined])
+  })
+})

@@ -3,6 +3,9 @@
 // those functions (`fillScript`), the capture runs in the page bridge (src/preload/password-bridge.ts) as the same functions, and the test
 // runs them in a node `vm` against a small stand-in for the DOM (login-form.test.ts), so the three are the same code.
 //
+// A page that asks for the identifier first (the password comes on the next screen) gets the identifier alone, only when exactly one field
+// can be meant and nothing says it is a registration, a newsletter or a password recovery: in doubt, nothing is written.
+//
 // What it will not do, on purpose: fill a field the user cannot see, fill a registration or change-password form (`autocomplete=
 // "new-password"`, or several password fields with no hint), fill a form that sends its fields to another origin than the page (by its
 // own `action` or by the `formaction` of one of its buttons), fill
@@ -121,6 +124,53 @@ export function loginToolkit(win: Dom, doc: Dom) {
     }
     return { reason: sawPassword ? 'not-login' : 'no-form' }
   }
+  /**
+   * The only field that asks for the identifier on a page that shows no password field yet. A field that says so (`autocomplete=username` or
+   * `webauthn`), or the e-mail or text field of a form that says it signs in; in both cases alone in its form. Null in any doubt.
+   */
+  const findIdentifier = (): { username: Dom; form: Dom | null } | null => {
+    // Bounded on both sides: `author`, `signing` or `blogindex` are not a sign-in.
+    const SIGN_IN = /(?<![a-z])(?:(?:log[-_ ]?[io]n|sign[-_ ]?in)(?:form)?|connexion|se connecter|sessions?|auth(?:enti[fc][a-z]*)?)(?![a-z])/
+    // Read on text without its accents (`plain`). The short verbs are bounded: `screen`, `credentials` or `recaptcha` are not one of them.
+    const OTHER = /sign[-_ ]?up|regist|inscri|subscri|suscri|abonn|newsletter|creat|creer|(?<![a-z])(?:crea(?:r|me)?|cree[rz]?|creons)(?![a-z])|forgot|reset|reinitiali|recover|recup|restable[cz]|oubli|olvid|perdu|perdid|(?<![a-z])lost(?![a-z])|lost[-_ ]?(?:pass|pw)|(?<![a-z])(?:join|rejoin|rejoign|unete|unirse|apuntate|de[-_ ]alta)/
+    // A field that searches takes no identifier, whatever address its form is sent to.
+    const SEARCH = /(?<![a-z])(?:q|query)(?![a-z])|search|recherch|busca|busque/
+    // A field that declares, or is named for, a secret of its own (a one-time code, a password shown as text) is not the identifier.
+    const SECRET_TOKENS = ['one-time-code', 'current-password', 'new-password']
+    const SECRET_NAME = /otp|(?<![a-z])code(?![a-z])|passw/
+    const plain = (text: string): string => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+    // Words of names and addresses, `signUp` read as two words.
+    const split = (text: string): string => text.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase()
+    const words = (el: Dom, names: string[]): string => split(names.map((name) => attribute(el, name)).join(' '))
+    const all = fields()
+    // A page longer than what is read may hold a password field further down.
+    // So is a new password kept hidden: the page is a registration that shows one step at a time.
+    if (all.length >= 300 || all.some((el) => el.type === 'password' && (visible(el) || tokens(el).includes('new-password')))) return null
+    const buttons: Dom[] = [...doc.querySelectorAll('button, input[type="submit"], input[type="image"]')]
+    const found: Array<{ username: Dom; form: Dom | null }> = []
+    for (const group of groups(all)) {
+      const textual = group.filter((el) => TEXTUAL.includes(el.type) && usable(el))
+      if (textual.length !== 1) continue
+      const field = textual[0]
+      const form: Dom | null = field.form ?? null
+      const about = form ? words(form, ['id', 'name', 'class', 'action', 'aria-label']) : ''
+      // What may say « sign-in »: not the query nor the fragment of the address (`?session=`, `?next=/login`).
+      const signing = form ? `${words(form, ['id', 'name', 'class', 'aria-label'])} ${split(attribute(form, 'action').replace(/[?#].*/s, ''))}` : ''
+      const named = `${field.name ?? ''} ${field.id ?? ''}`
+      const own = named.toLowerCase()
+      // Read as written and with `smsCode` as two words.
+      if (tokens(field).some((token) => SECRET_TOKENS.includes(token)) || SECRET_NAME.test(own) || SECRET_NAME.test(split(named))) continue
+      const declared = tokens(field).some((token) => token === 'username' || token === 'webauthn')
+      if (!declared && !((field.type === 'email' || field.type === 'text') && SIGN_IN.test(signing))) continue
+      const labels = buttons
+        // With no form, the buttons tied to none are read, those of `type=button` too: it is how such a page sends.
+        .filter((button) => (button.form ?? null) === form && !(form ? ['button', 'reset'] : ['reset']).includes(attribute(button, 'type')))
+        .map((button) => `${button.textContent ?? ''} ${attribute(button, 'value')} ${attribute(button, 'aria-label')}`)
+      if (SEARCH.test(own) || OTHER.test(plain(`${about} ${own} ${words(field, ['placeholder', 'aria-label'])} ${labels.join(' ')}`))) continue
+      found.push({ username: field, form })
+    }
+    return found.length === 1 ? found[0]! : null
+  }
   /** Whether an address a form is sent to stays on `origin` (none means the page itself; `javascript:` runs the page's own code). */
   const targetOk = (action: string, origin: string): boolean => {
     if (action === '') return true
@@ -162,7 +212,7 @@ export function loginToolkit(win: Dom, doc: Dom) {
     const user = usernameFor(group, password, true)
     return { username: user ? String(user.value) : '', password: String(password.value) }
   }
-  return { win, doc, fields, groups, findLogin, usernameFor, actionOk, setValue, capture }
+  return { win, doc, fields, groups, findLogin, findIdentifier, usernameFor, actionOk, setValue, capture }
 }
 
 export type LoginToolkit = ReturnType<typeof loginToolkit>
@@ -175,7 +225,14 @@ export function fillAgent(kit: LoginToolkit, plan: FillPlan): FillOutcome {
   if (kit.win.top !== kit.win) return { ok: false, reason: 'frame' }
   if (kit.win.location.origin !== plan.origin) return { ok: false, reason: 'origin' }
   const found = kit.findLogin()
-  if (!('password' in found)) return { ok: false, reason: found.reason }
+  if (!('password' in found)) {
+    // The first of two steps: the identifier alone. The password stays in the plan and is written nowhere.
+    const step = found.reason === 'no-form' && plan.username !== '' ? kit.findIdentifier() : null
+    if (!step) return { ok: false, reason: found.reason }
+    if (!kit.actionOk(step.form, plan.origin)) return { ok: false, reason: 'action' }
+    kit.setValue(step.username, plan.username)
+    return { ok: true, username: true }
+  }
   if (!kit.actionOk(found.form, plan.origin)) return { ok: false, reason: 'action' }
   let username = false
   if (found.username && plan.username !== '') {

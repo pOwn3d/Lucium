@@ -1,4 +1,5 @@
 import type { SettledConflict } from './sync-conflicts'
+import type { FileOfferRow } from './file-offer'
 import type { TabCardCommand } from './tab-card'
 import type { SpaceTheme } from './theme'
 import type { TabCloseAction } from './tab-close'
@@ -99,6 +100,8 @@ export interface LittleState {
   app?: { name: string; icon?: string }
   /** When the address was last copied (by the shortcut, from the window itself): the header shows its tick for a moment. */
   copiedAt?: number
+  /** A message the header shows for a moment, in place of the title (this window has no toast): what became of « Copy Text from Image ». */
+  notice?: { text: string; copied?: true }
   /** The files this window's page downloaded, newest first: the tray at the bottom of the window lists them. */
   downloads: DownloadInfo[]
   /** The id of the finished download the action bubble above the tray is about (Settings › Navigation › Plus de réglages; absent when no bubble is up). */
@@ -140,7 +143,7 @@ export type LittleCommand =
   | `goto-tab:${string}`
   | `dismiss-download:${string}`
 
-export type NavCommand = 'back' | 'forward' | 'reload' | 'stop'
+export type NavCommand = 'back' | 'forward' | 'reload' | 'stop' | 'purge'
 
 /**
  * A tooltip the UI asks the shell to show: a navy capsule, drawn in a small window of its own so that it can overlap the page
@@ -149,6 +152,8 @@ export type NavCommand = 'back' | 'forward' | 'reload' | 'stop'
 export interface TooltipRequest {
   text: string
   keys?: string[]
+  /** A second line under the text, in the quiet ink. */
+  detail?: string
   x: number
   y: number
   /** `media`: the bubble of the media player (its own colours, a longer wait on the UI side, and it opens nearer the pointer). */
@@ -189,6 +194,8 @@ type OverlayPanelRequest =
   /** First-launch guide: three-step setup for fresh profiles. */
   | { panel: 'firstlaunch' }
   | { panel: 'downloads' }
+  /** A page asks for a file: the last downloads and captures it accepts. Main-only; the sheet answers with `fileOfferAnswer`. */
+  | { panel: 'fileoffer'; id: string; host: string; multiple: boolean; rows: FileOfferRow[] }
   | { panel: 'settings'; pane?: SettingsPane; anchor?: SettingsAnchor }
   /** The Extensions page (`chrome://extensions`): a window of its own, like Settings. `target` is the list, the page of one extension or the shortcuts. */
   | { panel: 'extensions'; target?: ExtensionsTarget }
@@ -257,6 +264,8 @@ type OverlayPanelRequest =
   | { panel: 'windowname'; anchor?: PlusAnchor }
   /** "Recharger automatiquement ▸ Personnalisé…": the interval of one tab's automatic reload, typed in. `anchor`: the tab's row, else centred. */
   | { panel: 'autoreload'; tabId: string; anchor?: PlusAnchor }
+  // « Personnaliser la barre d'outils… » (ToolbarSheet.tsx); nothing in the request.
+  | { panel: 'toolbarlayout' }
   /** The theme panel of a space. `from: 'space'` when "Personnaliser l'espace" opened it: the panel then offers the way back. */
   | { panel: 'theme'; spaceId: string; from?: 'space' }
   /** `zap`: the user is picking elements of the page; the layer shrinks to the editor panel and the page below can be clicked. */
@@ -470,6 +479,12 @@ export interface TabResources {
 }
 
 /** One line of the task manager. */
+/** What became of « Enregistrer un relevé »: the name of the file, and its folder's name when it is not Downloads. Never a path. */
+export type TaskSnapshotResult =
+  | { status: 'saved'; file: string; inDownloads?: true; folder?: string }
+  | { status: 'failed'; reason?: string; inDownloads?: true; folder?: string }
+  | { status: 'cancelled' }
+
 export interface ProcessRow {
   pid: number
   /**
@@ -564,6 +579,8 @@ export interface UiSnapshot {
   annotateEnabled?: true
   /** The battery saver is on (shared/battery-saver.ts): the video behind a space pauses meanwhile. Absent when it is off. */
   batterySaverOn?: true
+  /** macOS saves energy (its low power mode, or a low battery: shared/energy.ts): the video behind a space is a still picture. Absent otherwise. */
+  energySaving?: true
   /** The video behind a space is held still by itself (shared/video-load-pause.ts): a call is on, or the Mac is loaded. Absent while it plays. */
   videoLoadPause?: VideoPauseReason
   /** The system always shows the scroll bars (macOS: Réglages Système › Apparence, shared/scroll-bars.ts): the lists that hide theirs draw them. Absent otherwise. */
@@ -572,6 +589,8 @@ export interface UiSnapshot {
   updateTestChannel?: true
   /** This copy has no update path (a Linux copy that is neither an AppImage nor a .deb: shared/platform.ts, `updatesByHand`): Settings › Général says where to download the latest version instead of showing a switch. Absent otherwise. */
   updatesByHand?: true
+  /** A package of the Microsoft Store: the Store updates it (main/platform/windows-store.ts). Absent otherwise. */
+  updatesByStore?: true
   /** A .deb: the package manager installs the updates, and no copy of the profile is made before one. */
   updatesByPackage?: true
   /** The system-wide shortcut of the mini window is switched on, and another application owns its keys (main/shell/little-shortcut.ts). Absent otherwise. */

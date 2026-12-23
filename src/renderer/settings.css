@@ -98,8 +98,8 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 .subpage-back:hover { background: var(--tile); }
 .subpage-back:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 1px; }
 .subpage-back .subpage-chevron { color: inherit; }
-.subpage-head .settings-pane-title:focus { outline: none; }
-.subpage-head .settings-pane-title:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+/* The title is not a control: it takes the focus for the screen reader and draws no ring (the ring is for what can be acted on). */
+.subpage-head .settings-pane-title:focus, .subpage-head .settings-pane-title:focus-visible { outline: none; }
 .subpage-head, .subpage-head ~ .subpage-content { animation: subpage-in 0.16s ease-out; }
 @keyframes subpage-in { from { opacity: 0; transform: translateX(12px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .subpage-head, .subpage-head ~ .subpage-content { animation: none; } }
@@ -274,10 +274,13 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 }
 .settings-window .button:hover:not(:disabled) { background: color-mix(in srgb, var(--surface-3), var(--text) 8%); }
 .settings-window .button:active:not(:disabled) { background: color-mix(in srgb, var(--surface-3), var(--text) 14%); }
-.settings-window .button:disabled { opacity: 1; color: var(--text-3); background: var(--tile); }
+/* Disabled: no colour and no hover, but the text stays readable (4.5:1 on an opaque ground); the line keeps the shape on a window background. */
+.settings-window .button:disabled { opacity: 1; color: var(--text-2); background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); }
 .settings-window .button.primary { background: var(--s-blue); color: var(--on-accent); }
 .settings-window .button.primary:hover:not(:disabled) { background: var(--accent-strong); }
-.settings-window .button.primary:disabled { background: color-mix(in srgb, var(--accent) 35%, transparent); color: var(--text-3); }
+/* Without this rule a press from the keyboard takes the grey of `.button:active`, which outweighs `.primary`: its ink on grey. */
+.settings-window .button.primary:active:not(:disabled) { background: var(--accent-strong); }
+.settings-window .button.primary:disabled { background: var(--surface-2); color: var(--text-2); }
 
 .settings-window .button:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 /* A button of a row of Settings is 28 px high (the designer's size for the refonte); the other windows keep 24. */
@@ -457,57 +460,62 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 
 /* ---- Task manager (Help › Troubleshooting) ---- */
 .task-manager { display: flex; flex-direction: column; height: 100vh; user-select: text; background: var(--s-bg); }
-.task-manager table { width: 100%; border-collapse: collapse; font-size: var(--t-s); }
+.task-manager table { width: 100%; border-collapse: collapse; font-size: var(--t-m); }
 .task-manager thead { position: sticky; top: 0; background: var(--s-toolbar); }
-.task-manager th { text-align: left; padding: 8px 12px; color: var(--text-2); font-weight: 600; border-bottom: 1px solid var(--s-toolbar-line); }
+.task-manager th { text-align: left; font-size: var(--t-s); padding: 8px 12px; color: var(--text-2); font-weight: 600; border-bottom: 1px solid var(--s-toolbar-line); }
 .task-manager td { padding: 6px 12px; border-bottom: 1px solid var(--line-strong); }
 /* On an ultra-wide screen the columns do not drift apart: the table stops at a width the eye follows, in the middle of the window. */
 .task-manager table { max-width: 1200px; margin: 0 auto; }
 .task-manager .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.task-manager .name { max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The name takes what the figures leave and is cut with an ellipsis: else its width pushes the last columns out of the window. */
+.task-manager .name { width: 100%; max-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .task-manager .rows { flex: 1; overflow-y: auto; }
-.task-total { display: flex; align-items: center; justify-content: space-between; margin-top: auto; padding: 8px 12px; border-top: 1px solid var(--s-toolbar-line); color: var(--s-muted); font-size: var(--t-s); background: var(--s-toolbar); gap: 8px 12px; flex-wrap: wrap; }
+.task-total { flex: none; min-height: 48px; display: flex; flex-wrap: wrap; align-items: center; margin-top: auto; padding: 6px 12px; border-top: 1px solid var(--s-toolbar-line); color: var(--s-muted); font-size: var(--t-s); background: var(--s-toolbar); gap: 4px 12px; }
+/* The statement, the undo and the warning: the whole width, wrapped rather than cut. */
+.task-message { flex: 1 1 100%; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
+.task-record { white-space: nowrap; }
+.task-actions { margin-left: auto; }
+.task-saved { display: inline-flex; align-items: center; gap: 4px; color: var(--ok); font-weight: var(--w-semibold); }
+.task-note { min-width: 0; overflow-wrap: anywhere; line-height: 15px; }
+.task-failure { color: var(--text); }
 .task-manager tbody tr { cursor: default; }
 .task-manager tbody tr:hover td { background: var(--tile); }
 .task-manager tbody tr.selected td { background: var(--accent-soft); color: var(--text); }
 .task-manager tbody tr.asleep td { color: var(--text-2); }
 .task-manager tbody tr:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 .task-manager th { padding: 0; }
-.task-sort { display: block; width: 100%; padding: 8px 12px; text-align: inherit; color: inherit; font: inherit; font-weight: 600; }
+.task-sort { display: block; width: 100%; padding: 8px 12px; text-align: inherit; color: inherit; font: inherit; font-weight: 600; white-space: normal; }
 .task-sort:hover { color: var(--text); }
 /* The summary, the filter, the bar of memory behind a figure. */
 .task-summary { flex: none; display: flex; align-items: center; gap: 24px; padding: 10px 12px; border-bottom: 1px solid var(--s-toolbar-line); background: var(--s-toolbar); font-size: var(--t-xs); color: var(--text-2); flex-wrap: wrap; gap: 8px 24px; }
 .task-summary > div { display: grid; }
-.task-summary b { font-size: var(--t-xl); font-weight: var(--w-semibold); color: var(--text); font-variant-numeric: tabular-nums; }
+.task-summary b { font-size: var(--t-l); font-weight: var(--w-semibold); color: var(--text); font-variant-numeric: tabular-nums; }
 .task-filter { margin-left: auto; width: 180px; min-height: var(--target); padding: 0 8px; border: 1px solid var(--ligne-forte, var(--text-3)); border-radius: var(--r-s); background: var(--surface); color: var(--text); font: inherit; font-size: var(--t-s); }
 .task-filter:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 1px; }
 .task-group-toggle { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; font-size: var(--t-s); color: var(--s-muted); }
 .task-group td { padding: 6px 12px 2px; font-size: var(--t-xs); font-weight: 600; color: var(--s-muted); background: var(--s-toolbar); }
-.task-space { font-size: 11px; color: var(--text-2); white-space: nowrap; }
+.task-space { color: var(--text-2); white-space: nowrap; }
 .task-title { display: flex; align-items: center; gap: 8px; margin: 0; padding: 14px 12px 10px; font-size: var(--t-l); font-weight: var(--w-semibold); }
 .task-letter { display: inline-grid; place-items: center; width: 18px; height: 18px; margin-right: 8px; border-radius: 5px; background: var(--tile-active); color: var(--text); font-size: var(--t-xs); font-weight: var(--w-semibold); vertical-align: -4px; }
 .task-actions .button.danger { background-color: var(--danger); box-shadow: none; color: var(--sur-danger); font-weight: var(--w-semibold); }
-.task-actions .button.danger:disabled { background-color: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); color: var(--texte-3); }
+.task-actions .button.danger:disabled { background-color: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); color: var(--text-2); }
 .task-actions { display: inline-flex; flex-wrap: wrap; gap: 6px; }
 .task-actions .button { font-size: var(--t-s); white-space: nowrap; }
 .task-group-toggle { white-space: nowrap; }
-/* Narrow window (down to the 420 px minimum): the filter takes its own line, the footer wraps, the least useful columns give way. */
+/* Narrow window (down to the 420 px minimum): the filter takes its own line, the least useful columns give way. */
 @container (max-width: 560px) {
   .task-summary { gap: 8px 16px; }
   .task-filter { flex: 1 1 100%; width: auto; margin-left: 0; }
   .task-group-toggle { margin-left: 0; }
   .task-manager th .task-sort, .task-manager td { padding-inline: 8px; }
-  /* The name takes what the figures leave and is cut with an ellipsis: else its width pushes the memory out of the window. */
-  .task-manager th, .task-manager td { white-space: nowrap; }
-  .task-manager .name { width: 100%; max-width: 0; }
+  .task-manager td { white-space: nowrap; }
   .task-manager .col-pid { display: none; }
 }
 @container (max-width: 480px) {
   .task-manager .col-space { display: none; }
-  .task-actions { width: 100%; }
 }
 /* Low window (down to the minimum height): the list is what the window is for, so the head and the foot give their height back to it.
-   The title stays for screen readers (the title bar already shows it), and the count of the foot, which the summary repeats, goes. */
+   The title stays for screen readers (the title bar already shows it). */
 @media (max-height: 400px) {
   .task-title { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .task-summary { padding: 4px 8px; gap: 4px 12px; }
@@ -516,7 +524,6 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
   .task-filter { flex: 1 1 120px; width: auto; margin-left: 0; }
   .task-group-toggle { margin-left: 0; }
   .task-total { padding: 4px 8px; gap: 4px; }
-  .task-count { display: none; }
   .task-manager th .task-sort, .task-manager td { padding-block: 4px; }
 }
 .task-manager .task-mem { background-image: linear-gradient(90deg, color-mix(in srgb, var(--accent) 22%, transparent) calc(var(--share, 0) * 100%), transparent calc(var(--share, 0) * 100%)); }
@@ -651,3 +658,5 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 /* The colour of a tab container (Fonctions en option › Vos conteneurs), as the badge of its tabs wears it. */
 .container-dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; box-shadow: 0 0 0 1px var(--line-strong); vertical-align: middle; }
 .pref-row .button.primary.page-index-erase { background: var(--danger); }
+/* It stays red under the pointer and pressed: the rules of `.primary` for these states outweigh the line above. */
+.settings-window .pref-row .button.primary.page-index-erase:is(:hover, :active):not(:disabled) { background: var(--danger); }
