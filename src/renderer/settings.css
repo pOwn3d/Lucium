@@ -54,7 +54,7 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 .settings-nav-foot { flex: none; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
 
 /* ---- Content: a scrolling column of cards, 720 px at most and at the left, next to the navigation (SPEC § 19.4) ---- */
-.settings-content { position: relative; overflow-y: auto; overflow-x: hidden; padding: 16px 20px 24px; scroll-padding-top: 8px; user-select: text; }
+.settings-content { position: relative; overflow-y: auto; overflow-x: hidden; padding: 16px 20px calc(24px + var(--landing-room, 0px)); scroll-padding-top: 8px; user-select: text; }
 .settings-content > * { max-width: 720px; }
 .settings-content::-webkit-scrollbar { width: 12px; }
 .settings-content::-webkit-scrollbar-track { background: var(--tile); border: 3px solid transparent; background-clip: padding-box; border-radius: 8px; }

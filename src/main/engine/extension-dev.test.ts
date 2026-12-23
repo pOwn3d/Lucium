@@ -161,13 +161,18 @@ describe('what the engine keeps for the Extensions page', () => {
       expect(calls).toEqual([])
     })
 
-    it('forgets a folder named by its path (taken out of Settings), and only a folder some extension comes from', () => {
+    it('forgets a folder named by its path (taken out of Settings), and never one an extension of the Web Store comes from', () => {
       const { dev, calls } = setup({ entries: [{ info: info(), path: '/work/dev', manifest: {} }, { info: info({ id: 'b'.repeat(32), source: 'store' }), path: '/store/b', manifest: {} }] })
-      expect(dev.removeFolderAt('/work/elsewhere')).toBeNull()
       expect(dev.removeFolderAt('/store/b')).toBeNull()
       expect(calls).toEqual([])
       expect(dev.removeFolderAt('/work/dev')).toEqual({ path: '/work/dev', name: 'Dev' })
       expect(calls).toEqual(['forget /work/dev'])
+    })
+
+    it('has the engine forget a folder that no profile loaded in this launch: what it left behind goes with it', () => {
+      const { dev, calls } = setup()
+      expect(dev.removeFolderAt('/work/not-loaded')).toBeNull()
+      expect(calls).toEqual(['forget /work/not-loaded'])
     })
   })
 

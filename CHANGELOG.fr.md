@@ -55,6 +55,17 @@ On peut personnaliser la barre d’outils par glisser-déposer, vider le cache d
 - **Gestionnaire de tâches** : avec les fenêtres aux onglets indépendants, les onglets de toutes les fenêtres sont désormais nommés, comptés comme dans le relevé, et peuvent être mis en veille ou fermés.
 - **« Appliquer à tous les espaces » dans le panneau Thème** : le lien reste lisible quand il n’y a qu’un espace et qu’il est inactif.
 - **Panneau du thème** : il se ferme quand vous cliquez à côté, sur la page ou la barre latérale, et garde votre choix.
+- **Capture de page entière d’une page zoomée** : l’image n’est plus coupée à droite ni en bas quand la page est zoomée, et la fenêtre de capture s’élargit pour prendre un bloc défilant dont le contenu est plus large que lui.
+- **Proxy d’une extension VPN retirée** : désinstaller ou désactiver l’extension qui pilote le proxy rend maintenant la connexion, au lieu de laisser toutes les pages du profil bloquées, et un message le dit. Une route qu’une version précédente avait laissée bloquée est rendue au premier lancement.
+- **Arrêter le proxy d’une extension VPN** : l’icône en forme de bouclier reste maintenant au pied de la barre latérale tant que le proxy sert, et un clic fait revenir le bandeau avec « Arrêter ». Les fenêtres privées ne l’affichent pas.
+- **Réglages ouverts sur l’icône de l’application** : la grille des icônes s’affiche juste sous l’aperçu en direct, au lieu de rester plus bas dans la fenêtre.
+- **Bouton d’effacement des Réglages** : il reste maintenant rouge au survol et à l’appui.
+- **Liens du panneau de thème en sombre** : ils restent lisibles au survol.
+
+### Limites connues
+
+- **Capture de page entière d’un bloc plafonné** : elle peut encore couper à droite un bloc défilant que la page plafonne et centre avec `max-width`.
+- **Bouclier du proxy en fenêtre privée** : les fenêtres privées ne l’affichent pas.
 
 ## [1.1.26] - 2026-12-21
 

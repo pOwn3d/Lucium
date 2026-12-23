@@ -99,7 +99,7 @@ export function prepareFullCaptureScript(maxHeight: number): string {
 /** The isolated world of the three capture scripts: what they keep between two calls is out of the page's reach. */
 export const CAPTURE_WORLD = 4_200_041
 /**
- * The window, what the block of the prepared capture holds and its height, as they now are; the block is put back at its top. It first lets the
+ * The window, what the block of the prepared capture holds, what it hides across and its size, as they now are; the block is put back at its top. It first lets the
  * page draw two frames: what is drawn on demand (`content-visibility: auto`) is blank in a picture taken before them. A page that draws nothing
  * is not waited for longer than half a second.
  */

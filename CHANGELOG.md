@@ -61,6 +61,17 @@ You can customize the toolbar by drag and drop, clear the cache of the site on s
 - **Task manager**: with windows that have their own tabs, the tabs of every window are now listed by name, counted like the report does, and can be put to sleep or closed.
 - **« Apply to all spaces » in the theme panel**: the link stays readable when there is only one space and it cannot be used.
 - **Theme panel**: it closes when you click beside it, on the page or the sidebar, and keeps your choice.
+- **Full-page capture of a zoomed page**: the picture is no longer cut on the right and at the bottom when the page is zoomed, and the window of the capture widens to take in a scrolling block whose content is wider than it.
+- **Proxy of a removed VPN extension**: uninstalling or switching off the extension that drives the proxy now gives the connection back, instead of leaving every page of the profile blocked, and a message says so. A route an earlier version had left blocked is given back at the first launch.
+- **Stopping the proxy of a VPN extension**: the shield icon now stays at the bottom of the sidebar as long as the proxy is in use, and a click brings back the banner with “Stop”. Private windows do not show it.
+- **Settings opened on the application icon**: the icon grid now shows right under the live preview, instead of further down the window.
+- **Erase button in Settings**: it now stays red when hovered or pressed.
+- **Theme panel links in the dark scheme**: they stay readable on hover.
+
+### Known limitations
+
+- **Full-page capture of a capped block**: it can still cut on the right a scrolling block that the page caps and centers with `max-width`.
+- **Proxy shield in private windows**: private windows do not show it.
 
 ## [1.1.26] - 2026-12-21
 

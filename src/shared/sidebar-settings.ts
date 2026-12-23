@@ -153,7 +153,7 @@ export function reduceSettings(state: SidebarState, action: Action, ctx: Ctx): S
       return withProfiles(state, profiles)
     }
     case 'extension/forget-proxy-control': {
-      const profiles = withProxyForgotten(state.settings.profiles, action.profileId, action.extensionId)
+      const profiles = withProxyForgotten(state.settings.profiles, action.profileId, action.extensionId, action.removed === true)
       return withProfiles(state, profiles)
     }
     case 'extension/fold-proxy-mark': {

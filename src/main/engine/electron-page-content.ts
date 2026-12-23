@@ -26,10 +26,10 @@ import type { PageColorScheme } from './color-scheme'
 import { innerGuardOf } from './inner-guard'
 import type { Bounds } from './types'
 import type { CaptureJob } from './port-page'
-import { CAPTURE_MAX_HEIGHT, CAPTURE_MEASURE_SCRIPT, CAPTURE_WORLD, PICK_ELEMENT, RELEASE_CAPTURE_SCRIPT, STOP_CAPTURE_SCRIPT, decodeStrip, prepareFullCaptureScript, readCaptureSize } from './electron-page-scripts'
-import { planCapture } from '@shared/capture-bands'
+import { CAPTURE_MAX_HEIGHT, CAPTURE_MAX_WIDTH, CAPTURE_MEASURE_SCRIPT, CAPTURE_WORLD, PICK_ELEMENT, RELEASE_CAPTURE_SCRIPT, STOP_CAPTURE_SCRIPT, decodeStrip, prepareFullCaptureScript, readCaptureSize } from './electron-page-scripts'
+import { planCapture, zoomedSize } from '@shared/capture-bands'
 import { stitchPngs } from './png-stitch'
-import { fitCaptureWindow, readCaptureBlock, type CaptureBlock } from './capture-fit'
+import { fitCaptureWidth, fitCaptureWindow, readCaptureBlock, type CaptureBlock } from './capture-fit'
 import { ElectronPageNavigation } from './electron-page-navigation'
 
 const FALLBACK_CAPTURE_SCALE = 3
@@ -120,6 +120,11 @@ export abstract class ElectronPageContent extends ElectronPageNavigation {
     if (attachedByUs) dbg.attach('1.3')
     let resized = false
     let held = false
+    // The page measures itself in CSS px; the protocol of the capture and of its window reads device independent px, `zoom` times as many.
+    const zoom = wc.getZoomFactor()
+    // In CSS px, so that neither the window nor the picture passes the bound once zoomed.
+    const maxHeight = Math.floor(CAPTURE_MAX_HEIGHT / Math.max(zoom, 1))
+    const maxWidth = Math.floor(CAPTURE_MAX_WIDTH / Math.max(zoom, 1))
     const inCapture = (code: string): Promise<unknown> => wc.executeJavaScriptInIsolatedWorld(CAPTURE_WORLD, [{ code }])
     // The walk is one long script in the page: it is told to stop, or a cancel would wait for its last step.
     const stopWalk = (): void => {
@@ -133,12 +138,12 @@ export abstract class ElectronPageContent extends ElectronPageNavigation {
         return null
       }
     }
-    // What Chromium draws is in device pixels: a strip of CSS px is that much taller on a Retina screen. When the scale cannot be read, assume a high one (3):
+    // What Chromium draws is in device pixels: a strip is that much taller on a Retina screen (the page says that scale times its zoom). When it cannot be read, assume a high one (3):
     // strips come out lower, never too tall for the texture.
     const readScale = async (): Promise<number> => {
       try {
         const scale = await inCapture('window.devicePixelRatio')
-        if (typeof scale === 'number' && Number.isFinite(scale) && scale > 0) return scale
+        if (typeof scale === 'number' && Number.isFinite(scale) && scale > 0) return scale / zoom
         console.warn(`[capture] page ${this.id} gave no screen scale for the full-page capture (${String(scale)}): strips are cut for a scale of ${FALLBACK_CAPTURE_SCALE}`)
       } catch (error) {
         console.warn(`[capture] page ${this.id} screen scale could not be read for the full-page capture:`, error instanceof Error ? error.message : error)
@@ -152,7 +157,7 @@ export abstract class ElectronPageContent extends ElectronPageNavigation {
       // window as tall as the page needs, so that it draws whole and a fixed header shows once. The window is given back at the end.
       let walked: { width: number; height: number; inner: boolean } | null = null
       try {
-        walked = readCaptureSize(await inCapture(prepareFullCaptureScript(CAPTURE_MAX_HEIGHT)))
+        walked = readCaptureSize(await inCapture(prepareFullCaptureScript(maxHeight)))
       } catch (error) {
         console.warn(`[capture] page ${this.id} could not be walked before the full-page capture:`, error instanceof Error ? error.message : error)
       }
@@ -164,15 +169,27 @@ export abstract class ElectronPageContent extends ElectronPageNavigation {
       job?.signal.throwIfAborted()
       job?.progress?.(50)
       if (walked?.inner) {
-        const width = Math.ceil(walked.width)
-        const resize = async (height: number): Promise<void> => {
+        let pageWidth = Math.min(Math.ceil(walked.width), maxWidth)
+        const override = async (pageHeight: number): Promise<void> => {
+          const { width, height } = zoomedSize({ width: pageWidth, height: pageHeight }, zoom)
           await dbg.sendCommand('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 0, mobile: false })
           resized = true
           // The page lays itself out again in the window.
           await new Promise((done) => setTimeout(done, 250))
           job?.signal.throwIfAborted()
         }
-        const fit = await fitCaptureWindow(Math.min(Math.ceil(walked.height), CAPTURE_MAX_HEIGHT), CAPTURE_MAX_HEIGHT, measure, resize)
+        let widthFitted = false
+        const resize = async (pageHeight: number): Promise<void> => {
+          await override(pageHeight)
+          if (widthFitted) return
+          widthFitted = true
+          // The width first, once, in the taller window (a classic scrollbar is gone from it): what a block then holds in height depends on its width.
+          await fitCaptureWidth(pageWidth, maxWidth, measure, async (width) => {
+            pageWidth = width
+            await override(pageHeight)
+          })
+        }
+        const fit = await fitCaptureWindow(Math.min(Math.ceil(walked.height), maxHeight), maxHeight, measure, resize)
         if (!fit.follows) {
           // A taller window shows nothing more of this block: it would only add blank under the page.
           console.warn(`[capture] page ${this.id} has a scrolling block that does not grow with the window: only what it shows is in the picture`)
@@ -181,15 +198,15 @@ export abstract class ElectronPageContent extends ElectronPageNavigation {
           blockHeight = 0
           await new Promise((done) => setTimeout(done, 250))
         } else if (fit.hidden > 0) {
-          cut = fit.height >= CAPTURE_MAX_HEIGHT
+          cut = fit.height >= maxHeight
           if (!cut) console.warn(`[capture] page ${this.id} keeps ${Math.ceil(fit.hidden)} px of its scrolling block out of the picture`)
         }
       }
       const metrics = (await dbg.sendCommand('Page.getLayoutMetrics')) as { cssContentSize?: { width: number; height: number }; contentSize: { width: number; height: number } }
       const size = metrics.cssContentSize ?? metrics.contentSize
-      const plan = planCapture(size, await readScale())
+      const plan = planCapture(zoomedSize(size, zoom), await readScale())
       // The page is taken whole, strip by strip (Chromium draws no more than 16 384 px at once) and the strips are joined; only a safety bound cuts it.
-      if (cut || plan.cutAt !== null || blockHeight > CAPTURE_MAX_HEIGHT) onCut?.(plan.cutAt ?? CAPTURE_MAX_HEIGHT)
+      if (cut || plan.cutAt !== null || blockHeight > maxHeight) onCut?.(plan.cutAt === null ? maxHeight : Math.floor(plan.cutAt / zoom))
       const strips: Buffer[] = []
       for (const [index, strip] of plan.strips.entries()) {
         job?.signal.throwIfAborted()

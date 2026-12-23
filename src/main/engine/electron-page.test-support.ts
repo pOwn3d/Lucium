@@ -140,6 +140,11 @@ export class FakePageContents extends EventEmitter {
   readonly downloadURL = vi.fn()
   /** `close(opts)`: what the page asked of Electron; the test emits `destroyed` or `will-prevent-unload` as Chromium would answer. */
   readonly close = vi.fn((_opts?: { waitForBeforeUnload: boolean }) => undefined)
+  /** The page zoom (⌘+ ⌘−), 1 unless a test sets it. */
+  zoom = 1
+  getZoomFactor(): number {
+    return this.zoom
+  }
   getURL(): string {
     return this.url
   }

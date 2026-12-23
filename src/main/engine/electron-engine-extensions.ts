@@ -162,15 +162,15 @@ export abstract class ElectronEngineExtensions extends ElectronEngineNetwork {
     for (const listener of this.changeListeners) listener()
   }
 
-  onExtensionForgotten(listener: (profileId: string, extensionId: string) => void): void {
+  onExtensionForgotten(listener: (profileId: string, extensionId: string, removed: boolean) => void): void {
     this.forgottenListeners.push(listener)
   }
 
-  /** The extension is gone from the profile (uninstalled, its folder forgotten), or is no longer the one that was chosen (its folder asks for other things, or comes back under another identifier). */
-  protected extensionForgotten(profileId: string, extensionId: string): void {
+  /** The extension is gone from the profile (uninstalled, its folder forgotten), or is no longer the one that was chosen (its folder asks for other things, or comes back under another identifier). `removed`: the person took it away. */
+  protected extensionForgotten(profileId: string, extensionId: string, removed = false): void {
     for (const listener of this.forgottenListeners) {
       try {
-        listener(profileId, extensionId)
+        listener(profileId, extensionId, removed)
       } catch (error) {
         // What the person allowed it is not kept for the sake of a listener that fails: the others are told.
         console.error('[engine] a listener of the extensions that left failed:', error)
@@ -192,7 +192,7 @@ export abstract class ElectronEngineExtensions extends ElectronEngineNetwork {
     this.extensionLedger().keepShowRules(profileId, extensionId, undefined)
     this.userScripts.service.forget(profileId, extensionId)
     this.known.delete(`${profileId}:${extensionId}`)
-    this.extensionForgotten(profileId, extensionId)
+    this.extensionForgotten(profileId, extensionId, true)
     this.extensionsChanged()
   }
 
@@ -367,9 +367,22 @@ export abstract class ElectronEngineExtensions extends ElectronEngineNetwork {
       this.unloadExtension(entry.info.profileId, entry.info.id)
       this.known.delete(key)
       this.loaded.delete(key)
-      this.extensionForgotten(entry.info.profileId, entry.info.id)
+      this.extensionForgotten(entry.info.profileId, entry.info.id, true)
     }
+    this.forgetRouteOfFolder(path)
     this.extensionsChanged()
+  }
+
+  /**
+   * A folder that did not load in this launch is in no profile, but the route its extension set stays in the settings: the ledger gives its
+   * identifier. A profile where the same extension still comes from somewhere else keeps it.
+   */
+  private forgetRouteOfFolder(path: string): void {
+    const id = this.extensionLedger().idOfPath(path)
+    if (id === undefined || [...this.extensionPaths].some((other) => this.extensionLedger().idOfPath(other) === id)) return
+    for (const profileId of this.proxyPilots.profilesOf(id)) {
+      if (!this.known.has(`${profileId}:${id}`)) this.extensionForgotten(profileId, id, true)
+    }
   }
 
   /**

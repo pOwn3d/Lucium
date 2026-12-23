@@ -272,13 +272,14 @@ export async function smokeExtProxy(ctx: SmokeContext, check: CheckFn): Promise<
     check('ext proxy: switched off, the private tabs are back on their own road', (await roadOf(late.page)) === 'DIRECT' && rtc(late.page) !== 'disable_non_proxied_udp', `${await roadOf(late.page)} ${rtc(late.page)}`)
     check('ext proxy: the cookies were never cleared', await kept())
 
-    // 6. The extension is stopped while it holds the proxy: nothing goes back to the direct road.
+    // 6. The person switches the extension off while it holds the proxy: the proxy is given back.
     browser.dispatch({ type: 'extension/set-proxy-control', profileId, extensionId: extension.id, name: PROBE, allowed: true })
     await setTo(proxy.port)
     await waitFor(async () => (await roadOf(late.page)) === road, 8000)
     browser.dispatch({ type: 'extension/set-enabled', profileId, extensionId: extension.id, enabled: false })
     await waitFor(() => !ses.extensions.getAllExtensions().some((each) => each.id === extension.id), 8000)
-    check('ext proxy: with the extension stopped, the profile and its private tabs stay off the direct road', (await ses.resolveProxy(`${SITE}/`)) === road && (await roadOf(late.page)) === road, `${await ses.resolveProxy(`${SITE}/`)} ${await roadOf(late.page)}`)
+    const freed = await waitFor(async () => (await ses.resolveProxy(`${SITE}/`)) === 'DIRECT' && (await roadOf(late.page)) === 'DIRECT', 8000)
+    check('ext proxy: with the extension switched off, the profile and its private tabs are back on their own road', freed, `${await ses.resolveProxy(`${SITE}/`)} ${await roadOf(late.page)}`)
     browser.dispatch({ type: 'extension/set-enabled', profileId, extensionId: extension.id, enabled: true })
     check(`ext proxy: the main process never froze`, silence < 4000, `longest silence ${silence} ms`)
   } catch (error) {

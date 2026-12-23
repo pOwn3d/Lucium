@@ -1,14 +1,14 @@
-// The mark of a window whose profile is routed by a VPN extension (shared/extension-proxy.ts), with the way to stop it. It stays as long as the
-// proxy is set, whether or not the extension runs: the pages of the profile go through that proxy or nowhere. The person can fold the banner to an
-// icon of the footer, which is there as long as the banner would be; a proxy that fails opens the banner again.
+// The mark of a window whose profile is routed by a VPN extension (shared/extension-proxy.ts), with the way to stop it. The icon of the footer stays
+// as long as the proxy is set, whether or not the extension runs: the pages of the profile go through that proxy or nowhere. The banner is passing:
+// shown once per launch, it hides by itself or is folded by the person, and a click on the icon brings it back.
 
 import type { ExtensionInfo } from '@shared/ipc'
 import type { Settings } from '@shared/model'
 import { pilotShownName, routeOf } from '@shared/extension-proxy'
 import { t } from '@shared/i18n'
-import { proxyMarkIsDue, rememberProxyMark } from '@shared/proxy-mark-session'
+import { proxyMarkIsDue, proxyMarkKey, rememberProxyMark } from '@shared/proxy-mark-session'
 import { messageDurationMs } from '@shared/message-queue'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { ChevronDownGlyph, ShieldGlyph } from './sidebar-icons'
 
 interface Of {
@@ -31,14 +31,29 @@ function proxyOf({ settings, profileId, extensions }: Of) {
 // What this launch has already shown (not persisted: the next launch says it once more).
 const shownThisLaunch = new Set<string>()
 
+// A click on the icon asks for a banner already seen. Counted apart: the state does not change when the banner was never folded.
+let asked = 0
+const askListeners = new Set<() => void>()
+const onAsk = (listener: () => void) => {
+  askListeners.add(listener)
+  return () => void askListeners.delete(listener)
+}
+const askedSoFar = () => asked
+function askForBanner(profileId: string, extensionId: string) {
+  shownThisLaunch.delete(proxyMarkKey(profileId, extensionId))
+  asked += 1
+  for (const listener of askListeners) listener()
+}
+
 export function ProxyPilotMark({ onStop, onFold, ...of }: Of & { onStop: (extensionId: string) => void; onFold: () => void }) {
   const proxy = proxyOf(of)
   const extensionId = proxy && !proxy.folded ? proxy.id : null
-  const key = extensionId ? `${of.profileId}\u0000${extensionId}` : null
+  const key = extensionId ? proxyMarkKey(of.profileId, extensionId) : null
   // Read at render: once the effect has remembered the banner, `showing` keeps it up until the clock ends.
   const due = extensionId ? proxyMarkIsDue(shownThisLaunch, of.profileId, extensionId) : false
   const [showing, setShowing] = useState<string | null>(null)
   const { profileId } = of
+  const ask = useSyncExternalStore(onAsk, askedSoFar, askedSoFar)
   useEffect(() => {
     if (!key || !extensionId || !due) return
     rememberProxyMark(shownThisLaunch, profileId, extensionId)
@@ -51,8 +66,8 @@ export function ProxyPilotMark({ onStop, onFold, ...of }: Of & { onStop: (extens
       clearTimeout(timer)
       setShowing((now) => (now === key ? null : now))
     }
-  // oxlint-disable-next-line react-hooks/exhaustive-deps -- only the identity of the banner starts (and must not restart) the clock
-  }, [key])
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- only the identity of the banner starts the clock, and a click that asks for it again
+  }, [key, ask])
   if (!proxy || proxy.folded || !(due || showing === key)) return null
   return (
     <div className="sb-proxy" role="status">
@@ -69,12 +84,16 @@ export function ProxyPilotMark({ onStop, onFold, ...of }: Of & { onStop: (extens
   )
 }
 
-/** The folded banner: an icon of the footer that names the proxy and opens the banner again. */
-export function ProxyPilotChip({ onOpen, ...of }: Of & { onOpen: () => void }) {
+/** The icon of the footer: there as long as a proxy routes the profile, it names the proxy and opens the banner, with « Stop », again. The folded column gives its own class and bubble. */
+export function ProxyPilotChip({ onOpen, className = 'footer-side footer-proxy', bubble = (label) => ({ 'data-tip': label }), ...of }: Of & { onOpen: () => void; className?: string; bubble?: (label: string) => object }) {
   const proxy = proxyOf(of)
-  if (!proxy || !proxy.folded) return null
+  if (!proxy) return null
+  const open = () => {
+    askForBanner(of.profileId, proxy.id)
+    onOpen()
+  }
   return (
-    <button type="button" className="footer-side footer-proxy" data-tip={proxy.words} aria-label={`${proxy.full}. ${t('sidebar.ouvrir-le-bandeau-proxy')}`} onClick={onOpen}>
+    <button type="button" className={className} {...bubble(proxy.words)} aria-label={`${proxy.full}. ${t('sidebar.ouvrir-le-bandeau-proxy')}`} onClick={open}>
       <ShieldGlyph />
     </button>
   )

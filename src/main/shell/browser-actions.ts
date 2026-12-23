@@ -277,6 +277,13 @@ export abstract class BrowserActions extends BrowserNetwork {
       const reopened = state.sessions.find((s) => s.id === action.id)
       if (reopened?.space && !this.store.get().sessions.some((s) => s.id === action.id)) this.showToast(t('browser.espace-name-rouvert', { name: reopened.space.space.name }))
     }
+    // Switching an extension off may take its proxy away (the reducer does): the pages then leave by the person's own road again, which is said.
+    if (action.type === 'extension/set-enabled') {
+      const held = state.settings.profiles[action.profileId]?.proxyPilot
+      if (held?.server !== undefined && this.store.get().settings.profiles[action.profileId]?.proxyPilot?.server === undefined) {
+        this.noticeWindow().showToast(t('browser.name-a-rendu-le-proxy', { name: held.name }))
+      }
+    }
     // Settings that change what pages receive are applied to the open pages right away.
     // The proxy of a profile follows the pilot at once, and so do the lookups Lucium holds back meanwhile.
     if (action.type === 'extension/set-proxy-control' || action.type === 'extension/set-proxy-route') this.configureBlocker()

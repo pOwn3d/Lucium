@@ -13,6 +13,22 @@ export interface LandingGroup {
   readonly classList: { add(name: string): void; remove(name: string): void }
 }
 
+/** What the landing reads and changes of the scrolling content. */
+export interface LandingContent {
+  scrollTop: number
+  readonly scrollHeight: number
+  readonly clientHeight: number
+  readonly style: { setProperty(name: string, value: string): void; removeProperty(name: string): unknown }
+  querySelector(selector: string): { readonly offsetHeight: number } | null
+}
+
+/** What stays stuck at the top of the content while it scrolls (LivePreview.tsx, on « Mon Lucium »): a group landed under it would be hidden. */
+export const PINNED_TOP = '.preview-card'
+/** The air between what is pinned and the group. */
+const PINNED_GAP = 4
+/** The room added under the last card so that a group near the end can still reach its place (settings.css, `.settings-content`). */
+export const LANDING_ROOM = '--landing-room'
+
 /** The clock of the landing (the tests give their own). */
 export interface LandingTimers {
   set(run: () => void, ms: number): unknown
@@ -28,15 +44,23 @@ export const FOLD_BODY = '.more-settings-body'
 export const inClosedFold = (el: { closest(selector: string): { hidden: boolean } | null }): boolean => el.closest(FOLD_BODY)?.hidden === true
 
 /**
- * Takes the scrolling content to `group`: puts it 20 px under the top and lights it for `FLASH_MS` (a second arrival lights it again). Without a group
+ * Takes the scrolling content to `group`: puts it 20 px under the top, or just under what is pinned there (`PINNED_TOP`, adding room at the end of the
+ * page when it is too short to scroll that far), and lights it for `FLASH_MS` (a second arrival lights it again). Without a group
  * (an anchor that names none, or no anchor) the category starts from its top. Answers what ends the lighting, for the effect to give back.
  */
-export function landOnGroup(content: { scrollTop: number }, group: LandingGroup | null, timers: LandingTimers = realTimers): () => void {
+export function landOnGroup(content: LandingContent, group: LandingGroup | null, timers: LandingTimers = realTimers): () => void {
+  content.style.removeProperty(LANDING_ROOM)
   if (!group) {
     content.scrollTop = 0
     return () => undefined
   }
-  content.scrollTop = group.offsetTop - 20
+  const pinned = content.querySelector(PINNED_TOP)?.offsetHeight ?? 0
+  const target = group.offsetTop - (pinned > 0 ? pinned + PINNED_GAP : 20)
+  if (pinned > 0) {
+    const missing = target - (content.scrollHeight - content.clientHeight)
+    if (missing > 0) content.style.setProperty(LANDING_ROOM, `${missing}px`)
+  }
+  content.scrollTop = target
   group.classList.remove('pref-flash')
   void group.offsetWidth
   group.classList.add('pref-flash')

@@ -253,7 +253,7 @@ export abstract class ElectronEngineBase {
   protected readonly noticeListeners: Array<(message: string) => void> = []
   protected readonly changeListeners: Array<() => void> = []
   /** Told when an extension is gone from a profile, or is no longer the one the person chose: what the person allowed it goes (shell/browser-media.ts). */
-  protected readonly forgottenListeners: Array<(profileId: string, extensionId: string) => void> = []
+  protected readonly forgottenListeners: Array<(profileId: string, extensionId: string, removed: boolean) => void> = []
   protected readonly menuListeners: Array<(action: ExtensionMenuAction, profileId: string, extensionId: string) => void> = []
   protected readonly extensionPaths = new Set<string>()
   /** `--no-extensions`: no extension is loaded in a profile made from now on (see `disableExtensionsForSession`). */

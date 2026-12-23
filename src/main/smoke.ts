@@ -6,11 +6,12 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import { app, BrowserWindow as ElectronWindow, clipboard, Menu, nativeTheme, webContents as allWebContents, type BrowserWindow, type MenuItem, type WebContentsView } from 'electron'
+import { app, BrowserWindow as ElectronWindow, clipboard, Menu, nativeTheme, screen, webContents as allWebContents, type BrowserWindow, type MenuItem, type WebContentsView } from 'electron'
 import { hexToHsl } from '@shared/theme'
 import { adsBlockingPatch } from '@shared/privacy-dashboard'
 import { littleForms } from '@shared/little-name'
-import { Channel, type UiSnapshot } from '@shared/ipc'
+import { Channel, FLOATING_INSET, type UiSnapshot } from '@shared/ipc'
+import { FLOAT_SHADOW } from '@shared/frame-layout'
 import type { ElectronEngine } from './engine/electron-engine'
 import type { HistoryBook } from './history'
 import type { Browser } from './shell/browser'
@@ -552,10 +553,19 @@ export async function runEngineSmoke(
   await waitFor(() => store.get().settings.sidebarWidth === widthBefore, 3000)
 
   browser.dispatch({ type: 'settings/update', patch: { sidebarVisible: false } })
+  // The pointer of the Mac, where the person left it, holds a floating sidebar that comes up under it: its page says the pointer entered
+  // (App.tsx) after the check asked it to leave. The window is moved first, so that the pointer is off the strip the sidebar slides into.
+  const home = win.getBounds()
+  const cursor = screen.getCursorScreenPoint()
+  const clear = store.get().settings.sidebarWidth + FLOATING_INSET + FLOAT_SHADOW + 20
+  // The strip left of the pointer when the screen has the room, else the whole window to its right.
+  win.setPosition(cursor.x - clear >= screen.getDisplayNearestPoint(cursor).workArea.x ? cursor.x - clear : cursor.x + 20, home.y)
+  const pointer = `pointer at ${cursor.x}, window at ${win.getBounds().x}`
   browser.hotEdge(true)
   check('the pointer at the left edge slides the sidebar over the page', browser.isFloatingSidebarShown())
   browser.hotEdge(false)
-  check('and it slides away when the pointer leaves', await waitFor(() => !browser.isFloatingSidebarShown(), 3000))
+  check('and it slides away when the pointer leaves', await waitFor(() => !browser.isFloatingSidebarShown(), 3000), pointer)
+  win.setPosition(home.x, home.y)
   browser.dispatch({ type: 'settings/update', patch: { sidebarVisible: true } })
   await sleep(300)
 
