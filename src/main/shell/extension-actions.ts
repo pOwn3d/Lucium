@@ -4,6 +4,7 @@
 
 import type { ExtensionInfo } from '@shared/ipc'
 import { profileLabel } from '@shared/profiles'
+import { pilotShownName, type ProxyPilot } from '@shared/extension-proxy'
 import type { SidebarState } from '@shared/model'
 import type { Action } from '@shared/sidebar'
 import { updateSummary, type UpdateReport } from '@shared/web-store'
@@ -33,6 +34,16 @@ export class ExtensionActions {
     return profileLabel(this.env.state().settings, profileId)
   }
 
+  /**
+   * The name to use when the gesture took the proxy away, nothing otherwise. The window shows one notice at a time, so the one of the gesture takes
+   * the place of the one that said the proxy was given back and has to say it too; it is one line, so it says it first and names the extension
+   * once, as the banner does. `held` is the pilot of the profile as it was before.
+   */
+  private givenBackName(profileId: string, held: ProxyPilot | undefined, shortName: string | undefined): string | undefined {
+    if (held?.server === undefined || this.env.state().settings.profiles[profileId]?.proxyPilot?.server !== undefined) return undefined
+    return pilotShownName(held.name, shortName)
+  }
+
   /** An entry of the menu of an extension's icon. */
   menu(action: ExtensionMenuAction, profileId: string, extensionId: string): void {
     if (action === 'manage') return this.env.openExtensions(profileId, extensionId)
@@ -45,10 +56,16 @@ export class ExtensionActions {
 
   /** Switches an extension off (or on again) in one profile; the other profiles keep their own choice. */
   setEnabled(profileId: string, extensionId: string, enabled: boolean): void {
-    const name = this.find(profileId, extensionId)?.name ?? t('extension-actions.l-extension')
+    const info = this.find(profileId, extensionId)
+    const name = info?.name ?? t('extension-actions.l-extension')
+    const held = this.env.state().settings.profiles[profileId]?.proxyPilot
     this.env.dispatch({ type: 'extension/set-enabled', profileId, extensionId, enabled })
+    const profile = this.label(profileId)
+    const routed = this.givenBackName(profileId, held, info?.shortName)
     this.env.toast(
-      t(enabled ? 'extension-actions.name-est-reactivee-dans-le-profil-profile' : 'extension-actions.name-est-desactivee-dans-le-profil-profile', { name, profile: this.label(profileId) }),
+      routed !== undefined
+        ? t('extension-actions.proxy-rendu-name-est-desactivee', { name: routed, profile })
+        : t(enabled ? 'extension-actions.name-est-reactivee-dans-le-profil-profile' : 'extension-actions.name-est-desactivee-dans-le-profil-profile', { name, profile }),
       enabled ? undefined : { label: t('menu.annuler'), run: () => this.setEnabled(profileId, extensionId, true) }
     )
   }
@@ -69,9 +86,11 @@ export class ExtensionActions {
       ok: t('extension-actions.desinstaller')
     })
     if (!confirmed) return 'cancelled'
+    const held = this.env.state().settings.profiles[profileId]?.proxyPilot
     try {
       await this.env.engine.uninstallExtension(profileId, extensionId)
-      this.env.toast(t('extension-actions.name-est-desinstallee', { name: info.name }))
+      const routed = this.givenBackName(profileId, held, info.shortName)
+      this.env.toast(routed !== undefined ? t('extension-actions.proxy-rendu-name-est-desinstallee', { name: routed }) : t('extension-actions.name-est-desinstallee', { name: info.name }))
       return 'uninstalled'
     } catch (error) {
       console.error(`[extensions] cannot uninstall ${extensionId} from profile ${profileId}:`, error)

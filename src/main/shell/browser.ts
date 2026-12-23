@@ -154,10 +154,10 @@ export class Browser extends BrowserLayout {
       this.engine.onExtensionReview((ask) => this.askExtensionReview(ask))
       this.engine.onExtensionNotice((message) => this.noticeWindow().showToast(message))
       this.engine.onTabCapture((event) => this.onTabCapture(event))
-      this.engine.onExtensionForgotten((profileId, extensionId) => {
+      this.engine.onExtensionForgotten((profileId, extensionId, removed) => {
         this.forgetTabCaptureConsent(profileId, extensionId)
         this.forgetUserScriptsConsent(profileId, extensionId)
-        this.forgetProxyConsent(profileId, extensionId)
+        this.forgetProxyConsent(profileId, extensionId, removed)
       })
       this.engine.onExtensionProxy((profileId, extensionId, route) => this.holdExtensionProxy(profileId, extensionId, route))
       // The yes of the sheet of an installation. The reducer replaces no other extension that drives this proxy.

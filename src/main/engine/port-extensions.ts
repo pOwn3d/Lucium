@@ -167,8 +167,8 @@ export interface EngineExtensionRuntime {
   startDownload(profileId: string, url: string, options: { filename?: string; extensionId: string }): Promise<string>
   /** Called when a capture of the sound of a tab begins or ends, and when an extension that is not allowed to capture asks to (shared/tab-capture.ts). */
   onTabCapture(listener: (event: TabCaptureEvent) => void): void
-  /** An extension is gone from a profile (uninstalled, its folder forgotten) or no longer the one the person chose (its folder asks for other permissions, or has another identifier). */
-  onExtensionForgotten(listener: (profileId: string, extensionId: string) => void): void
+  /** An extension is gone from a profile (uninstalled, its folder forgotten) or no longer the one the person chose (its folder asks for other permissions, or has another identifier). `removed`: the person took it away. */
+  onExtensionForgotten(listener: (profileId: string, extensionId: string, removed: boolean) => void): void
   /** What lets an extension capture the sound of a tab changed outside the engine's own settings (a lock): the captures that are no longer allowed end, and the sound comes back. */
   reconsiderTabCaptures(): void
   /** The person stops the capture of a tab's sound: the extension is asked to end its stream, the sound comes back, and the tab has to be handed over to it again. True when one ran. */

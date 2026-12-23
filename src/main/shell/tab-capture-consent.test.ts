@@ -26,6 +26,7 @@ function windowWith() {
   const dispatch = (action: Action): void => void (state = reduce(state, action, ctx))
   for (const [profileId, extensionId] of [['default', B], ['default', C], ['work', B]] as const) dispatch({ type: 'extension/set-tab-capture', profileId, extensionId, allowed: true })
   const actions: Action[] = []
+  const toasts: string[] = []
   const fake = fakeBrowser({
     store: { get: () => state, subscribe: () => () => undefined, root: () => ({ get: () => state }) },
     dispatch: (action: Action) => (actions.push(action), dispatch(action)),
@@ -35,13 +36,17 @@ function windowWith() {
     group: new Set(),
     forgetTabCaptureConsent: (profileId: string, extensionId: string) => shell['forgetTabCaptureConsent']!.call(fake.self, profileId, extensionId),
     forgetUserScriptsConsent: (profileId: string, extensionId: string) => shell['forgetUserScriptsConsent']!.call(fake.self, profileId, extensionId),
-    forgetProxyConsent: (profileId: string, extensionId: string) => shell['forgetProxyConsent']!.call(fake.self, profileId, extensionId)
+    forgetProxyConsent: (profileId: string, extensionId: string, removed: boolean) => shell['forgetProxyConsent']!.call(fake.self, profileId, extensionId, removed),
+    noticeWindow: () => ({ showToast: (message: string) => void toasts.push(message) })
   })
   shell['start']!.call(fake.self)
   const registered = fake.calls.filter((call) => call.name === 'engine.onExtensionForgotten')
   return {
     registered,
-    forgotten: (profileId: string, extensionId: string) => (registered[0]!.args[0] as (profileId: string, extensionId: string) => void)(profileId, extensionId),
+    forgotten: (profileId: string, extensionId: string, removed = false) => (registered[0]!.args[0] as (profileId: string, extensionId: string, removed: boolean) => void)(profileId, extensionId, removed),
+    toasts,
+    route: (profileId: string, extensionId: string) => dispatch({ type: 'extension/set-proxy-route', profileId, extensionId, route: { server: 'fr.proxy.example:443', bypass: [] } }),
+    pilot: (profileId: string) => state.settings.profiles[profileId]?.proxyPilot,
     allowed: (profileId: string) => state.settings.profiles[profileId]?.tabCaptureExtensions,
     allowProxy: (profileId: string, extensionId: string) => dispatch({ type: 'extension/set-proxy-control', profileId, extensionId, name: 'VPN', allowed: true }),
     allowScripts: (profileId: string, extensionId: string) => dispatch({ type: 'extension/set-user-scripts', profileId, extensionId, allowed: true }),
@@ -67,7 +72,31 @@ describe('what the person allowed an extension to capture', () => {
     const world = windowWith()
     world.allowProxy('default', B)
     world.forgotten('default', B)
-    expect(world.actions).toContainEqual({ type: 'extension/forget-proxy-control', profileId: 'default', extensionId: B })
+    expect(world.actions).toContainEqual({ type: 'extension/forget-proxy-control', profileId: 'default', extensionId: B, removed: false })
+  })
+
+  it('gives the proxy back with a removal, and says so; a folder that changed keeps the route cut without a word', () => {
+    const changed = windowWith()
+    changed.allowProxy('default', B)
+    changed.route('default', B)
+    changed.forgotten('default', B)
+    expect(changed.pilot('default')).toMatchObject({ server: 'fr.proxy.example:443', gone: true })
+    expect(changed.toasts).toEqual([])
+
+    const removed = windowWith()
+    removed.allowProxy('default', B)
+    removed.route('default', B)
+    removed.forgotten('default', B, true)
+    expect(removed.pilot('default')).toBeUndefined()
+    expect(removed.toasts).toHaveLength(1)
+    expect(removed.toasts[0]).toContain('VPN')
+
+    // An extension that held no route gave nothing back.
+    const idle = windowWith()
+    idle.allowProxy('default', B)
+    idle.forgotten('default', B, true)
+    expect(idle.pilot('default')).toBeUndefined()
+    expect(idle.toasts).toEqual([])
   })
 
   it('goes with the extension, in the profile it left, and with no other extension and no other profile', () => {

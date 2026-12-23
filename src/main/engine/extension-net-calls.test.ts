@@ -164,6 +164,26 @@ function profileMade() {
 const extension = (path = folder) => ({ id: EXT, name: 'Tab Stash', version: '1.0', path, manifest: { manifest_version: 3, permissions: ['declarativeNetRequest'] } })
 
 describe('what the person allowed an extension to capture, when the extension goes or asks for more', () => {
+  const onRemoval = (world: ReturnType<typeof profileMade>) => {
+    const removed: boolean[] = []
+    ;(world.engine as unknown as { onExtensionForgotten(listener: (profileId: string, extensionId: string, removed: boolean) => void): void }).onExtensionForgotten((_profileId, _extensionId, byThePerson) => void removed.push(byThePerson))
+    return removed
+  }
+
+  it('says a removal by the person (uninstall, folder taken out) apart from a folder that only changed', async () => {
+    const world = profileMade()
+    const removed = onRemoval(world)
+    const withPermissions = (permissions: string[]) => ({ ...extension(), manifest: { manifest_version: 3, permissions } })
+    world.ses.extensions.emit('extension-loaded', {}, withPermissions(['activeTab']))
+    world.ses.extensions.emit('extension-unloaded', {}, withPermissions(['activeTab']))
+    world.ses.extensions.emit('extension-loaded', {}, withPermissions(['activeTab', 'tabs']))
+    expect(removed).toEqual([false])
+    methods['forgetExtensionFolder']!.call(world.engine, folder)
+    Object.assign(world.engine, { webStore: { uninstall: vi.fn(async () => undefined) } })
+    await methods['uninstallExtension']!.call(world.engine, 'p', EXT)
+    expect(removed).toEqual([false, true, true])
+  })
+
   const onChange = (world: ReturnType<typeof profileMade>) => {
     const forgotten: Array<[string, string]> = []
     ;(world.engine as unknown as { onExtensionForgotten(listener: (profileId: string, extensionId: string) => void): void }).onExtensionForgotten((profileId, extensionId) => void forgotten.push([profileId, extensionId]))

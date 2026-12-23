@@ -20,8 +20,10 @@ export interface ProxyPilot {
   name: string
   server?: string
   bypass?: string[]
-  /** The extension was uninstalled while it held a route: nothing is granted to it any more, and the route is cut until the person stops it. */
+  /** The folder of the extension changed while it held a route: nothing is granted to it any more, and the route is cut until the person stops it. */
   gone?: true
+  /** Goes with `gone`. A cut saved without it was written by a former version, for an uninstall too, and is not read back. */
+  changed?: true
 }
 
 /** How long a name the banner of the proxy shows. */
@@ -114,8 +116,10 @@ export const pilotName = (name: unknown, id: string): string => {
 /** What a state file may say about the pilot of a profile. A route that cannot be read cuts nothing loose: the pilot keeps its switch, with no route. */
 export function cleanPilot(raw: unknown): ProxyPilot | null {
   if (!isRecord(raw) || typeof raw['id'] !== 'string' || !EXTENSION_ID.test(raw['id'])) return null
+  // Former versions kept the route of an uninstalled extension, cut: that proxy is given back at the launch.
+  if (raw['gone'] === true && raw['changed'] !== true) return null
   const route = cleanRoute(raw)
-  return { id: raw['id'], name: pilotName(raw['name'], raw['id']), ...(route ?? {}), ...(route && raw['gone'] === true ? { gone: true as const } : {}) }
+  return { id: raw['id'], name: pilotName(raw['name'], raw['id']), ...(route ?? {}), ...(route && raw['gone'] === true ? { gone: true as const, changed: true as const } : {}) }
 }
 
 export const routeOf = (pilot: ProxyPilot | undefined): ProxyRoute | null => (pilot?.server !== undefined ? { server: pilot.server, bypass: pilot.bypass ?? [] } : null)

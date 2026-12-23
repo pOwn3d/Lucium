@@ -210,20 +210,55 @@ describe('what a restored file, a patch or an uninstall may not give back', () =
     expect(reduce(mine, { type: 'settings/update', patch: { profiles: {} } }, ctx).settings.profiles).toEqual({ default: consents })
   })
 
-  it('forgets the agreement with the uninstall and keeps the route cut, until the person stops it', () => {
+  it('takes the agreement back from a folder that changed and keeps the route cut, until the person stops it', () => {
     const forget = { type: 'extension/forget-proxy-control' as const, profileId: 'default', extensionId: VPN }
     const state = run([allow, connect, forget])
-    expect(state.settings.profiles['default']?.proxyPilot).toEqual({ ...pilot, gone: true })
+    expect(state.settings.profiles['default']?.proxyPilot).toEqual({ ...pilot, gone: true, changed: true })
     expect(planProxies(state.settings)?.profiles['default']).toEqual({ mode: 'fixed_servers', proxyRules: 'http://127.0.0.1:9' })
     expect(holdsOwnLookups(state.settings)).toBe(true)
     // Installed again, it has nothing until the person says so.
     expect(proxyAnswer(state.settings.profiles['default']?.proxyPilot, VPN).levelOfControl).toBe('not_controllable')
     expect(isPilotChallenge(state.settings.profiles['default']?.proxyPilot, 'fr.proxy.example', 443)).toBe(false)
     expect(reduce(state, connect, ctx)).toBe(state)
-    expect(cleanPilot(state.settings.profiles['default']?.proxyPilot)).toEqual({ ...pilot, gone: true })
+    expect(cleanPilot(state.settings.profiles['default']?.proxyPilot)).toEqual({ ...pilot, gone: true, changed: true })
     expect(reduce(state, allow, ctx).settings.profiles['default']?.proxyPilot).toEqual(pilot)
     expect(reduce(state, { ...allow, allowed: false }, ctx).settings.profiles['default']).toBeUndefined()
     expect(run([allow, forget]).settings.profiles['default']).toBeUndefined()
+  })
+
+  it('gives the proxy back when the person removes the extension, a cut route included', () => {
+    const removed = { type: 'extension/forget-proxy-control' as const, profileId: 'default', extensionId: VPN, removed: true }
+    for (const before of [run([allow, connect]), run([allow, connect, { ...removed, removed: false }])]) {
+      const state = reduce(before, removed, ctx)
+      expect(state.settings.profiles['default']).toBeUndefined()
+      expect(planProxies(state.settings)).toBeNull()
+      expect(holdsOwnLookups(state.settings)).toBe(false)
+    }
+    // The removal of another extension takes nothing.
+    const held = run([allow, connect])
+    expect(reduce(held, { ...removed, extensionId: OTHER }, ctx)).toBe(held)
+  })
+
+  it('gives the proxy back when the person switches the extension off, keeps the switch, and takes no route from it meanwhile', () => {
+    const off = { type: 'extension/set-enabled' as const, profileId: 'default', extensionId: VPN, enabled: false }
+    const state = run([allow, connect, off])
+    expect(state.settings.profiles['default']).toEqual({ disabledExtensions: [VPN], proxyPilot: { id: VPN, name: 'VPN' } })
+    expect(planProxies(state.settings)).toBeNull()
+    // A `set` it sent just before it was taken out of the session changes nothing.
+    expect(reduce(state, connect, ctx)).toBe(state)
+    const back = reduce(state, { ...off, enabled: true }, ctx)
+    expect(reduce(back, connect, ctx).settings.profiles['default']?.proxyPilot).toEqual(pilot)
+    // Switching another one off takes nothing; a cut route goes whole, as its agreement was gone already.
+    expect(run([allow, connect, { ...off, extensionId: OTHER }]).settings.profiles['default']?.proxyPilot).toEqual(pilot)
+    expect(run([allow, connect, { type: 'extension/forget-proxy-control', profileId: 'default', extensionId: VPN }, off]).settings.profiles['default']?.proxyPilot).toBeUndefined()
+  })
+
+  it('gives back at the launch what a former version left behind: a route cut by an uninstall, a route of a switched-off extension', () => {
+    const read = (own: Record<string, unknown>) => cleanProfileOverrides({ default: own })['default']
+    expect(read({ proxyPilot: { ...pilot, gone: true } })).toBeUndefined()
+    expect(read({ proxyPilot: pilot, disabledExtensions: [VPN] })).toEqual({ disabledExtensions: [VPN], proxyPilot: { id: VPN, name: 'VPN' } })
+    expect(read({ proxyPilot: { ...pilot, gone: true, changed: true }, disabledExtensions: [VPN] })).toEqual({ disabledExtensions: [VPN] })
+    expect(read({ proxyPilot: pilot })).toEqual({ proxyPilot: pilot })
   })
 
   it('is not an action the interface may send', () => {

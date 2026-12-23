@@ -127,8 +127,13 @@ export function withExtensionEnabled(profiles: ProfileOverrides, profileId: stri
   const { disabledExtensions: _dropped, ...rest } = own
   const next: ProfileSettings = off.length > 0 ? { ...rest, disabledExtensions: off } : rest
   const { [profileId]: _old, ...others } = profiles
-  return Object.keys(next).length > 0 ? { ...others, [profileId]: next } : others
+  const switched = Object.keys(next).length > 0 ? { ...others, [profileId]: next } : others
+  const pilot = own.proxyPilot
+  return !enabled && pilot?.id === extensionId ? withPilot(switched, profileId, withoutRoute(pilot)) : switched
 }
+
+/** The pilot of an extension the person switched off: its proxy is given back and its switch stays. A cut route goes whole, its agreement was gone. */
+const withoutRoute = (pilot: ProxyPilot): ProxyPilot | null => (pilot.gone ? null : { id: pilot.id, name: pilot.name })
 
 /** The profile settings with one extension allowed or not to run user scripts in one profile (shared/extension-user-scripts.ts). The profile's entry goes when nothing is left in it. */
 export function withExtensionUserScripts(profiles: ProfileOverrides, profileId: string, extensionId: string, allowed: boolean): ProfileOverrides {
@@ -182,9 +187,9 @@ export function withProxyPilot(profiles: ProfileOverrides, profileId: string, ex
   if (!PROFILE_ID.test(profileId) || !/^[a-p]{32}$/.test(extensionId)) return profiles
   const held = profiles[profileId]?.proxyPilot
   if (allowed) {
-    // Allowed again after it was uninstalled: its route comes back as it was left.
+    // Allowed again after its folder changed: its route comes back as it was left.
     if (held?.gone && held.id === extensionId) {
-      const { gone: _gone, ...back } = held
+      const { gone: _gone, changed: _changed, ...back } = held
       return withPilot(profiles, profileId, back)
     }
     return held ? profiles : withPilot(profiles, profileId, { id: extensionId, name: pilotName(name, extensionId) })
@@ -193,13 +198,16 @@ export function withProxyPilot(profiles: ProfileOverrides, profileId: string, ex
 }
 
 /**
- * The extension that drove the proxy was uninstalled: the agreement goes with it, so that installing it again finds nothing granted. A route it
- * held stays, cut (`appliedRoute`): the pages of the profile fail until the person presses « Arrêter », they never leave by their own road.
+ * The extension that drove the proxy left the profile: the agreement goes with it, so that installing it again finds nothing granted. Removed by
+ * the person (uninstalled, its folder taken out), its proxy goes too. A folder that only changed is nobody's choice: the route it held stays, cut
+ * (`CUT_ROUTE`), and the pages of the profile fail until the person presses « Arrêter » rather than leave by their own road.
  */
-export function withProxyForgotten(profiles: ProfileOverrides, profileId: string, extensionId: string): ProfileOverrides {
+export function withProxyForgotten(profiles: ProfileOverrides, profileId: string, extensionId: string, removed = false): ProfileOverrides {
   const held = PROFILE_ID.test(profileId) ? profiles[profileId]?.proxyPilot : undefined
-  if (!held || held.id !== extensionId || held.gone) return profiles
-  return withPilot(profiles, profileId, routeOf(held) ? { ...held, gone: true } : null)
+  if (!held || held.id !== extensionId) return profiles
+  if (removed) return withPilot(profiles, profileId, null)
+  if (held.gone) return profiles
+  return withPilot(profiles, profileId, routeOf(held) ? { ...held, gone: true, changed: true } : null)
 }
 
 /** The proxy the allowed extension set, or gave back (`null`). Of any other extension: nothing changes. */
@@ -208,6 +216,8 @@ export function withProxyRoute(profiles: ProfileOverrides, profileId: string, ex
   if (!held || held.id !== extensionId || held.gone) return profiles
   const clean = route === null ? null : cleanRoute(route)
   if (route !== null && !clean) return profiles
+  // A `set` sent just before the extension was switched off would put the profile back on a proxy nobody drives any more.
+  if (clean && profiles[profileId]?.disabledExtensions?.includes(extensionId)) return profiles
   if (JSON.stringify(routeOf(held)) === JSON.stringify(clean)) return profiles
   return withPilot(profiles, profileId, { id: held.id, name: held.name, ...(clean ?? {}) })
 }
@@ -268,7 +278,9 @@ export function cleanProfileOverrides(input: unknown): ProfileOverrides {
     const captures = cleanDisabledExtensions(value['tabCaptureExtensions'])
     if (captures.length > 0) own.tabCaptureExtensions = captures
     const pilot = cleanPilot(value['proxyPilot'])
-    if (pilot) own.proxyPilot = pilot
+    // Switched off while it routed the profile, under a former version: its proxy is given back.
+    const kept = pilot && off.includes(pilot.id) ? withoutRoute(pilot) : pilot
+    if (kept) own.proxyPilot = kept
     const scripting = cleanDisabledExtensions(value['userScriptExtensions'])
     if (scripting.length > 0) own.userScriptExtensions = scripting
     const newTab = value['newTabExtension']
