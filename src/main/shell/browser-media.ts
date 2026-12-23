@@ -11,6 +11,7 @@ import type { Page, TabCaptureEvent } from '../engine/types'
 import { t } from '@shared/i18n'
 import type { FloatingOwner, FloatingVideo } from './floating-video'
 import type { CallOwner, CallWindow } from './call-window'
+import type { VideoSpace } from './video-space'
 import { onTopHolds, siteToOffer } from '@shared/call-window'
 import { getLockService } from '../lock-service'
 import { MEDIA_SETTLE_MS } from './browser-base'
@@ -230,6 +231,11 @@ export abstract class BrowserMedia extends BrowserActions {
   // ---- the call mini window (call-window.ts): the whole page of a tab in a call ----
 
   /** The call mini window, made by index.ts for the whole group; `changed` rebuilds the menus, which list the calls. */
+  /** The window of a page's full screen in its own Space, made with the other own windows (own-windows-wiring.ts). */
+  setVideoSpace(space: VideoSpace): void {
+    this.videoSpace = space
+  }
+
   setCallWindow(window: CallWindow, changed: () => void): void {
     this.callWindow = window
     this.callsListener = changed
@@ -303,6 +309,10 @@ export abstract class BrowserMedia extends BrowserActions {
         void page?.controlMedia(control).catch((error: unknown) => console.error('[call] the gesture could not be passed to the site:', error instanceof Error ? error.message : String(error)))
       },
       spaceOf: (tabId) => this.store.get().tabs.find((tab) => tab.id === tabId)?.spaceId,
+      schemeOf: (tabId) => {
+        const owner = this.ownerOf(tabId) ?? this
+        return owner.forcedScheme(owner.store.get().tabs.find((tab) => tab.id === tabId)?.spaceId)
+      },
       screenShared: () => [...this.leader.group].some((browser) => [...browser.pages.values()].some((page) => page.sharesScreen?.() === true)),
       windowBounds: () => (this.win.isDestroyed() ? null : this.win.getBounds()),
       sidebarRight: () => this.placement().right,

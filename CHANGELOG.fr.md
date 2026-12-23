@@ -2,6 +2,60 @@
 
 Les changements visibles de Lucium, en français. C'est ce texte que la feuille « Nouveautés » de l'application montre quand l'interface est en français ; la référence est [CHANGELOG.md](CHANGELOG.md), en anglais, publié avec chaque version. Chaque ligne a son équivalent anglais, avec un titre en gras suivi de deux-points. Une pull request n’écrit pas ici : elle ajoute ses lignes dans [changelog.d/](changelog.d/README.md), un fichier par changement, assemblés à la sortie.
 
+## [1.1.27] - 2026-12-23
+
+On peut personnaliser la barre d’outils par glisser-déposer, vider le cache du site affiché d’un bouton, copier le texte d’une image, enregistrer des styles d’apparence et appairer un iPhone avec des étapes plus claires. S’y ajoutent la densité et la forme de l’interface, une image fixe sous les fonds vidéo quand le Mac économise l’énergie, un gestionnaire de tâches qui liste toutes les fenêtres et de nombreuses corrections d’affichage et de sortie.
+
+### Ajouts
+
+- **Appairage d’un iPhone** : l’adresse et le code se copient d’un clic, et « Nouveau code » en remplace un.
+- **Copier et coller dans la barre de commandes** : deux boutons à droite de la ligne de saisie, « Copier l’adresse » (sur une page) et « Coller et aller », qui ouvre l’adresse du presse-papiers ou lance la recherche. Les deux sont aussi dans le filtre « Actions ».
+- **Barre d’outils au glisser-déposer** : Actualiser, Infos du site et Extensions se déplacent à la souris dans la barre, ou se retirent en les glissant hors d’elle ; la feuille « Personnaliser la barre d’outils… » a une barre et une palette, au pointeur ou avec Espace et les flèches, annoncées par VoiceOver. Échap annule.
+- **Barre d’outils personnalisable** : « Personnaliser la barre d’outils… », dans « Plus d’actions », masque les boutons choisis et place Actualiser, Infos du site et Extensions d’un côté ou de l’autre de l’adresse, au clavier avec Monter et Descendre.
+- **Densité et forme de l’interface** : dans Mon Lucium › Interface, « Densité » (Compacte, Standard, Aérée) et « Forme » (Arrondie, Nette). Standard et Arrondie, par défaut, ne changent rien. Les pages web ne sont pas concernées, et le fichier d’apparence emporte les deux réglages.
+- **Fonds vidéo en image fixe** : avec « Réduire les animations » (macOS ou Lucium) en mode économie de batterie, en mode économie d’énergie du Mac ou quand sa batterie est faible, la vidéo devient une image fixe, avec la mention « Image fixe » à la place des boutons. Un réglage permet de laisser la vidéo tourner dans ces cas d’économie d’énergie.
+- **Erreurs d’appairage sur l’iPhone** : un bouton sous chaque erreur pour réessayer, lire un nouveau code ou ouvrir les réglages d’iOS.
+- **Appairage sur l’iPhone** : un écran dit que le Mac est appairé, avec son nom, au lieu de la feuille qui se fermait toute seule.
+- **iPhone en espagnol** : toute l’application iPhone, appairage avec un Mac compris, est désormais en espagnol.
+- **Connexion en deux étapes** : sur une page qui demande d’abord l’identifiant, le remplissage écrit maintenant l’identifiant seul ; le mot de passe se remplit à l’écran suivant, à votre demande.
+- **Plein écran dans son propre Space** : sur macOS, un réglage (éteint par défaut, avec les réglages des fenêtres) envoie la page en plein écran dans un Space à part ; la fenêtre reste à sa place et Échap ramène la page dans son onglet.
+- **Vos derniers fichiers quand un site en demande un** : une option, désactivée par défaut, dans Réglages › Téléchargements et fichiers. Une feuille de Lucium propose les derniers téléchargements et captures que le champ accepte ; rien n’est envoyé sans que vous le joigniez, et jamais en navigation privée.
+- **Plusieurs mots-clés d’un coup** : « Raccourci pour ce site » accepte plusieurs mots-clés, séparés par des espaces ou des virgules, et nomme ceux déjà pris sans bloquer les autres.
+- **Mes styles** : dans le panneau du thème, enregistrez jusqu’à 20 styles d’apparence, renommez-les, exportez-les en fichier de thème et importez-les.
+- **Copier le texte d’une image** (macOS et Windows) : un clic droit sur une image propose « Copier le texte de l’image ». La reconnaissance est faite par le système, sur votre ordinateur : rien n’est envoyé. Non disponible sous Linux.
+- **Vider le cache du site et recharger** : un bouton à côté d’Actualiser (aussi ⌥⌘R) vide le cache du site affiché puis le recharge, sans toucher aux cookies ni aux identifiants. Une confirmation est demandée avant ; « Annuler » est le choix par défaut.
+
+### Changements
+
+- **Image dans l’image** : la fenêtre flottante reprend sa dernière taille et sa dernière place après un redémarrage de Lucium.
+- **Enregistrer un relevé** (panneau des ressources et Gestionnaire de tâches) : un clic écrit le fichier dans Téléchargements, avec un lien pour le montrer dans le Finder. Il liste désormais les domaines des onglets ouverts, jamais leurs titres ni leurs adresses complètes.
+- **Dossier de synchronisation refusé** : les Réglages l’expliquent et proposent « Réessayer maintenant ». Après trois échecs de suite, Lucium arrête et dit quoi faire.
+
+### Corrections
+
+- **Appairage d’un iPhone** : un message d’erreur reste lisible, un code expiré et un essai qui échoue sont dits, avec « Nouveau code ».
+- **Apparence par espace** : un espace réglé sur « Clair » ou « Sombre » l’est aussi dans la mini-fenêtre ouverte sur la barre de commandes, dans la mini-fenêtre d’appel, sur les infobulles, sur la bulle d’adresse d’un lien et sur l’avis de plein écran, quel que soit le thème de l’ordinateur.
+- **Téléchargements avec la barre à droite** : le panneau s’ouvre du côté de la page, reste dans la fenêtre et son en-tête n’est plus tronqué.
+- **Accès au disque annoncé** : au premier lancement, l’étape d’import dit quel navigateur demande l’accès complet au disque avant le choix.
+- **Jours de la plage de concentration** : les jours choisis se distinguent des autres, et restent lisibles quand l’horaire est éteint.
+- **Nouveautés** : le lien de la page À propos ouvre la dernière version publiée, et non la liste des versions.
+- **Quitter avec un menu ouvert** : le menu ouvert se ferme à l’apparition de la question.
+- **Quitter Lucium en arrière-plan** : sur Mac, Lucium passe au premier plan pour poser sa question, au lieu de la poser sans que vous la voyiez.
+- **Textes et aperçu** : titre du panneau des ressources entier, pied de la barre de commandes plus court, question « Quitter » reformulée, « Aperçu en direct » sombre quand l’espace l’est.
+- **Boutons désactivés des Réglages** : leur libellé reste lisible en clair comme en sombre.
+- **Bouton principal des Réglages enfoncé** : son libellé reste lisible pendant qu’on l’actionne au clavier.
+- **Choix segmentés en thème sombre** : dans les Réglages, le segment choisi est désormais plus clair que les autres au lieu d’être plus sombre.
+- **Sous-pages des Réglages** : le titre de la page ne s’entoure plus d’un anneau à l’ouverture.
+- **Texte net sur un fond vidéo** : l’ombre qui floutait les titres est retirée ; un voile uni passe derrière la barre latérale.
+- **Vidéo de fond** : les infobulles de ses commandes s’affichent, dont la raison de la pastille « Image fixe ».
+- **Synchronisation par dossier partagé** : un fichier tenu ouvert par Windows ou le réseau n’arrête plus toute la lecture, et une synchronisation qui échoue est désormais signalée dans les Réglages avec son code d’erreur.
+- **Vue d’ensemble des onglets** : un site dont l’icône ne charge pas montre sa lettre au lieu d’une image cassée.
+- **Gestionnaire de tâches** : les colonnes et les boutons du bas ne sortent plus de la fenêtre.
+- **Gestionnaire de tâches** : « Mettre en veille » ne dit plus qu’un onglet est en veille quand il est resté éveillé, « Annuler » après « Fermer l’onglet » le remet dans sa fenêtre et à sa place, et les onglets en veille n’affichent plus d’identifiant de processus négatif.
+- **Gestionnaire de tâches** : avec les fenêtres aux onglets indépendants, les onglets de toutes les fenêtres sont désormais nommés, comptés comme dans le relevé, et peuvent être mis en veille ou fermés.
+- **« Appliquer à tous les espaces » dans le panneau Thème** : le lien reste lisible quand il n’y a qu’un espace et qu’il est inactif.
+- **Panneau du thème** : il se ferme quand vous cliquez à côté, sur la page ou la barre latérale, et garde votre choix.
+
 ## [1.1.26] - 2026-12-21
 
 On peut regarder dans un dossier fermé sans l’ouvrir, suivre les demandes de fusion GitLab dans les dossiers en direct, ouvrir les liens e-mail dans sa messagerie web et enregistrer l’état des ressources dans un fichier local. La synchronisation par dossier demande maintenant le code d’appairage et la phrase, et plusieurs protections sont renforcées : imports, téléchargements, extensions, icônes de site, pages locales et effacement des données.

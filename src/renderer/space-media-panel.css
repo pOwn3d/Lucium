@@ -144,7 +144,6 @@
 .space-veil-swatch.none { width: auto; height: auto; border-radius: var(--r-s); padding: 0 var(--sp-2); font-size: var(--t-s); background: var(--surface); color: var(--text); }
 .space-veil-swatch.on { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
 .space-veil-swatch:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 2px; }
-.space-halo { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--t-s); color: var(--text); }
 /* Whether the veil was measured from the file or set by hand, with the way back to the measure; the button stays where it is, greyed, once it has nothing to do. */
 .space-veil-auto { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); font-size: var(--t-s); color: var(--text-2); }
 .space-veil-auto .space-veil-swatch[aria-disabled='true'] { opacity: 0.5; cursor: default; }

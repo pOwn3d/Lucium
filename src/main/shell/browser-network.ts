@@ -100,6 +100,12 @@ export abstract class BrowserNetwork extends BrowserPublish {
     if (!this.isPrivate()) this.engine.setMediaBridge(this.store.get().settings.mediaPlayer)
   }
 
+  /** The pages hand their file fields to Lucium only while the setting is on; the main window's holds for every window. */
+  protected configureFileOffer(): void {
+    if (this.isSecondary() && this.leader !== this) return this.leader.configureFileOffer()
+    if (!this.isPrivate()) this.engine.setFileOffer(this.store.get().settings.offerRecentFiles)
+  }
+
   /** The JSON viewer (Settings › Fonctions en option) is bound to the pages of every session while it is on; the main window's setting holds for every window. */
   protected configureJsonViewer(): void {
     if (this.isSecondary() && this.leader !== this) return this.leader.configureJsonViewer()

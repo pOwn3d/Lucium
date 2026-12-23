@@ -1,6 +1,6 @@
 # Fonds vidéo de Lucium
 
-Les vidéos proposées dans le panneau Fond d'un espace (« Vidéos de Lucium »). Elles sont livrées dans les ressources de l'application pour macOS et Linux, pas dans le paquet Windows (`electron-builder.yml`, `extraResources` de `mac` et de `linux`), lues comme un média de l'utilisateur et jamais écrites ni supprimées (`src/shared/builtin-backgrounds.ts`, `src/main/media-storage.ts`).
+Les vidéos proposées dans le panneau Fond d'un espace (« Vidéos de Lucium »). Elles sont livrées dans les ressources de l'application pour macOS, Windows et Linux (`electron-builder.yml`, `extraResources` de `mac`, de `win` et de `linux`), lues comme un média de l'utilisateur et jamais écrites ni supprimées (`src/shared/builtin-backgrounds.ts`, `src/main/media-storage.ts`).
 
 Générées pour Lucium avec Higgsfield (abonnement payant du mainteneur), neuf le 6 novembre 2026, cinq les 4 et 5 décembre 2026 et huit le 17 décembre 2026 : une image fixe (GPT Image 2.6), animée en boucle avec la même image au début et à la fin, sans son. Les neuf de novembre sont en plus fondues sur une seconde au raccord (ffmpeg `xfade`) ; les treize de décembre ne sont pas montées.
 
@@ -31,7 +31,7 @@ Générées pour Lucium avec Higgsfield (abonnement payant du mainteneur), neuf 
 
 Encodage des neuf de novembre : H.264 `crf 26`, `+faststart`. Les vignettes `lucium-*.jpg` (180×320) sont prises à 2 s de chaque vidéo (pour les treize de décembre, recadrées de quelques points pour tomber en 9:16 : `crop=718:1276,scale=180:320`). Poids des vingt-deux vidéos le 17 décembre 2026 : 32,5 Mio (11,5 pour les neuf, 7,0 pour les cinq, 13,9 pour les huit du 17 décembre) ; le test borne chacune à 3 Mio (la plus lourde fait 2,9) et le total à 34 Mio, relevé de 20 pour les huit nouvelles : elles ajoutent 13,9 Mio, il reste 1,5 Mio de marge.
 
-L'intensité du voile proposée avec chaque vidéo se déduit de sa vignette (luminosité moyenne des 60 % de gauche) : si une vidéo change, refaire la mesure décrite dans `src/shared/builtin-backgrounds.ts`.
+Chaque vidéo arrive avec un voile noir uni dont la force vient de la mesure de toute sa boucle (`docs/contraste-fonds-video.md`) : si une vidéo change, relancer `node scripts/background-contrast/measure.mjs` et ajuster `MIN_VEIL` dans `src/shared/builtin-backgrounds.ts`.
 
 Aucune vidéo de banque d'images (Mixkit) ici : leur licence permet de s'en servir dans un projet, pas de les redistribuer telles quelles.
 
@@ -54,7 +54,7 @@ Ce que le dépôt établit :
 
 ## Licence : aucune
 
-**Ces quarante-quatre fichiers n'ont aucune licence libre.** Ils ne sont ni sous la GPL-3.0-or-later du reste du dépôt, ni sous une licence Creative Commons. Le mainteneur les distribue avec Lucium (pour macOS et Linux seulement) en s'appuyant sur les conditions du service de génération, lues dans leur version du 23 octobre 2026 (avant les treize vidéos de décembre ; rien ici n'établit qu'elles ont été relues depuis) ; le projet ne promet à personne le droit de les réutiliser. La notice complète est à la racine : [`NOTICE-MEDIA.fr.md`](../../NOTICE-MEDIA.fr.md) (en anglais : [`NOTICE-MEDIA.md`](../../NOTICE-MEDIA.md)).
+**Ces quarante-quatre fichiers n'ont aucune licence libre.** Ils ne sont ni sous la GPL-3.0-or-later du reste du dépôt, ni sous une licence Creative Commons. Le mainteneur les distribue avec Lucium (pour macOS, Windows et Linux) en s'appuyant sur les conditions du service de génération, lues dans leur version du 23 octobre 2026 (avant les treize vidéos de décembre), puis relues le 22 décembre 2026 dans leur version du 16 décembre 2026 ; le projet ne promet à personne le droit de les réutiliser. La notice complète est à la racine : [`NOTICE-MEDIA.fr.md`](../../NOTICE-MEDIA.fr.md) (en anglais : [`NOTICE-MEDIA.md`](../../NOTICE-MEDIA.md)).
 
 **Provenance des treize de décembre.** Chaque fichier porte deux manifestes C2PA : le premier, dont l'action de création nomme Kling AI (source `trainedAlgorithmicMedia`), et le manifeste actif, de Higgsfield AI, qui déclare aussi un filigrane (`c2pa.watermarked.unbound`, ni cherché ni lu dans l'image) ; un test fige son empreinte SHA-256 pour qu'il reste tel quel.
 

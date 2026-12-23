@@ -9,6 +9,7 @@ import { BUILTIN_BACKGROUND_IDS, builtinPosterFile, builtinVideoFile, drawnBackg
 import type { PlatformId } from '@shared/platform'
 import { keepsHandLook, type AutoVeilLook } from '@shared/auto-veil'
 import { measureBackground, type MeasuredLook } from './background-probe'
+import { readBuiltinPoster } from './builtin-poster'
 import { useSystemReducedMotion } from './reduced-motion'
 import { BackgroundFraming } from './BackgroundFraming'
 import './space-media-panel.css'
@@ -66,18 +67,6 @@ const BUILTIN_LABELS: Record<BuiltinBackgroundId, () => string> = {
   'cerisiers-etang': () => t('space-media.cerisiers-et-etang'),
   lavande: () => t('space-media.lavande-au-couchant'),
   'cascade-mousse': () => t('space-media.cascade-moussue')
-}
-
-/** The picture of a video Lucium comes with (its `.jpg` next to its `.mp4`), as a blob URL; none when it cannot be read (the preview then has no poster). */
-async function readPoster(video: string): Promise<string | null> {
-  try {
-    const reply = (await window.lucium.spaceBackgroundMedia({ op: 'read', filename: video.replace(/\.mp4$/, '.jpg') })) as SpaceBackgroundMediaReply
-    if (!reply.ok || !reply.data || !reply.mimeType) return null
-    return URL.createObjectURL(new Blob([reply.data], { type: reply.mimeType }))
-  } catch (err) {
-    console.warn('[space media] cannot read the picture of the video:', err)
-    return null
-  }
 }
 
 /** The small pictures of the videos Lucium comes with, as blob URLs (read once the panel is open, released when it goes). Missing ones stay out. */
@@ -184,7 +173,7 @@ export function SpaceMediaPanel({ space, onMediaChange, onBackgroundChange, onPo
         if (reply.data && reply.mimeType) {
           const next = previewOf(reply.data, reply.mimeType)
           if (next.video && isBuiltinBackgroundFile(background.value)) {
-            const poster = await readPoster(background.value)
+            const poster = await readBuiltinPoster(background.value)
             if (!live) {
               URL.revokeObjectURL(next.url)
               if (poster) URL.revokeObjectURL(poster)
@@ -341,7 +330,7 @@ export function SpaceMediaPanel({ space, onMediaChange, onBackgroundChange, onPo
         <div className="media-preview">
           {preview.video ? (
             // The preview starts by itself only when the background plays: a paused one, or reduced motion, leaves it on its first frame (its own controls play it).
-            <video key={videoPaused ? 'still' : 'playing'} ref={(element) => setVideoSpeed(element, background?.speed)} src={preview.url} poster={preview.poster} controls autoPlay={!videoPaused} muted loop style={{ maxWidth: '100%', borderRadius: '8px' }} />
+            <video key={videoPaused ? 'still' : 'playing'} ref={(element) => setVideoSpeed(element, background?.speed)} src={preview.url} poster={preview.poster} controls={!reduceMotion} autoPlay={!videoPaused} muted loop style={{ maxWidth: '100%', borderRadius: '8px' }} />
           ) : (
             <img src={preview.url} alt={t('space-media.apercu')} style={{ maxWidth: '100%', borderRadius: '8px' }} />
           )}
@@ -383,8 +372,8 @@ export function SpaceMediaPanel({ space, onMediaChange, onBackgroundChange, onPo
           {uploading || loadingPreview ? t('space-media.uploading') : t('space-media.upload')}
         </button>
 
-        {/* Pause / Lire of the video background (WCAG 2.2.2): remembered for this space; « Lire » starts it again at once, reduced motion or not. */}
-        {background?.type === 'video' && onBackgroundChange && (
+        {/* Pause / Lire of the video background (WCAG 2.2.2): remembered for this space; « Lire » starts it again at once. Not offered under reduced motion. */}
+        {background?.type === 'video' && onBackgroundChange && !reduceMotion && (
           <button type="button" className="media-button" disabled={disabled} onClick={() => onBackgroundChange(toggledVideoPause(background, reduceMotion))}>
             {videoPaused ? t('space-customize.fond-video-lire') : t('space-customize.fond-video-pause')}
           </button>
@@ -396,7 +385,7 @@ export function SpaceMediaPanel({ space, onMediaChange, onBackgroundChange, onPo
           </button>
         )}
       </div>
-      {background?.type === 'video' && onBackgroundChange && reduceMotion && background.paused === undefined && (
+      {background?.type === 'video' && onBackgroundChange && reduceMotion && (
         <div className="media-info">{t('space-media.video-still-reduced-motion')}</div>
       )}
 

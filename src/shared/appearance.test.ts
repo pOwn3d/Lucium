@@ -6,7 +6,7 @@ import { cleanTheme, defaultTheme, themeFromHue, type SpaceTheme } from './theme
 import { encodeThemeCode } from './theme-code'
 import { spaceReadability } from './theme-roles'
 
-const LOOK: Look = { interfaceAppearance: 'dark', accentColor: 'teal', sidebarRight: true }
+const LOOK: Look = { interfaceAppearance: 'dark', accentColor: 'teal', sidebarRight: true, density: 'standard', shape: 'round' }
 const PALE = cleanTheme({ baseColors: ['#f3c84a'], appearance: 'light' })
 const PLAIN = themeFromHue(250)
 const SPACES = [{ name: 'Travail', theme: PALE }, { name: 'Perso', theme: PLAIN }]
@@ -149,7 +149,7 @@ describe('« Annuler »', () => {
 
   it('leaves what was changed by hand since, and a space gone', () => {
     const changed = { settings: { ...applied.settings, accentColor: 'amber' as const }, spaces: [{ id: 'a', theme: PLAIN }] }
-    expect(undoOf(changed, before, after)).toEqual({ look: { interfaceAppearance: 'auto', sidebarRight: false }, themes: [] })
+    expect(undoOf(changed, before, after)).toEqual({ look: { interfaceAppearance: 'auto', sidebarRight: false, density: 'standard', shape: 'round' }, themes: [] })
     expect(undoOf({ ...applied, spaces: [] }, before, after).themes).toEqual([])
   })
 })

@@ -44,6 +44,22 @@ describe('« Aperçu en direct »', () => {
     expect(thumb(draw(inPass('page'))).getAttribute('style')).not.toContain('color-scheme')
   })
 
+  it('takes the appearance of the space on screen over the one of the interface, and the interface one for an automatic space', () => {
+    const state = createInitialState({ now: 1, newId: () => 'id' })
+    const scheme = (appearance: 'auto' | 'light' | 'dark', interfaceAppearance: 'auto' | 'light' | 'dark') => {
+      const space = { ...state.spaces[0]!, theme: { ...defaultTheme(), appearance } }
+      const root = draw(createElement(FoldPassContext.Provider, { value: 'page' as const }, createElement(LivePreview, { settings: { ...defaultSettings(), interfaceAppearance }, space })))
+      const drawn = thumb(root).dataset['scheme']
+      mounted!.unmount()
+      mounted = null
+      return drawn
+    }
+    expect(scheme('dark', 'auto')).toBe('dark')
+    expect(scheme('light', 'dark')).toBe('light')
+    expect(scheme('auto', 'dark')).toBe('dark')
+    expect(scheme('auto', 'auto')).toBe('auto')
+  })
+
   it('hands the border, the opacity and the scale of the interface to the drawing', () => {
     const look = thumb(draw(inPass('page', { uiScale: 150, windowBorder: 4, windowVibrancy: 'sidebar', sidebarOpacity: 90, cardOutline: true }))).style
     expect([look.getPropertyValue('--pv-scale'), look.getPropertyValue('--pv-border'), look.getPropertyValue('--pv-opacity')]).toEqual(['1.5', '4', '90'])

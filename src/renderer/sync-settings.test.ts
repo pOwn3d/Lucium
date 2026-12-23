@@ -19,7 +19,7 @@ import { countdown } from './SyncSettings'
 
 let mounted: Mounted | null = null
 
-const OFF: SyncStatus = { firewall: 'none', available: true, enabled: false, categories: { structure: true, settings: false, archive: false, todayTabs: false }, listening: false, pairing: null, confirm: null, devices: [], identityReplaced: false, justPaired: null, lastExchange: null, closedShown: null, problem: null }
+const OFF: SyncStatus = { firewall: 'none', available: true, enabled: false, categories: { structure: true, settings: false, archive: false, todayTabs: false }, listening: false, pairing: null, pairingFailure: null, confirm: null, devices: [], identityReplaced: false, justPaired: null, lastExchange: null, closedShown: null, problem: null }
 const ON: SyncStatus = { ...OFF, enabled: true }
 
 const snapshot = (): UiSnapshot => ({ state: createInitialState({ now: 1, newId: () => 'id' }), extensions: [], downloads: [], runtime: { tabs: {} }, platform: 'darwin' }) as unknown as UiSnapshot
@@ -282,7 +282,7 @@ describe('the subpage', () => {
   })
 
   it('shows the sheet that adds an iPhone: the QR drawn, the address, the code, the countdown; it closes by its button', async () => {
-    const b = bridge(() => ({ ...ON, listening: true, pairing: { qr: 'lucium-sync:1/' + 'A'.repeat(43) + '/' + 'B'.repeat(22) + '/49213/192.168.1.20', code: 'ABCDE-FGHIJ-KLMNO-PQRST-UVWXY-Z', address: 'mac.local:49213', remainingMs: 95_000 } }))
+    const b = bridge(() => ({ ...ON, listening: true, pairing: { qr: 'lucium-sync:1/' + 'A'.repeat(43) + '/' + 'B'.repeat(22) + '/49213/192.168.1.20', code: 'ABCDE-FGHIJ-KLMNO-PQRST-UVWXY-Z', address: 'mac.local:49213', remainingMs: 95_000, expired: false } }))
     const page = await openPage('#files/sync')
     const drawing = page.querySelector('svg.sync-qr')
     expect(drawing?.getAttribute('aria-label')).toBe(t('sync.add-qr-label'))
@@ -328,6 +328,92 @@ describe('the subpage', () => {
     expect(page.textContent).toContain(t('sync.add-button'))
   })
 
+  const QR = 'lucium-sync:1/' + 'A'.repeat(43) + '/' + 'B'.repeat(22) + '/49213/192.168.1.20'
+  const PAIRING = { qr: QR, code: 'ABCDE-FGHIJ-KLMNO-PQRST-UVWXY-Z', address: 'mac.local:49213', remainingMs: 95_000, expired: false }
+  const EXPIRED = { qr: '', code: '', address: '', remainingMs: 0, expired: true }
+  const refused = (request: SyncRequest): SyncReply | null => (request.kind === 'pair-start' ? { ok: false, message: t('sync.error.port'), status: ON } : null)
+  const seconds = async (count: number) => act(async () => void (await vi.advanceTimersByTimeAsync(count * 1000)))
+  const alerts = (page: Element) => [...page.querySelectorAll('[role="alert"]')].map((one) => one.textContent)
+
+  it('keeps the sentence of a refusal through the readings of every second, until an action succeeds (card 2036)', async () => {
+    vi.useFakeTimers()
+    const b = bridge(() => ON, refused)
+    const page = await openPage('#files/sync')
+    await click(button(page, t('sync.add-button')))
+    await seconds(5)
+    expect(b.kinds().filter((kind) => kind === 'status').length).toBeGreaterThan(4)
+    expect(alerts(page)).toEqual([t('sync.error.port')])
+    await click([...page.querySelectorAll<HTMLInputElement>('main input[type="checkbox"]')][2]!)
+    expect(alerts(page)).toEqual([])
+  })
+
+  it('shows the sentence of a reading that fails (card 2036)', async () => {
+    vi.useFakeTimers()
+    let failing = false
+    bridge(() => ON, () => (failing ? { ok: false, message: t('sync.error.locked'), status: ON } : null))
+    const page = await openPage('#files/sync')
+    failing = true
+    await seconds(1)
+    expect(alerts(page)).toEqual([t('sync.error.locked')])
+  })
+
+  it('copies the address and the code by their own buttons, and draws a new code (card 2039)', async () => {
+    const b = bridge(() => ({ ...ON, pairing: PAIRING }))
+    const page = await openPage('#files/sync')
+    await click(page.querySelector(`button[aria-label="${t('sync.copy-address-label')}"]`)!)
+    await click(page.querySelector(`button[aria-label="${t('sync.copy-code-label')}"]`)!)
+    await click(button(page, t('sync.add-new-code')))
+    expect(b.kinds().filter((kind) => kind !== 'status')).toEqual(['copy-address', 'copy-code', 'pair-start'])
+  })
+
+  it('offers no new code and no copy without a sheet (card 2039)', async () => {
+    bridge(() => ON)
+    const page = await openPage('#files/sync')
+    expect(page.textContent).not.toContain(t('sync.add-new-code'))
+    expect(page.textContent).not.toContain(t('sync.copy'))
+  })
+
+  it('says the code expired, with nothing left of it, and offers a new one or to close (card 2040)', async () => {
+    const b = bridge(() => ({ ...ON, pairing: EXPIRED }))
+    const page = await openPage('#files/sync')
+    expect(page.textContent).toContain(t('sync.add-expired'))
+    expect(page.querySelector('.sync-qr')).toBeNull()
+    expect(page.querySelector('.sync-fields')).toBeNull()
+    expect(page.querySelector('[role="timer"]')).toBeNull()
+    await click(button(page, t('sync.add-new-code')))
+    await click(button(page, t('sync.add-close')))
+    expect(b.kinds().filter((kind) => kind !== 'status')).toEqual(['pair-start', 'pair-close'])
+  })
+
+  it.each([
+    ['other', 'sync.add-failed'],
+    ['phone', 'sync.add-failed-phone']
+  ] as const)('says the attempt failed, alone, with a new code, when the sheet is gone (%s); the sentence stays (card 2042)', async (failure, key) => {
+    vi.useFakeTimers()
+    const b = bridge(() => ({ ...ON, pairingFailure: failure }))
+    const page = await openPage('#files/sync')
+    await seconds(5)
+    expect(alerts(page)).toEqual([t(key)])
+    expect([...page.querySelectorAll('.sync-sheet button')].map((one) => one.textContent)).toEqual([t('sync.add-new-code')])
+    await click(button(page, t('sync.add-new-code')))
+    expect(b.requests).toContainEqual({ kind: 'pair-start' })
+  })
+
+  it('says the code expired and keeps « Annuler », whatever attempt came before (card 2040)', async () => {
+    bridge(() => ({ ...ON, pairing: EXPIRED, pairingFailure: 'other' }))
+    const page = await openPage('#files/sync')
+    expect(page.textContent).toContain(t('sync.add-expired'))
+    expect([...page.querySelectorAll('.sync-sheet .sync-buttons button')].map((one) => one.textContent)).toEqual([t('sync.add-new-code'), t('sync.add-close')])
+  })
+
+  it('says the attempt failed inside a sheet that still takes a code (card 2042)', async () => {
+    bridge(() => ({ ...ON, pairing: PAIRING, pairingFailure: 'other' }))
+    const page = await openPage('#files/sync')
+    expect(alerts(page)).toEqual([t('sync.add-failed')])
+    expect(page.querySelector('.sync-qr')).not.toBeNull()
+    expect([...page.querySelectorAll('.sync-sheet .sync-buttons button')].map((one) => one.textContent)).toEqual([t('sync.add-new-code'), t('sync.add-close')])
+  })
+
   it('says the iPhone that has just been paired', async () => {
     bridge(() => ({ ...ON, justPaired: 'iPhone de Camille' }))
     const page = await openPage('#files/sync')
@@ -347,7 +433,7 @@ describe('the page and time', () => {
   it('reads the state again every second while it is on screen, and the countdown of the pairing moves', async () => {
     vi.useFakeTimers()
     let remaining = 95_000
-    const sheet = (): SyncStatus => ({ ...ON, listening: true, pairing: { qr: 'lucium-sync:1/' + 'A'.repeat(43) + '/' + 'B'.repeat(22) + '/49213/192.168.1.20', code: 'ABCDE-FGHIJ-KLMNO-PQRST-UVWXY-Z', address: 'mac.local:49213', remainingMs: remaining } })
+    const sheet = (): SyncStatus => ({ ...ON, listening: true, pairing: { qr: 'lucium-sync:1/' + 'A'.repeat(43) + '/' + 'B'.repeat(22) + '/49213/192.168.1.20', code: 'ABCDE-FGHIJ-KLMNO-PQRST-UVWXY-Z', address: 'mac.local:49213', remainingMs: remaining, expired: false } })
     const b = bridge(sheet)
     const page = await openPage('#files/sync')
     expect(textOf(page)).toContain('Ce code expire dans 1:35.')
@@ -668,6 +754,28 @@ describe('between the Macs, through a folder', () => {
     expect(textOf(page)).toContain(textOf({ textContent: t('sync.folder-missing') } as Element))
     await click(button(page, t('sync.folder-choose')))
     expect(b.requests).toContainEqual({ kind: 'folder-choose' })
+  })
+
+  it('says a failed reading in a sentence, with the code in small to copy, the next try and the way to try now', async () => {
+    const b = folderBridge(() => view({ enabled: true, path: '/d', hasPassphrase: true, hasCode: true }, { state: 'failed', code: 'EBUSY' }))
+    const page = await openPage('#files/sync')
+    expect(textOf(page)).toContain('Windows ou un autre programme garde le fichier ouvert. Lucium réessaie tout seul.')
+    expect(textOf(page)).toContain('Code : EBUSY')
+    expect(textOf(page)).toContain('Nouvelle tentative dans 1 min')
+    expect([...page.querySelectorAll('button')].map((el) => el.textContent)).toContain('Copier')
+    expect([...page.querySelectorAll('button')].map((el) => el.textContent)).not.toContain('Détails')
+    await click(button(page, 'Réessayer maintenant'))
+    expect(b.requests.filter((request) => request.kind === 'folder-read')).toHaveLength(1)
+  })
+
+  it('after too many failures says what to do in the orange notice, promises no next try, and still lets one ask', async () => {
+    const b = folderBridge(() => view({ enabled: true, path: '/d', hasPassphrase: true, hasCode: true }, { state: 'failed', code: 'EPERM', stopped: true }))
+    const page = await openPage('#files/sync')
+    expect(page.querySelector('.sync-attention')?.textContent).toBe('Fermez le programme qui utilise le dossier, puis Réessayer.')
+    expect(page.textContent).not.toContain('Lucium réessaie tout seul')
+    expect(page.textContent).not.toContain('Nouvelle tentative')
+    await click(button(page, 'Réessayer maintenant'))
+    expect(b.requests.filter((request) => request.kind === 'folder-read')).toHaveLength(1)
   })
 
   it('running: « Ajouter un appareil » shows the code again, and « Se retirer » forgets the phrase and turns the switch off', async () => {

@@ -1,5 +1,8 @@
+import { ToolbarSheet } from './ToolbarSheet'
 import { Component, useEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref } from 'react'
+import { FileOfferSheet } from './FileOfferSheet'
 import { SITE_POPOVER_MOTION } from '@shared/command-bar'
+import { downloadsPopover } from '@shared/downloads-popover'
 import { paneRightInset, popoverRightInset, shownSidebarWidth, sidebarLeft, drawnSidebarWidth } from '@shared/frame-layout'
 import { pageMargin } from '@shared/window-look'
 import { sidebarPlacement } from '@shared/window-sidebar'
@@ -76,7 +79,7 @@ import './popovers.css'
  * Panels that dim the window; a click outside closes them. The others are small and leave the page usable.
  * The Tweak editor and Glance are not in the set: they cover the window like modal panels, but draw (or do not draw) their own dimming.
  */
-const MODAL = new Set<OverlayRequest['panel']>(['syncconflict', 'commandbar', 'shortcuts', 'downloads', 'shortcut', 'space', 'spacecreate', 'plus', 'spacemenu', 'spacelist', 'mediaplayer', 'extmenu', 'tidy', 'deadtabs', 'archive', 'site', 'sitedata', 'cookies', 'sessions', 'readlater', 'filelibrary', 'history', 'spaces', 'tab', 'autoreload', 'import', 'firstlaunch', 'qr', 'windowname', 'translate', 'translatepop', 'translateselection', 'passwords', 'bookmarks', 'livefolder', 'foldericon', 'welcome', 'whatsnew', 'arcguide', 'discover', 'restore', 'problemreport', 'notices', 'newerdata', 'updateoffer', 'notes', 'workview', 'workviews', 'tabgrid', 'share', 'json', 'certificate'])
+const MODAL = new Set<OverlayRequest['panel']>(['syncconflict', 'commandbar', 'shortcuts', 'downloads', 'shortcut', 'space', 'spacecreate', 'plus', 'spacemenu', 'spacelist', 'mediaplayer', 'extmenu', 'tidy', 'deadtabs', 'archive', 'site', 'sitedata', 'cookies', 'sessions', 'readlater', 'filelibrary', 'history', 'spaces', 'tab', 'autoreload', 'import', 'firstlaunch', 'qr', 'windowname', 'translate', 'translatepop', 'translateselection', 'passwords', 'bookmarks', 'livefolder', 'foldericon', 'welcome', 'whatsnew', 'arcguide', 'discover', 'restore', 'problemreport', 'notices', 'newerdata', 'updateoffer', 'notes', 'workview', 'workviews', 'tabgrid', 'share', 'json', 'certificate', 'toolbarlayout'])
 
 /** Modal panels drawn as a popover next to what opened them (or, for the command bar, over the page): no dimming, and where they sit decides the variant. */
 const POPOVER_CLASS: Partial<Record<OverlayRequest['panel'], string>> = { site: 'popover', downloads: 'popover popover-left', commandbar: 'cb-backdrop', plus: 'plus-host', spacemenu: 'plus-host', spacelist: 'plus-host', mediaplayer: 'plus-host' }
@@ -103,9 +106,14 @@ export function SideBackdrop({ className, onKeyDown, onMouseDown, strip, backdro
     : undefined
   // Opened from the strip of a split pane: it hangs from that pane's right edge, not the window's (which is the other pane's).
   const paneInset = paneRightInset(strip, window.innerWidth)
-  const placed = paneInset === null ? style : ({ ...style, '--popover-right': `${paneInset}px` } as CSSProperties)
+  let placed = paneInset === null ? style : ({ ...style, '--popover-right': `${paneInset}px` } as CSSProperties)
+  // The Downloads panel with the sidebar at the right opens towards the page (mock-up O02), from a place of its own.
+  const downloads = settings && placement?.right && className.includes('popover-left')
+    ? downloadsPopover({ windowWidth: window.innerWidth, sidebarWidth: width, sidebarVisible: settings.sidebarVisible, docked: placement.docked, privateWindow: snapshot?.private === true, downloadChip: settings.downloadStatusChip, resourceGauge: settings.resourceGauge })
+    : null
+  if (downloads) placed = { ...placed, '--dl-right': `${downloads.right}px`, '--dl-width': `${downloads.width}px` } as CSSProperties
   return (
-    <div ref={backdrop} className={className} style={placed} onKeyDown={onKeyDown} onMouseDown={onMouseDown}>
+    <div ref={backdrop} className={downloads ? `${className} popover-end` : className} style={placed} onKeyDown={onKeyDown} onMouseDown={onMouseDown}>
       {children}
     </div>
   )
@@ -273,6 +281,8 @@ export function OverlayHost() {
         return <ArchivePanel key={version} />
       case 'tab':
         return <TabEditor key={version} tabId={request.tabId} focus={request.focus} anchor={request.anchor} />
+      case 'toolbarlayout':
+        return <ToolbarSheet key={version} />
       case 'autoreload':
         return <AutoReloadPanel key={version} tabId={request.tabId} anchor={request.anchor} />
       case 'windowname':
@@ -289,6 +299,8 @@ export function OverlayHost() {
         return <SpacesPanel key={version} />
       case 'capture':
         return <RegionCapture key={version} />
+      case 'fileoffer':
+        return <FileOfferSheet key={version} id={request.id} host={request.host} multiple={request.multiple} rows={request.rows} />
       case 'annotate':
         return <AnnotateSheet key={version} id={request.id} width={request.width} height={request.height} isPrivate={request.private === true} />
       case 'site':

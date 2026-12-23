@@ -12,12 +12,13 @@ import { createInitialState } from '@shared/sidebar'
 import { QUIT_CLEAR_TIMEOUT_MS, installQuitFlow, prepareQuitForUpdate, type QuitFlowDeps } from './quit-flow'
 import { UpdateInstaller } from './app-update'
 import { PageIndexBook } from '../page-index'
+import { setDrawnMenus, type DrawnMenus } from './drawn-menu'
 
 vi.mock('electron', () => ({ autoUpdater: {}, BrowserWindow: {}, dialog: {}, shell: {} }))
 
 type Handler = (event: { preventDefault(): void; defaultPrevented: boolean }) => void
 
-function setup(options: { warn?: boolean; clearOnQuit?: boolean; clearAll?: boolean; smoke?: boolean; answer?: { response: number; checkboxChecked?: boolean }; clear?: () => Promise<string[]>; privateTabs?: number; restart?: boolean; noAnswer?: boolean; pageIndex?: PageIndexBook; copyFails?: boolean; askSheet?: QuitFlowDeps['askSheet'] } = {}) {
+function setup(options: { warn?: boolean; clearOnQuit?: boolean; clearAll?: boolean; smoke?: boolean; answer?: { response: number; checkboxChecked?: boolean }; clear?: () => Promise<string[]>; privateTabs?: number; restart?: boolean; noAnswer?: boolean; pageIndex?: PageIndexBook; copyFails?: boolean; askSheet?: QuitFlowDeps['askSheet']; platform?: NodeJS.Platform } = {}) {
   const calls: string[] = []
   const handlers: Record<string, Handler[]> = { 'before-quit': [], 'will-quit': [] }
   const windowsMade: Array<(event: unknown, window: EventEmitter) => void> = []
@@ -25,7 +26,8 @@ function setup(options: { warn?: boolean; clearOnQuit?: boolean; clearAll?: bool
   const app = {
     on: (name: string, handler: Handler) => (name === 'browser-window-created' ? windowsMade.push(handler as never) : handlers[name]!.push(handler)),
     quit: () => calls.push('app.quit'),
-    exit: (code: number) => calls.push(`app.exit ${code}`)
+    exit: (code: number) => calls.push(`app.exit ${code}`),
+    focus: vi.fn()
   }
   /** Emits an event as Electron does: one event object, every handler in order; answers whether one of them held the quit. */
   const emit = (name: 'before-quit' | 'will-quit'): boolean => {
@@ -58,6 +60,7 @@ function setup(options: { warn?: boolean; clearOnQuit?: boolean; clearAll?: bool
   const clear = vi.fn(options.clear ?? (async () => []))
   const deps = {
     app,
+    platform: options.platform ?? 'darwin',
     dialog,
     proc,
     power,
@@ -100,6 +103,20 @@ afterEach(() => {
 })
 
 describe('the quit main() installs', () => {
+  // A menu lives in a view laid over the window's: left open, it stays above the question and is still there after « Annuler ».
+  it.each([
+    ['drawn by Lucium', async () => ({ response: 1, checked: false })],
+    ['the box of the system', undefined]
+  ] as const)('closes the menu on screen before the question of the quit (%s)', (_name, askSheet) => {
+    const order: string[] = []
+    setDrawnMenus({ close: (dismissed: boolean) => order.push(`menu.close ${dismissed}`) } as unknown as DrawnMenus)
+    const t = setup(askSheet ? { askSheet: () => (order.push('question'), askSheet()) } : {})
+    if (!askSheet) t.dialog.showMessageBox.mockImplementation(async () => (order.push('question'), { response: 1, checkboxChecked: false }))
+    t.emit('before-quit')
+    setDrawnMenus(null)
+    expect(order).toEqual(['menu.close false', 'question'])
+  })
+
   it('starts the watch of a quit the system asks for on the real signals and the shutdown of the system, and lets go of them on will-quit', () => {
     const t = setup()
     expect([...t.signals.keys()]).toEqual(['SIGTERM', 'SIGINT', 'SIGHUP'])
@@ -186,6 +203,22 @@ describe('the quit main() installs', () => {
     // The quit that follows goes ahead.
     expect(t.emit('before-quit')).toBe(false)
     expect(t.calls.at(-1)).toBe('markQuitting')
+  })
+
+  it('on macOS, takes the focus for the question, again at a second Quitter while it waits: a background application would ask unseen', () => {
+    const t = setup({ askSheet: () => new Promise<never>(() => undefined) })
+    t.emit('before-quit')
+    t.emit('before-quit')
+    expect(vi.mocked(t.deps.app.focus).mock.calls).toEqual([[{ steal: true }], [{ steal: true }]])
+  })
+
+  it('takes no focus for a quit that asks nothing, nor on the other systems', () => {
+    const silent = setup({ warn: false })
+    silent.emit('before-quit')
+    expect(silent.deps.app.focus).not.toHaveBeenCalled()
+    const linux = setup({ platform: 'linux' })
+    linux.emit('before-quit')
+    expect(linux.deps.app.focus).not.toHaveBeenCalled()
   })
 
   it('draws the question in red when quitting loses something, with « Annuler » as the default button', () => {

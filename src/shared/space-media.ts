@@ -31,8 +31,6 @@ export interface SpaceBackground {
   veilShape?: 'text'
   /** The colour of the tab text (a hex colour from VEIL_COLORS); it wins over the light or dark choice. */
   textColor?: string
-  /** A soft shadow behind the tab text, for legibility over a busy picture. */
-  textHalo?: boolean
   /** The look above was measured from the user's file (auto-veil.ts), not set by hand: a change by hand takes it away, a new file is measured again. */
   veilAuto?: boolean
   /** For videos: the part of the video the sidebar shows when the video is wider or taller than it (`object-position`); absent means the centre. */
@@ -137,7 +135,6 @@ export function cleanSpaceBackground(raw: unknown): SpaceBackground | undefined 
   if (raw['veilShape'] === 'text') cleaned.veilShape = 'text'
   const textColor = raw['textColor']
   if (typeof textColor === 'string' && HEX_COLOR.test(textColor)) cleaned.textColor = textColor.toLowerCase()
-  if (raw['textHalo'] === true) cleaned.textHalo = true
   if (raw['veilAuto'] === true) cleaned.veilAuto = true
   const veil = raw['veil']
   if (Number.isInteger(veil) && (veil as number) >= 0 && (veil as number) <= 100) cleaned.veil = veil as number
@@ -226,12 +223,22 @@ export function steppedPosition(position: BackgroundPosition, key: string, share
 }
 
 /**
- * Whether the video background of a space is held still (WCAG 2.2.2): the user's choice for that space when
- * there is one (`paused`, written by the control of the background panel and kept in the state), else the wish for less motion of the system
- * (prefers-reduced-motion) or of Lucium (`forceReduceMotion`), which pauses it by default.
+ * Whether the video background of a space is held still (WCAG 2.2.2): always under the wish for less motion of the system
+ * (prefers-reduced-motion) or of Lucium (`forceReduceMotion`), with no way to force it; else the user's choice for that space
+ * (`paused`, written by the control of the background panel and kept in the state).
  */
 export function videoBackgroundPaused(background: Pick<SpaceBackground, 'paused'> | undefined, reduceMotion: boolean): boolean {
-  return background?.paused ?? reduceMotion
+  return reduceMotion || background?.paused === true
+}
+
+/** Why the video of a space is replaced by its still picture, with no control to play it; null while it may play. */
+export type StillReason = 'system' | 'lucium' | 'saver' | 'energy'
+
+/** The system's wish is said first: it is the one the person can only change outside Lucium. */
+export function stillReason(facts: { systemReducesMotion: boolean; forceReduceMotion: boolean; saverStill: boolean; saverMode?: boolean }): StillReason | null {
+  if (facts.systemReducesMotion) return 'system'
+  if (facts.forceReduceMotion) return 'lucium'
+  return facts.saverStill ? (facts.saverMode === false ? 'energy' : 'saver') : null
 }
 
 /** The background after a click on its Pause / Lire control: the opposite of what is shown now, written as the choice of the space. */

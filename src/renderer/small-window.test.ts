@@ -25,7 +25,10 @@ describe('a narrow toolbar', () => {
 
   it('is measured itself, and gives up the buttons that have a shortcut before « Extensions » and « Plus d’actions »', () => {
     expect(css).toContain('.page-toolbar { container: toolbar / inline-size; }')
-    expect(under(css, 260)).toContain('.tb-left .tb-forward, .tb-left .tb-reload { display: none; }')
+    // A button moved to the other side of the address gives way at the same width.
+    expect(under(css, 260)).toContain('.tb-right .tb-reload, .tb-right .tb-purge { display: none; }')
+    expect(under(css, 190)).toContain('.tb-left .tb-control { display: none; }')
+    expect(under(css, 260)).toContain('.tb-left .tb-forward, .tb-left .tb-reload, .tb-left .tb-purge { display: none; }')
     expect(css).not.toMatch(/\.tb-(extensions|more)[^{]*\{ display: none/)
     const bar = sheet('./Toolbar.tsx')
     expect(bar).toContain('tb-button tb-forward')

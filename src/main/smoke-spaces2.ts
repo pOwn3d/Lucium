@@ -634,7 +634,13 @@ export async function smokeSpaces2(ctx: SmokeContext, check: Check): Promise<voi
     browser.openOverlay({ panel: 'downloads' })
     await waitFor(async () => (await rectOf(ui, '.dlpop')) !== null, 4000)
     const downloads = await rectOf(ui, '.dlpop')
-    check('mirror: the downloads popover sits above the downloads button, inside the sidebar (8 px from its left edge)', !!downloads && near(downloads.x, W - 323 + 8, 1.5), show(downloads))
+    // Sidebar at the right (mock-up O02, downloads-popover.ts): the card opens towards the page, its right end 16 px past the middle of the button, and stays inside the window.
+    const downloadsButton = await rectOf(chrome, '.footer-downloads')
+    check(
+      'mirror: the downloads popover opens towards the page, its right end 16 px past the middle of the downloads button, inside the window',
+      !!downloads && !!downloadsButton && near(downloads.x + downloads.width, downloadsButton.x + downloadsButton.width / 2 + 16, 2) && downloads.x >= 0 && downloads.x + downloads.width <= W,
+      `${show(downloads)} ${show(downloadsButton)}`
+    )
     browser.closeOverlay()
     await sleep(300)
     browser.openOverlay({ panel: 'theme', spaceId: mirrorSpace })

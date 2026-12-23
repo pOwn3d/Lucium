@@ -99,14 +99,22 @@ describe('the task manager in a narrow window', () => {
     expect(low).toMatch(/\.task-title \{[^}]*position: absolute;[^}]*clip-path: inset\(50%\)/)
     expect(low).toMatch(/\.task-summary > div \{[^}]*display: flex/)
     expect(low).toMatch(/\.task-filter \{[^}]*flex: 1 1 120px/)
-    expect(low).toMatch(/\.task-count \{ display: none; \}/)
-    expect(taskManagerSource).toContain('className="task-count"')
-    expect(wiringSource).toContain('{ width: 720, height: 480, minWidth: 420, minHeight: 300 }')
+    expect(wiringSource).toContain('{ width: 760, height: 480, minWidth: 720, minHeight: 300 }')
+  })
+
+  // Planche TG01, at 720 px: the sentences of the foot (privacy, file, failure) have the whole width and are never cut.
+  it('gives what the foot says a line of its own that wraps, and keeps the sizes of the planche', () => {
+    expect(settingsCss).toMatch(/^\.task-total \{ flex: none; min-height: 48px; display: flex; flex-wrap: wrap;/m)
+    expect(settingsCss).toMatch(/^\.task-message \{ flex: 1 1 100%;/m)
+    expect(settingsCss).not.toMatch(/\.task-(note|message|total)[^{]*\{[^}]*(line-clamp|text-overflow|overflow: hidden|(?<!-)height:)/)
+    expect(settingsCss).toMatch(/^\.task-manager table \{ width: 100%; border-collapse: collapse; font-size: var\(--t-m\); \}/m)
+    expect(settingsCss).toMatch(/^\.task-manager th \{ text-align: left; font-size: var\(--t-s\);/m)
   })
 
   it('lets the name give way in a narrow window, so that the memory column is never cut off', () => {
     const narrow = settingsCss.slice(settingsCss.indexOf('@container (max-width: 560px)'), settingsCss.indexOf('@container (max-width: 480px)'))
-    expect(narrow).toContain('.task-manager .name { width: 100%; max-width: 0; }')
-    expect(narrow).toContain('.task-manager th, .task-manager td { white-space: nowrap; }')
+    // The name gives way at every width, so the narrow rules only keep the cells on one line (the headers may wrap).
+    expect(settingsCss).toMatch(/^\.task-manager \.name \{ width: 100%; max-width: 0;/m)
+    expect(narrow).toContain('.task-manager td { white-space: nowrap; }')
   })
 })

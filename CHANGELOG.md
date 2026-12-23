@@ -8,6 +8,60 @@ How to keep it: every pull request that a user would notice adds its lines in [c
 
 The “Nouveautés” sheet of the application shows the section of its version, from [CHANGELOG.fr.md](CHANGELOG.fr.md) when the interface is in French: every line has its French counterpart, with a bold title then a colon.
 
+## [1.1.27] - 2026-12-23
+
+You can customize the toolbar by drag and drop, clear the cache of the site on screen with one button, copy the text of an image, save appearance styles, and pair an iPhone with clearer steps. Density and shape of the interface, a still image under video backgrounds when the Mac saves energy, a task manager that lists every window, and many display and quit fixes come with it.
+
+### Added
+
+- **Pairing an iPhone**: the address and the code are copied in one click, and “New code” replaces a code.
+- **Copy and paste in the command bar**: two buttons at the right of the field, “Copy Address” (over a page) and “Paste and go”, which opens the address on the clipboard or searches for its text. Both are also under the “Actions” filter.
+- **Drag and drop in the toolbar**: drag Reload, Site info and Extensions along the bar, or out of it to remove them; the “Customize Toolbar…” sheet has a bar and a palette, used with the pointer or with Space and the arrows, and announced by VoiceOver. Escape cancels.
+- **Customizable toolbar**: "Customize Toolbar…", in "More actions", hides the buttons you choose and puts Reload, Site info and Extensions on either side of the address, from the keyboard with Move up and Move down.
+- **Density and shape of the interface**: in My Lucium › Interface, “Density” (Compact, Standard, Airy) and “Shape” (Rounded, Sharp). Standard and Rounded, the defaults, change nothing. Web pages are not affected, and the appearance file carries both settings.
+- **Still image for video backgrounds**: with Reduce motion (macOS or Lucium) with the battery saver, in the Mac’s Low Power Mode or on a low battery, the video becomes a still image, with a “Still image” label in place of the buttons. A setting lets the video keep playing in these energy saving cases.
+- **Pairing errors on the iPhone**: a button under each error to try again, read a new code or open the iOS settings.
+- **Pairing on the iPhone**: a screen says the Mac is paired, with its name, instead of the sheet closing by itself.
+- **iPhone in Spanish**: the whole iPhone application, pairing with a Mac included, is now in Spanish.
+- **Sign-in in two steps**: on a page that asks for the identifier first, filling now writes the identifier alone; the password is filled on the next screen, on request.
+- **Full screen in a Space of its own**: on macOS, a setting (off by default) sends a page in full screen to its own Space; the window stays where it is and Escape brings the page back to its tab.
+- **Your latest files when a site asks for one**: an option, off by default, in Settings › Downloads and files. A sheet of Lucium offers the latest downloads and captures the field accepts; nothing is sent unless you attach it, and never in private browsing.
+- **Several keywords at once**: “Shortcut for this site” takes several keywords, separated by spaces or commas, and names those already in use without blocking the others.
+- **My styles**: in the theme panel, save up to 20 appearance styles, rename them, export them as theme files and import them.
+- **Copy the text of an image** (macOS and Windows): right-click an image and choose “Copy Text from Image”. The system reads it, on your computer: nothing is sent. Not available on Linux.
+- **Clear this site’s cache and reload**: a button beside Reload (also ⌥⌘R) clears the cache of the site on screen and reloads it, leaving cookies and passwords alone. It asks before clearing; Cancel is the default.
+
+### Changed
+
+- **Picture in Picture**: the floating window comes back with its last size and place after a restart of Lucium.
+- **Save a report** (resource panel and task manager): one click writes the file in Downloads, with a way to show it in the Finder. It now lists the domains of the open tabs, never their titles or full addresses.
+- **Synchronization folder refused**: the Settings explain it and offer “Try again now”. After three failures in a row, Lucium stops retrying and says what to do.
+
+### Fixed
+
+- **Pairing an iPhone**: an error message stays readable, an expired code and a failed attempt are said, with “New code”.
+- **Appearance per space**: a space set to Light or Dark is now drawn that way in the mini window opened on its command bar, in the call mini window, on tooltips, on the address bubble of a link and on the full screen notice, whatever the theme of the computer.
+- **Downloads with the sidebar on the right**: the panel opens towards the page, stays inside the window and no longer cuts off its header.
+- **Disk access announced**: at first launch, the import step says which browser needs Full Disk Access before you choose.
+- **Focus schedule days**: the chosen days now stand out from the others, and stay readable while the schedule is off.
+- **What’s new**: the link of the About page opens the latest published version, not the list of releases.
+- **Quitting with a menu open**: the open menu now closes when the quit question appears.
+- **Quitting Lucium from the background**: on a Mac, Lucium now comes to the front to ask its question, instead of asking where you could not see it.
+- **Texts and preview**: the title of the resources panel is whole, the foot of the command bar is shorter, the quit question reads better, and the live preview is dark when the space is.
+- **Disabled buttons in Settings**: their label stays readable in the light and dark schemes.
+- **Pressed primary button in Settings**: the label stays readable while the button is pressed with the keyboard.
+- **Segmented choices in the dark scheme**: in Settings, the chosen segment is now lighter than the others instead of darker.
+- **Settings subpages**: the page title no longer shows a focus ring when the page opens.
+- **Sharp text over a video background**: the shadow that blurred the titles is gone; an even veil now sits behind the sidebar.
+- **Background video**: the tooltips of its controls now show, including why the pill says “Still image”.
+- **Shared folder synchronization**: a file that Windows or the network holds open no longer stops the whole reading, and a failed synchronization is now said in the Settings with its error code.
+- **Tab overview**: a site whose icon does not load shows its letter instead of a broken image.
+- **Task Manager**: the columns and the buttons at the bottom no longer run out of the window.
+- **Task manager**: "Put to sleep" no longer says a tab is asleep when it stayed awake, "Undo" after "Close tab" brings the tab back to the window and place it was closed from, and sleeping tabs show no negative process id.
+- **Task manager**: with windows that have their own tabs, the tabs of every window are now listed by name, counted like the report does, and can be put to sleep or closed.
+- **« Apply to all spaces » in the theme panel**: the link stays readable when there is only one space and it cannot be used.
+- **Theme panel**: it closes when you click beside it, on the page or the sidebar, and keeps your choice.
+
 ## [1.1.26] - 2026-12-21
 
 You can look inside a closed folder without opening it, follow GitLab merge requests in live folders, open email links in your web mail service and save the state of the resources to a local file. Synchronization by folder now asks for both the pairing code and the passphrase, and many protections are tighter: imports, downloads, extensions, site icons, local pages and data clearing.

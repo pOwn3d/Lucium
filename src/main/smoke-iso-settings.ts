@@ -781,7 +781,7 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     await waitFor(async () => (await count(wc, '.task-manager tbody tr')) > 1, 6000)
     // The Settings window is no longer a fixed dark grey: it follows the appearance with the tokens, and the task manager takes the same background (--s-bg).
     check('it has the background of the Settings window (the --s-bg token, light or dark like the system)', await evaluate<boolean>(wc, `(() => { const probe = document.createElement('div'); probe.style.background = 'var(--s-bg)'; document.body.append(probe); const wanted = getComputedStyle(probe).backgroundColor; probe.remove(); return wanted !== '' && wanted !== 'rgba(0, 0, 0, 0)' && getComputedStyle(document.querySelector('.task-manager')).backgroundColor === wanted })()`))
-    check('its columns are the task, the space, the type, the memory, the processor (in % of the whole processor) and the process id', JSON.stringify(await evaluate<string[]>(wc, `[...document.querySelectorAll('.task-manager th')].map((h) => h.textContent.replace(/[▲▼ ]+$/, ''))`)) === JSON.stringify([t('taskmanager.tache'), t('taskmanager.espace'), t('taskmanager.type'), t('taskmanager.memoire'), t('taskmanager.processeur'), t('taskmanager.id-du-processus')]))
+    check('its columns are the task, the space, the type, the memory, the processor (in % of the whole processor) and the process id', JSON.stringify(await evaluate<string[]>(wc, `[...document.querySelectorAll('.task-manager th')].map((h) => h.textContent.replace(/[▲▼\\s]+$/, ''))`)) === JSON.stringify([t('taskmanager.tache'), t('taskmanager.espace'), t('taskmanager.type'), t('taskmanager.memoire'), t('taskmanager.processeur'), t('taskmanager.id-du-processus')]))
     const rows = () => evaluate<string[]>(wc, `[...document.querySelectorAll('.task-manager tbody tr td:last-child')].map((c) => c.textContent)`)
     await clickOn(wc, '.task-sort', 'ID du processus')
     const ascending = (await rows()).map(Number)
@@ -789,7 +789,7 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     await clickOn(wc, '.task-sort', 'ID du processus')
     const descending = (await rows()).map(Number)
     check('and a second click reverses it', descending.every((v, i) => i === 0 || v <= descending[i - 1]!), descending.join())
-    check('with no row picked, “Mettre fin au processus” is off', await evaluate<boolean>(wc, `document.querySelector('.task-total .button').disabled`))
+    check('with no row picked, “Mettre fin au processus” is off', await evaluate<boolean>(wc, `document.querySelector('.task-actions .button').disabled`))
     // The click is on the name of the row, in its upper part: the application's row is the last of the list (sorted by process id, descending), and its
     // lower part lies under the horizontal scroll bar the list has when its names are long (the table is then wider than the 720 px window).
     await evaluate(wc, `[...document.querySelectorAll('.task-manager tbody tr')].find((r) => r.textContent.includes('Application'))?.querySelector('td')?.scrollIntoView({ block: 'center', inline: 'start' })`)
@@ -798,13 +798,13 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     const appRow = appCell ? { ...appCell, height: Math.min(12, appCell.height) } : null
     const appHit = appRow ? await evaluate<string>(wc, `(() => { const el = document.elementFromPoint(${appRow.x + appRow.width / 2}, ${appRow.y + appRow.height / 2}); return el ? el.tagName.toLowerCase() + '.' + el.className + ' in ' + (el.closest('tr')?.textContent.slice(0, 40) ?? 'no row') : 'nothing' })()`) : 'no row'
     if (appRow) await clickRect(wc, appRow)
-    check('a click on the application’s row picks it, and the button stays off (only tabs can be ended)', (await waitFor(async () => (await count(wc, 'tr.selected')) === 1, 3000)) && (await evaluate<boolean>(wc, `document.querySelector('.task-total .button').disabled`)), JSON.stringify({ appRow, appHit, selected: await count(wc, 'tr.selected'), rows: await evaluate<string[]>(wc, `[...document.querySelectorAll('.task-manager tbody tr')].slice(0, 6).map((r) => r.className + ':' + r.textContent.slice(0, 40))`) }))
+    check('a click on the application’s row picks it, and the button stays off (only tabs can be ended)', (await waitFor(async () => (await count(wc, 'tr.selected')) === 1, 3000)) && (await evaluate<boolean>(wc, `document.querySelector('.task-actions .button').disabled`)), JSON.stringify({ appRow, appHit, selected: await count(wc, 'tr.selected'), rows: await evaluate<string[]>(wc, `[...document.querySelectorAll('.task-manager tbody tr')].slice(0, 6).map((r) => r.className + ':' + r.textContent.slice(0, 40))`) }))
     // The list is redrawn every two seconds, and a tab's process can go in between: pick again until the button answers.
     if ((await count(wc, '.task-manager tbody tr[data-kind=tab]')) > 0) {
       let on = false
       for (let attempt = 0; attempt < 4 && !on; attempt++) {
         await clickOn(wc, '.task-manager tbody tr[data-kind=tab]')
-        on = await waitFor(async () => !(await evaluate<boolean>(wc, `document.querySelector('.task-total .button').disabled`)), 1500)
+        on = await waitFor(async () => !(await evaluate<boolean>(wc, `document.querySelector('.task-actions .button').disabled`)), 1500)
       }
       check('a click on a tab’s row turns the button on', on)
     }

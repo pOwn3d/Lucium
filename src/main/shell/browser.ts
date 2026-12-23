@@ -2,6 +2,7 @@
 // browser-base.ts, each browser-*.ts adds the methods of one domain on top of the layer below, and this file is the top of the chain (the order:
 // docs/architecture.md).
 
+import { rememberDownload } from './recent-files'
 import { TabCardHost } from './tab-card-host'
 import { folderCardCommands, tabCardCommands } from './tab-card-actions'
 import { showDrawnTemplate } from './drawn-context-menu'
@@ -37,6 +38,7 @@ import { forgottenNotice, gateUnusedPermissions } from './unused-permissions'
 import { AutoReloader } from './auto-reload'
 import { showSystemNotice } from './system-notice'
 import { batterySaver } from './battery-saver'
+import { energyWatch } from './energy-watch'
 import { scrollBarsOfSnapshot, systemScrollBars } from './system-scroll-bars'
 import { littleShortcutOfSnapshot } from './little-shortcut'
 import { shortcutDeliveryOfSnapshot } from './shortcut-delivery'
@@ -68,7 +70,7 @@ import { getLockService } from '../lock-service'
 import { folderCardTabToSelect } from '@shared/folder-hover-card'
 import { getPasswordService } from './password-service'
 import { annotateToolbarFlag } from '@shared/page-annotate'
-import { testChannelOfSnapshot, updatesByHandOfSnapshot, updatesByPackageOfSnapshot } from './update-source'
+import { testChannelOfSnapshot, updatesByHandOfSnapshot, updatesByPackageOfSnapshot, updatesByStoreOfSnapshot } from './update-source'
 import { t } from '@shared/i18n'
 import { ACTION_NOTICE_MS } from '@shared/toast'
 import { cardPosition, currentCard } from '@shared/notice-cards'
@@ -191,6 +193,7 @@ export class Browser extends BrowserLayout {
     this.configureAutoplay()
     this.configureMinimumFontSize()
     this.configureMediaBridge()
+    this.configureFileOffer()
     this.configureJsonViewer()
     // A window saved with a material or a translucent background gets it now; with the default look this does nothing.
     this.applyWindowLookHere()
@@ -205,6 +208,7 @@ export class Browser extends BrowserLayout {
     this.unsubscribe = this.store.subscribe(() => this.sync())
     this.unsubscribeLock = getLockService()?.subscribe(() => this.onLockChange()) ?? null
     this.unsubscribeSaver = batterySaver().subscribe(() => this.applySaver())
+    this.unsubscribeEnergy = energyWatch().subscribe(() => this.publish())
     this.unsubscribeScrollBars = systemScrollBars().onChange(() => this.publish())
     if (!this.isPrivate() && !this.isSecondary()) {
       // The interface draws the icon of a site from the copy the engine keeps of it (engine/site-icons.ts). For an icon no page of this run declared (a tab
@@ -313,6 +317,7 @@ export class Browser extends BrowserLayout {
     tellFocus(this.win.webContents)
     this.floating.onMade((view) => tellFocus(view.webContents))
     this.resendOverlayOnLoad()
+    this.watchOutsidePress()
     // A zoom the interface pages were last left at (Chromium remembers it for the file) is put right once they have loaded.
     for (const wc of [this.win.webContents, this.overlay.webContents]) wc.once('did-finish-load', () => this.syncUiZoom(true))
     this.floating.onMade((view) => view.webContents.once('did-finish-load', () => this.syncUiZoom(true)))
@@ -375,7 +380,9 @@ export class Browser extends BrowserLayout {
     // A download started by a tab that never showed a page is just a link: the tab goes, in the window it lives in.
     const owner = (sourcePageId ? this.ownerOf(sourcePageId) : undefined) ?? this
     if (isNew && sourcePageId && !owner.committed.has(sourcePageId)) owner.dispatch({ type: 'tab/close', id: sourcePageId })
-    this.downloads = withDownload(this.downloads, this.isPrivate() ? { ...download, private: true } : download, this.dismissedDownloads, MAX_DOWNLOADS_KEPT)
+    const row = this.isPrivate() ? { ...download, private: true } : download
+    this.downloads = withDownload(this.downloads, row, this.dismissedDownloads, MAX_DOWNLOADS_KEPT)
+    rememberDownload(row)
     if (sourcePageId && download.state === 'progressing') this.downloadSources.set(download.id, sourcePageId)
     else this.downloadSources.delete(download.id)
     // The file arrived, and the system could not be told that it comes from the Internet: the user is told it will not be checked at its first opening.
@@ -473,6 +480,7 @@ export class Browser extends BrowserLayout {
     this.unsubscribe?.()
     this.unsubscribeLock?.()
     this.unsubscribeSaver?.()
+    this.unsubscribeEnergy?.()
     this.unsubscribeScrollBars?.()
     this.pageWatcher?.stop()
     this.stopWatchingScreen()
@@ -556,6 +564,7 @@ export class Browser extends BrowserLayout {
       ...testChannelOfSnapshot(),
       ...updatesByHandOfSnapshot(),
       ...updatesByPackageOfSnapshot(),
+      ...updatesByStoreOfSnapshot(),
       ...littleShortcutOfSnapshot(),
       ...annotateShortcutOfSnapshot(),
       ...shortcutDeliveryOfSnapshot(),

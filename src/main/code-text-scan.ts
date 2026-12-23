@@ -107,6 +107,7 @@ export const KEPT_DECLARATIONS: ReadonlyArray<readonly [file: string, declaratio
 
 /** Single texts that are not words of the interface, with the reason: `[file, text or pattern, why]`. */
 export const KEPT_TEXTS: ReadonlyArray<readonly [file: string, text: string | RegExp, why: string]> = [
+  ['src/main/ocr/engines.ts', 'utf16le', 'the name of an encoding of Node, for the encoded command given to PowerShell'],
   ['src/shared/pe-version.test-support.ts', 'utf16le', 'the name of an encoding of Node, in the executable the tests build'],
   ['src/main/shell/blank-tab-watch.ts', 'création, vide', 'the reason of a closing, written to the journal'],
   ['src/main/shell/quit-flow.ts', '(délai dépassé)', 'what stands for the sites not erased when the erasure at quit outlasts its delay: only written to the journal'],

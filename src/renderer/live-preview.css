@@ -40,4 +40,10 @@
 .pv-page > span:nth-child(2) { width: 80%; }
 .pv-page > span:nth-child(3) { width: 55%; }
 
+/* Density and shape, as a sketch: rows thicker or thinner, corners less round (« standard » and « round » are the drawing above). */
+.preview-thumb[data-density='compact'] .pv-tabs { gap: 5px; }
+.preview-thumb[data-density='compact'] .pv-tab { height: calc(4px * var(--pv-scale, 1)); }
+.preview-thumb[data-density='airy'] .pv-tabs { gap: 9px; }
+.preview-thumb[data-density='airy'] .pv-tab { height: calc(7px * var(--pv-scale, 1)); }
+.preview-thumb[data-shape='sharp'], .preview-thumb[data-shape='sharp'] :is(.pv-tab, .pv-card, .pv-address, .pv-mark) { border-radius: 1px; }
 @media (prefers-reduced-motion: reduce) { .preview-thumb > * { transition: none; } }

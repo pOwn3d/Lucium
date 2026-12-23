@@ -7,8 +7,8 @@ const files = import.meta.glob('./icons/*.svg', { query: '?raw', import: 'defaul
 
 describe('the icons of the new interface', () => {
   // The three others are `tidy`, and `reload-all` and `reload-space`: the buttons of the two scopes must not share a drawing with each other, nor with the reload of a page.
-  it('are the 136 of the handoff, the two captures of the capture menu and the reloads of a space and of every space, and « Ranger »', () => {
-    expect(Object.keys(files)).toHaveLength(141)
+  it('are the 136 of the handoff, the two captures of the capture menu and the reloads of a space and of every space, « Ranger », « Coller et aller » and « Vider le cache »', () => {
+    expect(Object.keys(files)).toHaveLength(143)
   })
 
   // Icon draws the shapes of a file and nothing else: anything more in a file would be lost without a word.
@@ -47,6 +47,11 @@ describe('the icons of the new interface', () => {
     expect(markup).toContain('aria-hidden="true"')
     expect(markup).toContain('<path d="m3.5 8.5 3 3 6-7">')
     expect(markup).not.toContain('<title>')
+  })
+
+  // The broom chosen for « Vider le cache du site et recharger »: handle, head, two bristles.
+  it('draw « cache-clear » as a broom', () => {
+    expect(iconShapes('cache-clear').map(({ props }) => props.d)).toEqual(['M8 1.75v5.5', 'M5.5 7.25h5l2 6.5h-9z', 'M6.6 13.75l.4-2.5M9.4 13.75l-.4-2.5'])
   })
 
   it('refuse a name that has no file', () => {

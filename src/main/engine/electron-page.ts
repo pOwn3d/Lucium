@@ -27,7 +27,7 @@ import { UnsavedRequests } from './download-staging'
 import { ReaderMode } from './reader-mode'
 import { NO_MENU_OPTIONS } from './types'
 import { assemblePageMenu, editShortcut, extensionBlock, SPELLING_SUGGESTIONS_MAX, toDrawnEntries, type MenuSource } from '@shared/page-menu'
-import { platformOf } from '@shared/platform'
+import { PLATFORM_FACTS, platformOf } from '@shared/platform'
 import { TRANSLATE_WORLD, sampleScript } from '@shared/translate-page-script'
 import { MarkdownPicker } from './markdown-picker'
 import { MainNavigation, mayAskLogin, mayTakeListenerLogin } from './http-login'
@@ -242,6 +242,7 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
       if (input.type === 'mouseDown' || input.type === 'mouseUp' || input.type === 'keyDown' || input.type === 'rawKeyDown') {
         this.gesture.note(Date.now())
         this.shareGesture.note(Date.now())
+        this.fileGesture.note(Date.now())
         // The page may ask again to be let go once the user has touched it (see unload-guard.ts).
         this.leave.noteInput()
       }
@@ -249,6 +250,7 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
     // A click in a frame of another site (a payment or sign-in button in a frame): `input-event` above says nothing of it, this event does, for
     // every frame of the tab. It does not say which frame was clicked: `windowOpenGesture` finds out.
     wc.on('before-mouse-event', (_e, mouse) => {
+      if (mouse.type === 'mouseDown') events.pressed?.()
       if (mouse.type === 'mouseDown' || mouse.type === 'mouseUp') this.frameGesture.note(Date.now())
     })
     wc.on('dom-ready', () => {
@@ -309,13 +311,14 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
       problemReporter: () => this.getProblemReporter()?.(this.id),
       // A click in our page over a crashed tab is a click in the tab, for its pane; so is one in the reader.
       focused: () => events.focused(),
+      clicked: () => events.pressed?.(),
       developerSite: (url) => events.developerSite?.(url) === true,
       // Something the page on screen loads came over a certificate let through: the page is not secure from now on.
       certificateAccepted: () => {
         if (this.errors.certificateUntrusted()) events.update({ untrustedCertificate: true })
       }
     }))
-    this.reader = new ReaderMode(wc, this.hang({ win, radius: PAGE_RADIUS, navigate: (url) => this.loadURL(url), readAloud: () => events.menuOptions?.().readAloud === true, focused: () => events.focused(), progress: (share) => events.readProgress?.(share) }))
+    this.reader = new ReaderMode(wc, this.hang({ win, radius: PAGE_RADIUS, navigate: (url) => this.loadURL(url), readAloud: () => events.menuOptions?.().readAloud === true, focused: () => events.focused(), clicked: () => events.pressed?.(), progress: (share) => events.readProgress?.(share) }))
     this.markdown = new MarkdownPicker(wc)
     // HTTPS first: the page tells the upgrade state when a navigation starts or commits, and can be sent back to http.
     upgrades.attach(wc.id, {
@@ -840,6 +843,11 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
       if (isSavableImageUrl(params.srcURL)) items.push({ label: t('engine.enregistrer-l-image-sous'), click: () => wc.downloadURL(params.srcURL) })
       items.push({ label: t('engine.copier-l-adresse-de-l-image'), click: () => copyText(params.srcURL) })
       separator()
+      // Only where the system reads text by itself (not on Linux).
+      if (events.copyImageText && PLATFORM_FACTS[platformOf(process.platform)].imageText) {
+        items.push({ label: t('engine.copier-le-texte-de-l-image'), click: () => events.copyImageText?.(() => wc.copyImageAt(params.x, params.y)) })
+        separator()
+      }
     }
     if (params.isEditable) {
       if (params.misspelledWord) {

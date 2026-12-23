@@ -84,7 +84,6 @@ describe('the sidebar of a space set to a video of Lucium', () => {
   it('draws it on macOS, with its veil, its text colour and its buttons', () => {
     const markup = sidebar('darwin', builtin)
     expect(markup).toContain('sidebar-background video')
-    expect(markup).toContain('text-halo')
     expect(markup).toContain('custom-text')
     expect(markup).toContain('bg-video-controls')
   })
@@ -92,7 +91,6 @@ describe('the sidebar of a space set to a video of Lucium', () => {
   it('draws it on Windows too, with its veil, its text colour and its buttons', () => {
     const markup = sidebar('win32', builtin)
     expect(markup).toContain('sidebar-background video')
-    expect(markup).toContain('text-halo')
     expect(markup).toContain('custom-text')
     expect(markup).toContain('bg-video-controls')
   })

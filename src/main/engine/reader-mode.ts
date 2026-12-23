@@ -43,6 +43,8 @@ export interface ReaderHost {
   readAloud?(): boolean
   /** The user clicked or typed in the reader: a press in the page, for its pane (`PageEvents.focused`). */
   focused?(): void
+  /** A mouse button went down in the reader (`PageEvents.pressed`). */
+  clicked?(): void
   /** How far the article on screen was scrolled, 0 to 1. */
   progress?(share: number): void
 }
@@ -110,7 +112,7 @@ export class ReaderMode {
       if (!article || this.wc.isDestroyed() || shown !== this.documents) return 'unavailable'
       if (this.cover) return 'opened'
       const url = this.wc.getURL()
-      const cover = new PageCover(this.host.win, this.wc.session, this.radius, this.host.focused)
+      const cover = new PageCover(this.host.win, this.wc.session, this.radius, this.host.focused, this.host.clicked)
       const ui = cover.webContents
       // Every navigation of the cover is a link of the article: it opens in the tab, and the reader gives way to it.
       ui.on('will-navigate', (event, target) => {

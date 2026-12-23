@@ -78,6 +78,8 @@ export function actionCandidates(state: SidebarState, platform: PlatformId | und
     { kind: 'action', id: 'action:archive', label: t('cmd.ouvrir-l-archive'), detail: '', ...actionKeys('archive', state, platform), action: 'archive' },
     { kind: 'action', id: 'action:site-info', label: t('cmd.infos-et-reglages-du-site'), detail: '', ...actionKeys('site-info', state, platform), action: 'site-info' },
     ...copyAddressActions(state, platform),
+    // The clipboard is read only when the line is chosen (CommandBar.tsx), never to decide whether to list it.
+    { kind: 'action', id: 'action:paste-and-go', label: t('cmd.coller-et-aller'), detail: '', action: 'paste-and-go' },
     { kind: 'action', id: 'action:settings', label: t('cmd.reglages'), detail: '', ...actionKeys('settings', state, platform), action: 'settings' }
   )
   return privateWindow ? list.filter((c) => c.kind !== 'action' || !NO_OBJECT_IN_PRIVATE.has(c.action)) : list
@@ -191,6 +193,7 @@ export function searchOnlyActions(state: Pick<SidebarState, 'settings'>, platfor
     { kind: 'action', id: 'action:new-folder', label: newFolderName(), detail: '', action: 'new-folder' },
     { kind: 'action', id: 'action:edit-shortcuts', label: t('cmd.modifier-les-raccourcis-clavier'), detail: '', action: 'edit-shortcuts' },
     { kind: 'action', id: 'action:clear-site-data', label: t('cmd.effacer-les-donnees-du-site'), detail: '', ...actionKeys('clear-site-data', state, platform), action: 'clear-site-data' },
+    { kind: 'action', id: 'action:clear-site-cache', label: t('toolbar.vider-le-cache-et-recharger'), detail: '', ...actionKeys('clear-site-cache', state, platform), action: 'clear-site-cache' },
     { kind: 'action', id: 'action:clear-site-now', label: t('cmd.effacer-les-donnees-du-site-maintenant'), detail: '', ...actionKeys('clear-site-now', state, platform), action: 'clear-site-now' },
     { kind: 'action', id: 'action:clear-everything', label: t('cmd.tout-effacer'), detail: '', ...actionKeys('clear-everything', state, platform), action: 'clear-everything' },
     { kind: 'action', id: 'action:new-identity', label: t('cmd.nouvelle-identite'), detail: '', ...actionKeys('new-identity', state, platform), action: 'new-identity' },

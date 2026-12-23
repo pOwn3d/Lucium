@@ -515,6 +515,12 @@ export const FEATURE_SCENARIOS: readonly FeatureScenario[] = [
   setting('fn-tidy-downloads', 'tidy-downloads', t('Épurer le nom des téléchargements', 'Clean up download names'), 'files', 'tidyDownloads', { fold: true, patch: { tidyDownloads: true }, on: true, why: needsDownload }),
   setting('fn-native-hosts', 'native-hosts', t('Hôtes de messagerie native des autres navigateurs', 'Native messaging hosts of other browsers'), 'tools', 'chromeNativeHosts', { fold: true, label: t('Laisser les extensions joindre les programmes installés pour un autre navigateur (messagerie native)', 'Let extensions reach programs installed for another browser (native messaging)'), why: needsExtension }),
   setting('fn-download-pause', 'download-pause', t('Pause et reprise des téléchargements', 'Pause and resume downloads'), 'features', 'downloadPause', { patch: { downloadPause: true }, on: true, why: needsDownload }),
+  setting('fn-recent-files', 'recent-files-offer', t('Proposer mes derniers fichiers quand un site en demande un', 'Offer my latest files when a site asks for one'), 'files', 'offerRecentFiles', {
+    fold: true,
+    patch: { offerRecentFiles: true },
+    on: true,
+    why: 'la feuille ne s’ouvre qu’au clic sur le champ d’envoi d’une page, avec des fichiers récents : sa ligne en attendant'
+  }),
   setting('fn-download-resume', 'download-resume', t('Reprendre les téléchargements après un redémarrage', 'Resume downloads after a restart'), 'files', 'downloadResume', { fold: true, why: needsDownload }),
   setting('fn-download-ask-where', 'download-ask-where', t('Demander où enregistrer chaque fichier', 'Ask where to save each file'), 'files', 'downloadAskWhere', { patch: { downloadAskWhere: true }, on: true, why: needsDownload }),
   setting('fn-warn-executable-download', 'warn-executable-download', t('Prévenir avant d’enregistrer un fichier exécutable', 'Warn before saving a file that can run'), 'files', 'warnExecutableDownload', { fold: true, on: true, why: needsDownload }),

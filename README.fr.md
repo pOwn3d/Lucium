@@ -55,7 +55,7 @@ Lucium n'est pas un fork de Chromium. Il tourne sur [Electron](https://www.elect
 
 Rien n'est signé : Windows affiche un avertissement SmartScreen à chaque installation (**Informations complémentaires**, puis **Exécuter quand même**). **Les mises à jour se font à la main** : il n'existe pas de flux de mise à jour stable pour ces systèmes ; téléchargez les fichiers plus récents et installez-les par-dessus l'ancienne version.
 
-**Code signing policy** (politique de signature). Les builds Windows ne sont pas encore signées ; une candidature à SignPath Foundation est prévue. Voir la [politique de signature](docs/community/code-signing-policy.md) (en anglais).
+**Code signing policy** (politique de signature). Les builds Windows ne sont pas signées et aucune candidature n’est en cours ; d’autres voies gratuites sont à l’étude. Voir la [politique de signature](docs/community/code-signing-policy.md) (en anglais).
 
 La bêta est construite par GitHub Actions. Aucune machine réelle n'a servi : l'installeur n'a pas été essayé sur un vrai PC Windows x64, et les paquets Linux ont été construits et testés en CI et en machines virtuelles. La lecture des vidéos protégées n'est pas attendue (pas de module Widevine), et certaines fonctions sont réservées au Mac ; la page de téléchargement les liste, avec les commandes d'installation ([docs/plateformes.md](docs/plateformes.md)).
 
@@ -126,6 +126,7 @@ La référence est [docs/fonctions.md](docs/fonctions.md) : chaque fonction opt
 - Un **mode lecture**, une **visionneuse PDF** intégrée, un zoom mémorisé par site, et la fonction **Contraste de la page**, qui assombrit ou éclaircit un site en gardant ses teintes.
 - **Ouvrir dans un autre navigateur** (menu Page, ou clic droit sur un onglet) : envoie l’adresse d’une page à un autre navigateur installé sur l’ordinateur, pour un site qui refuse Lucium. Depuis un onglet privé, une confirmation est demandée.
 - La **traduction d'une page sur votre Mac** : par la traduction de macOS (macOS 26 et plus récent) ou par des modèles téléchargés à la demande. Aucun service de traduction en ligne n'intervient ([docs/traduction-locale.md](docs/traduction-locale.md)).
+- Le **texte d'une image** (macOS et Windows) : un clic droit sur une image copie son texte, lu par le système sur votre ordinateur ; rien n'est envoyé. Absent sous Linux ; sous Windows, pas encore essayé sur une machine.
 - La **veille des onglets** : un onglet inactif libère sa mémoire après 30 minutes (c'est un réglage) ; « Geler » garde une page en mémoire et arrête son activité.
 - Des notes rapides, une liste de lecture, des sessions d'onglets nommées, et des copies locales automatiques de vos espaces et de vos onglets.
 
@@ -149,7 +150,7 @@ La référence est [docs/fonctions.md](docs/fonctions.md) : chaque fonction opt
 - Le **résumé de page par un modèle local** ([Ollama](https://ollama.com) sur votre ordinateur, ou sur un autre ordinateur de votre réseau local). Le texte d'une page ne lui est envoyé que lorsque vous choisissez « Résumer la page ».
 - Une bibliothèque de signets avec étiquettes, des dossiers en direct (un flux RSS ou un dépôt public), un site ouvert comme une application, les codes QR, la lecture à voix haute, la surveillance de pages, les gestes de souris.
 
-**Exclu, par décision :** un assistant IA, les comptes, la synchronisation ou le partage par un serveur, et la traduction de page par un service en ligne. Certaines choses sont **impossibles dans Electron** : Caster, l'indicateur de caméra et de micro, le retour haptique. Pour afficher une page sur un téléviseur ou un autre écran, utilisez la recopie d'écran de macOS (Centre de contrôle › Recopie de l'écran).
+**Exclu, par décision :** un assistant IA, les comptes, la synchronisation ou le partage par un serveur, et la traduction de page par un service en ligne. Certaines choses sont **impossibles dans Electron** : Caster, envoyer une vidéo en AirPlay depuis une page, l'indicateur de caméra et de micro, le retour haptique. Pour afficher une page ou une vidéo par AirPlay sur un téléviseur ou un autre écran, utilisez la recopie d’écran de macOS (Centre de contrôle › Recopie de l'écran).
 
 ## Vie privée
 

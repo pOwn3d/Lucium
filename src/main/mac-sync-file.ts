@@ -1,5 +1,5 @@
-// The file one Mac hands to another (docs/etude-synchro-mac.md §5.1, §5.2, §7): the snapshot `snapshotOf` freezes, sealed with a passphrase. It is passed by hand;
-// nothing here watches a folder, reads on a timer or opens a connection. No Electron: every rule can be tested against real files and a real cipher.
+// The file one Mac hands to another (docs/etude-synchro-mac.md §5.1, §5.2, §7): the snapshot `snapshotOf` freezes, sealed with a passphrase. This module watches no folder,
+// sets no timer and opens no connection: a file is passed by hand, or written and read every minute by sync/mac-folder.ts. No Electron: every rule can be tested against real files and a real cipher.
 //
 // Sealed like "Exporter les données" (the same primitives of export-crypto.ts: scrypt, AES-256-GCM, an HMAC `check`, a padded frame, the same bounds on the cost a
 // file may ask for) but under ANOTHER format, so that neither file is taken for the other:

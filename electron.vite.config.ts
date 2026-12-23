@@ -67,6 +67,8 @@ export default defineConfig(({ mode }) => (refuseFeedInEnvFiles(mode), {
           'extension-shims': resolve(__dirname, 'src/preload/extension-shims.ts'),
           'media-bridge': resolve(__dirname, 'src/preload/media-bridge.ts'),
           'dialog-bridge': resolve(__dirname, 'src/preload/dialog-bridge.ts'),
+          // The click on a file field, only while « offer my recent files » is on.
+          'file-offer': resolve(__dirname, 'src/preload/file-offer.ts'),
           'chrome-app': resolve(__dirname, 'src/preload/chrome-app.ts'),
           'page-guard': resolve(__dirname, 'src/preload/page-guard.ts'),
           'password-bridge': resolve(__dirname, 'src/preload/password-bridge.ts'),

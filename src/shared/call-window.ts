@@ -177,6 +177,8 @@ export interface CallWindowState {
   site: string
   /** Lucium granted a screen share and « Compris » was not clicked: this window may be seen in it. */
   warning: boolean
+  /** The appearance the space of the tab forces on the band; absent when it follows the application. */
+  scheme?: 'light' | 'dark'
   /** When the call of the page started (ms since the epoch); absent when the page holds no live microphone or camera. */
   since?: number
   /** The gestures the site offers. */
@@ -233,7 +235,7 @@ export interface CallKey {
 export const CALL_COMMANDS: Readonly<Record<'close' | 'swallow' | 'pass', readonly string[]>> = {
   close: ['closeTab'],
   swallow: [
-    'reload', 'hardReload', 'reloadAll', 'back', 'forward',
+    'reload', 'hardReload', 'clearSiteCache', 'reloadAll', 'back', 'forward',
     'closeSplitPane', 'resetPinned', 'clearToday', 'readLater', 'asideSpace', 'moveTabNextSpace', 'moveTabPreviousSpace',
     'clearCookies', 'clearCache', 'clearSiteData', 'clearSiteDataNow', 'clearEverything', 'newIdentity'
   ],

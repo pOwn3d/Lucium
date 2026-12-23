@@ -38,6 +38,10 @@ import { t, tp } from '@shared/i18n'
 import { IMAGE_SWEEP_ACTIONS, PROFILE_ID, RELOAD_ALL_LOAD_LIMIT_MS } from './browser-base'
 import { BrowserNetwork } from './browser-network'
 import { sidebarCauseOf } from './sidebar-trace'
+import { isListedTab } from '@shared/model'
+
+/** Where each tab the interface closed was, by group of windows: what the task manager's « Annuler » needs to put it back (kept in memory only). */
+const closedPlaces = new WeakMap<object, Map<string, { window: unknown; index: number; parentId: string | undefined }>>()
 
 export abstract class BrowserActions extends BrowserNetwork {
   /**
@@ -45,15 +49,42 @@ export abstract class BrowserActions extends BrowserNetwork {
    * could only have forged or kept from before) is refused; the main process' own actions on them go through `dispatch`.
    */
   dispatchFromInterface(action: Action): void {
+    if (action.type === 'archive/restore' && action.back === true) return this.restoreInPlace(action.id)
+    // The task manager lists the tabs of every window: with windows of their own, the window that lists this one acts (and checks its own lock).
+    if ((action.type === 'tab/close' || action.type === 'tab/archive' || action.type === 'tab/select') && !this.store.get().tabs.some((tab) => tab.id === action.id)) {
+      const owner = [...this.group].find((browser) => browser !== this && browser.store.get().tabs.some((tab) => tab.id === action.id))
+      if (owner) return owner.dispatchFromInterface(action)
+    }
     if (this.namesLockedTarget(action)) {
       console.warn(`[lock] refused ${String((action as { type?: unknown }).type).slice(0, 64)} from the interface: it names a tab or a folder a lock hides`)
       return
     }
+    if (action.type === 'tab/archive' || action.type === 'tab/remove-pinned') this.notePlace(action.id)
     // An empty tab the user asked for (⌘T, the command bar): it is closed once left unused (shell/blank-tab-watch.ts).
     this.blankTabs.applyFromInterface(action, () =>
       // The Developer Mode row of the site panel, switched on, shows the page's developer tools too.
       applyWithDeveloperTools(action, { developerHosts: () => this.store.get().settings.developerHosts, apply: (each) => this.dispatch(each), showTools: () => this.devTools('tools') })
     )
+  }
+
+  private notePlace(id: string): void {
+    const state = this.store.get()
+    const tab = state.tabs.find((t) => t.id === id)
+    if (!tab) return
+    const places = closedPlaces.get(this.group) ?? new Map<string, { window: unknown; index: number; parentId: string | undefined }>()
+    closedPlaces.set(this.group, places)
+    const index = state.tabs.filter((t) => t.spaceId === tab.spaceId && t.pinned === tab.pinned && isListedTab(t)).findIndex((t) => t.id === id)
+    places.set(id, { window: this, index, parentId: tab.parentId })
+  }
+
+  /** « Annuler » after « Fermer l'onglet » in the task manager: the tab comes back in the window it was closed in, at its place; in this one when that window is gone. */
+  private restoreInPlace(id: string): void {
+    const place = closedPlaces.get(this.group)?.get(id)
+    const owner = [...this.group].find((browser) => browser === place?.window) ?? this
+    const before = new Set(owner.store.get().tabs.map((t) => t.id))
+    owner.dispatchFromInterface({ type: 'archive/restore', id })
+    const restored = owner.store.get().tabs.find((t) => !before.has(t.id))
+    if (place && restored) owner.dispatch({ type: 'tab/move', id: restored.id, toIndex: place.index, pinned: restored.pinned, folderId: restored.folderId, ...(place.parentId ? { parentId: place.parentId } : {}) })
   }
 
   /**
@@ -261,6 +292,7 @@ export abstract class BrowserActions extends BrowserNetwork {
       this.configureAutoplay()
       this.configureMinimumFontSize()
       this.configureMediaBridge()
+      this.configureFileOffer()
       this.configureJsonViewer()
     }
     // The user's own filter lists change what the blocker compiles.

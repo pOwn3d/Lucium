@@ -9,6 +9,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { SidebarState } from '@shared/model'
 import { activeTab, createInitialState, reduce, type Action } from '@shared/sidebar'
 import { fakeBrowser, methodsOf } from './browser-fake.test-support'
+import { eraseSiteData, type SessionLike } from '../engine/site-data'
 
 vi.mock('electron', () => new Proxy({}, { get: () => ({}) }))
 const { Browser } = await import('./browser')
@@ -70,7 +71,7 @@ describe('the preview of a link (Glance)', () => {
   })
 })
 
-describe('« Vider le cache et recharger »', () => {
+describe('« Effacer le cache et actualiser »', () => {
   async function emptied(privateTab: boolean) {
     const state = run(createInitialState(ctx), { type: 'settings/update', patch: { privateTabs: true } }, { type: 'tab/open', url: 'https://page.example/', ...(privateTab ? { private: true } : {}) })
     const log: string[] = []
@@ -93,6 +94,109 @@ describe('« Vider le cache et recharger »', () => {
 
   it('empties the cache of the profile for an ordinary tab, then reloads', async () => {
     expect(await emptied(false)).toEqual(['cache:profile:default', 'reload'])
+  })
+})
+
+describe('the toolbar button « Vider le cache du site et recharger »', () => {
+  /** The real erasure of the engine over a session that records every call: what is not named here stays on disk. */
+  async function purged(url: string, options: { fail?: boolean; clearing?: boolean } = {}) {
+    const opened = run(createInitialState(ctx), { type: 'tab/open', url: 'https://ouvert.example/' })
+    // The address is set after: the reducer opens no tab for the pages of the application.
+    const state = { ...opened, tabs: opened.tabs.map((tab) => ({ ...tab, url })) }
+    const id = activeTab(state)!.id
+    const calls: unknown[] = []
+    const marks: unknown[] = []
+    const ses: SessionLike = {
+      clearData: async (given) => {
+        calls.push(['clearData', given])
+        if (options.fail) throw new Error('disk full')
+      },
+      clearStorageData: async (given) => void calls.push(['clearStorageData', given]),
+      clearAuthCache: async () => void calls.push(['clearAuthCache']),
+      getStoragePath: () => null,
+      cookies: { get: async () => [{ name: 'sid', domain: 'site.example' }], remove: async () => void calls.push(['cookie removed']), flushStore: async () => void calls.push(['cookies flushed']) }
+    }
+    const reload = vi.fn()
+    const toast = vi.fn()
+    const fake = fakeBrowser({
+      store: { get: () => state },
+      isPrivate: () => false,
+      engineOf: () => ({ clearSiteData: (_profile: string, request: Parameters<typeof eraseSiteData>[1]) => eraseSiteData(ses, request) }),
+      pages: new Map([[id, { reloadIgnoringCache: reload }]]),
+      runtime: { tabs: { [id]: options.clearing ? { cacheClearing: true } : {} } },
+      win: { isDestroyed: () => false },
+      markCache: shell['markCache'],
+      cacheAsking: false,
+      confirmClearSiteCache: async () => true,
+      publish: () => void marks.push((fake.self as unknown as { runtime: { tabs: Record<string, unknown> } }).runtime.tabs[id]),
+      showToast: toast
+    })
+    await shell['clearSiteCacheAndReload']!.call(fake.self)
+    return { calls, reload, toast, marks }
+  }
+
+  it('erases the caches of the origin of the page only, keeps cookies and storage, then reloads past the cache without a notice', async () => {
+    const { calls, reload, toast, marks } = await purged('https://site.example:8443/page?x=1')
+    const origins = ['https://site.example:8443']
+    expect(calls).toEqual([
+      ['clearData', { origins, dataTypes: ['cache'] }],
+      ['clearStorageData', { origin: origins[0], storages: ['cachestorage'] }],
+      ['clearData', { origins, dataTypes: ['serviceWorkers', 'backgroundFetch'] }]
+    ])
+    expect(reload).toHaveBeenCalledTimes(1)
+    expect(toast).not.toHaveBeenCalled()
+    expect(marks).toEqual([{ cacheClearing: true }, { cacheCleared: expect.any(Number) }])
+  })
+
+  it('does not reload when a cache could not be cleared, says so with the site and logs it', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const { reload, toast, marks } = await purged('https://site.example/', { fail: true })
+    expect(reload).not.toHaveBeenCalled()
+    expect(toast).toHaveBeenCalledWith('Le cache de site.example n’a pas pu être vidé. La page n’a pas été rechargée.', undefined, undefined, { attention: true })
+    expect(marks.at(-1)).toEqual({})
+    expect(error).toHaveBeenCalled()
+    error.mockRestore()
+  })
+
+  it.each([['a page that is not of the web', 'lucium://settings', false], ['a site already being cleared', 'https://site.example/', true]])('does nothing on %s', async (_what, url, clearing) => {
+    const { calls, reload, toast } = await purged(url, { clearing })
+    expect(calls).toEqual([])
+    expect(reload).not.toHaveBeenCalled()
+    expect(toast).not.toHaveBeenCalled()
+  })
+
+  it('clears the private context for a private tab, with the profile of its space', async () => {
+    const opened = run(createInitialState(ctx), { type: 'settings/update', patch: { privateTabs: true } }, { type: 'tab/open', url: 'https://page.example/', private: true })
+    // Not the default profile, so that a hard-coded « default » is seen.
+    const state = { ...opened, spaces: opened.spaces.map((space) => ({ ...space, profileId: 'work' })) }
+    const log: string[] = []
+    const context = (name: string) => ({ clearSiteData: async (profileId: string) => (log.push(`clear:${name}:${profileId}`), []) })
+    const fake = fakeBrowser({
+      store: { get: () => state },
+      isPrivate: () => false,
+      engineOf: shell['engineOf'],
+      profileOfTabSpace: shell['profileOfTabSpace'],
+      engine: context('profile'),
+      privateContext: (profileId: string) => (log.push(`private-context:${profileId}`), context('private')),
+      containerContext: () => context('container'),
+      pages: new Map(),
+      runtime: { tabs: {} },
+      win: { isDestroyed: () => false },
+      markCache: shell['markCache'],
+      cacheAsking: false,
+      confirmClearSiteCache: async () => true,
+      publish: () => undefined,
+      showToast: () => undefined
+    })
+    await shell['clearSiteCacheAndReload']!.call(fake.self)
+    expect(log).toEqual(['private-context:work', 'clear:private:work'])
+  })
+
+  it('is what the command « purge » of the interface runs', () => {
+    const purge = vi.fn(async () => undefined)
+    const fake = fakeBrowser({ followPaneFocus: () => undefined, activePage: () => ({}), clearSiteCacheAndReload: purge })
+    shell['nav']!.call(fake.self, 'purge')
+    expect(purge).toHaveBeenCalledTimes(1)
   })
 })
 

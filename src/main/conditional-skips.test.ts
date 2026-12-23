@@ -35,6 +35,7 @@ const CONDITIONAL: Readonly<Record<string, { count: number; waitsFor: string }>>
   'src/main/launch-refusal.test.ts': { count: 1, waitsFor: 'Windows excluded: the shell command that carries the box of a refused launch (Linux) is run for real with stand-in scripts, and Windows has no /bin/sh' },
   'src/main/mac-build-plan.test.ts': { count: 1, waitsFor: 'Windows excluded: the bash script of the native helpers is the maintainer\'s build tooling, run on the maintainer\'s Mac' },
   'src/main/make-dmg.test.ts': { count: 1, waitsFor: 'Windows: shasum is a tool of macOS, where the maker of the image runs' },
+  'src/main/ocr/engines.test.ts': { count: 2, waitsFor: 'Windows only: the two reads made with Windows.Media.Ocr, the recognition of the system, which only Windows has' },
   'src/main/password-vault-attempts.test.ts': { count: 1, waitsFor: 'Windows: a link needs a privilege there, and a link to itself is not sure to come back as ELOOP' },
   'src/main/perf-script.test.ts': { count: 3, waitsFor: 'a system with ps, then macOS for the real process tree, and not Windows (the script refuses to measure there)' },
   'src/main/page-index.test.ts': { count: 2, waitsFor: 'Windows excluded: the tests make symbolic links, which Windows refuses without a right most accounts do not have' },

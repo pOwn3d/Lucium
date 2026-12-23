@@ -4,13 +4,16 @@
 // Called from the engine smoke test: `await smokeThemes(ctx, check)`; `LUCIUM_SMOKE_ONLY=themes` runs only this file (see index.ts).
 // The system clipboard is saved first and put back at the end.
 
-import { app, clipboard, Menu, screen, type WebContents, type WebContentsView } from 'electron'
+import { app, clipboard, Menu, screen, webContents as allWebContents, type WebContents, type WebContentsView } from 'electron'
+import { createServer } from 'node:http'
+import type { AddressInfo } from 'node:net'
 import { join } from 'node:path'
 import { cleanTheme, hexToRgb, resolveAppearance, spaceGround, type SpaceTheme } from '@shared/theme'
 import { encodeThemeCode } from '@shared/theme-code'
 import { READY_THEMES } from '@shared/theme-presets'
 import type { SmokeContext } from './smoke'
 import { menuItems, showMenu } from './shell/context-menus'
+import { activeTab } from '@shared/sidebar'
 import { loadState } from './store'
 import { chooseInDropDown, findMenuEntry, noteCheck, sleep, submenuLabels, waiterOf } from './smoke-kit'
 
@@ -368,6 +371,45 @@ export async function smokeThemes(ctx: SmokeContext, check: Check): Promise<void
   check('a copy of a colour works through the channel, in its canonical form', goodCopy.ok === true && (await waitFor(async () => (await clipboardNow()) === '#336699')), JSON.stringify(goodCopy))
   const gone = await ask(`{ kind: 'paste', spaceId: 'no-such-space', text: '#336699' }`)
   check('a paste into a space that does not exist says so', gone.ok === false && gone.message === 'Cet espace n’existe plus.', JSON.stringify(gone))
+
+  // ---- a press beside the panel closes it and keeps the theme; a press inside does not ----
+  browser.openOverlay({ panel: 'theme', spaceId: b })
+  await waitFor(async () => (await rect(ui, '.theme-pop')) !== null, 5000)
+  const keptTheme = themeOf(b)
+  await click(ui, '.theme-pop')
+  check('a press inside the theme panel leaves it open', browser.currentPanel() === 'theme')
+  await clickAt(chrome, { x: 4, y: 300, w: 2, h: 2 })
+  check('a press on the sidebar closes the theme panel and keeps the theme', (await waitFor(() => browser.currentPanel() !== 'theme')) && sameTheme(themeOf(b), keptTheme), String(browser.currentPanel()))
+  // The profile of the run opens no page of its own: this check needs one on screen to press in, and closes it after.
+  const knownTabs = new Set(state().tabs.map((tab) => tab.id))
+  const pageServer = createServer((_req, res) => res.writeHead(200, { 'Content-Type': 'text/html' }).end('<title>press</title><p>press</p>'))
+  await new Promise<void>((resolve) => pageServer.listen(0, '127.0.0.1', resolve))
+  browser.dispatch({ type: 'tab/open', url: `http://127.0.0.1:${(pageServer.address() as AddressInfo).port}/` })
+  await waitFor(() => ctx.engine.tabNumberOf(activeTab(state())?.id ?? '') !== undefined, 8000)
+  browser.openOverlay({ panel: 'theme', spaceId: b })
+  const tabNumber = ctx.engine.tabNumberOf(activeTab(state())?.id ?? '')
+  const shownPage = tabNumber === undefined ? undefined : allWebContents.fromId(tabNumber)
+  if (shownPage) await clickAt(shownPage, { x: 200, y: 200, w: 2, h: 2 })
+  check('a press on the page closes the theme panel', !!shownPage && (await waitFor(() => browser.currentPanel() !== 'theme')), String(browser.currentPanel()))
+  for (const tab of state().tabs) if (!knownTabs.has(tab.id)) browser.dispatch({ type: 'tab/close', id: tab.id })
+  pageServer.close()
+  // The floating sidebar (sidebar hidden) is a view of its own: a press in it closes the panel too.
+  browser.dispatch({ type: 'settings/update', patch: { sidebarVisible: false } })
+  browser.openOverlay({ panel: 'theme', spaceId: b })
+  await waitFor(async () => (await rect(ui, '.theme-pop')) !== null, 5000)
+  browser.hotEdge(true)
+  const floating = () => win.contentView.children.map((v) => v as WebContentsView).find((v) => v.webContents.getURL().includes('#float'))
+  // The press needs the floating view shown, over the height of the window, with its sidebar drawn.
+  await waitFor(async () => {
+    const view = floating()
+    return !!view && browser.isFloatingSidebarShown() && view.getBounds().height > 100 && (await count(view.webContents, 'button')) > 0
+  }, 5000)
+  const floatView = floating()
+  // Low on the left edge: under the panel, on the empty part of the floating sidebar.
+  if (floatView) await clickAt(floatView.webContents, { x: 4, y: floatView.getBounds().height - 80, w: 2, h: 2 })
+  check('a press on the floating sidebar closes the theme panel', !!floatView && (await waitFor(() => browser.currentPanel() !== 'theme')), String(browser.currentPanel()))
+  browser.hotEdge(false)
+  browser.dispatch({ type: 'settings/update', patch: { sidebarVisible: true } })
 
   // ---- no native menu opened by any of this, but the ones asked for ----
   check('none of the other steps opened a native menu', nativeMenus.length === popups, JSON.stringify(nativeMenus.slice(popups)))

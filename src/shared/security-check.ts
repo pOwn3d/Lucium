@@ -38,6 +38,8 @@ export interface SecurityFacts {
   engine?: Pick<EngineInfo, 'name' | 'version'>
   /** The system the application runs on (`snapshot.platform`): it says which switch of the automatic check is the person's (shared/platform.ts, `autoUpdateOn`). Absent, the macOS one. */
   platform?: string
+  /** A package of the Microsoft Store (`snapshot.updatesByStore`): the Store updates it, whatever the switch says. */
+  updatesByStore?: boolean
 }
 
 /** The permissions that give a site a view of the person or of the screen: a remembered « allow » for one of them is worth a second look. */
@@ -101,7 +103,8 @@ export function securityCheck(facts: SecurityFacts): CheckRow[] {
   const updateOn = autoUpdateOn(settings, facts.platform)
   // `where` is the place of « Mises à jour »: the Windows switch is on the same page as the other one.
   const updateRow = switched('updates', updateOn, 'upd-auto', 'security-check.upd-auto-on', 'security-check.upd-auto-off', 'autoUpdate')
-  rows.push(!updateOn && autoUpdateKey(facts.platform) === 'windowsAutoUpdate' ? { ...updateRow, status: 'info' } : updateRow)
+  if (facts.updatesByStore) rows.push({ id: 'upd-auto', area: 'updates', status: 'good', text: t('settings.cette-version-vient-du-microsoft-store') })
+  else rows.push(!updateOn && autoUpdateKey(facts.platform) === 'windowsAutoUpdate' ? { ...updateRow, status: 'info' } : updateRow)
   if (facts.engine) rows.push({ id: 'upd-version', area: 'updates', status: 'info', text: t('security-check.upd-version', { name: facts.engine.name, version: facts.engine.version }) })
 
   // The vault: said only when the password manager is on; its lock and its fingerprint at each fill.

@@ -5,6 +5,8 @@ import { activeTab, createInitialState, normalize, reduce, sidebarOrder, stepSpa
 import { FOLDER_MAX_DEPTH, folderDepth } from './folders'
 import { PERMISSIONS_PER_SITE_MAX, SITE_PERMISSIONS_MAX, cleanSitePermissions } from './state-clean'
 import { defaultTheme, hexToHsl, themeHue } from './theme'
+import { redactForLock } from './lock'
+import { scrubPrivateState } from './private-window'
 
 const HOUR = 3_600_000
 
@@ -1790,5 +1792,70 @@ describe('import/revert', () => {
     const only = base()
     const reverted = reduce(only, revert({ spaces: [only.spaces[0]!.id], tabs: [], folders: [], favorites: [], splits: [], boosts: [] }), ctx)
     expect(reverted.spaces.length).toBeGreaterThanOrEqual(1)
+  })
+})
+
+describe('the appearance styles', () => {
+  const theme = () => ({ ...defaultTheme(), baseColors: ['#336699'], harmony: 'custom' as const, angle: 12 })
+  const start = () => {
+    const ctx = makeCtx()
+    return { ctx, state: createInitialState(ctx) }
+  }
+
+  it('keeps the current theme under a name, and applying it gives that theme back', () => {
+    const { ctx, state } = start()
+    const id = state.spaces[0]!.id
+    const themed = run(ctx, state, { type: 'space/update', id, patch: { theme: theme() } })
+    const saved = run(ctx, themed, { type: 'style/add', name: '  Soir  ', theme: themed.spaces[0]!.theme })
+    expect(saved.themeStyles.map((s) => s.name)).toEqual(['Soir'])
+    const again = run(ctx, saved, { type: 'space/update', id, patch: { theme: defaultTheme() } }, { type: 'space/update', id, patch: { theme: saved.themeStyles[0]!.theme } })
+    expect(again.spaces[0]!.theme).toEqual(themed.spaces[0]!.theme)
+  })
+
+  it('renames a style without touching its theme', () => {
+    const { ctx, state } = start()
+    const saved = run(ctx, state, { type: 'style/add', name: 'Soir', theme: theme() })
+    const renamed = run(ctx, saved, { type: 'style/rename', id: saved.themeStyles[0]!.id, name: 'Nuit' })
+    expect(renamed.themeStyles).toEqual([{ ...saved.themeStyles[0]!, name: 'Nuit' }])
+    expect(renamed.themeStyles[0]!.theme).toBe(saved.themeStyles[0]!.theme)
+  })
+
+  it('takes a name of 40 characters and refuses an empty, a longer or a hidden one, and a theme that is none: the state is the same', () => {
+    const { ctx, state } = start()
+    const saved = run(ctx, state, { type: 'style/add', name: 'n'.repeat(40), theme: theme() })
+    expect(saved.themeStyles).toHaveLength(1)
+    const id = saved.themeStyles[0]!.id
+    for (const name of ['', '   ', 'n'.repeat(41), 'a\u202Eb', 7 as never]) {
+      expect(run(ctx, saved, { type: 'style/add', name, theme: theme() }), String(name)).toBe(saved)
+      expect(run(ctx, saved, { type: 'style/rename', id, name }), String(name)).toBe(saved)
+    }
+    for (const bad of [null, {}, { baseColors: ['url(x)'] }, 'luc1_x']) expect(run(ctx, saved, { type: 'style/add', name: 'ok', theme: bad as never })).toBe(saved)
+    expect(run(ctx, saved, { type: 'style/rename', id: 'gone', name: 'ok' })).toBe(saved)
+  })
+
+  it('refuses the 21st style and pushes none out', () => {
+    const { ctx, state } = start()
+    let full = state
+    for (let n = 1; n <= 20; n++) full = run(ctx, full, { type: 'style/add', name: `s${n}`, theme: theme() })
+    expect(full.themeStyles).toHaveLength(20)
+    expect(run(ctx, full, { type: 'style/add', name: 'de trop', theme: theme() })).toBe(full)
+  })
+
+  it('reads the styles of a saved state one by one: a corrupted one is dropped, the others stay, at most 20', () => {
+    const { state } = start()
+    const good = (id: string) => ({ id, name: id, theme: theme() })
+    const raw = [good('a'), null, 'x', { id: 'b', name: '', theme: theme() }, { id: 'c', name: 'c', theme: { baseColors: 'red' } }, { name: 'd', theme: theme() }, good('a'), { ...good('e'), script: 'alert(1)' }]
+    const read = normalize({ ...state, themeStyles: raw as never }).themeStyles
+    expect(read.map((s) => s.id)).toEqual(['a', 'e'])
+    expect(Object.keys(read[1]!)).toEqual(['id', 'name', 'theme'])
+    expect(normalize({ ...state, themeStyles: Array.from({ length: 30 }, (_, n) => good(`s${n}`)) }).themeStyles).toHaveLength(20)
+    expect(normalize({ ...state, themeStyles: 'nope' as never }).themeStyles).toEqual([])
+  })
+
+  it('are not shown by a locked application, nor kept by a private window', () => {
+    const { ctx, state } = start()
+    const saved = run(ctx, state, { type: 'style/add', name: 'Secret', theme: theme() })
+    expect(redactForLock(saved, { appLocked: true, lockedSpaces: [] }).themeStyles).toEqual([])
+    expect(scrubPrivateState(saved).themeStyles).toEqual([])
   })
 })

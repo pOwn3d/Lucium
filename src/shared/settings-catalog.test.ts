@@ -193,7 +193,7 @@ describe('the catalogue of the features to add', () => {
     }
   })
 
-  it('takes the 55 settings there (the 36 switches, their options and their lists), and leaves the 97 other features in their category', () => {
+  it('takes the 55 settings there (the 36 switches, their options and their lists), and leaves the 98 other features in their category', () => {
     // The rows of annexes/correspondance.csv whose new place is « Fonctions en option »: 33 lines of the catalogue and 3 lists; then the switch of document
     // Picture-in-Picture, the one of the work views, the second button of the notes and the Dock badge.
     const moved = [
@@ -210,7 +210,7 @@ describe('the catalogue of the features to add', () => {
       if (listed.has(feature.id)) expect(categoryOfKey(feature.key), feature.id).toBe('features')
       else expect(categoryOfKey(feature.key), feature.id).not.toBe('features')
     }
-    expect(FEATURES.length - listed.size).toBe(97)
+    expect(FEATURES.length - listed.size).toBe(98)
   })
 
   it('keeps the state each feature starts with: seven on, the others off', () => {

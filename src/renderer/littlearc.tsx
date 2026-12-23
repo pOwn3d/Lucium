@@ -1,3 +1,4 @@
+import { applyDensityShape } from '@shared/density'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { mountRoot } from './root'
 import { LITTLE_HEADER_HEIGHT, LITTLE_STRIP_HEIGHT, WEB_APP_HEADER_HEIGHT, type LittleState, type UiSnapshot } from '@shared/ipc'
@@ -80,6 +81,7 @@ function LittleArc() {
     followLanguage(document.documentElement, snapshot.state.settings, navigator.language)
     setKeyPlatform(platformOf(snapshot.platform))
     markPlatform(document.documentElement, platformOf(snapshot.platform))
+    applyDensityShape(document.documentElement, snapshot.state.settings)
   }
   const space = targetSpace(state, snapshot)
   // The keys of this window are those of the menu bar as the user set them (shared/little-bar.ts): its tooltips say the same.
@@ -93,6 +95,12 @@ function LittleArc() {
   const dark = useSystemDark()
   const appearance = full ? resolveAppearance(full.theme, dark) : 'dark'
   const vars = full ? littleWindowVars(full.theme, appearance) : {}
+  // The command bar of the first state, and whatever floats outside the header, read the scheme on the root. Without a space, the application's.
+  const rooted = full ? appearance : undefined
+  useEffect(() => {
+    if (rooted) document.documentElement.dataset.theme = rooted
+    else delete document.documentElement.dataset.theme
+  }, [rooted])
 
   // Where the address is read, only the address speaks (`addressLabel`): the title is the page's own words. This header is the one place of this window
   // that says whose page it is, so the host is always drawn, at every width.
@@ -166,6 +174,7 @@ function LittleArc() {
         <button className="la-pin" aria-pressed={kept} title={t('littlearc.garder-ouvert')} aria-label={t('littlearc.garder-ouvert')} aria-description={t('littlearc.garder-ouvert-aide')} onClick={() => act.littleAction(id, kept ? 'keep:off' : 'keep:on')}>
           <Icon name="pin" />
         </button>
+        <HeaderNotice notice={state?.notice} />
       </header>
       {/* What becomes of the window if it is forgotten: the delay of the setting, or "kept" while the pin is on. */}
       {!stripHidden && (
@@ -187,6 +196,27 @@ function LittleArc() {
           <SizedIcon name="close" size={12} />
         </button>
       </div>
+      )}
+    </div>
+  )
+}
+
+/**
+ * The message of a window without a toast: it covers its header (same height, the page does not move), then gives it back. It stays while the
+ * pointer is on it. The live region is there before the words, so that a screen reader announces them.
+ */
+function HeaderNotice({ notice }: { notice: LittleState['notice'] }) {
+  const [hovered, setHovered] = useState(false)
+  const last = useRef(notice)
+  if (notice) last.current = notice
+  const shown = notice ?? (hovered ? last.current : undefined)
+  return (
+    <div role="status" className={shown ? 'header-notice shown' : 'header-notice'} onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}>
+      {shown && (
+        <>
+          {shown.copied && <SizedIcon name="check" size={13} />}
+          <span>{shown.text}</span>
+        </>
       )}
     </div>
   )
@@ -240,6 +270,7 @@ function WebAppHeader() {
             <SizedIcon name="external" size={14} />
           </button>
         </div>
+        <HeaderNotice notice={state?.notice} />
       </header>
     </div>
   )

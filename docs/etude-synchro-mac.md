@@ -131,6 +131,8 @@ Le nom du fichier ne contient ni le nom du Mac ni celui de la personne.
 
 À l'ouverture de Lucium, au déverrouillage, après un changement local (délai de 30 s, comme la séance iPhone, `synchronisation.md` §8.1), et à un intervalle (1 minute par défaut, jamais moins de 15 s : `MIN_AUTO_INTERVAL_MS`, `src/main/sync/limits.ts`). La surveillance d'un dossier recopié par un tiers n'est pas fiable par événements : on lit à intervalle et on ne déchiffre un fichier que **si ses octets ont changé** depuis la dernière lecture (empreinte de l'enveloppe), ce qui évite de payer le scrypt (≈ 0,3 s, 128 Mio, `export-crypto.ts:30`) à chaque tour. Le calcul de clé est asynchrone (`deriveKeys`, `export-crypto.ts:162`) : il ne gèle pas le processus principal.
 
+Après trois lectures en échec de suite (dossier tenu ouvert, refusé ou injoignable), Lucium ne lit plus de lui-même : les Réglages le disent, et « Réessayer maintenant » relance une lecture. Une lecture qui réussit, un autre dossier, la phrase resaisie ou l'interrupteur remis repartent de zéro.
+
 ### 5.4 Ce qu'un Mac fait d'un fichier lu
 
 Les mêmes étapes que la séance iPhone, sans le canal :

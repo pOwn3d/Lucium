@@ -1,4 +1,6 @@
 import { parsePhonePreview } from '@shared/phone-preview'
+import { TaskSnapshot } from './task-snapshot'
+import { totalmem } from 'node:os'
 import { isSiteAddress } from '@shared/site-search'
 import { cleanSearchFilters } from '@shared/page-index'
 import { isOllamaAddress, listOllamaModels, testOllamaConnection } from '@shared/ollama'
@@ -54,6 +56,7 @@ import { releaseIpcScope, scopedIpc } from './ipc-scope'
 import { registerInternalPageIpc } from './internal-page-ipc'
 import { registerFeatureIpc } from './feature-ipc'
 import { registerAnnotateIpc } from './annotate-ipc'
+import { registerFileOfferIpc } from './file-offer-ipc'
 import { processMeter } from './process-meter'
 import { registerResourceIpc } from './resource-ipc'
 import { registerLockIpc } from './lock-ipc'
@@ -87,6 +90,7 @@ import { FeatureGates } from './feature-gate'
 import { noteFailure } from './failure-notice'
 import { Thumbnails, gateThumbnails } from './thumbnails'
 import { rendererHosts } from './renderer-hosts'
+import { memoryPressure } from './sleep-pressure'
 import { t, tp } from '@shared/i18n'
 import { LOCAL_FILES_MAX, localFileUrls } from '@shared/local-documents'
 import { DROPPED_LINKS_MAX, droppedLinkUrls } from '@shared/dropped-links'
@@ -107,7 +111,7 @@ const HISTORY_QUERY_MAX = 500
 const QR_TEXT_MAX = 4096
 /** A multiple selection or drag can hold many tabs, not an unbounded list. */
 const TAB_IDS_MAX = 1000
-const NAV_COMMANDS = new Set<NavCommand>(['back', 'forward', 'reload', 'stop'])
+const NAV_COMMANDS = new Set<NavCommand>(['back', 'forward', 'reload', 'stop', 'purge'])
 const DOWNLOAD_COMMANDS = new Set<DownloadCommand>(['open', 'reveal', 'cancel', 'clear', 'pause', 'resume', 'open-with'])
 const MENU_KINDS = new Set<MenuTarget['kind']>(['tab', 'space', 'folder', 'download', 'split', 'nav', 'favorite', 'workview', 'toolbar', 'part'])
 
@@ -150,6 +154,8 @@ export function validOverlay(request: unknown, store: Pick<StateStore, 'get'>): 
     case 'spacecreate':
     // « Découvrir Lucium »: a list the interface opens from Pour commencer, the welcome and the command bar; nothing in the request.
     case 'discover':
+    // « Personnaliser la barre d'outils… »: the sheet reads the settings of the window; nothing in the request.
+    case 'toolbarlayout':
     // Recent notices: the list is the window's own, filled in by the main process whatever the request carries.
     case 'notices':
       return true
@@ -620,7 +626,8 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
     if (!guard(e.sender, Channel.listProcesses)) return []
     const raw = measureForTaskManager()
     // A lock hides the tabs of its spaces from the interface, and this window is part of the interface: their titles stay behind it. A private tab is not named either.
-    const state = store.get()
+    // The tabs of every window: with windows of their own, the view of this one lists its own only.
+    const state = store.root().get()
     const view = getLockService()?.view()
     const locked = view ? hiddenIds(state, view) : new Set<string>()
     const untitled = { locked, private: new Set(state.tabs.filter((t) => t.private === true).map((t) => t.id)) }
@@ -649,6 +656,22 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
     const asleep = sleeping.map((tab, index) => ({ pid: -(index + 1), kind: 'tab' as const, name: tab.name, cpu: 0, memoryMb: 0, space: tab.space, tabId: tab.tabId, asleep: true, closeAction: closeOf(tab.tabId, true) }))
     return [...live, ...asleep]
   })
+  const taskSnapshot = new TaskSnapshot()
+  ipcMain.handle(Channel.taskSnapshot, async (e, choose: unknown) => {
+    if (!guard(e.sender, Channel.taskSnapshot)) return null
+    // Read here and not from the watch of the resource panel: it has no figures while no panel is open.
+    const pressure = (await memoryPressure()) !== 'normal'
+    // The measure is taken when the file is written, after the dialog if there is one. The addresses are those of every window (this store is the view of
+    // the first one, which lists its own tabs only with windows of their own), without a private tab nor a locked space.
+    return taskSnapshot.save(BrowserWindow.fromWebContents(e.sender), () => ({
+      processes: measureForTaskManager(),
+      tabs: browser.resourceTabCounts(),
+      totalMemoryMb: totalmem() / 1024 / 1024,
+      memoryPressure: pressure,
+      addresses: browser.openTabAddresses()
+    }), choose === true)
+  })
+  on<[]>(Channel.taskSnapshotReveal, () => taskSnapshot.reveal())
   // The card of a tab asks while it is open, a few times: the figures of the process of that tab's page, never another process's.
   ipcMain.handle(Channel.tabResources, (e, tabId: unknown) => {
     if (!guard(e.sender, Channel.tabResources)) return null
@@ -769,9 +792,8 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
   on<[unknown]>(Channel.stopTabCapture, (tabId) => {
     if (shownTab(tabId)) browser.stopTabCapture(tabId)
   })
-  on<[unknown]>(Channel.sleepTab, (tabId) => {
-    if (shownTab(tabId)) void browser.sleepNow(tabId)
-  })
+  // The task manager lists the tabs of every window: the one that holds the page puts it to sleep. It answers whether the tab went, so that nothing is claimed that did not happen.
+  ipcMain.handle(Channel.sleepTab, (e, tabId: unknown) => (guard(e.sender, Channel.sleepTab) && shownTab(tabId) ? browser.sleepTabAnywhere(tabId) : false))
   on<[unknown]>(Channel.showCookieBanner, (tabId) => {
     if (shownTab(tabId)) browser.showCookieBanner(tabId)
   })
@@ -789,6 +811,7 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
 
   registerFeatureIpc(ipcMain, guard, browser, store, win)
   registerAnnotateIpc(ipcMain, guard, browser, win)
+  registerFileOfferIpc(ipcMain, guard, browser)
   registerLockIpc(ipcMain, guard, browser)
   registerSyncIpc(ipcMain, guard, browser, win)
   registerLiveTokenIpc(ipcMain, guard, browser, store)

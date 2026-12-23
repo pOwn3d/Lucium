@@ -27,7 +27,7 @@ let host: HTMLElement
 
 const tab = (id: string, spaceId: string, title: string, extra: Partial<TabItem> = {}): TabItem => ({ id, spaceId, title, url: `https://${id}.example.org/page`, lastActiveAt: 1, createdAt: 1, pinned: false, ...extra }) as TabItem
 
-function show(pictures: Record<string, string> = {}, first: { pinned?: true } = {}): void {
+function show(pictures: Record<string, string> = {}, first: { pinned?: true; faviconUrl?: string } = {}): void {
   const base = createInitialState({ now: 0, newId: () => 'x' })
   const home = base.spaces[0]!
   const state: SidebarState = {
@@ -203,5 +203,27 @@ describe('the stylesheet', () => {
     expect(css).toContain('grid-template-columns: repeat(4, minmax(0, 1fr))')
     expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)\s*\{[^}]*transition: none/)
     expect(css).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(/)
+  })
+})
+
+describe('an icon that does not load', () => {
+  const fail = (img: Element): void => void act(() => void img.dispatchEvent(new Event('error')))
+  const icon = { faviconUrl: 'https://docs.example.org/favicon.ico' }
+
+  it('gives way to the letter of the site, in the picture and beside the title', () => {
+    show({}, icon)
+    const card = cards()[0]!
+    expect(card.querySelectorAll('img')).toHaveLength(2)
+    fail(card.querySelector('img.tg-icon')!)
+    expect(card.querySelectorAll('img')).toHaveLength(0)
+    expect(card.querySelector('.tg-letter')!.textContent).toBe('D')
+    expect(card.querySelector('.tg-fav-letter')!.textContent).toBe('D')
+  })
+
+  it('leaves a picture of the page in front of the icon', () => {
+    show({ docs: 'data:image/png;base64,AAAA' }, icon)
+    const card = cards()[0]!
+    fail(card.querySelector('img.tg-fav')!)
+    expect([...card.querySelectorAll('img')].map((img) => img.getAttribute('src'))).toEqual(['data:image/png;base64,AAAA'])
   })
 })

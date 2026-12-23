@@ -27,6 +27,7 @@ Les extensions ont leur propre page : [extensions-compatibilite.md](extensions-c
 | On partage un écran ou une fenêtre, pas un onglet seul. | Du moteur : le sélecteur du système fait planter Electron 45, Lucium propose donc sa propre liste (`docs/architecture.md`). | Mesuré. |
 | Pas de son partagé sur macOS. | Du moteur : Electron ne donne le son d'un écran que sur Windows. | Lu dans le code. |
 | Pas d'envoi d'un onglet vers un téléviseur ou une enceinte (Cast). Aucune entrée de menu ne le propose. | Du moteur : le routeur Cast de Chromium n'est pas inclus dans Electron. Pour afficher une page sur un autre écran, utilisez la recopie d'écran de macOS (Centre de contrôle › Recopie de l'écran). | Lu dans le code. |
+| Pas de bouton AirPlay sur les vidéos des pages : une page ne peut pas envoyer sa vidéo à un appareil AirPlay. | Du moteur : Chromium ne propose pas AirPlay. Utilisez la recopie d’écran de macOS (Centre de contrôle › Recopie de l’écran). | Lu dans le code. |
 
 ## Appels (WebRTC : Meet, Zoom…)
 

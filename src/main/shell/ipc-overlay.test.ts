@@ -58,6 +58,10 @@ describe('the Extensions page the interface may open', () => {
 })
 
 describe('the panels the interface may open', () => {
+  it('opens the sheet that arranges the toolbar', () => {
+    expect(validOverlay({ panel: 'toolbarlayout' }, store)).toBe(true)
+  })
+
   it('opens the region selection', () => {
     expect(validOverlay({ panel: 'capture' }, store)).toBe(true)
   })

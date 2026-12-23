@@ -42,7 +42,7 @@ export function hostProblem(arch: MacArch, host: { platform: string; arch: strin
 }
 
 /** The `--arch` the native helpers' build.sh take, one per helper (native/<name>/build.sh). */
-export const NATIVE_HELPERS = ['vault-keychain', 'vault-xpc', 'system-translate'] as const
+export const NATIVE_HELPERS = ['vault-keychain', 'vault-xpc', 'system-translate', 'ocr-vision'] as const
 export const nativeBuildArgs = (arch: MacArch): string[][] => NATIVE_HELPERS.map((name) => [`native/${name}/build.sh`, '--arch', arch])
 
 /** The architecture flag of electron-builder: none for Apple silicon (its default on this Mac, unchanged), `--x64` for Intel. */

@@ -16,14 +16,14 @@ const LOOK: PreviewLook = {
   windowVibrancy: 'none',
   sidebarOpacity: 100,
   cardOutline: false,
-  showReloadAllButton: false
+  showReloadAllButton: false, density: 'standard', shape: 'round'
 }
 
 beforeEach(() => setLanguage('fr'))
 
 describe('the window of the preview', () => {
   it('is the usual window with the default settings: the bar on the left, the toolbar, rows of 4 px', () => {
-    expect(previewModel(LOOK)).toEqual({ side: 'left', sidebar: 'full', toolbar: true, rows: 4, scheme: 'auto', scale: 1, border: 10, opacity: 100, outline: false, reload: false })
+    expect(previewModel(LOOK)).toEqual({ side: 'left', sidebar: 'full', toolbar: true, rows: 4, scheme: 'auto', scale: 1, border: 10, opacity: 100, outline: false, reload: false, density: 'standard', shape: 'round' })
   })
 
   it('puts the bar on the side the setting says', () => {

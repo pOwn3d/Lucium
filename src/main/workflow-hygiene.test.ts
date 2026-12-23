@@ -561,7 +561,7 @@ describe('.github/workflows/codeql.yml', () => {
     expect([...workflow.matchAll(/^ {10}- language: (.+)$/gm)].map((match) => match[1])).toEqual(['javascript-typescript', 'actions', 'c-cpp', 'swift'])
     // The native pieces are built by their own scripts, with nothing installed from npm.
     expect(workflow).not.toMatch(/pnpm|npm /)
-    for (const build of ['native/vault-xpc/build.sh', 'native/vault-keychain/build.sh', 'native/system-translate/build.sh']) expect(workflow).toContain(`bash ${build} --arch arm64`)
+    for (const build of ['native/vault-xpc/build.sh', 'native/vault-keychain/build.sh', 'native/system-translate/build.sh', 'native/ocr-vision/build.sh']) expect(workflow).toContain(`bash ${build} --arch arm64`)
   })
 })
 

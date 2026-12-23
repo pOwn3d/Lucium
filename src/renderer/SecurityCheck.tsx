@@ -37,7 +37,7 @@ function StatusPill({ status, children }: { status: CheckStatus; children: strin
   )
 }
 
-const rowsOf = (snapshot: UiSnapshot) => securityCheck({ settings: snapshot.state.settings, sitePermissions: snapshot.state.sitePermissions, extensions: snapshot.extensions, engine: snapshot.engine, platform: snapshot.platform })
+const rowsOf = (snapshot: UiSnapshot) => securityCheck({ settings: snapshot.state.settings, sitePermissions: snapshot.state.sitePermissions, extensions: snapshot.extensions, engine: snapshot.engine, platform: snapshot.platform, updatesByStore: snapshot.updatesByStore })
 
 /**
  * The card at the head of « Vie privée et sécurité »: how many points are to be read again, and « Relire », which opens the subpage. It is the entry of

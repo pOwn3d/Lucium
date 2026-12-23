@@ -42,7 +42,7 @@ export interface EnginePages {
    * `extensionPanel` hosts an extension page (side panel): it is not a tab, so extensions must not see it in chrome.tabs. `autoplay` is the
    * mode the page is made with and keeps for its life (Electron cannot change it later); absent, the general choice of `setDefaultAutoplay`.
    */
-  createPage(opts: { id: string; profileId: string; extensionPanel?: boolean; windowId?: string; autoplay?: AutoplayMode; adopt?: OpenedWindow }, events: PageEvents): Page
+  createPage(opts: { id: string; profileId: string; extensionPanel?: boolean; windowId?: string; autoplay?: AutoplayMode; adopt?: OpenedWindow; ownSpace?: boolean }, events: PageEvents): Page
   /**
    * The password manager's page bridge: loads the script that reports submitted sign-in forms into the main frame of the pages of every profile,
    * or takes it away (a page keeps what it has until it is loaded again). Off, nothing is registered and no message is heard. A private context
@@ -64,6 +64,8 @@ export interface EnginePages {
    * otherwise. Off, no session carries it: pages that load a new document afterwards have none.
    */
   setMediaBridge(on: boolean): void
+  /** Whether a click on a file field of a page may be answered with the recent files (`PageEvents.fileWanted`). Off until the shell says otherwise. */
+  setFileOffer(on: boolean): void
   /**
    * The JSON viewer (feature `json-viewer`): a page that is a JSON document is shown as a tree, laid in the page once it has loaded (nothing is navigated, the
    * address and the history stay). Off (the default), the hook of the answers sees what it saw before, no page is listened to and nothing is run in any page.

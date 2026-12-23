@@ -73,7 +73,7 @@ function fakePage(lends = true) {
 const meta = { type: 'keyDown', key: 'w', meta: true, control: false, shift: false, alt: false }
 const f6 = { ...meta, key: 'F6', meta: false }
 
-function world(options: { sharing?: boolean; space?: string; bindings?: Record<string, string>; layout?: (code: string) => string | undefined } = {}) {
+function world(options: { sharing?: boolean; space?: string; scheme?: () => 'light' | 'dark' | undefined; bindings?: Record<string, string>; layout?: (code: string) => string | undefined } = {}) {
   const made: FakeWindow[] = []
   const windows = new Map<string, unknown>()
   const trusted = new Set<number>()
@@ -103,6 +103,7 @@ function world(options: { sharing?: boolean; space?: string; bindings?: Record<s
     callChanged: vi.fn(),
     siteOf: () => 'zoom.us',
     spaceOf: () => options.space ?? 'work',
+    schemeOf: () => options.scheme?.(),
     screenShared: () => sharing,
     windowBounds: () => null as { x: number; y: number; width: number; height: number } | null,
     sidebarRight: () => false,
@@ -398,5 +399,27 @@ describe('a page that is in no call (board L04)', () => {
     const o = floated()
     o.send({ kind: 'mute' })
     expect(o.owner.toggleMute).toHaveBeenCalledWith('tab')
+  })
+})
+
+describe('the appearance of the space of the tab, on the band', () => {
+  const told = (w: ReturnType<typeof world>): unknown[] => w.win().webContents.send.mock.calls.filter(([channel]) => channel === Channel.callWindowState).map(([, state]) => (state as { scheme?: string }).scheme)
+
+  it('is told to the band, and told again only when it changes during the call', () => {
+    let scheme: 'light' | 'dark' | undefined = 'dark'
+    const w = world({ scheme: () => scheme })
+    w.call.open(w.owner, 'tab', fakePage().page as never)
+    w.send({ kind: 'ready' })
+    expect(told(w).at(-1)).toBe('dark')
+    const before = told(w).length
+    w.call.themeChanged()
+    expect(told(w)).toHaveLength(before)
+    scheme = 'light'
+    w.call.themeChanged()
+    expect(told(w).at(-1)).toBe('light')
+    scheme = undefined
+    w.call.themeChanged()
+    expect(told(w).at(-1)).toBeUndefined()
+    expect(told(w)).toHaveLength(before + 2)
   })
 })

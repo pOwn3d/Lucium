@@ -2,46 +2,44 @@
 
 Généré par `LUCIUM_WRITE_CONTRAST_REPORT=1 pnpm vitest run src/shared/builtin-contrast.test.ts` à partir de `scripts/background-contrast/results.json` (mesures de `scripts/background-contrast/measure.mjs`, ffmpeg seul, aucune application lancée). Ne pas éditer à la main.
 
-## Critère (choix du chef, carte 1851 : option A)
+## Critère (carte 2062, planche FV03)
 
-- **Où** : sous chaque cellule de la barre latérale : dix rangées (nom de l’espace, en-tête « Aujourd’hui », onglets et dossiers, rangée du bas) × trois colonnes de texte (4–24, 24–44, 44–62 % de la largeur) et deux colonnes d’icônes (4–14 % à gauche, 86–96 % à droite). Les rangées et colonnes approximent la mise en page de `sidebar.css`, sans relevé sur une fenêtre réelle. Barre à gauche ou à droite : le voile est le même, seuls les boutons sont inversés, ce que couvrent les deux colonnes d’icônes.
-- **Quoi** : contraste WCAG du texte le plus pâle de la liste (titre d’un onglet en veille : blanc à 85 %) contre la **moyenne des 10 % de pixels les plus clairs** de la cellule, le voile de la vidéo posé dessus (lu au bord de la cellule où il est le plus faible), **puis l’ombre du texte**. Seuils : **4,5:1** le texte, **3:1** les icônes.
-- **Ombre du texte (modélisée)** : les titres, dossiers et l’en-tête « Aujourd’hui » ont `text-shadow: 0 0 2px, 0 1px 4px, 0 0 12px à 65 %` de `--text-halo`, noir (`sidebar.css`, `.text-halo`). Pour un trait de 1,5 px (titre de 13 px, graisse 500), les trois couches valent environ 0,6 ; 0,3 et 0,065 de leur opacité, qui s’empilent en 1 − 0,4 × 0,7 × 0,935 = 0,74 ; retenu : **0,7 de noir** sous le texte (`TEXT_SHADOW_ALPHA`). C’est un modèle, pas une mesure de l’écran. Les icônes n’ont aucun crédit d’ombre (seules quelques-unes ont un filtre, ni les favicons ni les boutons de droite).
-- **Quand** : une image par seconde sur toute la boucle (0 à 5 s).
-- **Cadrages mesurés** (5) : **par défaut** : boîte 0.45, vidéo à 50 % ; boîte 0.3, vidéo à 50 % ; boîte 0.6, vidéo à 50 % ; boîte 0.45, vidéo à 25 % ; boîte 0.45, vidéo à 75 %. Chaque cellule garde le pire de tous.
-- **Cadrages non mesurés** : les extrêmes, une boîte de 0,2 ou de 0,7 (barre de 200 pt dans une fenêtre de 1000, ou de 420 dans une fenêtre de 600) et la vidéo poussée à 0 ou 100 % de l’axe : peu de fenêtres les atteignent, et le chef a demandé de s’en tenir au défaut et aux cadrages courants. Une barre plus étroite (0,3) et plus large (0,6) que la barre par défaut, au centre, et la vidéo déplacée d’un quart de chaque côté représentent les réglages d’une personne qui touche à « Cadrage de la vidéo » sans le pousser à bout.
-- **Thème clair et sombre** : une vidéo de Lucium impose sa couleur de texte et son voile sombre, identiques dans les deux thèmes ; la mesure ne les distingue pas. Le pied de barre en thème clair a son propre défaut (retour du graphiste, 1.1), hors de cette carte.
-- **En cas d’échec** : un plancher de voile propre à la vidéo (`MIN_VEIL`, `builtin-backgrounds.ts`), au pas du curseur de 5 ; jamais un réglage global.
+- **Rendu** : un voile noir uni, sans flou, sur toute la barre, sous du texte blanc ; aucune ombre de texte. L’onglet à l’écran a une pastille sombre (noir à 55 %).
+- **Où** : sous les lignes de la barre, sur trois zones : le texte (4 à 82 % de la largeur), les icônes de gauche (4 à 14 %) et de droite (86 à 96 %). C’est une approximation de `sidebar.css`, sans relevé sur une fenêtre réelle.
+- **Quand** : dix images par seconde sur toute la boucle.
+- **Quoi** : le **90e centile** de la luminance des pixels de la zone, image par image ; la plus claire est retenue. Seuils : **4,5:1** le texte, **3:1** les icônes.
+- **Cadrages mesurés** (5) : **par défaut** : boîte 0.45, vidéo à 50 % ; boîte 0.3, vidéo à 50 % ; boîte 0.6, vidéo à 50 % ; boîte 0.45, vidéo à 25 % ; boîte 0.45, vidéo à 75 %. Les extrêmes ne sont pas mesurés.
+- **Plancher** : le voile d’une vidéo ne descend pas sous la valeur livrée tant que les lettres sont claires, réglage de la personne compris. Sous des lettres claires, le voile est aussi toujours uni : « Côté du texte » n’est pas proposé, et un réglage enregistré avec lui est dessiné uni. Avec des lettres sombres choisies à la main, rien n’est imposé.
 
 ## Résultat par vidéo, avec le voile livré
 
-Le plancher est le voile le plus faible qui tient tout le texte et les icônes de gauche. Le voile livré est le plus fort de la rampe de luminosité (35 à 65 %) et du plancher : **aucun voile n’est à plus de 65 %**, et aucun plancher ne dépasse sa rampe.
+La dernière colonne donne la part des pixels sous les lignes, sur toute la boucle et tous les cadrages, où le texte reste sous 4,5:1 : le critère au 90e centile en admet jusqu’à 10 %.
 
-| Vidéo | Voile livré | Plancher avant (sans ombre, 9 cadrages) | Plancher maintenant | Pire texte (≥ 4,5) | Sur quoi | Pire icône de gauche (≥ 3) | Sur quoi | Icônes de droite sans pastille | Pastille | Icônes de droite avec pastille (≥ 3) |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| aurores-boreales | 65 % | 95 % | 50 % | 10.79 | texte, onglets et dossiers (tabs.2.text-c), cadrage 0.45 / 75 %, à 4 s | 4.88 | icônes de gauche, en-tête « Aujourd’hui » (today.1.icon-lead), cadrage 0.3 / 50 %, à 4 s | 1.51 | 35 % | 3.02 |
-| temple-brume | 60 % | 85 % | 35 % | 11.95 | texte, onglets et dossiers (tabs.2.text-b), cadrage 0.45 / 25 %, à 0 s | 5.35 | icônes de gauche, onglets et dossiers (tabs.2.icon-lead), cadrage 0.3 / 50 %, à 0 s | 2.03 | 25 % | 3.17 |
-| serre-lucioles | 40 % | 80 % | 30 % | 12.10 | texte, onglets et dossiers (tabs.2.text-a), cadrage 0.45 / 25 %, à 0 s | 3.80 | icônes de gauche, onglets et dossiers (tabs.2.icon-lead), cadrage 0.45 / 75 %, à 0 s | 3.22 | 0 % | 3.22 |
-| village | 60 % | 80 % | 20 % | 12.35 | texte, onglets et dossiers (tabs.8.text-b), cadrage 0.45 / 25 %, à 3 s | 6.51 | icônes de gauche, onglets et dossiers (tabs.8.icon-lead), cadrage 0.3 / 50 %, à 3 s | 2.20 | 20 % | 3.11 |
-| foret | 55 % | 85 % | 0 % | 13.43 | texte, onglets et dossiers (tabs.8.text-c), cadrage 0.3 / 50 %, à 1 s | 8.59 | icônes de gauche, onglets et dossiers (tabs.7.icon-lead), cadrage 0.45 / 75 %, à 0 s | 1.88 | 30 % | 3.27 |
-| montagnes | 55 % | 95 % | 30 % | 10.42 | texte, onglets et dossiers (tabs.2.text-c), cadrage 0.3 / 50 %, à 3 s | 5.07 | icônes de gauche, onglets et dossiers (tabs.2.icon-lead), cadrage 0.3 / 50 %, à 4 s | 1.93 | 25 % | 3.03 |
-| ville-cyberpunk | 55 % | 55 % | 15 % | 12.31 | texte, onglets et dossiers (tabs.2.text-b), cadrage 0.45 / 25 %, à 5 s | 6.37 | icônes de gauche, onglets et dossiers (tabs.2.icon-lead), cadrage 0.3 / 50 %, à 4 s | 3.08 | 0 % | 3.08 |
-| fonds-marins | 45 % | 100 % | 25 % | 9.39 | texte, nom de l’espace (name.0.text-c), cadrage 0.3 / 50 %, à 4 s | 4.40 | icônes de gauche, onglets et dossiers (tabs.2.icon-lead), cadrage 0.3 / 50 %, à 2 s | 2.71 | 10 % | 3.17 |
-| hublot-spatial | 35 % | 75 % | 10 % | 10.75 | texte, onglets et dossiers (tabs.4.text-c), cadrage 0.3 / 50 %, à 5 s | 4.77 | icônes de gauche, onglets et dossiers (tabs.4.icon-lead), cadrage 0.3 / 50 %, à 5 s | 2.53 | 15 % | 3.23 |
-| taverne | 55 % | 60 % | 30 % | 12.84 | texte, onglets et dossiers (tabs.5.text-a), cadrage 0.6 / 50 %, à 4 s | 5.25 | icônes de gauche, onglets et dossiers (tabs.5.icon-lead), cadrage 0.6 / 50 %, à 4 s | 6.26 | 0 % | 6.26 |
-| ile-flottante | 65 % | 75 % | 30 % | 12.04 | texte, onglets et dossiers (tabs.6.text-c), cadrage 0.3 / 50 %, à 3 s | 6.38 | icônes de gauche, onglets et dossiers (tabs.5.icon-lead), cadrage 0.45 / 25 %, à 5 s | 2.30 | 20 % | 3.22 |
-| route-synthwave | 40 % | 70 % | 0 % | 11.17 | texte, onglets et dossiers (tabs.8.text-c), cadrage 0.6 / 50 %, à 3 s | 5.58 | icônes de gauche, rangée du bas (bottom.9.icon-lead), cadrage 0.6 / 50 %, à 3 s | 3.52 | 0 % | 3.52 |
-| chambre-pluie | 55 % | 80 % | 0 % | 12.44 | texte, onglets et dossiers (tabs.7.text-c), cadrage 0.6 / 50 %, à 0 s | 7.87 | icônes de gauche, onglets et dossiers (tabs.6.icon-lead), cadrage 0.3 / 50 %, à 3 s | 1.77 | 30 % | 3.10 |
-| bateau-pirate | 65 % | 65 % | 25 % | 12.58 | texte, onglets et dossiers (tabs.6.text-c), cadrage 0.6 / 50 %, à 3 s | 6.76 | icônes de gauche, onglets et dossiers (tabs.7.icon-lead), cadrage 0.45 / 25 %, à 2 s | 2.65 | 10 % | 3.10 |
-| arcade-nuit | 50 % | 85 % | 0 % | 11.72 | texte, onglets et dossiers (tabs.5.text-c), cadrage 0.45 / 75 %, à 1 s | 11.99 | icônes de gauche, onglets et dossiers (tabs.8.icon-lead), cadrage 0.3 / 50 %, à 4 s | 1.54 | 35 % | 3.07 |
-| blocs-chutants | 65 % | 100 % | 35 % | 10.43 | texte, onglets et dossiers (tabs.6.text-c), cadrage 0.3 / 50 %, à 1 s | 6.18 | icônes de gauche, onglets et dossiers (tabs.8.icon-lead), cadrage 0.3 / 50 %, à 3 s | 1.39 | 40 % | 3.15 |
-| pixel-plateformes | 65 % | 85 % | 25 % | 11.87 | texte, onglets et dossiers (tabs.6.text-c), cadrage 0.45 / 75 %, à 3 s | 6.98 | icônes de gauche, onglets et dossiers (tabs.8.icon-lead), cadrage 0.3 / 50 %, à 1 s | 2.09 | 25 % | 3.25 |
-| console-retro | 50 % | 75 % | 0 % | 13.12 | texte, onglets et dossiers (tabs.7.text-c), cadrage 0.45 / 75 %, à 0 s | 11.12 | icônes de gauche, onglets et dossiers (tabs.7.icon-lead), cadrage 0.3 / 50 %, à 0 s | 2.08 | 25 % | 3.24 |
-| dunes | 65 % | 65 % | 0 % | 12.79 | texte, onglets et dossiers (tabs.6.text-c), cadrage 0.45 / 75 %, à 5 s | 10.15 | icônes de gauche, onglets et dossiers (tabs.6.icon-lead), cadrage 0.3 / 50 %, à 5 s | 2.50 | 15 % | 3.19 |
-| cerisiers-etang | 65 % | 85 % | 35 % | 11.38 | texte, onglets et dossiers (tabs.3.text-c), cadrage 0.45 / 75 %, à 3 s | 6.07 | icônes de gauche, onglets et dossiers (tabs.3.icon-lead), cadrage 0.3 / 50 %, à 4 s | 2.01 | 25 % | 3.14 |
-| lavande | 65 % | 100 % | 15 % | 11.89 | texte, onglets et dossiers (tabs.3.text-c), cadrage 0.45 / 75 %, à 4 s | 7.64 | icônes de gauche, onglets et dossiers (tabs.3.icon-lead), cadrage 0.3 / 50 %, à 3 s | 1.41 | 40 % | 3.20 |
-| cascade-mousse | 60 % | 80 % | 0 % | 11.49 | texte, onglets et dossiers (tabs.8.text-c), cadrage 0.3 / 50 %, à 5 s | 10.39 | icônes de gauche, rangée du bas (bottom.9.icon-lead), cadrage 0.45 / 25 %, à 0 s | 2.24 | 20 % | 3.15 |
+| Vidéo | Voile livré | Pire texte (≥ 4,5) | Sur quoi | Pire icône de gauche (≥ 3) | Icônes de droite sans pastille | Pastille | Avec pastille (≥ 3) | Pixels sous 4,5:1 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| aurores-boreales | 25 % | 5.41 | cadrage 0.3 / 50 %, à 3.7 s | 4.07 | 3.86 | 0 % | 3.86 | 4.9 % |
+| temple-brume | 15 % | 5.57 | cadrage 0.3 / 50 %, à 2.2 s | 4.52 | 5.96 | 0 % | 5.96 | 3.0 % |
+| serre-lucioles | 15 % | 12.10 | cadrage 0.45 / 75 %, à 4.8 s | 9.59 | 6.44 | 0 % | 6.44 | 0.3 % |
+| village | 15 % | 7.53 | cadrage 0.45 / 25 %, à 2.5 s | 5.79 | 6.28 | 0 % | 6.28 | 1.3 % |
+| foret | 15 % | 10.05 | cadrage 0.45 / 75 %, à 2.8 s | 8.16 | 3.78 | 0 % | 3.78 | 0.7 % |
+| montagnes | 15 % | 7.52 | cadrage 0.45 / 75 %, à 3.6 s | 4.64 | 4.60 | 0 % | 4.60 | 2.2 % |
+| ville-cyberpunk | 15 % | 9.45 | cadrage 0.45 / 75 %, à 5.2 s | 8.06 | 5.60 | 0 % | 5.60 | 0.8 % |
+| fonds-marins | 15 % | 6.85 | cadrage 0.3 / 50 %, à 4.6 s | 5.91 | 6.46 | 0 % | 6.46 | 2.6 % |
+| hublot-spatial | 15 % | 15.77 | cadrage 0.3 / 50 %, à 9.2 s | 11.83 | 10.62 | 0 % | 10.62 | 1.0 % |
+| taverne | 15 % | 13.79 | cadrage 0.6 / 50 %, à 2.5 s | 5.82 | 9.21 | 0 % | 9.21 | 0.3 % |
+| ile-flottante | 35 % | 5.37 | cadrage 0.6 / 50 %, à 3.8 s | 4.35 | 4.17 | 0 % | 4.17 | 0.6 % |
+| route-synthwave | 15 % | 10.06 | cadrage 0.3 / 50 %, à 2.4 s | 10.80 | 10.86 | 0 % | 10.86 | 1.8 % |
+| chambre-pluie | 15 % | 9.86 | cadrage 0.45 / 75 %, à 2.8 s | 8.48 | 5.73 | 0 % | 5.73 | 0.8 % |
+| bateau-pirate | 20 % | 5.02 | cadrage 0.45 / 25 %, à 2.7 s | 3.43 | 4.80 | 0 % | 4.80 | 4.9 % |
+| arcade-nuit | 15 % | 12.38 | cadrage 0.45 / 75 %, à 0.8 s | 12.40 | 2.01 | 25 % | 3.15 | 1.0 % |
+| blocs-chutants | 35 % | 4.51 | cadrage 0.45 / 75 %, à 1.1 s | 5.46 | 3.29 | 0 % | 3.29 | 5.5 % |
+| pixel-plateformes | 30 % | 4.84 | cadrage 0.45 / 75 %, à 4.3 s | 6.00 | 3.46 | 0 % | 3.46 | 5.1 % |
+| console-retro | 15 % | 13.58 | cadrage 0.45 / 75 %, à 3.6 s | 12.07 | 2.49 | 15 % | 3.18 | 0.8 % |
+| dunes | 15 % | 6.53 | cadrage 0.45 / 75 %, à 0.1 s | 6.58 | 3.13 | 0 % | 3.13 | 1.4 % |
+| cerisiers-etang | 45 % | 5.02 | cadrage 0.3 / 50 %, à 4.2 s | 4.25 | 4.27 | 0 % | 4.27 | 0.1 % |
+| lavande | 30 % | 4.53 | cadrage 0.45 / 75 %, à 4.9 s | 4.31 | 3.05 | 0 % | 3.05 | 7.6 % |
+| cascade-mousse | 15 % | 6.37 | cadrage 0.45 / 75 %, à 1.6 s | 9.45 | 3.48 | 0 % | 3.48 | 2.9 % |
 
-## Les icônes de droite : une pastille sombre derrière chaque bouton
+## L’exception des aurores
 
-Le voile « côté texte » n’y garde que 15 % de sa force (10 % de noir au plus) : aucune force de ce voile ne tient les 3:1 là où l’image est claire. Chaque vidéo de Lucium a donc, derrière les boutons du bout de rangée (vidéo flottante, son, croix, « Dégeler »), **une pastille sombre qui est le fond du bouton** (`.sidebar.button-scrim`, `--button-scrim`, `BUTTON_SCRIM` dans `builtin-backgrounds.ts`) : de 0 à 40 % de la couleur du voile, 18 vidéos sur 22 à 30 % ou moins, 4 sans pastille. Le reste de l’image n’est pas touché, et un bouton survolé ou focalisé garde son fond habituel. La pastille est le plus petit multiple de 5 qui tient la pire icône de droite par-dessus le voile de la vidéo ; le test refait ce calcul. Le rendu à l’écran (taille, bord des pastilles) n’a pas été vu : aucune application lancée.
+Décision du chef (22/12) : les reflets les plus vifs des aurores boréales restent sous 4,5:1, ce sont des éclats brefs dans la boucle. Mesuré avec le voile livré (25 %) : 4.9 % des pixels sous les lignes. Le 90e centile, lui, tient les 4,5:1.

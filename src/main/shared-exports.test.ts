@@ -31,8 +31,6 @@ const KNOWN: readonly string[] = [
   // Measures of the contrast behind the sidebar over the videos Lucium comes with: only builtin-contrast.test.ts and auto-veil.test.ts read them, to pin each veil.
   'background-contrast.ts leastScrim',
   'background-contrast.ts worstCell',
-  'builtin-backgrounds.ts builtinMinVeil',
-  'builtin-backgrounds.ts builtinRampVeil',
   'builtin-backgrounds.ts builtinScrimOf',
   'calc.ts CALC_CONSTANTS',
   'calc.ts CALC_FUNCTIONS',

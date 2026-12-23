@@ -46,6 +46,13 @@ describe('what the snapshot says of the battery saver', () => {
     expect(shell['saverOfSnapshot']!.call(aWindow())).toEqual({})
   })
 
+  it('says too that the Mac saves energy, whatever Lucium’s mode', async () => {
+    const { energyWatch } = await import('./energy-watch')
+    vi.spyOn(energyWatch(), 'saving').mockReturnValue(true)
+    expect(shell['saverOfSnapshot']!.call(aWindow())).toEqual({ energySaving: true })
+    vi.restoreAllMocks()
+  })
+
   it('is in the snapshot of the window', () => {
     restoreSource = batterySaver().useSource(mains)
     expect(shell['snapshot']!.call(aWindow())).not.toHaveProperty('batterySaverOn')

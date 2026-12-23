@@ -213,6 +213,8 @@ final class SyncControllerTests: XCTestCase {
         XCTAssertEqual(mac.hosts, ["mac-de-test.local", "192.168.1.20"])
         XCTAssertEqual(mac.port, 51_000, "the port the Mac says in its accept, not the one of the QR (49213): review n° 38")
         XCTAssertEqual(file.load(), .loaded(controller.settings), "the pairing is on the disk")
+        XCTAssertEqual(controller.pairingStep, .paired(macName: "Mac de test"))
+        controller.acknowledgePairing()
         XCTAssertEqual(controller.pairingStep, .idle)
     }
 

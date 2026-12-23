@@ -6,19 +6,20 @@
 import { isCompact } from './compact'
 import { t } from './i18n'
 import type { Settings } from './model'
+import type { Appearance } from './theme'
 import { uiFactor } from './ui-scale'
 import { windowOpacity } from './window-look'
 
 /** What of the settings the preview looks at. */
 export type PreviewLook = Pick<
   Settings,
-  'sidebarRight' | 'sidebarVisible' | 'showToolbar' | 'compactMode' | 'interfaceAppearance' | 'uiScale' | 'windowBorder' | 'windowVibrancy' | 'sidebarOpacity' | 'cardOutline' | 'showReloadAllButton'
+  'sidebarRight' | 'sidebarVisible' | 'showToolbar' | 'compactMode' | 'interfaceAppearance' | 'uiScale' | 'windowBorder' | 'windowVibrancy' | 'sidebarOpacity' | 'cardOutline' | 'showReloadAllButton' | 'density' | 'shape'
 >
 
 /**
  * The window of the thumbnail. `sidebar`: the full bar (44 px of the 168), the thin strip a compact window keeps at its edge (12 px), or none (the bar is
  * hidden). `toolbar`: the bar of the address. `rows`: the height of a row of the sidebar, 4 px, or 3 px in a compact window. `scheme`: the one the
- * interface is forced to, or `auto` to follow the system. `scale`: the size of the interface (1 to 2). `border`: the border of the window around the page, in px of
+ * window on screen is forced to (by the space, else by the interface), or `auto` to follow the system. `scale`: the size of the interface (1 to 2). `border`: the border of the window around the page, in px of
  * the real window. `opacity`: how opaque the window background is, in percent (100 until a material is chosen). `outline`: the hairline around the page. `reload`: the two
  * reload buttons in the header of the sidebar.
  */
@@ -33,9 +34,12 @@ export interface PreviewModel {
   opacity: number
   outline: boolean
   reload: boolean
+  density: PreviewLook['density']
+  shape: PreviewLook['shape']
 }
 
-export function previewModel(look: PreviewLook): PreviewModel {
+/** `space`: the appearance of the space on screen, which wins over the interface setting when it is not « Automatique » (as in the window: resolveAppearance). */
+export function previewModel(look: PreviewLook, space: Appearance = 'auto'): PreviewModel {
   const compact = isCompact(look)
   return {
     side: look.sidebarRight ? 'right' : 'left',
@@ -43,12 +47,14 @@ export function previewModel(look: PreviewLook): PreviewModel {
     sidebar: compact ? 'strip' : look.sidebarVisible ? 'full' : 'none',
     toolbar: look.showToolbar,
     rows: compact ? 3 : 4,
-    scheme: look.interfaceAppearance,
+    scheme: space === 'auto' ? look.interfaceAppearance : space,
     scale: uiFactor(look.uiScale),
     border: look.windowBorder,
     opacity: Math.round(windowOpacity(look) * 100),
     outline: look.cardOutline,
-    reload: look.showReloadAllButton
+    reload: look.showReloadAllButton,
+    density: look.density,
+    shape: look.shape
   }
 }
 

@@ -36,7 +36,7 @@ export class ElectronEngine extends ElectronEngineDownloads implements Engine {
     this.colorSchemes.set(scheme)
   }
 
-  createPage(opts: { id: string; profileId: string; extensionPanel?: boolean; windowId?: string; autoplay?: AutoplayMode; adopt?: OpenedWindow }, events: PageEvents): Page {
+  createPage(opts: { id: string; profileId: string; extensionPanel?: boolean; windowId?: string; autoplay?: AutoplayMode; adopt?: OpenedWindow; ownSpace?: boolean }, events: PageEvents): Page {
     // A private context has no profile and no extensions: its pages are not tabs for the extension runtime.
     const scope = this.scopes.get(opts.profileId)
     const profile = scope ? undefined : this.ensureProfile(opts.profileId)
@@ -46,6 +46,8 @@ export class ElectronEngine extends ElectronEngineDownloads implements Engine {
       this.mediaBridge.ensure(sessionOfPage)
       this.installDialogBridge(sessionOfPage)
       this.installChromeApp(sessionOfPage)
+      // Never a private context: nothing of the recent files is offered there.
+      if (!opts.profileId.startsWith('ephemeral:')) this.fileOffer.ensure(sessionOfPage)
       // The form guard goes into every session while its setting is on, a private context's included.
       this.syncFormGuard(sessionOfPage)
       // A session made after the manager was switched on gets the bridge with its first page. A private context never does.
@@ -56,7 +58,7 @@ export class ElectronEngine extends ElectronEngineDownloads implements Engine {
     // A window a page holds was made with its preferences already (PopupWindows.tabPreferences): they cannot be given again.
     const view = opened ? new WebContentsView({ webContents: opened }) : new WebContentsView({
       // The policy is fixed when the page is made (Electron has no way to change it afterwards): see shared/autoplay.ts.
-      webPreferences: { session: sessionOfPage, sandbox: true, contextIsolation: true, nodeIntegration: false, nodeIntegrationInSubFrames: false, webviewTag: false, ...pageDialogPreferences(), autoplayPolicy: webAutoplayPolicy(opts.autoplay ?? this.defaultAutoplay), minimumFontSize: this.minimumFontSize }
+      webPreferences: { session: sessionOfPage, sandbox: true, contextIsolation: true, nodeIntegration: false, nodeIntegrationInSubFrames: false, webviewTag: false, ...pageDialogPreferences(), autoplayPolicy: webAutoplayPolicy(opts.autoplay ?? this.defaultAutoplay), minimumFontSize: this.minimumFontSize, disableHtmlFullscreenWindowResize: opts.ownSpace === true }
     })
     const wc = view.webContents
     const contentsId = wc.id
@@ -89,6 +91,8 @@ export class ElectronEngine extends ElectronEngineDownloads implements Engine {
     let page: ElectronPage
     try {
       page = new ElectronPage(opts.id, view, win, judged, this.upgrades, this.popups, scope?.key ?? null, this.unsaved, relocate, () => this.beforeNavigation(sessionOfPage, profile ?? this.routedProfileOf(scope)), (pageId) => this.blockExceptionHandlers.get(pageId), () => this.miniOpener, () => this.popupPolicy, lendHost, (scheme, clicked, asker) => (asker ? this.askAppLink(wc, scheme, clicked, asker) : this.askAppLink(wc, scheme, clicked)), this.documentPip, () => this.problemReporter, () => this.mailHandler())
+      // A page taken over from another window was made with its preferences: it is not prepared for a Space of its own.
+      page.ownSpace = !opened && opts.ownSpace === true
     } catch (error) {
       // The window of a page was taken for this tab: with no page to hold it, nothing else would ever close it.
       if (opened) {

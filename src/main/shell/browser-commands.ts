@@ -6,7 +6,9 @@ import type { LittleOrigin } from '@shared/little'
 import { PROBLEM_REPORT_REQUEST } from '@shared/problem-report'
 import type { CertificateReport } from '@shared/certificate-info'
 import { fakeFillPlan, generateIdentity } from '@shared/fake-fill'
-import { clipboard, type WebContentsView } from 'electron'
+import { clipboard, dialog, type WebContentsView } from 'electron'
+import { askSheetOf } from '@shared/ask-sheet'
+import { confirmButtons } from '@shared/confirm-box'
 import { parseMessagesSize } from '@shared/message-view'
 import type { OnDemandView } from './on-demand-view'
 import type { NavCommand } from '@shared/ipc'
@@ -20,6 +22,7 @@ import { chosenZoomOf, stepZoom, withSiteZoom, zoomSiteOf } from '@shared/site-z
 import { readerUnavailableNotice } from '@shared/reader'
 import { foldersToReveal } from '@shared/folders'
 import { isDeveloperUrl } from '@shared/developer-mode'
+import { hasSiteCache } from '@shared/toolbar-layout'
 import { copyableUrl, formatCopiedUrl, type CopyUrlFormat } from '@shared/copy-url'
 import { activeTab, backClosesLookup, backClosesTab, stepSpace, stepTab } from '@shared/sidebar'
 import { foldedAncestors } from '@shared/tab-tree'
@@ -46,6 +49,9 @@ import { windowSidebarCause } from './sidebar-trace'
 import { noteExport } from './file-library'
 
 export abstract class BrowserCommands extends BrowserOverlay {
+  /** The question before the cache of a site is cleared is on screen: another press asks nothing more. */
+  protected cacheAsking = false
+
   nav(command: NavCommand): void {
     // In a split view: the pane the user is in (see `followPaneFocus`), as for every command of the page below.
     this.followPaneFocus()
@@ -59,6 +65,7 @@ export abstract class BrowserCommands extends BrowserOverlay {
     } else if (command === 'forward') page.goForward()
     // A site in Developer Mode reloads without the HTTP cache: what a developer wants after editing a file.
     else if (command === 'reload') this.isDeveloperPage() ? page.reloadIgnoringCache() : page.reload()
+    else if (command === 'purge') void this.clearSiteCacheAndReload()
     else page.stop()
   }
 
@@ -292,6 +299,72 @@ export abstract class BrowserCommands extends BrowserOverlay {
     const space = state.spaces.find((s) => s.id === (tab?.spaceId ?? state.activeSpaceId))
     await this.engineOf(tab).clearCache(space?.profileId ?? 'default')
     this.activePage()?.reloadIgnoringCache()
+  }
+
+  /**
+   * « Vider le cache du site et recharger » (button, menu, command bar, ⌥⌘R): the caches of the site on screen only (HTTP cache, Cache Storage, service
+   * workers of its origin), then a reload past the cache. The person is asked first, here, so that no way in skips the question. Cookies, storage, sign-ins and history stay: every kind erased is named. The menu entry
+   * « Effacer le cache et actualiser » empties the whole HTTP cache instead.
+   */
+  async clearSiteCacheAndReload(): Promise<void> {
+    this.followPaneFocus()
+    const state = this.store.get()
+    const tab = activeTab(state)
+    if (!tab || !hasSiteCache(tab.url) || this.cacheAsking || this.runtime.tabs[tab.id]?.cacheClearing) return
+    const { host, origin } = new URL(tab.url)
+    const space = state.spaces.find((s) => s.id === tab.spaceId)
+    this.cacheAsking = true
+    let confirmed: boolean
+    try {
+      confirmed = await this.confirmClearSiteCache(host)
+    } catch (error) {
+      console.error(`[cache] cannot ask before clearing the cache of the site of ${tab.id}:`, error)
+      return
+    } finally {
+      this.cacheAsking = false
+    }
+    if (!confirmed) return
+    // The answer may be late: the tab may be gone, or show another site than the one the question named.
+    const now = this.store.get().tabs.find((item) => item.id === tab.id)
+    if (this.win.isDestroyed() || !now || !hasSiteCache(now.url) || new URL(now.url).origin !== origin || this.runtime.tabs[tab.id]?.cacheClearing) return
+    this.markCache(tab.id, { cacheClearing: true })
+    let failed: unknown[]
+    try {
+      const results = await this.engineOf(tab).clearSiteData(space?.profileId ?? 'default', { host, origins: [origin], types: ['cache', 'cacheStorage', 'serviceWorkers'], subdomains: false })
+      failed = results.filter((result) => !result.ok)
+    } catch (error) {
+      failed = [error]
+    }
+    if (failed.length > 0) {
+      // Not reloaded: the page would come back from the very cache that was to go.
+      console.error(`[cache] cannot clear the cache of the site of ${tab.id}:`, failed)
+      this.markCache(tab.id, {})
+      this.showToast(t('browser.cache-du-site-non-vide', { host }), undefined, undefined, { attention: true })
+      return
+    }
+    this.markCache(tab.id, { cacheCleared: Date.now() })
+    // Looked up again: the tab may have been closed meanwhile.
+    this.pages.get(tab.id)?.reloadIgnoringCache()
+  }
+
+  /** « Vider » / « Annuler », drawn in this window; the box of the system when it cannot be shown there. Return and Escape answer « Annuler ». */
+  private async confirmClearSiteCache(host: string): Promise<boolean> {
+    const options = {
+      type: 'question' as const,
+      message: t('browser.vider-le-cache-question', { host }),
+      detail: t('browser.vider-le-cache-detail'),
+      ...confirmButtons(t('browser.vider-le-cache-confirmer'), t('confirm-box.annuler'), true)
+    }
+    const drawn = this.askSheet(askSheetOf(options, { name: 'clear-cache', tone: 'question', icon: 'cache-clear', bullets: false }))
+    return (await (drawn ?? dialog.showMessageBox(this.win, options))).response === 0
+  }
+
+  private markCache(tabId: string, mark: Pick<RuntimeState['tabs'][string], 'cacheClearing' | 'cacheCleared'>): void {
+    const current = this.runtime.tabs[tabId]
+    if (this.win.isDestroyed() || !current) return
+    const { cacheClearing: _was, ...rest } = current
+    this.runtime = { ...this.runtime, tabs: { ...this.runtime.tabs, [tabId]: { ...rest, ...mark } } }
+    this.publish()
   }
 
   printPage(): void {

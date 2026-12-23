@@ -78,7 +78,7 @@ export const SETTINGS_KEYS = {
   home: ['language', 'interfaceTranslated'],
   // Accessibilité · Interface · Taille des fenêtres et des panneaux · Barre latérale · Fenêtre · Sites web
   appearance: [
-    'uiScale', 'minimumFontSize', 'panelSizes', 'forceReduceMotion', 'forceHighContrast', 'forceReduceTransparency',
+    'uiScale', 'density', 'shape', 'minimumFontSize', 'panelSizes', 'forceReduceMotion', 'forceHighContrast', 'forceReduceTransparency',
     'hoverCards', 'interfaceAppearance', 'accentColor', 'showZoomIndicator', 'fullUrlInToolbar',
     'sidebarRight', 'compactMode', 'mediaPlayer', 'favoriteNames', 'resourceGauge', 'pauseVideoOnLoad',
     'windowVibrancy', 'sidebarOpacity', 'windowBorder', 'cardOutline',
@@ -92,7 +92,7 @@ export const SETTINGS_KEYS = {
     'tabStateBadges', 'tidyFoldersPosition',
     'tabCard', 'tabCardImage', 'tabCardActions',
     'dragToSplit', 'scrollSync', 'rememberScroll', 'localSiteStrip', 'autoPictureInPicture', 'autoPictureInPictureCalls', 'sitePictureInPictureInLucium', 'miniWindowSites',
-    'restoreWindows', 'dragWindowFromToolbar', 'raiseAllWindows', 'warnBeforeClosingWindow', 'warnBeforeQuitting'
+    'restoreWindows', 'dragWindowFromToolbar', 'raiseAllWindows', 'fullscreenOwnSpace', 'warnBeforeClosingWindow', 'warnBeforeQuitting'
   ],
   // Moteur de recherche · Propositions de la barre de commandes · Apparence · Recherches rapides · Recherche dans un site · Mots-clés des extensions
   // · Mini-fenêtre et Coup d’œil · Ouverture des liens
@@ -116,7 +116,7 @@ export const SETTINGS_KEYS = {
   ],
   // Téléchargements et lecture · Ouverture des fichiers · Signets (the export) · Icônes des sites · Copies automatiques · Export
   files: [
-    'tidyDownloads', 'downloadStatusChip', 'downloadResume', 'downloadAskWhere', 'warnExecutableDownload', 'useReadLaterFolders', 'readLaterOfflineCopy',
+    'tidyDownloads', 'downloadStatusChip', 'downloadResume', 'downloadAskWhere', 'offerRecentFiles', 'warnExecutableDownload', 'useReadLaterFolders', 'readLaterOfflineCopy',
     'openWithMemory', 'openWithApps',
     'resolveFavicons',
     'autoBackup', 'autoBackupMinutes', 'autoBackupKeep'
@@ -125,7 +125,7 @@ export const SETTINGS_KEYS = {
   tools: [
     'webStoreInstall', 'webStoreUpdates', 'extensionPaths', 'chromeNativeHosts', 'extensionOverflow', 'extensionDataApis', 'extensionTabCapture',
     'boostsEnabled', 'boostSharing', 'boostScriptImport',
-    'batterySaver',
+    'batterySaver', 'saverStillVideo',
     'translateLocal', 'translateSystemEngine', 'translateTarget', 'translateModelsDir', 'translateAlways', 'translateNeverSites'
   ],
   // Raccourcis dans toutes les applications (⌥⌘N, ⌥⌘M) · Gestes de souris · Défilement · Pavé tactile · Touches Vim · Raccourcis clavier
@@ -242,8 +242,10 @@ export const NO_CONTROL_KEYS = {
   discoverSeen: 'a memory: the cards of « Découvrir Lucium » tried or known, written only while `discoverMarks` is on (« Oublier mes repères » empties it)',
   annotateBarHintSeen: 'a flag: the hint above the grip of the annotation bar (« drag the grip to place the bar ») was dismissed, so it is shown once',
   annotateBar: 'the state of the annotation bar: its grip drags it, and the menu of the grip (right click) sets its edge or floats it; remembered between uses',
+  floatingVideoPlace: 'a memory: the place and the size the floating video window had last; moving or resizing the window sets it',
   sidePanelWidth: 'the state of the window: the width is dragged on the edge of the side panel',
   showToolbar: 'the state of the window: View > Hide Toolbar',
+  toolbarLayout: 'the sheet « Personnaliser la barre d\'outils… », from « Plus d\'actions » of the toolbar',
   spellCheck: 'Edit > Spelling and Grammar',
   readableToolbarButton: 'deprecated: the toolbar button of the page contrast is gone, the choice is a row of the site panel; nothing reads the key, which stays so that an older state file loads',
   spaceImages: 'deprecated: the picture of a space is chosen in "Personnaliser l\'espace" (Émoji / Lettre / Image) whatever this says; the key stays so that an older state file loads',

@@ -57,5 +57,7 @@ export interface PageView {
    * shown there (it closed, its renderer died, or it went to another document): the loan is over then, and the view is out of the other window.
    * Null when it cannot be lent (the page is gone, the window is not known, one of our covers is over it, it is lent already).
    */
+  /** The page was made for a Space of its own (`createPage`, `ownSpace`): its full screen does not resize its window by itself. */
+  ownSpace?: boolean
   lendView?(windowId: string, ended: (why: 'gone' | 'crashed' | 'navigated') => void): ViewLoan | null
 }

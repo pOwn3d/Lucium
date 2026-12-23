@@ -177,7 +177,7 @@ function heldTabs(previous: readonly ResourceTab[], next: readonly ResourceTab[]
 }
 
 /** A button of the panel, as the sidebar asks for it. */
-export type ResourceAction = { kind: 'sleep' | 'close' | 'show'; tabId: string } | { kind: 'sleep-level'; level: ReleaseLevel } | { kind: 'undo-level' } | { kind: 'task-manager' } | { kind: 'save-state' }
+export type ResourceAction = { kind: 'sleep' | 'close' | 'show'; tabId: string } | { kind: 'sleep-level'; level: ReleaseLevel } | { kind: 'undo-level' } | { kind: 'task-manager' } | { kind: 'save-state' | 'save-state-elsewhere' | 'reveal-state' }
 
 /** How a run of « Libérer maintenant » ended: how many tabs went to sleep, and why the others stayed awake (by reason, never by title or address). */
 export interface ReleaseOutcome {
@@ -202,7 +202,7 @@ export interface ReleaseOutcome {
  * (a tab a lock hides, or one that is gone meanwhile, is refused: the panel must not say it was done); null for the others and for a request that
  * is refused whole.
  */
-export type ResourceActionReply = { released: ReleaseOutcome } | { woken: number } | { done: boolean } | null
+export type ResourceActionReply = { released: ReleaseOutcome } | { woken: number } | { done: boolean } | { saved: boolean } | null
 
 /** Whether the answer says that the tab was put to sleep or closed. Anything else (a refusal, no answer, a request that failed) is a tab left as it was. */
 export function resourceActionDone(reply: ResourceActionReply): boolean {
@@ -215,7 +215,7 @@ const TAB_ID_MAX = 256
 export function parseResourceAction(raw: unknown): ResourceAction | null {
   if (typeof raw !== 'object' || raw === null) return null
   const { kind, tabId } = raw as { kind?: unknown; tabId?: unknown }
-  if (kind === 'undo-level' || kind === 'task-manager' || kind === 'save-state') return { kind }
+  if (kind === 'undo-level' || kind === 'task-manager' || kind === 'save-state' || kind === 'save-state-elsewhere' || kind === 'reveal-state') return { kind }
   const { level } = raw as { level?: unknown }
   if (kind === 'sleep-level') return typeof level === 'string' && (RELEASE_LEVELS as readonly string[]).includes(level) ? { kind, level: level as ReleaseLevel } : null
   if ((kind === 'sleep' || kind === 'close' || kind === 'show') && typeof tabId === 'string' && tabId.length > 0 && tabId.length <= TAB_ID_MAX) return { kind, tabId }

@@ -8,6 +8,7 @@ import { Channel } from '@shared/ipc'
 import { choosableIds, isMenuClose, parseMenuChoice, type DrawnMenuMessage, type OpenMenu } from '@shared/page-menu'
 import { isMainFrameSender } from '@shared/surface-guard'
 import { shutByLock } from './lock-gate'
+import { DENSITY_DEFAULT, SHAPE_DEFAULT, type Density, type Shape } from '@shared/density'
 import type { DrawnPageMenu } from '../engine/types'
 
 export interface DrawnMenuDeps {
@@ -15,6 +16,8 @@ export interface DrawnMenuDeps {
   createView(): WebContentsView
   /** Webcontents allowed to call the privileged IPC: the view is one while it exists. */
   trusted: Set<number>
+  /** The density and shape chosen, for a view that reads no snapshot; nothing for the defaults. */
+  look?(): { density: Density; shape: Shape }
   /** Where the view's messages are listened to (Electron's ipcMain; a test gives its own). */
   ipc?: { on(channel: string, listener: (event: IpcMainEvent, ...args: unknown[]) => void): unknown }
 }
@@ -98,7 +101,7 @@ export class DrawnMenus {
     this.shown = { token, ids: choosableIds(menu.entries), win, menu, unwatch }
     // The view may be zoomed with the interface: the place of the pointer is given in its own CSS pixels.
     const zoom = view.webContents.getZoomFactor() || 1
-    this.send({ token, entries: menu.entries, x: menu.at.x / zoom, y: menu.at.y / zoom, ...(menu.at.align ? { align: menu.at.align } : {}), label: menu.label })
+    this.send({ ...this.chosenLook(), token, entries: menu.entries, x: menu.at.x / zoom, y: menu.at.y / zoom, ...(menu.at.align ? { align: menu.at.align } : {}), label: menu.label })
     view.webContents.focus()
     return true
   }
@@ -123,6 +126,11 @@ export class DrawnMenus {
     if (view && !view.webContents.isDestroyed()) view.webContents.send(Channel.drawnMenuShow, null)
     shown.menu.closed?.()
     if (dismissed) shown.menu.dismissed()
+  }
+
+  private chosenLook(): { density?: Density; shape?: Shape } {
+    const look = this.deps.look?.()
+    return { ...(look && look.density !== DENSITY_DEFAULT ? { density: look.density } : {}), ...(look && look.shape !== SHAPE_DEFAULT ? { shape: look.shape } : {}) }
   }
 
   private send(message: DrawnMenuMessage): void {

@@ -2,10 +2,13 @@ import { describe, expect, it, vi } from 'vitest'
 import { PRIVATE_PANEL_REFUSAL } from '@shared/sidepanel'
 import { createInitialState } from '@shared/sidebar'
 import { fakeBrowser, methodsOf } from './browser-fake.test-support'
+import type { PageEvents } from '../engine/types'
 
 // The side panel of an extension is never docked beside a private tab, whoever asks for it: the extension (`chrome.sidePanel.open`), a click on
 // its icon, a menu. The methods of the window run on a stand-in (browser-fake.test-support.ts): no Electron, no window.
 vi.mock('electron', () => new Proxy({}, { get: () => ({}) }))
+const copyTextOfImage = vi.hoisted(() => vi.fn((_copyImage: () => void, _say: (message: string) => void) => undefined))
+vi.mock('./image-text', () => ({ copyTextOfImage }))
 const { Browser } = await import('./browser')
 const shell = methodsOf(Browser.prototype)
 
@@ -100,5 +103,18 @@ describe('chrome.sidePanel.close', () => {
     fake.self['closeSidePanel'] = closeSidePanel
     shell['closeSidePanelOf']!.call(fake.self, extensionId, profileId, tabKey)
     expect(closeSidePanel).toHaveBeenCalledTimes(closed)
+  })
+})
+
+describe('« Copy Text from Image » in the panel of an extension', () => {
+  it('is wired, and says what became of it in the notice of the window', () => {
+    const { fake, createPage } = windowOn('plain')
+    shell['openSidePanel']!.call(fake.self, EXTENSION, undefined)
+    const copyImage = vi.fn()
+    const events = (createPage.mock.calls[0] as unknown[])[1] as PageEvents
+    events.copyImageText!(copyImage)
+    expect(copyTextOfImage).toHaveBeenLastCalledWith(copyImage, expect.any(Function))
+    copyTextOfImage.mock.lastCall![1]('Copied')
+    expect(fake.calls.filter((call) => call.name === 'showToast').map((call) => call.args[0])).toEqual(['Copied'])
   })
 })

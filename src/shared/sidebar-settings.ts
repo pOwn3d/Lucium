@@ -16,6 +16,7 @@ import { withSiteReadable } from './readable-mode'
 import { setClearedOnClose } from './site-clear'
 import { CUSTOM_LISTS_MAX, cleanCustomFilterLists, withCustomListEnabled } from './custom-filter-lists'
 import { setDeveloperHost } from './developer-mode'
+import { withThemeStyle, withThemeStyleName } from './theme-styles'
 import { boundSitePermissions, isRecordKey } from './state-clean'
 import { cleanUnusedPermissionDays, forgetVisits, sweepUnused, withVisit } from './unused-permissions'
 import { readScreen, withNoticed, withPanelSize } from './panel-scale'
@@ -33,9 +34,17 @@ function withProfiles(state: SidebarState, profiles: SidebarState['settings']['p
   return profiles === state.settings.profiles ? state : pruneUsageProfiles({ ...state, settings: { ...state.settings, profiles } })
 }
 
-/** The actions on the settings and what is decided per site (blocking, sleep, autoplay, readable mode, permissions, filter lists, Tweaks, the side panel) (settings/, blocking/, sleep/, autoplay/, unread/, mute/, readable/, siteclear/, extension/, developer/, permission/, filterlist/, boost/, commandbar/, sidepanel/); undefined for the others. */
+/** The actions on the settings and what is decided per site (blocking, sleep, autoplay, readable mode, permissions, filter lists, Tweaks, the side panel) (settings/, blocking/, sleep/, autoplay/, unread/, mute/, readable/, siteclear/, extension/, developer/, permission/, filterlist/, boost/, style/, commandbar/, sidepanel/); undefined for the others. */
 export function reduceSettings(state: SidebarState, action: Action, ctx: Ctx): SidebarState | undefined {
   switch (action.type) {
+    case 'style/add': {
+      const themeStyles = withThemeStyle(state.themeStyles, ctx.newId(), action.name, action.theme)
+      return themeStyles === state.themeStyles ? state : { ...state, themeStyles }
+    }
+    case 'style/rename': {
+      const themeStyles = withThemeStyleName(state.themeStyles, action.id, action.name)
+      return themeStyles === state.themeStyles ? state : { ...state, themeStyles }
+    }
     case 'sleep/exclude-site': {
       const site = normalizeSleepHost(action.site)
       if (action.excluded === true && site !== null && onlyPrivateTabsOn(state, (url) => normalizeSleepHost(url) === site)) return state

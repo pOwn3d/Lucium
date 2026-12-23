@@ -50,6 +50,7 @@ const MIGRATED: Record<string, { exempt?: RegExp[]; why?: string }> = {
   'call-drawings.css': {},
   'phone-bar.css': {},
   'ask-sheet.css': {},
+  'file-offer.css': {},
   'import-sheet.css': {},
   'find-replace.css': {},
   'extension-review.css': {},
@@ -77,6 +78,8 @@ const MIGRATED: Record<string, { exempt?: RegExp[]; why?: string }> = {
   'sync-conflict.css': {},
   // The bar over each pane of a split view (SPEC § 18.5).
   'pane-bar.css': {},
+  'toolbar-drag.css': {},
+  'toolbar-sheet.css': {},
   'toolbar.css': { exempt: [/html\.private/], why: "the bar of a private window is the colour of its theme, in stripes: an identity, not a role" },
   // The spaces: the new-space sheet, "Personnaliser l'espace", "Gérer les espaces", the icon picker, the drawing of the sidebar and the theme panel.
   'spacecreate.css': {},
@@ -152,14 +155,16 @@ const MIGRATED: Record<string, { exempt?: RegExp[]; why?: string }> = {
   // The card « Aperçu en direct » of the Settings: a schematic window drawn with the tokens (the space colour included), never a colour of its own.
   'live-preview.css': {},
   // Forced colours: system colour keywords only, inside `@media (forced-colors: active)` (forced-colors.test.ts).
-  'forced-colors.css': {}
+  'forced-colors.css': {},
+  // Density and shape (canvas X02): lengths only, every rule gated by an attribute of the root (density-shape.test.ts).
+  'density-shape.css': {}
 }
 
 /** The sheets that are not in the list, each for its reason: the two that define the colours (roles.css gives the old names the roles), and the split bar, which is checked on its own below. */
 const OUTSIDE_THE_LIST = ['accent.css', 'palette.css', 'roles.css', 'split-bar.css', 'tokens.css']
 
 /** Custom properties that the TypeScript sets on an element (inline), so that no stylesheet declares them. */
-const SET_BY_SCRIPT = new Set(['--veil', '--veil-color', '--button-scrim', '--toast-ms', '--notice-ms', '--hue', '--plus-room', '--popover-right', '--sb-left', '--hero', '--fr-shadow', '--bg-gradient', '--space-texte', '--space-texte-2', '--window-border', '--window-alpha', '--card-outline', '--grain-image', '--grain-opacity', '--sidebar-width', '--p', '--tree-depth', '--tb-side', '--c', '--w', '--x0', '--y0', '--x1', '--y1', '--bx-top', '--v', '--fb-shadow', '--share', '--reload-progress', '--toast-progress', '--grip-x', '--grip-y', '--card-gap-right', '--phone-width', '--pv-scale', '--pv-border', '--pv-opacity', '--pv-space', '--pv-mark', '--swatch', '--folder-color'])
+const SET_BY_SCRIPT = new Set(['--veil', '--veil-color', '--button-scrim', '--toast-ms', '--notice-ms', '--hue', '--plus-room', '--popover-right', '--dl-right', '--dl-width', '--sb-left', '--hero', '--fr-shadow', '--bg-gradient', '--space-texte', '--space-texte-2', '--window-border', '--window-alpha', '--card-outline', '--grain-image', '--grain-opacity', '--sidebar-width', '--p', '--tree-depth', '--tb-side', '--c', '--w', '--x0', '--y0', '--x1', '--y1', '--bx-top', '--v', '--fb-shadow', '--share', '--reload-progress', '--toast-progress', '--grip-x', '--grip-y', '--card-gap-right', '--phone-width', '--pv-scale', '--pv-border', '--pv-opacity', '--pv-space', '--pv-mark', '--swatch', '--folder-color'])
 
 const COLOUR = /#[0-9a-f]{3,8}\b|\brgba?\([^)]*\)|\bhsla?\([^)]*\)/gi
 

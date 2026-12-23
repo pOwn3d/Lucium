@@ -112,6 +112,8 @@ function WindowGroups({ snapshot, update }: PaneProps) {
         />
         {/* On by default (the behaviour since 1.1.8); off, the Dock and ⌘⇥ bring back the last used window only. macOS only: the Dock does not exist elsewhere. */}
         {systemOffers('dock', snapshot.platform) && <Check settingKey="raiseAllWindows" label={t('settings.amener-toutes-les-fenetres-au-premier-plan')} hint={t('settings.un-clic-sur-le-dock-ou-cmd-tab-ramene-toutes')} checked={settings.raiseAllWindows} onChange={(raiseAllWindows) => update({ raiseAllWindows })} />}
+        {/* macOS only: a Space is a notion of macOS. Off by default. */}
+        {snapshot.platform === 'darwin' && <Check settingKey="fullscreenOwnSpace" label={t('settings.video-en-plein-ecran-dans-son-space')} hint={t('settings.video-en-plein-ecran-dans-son-space-aide')} checked={settings.fullscreenOwnSpace} onChange={(fullscreenOwnSpace) => update({ fullscreenOwnSpace })} />}
         <Check settingKey="warnBeforeQuitting" label={t('settings.avertir-avant-de-quitter')} checked={settings.warnBeforeQuitting} onChange={(warnBeforeQuitting) => update({ warnBeforeQuitting })} />
       </Group>
     </>

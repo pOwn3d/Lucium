@@ -44,12 +44,15 @@ type Appearance = Settings['interfaceAppearance']
 const MAIN_ACTION = 'first-launch-main'
 
 /** One choice of step 1: a radio the whole row answers for. The chosen row has the soft accent ground, its contour and a filled round mark: one mark, at the left. */
-function ChoiceCard({ name, chosen, onChoose }: { name: string; chosen: boolean; onChoose: () => void }) {
+function ChoiceCard({ name, note, chosen, onChoose }: { name: string; note?: string; chosen: boolean; onChoose: () => void }) {
   return (
     <label className={`fl-card${chosen ? ' chosen' : ''}`}>
       <input type="radio" name="first-launch-source" checked={chosen} onChange={onChoose} />
       <span className="fl-mark" aria-hidden="true" />
-      <span className="fl-card-name">{name}</span>
+      <span className="fl-card-name">
+        {name}
+        {note && <span className="fl-card-note">{note}</span>}
+      </span>
     </label>
   )
 }
@@ -267,7 +270,7 @@ export function FirstLaunchSheet() {
               {/* The list is the group of the radios: its items are not announced as a list inside it. */}
               {sources?.map((s) => (
                 <li key={s.id} role="presentation">
-                  <ChoiceCard name={s.name} chosen={s.id === choices.source} onChoose={() => choose(s)} />
+                  <ChoiceCard name={s.name} note={s.id === 'safari' ? t('first-launch.safari-acces-disque') : undefined} chosen={s.id === choices.source} onChoose={() => choose(s)} />
                 </li>
               ))}
               <li role="presentation">
@@ -276,7 +279,8 @@ export function FirstLaunchSheet() {
             </ul>
             {source && (
               <div className="fl-what">
-                {source.blurb && <p className="lu-help">{source.blurb}</p>}
+                {/* Safari's card already says what matters (the disk access), before any choice. */}
+                {source.blurb && source.id !== 'safari' && <p className="lu-help">{source.blurb}</p>}
                 {source.profiles.length > 1 && (
                   // A div, not a label: a click on a row of the list would bubble to a label and press the button again, which reopens the list.
                   <div className="fl-field">

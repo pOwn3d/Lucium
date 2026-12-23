@@ -2,7 +2,7 @@
 // opens the site directly from the command bar (no search address is needed).
 
 import { useId, useState } from 'react'
-import { siteSearchProblem, siteSearchProblemText } from '@shared/site-search'
+import { planSiteShortcuts, siteSearchProblemText, type SiteShortcutPlan } from '@shared/site-search'
 import { t } from '@shared/i18n'
 import { api, useSnapshot } from './api'
 import './shortcut-sheet.css'
@@ -20,12 +20,20 @@ export function keywordFor(url: string): string {
 type SiteSearchEntry = { keyword: string; name: string; url: string }
 
 /**
- * The list of site searches to save with the shortcut added, or null while the list the user has is not known (`existing` undefined: the sheet
- * was drawn before the first state arrived). Saving then would write a list of one, in the place of every search the user made.
+ * The list of site searches to save with the shortcuts added, or null while the list the user has is not known (`existing` undefined: the sheet
+ * was drawn before the first state arrived). Saving then would write only the new ones, in the place of every search the user made.
  */
-export function withShortcut<T extends SiteSearchEntry>(existing: readonly T[] | undefined, draft: SiteSearchEntry): Array<T | SiteSearchEntry> | null {
+export function withShortcuts<T extends SiteSearchEntry>(existing: readonly T[] | undefined, entries: readonly SiteSearchEntry[]): Array<T | SiteSearchEntry> | null {
   if (existing === undefined) return null
-  return [...existing, { keyword: draft.keyword.toLowerCase(), name: draft.name.trim(), url: draft.url }]
+  return [...existing, ...entries]
+}
+
+/** The keywords the plan leaves out, in words: those of this address, then those another search holds, each named. */
+function leftOutText({ already, taken }: SiteShortcutPlan): string {
+  const lines: string[] = []
+  if (already.length > 0) lines.push(t('shortcut.deja-enregistres', { keywords: already.join(', ') }))
+  if (taken.length > 0) lines.push(t('shortcut.deja-pris', { keywords: taken.map((k) => `${k.keyword} (${k.name})`).join(', ') }))
+  return lines.join(' ')
 }
 
 export function ShortcutSheet({ url, title }: { url: string; title: string }) {
@@ -43,7 +51,11 @@ export function ShortcutSheet({ url, title }: { url: string; title: string }) {
   const helpId = useId()
   // Without a snapshot the list of shortcuts is not known: saving then would write this one in place of all the others.
   if (!snapshot) return null
-  const problem = siteSearchProblem(draft, existing)
+  const plan = planSiteShortcuts(draft, existing)
+  const { problem } = plan
+  const leftOut = leftOutText(plan)
+  // With every keyword left out, naming them says more than « pick another one ».
+  const complaint = problem === null ? null : problem === 'taken' ? leftOut : siteSearchProblemText(problem)
   // The field a problem is about: it is marked, and tied to the sentence that says what is wrong, as the button that the problem switches off is.
   const wrongField = problem === null || problem === 'full' ? null : problem === 'name' ? 'name' : problem === 'address' ? 'url' : 'keyword'
   const tied = (field: 'keyword' | 'name' | 'url') => (wrongField === field ? { 'aria-invalid': true, 'aria-describedby': helpId } : {})
@@ -51,7 +63,7 @@ export function ShortcutSheet({ url, title }: { url: string; title: string }) {
   const save = () => {
     if (problem) return
     // Nothing is saved before the first state: the sheet stays open, and the same click works once the list is known.
-    const siteSearches = withShortcut(snapshot?.state.settings.siteSearches, draft)
+    const siteSearches = withShortcuts(snapshot?.state.settings.siteSearches, plan.entries)
     if (siteSearches === null) return
     void api().dispatch({ type: 'settings/update', patch: { siteSearches } })
     api().closeOverlay()
@@ -80,9 +92,9 @@ export function ShortcutSheet({ url, title }: { url: string; title: string }) {
         <span>{t('shortcut.adresse')}</span>
         <input className="tk-field" value={draft.url} onChange={(e) => setDraft({ ...draft, url: e.target.value })} spellCheck={false} {...tied('url')} />
       </label>
-      {/* The same line is the help, then the reason « Créer » is off: said when it comes, since nothing else tells a screen reader why. */}
-      <p id={helpId} className="shortcut-help" role={problem ? 'alert' : undefined}>
-        {problem ? siteSearchProblemText(problem) : t('shortcut.aide')}
+      {/* The same line is the help, the keywords left out, or the reason « Créer » is off: said when it comes, since nothing else tells a screen reader why. */}
+      <p id={helpId} className="shortcut-help" role={problem ? 'alert' : leftOut ? 'status' : undefined}>
+        {complaint ?? (leftOut || t('shortcut.aide'))}
       </p>
       <div className="shortcut-actions">
         <button type="button" className="tk-btn quiet" onClick={() => api().closeOverlay()}>

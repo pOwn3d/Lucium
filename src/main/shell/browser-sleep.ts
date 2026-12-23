@@ -39,7 +39,7 @@ export abstract class BrowserSleep extends BrowserContexts {
       downloading: [...this.leader.downloadSources.values()].includes(id),
       capturing: this.pages.get(id)?.usesCapture?.() === true,
       // Its page is in Lucium's floating window or in the call mini window: on screen there, which the page itself cannot say. Not even « Mettre en veille » takes it.
-      floating: this.leader.floatingVideo?.floatingTab() === id || this.leader.callWindow?.tab() === id,
+      floating: this.leader.floatingVideo?.floatingTab() === id || this.leader.callWindow?.tab() === id || this.leader.videoSpace?.tab() === id,
       idleMs: now - (this.idleSince.get(id) ?? now)
     }
   }

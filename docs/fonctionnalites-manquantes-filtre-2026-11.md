@@ -110,7 +110,7 @@ Cœur du projet : toutes ces fonctions sont locales ou, si elles demandent le r�
 | Remplissage automatique des adresses | Local, sans service ; aucune trace dans Lucium (les cartes de paiement sont écartées). | Chrome, Edge, Firefox, Safari | https://support.google.com/chrome/answer/14271924 |
 | Authentification (Touch ID) avant chaque remplissage | Lucium la demande pour ouvrir le coffre, pas pour chaque remplissage ; local. | Chrome | https://blog.google/products-and-platforms/products/chrome/google-chrome-password-manager-new-features/ |
 | Copier le mot de passe dans le presse-papiers (avec effacement automatique) | Écarté pour l'instant dans `docs/gestionnaire-mots-de-passe.md` §5 : « à décider ». | Tous les gestionnaires | https://support.google.com/chrome/answer/95606 |
-| Remplissage dans les iframes et formulaires en deux étapes, enregistrement des formulaires 100 % JavaScript | Écarté pour l'instant (§5 du même document) ; améliore la fiabilité du coffre. | Chrome, Safari, Firefox | https://support.google.com/chrome/answer/14271924 |
+| Remplissage dans les iframes, enregistrement des formulaires 100 % JavaScript | Écarté pour l'instant (§5 du même document) ; améliore la fiabilité du coffre. L'identifiant seul à la première étape d'une connexion est fait (22 décembre 2026). | Chrome, Safari, Firefox | https://support.google.com/chrome/answer/14271924 |
 | « Ne jamais enregistrer pour ce site » et fusion `www.` / sans `www.` | Listé comme non fait dans le même document. | Chrome, Firefox, Safari | https://support.google.com/chrome/answer/95606 |
 
 ## 8. Sécurité, permissions et mises à jour

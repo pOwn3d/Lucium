@@ -40,7 +40,7 @@ export function parseAboutTarget(raw: unknown): AboutTarget | null {
 /** The online gallery of the Tweaks, a page of the site: a link of Settings, followed on a click. Lucium reads nothing from it by itself. */
 const TWEAK_GALLERY: Readonly<Record<Language, string>> = { fr: 'https://lucium.app/retouches/', en: 'https://lucium.app/en/tweaks/', es: 'https://lucium.app/en/tweaks/' }
 
-const WEB_ADDRESSES = { site: COMPANY_URL, source: REPOSITORY_URL, issues: ISSUES_URL, news: `${REPOSITORY_URL}/releases` } as const
+const WEB_ADDRESSES = { site: COMPANY_URL, source: REPOSITORY_URL, issues: ISSUES_URL, news: `${REPOSITORY_URL}/releases/latest` } as const
 
 /** The address a link opens in a tab, or null for the licences: a file of the documentation, which the system opens. */
 export function aboutUrl(target: AboutTarget): string | null {
@@ -65,7 +65,7 @@ export const ABOUT_ROWS: readonly AboutRow[] = [
   { target: 'site', get label() { return aboutCredit() }, detail: displayAddress(COMPANY_URL) },
   { target: 'source', get label() { return t('about.code-source-et-contributions') }, detail: displayAddress(REPOSITORY_URL) },
   { target: 'issues', get label() { return t('about.signaler-un-probleme') }, detail: displayAddress(ISSUES_URL) },
-  { target: 'news', get label() { return t('about.nouveautes') }, detail: displayAddress(`${REPOSITORY_URL}/releases`) },
+  { target: 'news', get label() { return t('about.nouveautes') }, detail: displayAddress(`${REPOSITORY_URL}/releases/latest`) },
   { target: 'licenses', get label() { return t('about.licences-des-composants') }, detail: LICENSES_DOC }
 ]
 
@@ -109,6 +109,8 @@ export interface AboutEngine {
   platform: string
   /** This copy has no update path (a Linux copy that is neither an AppImage nor a .deb: shared/platform.ts, `updatesByHand`): the window says where to download the latest version instead of naming a setting. Absent otherwise. */
   updatesByHand?: true
+  /** A package of the Microsoft Store: the Store updates it. Absent otherwise. */
+  updatesByStore?: true
   /** The processor of a Mac, which the version line names (board B14). Absent on the other systems. */
   mac?: 'apple' | 'intel'
 }
@@ -132,9 +134,9 @@ const PLATFORM_NAMES: Readonly<Record<string, string>> = { darwin: 'macOS', win3
 const majorOf = (version: unknown): string => (typeof version === 'string' ? (/^\d+/.exec(version)?.[0] ?? '') : '')
 
 /** What the main process knows (`process.versions`, `process.platform`) as the three words of the window; a version that is not one is left out. */
-export function aboutEngine(versions: { chrome?: unknown; electron?: unknown }, platform: string, packaging?: LinuxPackaging | null, arch?: string): AboutEngine {
+export function aboutEngine(versions: { chrome?: unknown; electron?: unknown }, platform: string, packaging?: LinuxPackaging | null, arch?: string, store?: boolean): AboutEngine {
   const mac = platform !== 'darwin' ? undefined : arch === 'arm64' ? ('apple' as const) : arch === 'x64' ? ('intel' as const) : undefined
-  return { chromium: majorOf(versions.chrome), electron: majorOf(versions.electron), platform: PLATFORM_NAMES[platform] ?? platform, ...(updatesByHand(platform, packaging) ? { updatesByHand: true as const } : {}), ...(mac ? { mac } : {}) }
+  return { chromium: majorOf(versions.chrome), electron: majorOf(versions.electron), platform: PLATFORM_NAMES[platform] ?? platform, ...(updatesByHand(platform, packaging) ? { updatesByHand: true as const } : {}), ...(store ? { updatesByStore: true as const } : {}), ...(mac ? { mac } : {}) }
 }
 
 /**
@@ -143,6 +145,7 @@ export function aboutEngine(versions: { chrome?: unknown; electron?: unknown }, 
  * copy that has none (a Linux copy that is neither an AppImage nor a .deb), it says where the button leads.
  */
 export function aboutCheckNote(engine: AboutEngine | null): string {
+  if (engine?.updatesByStore === true) return t('settings.cette-version-vient-du-microsoft-store')
   return engine?.updatesByHand === true ? t('about-window.cette-version-ne-se-met-pas-a-jour') : t('about-window.cherche-maintenant-setting', { setting: t('features.rechercher-les-mises-a-jour-automatiquement') })
 }
 

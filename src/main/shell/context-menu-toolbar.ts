@@ -103,5 +103,8 @@ export function moreMenuItems(target: Extract<MenuTarget, { kind: 'toolbar' }>, 
         return { label: t('menu.code-qr-de-cette-page'), glyph: 'qr', enabled: page !== null, click: () => page !== null && browser.openOverlay({ panel: 'qr', text: page }) }
     }
   }
-  return entries.map((entry): Item => (entry === 'separator' ? { type: 'separator' } : item(entry)))
+  const items = entries.map((entry): Item => (entry === 'separator' ? { type: 'separator' } : item(entry)))
+  // A private window writes no setting of its own: the bar is arranged from a normal one.
+  if (browser.isPrivate()) return items
+  return [...items, { type: 'separator' }, { label: t('toolbar-layout.menu'), click: () => browser.openOverlay({ panel: 'toolbarlayout' }) }]
 }

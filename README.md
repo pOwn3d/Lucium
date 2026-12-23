@@ -55,7 +55,7 @@ Lucium does not fork Chromium. It runs on [Electron](https://www.electronjs.org)
 
 Nothing is signed: Windows shows a SmartScreen warning at each install (**More info**, then **Run anyway**). **Updates are done by hand**: there is no stable update feed for these systems, so download the newer files and install them over the old version.
 
-**Code signing policy.** Windows builds are not yet code-signed; an application to SignPath Foundation is planned. See the [code signing policy](docs/community/code-signing-policy.md).
+**Code signing policy.** Windows builds are not code-signed and no application is under way; other free options are being looked at. See the [code signing policy](docs/community/code-signing-policy.md).
 
 The beta is built by GitHub Actions. No real machine has been used: the installer was not tried on a real Windows x64 PC, and the Linux packages were built and tested in CI and in virtual machines. Protected videos are not expected to play (no Widevine module), and some features are for the Mac only; the download page lists them and the install commands ([docs/plateformes.md](docs/plateformes.md), in French).
 
@@ -126,6 +126,7 @@ The reference is [docs/fonctions.md](docs/fonctions.md) (in French): every optio
 - **Reader mode**, a built-in **PDF viewer**, a zoom level remembered per site, and **Page Contrast**, which darkens or lightens a site while keeping its hues.
 - **Open in Another Browser** (Page menu, or right-click a tab): sends the address of a page to another browser installed on the computer, for a site that refuses Lucium. A private tab is asked about first.
 - **Translation of a page on your Mac**: by the translation of macOS (macOS 26 and later) or by models downloaded on request. No online translation service is involved ([docs/traduction-locale.md](docs/traduction-locale.md), in French).
+- **Text of an image** (macOS and Windows): right-click an image to copy its text, read by the system on your computer; nothing is sent. Not on Linux; on Windows, not yet tried on a machine.
 - **Tab sleep**: an inactive tab frees its memory after 30 minutes (a setting); "Freeze" keeps a page in memory and stops its activity.
 - Quick notes, a read-later list, named sessions of tabs, and automatic local copies of your spaces and tabs.
 
@@ -149,7 +150,7 @@ The reference is [docs/fonctions.md](docs/fonctions.md) (in French): every optio
 - **Page summary by a local model** ([Ollama](https://ollama.com) on your computer, or on another computer of your local network). The text of a page goes to it only when you choose "Summarize Page".
 - A library of bookmarks with tags, live folders (an RSS feed or a public repository), a site opened as an application, QR codes, reading aloud, page watching, mouse gestures.
 
-**Not planned, by decision:** an AI assistant, accounts, synchronization or sharing through a server, and page translation by an online service. Some things are **impossible in Electron**: Cast, the camera and microphone indicator, haptic feedback. To show a page on a TV or another display, use the screen mirroring of macOS (Control Center › Screen Mirroring).
+**Not planned, by decision:** an AI assistant, accounts, synchronization or sharing through a server, and page translation by an online service. Some things are **impossible in Electron**: Cast, sending a video to AirPlay from a page, the camera and microphone indicator, haptic feedback. To show a page or an AirPlay video on a TV or another display, use the screen mirroring of macOS (Control Center › Screen Mirroring).
 
 ## Privacy
 

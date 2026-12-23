@@ -269,6 +269,18 @@
 .sidebar .bg-video-button:hover, .sidebar .bg-video-button:focus-visible { color: var(--tone-on-dark); background: color-mix(in srgb, var(--tone-on-dark) 14%, transparent); }
 .sidebar .bg-video-button[aria-pressed='true'] { color: var(--tone-on-dark); background: color-mix(in srgb, var(--tone-on-dark) 24%, transparent); }
 .sidebar .bg-video-button:focus-visible { outline: var(--focus-largeur) solid var(--focus); outline-offset: 2px; }
+/* The still picture's pill: a label, not a button (the same dark ground and height as the two buttons). */
+.sidebar .bg-video-still { align-items: center; height: 30px; padding: 0 10px; font-size: 11px; line-height: 1; color: var(--tone-on-dark); cursor: default; }
+
+/* The bubble of these controls (they stand above the footer, whose rule does not reach them): aligned on the right edge of its control, which is the sidebar's side
+   with room, and wrapped, as the reason of a still picture is two sentences long. */
+.sidebar .bg-video-controls [data-tip] { position: relative; }
+.sidebar .bg-video-controls [data-tip]::after {
+  content: attr(data-tip); position: absolute; right: 0; bottom: calc(100% + var(--e-2)); box-sizing: border-box; width: max-content; max-width: calc(var(--sidebar-width, 280px) - 20px); padding: var(--e-1) var(--e-2); border: 1px solid var(--avis-contour); border-radius: var(--r-petit);
+  background: var(--avis); color: var(--avis-texte); font-size: var(--t-aide); font-weight: var(--g-normal); line-height: 1.4; text-align: left; white-space: normal; box-shadow: var(--ombre-petite);
+  opacity: 0; pointer-events: none; z-index: 8; transition: opacity var(--duree);
+}
+.sidebar .bg-video-controls [data-tip]:hover::after, .sidebar .bg-video-controls [data-tip]:focus-visible::after { opacity: 1; }
 
 /* Less motion: the loading ring stands still (its arc on the track), as it does with the marks of the rows on (sidebar-states.css): « Actualiser tous les onglets »
    turns dozens of them at once. */
@@ -462,7 +474,7 @@
 
 /* ---- less motion: what slides or fades appears at once (the folders, the slot of the sidebar and the floating panel) ---- */
 @media (prefers-reduced-motion: reduce) {
-  .sidebar .footer [data-tip]::after, .sidebar .favorite-name { transition: none; }
+  .sidebar .footer [data-tip]::after, .sidebar .bg-video-controls [data-tip]::after, .sidebar .favorite-name { transition: none; }
   .sidebar-slot, .sidebar-slot > .sidebar, .sidebar .folder-body, .shell:has(.sidebar-slot) .stage { transition: none !important; }
   .shell.floating-shell.in .sidebar, .shell.floating-shell.out .sidebar { animation: none; }
 }
@@ -478,16 +490,15 @@
 .sidebar .sidebar-background.veil.veil-text::after, .sidebar .space-background.veil.veil-text::after {
   background: linear-gradient(90deg, color-mix(in srgb, var(--veil-color, var(--veil-dark)) var(--veil, 70%), transparent) 0%, color-mix(in srgb, var(--veil-color, var(--veil-dark)) calc(var(--veil, 70%) * 0.7), transparent) 55%, color-mix(in srgb, var(--veil-color, var(--veil-dark)) calc(var(--veil, 70%) * 0.15), transparent) 100%);
 }
-/* A shadow behind the text of the list, chosen by the space (Ombre du texte): tight around the letters and wide around the words, so they read over a bright
-   or busy picture without a veil hiding it. The glyphs of the folders, of the Today header and of the new tab get it too (not those of each tab: a filter
-   per row would cost with hundreds of tabs). */
-.sidebar.text-halo :is(.tab-title, .folder-name, .today-head, .new-tab-label, .new-tab-key) { text-shadow: 0 0 2px var(--text-halo), 0 1px 4px var(--text-halo), 0 0 12px color-mix(in srgb, var(--text-halo) 65%, transparent); }
-.sidebar.text-halo .scroll :is(.folder, .today-head, .new-tab) svg { filter: drop-shadow(0 0 2px var(--text-halo)); }
+/* Over a video under light letters, the pill of the tab on screen is dark, not the light relief of the theme: the white letters gain on it (card 2062). */
+.sidebar:has(.sidebar-background.video.text-light, .space-background.video.text-light) .tab.active:not(.private-tab) {
+  --sb-text: var(--tone-on-dark); --text-on-space: var(--tone-on-dark); --sb-dim: var(--tone-on-dark-2); --sb-glyph: var(--tone-on-dark-2);
+  background: color-mix(in srgb, var(--veil-dark) 55%, transparent);
+}
 
-/* With a text colour chosen for a media background, the icon of a sleeping tab is a little less faded (65 %, 85 % with the shadow of the text as well): the
-   colour is the user's, and over a busy picture a pale icon is the one that no longer reads. The title is the colour of any title (spec § 5.2). */
-.sidebar.custom-text .tab.asleep:not(.active):not(.selected) .tab-icon > :not(.tab-moon) { opacity: 0.65; }
-.sidebar.custom-text.text-halo .tab.asleep:not(.active):not(.selected) .tab-icon > :not(.tab-moon) { opacity: 0.85; }
+/* With a text colour chosen for a media background, the icon of a sleeping tab is a little less faded (85 %): the colour is the user's, and over a busy
+   picture a pale icon is the one that no longer reads. The title is the colour of any title (spec § 5.2). */
+.sidebar.custom-text .tab.asleep:not(.active):not(.selected) .tab-icon > :not(.tab-moon) { opacity: 0.85; }
 
 /* The stand-in icon of a page with no icon of its own: a letter on a colour of its own. */
 .sidebar .favicon.monogram { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border-radius: 4px; color: var(--tone-on-dark); font-size: 10px; font-weight: 700; line-height: 1; user-select: none; }

@@ -82,6 +82,20 @@ describe('the lock screen', () => {
   })
 })
 
+describe('the appearance of the locked application', () => {
+  it.each([
+    ['dark', false],
+    ['light', true]
+  ] as const)('is the one its space forces (%s), whatever the system says (dark: %s)', (appearance, systemDark) => {
+    let n = 0
+    const state = createInitialState({ now: 1, newId: () => `id${++n}` })
+    const space = state.spaces[0]!
+    const forced = { ...state, spaces: [{ ...space, theme: { ...space.theme, appearance } }] }
+    const snapshot = { state: forced, lock: { active: true, appLocked: true, touchId: false, retryInMs: 0 } } as unknown as UiSnapshot
+    expect(renderToStaticMarkup(createElement(LockScreen, { snapshot, kind: 'app', systemDark }))).toContain(`class="lu shell ${appearance} lock-app"`)
+  })
+})
+
 describe('the sheet of the lock screen', () => {
   it('shakes a refused phrase twice, and not when the animations are reduced', () => {
     expect(lockCss).toMatch(/\.lock-field\.shake \{ animation: lock-shake [^;]*\b2;/)

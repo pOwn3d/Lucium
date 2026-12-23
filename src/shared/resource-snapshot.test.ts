@@ -12,6 +12,7 @@ const input = (patch: Partial<ResourceSnapshotInput> = {}): ResourceSnapshotInpu
   tabs: { open: 12, awake: 3 },
   totalMemoryMb: 16384,
   memoryPressure: false,
+  addresses: [],
   ...patch
 })
 
@@ -24,6 +25,7 @@ describe('the file of « Enregistrer l’état »', () => {
       totalMemoryMb: 16384,
       memoryPressure: false,
       tabs: { open: 12, awake: 3 },
+      domains: [],
       processes: [{ pid: 9, type: 'Tab', cpuPercentOfOneCore: 7.4, memoryKb: 2048 }]
     })
   })
@@ -35,11 +37,31 @@ describe('the file of « Enregistrer l’état »', () => {
     expect(text).not.toMatch(/secret|token|title|url|name/i)
   })
 
+  it('keeps of each open tab its domain only, once, never a path, a query or a whole address', () => {
+    const addresses = [
+      'https://user:pass@mail.example.co.uk:8443/inbox/42?token=abc#frag',
+      'https://www.example.co.uk/other',
+      'http://docs.other.org/a',
+      'file:///Users/someone/private.pdf',
+      'data:text/html,hello',
+      'about:blank',
+      'not an address'
+    ]
+    const text = resourceSnapshotText(input({ addresses }))
+    expect(JSON.parse(text).domains).toEqual(['example.co.uk', 'other.org'])
+    expect(text).not.toMatch(/https?:|inbox|token|frag|pass|private|someone|mail|docs|hello/)
+  })
+
   it('is named after its date, with no character a file system refuses', () => {
-    expect(resourceSnapshotName(AT)).toBe('lucium-etat-2026-12-21T20-30-45.json')
+    // Local time, as the person reads it on their clock.
+    const local = new Date(2026, 11, 21, 9, 5, 45)
+    expect(resourceSnapshotName(local)).toBe('lucium-releve-2026-12-21-0905.json')
+    expect(resourceSnapshotName(local, 2)).toBe('lucium-releve-2026-12-21-0905-2.json')
   })
 
   it('is an action the panel may ask for', () => {
     expect(parseResourceAction({ kind: 'save-state', path: '/etc/passwd' })).toEqual({ kind: 'save-state' })
+    expect(parseResourceAction({ kind: 'save-state-elsewhere', path: '/etc' })).toEqual({ kind: 'save-state-elsewhere' })
+    expect(parseResourceAction({ kind: 'reveal-state', path: '/etc/passwd' })).toEqual({ kind: 'reveal-state' })
   })
 })

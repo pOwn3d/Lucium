@@ -9,6 +9,12 @@
             "value": "Lucium uses the camera only to read the QR code the Mac shows for pairing. No photo is taken or kept."
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lucium usa la cámara solo para leer el código QR que muestra el Mac para vincularse. No se hace ni se guarda ninguna foto."
+          }
+        },
         "fr": {
           "stringUnit": {
             "state": "translated",
@@ -25,6 +31,12 @@
             "value": "Lucium uses Face ID to unlock the application and the spaces you chose to lock. Nothing is sent anywhere."
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lucium usa Face ID para desbloquear la aplicación y los espacios que hayas decidido bloquear. No se envía nada a ningún sitio."
+          }
+        },
         "fr": {
           "stringUnit": {
             "state": "translated",
@@ -39,6 +51,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lucium connects to your Mac, over your local network or a VPN you manage, to pair with it and synchronize your spaces. No Lucium server is involved."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lucium se conecta a tu Mac, por tu red local o una VPN que tú gestionas, para vincularse con él y sincronizar tus espacios. No interviene ningún servidor de Lucium."
           }
         },
         "fr": {

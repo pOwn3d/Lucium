@@ -52,7 +52,8 @@ function setup(options: { on?: boolean; trusted?: boolean } = {}) {
     showTabAnywhere: vi.fn(() => true),
     releaseLevel: vi.fn((): Promise<ReleaseOutcome> => Promise.resolve(OUTCOME)),
     undoRelease: vi.fn(() => Promise.resolve(2)),
-    saveResourceState: vi.fn((): Promise<void> => Promise.resolve())
+    saveResourceState: vi.fn((): Promise<string | false | null> => Promise.resolve('/downloads/releve.json')),
+    revealResourceState: vi.fn()
   } satisfies ResourceHost
   const guard = vi.fn(() => options.trusted !== false)
   const release = registerResourceIpc(ipc, guard, host)
@@ -264,7 +265,7 @@ describe('« Enregistrer l’état »', () => {
     await vi.advanceTimersByTimeAsync(10_000)
     expect(t.host.saveResourceState).not.toHaveBeenCalled()
     await t.act(sidebar, save)
-    expect(t.host.saveResourceState).toHaveBeenCalledExactlyOnceWith(RAW, false)
+    expect(t.host.saveResourceState).toHaveBeenCalledExactlyOnceWith(RAW, false, false)
   })
 
   it('saves nothing without an open panel, for a refused sender or with the function off', async () => {
@@ -282,7 +283,7 @@ describe('« Enregistrer l’état »', () => {
     const sidebar = contents(33)
     t.panel(sidebar, true)
     let answer = (): void => undefined
-    t.host.saveResourceState.mockImplementationOnce(() => new Promise<void>((resolve) => (answer = resolve)))
+    t.host.saveResourceState.mockImplementationOnce(() => new Promise<string | null>((resolve) => (answer = () => resolve(null))))
     const first = t.act(sidebar, save)
     await t.act(sidebar, save)
     expect(t.host.saveResourceState).toHaveBeenCalledTimes(1)
@@ -292,12 +293,28 @@ describe('« Enregistrer l’état »', () => {
     expect(t.host.saveResourceState).toHaveBeenCalledTimes(2)
   })
 
+  it('answers whether it was written, and shows only the file it wrote', async () => {
+    const t = setup()
+    const sidebar = contents(35)
+    t.panel(sidebar, true)
+    await t.act(sidebar, { kind: 'reveal-state', path: '/etc/passwd' })
+    expect(t.host.revealResourceState).not.toHaveBeenCalled()
+    expect(await t.act(sidebar, save)).toEqual({ saved: true })
+    await t.act(sidebar, { kind: 'reveal-state', path: '/etc/passwd' })
+    expect(t.host.revealResourceState).toHaveBeenCalledExactlyOnceWith('/downloads/releve.json')
+    t.host.saveResourceState.mockResolvedValueOnce(false)
+    expect(await t.act(sidebar, save)).toEqual({ saved: false })
+    t.host.saveResourceState.mockResolvedValueOnce(null)
+    expect(await t.act(sidebar, { kind: 'save-state-elsewhere' })).toBeNull()
+    expect(t.host.saveResourceState).toHaveBeenLastCalledWith(RAW, false, true)
+  })
+
   it('logs a save that fails and takes the next click', async () => {
     const t = setup()
     const sidebar = contents(34)
     t.panel(sidebar, true)
     t.host.saveResourceState.mockRejectedValueOnce(new Error('no window'))
-    expect(await t.act(sidebar, save)).toBeNull()
+    expect(await t.act(sidebar, save)).toEqual({ saved: false })
     expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('Enregistrer'), 'no window')
     await t.act(sidebar, save)
     expect(t.host.saveResourceState).toHaveBeenCalledTimes(2)

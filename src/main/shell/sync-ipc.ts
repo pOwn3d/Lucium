@@ -3,7 +3,7 @@
 // is not exactly one of the kinds, or has a field more, is refused with a sentence and nothing happens. The page names no path, no port, no address and no key; it
 // holds none. Refused as a whole in a private window (nothing of the synchronisation is for it) and, by the guard, while the application is locked.
 
-import { BrowserWindow, dialog, type WebContents } from 'electron'
+import { BrowserWindow, clipboard, dialog, type WebContents } from 'electron'
 import { Channel } from '@shared/ipc'
 import { parseSyncRequest, type SyncProblem, type SyncReply, type SyncRequest } from '@shared/sync-ipc'
 import { t, type MessageKey } from '@shared/i18n'
@@ -11,6 +11,7 @@ import { MAC_SYNC_PASSPHRASE_MIN, MacSyncError } from '../mac-sync-file'
 import { FolderCodeError, type FolderCodeProblem, type MacFolderSync } from '../sync/mac-folder'
 import { getMacFolderSync, getSyncService } from '../sync/registry'
 import { SyncServiceError, type SyncService } from '../sync/sync-service'
+import type { TextClipboard } from './clipboard-ipc'
 import type { ScopedIpc } from './ipc-scope'
 import type { Browser } from './browser'
 
@@ -65,6 +66,9 @@ async function handleFolderRequest({ sync, choose }: FolderDeps, request: Folder
       sync.newIdentity()
       await sync.readNow()
       break
+    case 'folder-read':
+      await sync.retry()
+      break
     case 'folder-code-new':
       return sync.startGroup(request.passphrase)
     case 'folder-code-show':
@@ -79,7 +83,7 @@ async function handleFolderRequest({ sync, choose }: FolderDeps, request: Folder
 }
 
 /** What one request does to the service, and the state to draw afterwards. A failure the service names is told in the person's words; any other is logged and told as `internal`. */
-export async function handleSyncRequest(service: SyncService, request: SyncRequest, folder?: FolderDeps): Promise<SyncReply> {
+export async function handleSyncRequest(service: SyncService, request: SyncRequest, folder?: FolderDeps, board?: Pick<TextClipboard, 'writeText'>): Promise<SyncReply> {
   const state = () => ({ status: service.status(), ...(folder ? { folder: folder.sync.view() } : {}) })
   try {
     let code: string | undefined
@@ -98,6 +102,14 @@ export async function handleSyncRequest(service: SyncService, request: SyncReque
       case 'pair-close':
         service.closePairing()
         break
+      case 'copy-address':
+      case 'copy-code': {
+        // Nothing to copy once the sheet is gone or has expired: the state that goes back says which.
+        const shown = service.status().pairing
+        const text = (request.kind === 'copy-address' ? shown?.address : shown?.code) ?? ''
+        if (text !== '') await (board ?? clipboard).writeText(text)
+        break
+      }
       case 'answer':
         service.answer(request.allow, request.shareToday === true)
         break
@@ -124,7 +136,7 @@ export async function handleSyncRequest(service: SyncService, request: SyncReque
   }
 }
 
-export function registerSyncIpc(ipcMain: ScopedIpc, guard: (sender: WebContents, channel: string) => boolean, browser: Browser, win: BrowserWindow): void {
+export function registerSyncIpc(ipcMain: ScopedIpc, guard: (sender: WebContents, channel: string) => boolean, browser: Browser, win: BrowserWindow, board?: Pick<TextClipboard, 'writeText'>): void {
   ipcMain.handle(Channel.syncRequest, async (e, raw: unknown): Promise<SyncReply> => {
     const service = getSyncService()
     if (!guard(e.sender, Channel.syncRequest) || browser.isPrivate()) return { ok: false, message: t('feature.demande-refusee'), status: null }
@@ -135,6 +147,6 @@ export function registerSyncIpc(ipcMain: ScopedIpc, guard: (sender: WebContents,
       const picked = await dialog.showOpenDialog(BrowserWindow.fromWebContents(e.sender) ?? win, { title: t('sync.folder-choose-title'), properties: ['openDirectory', 'createDirectory'] })
       return picked.canceled ? null : (picked.filePaths[0] ?? null)
     }
-    return handleSyncRequest(service, request, sync ? { sync, choose } : undefined)
+    return handleSyncRequest(service, request, sync ? { sync, choose } : undefined, board)
   })
 }

@@ -39,10 +39,11 @@ import { HostText } from './HostText'
 import { tipProps } from './tooltip'
 import { ResizeHandle } from './SidebarResizeHandle'
 import { useHoverCard, useTabCardLink } from './HoverCard'
-import { backgroundFileToRead, backgroundObjectPosition, backgroundVideoOnChoice, backgroundVideoOnView, setVideoSpeed, veilIsDark, videoBackgroundPaused, type SpaceBackground } from '@shared/space-media'
+import { backgroundFileToRead, backgroundObjectPosition, backgroundVideoOnChoice, backgroundVideoOnView, setVideoSpeed, veilIsDark, videoBackgroundPaused, stillReason, type SpaceBackground } from '@shared/space-media'
 import { useSystemReducedMotion } from './reduced-motion'
 import { BackgroundVideoControls } from './BackgroundVideoControls'
-import { videoHeldStill } from '@shared/video-load-pause'
+import { saverHoldsStill, videoHeldStill } from '@shared/video-load-pause'
+import { useStillPoster } from './builtin-poster'
 import { builtinButtonScrim, drawnBackground } from '@shared/builtin-backgrounds'
 import { DRAG_FAVORITE_TYPE, DRAG_FOLDER_TYPE, DRAG_TYPE, locateInFavorites, locateInFolders, locateInList, setDragGhost } from './sidebar-dnd'
 import { ChevronDownGlyph, PlusGlyph } from './sidebar-icons'
@@ -195,22 +196,24 @@ function useWindowFocused(): boolean {
 
 /**
  * The video behind a space: it pauses while the window is hidden, so a sidebar nobody sees costs no decoding. The pause of the space (its Pause / Lire
- * control, remembered per space) holds it still whatever the window does, and under reduced motion (the system's or Lucium's) it is still until the
- * user plays it (`videoBackgroundPaused`, space-media.ts). A click on « Lire » resumes it at once. `saving`: the battery saver is on, which holds it
- * still whatever the space says, until the mode ends.
+ * control, remembered per space) holds it still whatever the window does. Under reduced motion (the system's or Lucium's) or the battery saver
+ * (`saverStill`) it is a still picture: the photo of a built-in video, the first frame of one of the user. `saving`: a call or a load holds it still
+ * until it ends.
  */
-export function BackgroundVideo({ src, choice, forceReduceMotion, saving = false }: { src: string; choice: SpaceBackground; forceReduceMotion: boolean; saving?: boolean }) {
+export function BackgroundVideo({ src, choice, forceReduceMotion, saving = false, saverStill = false }: { src: string; choice: SpaceBackground; forceReduceMotion: boolean; saving?: boolean; saverStill?: boolean }) {
   const video = useRef<HTMLVideoElement>(null)
-  const paused = videoBackgroundPaused(choice, useSystemReducedMotion() || forceReduceMotion)
+  const still = useSystemReducedMotion() || forceReduceMotion || saverStill
+  const paused = videoBackgroundPaused(choice, still)
+  const poster = useStillPoster(still ? choice.value : null)
   useEffect(() => {
     const element = video.current
     if (!element) return
     // The choice of the space: held still, or played again at once after a click on « Lire » (made in a panel, so the sidebar has not the focus then).
-    // It runs when the choice changes only: the battery saver coming on or going off is the business of the effect below, which knows the focus too.
+    // It runs when the choice changes only: a call or a load is the business of the effect below, which knows the focus too.
     const step = backgroundVideoOnChoice(paused, { hidden: document.hidden, videoPaused: element.paused, saving })
     if (step === 'pause') element.pause()
     else if (step === 'play') void element.play().catch((error: unknown) => console.warn('[sidebar] the background video could not play:', error))
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- runs when the choice changes only; the battery saver is the business of the next effect
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- runs when the choice changes only; a call or a load is the business of the next effect
   }, [paused])
   const playUnfocused = choice.playUnfocused === true
   const windowFocused = useWindowFocused()
@@ -237,10 +240,11 @@ export function BackgroundVideo({ src, choice, forceReduceMotion, saving = false
     video.current = element
     setVideoSpeed(element, choice.speed)
   }
-  return <video ref={attach} src={src} autoPlay={!paused && !saving} muted loop playsInline style={objectPosition ? { objectPosition } : undefined} />
+  // A new element when it turns still or back: one that has played shows its current frame, never its poster.
+  return <video key={still ? 'still' : 'moving'} ref={attach} src={src} poster={still ? (poster ?? undefined) : undefined} preload={still ? 'metadata' : undefined} autoPlay={!paused && !saving} muted loop playsInline style={objectPosition ? { objectPosition } : undefined} />
 }
 
-function SpaceBackgroundLayer({ space, className = 'space-background', enabled = true, forceReduceMotion = false, saving = false }: { space: Space; className?: string; enabled?: boolean; forceReduceMotion?: boolean; saving?: boolean }) {
+function SpaceBackgroundLayer({ space, className = 'space-background', enabled = true, forceReduceMotion = false, saving = false, saverStill = false }: { space: Space; className?: string; enabled?: boolean; forceReduceMotion?: boolean; saving?: boolean; saverStill?: boolean }) {
   const background = space.background
   // A layer that is not drawn (the footer's buttons) does not load its picture or video: the file is read only when it shows.
   const src = useSpaceBackgroundMedia(background, enabled)
@@ -251,8 +255,8 @@ function SpaceBackgroundLayer({ space, className = 'space-background', enabled =
   const text = background.tone && background.tone !== 'auto' ? background.tone : background.veilColor ? (veilIsDark(background.veilColor) ? 'light' : 'dark') : 'auto'
   return (
     <span className={`${className} ${background.type} ${background.veilColor ? 'veil' : ''} ${background.veilColor && background.veilShape === 'text' ? 'veil-text' : ''} text-${text}`} style={background.veilColor ? ({ ...(style ?? {}), '--veil-color': background.veilColor } as CSSProperties) : style} aria-hidden="true">
-      {/* macOS « Réduire les animations » (or Lucium's): the video of a space is not started by itself, unless the user played it. */}
-      {background.type === 'video' && src ? <BackgroundVideo src={src} choice={background} forceReduceMotion={forceReduceMotion} saving={saving} /> : null}
+      {/* macOS « Réduire les animations » (or Lucium's) and the battery saver: the video of a space is a still picture. */}
+      {background.type === 'video' && src ? <BackgroundVideo src={src} choice={background} forceReduceMotion={forceReduceMotion} saving={saving} saverStill={saverStill} /> : null}
       {(background.type === 'image' || background.type === 'gif') && src ? <img src={src} alt="" draggable={false} /> : null}
     </span>
   )
@@ -667,7 +671,7 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
   return (
     <SidebarUiContext.Provider value={rowsUi}>
       <aside
-        className={`sidebar ${FLOATING ? 'floating' : ''} ${compact ? 'compact' : ''} ${bg?.textHalo ? 'text-halo' : ''} ${ink ? 'custom-text' : ''} ${buttonScrim > 0 ? 'button-scrim' : ''}`}
+        className={`sidebar ${FLOATING ? 'floating' : ''} ${compact ? 'compact' : ''} ${ink ? 'custom-text' : ''} ${buttonScrim > 0 ? 'button-scrim' : ''}`}
         style={style}
         // The floating copy keeps itself open while the pointer is in its view, not only on its panel (App.tsx, `FloatingShell`): the panel is inset from the
         // window's edge and slides in under a pointer resting there, which would have left it and hidden the copy over and over.
@@ -680,7 +684,7 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
           act.showMenu({ kind: 'space', id: space.id, sidebar: true })
         }}
       >
-        <SpaceBackgroundLayer space={shownSpace} className="sidebar-background" forceReduceMotion={state.settings.forceReduceMotion} saving={videoHeldStill(snapshot)} />
+        <SpaceBackgroundLayer space={shownSpace} className="sidebar-background" forceReduceMotion={state.settings.forceReduceMotion} saving={videoHeldStill(snapshot)} saverStill={saverHoldsStill(snapshot, state.settings.saverStillVideo)} />
         {/* With the toolbar hidden this row also holds the extensions and the arrows: it takes further rows in a narrow sidebar. */}
         <div className={showToolbar ? 'toolbar' : 'toolbar wraps'}>
           {/* The word « Menu » stands beside it (mock-up W08) unless the row also holds the arrows and the extensions, with the toolbar hidden. */}
@@ -989,7 +993,7 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
 
 
         {/* A video behind the space: Pause / Lire, and whether it goes on behind another window (or stands still for the battery saver). */}
-        <BackgroundVideoControls space={shownSpace} reduceMotion={systemReduceMotion || state.settings.forceReduceMotion} saving={videoHeldStill(snapshot)} autoPause={snapshot.videoLoadPause} />
+        <BackgroundVideoControls space={shownSpace} still={stillReason({ systemReducesMotion: systemReduceMotion, forceReduceMotion: state.settings.forceReduceMotion, saverStill: saverHoldsStill(snapshot, state.settings.saverStillVideo), saverMode: snapshot.batterySaverOn === true })} platform={snapshot.platform} saving={videoHeldStill(snapshot)} autoPause={snapshot.videoLoadPause} />
 
         {/* A VPN extension routes the profile of this space: said as long as it does. A private window has its tabs marked instead. */}
         {!snapshot.private && <ProxyPilotMark settings={state.settings} profileId={space.profileId} extensions={snapshot.extensions} onFold={() => void act.dispatch({ type: 'extension/fold-proxy-mark', profileId: space.profileId, folded: true })} onStop={(extensionId) => void act.dispatch({ type: 'extension/set-proxy-control', profileId: space.profileId, extensionId, allowed: false })} />}

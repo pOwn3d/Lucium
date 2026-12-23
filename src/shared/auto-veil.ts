@@ -1,6 +1,6 @@
 // The veil a file of the user's gets when it becomes the background of a space: measured once, when the file is added or replaced, from a few of its
 // frames, and written in the fields of the background the Fond panel already sets by hand (colour and strength of the veil, its shape, the colour of the
-// text, its shadow). Nothing runs again afterwards: the background itself is the cache. Pure; the frames are read in the panel (renderer/background-probe.ts).
+// text). Nothing runs again afterwards: the background itself is the cache. Pure; the frames are read in the panel (renderer/background-probe.ts).
 //
 // The rule is the one of the videos Lucium comes with (builtin-backgrounds.ts), plus a floor of contrast:
 //   - the strength starts from the same straight line of the mean luminance of the part of the picture under the tabs (35 % to 65 %, `veilStrength`);
@@ -12,7 +12,7 @@
 
 import { isBuiltinBackgroundFile, veilStrength } from './builtin-backgrounds'
 import { compositeOver, contrastRatio, parseColor, AA_TEXT, type Rgba } from './contrast'
-import { TEXT_COLORS, TEXT_SIDE_VEIL_MIN, VEIL_COLORS, type SpaceBackground, type SpaceBackgroundType } from './space-media'
+import { TEXT_COLORS, TEXT_SIDE_VEIL_MIN, VEIL_COLORS, veilIsDark, type SpaceBackground, type SpaceBackgroundType } from './space-media'
 
 /** Width over height of the sidebar a background is drawn in (200 to 420 pt wide, a window of 600 to 1000): the part of the picture `object-fit: cover` shows. */
 export const SIDEBAR_ASPECT = 0.45
@@ -31,8 +31,8 @@ export const MEASURE_TIMEOUT_MS = 3000
  * (sidebar.css, `.veil-text`) is the full strength at the left, 70 % of it at 55 % of the width and 15 % of it at the right edge. About 0.64.
  */
 export const TEXT_SIDE_AT_TEXT_END = 0.7 - ((TEXT_SHARE - 0.55) / (1 - 0.55)) * (0.7 - 0.15)
-/** The opacity of the title of a sleeping tab over a background with a text colour: with the shadow of the text, and without (sidebar.css, `.custom-text`). */
-export const SLEEPING_TITLE_OPACITY = { halo: 0.85, plain: 0.65 } as const
+/** The margin the measure of a file keeps under its letters, as an opacity: light ones, and dark ones, which were measured with more of it. */
+export const SLEEPING_TITLE_OPACITY = { light: 0.85, dark: 0.65 } as const
 /** Above this strength the text side is dropped for an even veil: the gradient would leave the end of the titles too bare to read. An even veil
  *  never needs more than 65 % (white over the darkest veil, or the darkest text over the light one), so no picture is hidden by the measure. */
 export const TEXT_SIDE_MAX = 65
@@ -41,16 +41,16 @@ const STEP = 5
 const BLACK_P95 = 0.001
 
 /** What the measure writes in a background: the same fields as the Fond panel, and the mark that they come from the measure. */
-export type AutoVeilLook = Required<Pick<SpaceBackground, 'veilColor' | 'veil' | 'textColor'>> & Pick<SpaceBackground, 'veilShape' | 'textHalo'> & { veilAuto: true }
+export type AutoVeilLook = Required<Pick<SpaceBackground, 'veilColor' | 'veil' | 'textColor'>> & Pick<SpaceBackground, 'veilShape'> & { veilAuto: true }
 
-/** The dark polarity, the look of Lucium: the darkest veil, white text with its shadow. */
-const DARK = { veilColor: VEIL_COLORS[0], textColor: TEXT_COLORS[0], textHalo: true } as const
-/** The light polarity: the light grey veil and the darkest text, without the shadow, which is black (tokens.css `--text-halo`) and would blur dark letters. */
+/** The dark polarity, the look of Lucium: the darkest veil, white text. */
+const DARK = { veilColor: VEIL_COLORS[0], textColor: TEXT_COLORS[0] } as const
+/** The light polarity: the light grey veil and the darkest text. */
 const LIGHT = { veilColor: VEIL_COLORS[4], textColor: TEXT_COLORS[3] } as const
 
 /**
  * The look used when the file could not be measured (it did not decode, its frames came out black, it took too long): the dark veil on the text side at
- * the strength the text side starts from, white text and its shadow. Never no veil: a decoding that failed looks like a very dark picture.
+ * the strength the text side starts from, white text. Never no veil: a decoding that failed looks like a very dark picture.
  */
 export const AUTO_VEIL_FALLBACK: AutoVeilLook = { ...DARK, veil: TEXT_SIDE_VEIL_MIN, veilShape: 'text', veilAuto: true }
 
@@ -138,11 +138,11 @@ export function greyOf(luminance: number): Rgba {
  * The contrast of the title of a sleeping tab (the palest text of the list) over a pixel of this luminance under the veil, the veil at `localStrength`
  * (0 to 1) there: the veil laid over the pixel, then the text at its opacity over both.
  */
-export function sleepingTitleContrast(pixelLuminance: number, look: Pick<SpaceBackground, 'veilColor' | 'textColor' | 'textHalo'>, localStrength: number): number {
+export function sleepingTitleContrast(pixelLuminance: number, look: Pick<SpaceBackground, 'veilColor' | 'textColor'>, localStrength: number): number {
   const veil = parseColor(look.veilColor ?? VEIL_COLORS[0])!
   const text = parseColor(look.textColor ?? TEXT_COLORS[0])!
   const ground = compositeOver({ ...veil, a: Math.min(1, Math.max(0, localStrength)) }, greyOf(pixelLuminance))
-  return contrastRatio({ ...text, a: look.textHalo ? SLEEPING_TITLE_OPACITY.halo : SLEEPING_TITLE_OPACITY.plain }, ground)
+  return contrastRatio({ ...text, a: veilIsDark(look.textColor ?? TEXT_COLORS[0]) ? SLEEPING_TITLE_OPACITY.dark : SLEEPING_TITLE_OPACITY.light }, ground)
 }
 
 /** The least veil (percent, where the text ends) that keeps the sleeping title at AA_TEXT over a pixel of this luminance. */
@@ -175,7 +175,7 @@ export function autoVeil(measure: BackgroundMeasure | null): { look: AutoVeilLoo
 }
 
 /** The fields of a background that make its look: what the measure writes, and what the Fond panel sets by hand. */
-const LOOK_FIELDS = ['veilColor', 'veil', 'veilShape', 'tone', 'textColor', 'textHalo', 'veilAuto'] as const
+const LOOK_FIELDS = ['veilColor', 'veil', 'veilShape', 'tone', 'textColor', 'veilAuto'] as const
 
 /** The background with the measured look in place of the one it had (a tone left from before would come back if the text colour were taken away). */
 export function withAutoVeil(background: SpaceBackground, look: AutoVeilLook): SpaceBackground {
@@ -196,7 +196,7 @@ export function byHand(background: SpaceBackground): SpaceBackground {
  */
 export function keepsHandLook(background: SpaceBackground | undefined): boolean {
   if (!background || background.type === 'color' || background.veilAuto === true || isBuiltinBackgroundFile(background.value)) return false
-  return background.veilColor !== undefined || background.veilShape !== undefined || background.tone !== undefined || background.textColor !== undefined || background.textHalo !== undefined
+  return background.veilColor !== undefined || background.veilShape !== undefined || background.tone !== undefined || background.textColor !== undefined
 }
 
 /** Whether a background is a file of the user's, the only kind measured (a colour has no picture, and a video of Lucium comes with its look). */

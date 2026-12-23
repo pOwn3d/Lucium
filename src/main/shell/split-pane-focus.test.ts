@@ -48,6 +48,7 @@ function splitWindow() {
   const keyboard: { in: string | null } = { in: zoom }
   const pages = new Map([zoom, notes, behind].map((id) => [id, pageOf(id, keyboard)]))
   const dispatched: Action[] = []
+  const outside = vi.fn()
   const self = Object.assign(Object.create(Browser.prototype) as object, {
     store: { get: () => state },
     dispatch: (action: Action) => {
@@ -61,7 +62,8 @@ function splitWindow() {
     blockerCss: { fresh: () => undefined, apply: () => undefined },
     appliedTheme: new Map(),
     appliedDark: new Map(),
-    guardPage: () => undefined
+    guardPage: () => undefined,
+    pressedOutsidePanel: outside
   })
   ;(self as unknown as { group: Set<object> }).group = new Set([self])
   const call = (name: string, ...args: unknown[]) => methods[name]!.call(self, ...args)
@@ -73,7 +75,7 @@ function splitWindow() {
   const eventsOf = (id: string) => call('pageEvents', state.tabs.find((t) => t.id === id)) as PageEvents
   /** A click on a tab of the sidebar. */
   const select = (id: string) => run({ type: 'tab/select', id })
-  return { zoom, notes, behind, keyboard, pages, dispatched, press, call, eventsOf, select, state: () => state, selected: () => activeTab(state)?.id }
+  return { outside, zoom, notes, behind, keyboard, pages, dispatched, press, call, eventsOf, select, state: () => state, selected: () => activeTab(state)?.id }
 }
 
 describe('the zoom in a split view', () => {
@@ -162,6 +164,15 @@ describe('the focus of a split view', () => {
     expect(w.selected()).toBe(w.notes)
     w.eventsOf(w.zoom).focused()
     expect(w.selected()).toBe(w.zoom)
+  })
+
+  // Guard: the focus is told for a key too; closing the theme panel there would keep changes that Escape is meant to undo.
+  it('closes no panel by itself: only a mouse press does (`pressed`)', () => {
+    const w = splitWindow()
+    w.eventsOf(w.notes).focused()
+    expect(w.outside).not.toHaveBeenCalled()
+    w.eventsOf(w.notes).pressed!()
+    expect(w.outside).toHaveBeenCalledTimes(1)
   })
 
   it('leaves the selection alone for the selected pane and for a page that is not in the split view', () => {

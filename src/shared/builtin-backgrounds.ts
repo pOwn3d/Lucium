@@ -2,7 +2,7 @@
 // (resources/backgrounds/README.md) and shipped in the application's resources. A space names one in its background as it names a user's file
 // (`value`), and main/media-storage.ts reads it from the resources, never writes it and never deletes it. Every package carries them (electron-builder.yml).
 
-import { TEXT_COLORS, VEIL_COLORS, type SpaceBackground } from './space-media'
+import { TEXT_COLORS, VEIL_COLORS, veilIsDark, type SpaceBackground } from './space-media'
 
 /** The videos, in the order the panel shows them. */
 export const BUILTIN_BACKGROUND_IDS = ['aurores-boreales', 'temple-brume', 'serre-lucioles', 'village', 'foret', 'montagnes', 'ville-cyberpunk', 'fonds-marins', 'hublot-spatial', 'taverne', 'ile-flottante', 'route-synthwave', 'chambre-pluie', 'bateau-pirate', 'arcade-nuit', 'blocs-chutants', 'pixel-plateformes', 'console-retro', 'dunes', 'cerisiers-etang', 'lavande', 'cascade-mousse'] as const
@@ -41,11 +41,12 @@ export function shipsBuiltinBackgrounds(_platform: string): boolean {
  */
 export function drawnBackground(background: SpaceBackground | undefined, platform: string): SpaceBackground | undefined {
   if (background && background.type !== 'color' && !shipsBuiltinBackgrounds(platform) && isBuiltinBackgroundFile(background.value)) return undefined
-  return background
+  return background && veiledBuiltin(background)
 }
 
-// The look each video comes with, so that choosing one gives a sidebar that reads at once, not only a picture: the darkest veil on the text side, white
-// text with its shadow, and a veil whose strength follows how bright the left of the picture is, where the tabs are drawn.
+// The look each video comes with, so that choosing one gives a sidebar that reads at once, not only a picture: an even black veil behind the whole bar,
+// without blur, and white text (card 2062, board FV03). The least strength of the veil of each video is MIN_VEIL below. The figures that follow are those
+// of the first look (before card 2062): they still tell a background saved with it, and they are the calibration of the veil of a user's file.
 //
 // The brightness is the mean luminance (0 to 255) of the left 60 % of the picture of the video (resources/backgrounds/lucium-<id>.jpg), measured with
 //   ffmpeg -i lucium-<id>.jpg -vf "crop=iw*0.6:ih:0:0,signalstats,metadata=print:key=lavfi.signalstats.YAVG" -f null -
@@ -86,64 +87,62 @@ const LEFT_LUMA: Record<BuiltinBackgroundId, number> = {
   'cascade-mousse': 53
 }
 
-// The least strength of the veil of each video, from the contrast measured behind the text and the icons of the sidebar over the whole loop and the common
-// framings of « Cadrage de la vidéo » (scripts/background-contrast/measure.mjs, results.json; the rule and the report: docs/contraste-fonds-video.md). It is
-// the least multiple of 5 at which the palest text (4.5:1, its shadow counted) and the leading icons (3:1) hold over the brightest 10 % of the picture behind
-// them, in every cell of the sidebar. A video whose ramp above is stronger keeps the ramp: today every floor is under its ramp, so the floors guard a
-// change (a new video, a new ramp) more than they raise a veil. Checked by builtin-contrast.test.ts, which fails when a video, its measure or the shadow
-// model changes without this table. Never a global setting: each video has its own floor.
+// The strength of the even veil each video comes with, and the least it is drawn with under light letters: from the measure of the whole loop
+// (scripts/background-contrast/measure.mjs; the rule and the report: docs/contraste-fonds-video.md), the least multiple of 5 at which white text holds
+// 4.5:1 over the 90th percentile of the picture under the rows, and never under the figures approved on the board FV03 (floating island 35, auroras 25,
+// pirate ship 20, the others 15). Checked by builtin-contrast.test.ts. The auroras keep an accepted exception: their brightest streaks stay under 4.5:1.
 const MIN_VEIL: Record<BuiltinBackgroundId, number> = {
-  'aurores-boreales': 50,
-  'temple-brume': 35,
-  'serre-lucioles': 30,
-  village: 20,
-  foret: 0,
-  montagnes: 30,
+  'aurores-boreales': 25,
+  'temple-brume': 15,
+  'serre-lucioles': 15,
+  village: 15,
+  foret: 15,
+  montagnes: 15,
   'ville-cyberpunk': 15,
-  'fonds-marins': 25,
-  'hublot-spatial': 10,
-  taverne: 30,
-  'ile-flottante': 30,
-  'route-synthwave': 0,
-  'chambre-pluie': 0,
-  'bateau-pirate': 25,
-  'arcade-nuit': 0,
+  'fonds-marins': 15,
+  'hublot-spatial': 15,
+  taverne: 15,
+  'ile-flottante': 35,
+  'route-synthwave': 15,
+  'chambre-pluie': 15,
+  'bateau-pirate': 20,
+  'arcade-nuit': 15,
   'blocs-chutants': 35,
-  'pixel-plateformes': 25,
-  'console-retro': 0,
-  dunes: 0,
-  'cerisiers-etang': 35,
-  lavande: 15,
-  'cascade-mousse': 0
+  'pixel-plateformes': 30,
+  'console-retro': 15,
+  dunes: 15,
+  'cerisiers-etang': 45,
+  lavande: 30,
+  'cascade-mousse': 15
 }
 
-// The dark scrim (percent of the veil colour) behind each button at the right end of a row (the floating video, the sound, the cross, « Dégeler »): the text
-// side of the veil keeps only 15 % of its strength there, which does not carry the icons at 3:1 over a bright picture. It is the button's own background:
+// The dark scrim (percent of the veil colour) behind each button at the right end of a row (the floating video, the sound, the cross, « Dégeler »): the veil
+// is chosen for the letters and does not always carry these icons at 3:1 over a bright picture. It is the button's own background:
 // the rest of the picture stays as it is. The least multiple of 5 that holds the worst right-hand icon of the video over its veil, 40 % at most
 // (docs/contraste-fonds-video.md); checked by builtin-contrast.test.ts.
 const BUTTON_SCRIM: Record<BuiltinBackgroundId, number> = {
-  'aurores-boreales': 35,
-  'temple-brume': 25,
+  'aurores-boreales': 0,
+  'temple-brume': 0,
   'serre-lucioles': 0,
-  village: 20,
-  foret: 30,
-  montagnes: 25,
+  village: 0,
+  foret: 0,
+  montagnes: 0,
   'ville-cyberpunk': 0,
-  'fonds-marins': 10,
-  'hublot-spatial': 15,
+  'fonds-marins': 0,
+  'hublot-spatial': 0,
   taverne: 0,
-  'ile-flottante': 20,
+  'ile-flottante': 0,
   'route-synthwave': 0,
-  'chambre-pluie': 30,
-  'bateau-pirate': 10,
-  'arcade-nuit': 35,
-  'blocs-chutants': 40,
-  'pixel-plateformes': 25,
-  'console-retro': 25,
-  dunes: 15,
-  'cerisiers-etang': 25,
-  lavande: 40,
-  'cascade-mousse': 20
+  'chambre-pluie': 0,
+  'bateau-pirate': 0,
+  'arcade-nuit': 25,
+  'blocs-chutants': 0,
+  'pixel-plateformes': 0,
+  'console-retro': 15,
+  dunes: 0,
+  'cerisiers-etang': 0,
+  lavande: 0,
+  'cascade-mousse': 0
 }
 
 /** The scrim behind the right-hand buttons of a space whose background is this file (percent), 0 for any other file (a user's own, or none). */
@@ -157,19 +156,47 @@ export function builtinScrimOf(id: BuiltinBackgroundId): number {
   return BUTTON_SCRIM[id]
 }
 
-/** The strength of the veil a video comes with: the ramp of its brightness, raised to the floor its measured contrast needs. */
+/** The strength of the veil a video comes with, its floor. */
 export function builtinVeil(id: BuiltinBackgroundId): number {
-  return Math.max(veilStrength(LEFT_LUMA[id]), MIN_VEIL[id])
+  return MIN_VEIL[id]
 }
 
-/** The strength the brightness alone gives (before the floor): what the sidebar's own measure of a file is compared with (auto-veil.test.ts). */
+/** The strength the brightness alone gave the first look: what the sidebar's own measure of a file is compared with (auto-veil.test.ts). */
 export function builtinRampVeil(id: BuiltinBackgroundId): number {
   return veilStrength(LEFT_LUMA[id])
 }
 
-/** The floor of the veil of a video (percent). */
-export function builtinMinVeil(id: BuiltinBackgroundId): number {
-  return MIN_VEIL[id]
+/** The least veil a video of Lucium is drawn with under light letters, or 0 for another file or under dark ones (the person's own choice). */
+export function builtinVeilFloor(background: SpaceBackground): number {
+  const id = BUILTIN_BACKGROUND_IDS.find((candidate) => builtinVideoFile(candidate) === background.value)
+  return id && lightLetters(background) ? MIN_VEIL[id] : 0
+}
+
+/** Over a video of Lucium the letters are light, unless the person chose dark ones: by their colour, by « Sombre », or by a light veil. */
+function lightLetters(background: SpaceBackground): boolean {
+  if (background.textColor) return !veilIsDark(background.textColor)
+  if (background.tone && background.tone !== 'auto') return background.tone === 'light'
+  return background.veilColor ? veilIsDark(background.veilColor) : true
+}
+
+/**
+ * A video of Lucium under light letters: at least its floor, a black veil and white letters when none was chosen; the first look becomes the present one. The veil
+ * is always even: the floor is measured for an even veil, and the gradient of « côté du texte » leaves less than it under the right of the rows.
+ */
+function veiledBuiltin(background: SpaceBackground): SpaceBackground {
+  const floor = builtinVeilFloor(background)
+  if (floor === 0) return background
+  const id = BUILTIN_BACKGROUND_IDS.find((candidate) => builtinVideoFile(candidate) === background.value)!
+  const firstLook = background.veilColor === VEIL_COLORS[0] && background.veilShape === 'text' && background.textColor === TEXT_COLORS[0] && background.veil === builtinRampVeil(id)
+  const dressed = !firstLook && background.veilColor !== undefined && (background.textColor !== undefined || background.tone !== undefined) && (background.veil ?? 0) >= floor
+  const { veilShape, ...rest } = background
+  if (dressed) return veilShape ? rest : background
+  return {
+    ...rest,
+    veilColor: background.veilColor ?? VEIL_COLORS[0],
+    ...(background.textColor || background.tone ? {} : { textColor: TEXT_COLORS[0] }),
+    veil: firstLook || background.veilColor === undefined ? floor : Math.max(floor, background.veil ?? floor)
+  }
 }
 
 const VEIL_MIN = 35
@@ -191,5 +218,5 @@ export function veilStrength(luma: number): number {
 export function builtinBackground(file: string): SpaceBackground | undefined {
   const id = BUILTIN_BACKGROUND_IDS.find((candidate) => builtinVideoFile(candidate) === file)
   if (!id) return undefined
-  return { type: 'video', value: file, muted: true, loop: true, veilColor: VEIL_COLORS[0], veilShape: 'text', veil: builtinVeil(id), textColor: TEXT_COLORS[0], textHalo: true }
+  return { type: 'video', value: file, muted: true, loop: true, veilColor: VEIL_COLORS[0], veil: builtinVeil(id), textColor: TEXT_COLORS[0] }
 }

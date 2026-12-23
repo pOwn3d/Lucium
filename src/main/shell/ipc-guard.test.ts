@@ -228,7 +228,8 @@ describe('the door of a window while the application is locked', () => {
       [Channel.forgetHistory, ['https://a.example/'], 'forgetHistory'],
       [Channel.searchPageContent, ['x'], 'searchPageContent'],
       [Channel.clearPageIndex, [], 'clearPageIndex'],
-      [Channel.nav, ['back'], 'nav']
+      [Channel.nav, ['back'], 'nav'],
+      [Channel.nav, ['purge'], 'nav']
     ] as const) {
       lock.locked = true
       await message(UI, channel, ...args)
@@ -492,7 +493,7 @@ describe('the ids the interface names', () => {
   /** The requests that name one id, with the call each makes on the browser. */
   const requests: ReadonlyArray<readonly [string, (id: unknown) => unknown[], string]> = [
     [Channel.tabMute, (id) => [id], 'toggleMute'],
-    [Channel.sleepTab, (id) => [id], 'sleepNow'],
+    [Channel.sleepTab, (id) => [id], 'sleepTabAnywhere'],
     [Channel.thawTab, (id) => [id], 'thawTab'],
     [Channel.showCookieBanner, (id) => [id], 'showCookieBanner'],
     [Channel.floatingVideoTab, (id) => [id, 'show'], 'floatingVideoTab'],

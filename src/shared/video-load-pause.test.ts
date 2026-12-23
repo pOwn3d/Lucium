@@ -2,7 +2,7 @@
 // readings, and each lets it go by itself when the cause is over.
 
 import { describe, expect, it } from 'vitest'
-import { INITIAL_VIDEO_PAUSE, LOAD_EASED_READINGS, LOAD_PAUSE_CPU, LOAD_PAUSE_READINGS, LOAD_RESUME_CPU, nextVideoPause, videoHeldStill, type VideoPauseReading, type VideoPauseState } from './video-load-pause'
+import { INITIAL_VIDEO_PAUSE, LOAD_EASED_READINGS, LOAD_PAUSE_CPU, LOAD_PAUSE_READINGS, LOAD_RESUME_CPU, nextVideoPause, saverHoldsStill, videoHeldStill, type VideoPauseReading, type VideoPauseState } from './video-load-pause'
 
 const calm: VideoPauseReading = { capturing: false, cpu: 10, pressure: false }
 const busy: VideoPauseReading = { capturing: false, cpu: LOAD_PAUSE_CPU, pressure: false }
@@ -123,9 +123,13 @@ describe('a video that costs its own core back', () => {
 })
 
 describe('what holds the video still', () => {
-  it('is the battery saver, a call or a load, and nothing else', () => {
+  it('is a call or a load, and the battery saver only while its still picture is wanted', () => {
     expect(videoHeldStill({})).toBe(false)
-    expect(videoHeldStill({ batterySaverOn: true })).toBe(true)
+    expect(saverHoldsStill({ batterySaverOn: true }, true)).toBe(true)
+    expect(saverHoldsStill({ batterySaverOn: true }, false)).toBe(false)
+    expect(saverHoldsStill({ energySaving: true }, true)).toBe(true)
+    expect(saverHoldsStill({ energySaving: true }, false)).toBe(false)
+    expect(saverHoldsStill({}, true)).toBe(false)
     expect(videoHeldStill({ videoLoadPause: 'capture' })).toBe(true)
     expect(videoHeldStill({ videoLoadPause: 'load' })).toBe(true)
   })

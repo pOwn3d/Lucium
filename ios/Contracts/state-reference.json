@@ -121,6 +121,7 @@
   "boosts": [],
   "sessions": [],
   "workViews": [],
+  "themeStyles": [],
   "settings": {
     "searchUrlTemplate": "https://duckduckgo.com/?q=%s",
     "privateSearchUrlTemplate": "",
@@ -415,6 +416,17 @@
     "littleArcArchiveHours": 12,
     "forgetUnusedPermissionsDays": 0,
     "fullUrlInToolbar": false,
+    "toolbarLayout": {
+      "order": [
+        "nav",
+        "reload",
+        "purge",
+        "address",
+        "site",
+        "extensions"
+      ],
+      "hidden": []
+    },
     "showReloadAllButton": false,
     "reloadAllWakes": false,
     "dragWindowFromToolbar": true,
@@ -582,6 +594,7 @@
     "qrCode": false,
     "jsonFormatter": false,
     "jsonViewer": false,
+    "offerRecentFiles": false,
     "autoScroll": false,
     "scrollSync": false,
     "rememberScroll": false,
@@ -613,6 +626,7 @@
     "pageWatches": [],
     "readAloud": false,
     "batterySaver": false,
+    "saverStillVideo": true,
     "downloadPause": false,
     "downloadResume": false,
     "downloadAskWhere": false,
@@ -635,6 +649,7 @@
     "backClosesOpenedTab": true,
     "tabCycleRecent": true,
     "spaceSwipe": true,
+    "fullscreenOwnSpace": false,
     "dragToSplit": true,
     "warnBeforeClosingWindow": false,
     "raiseAllWindows": true,
@@ -643,6 +658,8 @@
     "showZoomIndicator": true,
     "nameWindows": false,
     "uiScale": 100,
+    "density": "standard",
+    "shape": "round",
     "minimumFontSize": 0,
     "panelSizes": {},
     "showAdvancedSettings": false,
@@ -676,6 +693,7 @@
       "edge": "left"
     },
     "annotateBarHintSeen": false,
+    "floatingVideoPlace": null,
     "discoverTip": true,
     "discoverTipDay": "",
     "discoverPath": [],
