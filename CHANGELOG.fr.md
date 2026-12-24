@@ -2,6 +2,44 @@
 
 Les changements visibles de Lucium, en français. C'est ce texte que la feuille « Nouveautés » de l'application montre quand l'interface est en français ; la référence est [CHANGELOG.md](CHANGELOG.md), en anglais, publié avec chaque version. Chaque ligne a son équivalent anglais, avec un titre en gras suivi de deux-points. Une pull request n’écrit pas ici : elle ajoute ses lignes dans [changelog.d/](changelog.d/README.md), un fichier par changement, assemblés à la sortie.
 
+## [1.1.28] - 2026-12-24
+
+Capture, Téléchargements et Vue scindée rejoignent la barre d’outils, la page Extensions gagne un onglet Boutique et de meilleurs outils pour déboguer une extension, et l’iPhone et l’iPad ont des écrans d’erreur et un historique plus clairs. Nombreuses corrections sur les mots de passe, les proxys d’extension et le très grand texte.
+
+### Ajouts
+
+- **Déboguer une extension** : copier les détails d’une ligne (niveau, source, emplacement, date et message), voir ce qui a précédé une erreur, filtrer par niveau, avec le nombre de chacun, marquer une erreur « bruit connu » (gardé sur cet ordinateur), et démarrer un service worker arrêté.
+- **Onglet Boutique sur la page Extensions** : à côté d’Installées, il affiche le Chrome Web Store dans la page, pour parcourir et ajouter des extensions. Rien n’est contacté avant l’ouverture de l’onglet ; les liens qui sortent de la boutique s’ouvrent dans un onglet.
+- **Boutons de la barre d’outils** : Capture, Téléchargements et Vue scindée sont maintenant dans la barre, avant « Plus d’actions » ; chacun se déplace ou se retire dans « Personnaliser la barre d’outils… ».
+- **D’autres boutons à ajouter** : Mode lecture, Fenêtre flottante, Traduire, Annoter et Partager attendent dans la palette de « Personnaliser la barre d’outils… ».
+- **Plus d’actions** : le menu propose aussi de vider le cache du site, les téléchargements, le mode lecture et la fenêtre flottante.
+
+### Changements
+
+- **Fond aurores boréales** : son ciel est plus sombre, le texte de la barre latérale se lit mieux dessus.
+- **Vider le cache d’un site** : le bouton de confirmation dit désormais « Vider et recharger », et la phrase précise que vos cookies et identifiants sont gardés.
+- **Effacer les données du site** : le bouton du panneau du site montre désormais une corbeille, comme la feuille qu’il ouvre.
+- **Erreurs sur la page Extensions** : elles restent repliées derrière « Afficher les erreurs », leur compte n’est plus une pastille rouge, et seule une ligne dont il est prouvé qu’elle vient de Lucium porte « vient de Lucium ».
+- **Proxy d’extension** : un seul repère au pied de la barre latérale remplace le bandeau ; il ouvre une bulle pour arrêter le proxy ou ouvrir l’extension, la page d’erreur du proxy permet aussi de l’arrêter, et le message d’un proxy rendu montre le nom entier de l’extension.
+- **Écrans d’erreur sur iPhone et iPad** : chacun propose désormais l’action qui sert (modifier l’adresse ou la chercher, revenir en arrière, supprimer les cookies du site ou réessayer).
+- **Historique sur iPhone et iPad** : les pages sont groupées par jour, les adresses se lisent mieux et ne sont plus coupées au milieu d’un nom, et un balayage retire une page après confirmation.
+- **Icône d’Annoter** : c’est maintenant un crayon.
+
+### Corrections
+
+- **Extensions et bloqueur** : les requêtes qu’une extension fait elle-même ne sont plus annulées par le bloqueur de Lucium, ce qui donnait des erreurs réseau dans l’extension.
+- **Lancement refusé sur Mac** : une boîte dit désormais pourquoi Lucium ne s’ouvre pas, au lieu de se fermer sans un mot.
+- **Identifiants du proxy d’extension** : quand le proxy refuse l’identifiant, l’extension est interrogée de nouveau, deux fois au plus. Un mot de passe ainsi refusé n’est pas réessayé pour les autres requêtes pendant une demi-minute.
+- **Textes lisibles sur iPhone et iPad** : textes secondaires, aides des champs et libellés des boutons ont le contraste de la version Mac en apparence claire et sombre, et une seule couleur d’accent est utilisée partout.
+- **Écran d’appairage sur iPhone** : « Appairer » est maintenant le bouton principal, et le code à comparer s’affiche en deux groupes de trois, sur le Mac aussi.
+- **Onglets sur iPhone en paysage** : la liste des onglets a de nouveau de la place, avec une seule barre en haut et deux colonnes.
+- **Barre du bas sur iPhone en paysage** : elle tient sur une seule rangée, avec les espaces dans un menu, et se replie quand la page défile vers le bas.
+- **Très grand texte sur iPhone et iPad** : les mots ne sont plus coupés au milieu, les puces et le champ de la barre de commandes grandissent avec le texte, et les icônes des lignes sont sur la première ligne.
+- **Un code n’est pas un identifiant** : sur un formulaire de connexion, un champ qui demande un code, un code PIN ou un jeton ne reçoit plus votre identifiant et n’est plus enregistré comme tel.
+- **Remplissage de l’identifiant seul** : un champ dont le nom désigne un code, un code PIN, un mot de passe ou un jeton reste maintenant vide.
+- **Styles prêts** : ils gardent désormais ta densité et ta forme, et ne règlent que le thème, la couleur d’accent et le côté de la barre.
+- **Message du fond vidéo** : il ne s’affiche plus quand aucun espace n’a de fond vidéo.
+
 ## [1.1.27] - 2026-12-23
 
 On peut personnaliser la barre d’outils par glisser-déposer, vider le cache du site affiché d’un bouton, copier le texte d’une image, enregistrer des styles d’apparence et appairer un iPhone avec des étapes plus claires. S’y ajoutent la densité et la forme de l’interface, une image fixe sous les fonds vidéo quand le Mac économise l’énergie, un gestionnaire de tâches qui liste toutes les fenêtres et de nombreuses corrections d’affichage et de sortie.

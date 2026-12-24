@@ -8,6 +8,44 @@ How to keep it: every pull request that a user would notice adds its lines in [c
 
 The “Nouveautés” sheet of the application shows the section of its version, from [CHANGELOG.fr.md](CHANGELOG.fr.md) when the interface is in French: every line has its French counterpart, with a bold title then a colon.
 
+## [1.1.28] - 2026-12-24
+
+Capture, downloads and split view join the toolbar, the Extensions page gets a Store tab and better tools to debug an extension, and iPhone and iPad offer clearer error screens and history. Many fixes to passwords, extension proxies and large text.
+
+### Added
+
+- **Debugging an extension**: copy the details of a line (level, source, place, time and message), see what came just before an error, filter by level with counts, mark an error as known noise (kept on this computer), and start a stopped service worker.
+- **Store tab on the Extensions page**: next to Installed, it shows the Chrome Web Store inside the page, to browse and add extensions. Nothing is contacted until you open the tab; links that leave the store open in a tab.
+- **Toolbar buttons**: capture, downloads and split view now stand in the toolbar, before “More actions”; each can be moved or taken off in “Customize Toolbar…”.
+- **More buttons to add**: reader mode, floating window, translate, annotate and share wait in the palette of “Customize Toolbar…”.
+- **More actions**: the menu also offers clearing the site cache, downloads, reader mode and the floating window.
+
+### Changed
+
+- **Northern lights background**: its sky is darker, so the text of the sidebar reads better over it.
+- **Clearing a site’s cache**: the confirmation button now reads “Clear and reload”.
+- **Clear site data**: the button of the site panel now shows a bin, like the sheet it opens.
+- **Errors on the Extensions page**: they stay folded behind “Show errors”, their count is no longer a red badge, and only a line proven to come from Lucium is labelled “from Lucium”.
+- **Extension proxy**: one mark at the foot of the sidebar replaces the banner; it opens a small bubble to stop the proxy or open the extension, the error page of the proxy can stop it too, and the notice of a proxy given back shows the whole name of the extension.
+- **Error screens on iPhone and iPad**: each one now offers the action that helps (change the address or search for it, go back, delete the cookies of the site, or try again).
+- **History on iPhone and iPad**: pages are grouped by day, addresses are easier to read and no longer cut inside a name, and a swipe removes a page after asking.
+- **Annotate icon**: it is now a pencil.
+
+### Fixed
+
+- **Extensions and the blocker**: the requests an extension makes itself are no longer cancelled by the Lucium blocker, which showed as network errors in the extension.
+- **Refused launch on a Mac**: a box now says why Lucium does not open, instead of closing without a word.
+- **Extension proxy login**: when the proxy refuses the login, the extension is asked again, twice at most. A password refused that way is not tried again for the other requests for half a minute.
+- **Readable texts on iPhone and iPad**: secondary texts, field hints and button labels keep the contrast of the Mac version in the light and dark appearances, and one accent colour is used everywhere.
+- **Pairing screen on iPhone**: “Pair” is now the main button, and the code to compare is shown in two groups of three, on the Mac too.
+- **Tabs on an iPhone held sideways**: the list of tabs has room again, with one bar at the top and two columns.
+- **Bottom bar on an iPhone held sideways**: it now takes a single row, with the spaces in a menu, and slides away as the page is scrolled down.
+- **Very large text on iPhone and iPad**: words are no longer cut in the middle, the chips and the search field of the command bar grow with the text, and row icons sit on the first line.
+- **Codes are not usernames**: on a sign-in form, a field asking for a code, a PIN or a token is no longer filled with your username, nor saved as it.
+- **Filling the identifier alone**: a field named for a code, a PIN, a password or a token is now left empty.
+- **Ready styles**: they now keep your density and shape, and only set the scheme, the accent colour and the side of the sidebar.
+- **Video background notice**: it no longer appears when no space has a video background.
+
 ## [1.1.27] - 2026-12-23
 
 You can customize the toolbar by drag and drop, clear the cache of the site on screen with one button, copy the text of an image, save appearance styles, and pair an iPhone with clearer steps. Density and shape of the interface, a still image under video backgrounds when the Mac saves energy, a task manager that lists every window, and many display and quit fixes come with it.
