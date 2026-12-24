@@ -3090,6 +3090,7 @@ export const fr = {
   'littlearc.onglets-ouverts': 'Onglets ouverts',
   'littlearc.ouvrir-dans-la-fenetre': 'Ouvrir dans la fenêtre',
   'littlearc.ouvrir-dans-la-fenetre-principale-o': 'Ouvrir dans la fenêtre principale (⌘O)',
+  'littlearc.page-sans-onglet': 'Cette page ne peut pas s’ouvrir dans un onglet',
   'littlearc.ouvrir-dans-name-o': 'Ouvrir dans {name} (⌘O)',
   'littlearc.progression-de-filename': 'Progression de {filename}',
   'littlearc.rechercher-des-espaces': 'Rechercher des espaces…',

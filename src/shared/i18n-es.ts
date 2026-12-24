@@ -3086,6 +3086,7 @@ export const es: Record<MessageKey, string> = {
   'littlearc.onglets-ouverts': 'Pestañas abiertas',
   'littlearc.ouvrir-dans-la-fenetre': 'Abrir en la ventana',
   'littlearc.ouvrir-dans-la-fenetre-principale-o': 'Abrir en la ventana principal (⌘O)',
+  'littlearc.page-sans-onglet': 'Esta página no se puede abrir en una pestaña',
   'littlearc.ouvrir-dans-name-o': 'Abrir en {name} (⌘O)',
   'littlearc.progression-de-filename': 'Progreso de {filename}',
   'littlearc.rechercher-des-espaces': 'Buscar espacios…',

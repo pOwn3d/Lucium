@@ -140,9 +140,10 @@ body.little-tray { background: transparent; }
 /* The room on the left is the traffic lights'. The header drags the window; what can be clicked does not. */
 .wa-header { box-sizing: border-box; display: flex; align-items: center; gap: 10px; padding: 0 10px 0 calc(10px + var(--lights-room, 68px)); -webkit-app-region: drag; }
 .wa-header button { -webkit-app-region: no-drag; color: inherit; }
-/* The message that takes the place of a header for a moment (mini window and application window). Not a drag region: the pointer on it keeps it. */
+/* The message that takes the place of a header for a moment (mini window and application window). `app-region` is inherited and this box lies over the whole
+   header, after its buttons: at rest it must say `initial` (Blink reads `none` as `no-drag`, and the header would drag nothing), or it is a drag zone on top of them and no click reaches them. Shown, the pointer on it keeps it. */
 .la-header, .wa-header { position: relative; }
-.header-notice { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 8px; overflow: hidden; white-space: nowrap; background: var(--accent-soft); color: color-mix(in srgb, var(--accent-text) 50%, var(--texte)); font-weight: 700; opacity: 0; pointer-events: none; }
+.header-notice { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 8px; overflow: hidden; white-space: nowrap; background: var(--accent-soft); color: color-mix(in srgb, var(--accent-text) 50%, var(--texte)); font-weight: 700; opacity: 0; pointer-events: none; -webkit-app-region: initial; }
 .header-notice.shown { opacity: 1; pointer-events: auto; -webkit-app-region: no-drag; }
 .wa-id { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; }
 .wa-icon { flex: none; width: 18px; height: 18px; border-radius: 4px; object-fit: contain; }

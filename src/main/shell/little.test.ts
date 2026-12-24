@@ -2,6 +2,7 @@ import { EventEmitter } from 'node:events'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { DownloadInfo, Settings, SidebarState } from '@shared/model'
 import { createInitialState, reduce, type Action } from '@shared/sidebar'
+import { TAB_URL_MAX } from '@shared/state-clean'
 import { LITTLE_BUBBLE } from '@shared/little-bubble'
 import { t as tr } from '@shared/i18n'
 import { Channel } from '@shared/ipc'
@@ -588,6 +589,23 @@ describe('the space a window comes from', () => {
     t.little.open('https://b.example/', undefined, 'gone')
     expect(t.engineCalls().map((options) => options.profileId)).toEqual(['travail', 'travail'])
   })
+})
+
+describe('"Ouvrir dans la fenêtre" on a page no tab can hold', () => {
+  for (const url of ['blob:https://docs.example/0b6c', 'data:text/html,bonjour', `chrome-extension://${'a'.repeat(32)}/popup.html`, `https://docs.example/#${'a'.repeat(TAB_URL_MAX)}`]) {
+    it(`keeps the window and says why for ${url.split(':')[0]}: (${url.length} characters)`, () => {
+      const t = setup()
+      const id = t.little.open('https://docs.example/')
+      t.events[0]!.update({ url })
+      t.little.command(id, 'open-in-main')
+      // Closing here would lose the page: the reducer refuses such a tab, and nothing is archived on this path.
+      expect(t.little.count()).toBe(1)
+      expect(t.created[0]!.destroyed).toBe(false)
+      expect(t.dispatched).toEqual([])
+      expect(t.focusMain).not.toHaveBeenCalled()
+      expect(t.little.states()[0]!.notice?.text).toBe(tr('littlearc.page-sans-onglet'))
+    })
+  }
 })
 
 describe('the history of the pages of a window', () => {

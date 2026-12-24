@@ -3086,6 +3086,7 @@ export const en: Record<MessageKey, string> = {
   'littlearc.onglets-ouverts': 'Open tabs',
   'littlearc.ouvrir-dans-la-fenetre': 'Open in Window',
   'littlearc.ouvrir-dans-la-fenetre-principale-o': 'Open in Main Window (⌘O)',
+  'littlearc.page-sans-onglet': 'This page cannot open in a tab',
   'littlearc.ouvrir-dans-name-o': 'Open in {name} (⌘O)',
   'littlearc.progression-de-filename': 'Progress of {filename}',
   'littlearc.rechercher-des-espaces': 'Search Spaces…',

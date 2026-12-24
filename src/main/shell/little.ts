@@ -13,7 +13,8 @@ import type { Rect } from '@shared/peek'
 import { trayBounds, trayRows, withDownload } from '@shared/little-tray'
 import { LITTLE_BUBBLE, bubbleAfter, bubbleDownload, bubbleExtra } from '@shared/little-bubble'
 import { activeSearch } from '@shared/profiles'
-import { isNavigableUrl, resolveInput } from '@shared/url'
+import { TAB_URL_MAX } from '@shared/state-clean'
+import { isNavigableUrl, isViewSourceUrl, resolveInput } from '@shared/url'
 import { isPageOpenUrl } from '@shared/external-links'
 import { isMainFrameSender } from '@shared/surface-guard'
 import { shutByLock } from './lock-gate'
@@ -719,6 +720,13 @@ export class LittleArc {
 
   /** Turns the page of the mini window into a tab of the main window (in `spaceId`, or the space it comes from, or the current space). */
   private promote(little: LittleWindow, spaceId: string | undefined): void {
+    const { url } = little.state
+    // The reducer refuses a tab for any other address, and for one over its length limit (`tab/open`): closing the window then would lose its page without a word.
+    if (url.length > TAB_URL_MAX || (!isNavigableUrl(url) && !isViewSourceUrl(url))) {
+      this.closePicker(little, true)
+      console.warn(`[little] no tab can hold this address: ${url.split(':')[0]}:`)
+      return showHeaderNotice(() => this.windows.get(little.id), (window) => this.push(window), t('littlearc.page-sans-onglet'))
+    }
     this.deps.browser.dispatch({ type: 'tab/open', url: little.state.url, spaceId: spaceId ?? this.originSpace(little) })
     this.cleanup(little, false)
     if (!little.win.isDestroyed()) little.win.close()
