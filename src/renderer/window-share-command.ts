@@ -16,6 +16,7 @@ import { NBSP } from '@shared/french-typography'
 import { UI_ERROR_PREFIX } from '@shared/ui-errors'
 import { describeUiError, installUiErrorLog } from './ui-error-log'
 import { createDomSelect } from './ui/select-dom'
+import { offerPass, passOfferedFromAddress } from './window-share-pass-offer'
 
 // This page is not mounted by the root of the React surfaces: what fails in it and nothing catches is written to the log from here.
 installUiErrorLog()
@@ -246,6 +247,8 @@ function buildDraw(): void {
   modePass.addEventListener('click', () => choosePass(true))
   shortcutLabel.textContent = t('window-share.raccourci-passage')
   shortcutBox.addEventListener('change', () => void request('the shortcut of the passage', () => api.setShortcut(shortcutBox.checked)))
+  // Where there is no passage mode, only the drawing is left: no mode to choose, and no shortcut that would switch it.
+  offerPass(passOfferedFromAddress(location.search), [capMode, modeDraw.parentElement!, shortcutBox.parentElement!, shortcutHint])
 }
 
 async function listWindows(): Promise<void> {

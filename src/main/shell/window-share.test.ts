@@ -708,6 +708,31 @@ describe('the passage mode', () => {
   })
 })
 
+// The passage mode posts clicks with the Accessibility API of macOS: Windows and Linux have no code for it, so nothing of it may be offered there.
+describe.each(['win32', 'linux'] as const)('the passage mode on %s', (platform) => {
+  const onSystem = () => openShare(undefined, undefined, platform)
+
+  it('tells the command window which system it runs on, so that it can leave the passage out', () => {
+    const { load } = onSystem()
+    expect(load).toHaveBeenCalledWith(expect.anything(), 'window-share-command', { lang: 'fr', platform })
+  })
+
+  it('refuses it without loading the native calls, and holds no shortcut', async () => {
+    const loader = vi.fn(async () => nativeAccess())
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const { call } = openShare(undefined, loader, platform)
+    await call(WINDOW_SHARE_CHANNEL.start, 'window:101:1')
+    await call(WINDOW_SHARE_CHANNEL.pass, true)
+    const command = electron.windows[0]!
+    const state = command.webContents.send.mock.calls.filter(([channel]) => channel === WINDOW_SHARE_CHANNEL.state).at(-1)![1]
+    expect(state).toMatchObject({ pass: false, passNote: null, shortcut: 'off' })
+    expect(electron.register).not.toHaveBeenCalled()
+    expect(native.trusted).not.toHaveBeenCalled()
+    expect(warn).toHaveBeenCalled()
+    warn.mockRestore()
+  })
+})
+
 describe('the shortcut ⌥⌘P', () => {
   it('holds the shortcut while a window is shared, and releases it when the share stops', async () => {
     const { call } = openShare()

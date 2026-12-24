@@ -19,6 +19,7 @@ import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
 import { parseArgs, promisify } from 'node:util'
 import * as core from '../src/shared/perf-core.ts'
+import { readStateVersion } from '../src/shared/bench-core.ts'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const require = createRequire(import.meta.url)
@@ -53,6 +54,7 @@ const progress = (message) => console.error(`[perf] ${message}`)
 const sleep = (ms) => new Promise((resolveSleep) => setTimeout(resolveSleep, ms))
 const round = (value) => Math.round(value)
 
+/** @returns {never} */
 function fail(message, code = 2) {
   console.error(`[perf] ${message}`)
   process.exit(code)
@@ -143,17 +145,32 @@ function startPageServer() {
       response.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' }).end(core.pageHtml(index))
     })
     server.once('error', rejectStart)
-    server.listen(0, '127.0.0.1', () => resolveStart({ server, base: `http://127.0.0.1:${server.address().port}` }))
+    server.listen(0, '127.0.0.1', () => resolveStart({ server, base: `http://127.0.0.1:${/** @type {import('node:net').AddressInfo} */ (server.address()).port}` }))
   })
 }
 
 // ---------- the application ----------
 
-/** Every application started and not yet stopped: an interruption stops them. */
+/**
+ * An application started for a scenario, and what was read of it.
+ * @typedef {object} App
+ * @property {import('node:child_process').ChildProcessByStdio<null, import('node:stream').Readable, import('node:stream').Readable>} child
+ * @property {string} profile
+ * @property {number} startedAt
+ * @property {Map<string, { marker: any, at: number }>} markers
+ * @property {string[]} tail
+ * @property {string | null} exited
+ * @property {Array<{ kind: string, resolve: (found: any) => void, reject: (error: Error) => void, timer: NodeJS.Timeout }>} waiters
+ * @property {Promise<void>} [exitPromise]
+ * @property {(kind: string, timeoutMs: number) => Promise<any>} waitFor
+ */
+
+/** Every application started and not yet stopped: an interruption stops them.
+ * @type {Set<App>} */
 const running = new Set()
 
 /** The program started for the application: Electron, unless --electron-path names another (the test of this script uses a stand-in). */
-let executable = null
+let executable = ''
 
 async function listProcesses() {
   const { stdout } = await execFileAsync('ps', core.PS_ARGS, { maxBuffer: 64 * 1024 * 1024 })
@@ -162,6 +179,13 @@ async function listProcesses() {
 
 function newProfile() {
   return mkdtempSync(join(tmpdir(), PROFILE_PREFIX))
+}
+
+/** The version of the state the application of this checkout writes, read from its model. */
+function seedVersion() {
+  const version = readStateVersion(readFileSync(join(root, 'src/shared/model.ts'), 'utf8'))
+  if (version === null) fail('src/shared/model.ts : STATE_VERSION n’a plus la forme attendue.')
+  return version
 }
 
 /** Removes a folder made by `newProfile`, and only that kind. */
@@ -176,6 +200,7 @@ function removeProfile(profile) {
 /** Starts the application on a scenario and follows its standard output for the lines of src/shared/perf-core.ts. */
 function launch(scenario, pagesBase, maxSeconds) {
   const profile = newProfile()
+  if (scenario.seeded) writeFileSync(join(profile, 'state.json'), JSON.stringify(core.perfSeedState(seedVersion(), Date.now())))
   const env = core.appEnvironment(process.env, {
     LUCIUM_SMOKE_ONLY: 'perf',
     LUCIUM_PERF_SCENARIO: scenario.id,
@@ -184,7 +209,8 @@ function launch(scenario, pagesBase, maxSeconds) {
   })
   const startedAt = performance.now()
   const child = spawn(executable, ['.', '--smoke', `--user-data-dir=${profile}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'] })
-  const app = { child, profile, startedAt, markers: new Map(), tail: [], exited: null, waiters: [], exitPromise: null }
+  /** @type {App} */
+  const app = { child, profile, startedAt, markers: new Map(), tail: [], exited: null, waiters: [], waitFor: () => Promise.reject(new Error('not started')) }
   const note = (line) => {
     app.tail.push(line.slice(0, 300))
     if (app.tail.length > 40) app.tail.shift()
@@ -210,7 +236,7 @@ function launch(scenario, pagesBase, maxSeconds) {
     }
   })
   createInterface({ input: child.stderr }).on('line', (line) => note(`err: ${line}`))
-  app.exitPromise = new Promise((resolveExit) => {
+  app.exitPromise = new Promise((/** @type {() => void} */ resolveExit) => {
     child.once('exit', (code, signal) => {
       app.exited = signal ? `signal ${signal}` : `code ${code}`
       notify()
@@ -284,7 +310,7 @@ async function runStartup(scenario, options, pagesBase) {
     } finally {
       await stop(app)
     }
-    progress(`  démarrage ${index}/${options.startupRuns} : ${round(values.at(-1))} ms`)
+    progress(`  démarrage ${index}/${options.startupRuns} : ${round(values.at(-1) ?? 0)} ms`)
   }
   return { runs: values.length, measures: { readyMs: core.mergeRuns(values.map((readyMs) => ({ readyMs }))).readyMs }, details: { readyMsRuns: values.map(round) } }
 }
@@ -301,7 +327,7 @@ async function runSteady(scenario, options, pagesBase) {
       await sleep(options.settleSeconds * 1000)
       const snapshots = []
       const take = async () => {
-        const snapshot = core.takeSnapshot(await listProcesses(), app.child.pid, performance.now())
+        const snapshot = core.takeSnapshot(await listProcesses(), app.child.pid ?? 0, performance.now())
         if (!snapshot) throw new Error(`l’application s’est arrêtée pendant la mesure (${app.exited ?? 'processus introuvable'})`)
         snapshots.push(snapshot)
       }
@@ -362,6 +388,7 @@ async function main() {
   const gaps = core.budgetGaps(budget)
   if (gaps.length > 0) fail(`${budgetPath} ne donne pas de seuil pour : ${gaps.join(', ')}`)
 
+  /** @type {import('../src/shared/perf-core.ts').PerfReport | null} */
   let previous = null
   if (values.compare) {
     const parsedPrevious = core.parseReport(readJson(resolve(values.compare), 'rapport précédent'))
@@ -393,7 +420,7 @@ async function main() {
   const failures = {}
   try {
     for (const id of options.only) {
-      const scenario = core.scenarioById(id)
+      const scenario = /** @type {NonNullable<ReturnType<typeof core.scenarioById>>} */ (core.scenarioById(id))
       progress(`${scenario.id} — ${scenario.label}`)
       try {
         results[scenario.id] = scenario.kind === 'startup' ? await runStartup(scenario, options, base) : await runSteady(scenario, options, base)
@@ -407,6 +434,7 @@ async function main() {
     server.close()
   }
 
+  /** @type {import('../src/shared/perf-core.ts').PerfReport} */
   const report = {
     version: 1,
     generatedAt: new Date().toISOString(),

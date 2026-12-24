@@ -67,6 +67,8 @@
 .media-player .mp-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .media-player .mp-title { font-size: 12px; font-weight: 600; line-height: 16px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .media-player .mp-origin { font-size: 12px; font-weight: 400; line-height: 16px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* The hover wash takes too much of the contrast of text-3 (design-tokens.test.ts). */
+.media-player .mp-site:hover .mp-origin { color: var(--text-2); }
 
 /* ---- the volume slider ---- */
 .media-player .mp-slider { position: absolute; left: 8px; right: 8px; top: 8px; height: 16px; outline: none; touch-action: none; cursor: default; }

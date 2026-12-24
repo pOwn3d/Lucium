@@ -107,16 +107,26 @@ describe('the table of the features page', () => {
     }
   })
 
-  // The site is another repository, read from its own checkout: while that checkout has not yet received a card the application lists (its release is
-  // not merged), the comparison says nothing about this change, so it is skipped and not red. A card of the site that the application does not list still fails.
-  const siteLacksACard = (): boolean => siteFound && sitePages.some((page) => {
-    const ids = new Set(parseCards(readFileSync(page, 'utf8')).map((card) => card.id))
-    return FEATURE_SCENARIOS.some((s) => !ids.has(s.card))
-  })
+  // The site is another repository, read from its own checkout: a card the application lists and the site has not received yet (its release is not
+  // merged) is named here, with the date it was noted, and its line goes once the site has it. Any other difference fails.
+  const AWAITED_BY_THE_SITE: ReadonlyArray<{ card: string; since: string }> = [
+    { card: 'fn-spotlight', since: '2026-12-24' },
+    { card: 'fn-spotlight-history', since: '2026-12-24' }
+  ]
+  // The other way round: a text card the site has and this table has no scenario for yet. Each line is a debt, not a rule.
+  const WITHOUT_A_SCENARIO: ReadonlyArray<{ card: string; since: string }> = [{ card: 'fn-message-count-site', since: '2026-12-24' }]
 
-  it.skipIf(!siteFound || siteLacksACard())('covers the cards of both pages of the site, each once, with the feature each card names', () => {
+  it.skipIf(!siteFound)('covers the cards of both pages of the site, each once, with the feature each card names', () => {
+    const awaited = new Set(AWAITED_BY_THE_SITE.map((entry) => entry.card))
     const byCard = (list: ReadonlyArray<{ id: string; feature?: string | undefined }>) => list.map((card) => `${card.id} ${card.feature ?? '-'}`).sort()
-    for (const page of sitePages) expect(byCard(parseCards(readFileSync(page, 'utf8')))).toEqual(byCard(FEATURE_SCENARIOS.map((s) => ({ id: s.card, feature: s.feature }))))
+    for (const page of sitePages) {
+      const parsed = parseCards(readFileSync(page, 'utf8'))
+      const cards = parsed.filter((card) => !WITHOUT_A_SCENARIO.some((entry) => entry.card === card.id))
+      const ids = new Set(cards.map((card) => card.id))
+      // A card awaited that the site now has: its line has to go.
+      expect([...awaited].filter((card) => ids.has(card))).toEqual([])
+      expect(byCard(cards)).toEqual(byCard(FEATURE_SCENARIOS.filter((s) => !awaited.has(s.card)).map((s) => ({ id: s.card, feature: s.feature }))))
+    }
   })
 
   it('reads the cards of the features page, as the redesigned page writes them and as the page before it did', () => {

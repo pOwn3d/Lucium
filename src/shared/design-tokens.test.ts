@@ -3,6 +3,9 @@
 // a token changed there and no longer readable fails here, naming the pair, the scheme and the hue.
 
 import { describe, expect, it } from 'vitest'
+import mediaCss from '../renderer/media-player.css?raw'
+import settingsCss from '../renderer/settings.css?raw'
+import shareCss from '../renderer/share-picker.css?raw'
 import tokensCss from '../renderer/tokens.css?raw'
 import { AA_CONTROL, AA_TEXT } from './contrast'
 import { TOKEN_PAIRS, colorOf, pairRatio, tokenValues, type Scheme, type TokenContext } from './design-tokens'
@@ -205,5 +208,19 @@ describe('the reader of the stylesheet', () => {
 
   it('reads the real stylesheet without a gap: no value is left unresolved', () => {
     for (const scheme of SCHEMES) for (const [name, value] of tokenValues(css, { scheme, hue: 222 })) expect(value, `${scheme} ${name}`).not.toMatch(/var\(|light-dark\(|calc\(/)
+  })
+})
+
+// The help text (text-3) of a row falls under 4.5:1 once the hover wash is under it: a hovered row writes it in text-2 (a pair above).
+describe('the help text of a hovered row', () => {
+  const rows = [
+    ['../renderer/share-picker.css', shareCss, '.sp-item:hover .sp-sub'],
+    ['../renderer/media-player.css', mediaCss, '.media-player .mp-site:hover .mp-origin'],
+    ['../renderer/settings.css', settingsCss, '.feature-fold-head:hover .feature-fold-count']
+  ] as const
+
+  it.each(rows)('takes text-2 (%s)', (_sheet, source, selector) => {
+    const escaped = selector.replace(/[.]/g, '\\.')
+    expect(source).toMatch(new RegExp(`(^|\\n)${escaped} \\{ color: var\\(--text-2\\); \\}`))
   })
 })

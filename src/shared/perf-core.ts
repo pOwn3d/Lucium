@@ -55,6 +55,8 @@ export interface Scenario {
   measures: readonly MeasureId[]
   /** What the budget file must give a limit for. */
   required: readonly MeasureId[]
+  /** The profile is given a state of a realistic size before the application starts (`perfSeedState`): what a start reads and parses before its first window. */
+  seeded?: boolean
 }
 
 const STEADY_MEASURES = ['rssTotalMb', 'rssMainMb', 'rssRendererMb', 'rssGpuMb', 'rssUtilityMb', 'processCount', 'cpuMeanPct'] as const
@@ -62,12 +64,26 @@ const STEADY_REQUIRED = ['rssTotalMb', 'cpuMeanPct'] as const
 
 export const SCENARIOS = [
   { id: 'startup-cold', label: 'Démarrage à froid', kind: 'startup', tabs: 0, features: 'default', measures: ['readyMs'], required: ['readyMs'] },
+  { id: 'startup-profile', label: 'Démarrage avec un profil rempli', kind: 'startup', tabs: 0, features: 'default', measures: ['readyMs'], required: [], seeded: true },
   { id: 'idle-empty', label: 'Au repos, fenêtre vide', kind: 'steady', tabs: 0, features: 'default', measures: STEADY_MEASURES, required: STEADY_REQUIRED },
   { id: 'tabs-10', label: '10 onglets', kind: 'steady', tabs: 10, features: 'default', measures: STEADY_MEASURES, required: STEADY_REQUIRED },
   { id: 'tabs-50', label: '50 onglets', kind: 'steady', tabs: 50, features: 'default', measures: STEADY_MEASURES, required: STEADY_REQUIRED },
   { id: 'features-off', label: '10 onglets, toutes les fonctions coupées', kind: 'steady', tabs: 10, features: 'off', measures: STEADY_MEASURES, required: STEADY_REQUIRED },
   { id: 'features-on', label: '10 onglets, toutes les fonctions allumées', kind: 'steady', tabs: 10, features: 'on', measures: STEADY_MEASURES, required: STEADY_REQUIRED }
 ] as const satisfies readonly Scenario[]
+
+/**
+ * The state file of `startup-profile`: a few spaces, two hundred tabs with their icons as data, a full archive. No tab is selected, so that no page is
+ * loaded: what is measured is the reading of the state. The archive is at its bound (500). The application fills in by itself everything that is not written here.
+ */
+export function perfSeedState(stateVersion: number, now: number): Record<string, unknown> {
+  const spaces = ['Perso', 'Travail', 'Veille'].map((name, index) => ({ id: `perf-space-${index}`, name, emoji: '📏', profileId: 'default' }))
+  // An icon of a site weighs a few kilobytes once written as data in the state.
+  const icon = `data:image/png;base64,${'A'.repeat(4000)}`
+  const tabs = Array.from({ length: 200 }, (_, index) => ({ id: `perf-tab-${index}`, spaceId: spaces[index % spaces.length]!.id, url: `https://site-${index}.example/une/page/assez/longue?q=${index}`, title: `Page de mesure ${index}`, faviconUrl: icon, pinned: index % 4 === 0, createdAt: now - index * 60_000, lastActiveAt: now - index * 30_000 }))
+  const archive = Array.from({ length: 500 }, (_, index) => ({ id: `perf-old-${index}`, spaceId: spaces[index % spaces.length]!.id, url: `https://archive-${index}.example/article/${index}`, title: `Page archivée ${index}`, archivedAt: now - index * 3_600_000 }))
+  return { version: stateVersion, spaces, tabs, archive, activeSpaceId: spaces[0]!.id, settings: { autoUpdate: false, welcomeDone: true } }
+}
 
 export type ScenarioId = (typeof SCENARIOS)[number]['id']
 

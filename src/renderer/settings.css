@@ -230,6 +230,8 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 .feature-fold-head::-webkit-details-marker { display: none; }
 .feature-fold-head h3 { margin: 0; font-size: var(--t-m); font-weight: var(--w-semibold); color: var(--text); }
 .feature-fold-count { margin-left: auto; font-size: var(--t-s); color: var(--text-3); font-variant-numeric: tabular-nums; }
+/* The hover wash takes too much of the contrast of text-3 (design-tokens.test.ts). */
+.feature-fold-head:hover .feature-fold-count { color: var(--text-2); }
 .feature-fold-head .lu-icon { display: inline-flex; color: var(--text-2); transition: transform var(--dur); }
 .feature-fold:not([open]) > .feature-fold-head .lu-icon { transform: rotate(-90deg); }
 .feature-fold-head:hover { background: var(--tile-hover); }

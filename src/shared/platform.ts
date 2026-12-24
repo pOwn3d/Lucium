@@ -1,6 +1,6 @@
-// What differs from one operating system to another, as data and pure functions (docs/plateformes.md). Lucium was written and measured
-// on macOS only; this file is where the other two systems are prepared WITHOUT being tested (no Windows or Linux machine was available):
-// every rule below that is not about macOS is an assumption written down so that a test can hold it, not a measurement.
+// What differs from one operating system to another, as data and pure functions (docs/plateformes.md). Lucium was written and measured on macOS.
+// The CI builds it and runs tests on Windows and Linux (windows.yml, linux.yml, engine-linux-windows.yml), and some of it was tried in virtual
+// machines: a rule below that is not about macOS stays an assumption unless one of those holds it, never a measurement on a real machine.
 //
 // Nothing here reads the real platform: callers hand the platform in (the main process reads `process.platform` once, in
 // main/platform/index.ts), so a test can play any system on any machine. A function called without a platform behaves as on macOS.
@@ -53,6 +53,8 @@ export interface PlatformFacts {
   spotlight: boolean
   /** The text of a scanned PDF can be recognized (main/ocr/pdf-ocr.ts): macOS only for now. */
   pdfText: boolean
+  /** The clicks on the annotated view of a shared window can be sent to that window (main/shell/window-share-native.ts, the Accessibility of macOS). */
+  sharePassThrough: boolean
   /** Links into the system settings (`x-apple.systempreferences:`). */
   settingsLinks: boolean
   /** The system share sheet (`role: 'shareMenu'`). */
@@ -98,6 +100,7 @@ export const PLATFORM_FACTS: Readonly<Record<PlatformId, PlatformFacts>> = {
     imageText: true,
     spotlight: true,
     pdfText: true,
+    sharePassThrough: true,
     settingsLinks: true,
     shareSheet: true,
     openUrlEvent: true,
@@ -125,6 +128,7 @@ export const PLATFORM_FACTS: Readonly<Record<PlatformId, PlatformFacts>> = {
     imageText: true,
     spotlight: false,
     pdfText: false,
+    sharePassThrough: false,
     settingsLinks: false,
     shareSheet: false,
     openUrlEvent: false,
@@ -153,6 +157,7 @@ export const PLATFORM_FACTS: Readonly<Record<PlatformId, PlatformFacts>> = {
     imageText: false,
     spotlight: false,
     pdfText: false,
+    sharePassThrough: false,
     settingsLinks: false,
     shareSheet: false,
     openUrlEvent: false,

@@ -63,6 +63,7 @@ const here = (path: string): string => fileURLToPath(new URL(`../../${path}`, im
 const packageJson = JSON.parse(readFileSync(here('package.json'), 'utf8')) as { version: string; devDependencies: Record<string, string>; scripts: Record<string, string> }
 const PINNED = packageJson.devDependencies['electron'] ?? ''
 const VERSION = packageJson.version
+const USAGE_KEYS = ['NSLocalNetworkUsageDescription', 'NSCameraUsageDescription', 'NSMicrophoneUsageDescription', 'NSLocationUsageDescription', 'NSLocationWhenInUseUsageDescription']
 const BUILDER = builderFacts(readFileSync(here('electron-builder.yml'), 'utf8'))
 if (!BUILDER) throw new Error('electron-builder.yml names no appId')
 const ID = BUILDER.identifier
@@ -225,6 +226,7 @@ function fakeApp(change: Fake = {}) {
     CFBundleShortVersionString: VERSION,
     CFBundleURLTypes: [{ CFBundleURLName: 'Web site URL', CFBundleURLSchemes: ['http', 'https'] }, { CFBundleURLName: 'Lucium command', CFBundleURLSchemes: ['lucium'] }],
     ElectronSquirrelPreventDowngrades: true,
+    ...Object.fromEntries(USAGE_KEYS.map((key) => [key, 'why the page asks'])),
     ElectronAsarIntegrity: { 'Resources/app.asar': { algorithm: 'SHA256', hash: change.integrity ?? (asar ? headerHashOf(asar) : '') } },
     ...change.info
   }
@@ -354,6 +356,7 @@ const STATIC_CHECKS = [
   'identifier',
   'version',
   'address schemes',
+  'usage sentences',
   'downgrades',
   'engine',
   'fuses',
@@ -420,6 +423,8 @@ describe('a package that is not the one to hand out fails the check that names i
     ['it registers a scheme that is not expected', { info: { CFBundleURLTypes: [{ CFBundleURLSchemes: ['http', 'https'] }, { CFBundleURLSchemes: ['lucium', 'former'] }] } }, ['address schemes'], /CFBundleURLTypes registers former, http, https, lucium, expected http, https, lucium/],
     ['it does not register the web schemes', { info: { CFBundleURLTypes: [{ CFBundleURLSchemes: ['lucium'] }] } }, ['address schemes'], /CFBundleURLTypes registers lucium, expected http, https, lucium/],
     ['it registers no scheme at all', { info: { CFBundleURLTypes: undefined } }, ['address schemes'], /CFBundleURLTypes registers none/],
+    ['it has no sentence for the position: macOS never asks for it', { info: { NSLocationUsageDescription: undefined } }, ['usage sentences'], /Info\.plist lacks NSLocationUsageDescription/],
+    ['its sentence for the camera is empty', { info: { NSCameraUsageDescription: '' } }, ['usage sentences'], /Info\.plist lacks NSCameraUsageDescription/],
     ['an update could install an older build', { info: { ElectronSquirrelPreventDowngrades: false } }, ['downgrades'], /lacks ElectronSquirrelPreventDowngrades/],
     ['its engine is a prerelease', { engine: '45.0.0-alpha.14+wvcus' }, ['engine'], /the castLabs build is 45\.0\.0-alpha\.14\+wvcus, a prerelease \(alpha\.14\)/],
     ['its engine is the standard Electron, without Widevine', { engine: PINNED }, ['engine'], /without the "\+wvcus" marker/],

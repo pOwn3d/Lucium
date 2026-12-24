@@ -2,9 +2,9 @@
 // rest of the code asks `platform` instead of reading `process.platform` and calling a macOS-only Electron method. On macOS each method
 // does exactly what the code did before it was moved here; elsewhere it does the nearest thing that is safe, or nothing and says so by its result.
 //
-// Windows and Linux were never run (docs/plateformes.md): what is written for them is the best-informed guess, held by tests that play each
-// system on any machine (`createPlatform('win32')`), not a verification. Electron objects are handed in by the caller (a window, the system
-// preferences), so this file imports neither Electron nor, at start-up, anything that touches the disk.
+// What is written for Windows and Linux is held by tests that play each system on any machine (`createPlatform('win32')`), and partly run by the
+// CI and in virtual machines (docs/plateformes.md says which); no real machine has been used. Electron objects are handed in by the caller (a
+// window, the system preferences), so this file imports neither Electron nor, at start-up, anything that touches the disk.
 
 import { isStorePackage } from './windows-store'
 import { execFile } from 'node:child_process'

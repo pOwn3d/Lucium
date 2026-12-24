@@ -84,6 +84,9 @@ export const formatLocale = (english: string, language: Language = current): str
 /** Whether the language writes a decimal comma (French, Spanish). */
 export const hasDecimalComma = (language: Language = current): boolean => language === 'fr' || language === 'es'
 
+/** A number with this many decimals and the decimal mark of the language ("1,5" in French and Spanish, "1.5" in English), with no thousands separator. */
+export const formatDecimal = (value: number, digits: number, language: Language = current): string => (hasDecimalComma(language) ? value.toFixed(digits).replace('.', ',') : value.toFixed(digits))
+
 /** The setting is a language of the list, or "auto"; anything else is "auto". */
 export function cleanLanguageSetting(value: unknown): LanguageSetting {
   return (LANGUAGE_SETTINGS as readonly unknown[]).includes(value) ? (value as LanguageSetting) : 'auto'

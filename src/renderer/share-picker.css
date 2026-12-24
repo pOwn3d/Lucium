@@ -24,6 +24,8 @@
 .sp-ico { flex: none; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 5px; background: var(--accent-soft); color: var(--accent-text); font-size: var(--t-xs); font-weight: var(--w-semibold); }
 .sp-name { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-s); }
 .sp-sub { display: block; color: var(--text-muted); font-size: var(--t-xs); }
+/* The hover wash takes too much of the contrast of text-3 (design-tokens.test.ts). */
+.sp-item:hover .sp-sub { color: var(--text-2); }
 .sp-badge { flex: none; font-size: var(--t-xs); padding: 1px 6px; border-radius: 999px; background: var(--info); color: var(--on-accent); }
 .sp-last { background: var(--accent); }
 .sp-here { background: var(--surface-3); color: var(--text); border: 1px solid var(--line-strong); }
