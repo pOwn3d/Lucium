@@ -134,8 +134,22 @@ async function submenus(scene, theme) {
   }
 }
 
+/** A scene that fails is tried once more on a new profile: what an earlier scene left behind is not its fault. */
 async function run(scene) {
   for (const [theme, appearance] of THEMES) {
+    let failed = await attempt(scene, theme, appearance)
+    if (failed) {
+      await drop()
+      await session('seeded')
+      failed = await attempt(scene, theme, appearance)
+    }
+    if (failed) record({ group: scene.group, id: scene.id, title: scene.title, theme, covers: scene.covers ?? [], error: failed })
+  }
+}
+
+/** One try in one theme; the message of its failure, or '' when it was photographed. */
+async function attempt(scene, theme, appearance) {
+    let failure = ''
     app.boxes.length = 0
     try {
       await within((async () => {
@@ -157,14 +171,14 @@ async function run(scene) {
     } catch (error) {
       const message = error.message.split('\n')[0]
       log(`FAILED ${scene.group}/${scene.id} (${theme}): ${message}`)
-      record({ group: scene.group, id: scene.id, title: scene.title, theme, covers: scene.covers ?? [], error: message })
+      failure = message
     }
     // A box of the system does not always leave with Escape, and would be in every picture after: the application is restarted.
     if (app.boxes.length > 0) {
       await systemEscape()
       await drop()
       await session('seeded')
-      continue
+      return failure
     }
     try {
       await (scene.close ?? S.reset)(app)
@@ -173,7 +187,7 @@ async function run(scene) {
       if (scene.restartOnFailedClose) { await drop(); await session('seeded') }
     }
     if (!(await alive())) { log('restarting the application'); await drop(); await session('seeded') }
-  }
+    return failure
 }
 
 async function group(name, kind, scenes) {

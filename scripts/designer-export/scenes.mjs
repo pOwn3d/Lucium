@@ -25,8 +25,11 @@ export async function reset(app) {
 }
 
 async function tab(app, part, wait = 900) {
-  const state = await app.snapshot()
-  const found = state.tabs.find((t) => t.url.includes(part))
+  let found = (await app.snapshot()).tabs.find((t) => t.url.includes(part))
+  if (!found) {
+    await go(app, SITE + part, 1300)
+    found = (await app.snapshot()).tabs.find((t) => t.url.includes(part))
+  }
   if (!found) throw new Error(`no tab ${part}`)
   await app.dispatch({ type: 'tab/select', id: found.id }, wait)
   return found
@@ -48,7 +51,7 @@ async function closeActive(app) {
 const layerShows = (app) => app.main(async ({ BrowserWindow }) => {
   for (const window of BrowserWindow.getAllWindows()) {
     for (const view of window.contentView.children) {
-      if (view.webContents?.getURL().split('#')[0].endsWith('/overlay.html') && view.getVisible() && view.getBounds().width > 1) return (await view.webContents.executeJavaScript('document.body.innerText.trim().length')) > 0
+      if (view.webContents?.getURL().split('#')[0].endsWith('/overlay.html') && view.getVisible() && view.getBounds().width > 1) return view.webContents.executeJavaScript('document.body.innerText.trim().length > 0 || document.querySelector("input, textarea, canvas") !== null')
     }
   }
   return false
@@ -105,8 +108,8 @@ export function windowScenes() {
   add('dossier-replie', 'Dossier replié', 'Clic sur un dossier', { async open(app) { const state = await app.snapshot(); await app.dispatch({ type: 'folder/toggle', id: state.folders.find((f) => f.name === 'Inspirations').id }, 700) }, async close(app) { const state = await app.snapshot(); await app.dispatch({ type: 'folder/toggle', id: state.folders.find((f) => f.name === 'Inspirations').id }, 500) }, covers: ['state:dossier-replie'] })
   bar('barre-masquee', 'Barre latérale masquée', { sidebarVisible: false }, { sidebarVisible: true })
   add('barre-flottante', 'Barre latérale flottante (pointeur au bord gauche)', 'Barre masquée, pointeur au bord', {
-    async open(app) { await app.set({ sidebarVisible: false }, 1200); await app.pointer({ x: 2, y: 300 }); await app.input('/index.html', [{ type: 'mouseMove', x: 30, y: 300 }, { type: 'mouseMove', x: 2, y: 300 }]); await sleep(2000) },
-    async close(app) { await app.pointer(null); await app.set({ sidebarVisible: true }, 900) }, covers: ['state:barre-flottante'] })
+    async open(app) { await app.set({ sidebarVisible: false }, 1200); await app.pointer({ x: 2, y: 300 }); await app.ui('window.lucium.hotEdge(true)'); await sleep(2000) },
+    async close(app) { await app.ui('window.lucium.hotEdge(false)'); await app.pointer(null); await app.set({ sidebarVisible: true }, 900) }, covers: ['state:barre-flottante'] })
   bar('barre-outils-masquee', 'Barre d’outils masquée', { showToolbar: false }, { showToolbar: true })
   bar('mode-compact', 'Mode compact', { compactMode: true }, { compactMode: false, sidebarVisible: true, showToolbar: true })
   add('barre-repliee', 'Barre latérale repliée', 'Affichage › Barre latérale', { async open(app) { await app.ui('window.lucium.windowSidebar({ op: "toggle-dock" })'); await sleep(1200) }, async close(app) { await app.ui('window.lucium.windowSidebar({ op: "toggle-dock" })'); await sleep(900) }, covers: ['state:barre-repliee'] })
@@ -239,10 +242,21 @@ export function panelScenes() {
   add('plus', 'Menu « + » de la barre', 'Bouton + en bas', { panel: 'plus', anchor: { x: 200, y: 820, width: 28, height: 28 } })
   add('spacemenu', 'Menu d’un espace', 'Point d’espace', withState((st) => ({ panel: 'spacemenu', spaceId: st.activeSpaceId, anchor: { x: 100, y: 820, width: 28, height: 28 } })))
   add('spacelist', 'Liste des espaces', 'Rangée du bas', { panel: 'spacelist', anchor: { x: 100, y: 820, width: 28, height: 28 } })
-  add('mediaplayer', 'Lecteur média', 'Barre latérale', { panel: 'mediaplayer', anchor: { x: 20, y: 760, width: 240, height: 40 } })
+  add('mediaplayer', 'Lecteur média', 'Barre latérale', async (app) => {
+    await tab(app, 'composants.html', 1200)
+    await app.main(({ webContents }, url) => webContents.getAllWebContents().find((c) => c.getURL().startsWith(url)).executeJavaScript('(async () => { const v = document.querySelector("video"); v.loop = true; v.muted = false; v.volume = 0.01; await v.play() })()', true), SITE + 'composants.html')
+    await sleep(1500)
+    await tab(app, 'formulaire.html', 1500)
+    return { panel: 'mediaplayer', anchor: { x: 20, y: 760, width: 240, height: 40 } }
+  })
   add('proxy', 'Proxy d’extension', 'Repère du proxy', { panel: 'proxy', anchor: ANCHOR, profileId: 'default' })
   add('extmenu', 'Menu des extensions', 'Bouton Extensions', { panel: 'extmenu', anchor: { x: 1100, y: 40, width: 28, height: 28 } })
-  add('splitratios', 'Proportions d’une vue scindée', 'Barre d’un volet', { panel: 'splitratios', splitId: 'demo', anchor: ANCHOR })
+  add('splitratios', 'Proportions d’une vue scindée', 'Barre d’un volet', async (app) => {
+    const first = await tab(app, 'formulaire.html')
+    const second = (await app.snapshot()).tabs.find((t) => t.url.includes('composants.html'))
+    if (!(await app.snapshot()).splits.length) await app.dispatch({ type: 'split/create', tabId: first.id, withTabId: second.id }, 1200)
+    return { panel: 'splitratios', splitId: (await app.snapshot()).splits[0].id, anchor: ANCHOR }
+  })
   add('translatepop', 'Bulle de traduction', 'Bouton Traduction', { panel: 'translatepop', anchor: { x: 1200, y: 40, width: 28, height: 28 } })
   return s
 }
@@ -260,7 +274,7 @@ export function forcedScenes() {
   add('passphrase~erreur', 'Mot de passe refusé', { panel: 'passphrase', request: { id: 'p', title: 'Restaurer les données', message: 'Ce fichier est chiffré.', problem: 'Ce mot de passe n’ouvre pas le fichier.' } })
   add('passphrase~scelle', 'Exporter un espace (chiffré ou non)', { panel: 'passphrase', request: { id: 'p', title: 'Exporter cet espace', message: 'Choisissez la forme du fichier.', seal: true, minimum: 10 } })
   add('arcguide', '« Vous venez d’Arc ? » après un import', { panel: 'arcguide', imported: { spaces: 3, tabs: 24, folders: 5, favorites: 8, splits: 1 } })
-  add('whatsnew', 'Nouveautés', { panel: 'whatsnew', sheet: { version: '1.1.28', date: '2026-12-24', intro: 'Contenu de démonstration.', fromUpdate: true, sections: [{ title: 'Nouveautés', items: ['Premier point de démonstration.', 'Deuxième point.'] }] } })
+  add('whatsnew', 'Nouveautés', { panel: 'whatsnew', sheet: { version: '1.1.28', date: '2026-12-24', intro: 'Contenu de démonstration.', fromUpdate: true, sections: [{ kind: 'added', name: '', points: [{ title: 'Premier point', text: 'Texte de démonstration.' }, { title: 'Deuxième point', text: 'Texte de démonstration.' }] }] } })
   add('restore', 'Reprendre après un arrêt anormal', { panel: 'restore' })
   add('deadtabs', 'Onglets morts', async (app) => { const st = await app.snapshot(); return { panel: 'deadtabs', entries: st.tabs.slice(0, 7).map((t, i) => ({ id: t.id, reason: ['not-found', 'refused', 'reset', 'timed-out', 'unreachable', 'missing', 'removed'][i % 7] })) } })
   const ask = (name, tone, title, lines, buttons, check) => add(`ask~${name}`, title, { panel: 'ask', request: { id: 'q', name, tone, icon: tone === 'destroy' ? 'trash' : 'power', title, lines, bullets: lines.length > 1, buttons, cancelId: 0, defaultId: 1, ...(check ? { check } : {}) } })
@@ -275,7 +289,14 @@ export function forcedScenes() {
   add('translateselection', 'Traduction d’une sélection', { panel: 'translateselection', anchor: { x: 600, y: 300, width: 1, height: 1 }, text: 'Texte traduit de démonstration.', from: 'en', to: 'fr' })
   add('translateselection~erreur', 'Traduction impossible', { panel: 'translateselection', anchor: { x: 600, y: 300, width: 1, height: 1 }, error: 'La traduction n’a pas abouti.' })
   add('peek', 'Coup d’œil sur un lien', { panel: 'peek', rect: { x: 280, y: 60, width: 900, height: 700 } })
-  add('splitdrop', 'Glisser un onglet pour scinder', async (app) => { const st = await app.snapshot(); return { panel: 'splitdrop', tabId: st.tabs[1].id, size: { width: 1000, height: 700 }, snapshot: null, sidebarRight: false } })
+  // The veil draws nothing until a tab is dragged over it: the drag is made in its page.
+  s.push({ group: '06-feuilles-declenchees', id: 'splitdrop', title: 'Glisser un onglet pour scinder', path: 'Glisser un onglet sur la page', covers: ['panel:splitdrop'], kind: 'forcé',
+    async open(app) {
+      const st = await app.snapshot()
+      await app.force({ panel: 'splitdrop', tabId: st.tabs[1].id, size: { width: 1000, height: 700 }, snapshot: null, sidebarRight: false })
+      await app.page('overlay.html', `(() => { const data = new DataTransfer(); data.setData('application/x-lucium-tab', 'demo'); const x = innerWidth * 0.85, y = innerHeight / 2; const at = document.elementFromPoint(x, y); for (const type of ['dragenter', 'dragover', 'dragover']) at.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, dataTransfer: data })) })()`)
+      await sleep(900)
+    } })
   add('tabcycle', 'Ctrl-Tab', async (app) => { const st = await app.snapshot(); return { panel: 'tabcycle', index: 1, cards: st.tabs.slice(0, 5).map((t) => ({ id: t.id, members: [{ id: t.id, title: t.title, host: '127.0.0.1', thumb: null }] })) } })
   return s
 }
@@ -324,8 +345,8 @@ export function contextMenuScenes() {
   add('precedent', 'Historique du bouton Précédent', () => ({ kind: 'nav', id: 'back' }), 'nav')
   add('plus-d-actions', 'Menu « ⋯ » de la barre d’outils', () => ({ kind: 'toolbar', id: 'more', anchor: { x: 1340, y: 30, width: 28, height: 28 } }), 'toolbar/more')
   add('capturer', 'Menu « Capturer »', () => ({ kind: 'toolbar', id: 'capture' }), 'toolbar/capture')
-  // Windows and Linux draw no menu bar in the window: the button ☰ of the sidebar or of the toolbar opens the same menu.
-  if (OS !== 'macos') s.push({ group: '08-menus-contextuels', id: 'bouton-menu', title: 'Menu du bouton ☰', path: 'Bouton ☰', target: 'screen', covers: ['state:bouton-menu'], async open(app) { await app.ui(`document.querySelector('.app-menu-button').click()`); await sleep(1200) }, async close(app) { await systemEscape(); await reset(app) } })
+  // Windows draws no menu bar in the window: the button ☰ of the sidebar or of the toolbar opens the same menu.
+  if (OS === 'windows') s.push({ group: '08-menus-contextuels', id: 'bouton-menu', title: 'Menu du bouton ☰', path: 'Bouton ☰', target: 'screen', covers: ['state:bouton-menu'], async open(app) { await app.ui(`document.querySelector('.app-menu-button').click()`); await sleep(1200) }, async close(app) { await systemEscape(); await reset(app) } })
   for (const part of SIDEBAR_PARTS) add(`partie-${part}`, `Menu de la partie « ${part} »`, () => ({ kind: 'part', id: part }), `part/${part}`)
   return s
 }
@@ -411,6 +432,13 @@ export async function menuActionScenes(app) {
   return { scenes, skipped }
 }
 
+/** The pointer rests on a control: the real event, then the one React reads, in case the first did not land. */
+async function hover(app, at) {
+  await app.pointer(at)
+  await app.input('/index.html', [{ type: 'mouseMove', x: at.x - 1, y: at.y }, { type: 'mouseMove', x: at.x, y: at.y }])
+  await app.ui(`document.elementFromPoint(${at.x}, ${at.y})?.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, relatedTarget: document.body, clientX: ${at.x}, clientY: ${at.y} }))`)
+}
+
 /** Hovers each control that has a tooltip of Lucium, in the main window. */
 export async function tooltipScenes(app) {
   await reset(app)
@@ -418,24 +446,24 @@ export async function tooltipScenes(app) {
   const tips = await app.ui(`[...document.querySelectorAll('[data-tip]')].map((e, index) => { const r = e.getBoundingClientRect(); return { index, tip: e.getAttribute('data-tip'), x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2), w: r.width } }).filter((t) => t.w > 0 && t.tip)`)
   const seen = new Set()
   const scenes = tips.filter((t) => !seen.has(t.tip) && seen.add(t.tip)).map((t, rank) => ({
-    group: '12-infobulles', id: `infobulle-${String(rank + 1).padStart(2, '0')}`, title: `Infobulle « ${t.tip.split('\n')[0]} »`, path: 'Survol', tip: t.tip, covers: [`tooltip:${t.tip}`],
-    async open(app) { await app.input('/index.html', [{ type: 'mouseMove', x: t.x - 1, y: t.y }, { type: 'mouseMove', x: t.x, y: t.y }]); await sleep(1300) },
-    async close(app) { await app.input('/index.html', [{ type: 'mouseMove', x: 700, y: 500 }]); await sleep(400) }
+    group: '12-infobulles', id: `infobulle-${String(rank + 1).padStart(2, '0')}`, title: `Infobulle « ${t.tip.split('\n')[0]} »`, path: 'Survol', tip: t.tip, covers: [`tooltip:${t.tip}`], target: 'screen',
+    async open(app) { await hover(app, t); await sleep(1300) },
+    async close(app) { await app.pointer(null); await reset(app) }
   }))
   const hovers = [['survol-onglet', '.tab-main', 'Carte au survol d’un onglet'], ['survol-favori', '.favorite', 'Survol d’un favori'], ['survol-dossier', '.folder-title', 'Aperçu d’un dossier']]
   for (const [id, selector, title] of hovers) {
     scenes.push({ group: '12-infobulles', id, title, path: 'Survol', covers: [`state:${id}`, 'surface:tab-card'],
       async open(app) {
         const at = await app.ui(`(() => { const e = [...document.querySelectorAll(${JSON.stringify(selector)})].at(-1); const r = e.getBoundingClientRect(); return { x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2) } })()`)
-        await app.input('/index.html', [{ type: 'mouseMove', x: at.x - 1, y: at.y }, { type: 'mouseMove', ...at }]); await sleep(2500)
+        await hover(app, at); await sleep(2500)
       },
-      async close(app) { await app.input('/index.html', [{ type: 'mouseMove', x: 700, y: 500 }]); await sleep(600) } })
+      target: 'screen', async close(app) { await app.pointer(null); await reset(app); await sleep(600) } })
   }
   return scenes
 }
 
 export function annotationScenes() {
-  const tools = ['Curseur', 'Stylo', 'Surligneur', 'Forme', 'Texte', 'Flèche', 'Gomme', 'Laser']
+  const tools = [['Curseur'], ['Stylo'], ['Surligneur'], ['Formes'], ['Formes', 'Rectangle'], ['Formes', 'Ovale'], ['Formes', 'Losange'], ['Formes', 'Trait'], ['Formes', 'Flèche'], ['Gomme'], ['Laser'], ['Couleur']]
   const press = (app, name) => app.main(async ({ BrowserWindow }, name) => {
     for (const window of BrowserWindow.getAllWindows()) {
       if (!window.webContents.getURL().includes('page-annotate-command.html')) continue
@@ -443,9 +471,9 @@ export function annotationScenes() {
     }
     throw new Error('no control ' + name)
   }, name)
-  return tools.map((tool) => ({
-    group: '13-annotation', id: tool.toLowerCase(), title: `Annotation : ${tool}`, path: 'Page › Annoter cette page', target: 'screen', covers: ['surface:page-annotate-command', `state:annotation-${tool.toLowerCase()}`],
-    async open(app) { await tab(app, 'article.html', 1000); await app.menu(['Page', 'Annoter cette page'], 2000); await press(app, tool); await sleep(1000) },
+  return tools.map((names) => [names.join(' '), names]).map(([tool, names]) => ({
+    group: '13-annotation', id: tool.toLowerCase().replace(/ /g, '-'), title: `Annotation : ${tool}`, path: 'Page › Annoter cette page', target: 'screen', covers: ['surface:page-annotate-command', `state:annotation-${tool.toLowerCase()}`],
+    async open(app) { await tab(app, 'article.html', 1000); await app.menu(['Page', 'Annoter cette page'], 2000); for (const name of names) { await press(app, name); await sleep(700) } await sleep(500) },
     async close(app) { await press(app, 'Terminé').catch((error) => console.warn('annotation:', error.message)); await sleep(700); await reset(app) }
   }))
 }

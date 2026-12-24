@@ -87,6 +87,14 @@ export async function systemEscape() {
 async function takePicture(file, { rect, windowNumber } = {}) {
   mkdirSync(dirname(file), { recursive: true })
   if (OS === 'macos') {
+    // macOS asks « find devices on local networks? » over everything, and the question stays in every picture after: it is put away.
+    try {
+      execFileSync('killall', ['UserNotificationCenter'], { stdio: 'ignore', timeout: 10_000 })
+      await sleep(400)
+    } catch (error) {
+      // Status 1: no such process, so no question on screen.
+      if (error.status !== 1) log(`system question not put away: ${error.message}`)
+    }
     const args = windowNumber ? ['-x', '-o', `-l${windowNumber}`, file] : ['-x', ...(rect ? ['-R', `${rect.x},${rect.y},${rect.width},${rect.height}`] : []), file]
     execFileSync('screencapture', args, { timeout: 30_000 })
   } else if (OS === 'linux') {
