@@ -149,6 +149,9 @@ async function run(scene) {
   }
 }
 
+/** Scenes that open a window of the system (print, choose a file): it does not leave with Escape on every system. */
+const LEAVES_A_WINDOW = /imprimer|enregistrer|ouvrir|importer|exporter|restaurer|fusionner|empaqueter|charger|fichier|choisir|pdf/i
+
 /** One try in one theme; the message of its failure, or '' when it was photographed. */
 async function attempt(scene, theme, appearance) {
     let failure = ''
@@ -176,7 +179,8 @@ async function attempt(scene, theme, appearance) {
       failure = message
     }
     // A box of the system does not always leave with Escape, and would be in every picture after: the application is restarted.
-    if (app.boxes.length > 0) {
+    const windowed = ['03-demandes-des-pages', '11-actions-des-menus'].includes(scene.group) && LEAVES_A_WINDOW.test(scene.id)
+    if (app.boxes.length > 0 || windowed) {
       await systemEscape()
       await drop()
       await session('seeded')

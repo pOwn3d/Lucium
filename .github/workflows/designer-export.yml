@@ -26,8 +26,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - system: macos
+            os: macos-latest
           - system: windows
             os: windows-latest
+          - system: linux
+            os: ubuntu-24.04
     defaults:
       run:
         shell: bash
@@ -71,7 +75,7 @@ jobs:
           TEMP: ${{ runner.temp }}
           TMP: ${{ runner.temp }}
           # Temporary: macOS and Windows only retake the groups that were wrong.
-          EXPORT_ONLY: ${{ matrix.system == 'windows' && 'fenetre,infobulles' || 'infobulles' }}
+          EXPORT_ONLY: ${{ matrix.system == 'windows' && 'fenetre,infobulles,demandes,actions' || 'demandes,actions' }}
         run: node scripts/designer-export/run.mjs
       - name: Keep the pictures
         if: always()
