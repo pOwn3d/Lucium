@@ -80,6 +80,11 @@ describe('adaptMenuTemplate', () => {
         const adapted = adaptMenuTemplate(platform, [{ label: 'Extensions', submenu: [disabled('Aucune extension')] }])
         expect(labels(adapted)).toEqual(['Extensions'])
       })
+
+      it('keeps a submenu that is empty from the start, greyed out as on macOS (no closed window to reopen)', () => {
+        const adapted = adaptMenuTemplate(platform, [{ label: 'Rouvrir une fenêtre fermée', enabled: false, submenu: [] }])
+        expect(labels(adapted)).toEqual(['Rouvrir une fenêtre fermée'])
+      })
     })
   }
 

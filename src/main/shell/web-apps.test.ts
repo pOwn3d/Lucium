@@ -452,7 +452,9 @@ describe('the header of an application window (mock-up WA01)', () => {
   it('shows its address on ⌘L, takes the keys for it, and gives them back to the page when it is put away', () => {
     const t = setup()
     t.apps.open(request())
-    expect(t.pages[0]!.events.shortcut!({ key: 'l', meta: true, shift: false, alt: false, control: false })).toBe(true)
+    // The key of the machine that runs the test: ⌘L on macOS, Ctrl+L on Windows and Linux.
+    const mac = process.platform === 'darwin'
+    expect(t.pages[0]!.events.shortcut!({ key: 'l', meta: mac, shift: false, alt: false, control: !mac })).toBe(true)
     expect(last(t).addressBar).toBe(true)
     expect(t.fakes[0]!.webContents.sent.map(([channel]) => channel)).toContain('focus')
     send(t, t.fakes[0]!, 'webapp-1', 'address-close')

@@ -41,7 +41,7 @@ function adaptItems(items: readonly MenuItemConstructorOptions[]): MenuItemConst
     const inside = adaptItems(before)
     const lostSome = inside.length < before.length
     // A submenu that lost an entry for being macOS-only and has nothing left to do goes too; one that never had such an entry stays, whatever its state.
-    if (inside.length === 0 || (lostSome && !inside.some(isActionable))) continue
+    if (lostSome && !inside.some(isActionable)) continue
     kept.push({ ...item, submenu: inside })
   }
   return tidy(kept)
