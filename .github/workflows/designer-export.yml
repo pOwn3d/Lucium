@@ -73,7 +73,8 @@ jobs:
         env:
           TEMP: ${{ runner.temp }}
           TMP: ${{ runner.temp }}
-          EXPORT_ONLY: fenetre,infobulles
+          # Temporary: macOS and Windows only retake the groups that were wrong.
+          EXPORT_ONLY: ${{ matrix.system != 'linux' && 'fenetre,infobulles' || '' }}
         run: node scripts/designer-export/run.mjs
       - name: Keep the pictures
         if: always()

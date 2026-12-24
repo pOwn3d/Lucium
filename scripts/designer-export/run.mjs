@@ -84,13 +84,15 @@ const found = await inventory()
 writeFileSync(join(OUT, 'inventory.json'), JSON.stringify(found))
 const seen = new Set()
 const record = (row) => appendFileSync(join(OUT, 'pictures.jsonl'), JSON.stringify({ os: OS, ...row }) + '\n')
-const only = process.env.EXPORT_ONLY?.split(',')
+const only = process.env.EXPORT_ONLY ? process.env.EXPORT_ONLY.split(',') : undefined
 const THEMES = [['clair', 'light'], ['sombre', 'dark']]
 
 let app = null
+/** The language of the next launch, restarts after a failure included. */
+let language = 'fr'
 async function session(kind) {
   if (app) return app
-  app = await Lucium.start()
+  app = await Lucium.start({ language })
   await app.ui('window.lucium.closeOverlay()')
   if (kind === 'seeded') await S.seed(app)
   return app
@@ -239,8 +241,12 @@ await drop()
 await group('annotation', 'seeded', S.annotationScenes())
 await drop()
 const settings = (variant) => S.settingsScenes(found.settingsPages, found.subpages, variant, (anchor) => PANE_OF[anchor])
-await group('langues', 'seeded', S.languageScenes())
-await drop()
+for (const [code, name] of [['en', 'anglais'], ['es', 'espagnol']]) {
+  language = code
+  await group('langues', 'seeded', S.languageScenes(code, name))
+  await drop()
+}
+language = 'fr'
 await group('reglages', 'seeded', settings(''))
 await group('reglages-fonctions', 'seeded', async (app) => { await app.set(S.FEATURES_ON, 1500); return settings('-fonctions') })
 await group('panneaux-fonctions', 'seeded', async (app) => { await app.set(S.FEATURES_ON, 1500); return S.panelScenes().filter((s) => /^(notes|bookmarks|tabgrid|json|passwords|capture|qr|translatepop|workview|workviews|findreplace|boost)$/.test(s.id)).map((s) => ({ ...s, id: `${s.id}-fonctions` })) })
@@ -252,11 +258,7 @@ if (!only || only.includes('demo')) {
     for (const [theme, appearance] of THEMES) {
       const scene = { group: '14-mode-demo', id, title, path: `Mode démo : ${zone}`, target, covers: [`demo:${zone}`, ...(zone.startsWith('sync-conflict') ? ['panel:syncconflict', 'surface:overlay'] : [])] }
       try {
-        // A first launch writes the language in the profile: what the demonstration offers at its start is then in French.
-        const prepared = await Lucium.start()
-        const { profile } = prepared
-        await prepared.stop()
-        app = await Lucium.start({ demo: zone, profile })
+        app = await Lucium.start({ demo: zone })
         // The update is offered by the main process a moment after the launch, and only once: each theme has its own launch.
         await app.set({ interfaceAppearance: appearance }, 1800)
         await sleep(2500)

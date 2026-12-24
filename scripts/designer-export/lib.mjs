@@ -108,7 +108,18 @@ async function takePicture(file, { rect, windowNumber } = {}) {
 // ---------- the application ----------
 
 export class Lucium {
-  static async start({ demo = 'import:done', profile, args = [] } = {}) {
+  /**
+   * The language is written by a first launch and read by the second: changed while it runs, the menu bar Linux draws in the window kept
+   * the words of both languages one over the other. French is the language of origin; a runner speaks English.
+   */
+  static async start({ demo, profile, args, language = 'fr' } = {}) {
+    const first = await Lucium.launch({ profile, args })
+    await first.set({ interfaceTranslated: language !== 'fr', language }, 1500)
+    await first.stop()
+    return Lucium.launch({ demo, profile: first.profile, args })
+  }
+
+  static async launch({ demo = 'import:done', profile, args = [] } = {}) {
     const self = new Lucium()
     self.boxes = []
     self.lastWindows = []
@@ -134,8 +145,6 @@ export class Lucium {
       const ready = await self.main(({ webContents }) => webContents.getAllWebContents().some((c) => c.getURL().endsWith('/index.html') && !c.isLoading())).catch((error) => { last = error.message; return false })
       if (ready) {
         await sleep(2500)
-        // French, the language of origin: a runner speaks English.
-        await self.set({ interfaceTranslated: false, language: 'fr' }, 1500)
         // Every box of the system says what it was asked with: a synchronous one holds the main process, so it is told by the output.
         await self.main(({ dialog }) => {
           for (const name of ['showMessageBox', 'showMessageBoxSync', 'showOpenDialog', 'showSaveDialog', 'showErrorBox']) {

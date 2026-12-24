@@ -186,13 +186,12 @@ export function windowScenes() {
   return s
 }
 
-/** The same screens in the two other languages of the interface. */
-export function languageScenes() {
+/** The same screens in another language of the interface; the application is launched in it. */
+export function languageScenes(language, name) {
   const s = []
-  for (const [language, name] of [['en', 'anglais'], ['es', 'espagnol']]) {
+  {
     const add = (id, title, open, extra = {}) => s.push({ group: '15-langues', id: `${language}-${id}`, title: `${title} (${name})`, path: 'Réglages › Langue', covers: ['state:anglais-espagnol'],
-      async open(app) { await app.set({ interfaceTranslated: true, language }, 2000); await open(app) },
-      async close(app) { await systemEscape(); await reset(app); await app.set({ interfaceTranslated: false, language: 'fr' }, 1200) }, ...extra })
+      open, async close(app) { await systemEscape(); await reset(app) }, ...extra })
     add('fenetre', 'Fenêtre', async (app) => { await tab(app, 'formulaire.html') })
     add('commandes', 'Barre de commandes', async (app) => { await app.open({ panel: 'commandbar', mode: 'new', initial: '' }, 1500) })
     add('raccourcis', 'Aide des raccourcis', async (app) => { await app.open({ panel: 'shortcuts' }, 1500) })
