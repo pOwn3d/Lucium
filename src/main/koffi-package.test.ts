@@ -2,11 +2,16 @@ import { lstatSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { tempDir } from './temp-dir'
 
 const require = createRequire(import.meta.url)
 const { koffiPackageProblems } = require('../../scripts/koffi-package.cjs') as { koffiPackageProblems(resources: string, arch: string, platform?: string): string[] }
+// The fake packages here carry no translation files (some 79 MB): their check has its own test (scripts/notices/shipped-notices.test.ts).
+const translationFiles = require('../../scripts/translation-models.cjs') as { bundledProblems(dir: string): string[] }
+const checkTranslation = translationFiles.bundledProblems
+beforeAll(() => void (translationFiles.bundledProblems = () => []))
+afterAll(() => void (translationFiles.bundledProblems = checkTranslation))
 const afterPack = (require('../../scripts/after-pack.cjs') as { default(context: unknown): Promise<void> }).default
 const notices = require('../../scripts/notices/shipped-notices.cjs') as { PROJECT_NOTICES: { shipped: string; minBytes: number }[] }
 

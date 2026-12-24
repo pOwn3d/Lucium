@@ -47,7 +47,7 @@ export interface PlatformFacts {
   drawnMenuBar: boolean
   /** The system translates pages itself (Apple's Translation framework, main/translate/engines.ts). */
   systemTranslation: boolean
-  /** The system reads the text of an image (main/ocr/): Vision on macOS, Windows.Media.Ocr on Windows. */
+  /** The text of an image is read on the machine (main/ocr/): Vision on macOS, Windows.Media.Ocr on Windows, the Tesseract the person installed on Linux. */
   imageText: boolean
   /** The system keeps an index an application may write to, searched from everywhere (Spotlight). */
   spotlight: boolean
@@ -154,7 +154,7 @@ export const PLATFORM_FACTS: Readonly<Record<PlatformId, PlatformFacts>> = {
     globalMenuBar: false,
     drawnMenuBar: true,
     systemTranslation: false,
-    imageText: false,
+    imageText: true,
     spotlight: false,
     pdfText: true,
     sharePassThrough: false,

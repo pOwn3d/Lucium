@@ -18,6 +18,7 @@ directories:
   output: dist
 # Puts back the *.lproj folders (the languages of the application) that a copy of Electron may have left out, and puts the licence of Electron and the
 # notices of Chromium in the application: see the script.
+beforePack: scripts/before-pack.cjs
 afterPack: scripts/after-pack.cjs
 # Never a `files` list under `mac`, `win` or `linux`: in the installed electron-builder, the plain strings of a platform make a file set of their own,
 # apart from this one, and a set that holds only exclusions is completed with **/* : the whole repository goes into app.asar (the 1.1.21 trial build).
@@ -92,6 +93,9 @@ extraResources:
   # The two lists of safe browsing (main/safe-lists.ts reads them from here): packed hashes of public lists, renewed with each version, sources in SOURCES.json.
   - from: resources/safe-browsing
     to: safe-browsing
+  # The translation engine and the French and English models (scripts/translation-models.cjs): fetched and checked by before-pack, the same on the three systems.
+  - from: out-models/translation
+    to: translation
   # Not here: the videos of resources/backgrounds are listed under `mac`, `win` and `linux`, the same three times (a test keeps the lists equal).
   - from: docs
     to: docs

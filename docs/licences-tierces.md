@@ -206,13 +206,29 @@ Le détail (sources, tailles, intégrité) est dans `docs/traduction-locale.md`.
 | Composant | Licence relevée | Statut |
 |---|---|---|
 | Colle JavaScript de `bergamot-translator` (`src/main/translate/vendor/bergamot-translator.js`) | MPL-2.0 (en-tête du fichier) | **embarquée**, copiée sans modification (provenance : `docs/traduction-locale.md`, § 2.2), en-tête MPL-2.0 conservé ; insérée comme texte dans le processus principal. Code source : <https://github.com/mozilla/translations> et <https://github.com/browsermt/bergamot-translator>. Même compatibilité que pour `@ghostery/adblocker` (MPL-2.0 §3.3, aucune mention « Incompatible With Secondary Licenses ») |
-| Binaire WebAssembly de `bergamot-translator` (et Marian, MIT) | MPL-2.0 (enregistrement Remote Settings du binaire) | **téléchargé sur le clic de l'utilisateur**, avec ses empreintes SHA-256, jamais embarqué ni redistribué par Lucium |
-| Modèles de traduction (`firefox-translations-models`) | MPL-2.0 (fichier `LICENSE` du dépôt) | **téléchargés sur le clic de l'utilisateur**, jamais embarqués ni redistribués par Lucium ; la licence des données d'entraînement n'est pas établie |
+| Binaire WebAssembly de `bergamot-translator` | MPL-2.0 (enregistrement Remote Settings du binaire) ; composants liés : tableau ci-dessous | **livré dans l'application** (`resources/translation/bergamot/`, 4 960 506 octets), sans modification, avec sa taille et son SHA-256 figés (`src/main/translate/bundled.json`) ; le code source est celui cité ci-dessus, et l'avis est dans `THIRD-PARTY-NOTICES.txt` |
+| Modèles de traduction français → anglais et anglais → français (`firefox-translations-models`, version 3.0) | MPL-2.0 : « The model files are distributed under the MPL 2.0 license » ([README de `mozilla/translations`](https://github.com/mozilla/translations#readme), confirmé pour les poids 3.x dans le [ticket 1434](https://github.com/mozilla/translations/issues/1434)) | **livrés dans l'application** (`resources/translation/fr-en/` et `en-fr/`, 37 200 311 et 36 749 127 octets), sans modification. **La licence des données d'entraînement n'est pas établie** : redistribution décidée par le chef de projet le 24/12 |
+| Modèles des autres paires | MPL-2.0 (même dépôt) | **téléchargés sur le clic de l'utilisateur**, jamais embarqués ; la licence des données d'entraînement n'est pas établie |
 | Code d'exécution d'Emscripten contenu dans la colle JavaScript | MIT ou University of Illinois/NCSA, au choix (licence du projet Emscripten ; non relue dans le fichier, qui ne la cite pas) | **embarqué** avec la colle, dont il fait partie (fichier généré par `build-wasm.py` du dépôt `mozilla/translations`). Le fichier ne porte que l'en-tête MPL-2.0 : aucun avis propre à Emscripten n'y figurait, donc aucun n'a été retiré |
+
+### Composants liés dans le binaire Bergamot
+
+Relevés le 24/12/2026 aux sources de la version livrée (release `v0.6.0`, [commit `1de4a085`](https://github.com/mozilla/translations/tree/1de4a085d3a7afb625c51a60aabb5ad298e4059f/inference) où `BERGAMOT_VERSION` la prend ; la correspondance entre ce commit et le binaire de Remote Settings est déduite de ce numéro, pas d'une reconstruction). Les textes complets sont dans `scripts/notices/bergamot-components.txt`, repris dans une section de `THIRD-PARTY-NOTICES.txt`.
+
+| Composant | Licence |
+|---|---|
+| Marian (`marian-fork`), intgemm, ONNX.js, yaml-cpp, spdlog, cnpy, mio, phf, esaxx | MIT |
+| SentencePiece, Abseil (dans SentencePiece) | Apache-2.0 |
+| Protocol Buffers Lite, darts-clone (dans SentencePiece), CLI11, umHalf | BSD 3 clauses |
+| Pathie | BSD 2 clauses |
+| Eigen (dans ONNX.js), non modifié | MPL-2.0 |
+| Exécution Emscripten 3.1.8, musl | MIT (ou NCSA pour Emscripten) |
+
+Non liés dans la compilation WebAssembly, d'après ses fichiers CMake : ssplit (remplacé par `Intl.Segmenter`), ruy, zlib, zstr, faiss, FBGEMM, NCCL.
 
 ## Programmes du système appelés sous Linux, non livrés
 
-La reconnaissance du texte d'un PDF numérisé lance `pdfinfo` et `pdftoppm` (Poppler, GPL) quand ils sont déjà installés (dans `/usr/bin` ou `/usr/local/bin`), comme programmes séparés : aucun n'est empaqueté, téléchargé ni lié à Lucium, et aucune dépendance npm n'est ajoutée. La licence exacte est celle du paquet de la distribution.
+La reconnaissance du texte d'un PDF numérisé lance Tesseract (voir plus bas), et `pdfinfo` et `pdftoppm` (Poppler, GPL) quand ils sont déjà installés (dans `/usr/bin` ou `/usr/local/bin`), comme programmes séparés : aucun n'est empaqueté, téléchargé ni lié à Lucium, et aucune dépendance npm n'est ajoutée. La licence exacte est celle du paquet de la distribution.
 
 ## Médias de Lucium : origine et licence
 
@@ -252,3 +268,7 @@ Les huit vidéos du 17 décembre 2026 (quatre fonds « jeux » sans nom de jeu, 
 
 - **Code de conduite** (`CODE_OF_CONDUCT.md`) : adapté du *Contributor Covenant* 2.1, sous **CC BY 4.0** ; l'attribution et la nature de l'adaptation sont écrites à la fin du fichier.
 - **Feuille et animation « Effacer les données du site »** (`src/shared/site-data-overlay.ts`, `src/renderer/SiteData.tsx`) : portées de l'extension « Clear Domain Data », **du mainteneur lui-même** (`docs/fonctions.md`). Ce n'est pas le code d'un tiers ; la licence sous laquelle l'extension est publiée de son côté n'est pas écrite dans ce dépôt.
+
+## Reconnaissance de texte sous Linux : Tesseract
+
+Lucium lance le `tesseract` installé sur la machine (`/usr/bin` ou `/usr/local/bin`), licence **Apache-2.0**. C'est un programme externe : ni lui ni ses jeux de langues ne sont livrés ni téléchargés par Lucium, et `package.json` ne gagne aucune dépendance.

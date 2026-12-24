@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { setLanguage } from '@shared/i18n'
+import { setLanguage, t } from '@shared/i18n'
 import { OVERLAY_HOST_ID } from '@shared/translate-image-script'
 import { OcrError, type OcrLine } from '../ocr/recognize'
 import { ImageTextTranslation, imageFrame, type ImageSource, type ImageTextDeps } from './image-text'
@@ -70,6 +70,15 @@ describe('the translation of an image or of a zone', () => {
     expect([...empty.asked, ...broken.asked]).toEqual([])
     expect(await empty.session.translate('de', 'fr')).toMatchObject({ state: 'empty' })
     expect(empty.asked).toEqual([])
+  })
+
+  it('says what to install when Tesseract or its language data is missing', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    for (const [kind, key] of [['not-installed', 'browser.image-tesseract-absent'], ['no-language-data', 'browser.image-tesseract-sans-langue']] as const) {
+      const { session, asked } = setup({ read: async () => Promise.reject(new OcrError(kind)) })
+      expect(await session.view(), kind).toMatchObject({ state: 'failed', message: t(key) })
+      expect(asked).toEqual([])
+    }
   })
 
   it('takes the lines away when the panel was left while they were being painted', async () => {

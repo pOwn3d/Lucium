@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { describe, expect, it, vi } from 'vitest'
-import { linesOfOutput, macOcrEngine, macOcrLineEngine, ocrHelperPath, OCR_HELPER_BUNDLE, OCR_HELPER_EXECUTABLE, OCR_HELPER_IDENTIFIER, OCR_TIMEOUT_MS, OCR_WINDOWS_START_MS, textOfAnswer, windowsOcrEngine, type SpawnOcr } from './engines'
+import { linesOfOutput, linuxOcrEngine, linuxOcrLineEngine, macOcrEngine, macOcrLineEngine, ocrHelperPath, OCR_HELPER_BUNDLE, OCR_HELPER_EXECUTABLE, OCR_HELPER_IDENTIFIER, OCR_TIMEOUT_MS, OCR_WINDOWS_START_MS, textOfAnswer, windowsOcrEngine, type SpawnOcr } from './engines'
 import { OCR_LIMITS } from './recognize'
 import { WINDOWS_OCR_SCRIPT } from './windows-script'
 
@@ -118,4 +118,50 @@ describe('the engines of text recognition', () => {
     expect(text).toContain('42')
     expect(text.toLowerCase()).toContain('gar')
   }, 120_000)
+})
+
+/** `tesseract` played by Node: the languages it lists, and what it answers for an image (its own arguments and the bytes it was given). */
+function tesseract(languages: string, answer = "process.stdout.write('Été ' + args.join(' ') + ' ' + input.length + '\\n')") {
+  const calls: Array<{ file: string; args: readonly string[] }> = []
+  const spawnEngine: SpawnOcr = (file, args, options) => {
+    calls.push({ file, args })
+    const program = args[0] === '--list-langs' ? `process.stdout.write(${JSON.stringify(`List of available languages in "/x/" (9):\n${languages}\n`)})` : `const args=process.argv.slice(1);const chunks=[];process.stdin.on('data',d=>chunks.push(d)).on('end',()=>{const input=Buffer.concat(chunks);${answer}})`
+    return spawn(process.execPath, ['-e', program, '--', ...args], { stdio: options.stdio })
+  }
+  return { calls, spawnEngine }
+}
+const installed = (): boolean => true
+
+describe('text recognition on Linux, by the Tesseract of the machine', () => {
+  it('says it is not installed when it is in neither fixed place, and never looks on the PATH', async () => {
+    const asked: string[] = []
+    const { spawnEngine, calls } = tesseract('eng')
+    const engine = linuxOcrEngine(spawnEngine, (path) => (asked.push(path), false))
+    await expect(engine(png, 'fr')).rejects.toMatchObject({ kind: 'not-installed' })
+    expect(asked).toEqual(['/usr/bin/tesseract', '/usr/local/bin/tesseract'])
+    expect(calls).toEqual([])
+  })
+
+  it('gives the image on the standard input, in the language of the interface then English, and reads UTF-8', async () => {
+    const { spawnEngine, calls } = tesseract('eng\nfra\nosd\nspa')
+    const engine = linuxOcrEngine(spawnEngine, (path) => path === '/usr/local/bin/tesseract')
+    await expect(engine(png, 'es')).resolves.toBe(`Été stdin stdout -l spa+eng+fra ${png.length}\n`)
+    expect(calls.map((call) => call.file)).toEqual(['/usr/local/bin/tesseract', '/usr/local/bin/tesseract'])
+  })
+
+  it('takes the language set there is, and says when there is none', async () => {
+    await expect(linuxOcrEngine(tesseract('deu\nosd').spawnEngine, installed)(png, 'fr')).resolves.toContain('-l deu ')
+    await expect(linuxOcrEngine(tesseract('osd').spawnEngine, installed)(png, 'fr')).rejects.toMatchObject({ kind: 'no-language-data' })
+  })
+
+  it('reads the lines and their places from the table of Tesseract', async () => {
+    const rows = ['level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext', '1\t1\t0\t0\t0\t0\t0\t0\t200\t100\t-1\t', '4\t1\t1\t1\t1\t0\t20\t10\t100\t30\t-1\t', '5\t1\t1\t1\t1\t1\t20\t10\t40\t30\t91\tÉté', '5\t1\t1\t1\t1\t2\t70\t10\t50\t30\t90\tchaud', '4\t1\t1\t1\t2\t0\t20\t50\t40\t20\t-1\t', '5\t1\t1\t1\t2\t1\t20\t50\t40\t20\t90\t ']
+    const { spawnEngine } = tesseract('fra', `process.stdout.write(${JSON.stringify(rows.join('\n'))})`)
+    await expect(linuxOcrLineEngine(spawnEngine, installed)(png, 'fr')).resolves.toEqual([{ text: 'Été chaud', x: 0.1, y: 0.1, width: 0.5, height: 0.3 }])
+  })
+
+  it('reports a Tesseract that fails or takes too long', async () => {
+    await expect(linuxOcrEngine(tesseract('fra', 'process.exit(1)').spawnEngine, installed)(png, 'fr')).rejects.toMatchObject({ kind: 'failed' })
+    await expect(linuxOcrEngine(tesseract('fra', 'setTimeout(()=>{},20000)').spawnEngine, installed, 1500)(png, 'fr')).rejects.toMatchObject({ kind: 'timeout' })
+  })
 })

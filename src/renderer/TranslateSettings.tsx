@@ -53,10 +53,10 @@ export function TranslateSettings({ snapshot, update }: { snapshot: UiSnapshot; 
             {/* The system's own translation, first when it has the pair (macOS): nothing is asked of it from here, the panel does. */}
             {systemOffers('systemTranslation', snapshot.platform) && <Check settingKey="translateSystemEngine" label={t('translate.settings-system-switch')} hint={t('translate.traduit-sur-ce-mac-avec-macos-quand-la')} more={t('translate.settings-system-hint')} disabled={!view?.system} checked={settings.translateSystemEngine} onChange={(translateSystemEngine) => update({ translateSystemEngine })} />}
             {(view?.packs ?? []).map((pack) => (
-              <Row key={pack.folder} label={`${languageName(pack.from)} → ${languageName(pack.to)}`} hint={`${formatSize(pack.bytes)} · ${engineNote(pack, view!)}`}>
-                <button className="link-button" disabled={busy || snapshot.private === true} onClick={() => void ask({ action: 'remove', from: pack.from, to: pack.to, engine: pack.engine })}>
+              <Row key={pack.folder} label={`${languageName(pack.from)} → ${languageName(pack.to)}`} hint={[formatSize(pack.bytes), engineNote(pack, view!), ...(pack.bundled ? [t('translate.bundled')] : [])].join(' · ')}>
+                {!pack.bundled && <button className="link-button" disabled={busy || snapshot.private === true} onClick={() => void ask({ action: 'remove', from: pack.from, to: pack.to, engine: pack.engine })}>
                   {t('translate.remove')}
-                </button>
+                </button>}
               </Row>
             ))}
           </>

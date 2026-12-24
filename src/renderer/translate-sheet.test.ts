@@ -130,3 +130,15 @@ describe('the sheet « Traduire cette page »', () => {
     expect(container.textContent).not.toMatch(/Traduire|Annuler|Modèles de langue/)
   })
 })
+
+describe('a model that came with the application', () => {
+  it('is said as such and cannot be removed; one of the person can', async () => {
+    const pack = { from: 'fr', to: 'en', engine: 'bergamot' as const, version: '3.0', bytes: 1000, verified: false }
+    const shipped = await panel({ ...VIEW, ready: ['bergamot'], packs: [{ ...pack, folder: 'bundled/fr-en', bundled: true }] })
+    expect(shipped.querySelector('.translate-packs')?.textContent).toContain(t('translate.bundled'))
+    expect(shipped.querySelector('[data-action="remove"]')).toBeNull()
+    mounted!.unmount()
+    const own = await panel({ ...VIEW, ready: ['bergamot'], packs: [{ ...pack, folder: 'fr-en' }] })
+    expect(own.querySelector('[data-action="remove"]')).not.toBeNull()
+  })
+})

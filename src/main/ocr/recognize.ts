@@ -6,7 +6,7 @@ import type { Language } from '@shared/i18n'
 /** What an image may be: beyond these it is refused before any engine starts. The helpers check the same bounds (native/ocr-vision/main.swift). */
 export const OCR_LIMITS = { bytes: 20 * 1024 * 1024, side: 10_000, pixels: 40_000_000, textBytes: 1024 * 1024 } as const
 
-export type OcrFailure = 'empty' | 'not-png' | 'too-large' | 'no-language' | 'untrusted' | 'unavailable' | 'timeout' | 'failed'
+export type OcrFailure = 'empty' | 'not-png' | 'too-large' | 'no-language' | 'no-language-data' | 'not-installed' | 'untrusted' | 'unavailable' | 'timeout' | 'failed'
 
 /** A failure of the recognition, with its kind. Its message holds the kind only, never anything of the image or of its text. */
 export class OcrError extends Error {

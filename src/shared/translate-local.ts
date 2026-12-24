@@ -601,6 +601,8 @@ export interface InstalledPack extends PackRef {
   verified: boolean
   /** The folder of the pack in the models folder: `fr-en`, or `fr-en.glossary` for a glossary kept beside a downloaded model of the same pair. */
   folder: string
+  /** A model that came with the application: read where it is, never removed. */
+  bundled?: boolean
 }
 
 export interface TranslateView {

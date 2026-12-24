@@ -305,6 +305,13 @@ describe(NOTICES_FILE, () => {
     }
   })
 
+  // The WebAssembly binary of the translation is redistributed with the application: what it links keeps its notice.
+  it('carries the licences of what the Bergamot binary links', () => {
+    for (const line of ['Copyright (c) 2016 Marcin Junczys-Dowmunt', 'SentencePiece, and Abseil', 'Apache License', 'Nikolay Bogoychev', 'Copyright 2008 Google Inc.', 'Susumu Yata', 'Eigen (in ONNX.js)', 'Jesse Beder', 'Gabi Melman', 'CLI11 1.6', 'Carl Rogers', 'Rich Felker']) {
+      expect(committed, line).toContain(line)
+    }
+  })
+
   it('names no development dependency', () => {
     const dev = Object.keys((JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')) as { devDependencies: Record<string, string> }).devDependencies)
     for (const name of dev) expect(committed, name).not.toMatch(new RegExp(`^${name.replace(/[/@.-]/g, '\\$&')} \\d`, 'm'))

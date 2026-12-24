@@ -50,6 +50,7 @@ import {
   type TranslateView
 } from '@shared/translate-local'
 import { applyScript, extractScript, readApplyReply, readExtractReply, readSampleReply, restoreScript, sampleScript } from '@shared/translate-page-script'
+import type { BundledTranslation } from './bundled'
 import type { EngineContext, EngineModel, EngineRegistry } from './engines'
 import { packRoute, type RouteMemory, type RoutePack, type TranslationMemory } from './memory'
 import { BadReply, translatePass } from './pass'
@@ -94,6 +95,8 @@ export interface TranslateDeps {
   /** The folder of the engine's own files (userData/translation-engine): fixed, never one the interface or the settings name. */
   engineDir: string
   engines: EngineRegistry
+  /** The files that came with the application; none from the sources. */
+  bundled?: BundledTranslation | null
   fetch: Fetch
   /** The system the filters of Mozilla's records are read for; macOS when not given. */
   filterEnv?: FilterEnv
@@ -185,7 +188,7 @@ export class TranslateController {
   }
 
   private get context(): EngineContext {
-    return { runtimeDir: this.deps.engineDir }
+    return { runtimeDir: this.deps.engineDir, bundled: this.deps.bundled ?? null }
   }
 
   private sayInLanguage(): void {
@@ -201,6 +204,15 @@ export class TranslateController {
       console.warn('[translate] the page did not answer a script:', error instanceof Error ? error.message : String(error))
       return null
     }
+  }
+
+  /** The packs a translation may use: those of the models folder, then the shipped ones of the pairs that folder has no model of. */
+  private async installed(): Promise<InstalledPack[]> {
+    const verified = await this.stillVerified()
+    const own = await listPacks(this.dir, verified)
+    const shipped = (await this.deps.bundled?.packs()) ?? []
+    const taken = (pack: InstalledPack): boolean => own.some((kept) => kept.engine === 'bergamot' && kept.from === pack.from && kept.to === pack.to)
+    return [...own, ...shipped.filter((pack) => !taken(pack)).map((pack) => ({ ...pack, verified: verified.has(verifiedKey(pack.folder, pack.version)) }))]
   }
 
   /** What the panel shows now: the page, its language, the packs, the route. Reads the page's text sample (no network). */
@@ -219,7 +231,7 @@ export class TranslateController {
       this.swept = true
       await sweepStaging(this.dir)
     }
-    const packs = await listPacks(this.dir, await this.stillVerified())
+    const packs = await this.installed()
     const ready = await this.deps.engines.ready(this.context)
     const target = targetLanguage(settings, getLanguage())
     let detection = NO_DETECTION
@@ -530,7 +542,7 @@ export class TranslateController {
     const system = useSystem ? this.deps.engines.system : null
     const said = system === null ? null : await this.systemStatus(from, to, true)
     if (system !== null && said === 'installed') return { ok: true, bySystem: true, steps: [] }
-    const packs = await listPacks(this.dir, await this.stillVerified())
+    const packs = await this.installed()
     const ready = await this.deps.engines.ready(this.context)
     const route = planRoute(usablePacks(packs, ready), from, to)
     const refuse = (message: string, state: 'error' | 'idle' = 'error'): RouteRefusal => ({ ok: false, state, message })
@@ -557,8 +569,15 @@ export class TranslateController {
     if (route.bySystem && system) models.push(system.open(from, to))
     const used: RoutePack[] = []
     for (const step of route.steps) {
-      const dir = packDirOf(this.dir, step.folder)
-      const manifest = dir ? await readManifest(dir, step.from, step.to) : null
+      const shipped = step.bundled ? (this.deps.bundled?.pack(step.from, step.to) ?? null) : null
+      const dir = step.bundled ? (shipped?.dir ?? null) : packDirOf(this.dir, step.folder)
+      const manifest = step.bundled ? (shipped?.manifest ?? null) : dir ? await readManifest(dir, step.from, step.to) : null
+      // A shipped file found wrong: the pair is set aside, so that it is offered for download like any other.
+      const bad = (): RouteRefusal => {
+        if (!step.bundled) return refuse(t('translate.msg-pack-bad', { from: step.from, to: step.to }))
+        this.deps.bundled?.reject(step.from, step.to)
+        return refuse(t('translate.msg-bundled-bad'))
+      }
       if (!dir || !manifest) return refuse(t('translate.msg-load-failed', { from: step.from, to: step.to }))
       used.push({ engine: manifest.engine, folder: step.folder, version: manifest.version, files: manifest.files })
       const engine = this.deps.engines.get(manifest.engine)
@@ -570,7 +589,7 @@ export class TranslateController {
         const checked = await verifyPack(dir, manifest)
         if (!checked.ok) {
           console.warn(`[translate] the pack ${step.from}-${step.to} does not match its fingerprints (${checked.reason})`)
-          return refuse(t('translate.msg-pack-bad', { from: step.from, to: step.to }))
+          return bad()
         }
         // The signature is taken before the check: a file written while it read is seen as changed the next time.
         this.verified.set(verified, { dir, manifest, signature: before })
@@ -584,7 +603,8 @@ export class TranslateController {
         console.warn(`[translate] the engine ${manifest.engine} could not load the pack ${step.from}-${step.to}:`, reason)
         // The engine's binary or a model's file that does not match its fingerprint at load is said as such: it was changed since it was checked.
         if (/^runtime-(size|fingerprint)/.test(reason)) return refuse(t('translate.msg-runtime-bad'))
-        if (/^model-(size|fingerprint)/.test(reason)) return refuse(t('translate.msg-pack-bad', { from: step.from, to: step.to }))
+        if (/^bundled-runtime-/.test(reason)) return refuse(t('translate.msg-bundled-bad'))
+        if (/^model-(size|fingerprint)/.test(reason)) return bad()
         return refuse(t('translate.msg-load-failed', { from: step.from, to: step.to }))
       }
     }
@@ -905,7 +925,7 @@ export class TranslateController {
       if (!parsed.ok) return this.say('error', parsed.reason)
       let runtime: RuntimePlan | null = null
       // The binary is asked for only by a build that has the engine, and only while it is not there.
-      if (this.deps.engines.get('bergamot') && !(await readRuntimeManifest(this.deps.engineDir))) {
+      if (this.deps.engines.get('bergamot') && !(await this.deps.bundled?.hasRuntime()) && !(await readRuntimeManifest(this.deps.engineDir))) {
         const engine = parseRuntimeCatalogue(await this.getList(RUNTIME_CATALOGUE_URL), env)
         if (!engine.ok) return this.say('error', engine.reason)
         runtime = engine.plan

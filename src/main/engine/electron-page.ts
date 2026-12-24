@@ -42,6 +42,7 @@ import { t } from '@shared/i18n'
 import { isInternalPageUrl, isInternalScheme } from '@shared/internal-page'
 import { SELECTION_PREVIEW_CHARS, HELD_MENU_MAX_MS, HELD_MENU_FALLBACK_MS, VERDICT_FRESH_MS, copyText, isNavigable, leavesWebForMachine } from './electron-page-scripts'
 import { ElectronPageLifecycle } from './electron-page-lifecycle'
+import { tesseractPath } from '../ocr/engines'
 
 export { RELEASE_ANSWER_MS, TRACK_INPUT } from './electron-page-scripts'
 
@@ -860,8 +861,12 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
       if (isSavableImageUrl(params.srcURL)) items.push({ label: t('engine.enregistrer-l-image-sous'), click: () => wc.downloadURL(params.srcURL) })
       items.push({ label: t('engine.copier-l-adresse-de-l-image'), click: () => copyText(params.srcURL) })
       separator()
-      // Only where the system reads text by itself (not on Linux).
-      if (events.copyImageText && PLATFORM_FACTS[platformOf(process.platform)].imageText) {
+      const platform = platformOf(process.platform)
+      // Linux reads with the Tesseract the person installed: without it, the menu says what to install instead of offering what cannot work.
+      if (events.copyImageText && platform === 'linux' && !tesseractPath()) {
+        items.push({ label: t('engine.texte-d-image-sans-tesseract'), enabled: false })
+        separator()
+      } else if (events.copyImageText && PLATFORM_FACTS[platform].imageText) {
         items.push({ label: t('engine.copier-le-texte-de-l-image'), click: () => events.copyImageText?.(() => wc.copyImageAt(params.x, params.y)) })
         if (options.translate && events.translateImage) {
           items.push({ label: t('engine.traduire-le-texte-de-l-image'), click: () => events.translateImage?.({ x: params.x / wc.getZoomFactor(), y: params.y / wc.getZoomFactor() }, () => wc.copyImageAt(params.x, params.y)) })

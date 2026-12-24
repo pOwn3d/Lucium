@@ -88,6 +88,6 @@ describe('the lines of the command bar', () => {
   it('offers the typed text while the translation is on, and a zone only where the system reads pictures', () => {
     expect(commandCandidates(false, 'darwin')).toEqual([])
     expect(commandCandidates(true, 'darwin')).toEqual(['translate-text', 'translate-zone'])
-    expect(commandCandidates(true, 'linux')).toEqual(['translate-text'])
+    expect(commandCandidates(true, 'linux')).toEqual(['translate-text', 'translate-zone'])
   })
 })

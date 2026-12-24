@@ -258,6 +258,9 @@ function textOf(entry: NoticedPackage, installed: InstalledPackage): { label: st
 
 export const NOTICES_FILE = 'THIRD-PARTY-NOTICES.txt'
 
+// What the redistributed Bergamot binary links does not come from npm: its texts, taken from the sources of the shipped release, are kept beside.
+const BERGAMOT_COMPONENTS = readFileSync(new URL('./bergamot-components.txt', import.meta.url), 'utf8').replace(/\r\n?/g, '\n').trimEnd()
+
 /** Writes the notices: the list of the packages, the platform binaries under the package they belong to, then every distinct licence text once. */
 export function renderNotices(packages: readonly NoticedPackage[]): string {
   const own = packages.filter((entry) => !entry.platformBound)
@@ -276,7 +279,15 @@ export function renderNotices(packages: readonly NoticedPackage[]): string {
     '',
     'What does not come from npm is elsewhere: the licence of Lucium in LICENSE, its notice in NOTICE, Electron',
     'in LICENSE.electron.txt, Chromium and what it carries in LICENSES.chromium.html, the fonts in',
-    'fonts/LICENSES.md, and the rest (media, filter lists, translation models) in docs/licences-tierces.md.',
+    'fonts/LICENSES.md, and the rest (media, filter lists) in docs/licences-tierces.md.',
+    '',
+    'Translation files carried in `translation/`, unmodified, both under the Mozilla Public License 2.0 (its text:',
+    'https://www.mozilla.org/MPL/2.0/; it is also among the texts below, with the packages that are under it):',
+    '  Bergamot translator, WebAssembly binary | source: https://github.com/mozilla/translations',
+    '    and https://github.com/browsermt/bergamot-translator. What it links has its own section below.',
+    '  Translation models, French to English and English to French | https://github.com/mozilla/firefox-translations-models',
+    '    Mozilla distributes the model files under the MPL 2.0 (README of https://github.com/mozilla/translations).',
+    '    The licence of the data they were trained on is not established.',
     '',
     `Packages (${own.length})`,
     '-------------',
@@ -301,7 +312,7 @@ export function renderNotices(packages: readonly NoticedPackage[]): string {
       lines.push(`${owner.name} ${owner.version} (${owner.installed!.license}):`, ...binaries.map((entry) => `  ${entry.name} ${entry.version}`))
     }
   }
-  lines.push('', 'Licence texts', '-------------')
+  lines.push('', '', BERGAMOT_COMPONENTS, '', '', 'Licence texts', '-------------')
   for (const [text, { label, license, ids }] of texts) {
     lines.push('', '='.repeat(100), `${license}: ${ids.join(', ')}`, `(${label})`, '='.repeat(100), '', text)
   }

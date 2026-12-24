@@ -10,6 +10,7 @@ import { Channel } from '@shared/ipc'
 import { parseTranslateRequest } from '@shared/translate-local'
 import { currentPlatform } from '../platform'
 import { isBuiltApp } from '../runtime'
+import { BundledTranslation, bundledFolder } from '../translate/bundled'
 import { TranslateController } from '../translate/controller'
 import type { Fetch } from '../translate/download'
 import { translationEngines } from '../translate/engines'
@@ -30,13 +31,24 @@ export const translateEnvironment: {
   chooseFolder: ((win: BrowserWindow) => Promise<string | null>) | null
   defaultDir: (() => string) | null
   engineDir: (() => string) | null
+  /** The folder of the shipped translation files; by default the one of the built application, none from the sources. */
+  bundledDir: (() => string | null) | null
   systemHelper: (() => string | null) | null
 } = {
   fetch: (url, init) => net.fetch(url, init),
   chooseFolder: null,
   defaultDir: null,
   engineDir: null,
+  bundledDir: null,
   systemHelper: null
+}
+
+/** One for every window: a shipped file found wrong stays set aside for the whole session. */
+let shipped: BundledTranslation | null = null
+function bundledTranslation(): BundledTranslation | null {
+  const dir = translateEnvironment.bundledDir ? translateEnvironment.bundledDir() : bundledFolder({ built: isBuiltApp(), resourcesPath: process.resourcesPath })
+  if (dir === null) return null
+  return shipped?.root === dir ? shipped : (shipped = new BundledTranslation(dir))
 }
 
 /** The helper of the system's translation, looked for at each request (never at start): null when the build has none. */
@@ -83,6 +95,9 @@ export function registerTranslateIpc(ipcMain: ScopedIpc, guard: (sender: WebCont
       },
       engines: translationEngines({ locate: locateSystemHelper, systemVersion: () => process.getSystemVersion() }),
       fetch: (url, init) => translateEnvironment.fetch(url, init),
+      get bundled() {
+        return bundledTranslation()
+      },
       filterEnv: { channel: 'release', os: filterOs() },
       chooseFolder: () => (translateEnvironment.chooseFolder ?? chooseFolderWithBox)(win),
       saveFolder: (path) => browser.dispatch({ type: 'settings/update', patch: { translateModelsDir: path } }),

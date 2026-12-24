@@ -35,7 +35,9 @@ const FAILURES: Array<[string, OcrEngine, MessageKey]> = [
   ['no text in the image', async () => '  ', 'browser.image-sans-texte'],
   ['an engine that fails', async () => Promise.reject(new OcrError('timeout')), 'browser.texte-de-l-image-echec'],
   ['an image too large', async () => Promise.reject(new OcrError('too-large')), 'browser.image-trop-grande'],
-  ['no language in the system', async () => Promise.reject(new OcrError('no-language')), 'browser.image-sans-langue']
+  ['no language in the system', async () => Promise.reject(new OcrError('no-language')), 'browser.image-sans-langue'],
+  ['no Tesseract on a Linux machine', async () => Promise.reject(new OcrError('not-installed')), 'browser.image-tesseract-absent'],
+  ['a Tesseract with no language set', async () => Promise.reject(new OcrError('no-language-data')), 'browser.image-tesseract-sans-langue']
 ]
 
 describe('copying the text of an image', () => {

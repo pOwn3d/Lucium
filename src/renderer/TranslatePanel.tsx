@@ -210,9 +210,9 @@ export function TranslatePanel() {
               {view.packs.map((pack) => (
                 <li key={pack.folder}>
                   <span>
-                    {languageName(pack.from)} → {languageName(pack.to)} · {formatSize(pack.bytes)} · {engineNote(pack, view)} · {pack.verified ? t('translate.verified') : t('translate.not-verified')}
+                    {languageName(pack.from)} → {languageName(pack.to)} · {formatSize(pack.bytes)} · {engineNote(pack, view)} · {pack.bundled ? t('translate.bundled') : pack.verified ? t('translate.verified') : t('translate.not-verified')}
                   </span>
-                  {!readOnly && removing !== pack.folder && (
+                  {!readOnly && !pack.bundled && removing !== pack.folder && (
                     <button className="link-button" data-action="remove" disabled={busy} onClick={() => setRemoving(pack.folder)}>
                       {t('translate.remove')}
                     </button>

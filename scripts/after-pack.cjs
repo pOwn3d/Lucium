@@ -12,12 +12,14 @@
 // 4. The modes of a Linux package. The Electron archive carries 0666 and 0777; they are put back to 0644 and 0755 (scripts/linux-modes.cjs).
 // 5. koffi on macOS and Windows. The package carries the binary of its own processor and no other, else the build stops (scripts/koffi-package.cjs).
 // 6. The sentences macOS asks its permissions with, in French, English and Spanish (scripts/infoplist-strings.cjs).
+// 7. The translation files: the package carries the pinned ones and the build stops when one differs (scripts/translation-models.cjs).
 const { existsSync, mkdirSync, readdirSync, rmSync } = require('node:fs')
 const { dirname, join, resolve } = require('node:path')
 const { noticesDirs, putElectronNotices, shippedNoticeProblems } = require('./notices/shipped-notices.cjs')
 const { normalizeLinuxModes } = require('./linux-modes.cjs')
 const { BUILDER_ARCHES, koffiPackageProblems } = require('./koffi-package.cjs')
 const { putInfoPlistStrings } = require('./infoplist-strings.cjs')
+const translationFiles = require('./translation-models.cjs')
 
 /** The Electron distribution the build is made on: the one handed to electron-builder (`electronDist`, the castLabs build), else the package's. */
 function engineDist(context) {
@@ -54,6 +56,8 @@ exports.default = async function afterPack(context) {
   const platform = context.electronPlatformName
   const koffi = arch && (platform === 'darwin' || platform === 'win32') ? koffiPackageProblems(resources, arch, platform) : []
   if (koffi.length > 0) throw new Error(`after-pack: ${koffi.join('; ')} (${context.appOutDir})`)
+  const translation = translationFiles.bundledProblems(join(resources, 'translation'))
+  if (translation.length > 0) throw new Error(`after-pack: the translation files are not the pinned ones: ${translation.join('; ')} (${context.appOutDir})`)
   if (platform !== 'darwin') return
   const original = join(dirname(require.resolve('electron/package.json')), 'dist', 'Electron.app', 'Contents', 'Resources')
   const languages = existsSync(original) ? readdirSync(original).filter((name) => name.endsWith('.lproj')) : []

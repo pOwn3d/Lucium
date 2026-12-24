@@ -5,6 +5,7 @@
 import { t, type Language } from '@shared/i18n'
 import { imageShareScript, paintLinesScript, placeLines, readShare, removeLinesScript, showLinesScript, type Share } from '@shared/translate-image-script'
 import { AUTO, TEXT_MAX_CHARS, type ImageTextView, type TextTranslation } from '@shared/translate-text'
+import { OCR_FAILURES } from '../ocr/copy-image-text'
 import { OcrError, recognizeLines, type OcrLine, type OcrLineEngine } from '../ocr/recognize'
 
 export interface ImageSource {
@@ -103,7 +104,7 @@ export class ImageTextTranslation {
     } catch (error) {
       console.warn('[translate] the text of a picture was not read:', error instanceof Error ? error.message : typeof error)
       const kind = error instanceof OcrError ? error.kind : 'failed'
-      const key = kind === 'too-large' ? 'browser.image-trop-grande' : kind === 'no-language' ? 'browser.image-sans-langue' : 'translate.image-failed'
+      const key = (kind !== 'failed' && OCR_FAILURES[kind]) || 'translate.image-failed'
       session.view = { ...session.view, state: 'failed', message: t(key) }
       return
     }

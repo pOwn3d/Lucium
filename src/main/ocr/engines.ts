@@ -1,8 +1,9 @@
-// The two engines of text recognition: the helper of macOS (native/ocr-vision/) and Windows PowerShell running Windows.Media.Ocr
-// (windows-script.ts). One run for one image, started only when asked and killed past its time: nothing stays running. The image goes through the
-// standard input, never as an argument nor through a file.
+// The engines of text recognition: the helper of macOS (native/ocr-vision/), Windows PowerShell running Windows.Media.Ocr (windows-script.ts),
+// and on Linux the Tesseract the person installed (never shipped by Lucium). One run for one image, started only when asked and killed past its
+// time: nothing stays running. The image goes through the standard input, never as an argument nor through a file.
 
 import { spawn, type ChildProcessByStdio, type SpawnOptionsWithStdioTuple, type StdioNull, type StdioPipe } from 'node:child_process'
+import { existsSync } from 'node:fs'
 import { join, win32 } from 'node:path'
 import type { Readable, Writable } from 'node:stream'
 import { isTrustedHelper } from '../helper-signature'
@@ -163,4 +164,58 @@ export function windowsProgram(systemRoot: string, script = WINDOWS_OCR_SCRIPT):
   const file = win32.join(systemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')
   const args = ['-NoLogo', '-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')]
   return { file, args, env: ['SystemRoot', 'windir', 'SystemDrive', 'TEMP', 'TMP', 'USERPROFILE', 'LOCALAPPDATA'] }
+}
+
+/** Where a distribution or a local build puts Tesseract. Never one found on the PATH: anything could stand there under that name. */
+export const TESSERACT_PATHS = ['/usr/bin/tesseract', '/usr/local/bin/tesseract'] as const
+/** What `-l` asks for, by language of the interface, then the other two: the picture may well be written in a language the interface is not in. */
+const TESSERACT_LANGUAGES: Readonly<Record<Language, string>> = { fr: 'fra', en: 'eng', es: 'spa' }
+/** The table of words is several times the text itself. */
+const TABLE_LIMIT = OCR_LIMITS.textBytes * 4
+
+const tesseractProgram = (file: string, args: readonly string[]): Program => ({ file, args, env: ['HOME', 'TMPDIR', 'TESSDATA_PREFIX'] })
+
+/** The Tesseract of the machine, undefined without one. A look at two paths, no process: the menu of an image asks it each time. */
+export const tesseractPath = (exists: (path: string) => boolean = existsSync): string | undefined => TESSERACT_PATHS.find((path) => exists(path))
+
+/** One reading of a picture by the Tesseract of the machine: the language sets it has are asked first, none is ever downloaded. */
+async function tesseractRead(png: Buffer, language: Language, config: readonly string[], outputLimit: number, spawnEngine: SpawnOcr, exists: (path: string) => boolean, timeoutMs: number): Promise<string> {
+  const file = tesseractPath(exists)
+  if (!file) throw new OcrError('not-installed')
+  // What it writes is UTF-8; runProgram hands back one character for one byte.
+  const run = async (args: readonly string[], input: string | Buffer, limit: number): Promise<string> => Buffer.from(await runProgram(tesseractProgram(file, args), input, spawnEngine, timeoutMs, limit), 'latin1').toString('utf8')
+  // The first line is a sentence about the folder; « osd » finds the writing direction, it reads no text.
+  const sets = (await run(['--list-langs'], '', OCR_LIMITS.textBytes))
+    .split(/\r?\n/)
+    .slice(1)
+    .map((line) => line.trim())
+    .filter((name) => /^[A-Za-z0-9_/]+$/.test(name) && name !== 'osd' && name !== 'equ')
+  const wanted = [...new Set([TESSERACT_LANGUAGES[language], 'eng', 'fra', 'spa'])].filter((name) => sets.includes(name))
+  const chosen = wanted.length > 0 ? wanted : sets.slice(0, 1)
+  if (chosen.length === 0) throw new OcrError('no-language-data')
+  return run(['stdin', 'stdout', '-l', chosen.join('+'), ...config], png, outputLimit)
+}
+
+/** The lines of a `tsv` answer: a row of level 4 is the box of a line, the rows of level 5 are its words, level 1 is the picture. */
+function linesOfTable(table: string): OcrLine[] {
+  const rows = table.split(/\r?\n/).map((line) => line.split('\t'))
+  const page = rows.find((row) => row[0] === '1')
+  const [width, height] = [Number(page?.[8]), Number(page?.[9])]
+  if (!(width > 0) || !(height > 0)) throw new OcrError('failed')
+  const lines = new Map<string, { box: number[]; words: string[] }>()
+  for (const row of rows) {
+    const key = row.slice(1, 5).join('.')
+    if (row[0] === '4') lines.set(key, { box: row.slice(6, 10).map(Number), words: [] })
+    else if (row[0] === '5' && row[11]?.trim()) lines.get(key)?.words.push(row[11].trim())
+  }
+  return linesOfAnswer([...lines.values()].map(({ box: [x, y, w, h], words }) => [words.join(' '), x! / width, y! / height, w! / width, h! / height]))
+}
+
+/** Linux: the text of a picture by the Tesseract of the machine. */
+export function linuxOcrEngine(spawnEngine: SpawnOcr = startEngine, exists: (path: string) => boolean = existsSync, timeoutMs = OCR_TIMEOUT_MS): OcrEngine {
+  return (png, language) => tesseractRead(png, language, [], OCR_LIMITS.textBytes, spawnEngine, exists, timeoutMs)
+}
+
+export function linuxOcrLineEngine(spawnEngine: SpawnOcr = startEngine, exists: (path: string) => boolean = existsSync, timeoutMs = OCR_TIMEOUT_MS): OcrLineEngine {
+  return async (png, language) => linesOfTable(await tesseractRead(png, language, ['tsv'], TABLE_LIMIT, spawnEngine, exists, timeoutMs))
 }
