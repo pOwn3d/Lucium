@@ -102,6 +102,8 @@ async function takePicture(file, { rect, windowNumber } = {}) {
 export class Lucium {
   static async start({ demo = 'import:done', profile, args = [] } = {}) {
     const self = new Lucium()
+    self.boxes = []
+    self.lastWindows = []
     self.profile = profile ?? realpathSync(mkdtempSync(join(tmpdir(), 'lucium-export-')))
     const scale = process.env.EXPORT_SCALE
     // The console of the runner lies on the desktop: it must not show around the application.
@@ -115,7 +117,10 @@ export class Lucium {
       env: { ...process.env, LUCIUM_E2E: '1' }
     }), 90_000, 'launch')
     self.app.process().stderr?.on('data', (chunk) => appendFileSync(join(OUT, 'application.log'), chunk))
-    self.app.process().stdout?.on('data', (chunk) => appendFileSync(join(OUT, 'application.log'), chunk))
+    self.app.process().stdout?.on('data', (chunk) => {
+      appendFileSync(join(OUT, 'application.log'), chunk)
+      for (const [, text] of String(chunk).matchAll(/^\[box\] (.*)$/gm)) self.boxes.push(JSON.parse(text))
+    })
     let last = 'no window of the interface'
     for (let i = 0; i < 300; i++) {
       const ready = await self.main(({ webContents }) => webContents.getAllWebContents().some((c) => c.getURL().endsWith('/index.html') && !c.isLoading())).catch((error) => { last = error.message; return false })
@@ -123,6 +128,17 @@ export class Lucium {
         await sleep(2500)
         // French, the language of origin: a runner speaks English.
         await self.set({ interfaceTranslated: false, language: 'fr' }, 1500)
+        // Every box of the system says what it was asked with: a synchronous one holds the main process, so it is told by the output.
+        await self.main(({ dialog }) => {
+          for (const name of ['showMessageBox', 'showMessageBoxSync', 'showOpenDialog', 'showSaveDialog', 'showErrorBox']) {
+            const real = dialog[name].bind(dialog)
+            dialog[name] = (...args) => {
+              const options = args.find((a) => a && typeof a === 'object' && !a.webContents) ?? {}
+              process.stdout.write(`[box] ${JSON.stringify([name, ...args.filter((a) => typeof a === 'string'), options.title, options.message].filter(Boolean).join(' | '))}\n`)
+              return real(...args)
+            }
+          }
+        })
         return self
       }
       await sleep(200)
@@ -178,8 +194,19 @@ export class Lucium {
     await sleep(wait)
   }
 
-  windows() {
-    return this.main(({ BrowserWindow, screen }) => BrowserWindow.getAllWindows().filter((w) => !w.isDestroyed() && w.isVisible()).map((w) => ({ id: w.id, media: w.getMediaSourceId(), url: w.webContents.getURL().split('#')[0].split('?')[0].replace(/^.*\//, ''), bounds: w.getBounds(), scale: screen.getDisplayMatching(w.getBounds()).scaleFactor })))
+  /** The windows on screen. While a synchronous box holds the main process, those of the last answer. */
+  async windows() {
+    try {
+      this.lastWindows = await this.listWindows()
+    } catch (error) {
+      if (this.lastWindows.length === 0) throw error
+      log(`windows of the last answer: ${error.message.split('\n')[0]}`)
+    }
+    return this.lastWindows
+  }
+
+  listWindows() {
+    return this.main(({ BrowserWindow, screen }) => BrowserWindow.getAllWindows().filter((w) => !w.isDestroyed() && w.isVisible()).map((w) => ({ id: w.id, media: w.getMediaSourceId(), url: w.webContents.getURL().split('#')[0].split('?')[0].replace(/^.*\//, ''), bounds: w.getBounds(), scale: screen.getDisplayMatching(w.getBounds()).scaleFactor })), undefined, 5000)
   }
 
   /** Sends input events to the page of the interface or of a site. `match` is a part of its address. */
@@ -230,7 +257,7 @@ export class Lucium {
     const wanted = target === 'main' ? 'index.html' : target
     const found = all.filter((w) => w.url.split('#')[0].split('?')[0] === wanted || (target !== 'main' && w.url.includes(wanted))).sort((a, b) => a.id - b.id)[0]
     if (!found) throw new Error(`no window ${target} among ${all.map((w) => w.url).join(', ')}`)
-    await this.main(({ BrowserWindow }, id) => BrowserWindow.fromId(id)?.moveTop(), found.id)
+    await this.main(({ BrowserWindow }, id) => BrowserWindow.fromId(id)?.moveTop(), found.id, 5000).catch((error) => log(`window not raised: ${error.message.split('\n')[0]}`))
     await sleep(150)
     if (OS === 'macos') return takePicture(file, { windowNumber: found.media.split(':')[1] })
     return takePicture(file, { rect: this.region([found]) })

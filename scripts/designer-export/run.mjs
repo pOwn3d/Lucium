@@ -118,7 +118,8 @@ async function photograph(scene, theme, id, title, extra = {}) {
   const file = `captures/${scene.group}/${id}-${theme}.png`
   await app.picture(join(OUT, file), scene.target ?? 'main')
   for (const text of await app.texts().catch((error) => { log(`texts: ${error.message}`); return [] })) seen.add(text)
-  record({ group: scene.group, id, title, path: scene.path, theme, file, covers: scene.covers ?? [], kind: scene.kind ?? extra.kind ?? 'réel', tip: scene.tip })
+  const box = app.boxes.at(-1)
+  record({ group: scene.group, id, title, path: scene.path, theme, file, covers: scene.covers ?? [], kind: box ? 'système' : scene.kind ?? extra.kind ?? 'réel', tip: scene.tip, box })
 }
 
 /** Each entry of the drawn menu that opens a submenu, opened and photographed. */
@@ -135,6 +136,7 @@ async function submenus(scene, theme) {
 
 async function run(scene) {
   for (const [theme, appearance] of THEMES) {
+    app.boxes.length = 0
     try {
       await within((async () => {
         await S.reset(app)
@@ -156,6 +158,13 @@ async function run(scene) {
       const message = error.message.split('\n')[0]
       log(`FAILED ${scene.group}/${scene.id} (${theme}): ${message}`)
       record({ group: scene.group, id: scene.id, title: scene.title, theme, covers: scene.covers ?? [], error: message })
+    }
+    // A box of the system does not always leave with Escape, and would be in every picture after: the application is restarted.
+    if (app.boxes.length > 0) {
+      await systemEscape()
+      await drop()
+      await session('seeded')
+      continue
     }
     try {
       await (scene.close ?? S.reset)(app)

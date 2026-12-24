@@ -19,6 +19,11 @@ export function coverage(items, rows, reasons = []) {
       found = pictures.filter((row) => row.tip && (flat(row.tip) === text || flat(row.tip).startsWith(`${text} `) || flat(row.tip).startsWith(`${text}\n`)))
       if (found.length === 0) found = undefined
     }
+    if (!found && item.id.startsWith('box:') && item.text) {
+      // A box says its title or message: the call of the code that asks with these words is the one photographed.
+      const said = pictures.filter((row) => row.box && flat(row.box).includes(flat(item.text).split(/\{/)[0]))
+      if (said.length > 0) found = said
+    }
     if (found) return { ...item, captured: true, pictures: found.map((row) => row.file) }
     const failed = rows.find((row) => row.error && (row.covers ?? []).includes(item.id))
     const skipped = rows.find((row) => row.skipped && (row.covers ?? []).includes(item.id))
