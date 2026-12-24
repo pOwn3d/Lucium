@@ -171,7 +171,8 @@ export class PdfOcr {
       if (stopped()) return
       console.warn('[pdf-ocr] the text of a PDF was not read:', kindOf(error))
       if (error instanceof PdfRefused) return this.set(tabId, entry, { step: 'impossible', pages, reason: error.reason })
-      this.set(tabId, entry, { step: 'failed', pages, reason: error instanceof OcrError && error.kind === 'no-language' ? 'no-language' : 'failed' })
+      const kind = error instanceof OcrError ? error.kind : undefined
+      this.set(tabId, entry, { step: 'failed', pages, reason: kind === 'no-language' || kind === 'no-language-data' ? kind : 'failed' })
     }
   }
 

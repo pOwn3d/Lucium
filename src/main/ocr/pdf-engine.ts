@@ -135,8 +135,8 @@ export function popplerProgram(name: string, present: (file: string) => boolean 
 const DRAWN_SIDE = 3000
 const POPPLER_ENVIRONMENT = ['HOME', 'TMPDIR', 'LANG', 'LC_ALL', 'XDG_DATA_HOME', 'XDG_DATA_DIRS', 'FONTCONFIG_PATH'] as const
 
-/** `text`: the reading of an image on this system (Tesseract), null when there is none. */
-export function linuxPdfEngine(text: OcrEngine | null, find: (name: string) => string | null = popplerProgram, spawnEngine: SpawnOcr = startEngine): PdfEngine {
+/** `text`: the reading of an image on this system (Tesseract), null when there is none. `ready`: whether that reading can start now. */
+export function linuxPdfEngine(text: OcrEngine | null, find: (name: string) => string | null = popplerProgram, spawnEngine: SpawnOcr = startEngine, ready: () => boolean = () => true): PdfEngine {
   const run = async (name: string, args: readonly string[], pdf: Buffer, outputLimit: number, signal?: AbortSignal): Promise<Buffer> => {
     tooLarge(pdf)
     const file = find(name)
@@ -147,7 +147,7 @@ export function linuxPdfEngine(text: OcrEngine | null, find: (name: string) => s
     check: async (pdf, signal, asked) => {
       const layer = pdfTextLayer(pdf)
       if (layer === 'text' && !asked) return HAS_TEXT
-      if (!text || !find('pdfinfo') || !find('pdftoppm')) {
+      if (!text || !ready() || !find('pdfinfo') || !find('pdftoppm')) {
         // Nothing opens it here: fonts in the clear only speak for a document that is not locked.
         if ((layer === 'text' && !pdf.includes('/Encrypt')) || (layer === 'unknown' && !asked)) return HAS_TEXT
         throw new PdfRefused('no-engine')

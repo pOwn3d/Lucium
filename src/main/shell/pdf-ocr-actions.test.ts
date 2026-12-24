@@ -153,27 +153,37 @@ describe('the scanned PDFs of each system', () => {
     }
   })
 
-  it('reads a PDF under Linux when Tesseract is there, and says it is missing when it is not', async () => {
+  it('reads a PDF under Linux by the Tesseract of the machine, and says what is missing without it', async () => {
     const platform = Object.getOwnPropertyDescriptor(process, 'platform')!
     Object.defineProperty(process, 'platform', { value: 'linux' })
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     try {
       const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13]), Buffer.from('IHDR'), Buffer.from([0, 0, 0, 2, 0, 0, 0, 2, 0xff, 0x80])])
-      // Poppler stood in for by this very Node: pdfinfo answers a page, pdftoppm a picture.
-      const spawnEngine: SpawnOcr = (file, _args, options) =>
-        spawn(process.execPath, ['-e', file.endsWith('pdfinfo') ? "process.stdin.resume().on('end',()=>console.log('Pages: 1'))" : `process.stdin.resume().on('end',()=>process.stdout.write(Buffer.from('${png.toString('base64')}','base64')))`], { stdio: options.stdio })
+      // Poppler and Tesseract stood in for by this very Node: pdfinfo answers a page, pdftoppm a picture, tesseract its sets then a text.
+      let sets = 'fra'
+      const answer = (file: string, args: readonly string[]): string => {
+        if (file.endsWith('pdfinfo')) return "console.log('Pages: 1')"
+        if (file.endsWith('pdftoppm')) return `process.stdout.write(Buffer.from('${png.toString('base64')}','base64'))`
+        return args[0] === '--list-langs' ? `console.log('List of available languages:\\n${sets}')` : "console.log('Bonjour')"
+      }
+      const spawnEngine: SpawnOcr = (file, args, options) => spawn(process.execPath, ['-e', `process.stdin.resume().on('end',()=>{${answer(file, args)}})`], { stdio: options.stdio })
       const page = { showsPdf: async () => true, cachedPdf: async () => ({ kind: 'bytes' as const, bytes: Buffer.from('%PDF-1.7 /Subtype /Image') }) }
-      for (const [text, last, read] of [
-        [async () => 'Bonjour', { step: 'done', pages: 1, noCopy: true }, ['Bonjour']],
-        [null, { step: 'impossible', pages: 0, reason: 'no-engine' }, undefined]
-      ] as const) {
+      let installed = true
+      const tools = { find: (name: string) => `/usr/bin/${name}`, exists: () => installed, spawnEngine }
+      const run = async (): Promise<[unknown, unknown]> => {
         const states: unknown[] = []
-        const ocr = createPdfOcr((_id, state) => states.push(state), () => page, undefined, { text, find: (name) => `/usr/bin/${name}`, spawnEngine })!
+        const ocr = createPdfOcr((_id, state) => states.push(state), () => page, undefined, tools)!
         await ocr.look('t', 'https://example.com/a.pdf')
         await ocr.start('t', 'fr')
-        expect(states.at(-1)).toEqual(last)
-        expect(ocr.text('t')?.pages).toEqual(read)
+        return [states.at(-1), ocr.text('t')?.pages]
       }
+      expect(await run()).toEqual([{ step: 'done', pages: 1, noCopy: true }, ['Bonjour']])
+      sets = 'osd'
+      expect(await run()).toEqual([{ step: 'failed', pages: 1, reason: 'no-language-data' }, undefined])
+      installed = false
+      expect(await run()).toEqual([{ step: 'impossible', pages: 0, reason: 'no-engine' }, undefined])
     } finally {
+      warn.mockRestore()
       Object.defineProperty(process, 'platform', platform)
     }
   })

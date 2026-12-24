@@ -1,6 +1,7 @@
 // The wiring of the scanned PDFs (main/ocr/pdf-ocr.ts) to Electron, and the door of its buttons (channels `pdfOcrAction` and `pdfOcrText`).
 // The interface says which tab and which button; neither is trusted: an action runs only for the tab on screen.
 
+import { existsSync } from 'node:fs'
 import { stat, writeFile } from 'node:fs/promises'
 import { basename, extname, join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -12,25 +13,27 @@ import { PLATFORM_FACTS, platformOf } from '@shared/platform'
 import { isPdfOcrAction, isPdfOcrLanguage, joinedPages, type PdfOcrState, type PdfOcrText } from '@shared/pdf-ocr'
 import { isBuiltApp } from '../runtime'
 import type { CachedPdf } from '../engine/cached-pdf'
-import { ocrHelperPath, type SpawnOcr } from '../ocr/engines'
-import { linuxPdfEngine, macPdfEngine, windowsPdfEngine, type PdfEngine } from '../ocr/pdf-engine'
+import { linuxOcrEngine, ocrHelperPath, tesseractPath, type SpawnOcr } from '../ocr/engines'
+import { linuxPdfEngine, macPdfEngine, PDF_PAGE_TIMEOUT_MS, windowsPdfEngine, type PdfEngine } from '../ocr/pdf-engine'
 import { readLocalPdf, readWebPdf } from '../ocr/pdf-file'
-import type { OcrEngine } from '../ocr/recognize'
 import { PdfOcr } from '../ocr/pdf-ocr'
 
-/** The reading of an image under Linux, where Tesseract is plugged in (card 2132). Null until then: the banner says it cannot be done. */
-const linuxTextEngine = (): OcrEngine | null => null
-
-/** What the reading under Linux is made of: the text engine, and how Poppler is found and started (the engine's own when left out). */
+/** How the programs of Linux are found and started (the engines' own when left out): Poppler draws a page, Tesseract reads it. */
 export interface LinuxPdfTools {
-  text: OcrEngine | null
   find?: (name: string) => string | null
+  exists?: (path: string) => boolean
   spawnEngine?: SpawnOcr
 }
 
 function engineOf(platform: ReturnType<typeof platformOf>, linux: LinuxPdfTools): PdfEngine {
   if (platform === 'win32') return windowsPdfEngine()
-  if (platform === 'linux') return linuxPdfEngine(linux.text, linux.find, linux.spawnEngine)
+  if (platform === 'linux') {
+    const { find, exists = existsSync, spawnEngine } = linux
+    // A drawn page is large: it gets the time of a page, not the time of an image.
+    const text = linuxOcrEngine(spawnEngine, exists, PDF_PAGE_TIMEOUT_MS)
+    // Looked for at each document: a Tesseract installed since the window opened is used, a missing one is said.
+    return linuxPdfEngine(text, find, spawnEngine, () => tesseractPath(exists) !== undefined)
+  }
   return macPdfEngine(ocrHelperPath({ built: isBuiltApp(), resourcesPath: process.resourcesPath, appPath: app.getAppPath() }))
 }
 
@@ -44,7 +47,7 @@ export function createPdfOcr(
   changed: (tabId: string, state: PdfOcrState | undefined) => void,
   pageOf: (tabId: string) => PdfOcrTab | undefined,
   ephemeral?: (tabId: string) => boolean,
-  linux: LinuxPdfTools = { text: linuxTextEngine() }
+  linux: LinuxPdfTools = {}
 ): PdfOcr | null {
   const platform = platformOf(process.platform)
   if (!PLATFORM_FACTS[platform].pdfText) return null

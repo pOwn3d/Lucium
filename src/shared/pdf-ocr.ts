@@ -22,7 +22,7 @@ export const isPdfOcrLanguage = (value: unknown): value is PdfOcrLanguage => (PD
 
 /** Why a document cannot be read at all. */
 export type PdfOcrRefusal = 'locked' | 'invalid' | 'too-large' | 'no-engine' | 'no-windows-ocr' | 'not-kept'
-export type PdfOcrFailure = 'failed' | 'empty' | 'no-language' | 'has-text' | PdfOcrRefusal
+export type PdfOcrFailure = 'failed' | 'empty' | 'no-language' | 'no-language-data' | 'has-text' | PdfOcrRefusal
 
 export interface PdfOcrState {
   /** offer: the banner proposes; confirm: a long document; reading; done: the text is in the panel; failed; impossible: this document cannot be read. */

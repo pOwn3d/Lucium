@@ -172,6 +172,7 @@ describe('what the other systems cannot do', () => {
       expect(shown).not.toContain(t('pdf-ocr.reconnaitre'))
     }
     expect(banner({ step: 'failed', pages: 1, reason: 'no-language' })).toContain(t('pdf-ocr.sans-langue'))
+    expect(banner({ step: 'failed', pages: 1, reason: 'no-language-data' })).toContain(t('browser.image-tesseract-sans-langue'))
   })
 
   it('says that no copy is made, in place of the button', () => {

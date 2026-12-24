@@ -82,7 +82,7 @@ export function PdfOcrBanner({ state, run, narrow = false, unclear = [], showPag
         : step === 'confirm'
           ? t('pdf-ocr.long', { pages, minutes: Math.ceil((pages * PDF_OCR_LIMITS.secondsPerPage) / 60) })
           : step === 'failed'
-            ? t(state.reason === 'empty' ? 'pdf-ocr.aucun-texte' : state.reason === 'no-language' ? 'pdf-ocr.sans-langue' : 'pdf-ocr.echec')
+            ? t(state.reason === 'empty' ? 'pdf-ocr.aucun-texte' : state.reason === 'no-language' ? 'pdf-ocr.sans-langue' : state.reason === 'no-language-data' ? 'browser.image-tesseract-sans-langue' : 'pdf-ocr.echec')
             : t(pages ? 'pdf-ocr.c-est-une-image' : 'pdf-ocr.site-titre')
   const stoppable = step === 'reading' || step === 'confirm'
   return (
