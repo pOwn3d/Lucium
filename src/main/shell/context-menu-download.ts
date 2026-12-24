@@ -6,7 +6,7 @@ import type { MenuTarget } from '@shared/ipc'
 import { canPauseDownload, offersResume } from '@shared/downloads-view'
 import { applicationName, fileTypeOf, mayOpenWithApplication } from '@shared/open-with'
 import { t } from '@shared/i18n'
-import { trashLabel } from '@shared/platform'
+import { revealLabel, trashLabel } from '@shared/platform'
 import type { StateStore } from '../store'
 import type { Browser } from './browser'
 import { currentPlatform } from '../platform'
@@ -34,7 +34,7 @@ export function downloadMenuItems(target: Extract<MenuTarget, { kind: 'download'
       : []),
     // A row that stands for a record on disk shows host and path only: the link it could copy is not the address.
     { label: t('ctx.copier-le-lien-de-telechargement'), enabled: !(download.recorded === true && download.state === 'interrupted'), click: () => void clipboard.writeText(download.url).catch(fail('copy the download link')) },
-    { label: currentPlatform().revealLabel, enabled: done, click: () => shell.showItemInFolder(download.path) },
+    { label: revealLabel(currentPlatform().id), enabled: done, click: () => shell.showItemInFolder(download.path) },
     { type: 'separator' },
     // Setting "Pause et reprise des téléchargements": the entry is there only while it is on.
     ...(downloadPause && canPauseDownload(download)

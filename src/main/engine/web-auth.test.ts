@@ -46,6 +46,7 @@ vi.mock('electron', async () => {
     isDestroyed(): boolean {
       return this.destroyed
     }
+    removeMenu(): void {}
     destroy(): void {
       this.destroyed = true
     }

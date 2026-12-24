@@ -13,6 +13,7 @@ import { isPdfViewerUrl } from '@shared/pdf-viewer'
 import { canRead } from '@shared/reader'
 import { hasSiteCache } from '@shared/toolbar-layout'
 import { siteActions, type SiteActionId } from '@shared/site-actions'
+import { textWindow } from './text-translate-window'
 import type { StateStore } from '../store'
 import type { Browser } from './browser'
 import { captureActivePage } from './capture'
@@ -57,6 +58,7 @@ export function moreMenuItems(target: Extract<MenuTarget, { kind: 'toolbar' }>, 
     privateWindow: browser.isPrivate(),
     settings: state.settings,
     shareSheet: PLATFORM_FACTS[platform].shareSheet && hasShareMenu(),
+    imageText: PLATFORM_FACTS[platform].imageText,
     annotateEnabled: annotateToolbarFlag(process.env).annotateEnabled === true
   })
   const page = /^https?:/i.test(tab.url) ? tab.url : null
@@ -87,6 +89,10 @@ export function moreMenuItems(target: Extract<MenuTarget, { kind: 'toolbar' }>, 
         return { label: t('cmd.rechercher-dans-la-page'), glyph: 'search', accelerator: acc('find'), click: () => browser.openOverlay({ panel: 'find' }) }
       case 'translate':
         return { label: t('translate.translate'), glyph: 'translate', click: () => browser.openOverlay({ panel: 'translate' }) }
+      case 'translate-text':
+        return { label: t('cmd.traduire-du-texte'), glyph: 'translate', click: () => textWindow()?.open('', null, browser.isPrivate(), store.get().activeSpaceId) }
+      case 'translate-zone':
+        return { label: t('cmd.traduire-une-zone'), glyph: 'capture-area', click: () => browser.openOverlay({ panel: 'capture', translate: true }) }
       case 'capture':
         return { label: t('toolbar.capturer'), glyph: 'capture', submenu: capture }
       case 'annotate':
@@ -96,7 +102,7 @@ export function moreMenuItems(target: Extract<MenuTarget, { kind: 'toolbar' }>, 
       case 'tweak':
         return { label: t('toolbar.retoucher-ce-site'), glyph: 'brush', click: () => browser.openOverlay({ panel: 'boost', host }) }
       case 'share':
-        return { label: t('toolbar.partager'), glyph: 'share', accelerator: acc('share'), click: () => win !== undefined && sharePage(store, win) }
+        return { label: t('toolbar.partager'), glyph: 'share', accelerator: acc('share'), click: () => win !== undefined && sharePage(browser, store, win) }
       case 'notes':
         return { label: t('toolbar.toutes-les-notes'), glyph: 'document', click: () => browser.openOverlay(NOTES_LIST_REQUEST) }
       case 'split':

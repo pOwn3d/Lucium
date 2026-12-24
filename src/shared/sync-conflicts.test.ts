@@ -363,7 +363,7 @@ describe('sync conflicts: the sentences of « Conflit réglé »', () => {
     expect(FIELD_KEYS.has('folderId')).toBe(true)
     expect(FIELD_KEYS.has('constructor')).toBe(false)
     expect(KIND_KEYS.has('order')).toBe(true)
-    expect(SETTING_KEYS.size).toBe(8)
+    expect(SETTING_KEYS.size).toBe(9)
   })
 })
 

@@ -1,12 +1,14 @@
 // `window.lucium`: everything the interface can ask of the main process, as the preload exposes it. Moved out of ipc.ts as it was;
 // ipc.ts still exports it.
 
+import type { TextTranslateReply, TextTranslateRequest } from './translate-text'
 import type { StoreViewRect } from './store-view'
 import type { FileOfferAnswer, FileOfferReply } from './file-offer'
 import type { TabCardAnchor, TabCardCommand, TabCardRequest, TabCardSize } from './tab-card'
 import type { AboutUpdateState } from './about'
 import type { LibraryReply, LibraryRequest } from './file-library'
 import type { LocalSiteAction } from './local-site'
+import type { PdfOcrAction, PdfOcrText } from './pdf-ocr'
 import type { BlockedHost } from './blocked-hosts'
 import type { OllamaModelList } from './ollama'
 import type { LiveTokenReply, LiveTokenRequest } from './live-token'
@@ -114,6 +116,10 @@ export interface LuciumApi {
   answerPermission(id: string, allow: boolean, remember: boolean): void
   /** The sign-in panel's answer: the credentials, or null to cancel. They go to the engine and nowhere else. */
   answerAuth(id: string, credentials: { username: string; password: string } | null): void
+  /** The certificate sheet's answer: the fingerprint of the certificate to present, or null to present none. The main process reads both again. */
+  answerClientCertificate(id: string, fingerprint: string | null, remember: boolean): void
+  /** Opens the certificate manager of the system (macOS and Windows): the interface names no path. */
+  openCertificateManager(): void
   /** The extension sheet's answer: install (or update), or refuse. The renderer is not trusted: only the pending request of that id is answered. */
   answerExtensionReview(id: string, allow: boolean, proxy?: boolean): void
   /** « Afficher la copie » of the sheet « Ces données viennent de Lucium {version} »: the main process shows the copy it made, which the window never names (no path crosses this channel). */
@@ -245,10 +251,16 @@ export interface LuciumApi {
   revealTaskSnapshot(): void
   /** The tile « Partager » of the site panel: opens the system share menu for the current page (what Page › Share… does). */
   shareSite(): void
+  /** « Copier l’image » and « Enregistrer… » of the QR sheet: the main process draws the code of the address its open sheet holds. */
+  qrImage(action: 'copy' | 'save'): void
   /** Opens the developer tools of the current page. */
   openDevTools(): void
   /** A button of the strip of a local site, for the tab the strip is under (shared/local-site.ts). */
   localSiteAction(tabId: string, action: LocalSiteAction): void
+  /** A button of the banner or of the panel of a scanned PDF (shared/pdf-ocr.ts); `argument` is a page number or a language. */
+  pdfOcrAction(tabId: string, action: PdfOcrAction, argument?: number | string): void
+  /** The text recognized in the PDF of the tab on screen; null when there is none. */
+  pdfOcrText(tabId: string): Promise<PdfOcrText | null>
   /** Asks the user for a folder; resolves to its path, or null when they cancel. */
   chooseFolder(): Promise<string | null>
   /** Settings › Téléchargements et fichiers › Plus de réglages › Changer… : opens the box that chooses the application remembered for a type of file (an extension without its dot). */
@@ -363,6 +375,8 @@ export interface LuciumApi {
   firstLaunchConfirm(token: string): Promise<ImportReport>
   /** Replaces text in the editable parts of the current page; resolves to the sentence that says how many were replaced. */
   findReplace(request: ReplaceRequest): Promise<string>
+  /** « Traduire du texte… » and the panel of an image or a zone (shared/translate-text.ts). */
+  translateText(request: TextTranslateRequest): Promise<TextTranslateReply>
   /** The panel "Traduire cette page": asks the main process for a view of it, or to do one thing (translate, restore, look up or download a model). Null when refused. */
   translate(request: TranslateRequest): Promise<TranslateView | null>
   /** The application's version for Settings › À propos et mises à jour › À propos, read by the main process; '' when it is not one. */
@@ -388,8 +402,8 @@ export interface LuciumApi {
   clearErrorLog(): Promise<void>
   /** Aide › Signaler un problème…: the report the main process builds (shell/problem-report.ts), kept for `saveProblemReport`; null when refused. Nothing is sent. */
   problemReport(): Promise<string | null>
-  /** « Enregistrer… » of that sheet: the save dialog of the main process, then the report last given by `problemReport` written where the user chose. */
-  saveProblemReport(): Promise<ProblemReportSave>
+  /** « Enregistrer… » of that sheet: the save dialog of the main process, then the report last given by `problemReport`, with the person's own `words`, written where the user chose. */
+  saveProblemReport(words: string): Promise<ProblemReportSave>
   /** The link of that sheet: the community page of the site in a tab of the window. The interface never sends an address. */
   openProblemSite(): void
   /** Shows (or, with null, hides) the tooltip capsule at the pointer. */

@@ -112,6 +112,14 @@ describe('the menu bar of the window', () => {
     expect(rule('.shell .stage.with-toolbar.has-menu-bar')).toBe(margin(TOOLBAR_BAR_HEIGHT + MENU_BAR_HEIGHT))
   })
 
+  // The bar and the toolbar are redrawn by their key on a change of language. They are siblings: with one key for both, React left the bar of the former
+  // language under the new one (two menu bars on screen, one in English, one in French).
+  it('has a key of its own, apart from the toolbar beside it', () => {
+    const app = readFileSync(join(__dirname, 'App.tsx'), 'utf8')
+    expect(app).toContain('<WindowMenuBar key={`menu-bar:${getLanguage()}`} />')
+    expect(app).toContain('<Toolbar key={`toolbar:${getLanguage()}`}')
+  })
+
   it('draws the marked title as the one under the pointer', () => {
     const css = readFileSync(join(__dirname, 'window-menu-bar.css'), 'utf8')
     expect(css).toMatch(/button\[aria-expanded='true'\] \{[^}]*\bbackground:/)

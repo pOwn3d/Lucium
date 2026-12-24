@@ -45,8 +45,8 @@ describe('hostProblem', () => {
 
 describe('what the build asks of each processor', () => {
   it('gives the native helpers the --arch of the build, and electron-builder nothing for Apple silicon', () => {
-    expect(nativeBuildArgs('arm64')).toEqual([['native/vault-keychain/build.sh', '--arch', 'arm64'], ['native/vault-xpc/build.sh', '--arch', 'arm64'], ['native/system-translate/build.sh', '--arch', 'arm64'], ['native/ocr-vision/build.sh', '--arch', 'arm64']])
-    expect(nativeBuildArgs('x64').map((args) => args.at(-1))).toEqual(['x64', 'x64', 'x64', 'x64'])
+    expect(nativeBuildArgs('arm64')).toEqual([['native/vault-keychain/build.sh', '--arch', 'arm64'], ['native/vault-xpc/build.sh', '--arch', 'arm64'], ['native/system-translate/build.sh', '--arch', 'arm64'], ['native/ocr-vision/build.sh', '--arch', 'arm64'], ['native/spotlight/build.sh', '--arch', 'arm64']])
+    expect(nativeBuildArgs('x64').map((args) => args.at(-1))).toEqual(['x64', 'x64', 'x64', 'x64', 'x64'])
     expect(builderArchArgs('arm64')).toEqual([])
     expect(builderArchArgs('x64')).toEqual(['--x64'])
   })
@@ -96,7 +96,7 @@ describe('macArchOf and archOfMacTarget', () => {
 // The native helpers' build.sh: only the reading of --arch is run here (a word that names no processor stops before anything is compiled); `x64` is read as text,
 // since running it on a Mac would compile the helper. The three scripts take the same words and map x64 to x86_64.
 describe('native/*/build.sh --arch', () => {
-  const scripts = ['vault-keychain', 'vault-xpc', 'system-translate', 'ocr-vision'].map((name) => ({ name, path: fileURLToPath(new URL(`../../native/${name}/build.sh`, import.meta.url)) }))
+  const scripts = ['vault-keychain', 'vault-xpc', 'system-translate', 'ocr-vision', 'spotlight'].map((name) => ({ name, path: fileURLToPath(new URL(`../../native/${name}/build.sh`, import.meta.url)) }))
 
   it('map x64 to x86_64, arm64 to arm64 and universal to both, in each of the three helpers', () => {
     for (const { name, path } of scripts) {

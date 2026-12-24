@@ -77,6 +77,14 @@ describe('what the popover offers', () => {
     }
   })
 
+  it('says so when nothing is offered, and not when a page has an offer', () => {
+    const text = 'Aucune traduction proposée pour cette page.'
+    calls.snapshot = snapshotWith({ runtime: { pageLanguage: 'fr' } })
+    expect(markup(createElement(TranslatePopover, { anchor: { x: 0, y: 0, width: 1, height: 1 } }))).toContain(text)
+    calls.snapshot = snapshotWith()
+    expect(markup(createElement(TranslatePopover, { anchor: { x: 0, y: 0, width: 1, height: 1 } }))).not.toContain(text)
+  })
+
   it('offers nothing for a page in the target language, a PDF, or with the function off', () => {
     for (const over of [{ runtime: { pageLanguage: 'fr' } }, { url: 'https://www.news.example/report.pdf' }, { settings: { translateLocal: false } }]) {
       expect(popoverModel(snapshotWith(over)), JSON.stringify(over)).toMatchObject({ offer: null, primary: null, others: [] })

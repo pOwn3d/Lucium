@@ -31,7 +31,7 @@
 /* `.fb` carries `lu`, whose `.lu :focus-visible` (ui.css, weight 0,2,0) draws a 2 px square ring on any focused child and beats the `outline: 0` above (0,1,0):
    that was the blue rectangle inside the pill. This rule weighs more (0,3,0); the focus is shown by the pill (`.fb-field:focus-within`). */
 .fb .fb-input:focus-visible { outline: 0; }
-.fb-input::placeholder { color: var(--texte-3); }
+.fb-input::placeholder { color: var(--texte-2); }
 .fb-count { flex: none; margin: 0 2px; font-size: var(--t-aide); line-height: 17px; color: var(--texte-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
 /* No match: the words are the danger's colour as well. */
 .fb-none { color: var(--danger); font-weight: var(--g-fort); }

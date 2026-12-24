@@ -52,7 +52,7 @@ describe.each(['darwin', 'win32', 'linux'] as const)('the interface on %s', (pla
     // a note only where the system has a share menu.
     expect(shareTile()).toBe(mac)
     const state = (holder.snapshot as { state: ReturnType<typeof createInitialState> }).state
-    const offered = siteActions({ url: 'https://exemple.fr/a', host: 'exemple.fr', privateTab: false, privateWindow: false, settings: state.settings, shareSheet: PLATFORM_FACTS[platform].shareSheet, annotateEnabled: false })
+    const offered = siteActions({ url: 'https://exemple.fr/a', host: 'exemple.fr', privateTab: false, privateWindow: false, settings: state.settings, shareSheet: PLATFORM_FACTS[platform].shareSheet, imageText: PLATFORM_FACTS[platform].imageText, annotateEnabled: false })
     expect(offered.includes('share')).toBe(mac)
     expect(noteMenuItems('x', false, mac).some((item) => item.id === 'share')).toBe(mac)
   })

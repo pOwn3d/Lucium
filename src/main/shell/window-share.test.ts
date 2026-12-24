@@ -46,6 +46,7 @@ vi.mock('electron', () => {
     onTop: unknown[] = []
     destroyed = false
     private listeners = new Map<string, Array<() => void>>()
+    setMenuBarVisibility(): void {}
     static getFocusedWindow(): unknown {
       return electron.focused.win
     }

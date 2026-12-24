@@ -7,7 +7,6 @@ import { en } from './i18n-en'
 import { fr } from './i18n-fr'
 import { setLanguage } from './i18n'
 import { interfaceMayDispatch } from './ipc-policy'
-import { SETTINGS_PANES } from './ipc'
 import { defaultSettings, type Settings } from './model'
 import { categoryOfKey } from './settings-catalog'
 import {
@@ -243,10 +242,9 @@ describe('« Annuler »', () => {
 })
 
 describe('the complete configuration', () => {
-  it('asks every question of every category, in the order of the window', () => {
+  it('asks exactly eight questions, in this order', () => {
     const all = guideQuestionsOf('all')
-    expect(all.map((q) => q.id)).toEqual(SETTINGS_PANES.flatMap((pane) => guideQuestionsOf(pane).map((q) => q.id)))
-    expect(all.length).toBe(GUIDE_QUESTIONS.length)
+    expect(all.map((q) => q.id)).toEqual(['mises-a-jour', 'moteur', 'bloqueur', 'veille', 'liens', 'ou-enregistrer', 'copies', 'apparence'])
     // « Suivant » on each question, as preselected, leads through all of them, then to the one summary.
     let answers = {}
     const visited: string[] = []
@@ -262,11 +260,10 @@ describe('the complete configuration', () => {
     expect(guidePlan(all, defaults(), answers).count).toBe(0)
   })
 
-  it('ends with one summary of the changes of every category, in their order', () => {
-    const plan = guidePlan(guideQuestionsOf('all'), defaults(), { 'onglets-prives': 'non', apparence: 'sombre', pistage: 'rien', veille: 'modere' })
-    expect(plan.items.map((item) => item.question.id)).toEqual(['apparence', 'veille', 'pistage', 'onglets-prives'])
-    expect(plan.items.map((item) => item.question.pane)).toEqual(['appearance', 'tabs', 'protection', 'profiles'])
-    expect(plan.count).toBe(1 + 2 + 3 + 1)
+  it('ends with one summary of the changes, in the order asked, without the questions it does not ask', () => {
+    const plan = guidePlan(guideQuestionsOf('all'), defaults(), { 'onglets-prives': 'non', apparence: 'sombre', veille: 'modere' })
+    expect(plan.items.map((item) => item.question.id)).toEqual(['veille', 'apparence'])
+    expect(plan.count).toBe(2 + 1)
   })
 
   it('opens from the menu and the sheets at an address the Settings window knows', () => {

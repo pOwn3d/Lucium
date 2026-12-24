@@ -1,5 +1,0 @@
-/* The welcome of the first launch (WelcomeSheet.tsx): the sheet of ui/surfaces.tsx at 440 px; this draws the three blocks of its body. Tokens only. */
-.wc-block { display: flex; flex-direction: column; align-items: flex-start; gap: var(--e-2); padding: var(--e-3); border-radius: var(--r-moyen); background: var(--surface-2); }
-.wc-block h3 { font-size: var(--t-texte); font-weight: var(--g-fort); color: var(--texte); }
-.lu-sheet-form .wc-block p { color: var(--texte); }
-.lu-sheet-form .wc-block p.lu-help { color: var(--texte-3); }

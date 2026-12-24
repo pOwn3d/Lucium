@@ -312,7 +312,9 @@ export function rankCandidates(
   )
   // "Personnaliser l'espace" no longer names what it holds: the colour and the profile of the space still find it.
   const spaceContents = nameScore(t('cmd.personnaliser-l-espace-synonymes'), q) > 0
-  result.push(...actionCandidates(state, options.platform, options.private === true).filter((c) => matchScore(c.label, q) > 0 || (spaceContents && c.kind === 'action' && c.action === 'edit-space')))
+  // Letters found in order but apart never count for a command (« thème » is in « téléchargements »). Closing answers to its other names.
+  const closeName = nameScore(t('cmd.archiver-l-onglet-synonymes'), q) > 0
+  result.push(...actionCandidates(state, options.platform, options.private === true).filter((c) => matchScore(c.label, q) >= 50 || nameScore(c.label, q) > 0 || (c.kind === 'action' && ((spaceContents && c.action === 'edit-space') || (closeName && c.action === 'close-tab')))))
   result.push(...searchOnlyActions(state, options.platform).filter((c) => nameScore(c.label, q) > 0))
   result.push(...discoverActions(options.private === true).filter((c) => nameScore(c.label, q) > 0))
   result.push(...fileLibraryActions(options.private === true).filter((c) => nameScore(c.label, q) > 0))
@@ -338,6 +340,13 @@ export function rankCandidates(
   result.push(...windowSidebarActions(state, options.windowSidebar).filter((c) => nameScore(c.label, q) > 0))
   result.push(...webPanelCandidates(q, state, options.private === true))
   result.push(...moveCandidates(q, state), ...paneCandidates(q), ...extensionCandidates(q, extensions, activeProfileId(state)), ...windowCandidates(q, options.windows))
+  // Among the commands, those whose name begins with what is typed come first; the others keep their order.
+  const actions = result.filter((c) => c.kind === 'action')
+  const typed = fold(q)
+  const starts = (c: Candidate): number => (fold(c.label).startsWith(typed) ? 0 : 1)
+  const ordered = [...actions].sort((a, b) => starts(a) - starts(b))
+  let next = 0
+  for (let at = 0; at < result.length; at++) if (result[at]!.kind === 'action') result[at] = ordered[next++]!
   // A calculation leads the list, ahead of the strongest tab or the search itself. A switched-off calculator never reads the text.
   const calc = state.settings.commandBarCalc ? calculatorRow(q) : null
   if (calc) result.unshift({ kind: 'calc', id: 'calc', label: `= ${calc.display}`, detail: calc.expression, copy: calc.copy })

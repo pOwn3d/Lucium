@@ -1,5 +1,5 @@
 /* The panel of ⌃Tab (refonte A06), over the page with no veil, in the tokens: it follows the system and the accent of the space. The sizes are the
-   ones of CYCLE_PANEL (src/shared/tab-cycle.ts): top 2 + cards (125 + 2 x 12) + foot 74 = 225. The panel fills its layer, which leaves a margin for
+   ones of CYCLE_PANEL (src/shared/tab-cycle.ts): top 2 + cards (142 + 2 x 12) + foot 74 = 242. The panel fills its layer, which leaves a margin for
    the shadow. */
 .tc-panel {
   position: fixed; left: 60px; right: 60px; top: 60px; bottom: 60px; box-sizing: border-box;
@@ -9,7 +9,7 @@
 .tc-cards { grid-row: 2; display: flex; justify-content: safe center; align-items: flex-start; gap: 10px; padding: 12px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
 .tc-cards::-webkit-scrollbar { display: none; }
 :root[data-scrollbars='always'] .tc-cards { scrollbar-width: thin; scrollbar-color: var(--text-3) transparent; }
-.tc-card { flex: none; width: 150px; height: 125px; box-sizing: border-box; padding: 5px; display: grid; grid-template-rows: 92px 18px; gap: 4px; border: 2px solid transparent; border-radius: var(--r-m); }
+.tc-card { flex: none; width: 150px; height: 142px; box-sizing: border-box; padding: 5px; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 92px 18px 14px; gap: 2px; border: 2px solid transparent; border-radius: var(--r-m); }
 .tc-card.selected { background: var(--accent-soft); border-color: var(--accent); }
 .tc-thumb { height: 92px; overflow: hidden; border-radius: var(--r-s); border: 1px solid var(--line); background: var(--surface); display: flex; }
 .tc-thumb.pair.horizontal { gap: 2px; }
@@ -20,12 +20,16 @@
 .tc-thumb.grid.span-left > :first-child, .tc-thumb.grid.span-right > :nth-child(2) { grid-row: span 2; }
 .tc-thumb > * { flex: 1 1 0; min-width: 0; min-height: 0; }
 .tc-img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top center; }
-/* A page that was never shown: a ground tinted with the accent and a crossed eye. */
+/* A page that was never shown: a ground tinted with the accent and the icon of its site. */
 .tc-none { display: grid; place-items: center; background: linear-gradient(155deg, color-mix(in srgb, var(--accent) 16%, var(--surface)), var(--surface-3)); color: var(--text-2); }
-.tc-icons { display: flex; justify-content: center; gap: 4px; }
-.tc-icon { flex: none; width: 18px; height: 18px; border-radius: 5px; }
+.tc-big { width: 40px; height: 40px; border-radius: var(--r-s); }
+.tc-big-emoji { font-size: 34px; line-height: 40px; text-align: center; }
+.tc-name { display: flex; justify-content: center; align-items: center; gap: 4px; min-width: 0; font-size: var(--t-s); line-height: 18px; }
+.tc-name > span:last-child, .tc-host { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.tc-host { font-size: var(--t-xs); line-height: 14px; text-align: center; color: var(--text-2); }
+.tc-icon { flex: none; width: 16px; height: 16px; border-radius: 5px; }
 .tc-blank { background: var(--tile-active); }
-.tc-emoji { font-size: 14px; line-height: 18px; text-align: center; }
+.tc-emoji { font-size: 13px; line-height: 16px; text-align: center; }
 .tc-chosen { display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 0 16px; text-align: center; }
 .tc-chosen > * { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; line-height: 18px; }
 .tc-chosen b { font-size: var(--t-m); font-weight: var(--w-semibold); }

@@ -27,7 +27,7 @@ let host: HTMLElement
 
 const tab = (id: string, spaceId: string, title: string, extra: Partial<TabItem> = {}): TabItem => ({ id, spaceId, title, url: `https://${id}.example.org/page`, lastActiveAt: 1, createdAt: 1, pinned: false, ...extra }) as TabItem
 
-function show(pictures: Record<string, string> = {}, first: { pinned?: true; faviconUrl?: string } = {}): void {
+function show(pictures: Record<string, string> = {}, first: { pinned?: true; faviconUrl?: string; url?: string } = {}): void {
   const base = createInitialState({ now: 0, newId: () => 'x' })
   const home = base.spaces[0]!
   const state: SidebarState = {
@@ -218,6 +218,14 @@ describe('an icon that does not load', () => {
     expect(card.querySelectorAll('img')).toHaveLength(0)
     expect(card.querySelector('.tg-letter')!.textContent).toBe('D')
     expect(card.querySelector('.tg-fav-letter')!.textContent).toBe('D')
+  })
+
+  it('shows a globe, not a lone digit, for an address that is a number', () => {
+    show({}, { url: 'http://127.0.0.1:8780/formulaire.html' })
+    const card = cards()[0]!
+    expect(card.querySelector('.tg-letter')!.textContent).toBe('')
+    expect(card.querySelector('.tg-letter svg')).not.toBeNull()
+    expect(card.querySelector('.tg-fav-letter svg')).not.toBeNull()
   })
 
   it('leaves a picture of the page in front of the icon', () => {

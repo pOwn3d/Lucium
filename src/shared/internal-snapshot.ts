@@ -42,7 +42,7 @@ function extensionChoices(profiles: ProfileOverrides): ProfileOverrides {
 }
 
 /** The part of the snapshot of a window the reduced one is made from. */
-export type InternalSnapshotSource = Pick<UiSnapshot, 'extensions' | 'platform' | 'scrollBarsAlways'> & { state: { settings: Settings } }
+export type InternalSnapshotSource = Pick<UiSnapshot, 'extensions' | 'platform' | 'scrollBarsAlways' | 'differentiate'> & { state: { settings: Settings } }
 
 /**
  * The snapshot for the Extensions page. `locked`: the application is locked, and the list of the extensions is not told (as the lock screen is not told it).
@@ -64,6 +64,7 @@ export function internalSnapshot(source: InternalSnapshotSource, locked: boolean
     sidePanel: null,
     toast: null,
     platform: source.platform,
-    ...(source.scrollBarsAlways === true ? { scrollBarsAlways: true as const } : {})
+    ...(source.scrollBarsAlways === true ? { scrollBarsAlways: true as const } : {}),
+    ...(source.differentiate === true ? { differentiate: true as const } : {})
   }
 }

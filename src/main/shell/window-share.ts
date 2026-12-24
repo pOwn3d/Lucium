@@ -26,6 +26,7 @@ import { t } from '@shared/i18n'
 import { isFromSurface, sourceForView } from '@shared/surface-guard'
 import { shutByLock } from './lock-gate'
 import { COMMAND_WIDTH, giveFocusBack, hideFromSwitchers, keepAbove, paletteWindowOptions, type Opener } from './share-palette-window'
+import { currentPlatform } from '../platform'
 
 export { COMMAND_WIDTH }
 
@@ -323,6 +324,7 @@ export class WindowShare {
       webPreferences: { partition: VIEW_PARTITION, preload: this.deps.viewPreload, sandbox: true, contextIsolation: true, nodeIntegration: false, nodeIntegrationInSubFrames: false, webviewTag: false }
     })
     this.view = view
+    currentPlatform().hideWindowMenu(view)
     view.once('ready-to-show', () => view.show())
     // Each time the page loads (a new share reloads it), it gets the brush chosen so far, before any stroke.
     view.webContents.on('did-finish-load', () => {

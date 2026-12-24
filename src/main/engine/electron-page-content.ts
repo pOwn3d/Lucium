@@ -250,6 +250,15 @@ export abstract class ElectronPageContent extends ElectronPageNavigation {
       throw error
     }
   }
+  viewSize(): { width: number; height: number } {
+    const { width, height } = this.view.getBounds()
+    return { width, height }
+  }
+
+  replaceSelection(text: string): void {
+    this.webContents.replace(text)
+  }
+
   translateScript(code: string): Promise<unknown> {
     return this.webContents.executeJavaScriptInIsolatedWorld(TRANSLATE_WORLD, [{ code }])
   }

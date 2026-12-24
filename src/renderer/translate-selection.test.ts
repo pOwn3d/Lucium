@@ -52,6 +52,18 @@ describe('the bubble of the selection', () => {
   })
 })
 
+describe('a selection that was not translated', () => {
+  it('says why and offers to try the same selection again', async () => {
+    const translate = vi.fn(() => Promise.resolve(null))
+    installBridge({ closeOverlay, translate })
+    mounted = mount(createElement(TranslateSelection, { anchor: { x: 0, y: 0, width: 1, height: 1 }, error: t('translate.msg-no-language') }))
+    const container = mounted.container as HTMLElement
+    expect(problem(container)).toContain(t('translate.msg-no-language'))
+    await click(button(container, t('templates.reessayer')))
+    expect(translate).toHaveBeenCalledWith({ action: 'selection-again' })
+  })
+})
+
 describe('a page the engine says it could not translate', () => {
   it.each([['nothing', null], ['an error', { state: 'error' }]])('is said when the answer is %s, and the bubble stays open', async (_name, answer) => {
     const container = bubble({ translate: () => Promise.resolve(answer) })

@@ -19,26 +19,16 @@ function launch(patch: Partial<ReturnType<typeof defaultSettings>>, version = '0
 
 describe('the first session', () => {
   beforeEach(() => resetFirstSessionForTest())
-  it('is the one that opened the first-launch guide or the welcome, and no other (SPEC § 19.5)', () => {
+  it('is the one that opened the first-launch guide, and no other (SPEC § 19.5)', () => {
     expect(isFirstSession()).toBe(false)
     launch({}, '0.2.0', false)
     expect(isFirstSession()).toBe(false)
     launch({}, '0.2.0', true)
     expect(isFirstSession()).toBe(true)
-    resetFirstSessionForTest()
-    launch({ welcomeDone: false, firstLaunchDone: true, lastSeenVersion: '' }, '0.2.0', true)
-    expect(isFirstSession()).toBe(true)
   })
 })
 
 describe('the first launch', () => {
-  it('opens the legacy welcome sheet for a fresh profile whose guide is already noted as shown', () => {
-    const run = launch({ welcomeDone: false, firstLaunchDone: true, lastSeenVersion: '' }, '0.2.0', true)
-    expect(run.result).toBe('welcome')
-    expect(run.opened).toEqual([{ panel: 'welcome' }])
-    expect(run.settings()).toMatchObject({ welcomeDone: true, lastSeenVersion: '0.2.0' })
-  })
-
   it('has no switch: a new profile gets the guide even when its settings carry the switch that used to turn it off', () => {
     const stale = { firstLaunchGuide: false } as Partial<ReturnType<typeof defaultSettings>>
     const run = launch(stale, '0.2.0', true)
@@ -69,8 +59,11 @@ describe('the first launch', () => {
     }
   })
 
-  it('does not open the news in the same launch when the state is still fresh', () => {
-    expect(launch({ welcomeDone: false, firstLaunchDone: true, lastSeenVersion: '' }, '0.2.0', true).opened.map((request) => request.panel)).toEqual(['welcome'])
+  it('opens no other welcome for a fresh profile whose guide is already noted as shown, and only notes the version', () => {
+    const run = launch({ firstLaunchDone: true, lastSeenVersion: '' }, '0.2.0', true)
+    expect(run.result).toBeNull()
+    expect(run.opened).toEqual([])
+    expect(run.settings().lastSeenVersion).toBe('0.2.0')
   })
 
   // A file written before these flags existed has neither `lastSeenVersion` nor `welcomeDone` (both read as their defaults: '' and false). It is a profile that was used.
@@ -158,11 +151,7 @@ describe('a sheet the layer did not take', () => {
     expect(run.warn.mock.calls[0]?.[0]).toContain('firstlaunch')
   })
 
-  it('leaves the welcome of a new profile whose guide is noted as shown, and the news of an update, to be shown', () => {
-    const welcome = refused({ firstLaunchDone: true }, true)
-    expect(welcome.result).toBeNull()
-    expect(welcome.settings()).toMatchObject({ welcomeDone: false, lastSeenVersion: '' })
-
+  it('leaves the news of an update to be shown', () => {
     const news = refused({ lastSeenVersion: '0.1.0' }, false)
     expect(news.asked.map((request) => request.panel)).toEqual(['whatsnew'])
     expect(news.result).toBeNull()

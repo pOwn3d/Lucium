@@ -1,6 +1,7 @@
 import vm from 'node:vm'
 import { describe, expect, it } from 'vitest'
 import { FINGERPRINT_LEVELS, type FingerprintConfig } from '../shared/fingerprint'
+import { workerGuardSource } from '../shared/inner-guard'
 import { isConstantValue, type ScriptletCall } from '../shared/scriptlets'
 import { YOUTUBE_SCRIPTLETS } from '../shared/youtube-rules'
 import { guardWorld } from './guard-world'
@@ -55,6 +56,9 @@ const glMethods = {
 };
 win.WebGLRenderingContext = class WebGLRenderingContext { readPixels(...a) { return glMethods.readPixels(...a) } getParameter(p) { return glMethods.getParameter(p) } };
 win.WebGL2RenderingContext = class WebGL2RenderingContext { readPixels(...a) { return glMethods.readPixels(...a) } getParameter(p) { return glMethods.getParameter(p) } };
+win.GPUAdapterInfo = class GPUAdapterInfo {
+  get vendor() { return 'apple' } get architecture() { return 'metal-3' } get device() { return '0x1234' } get description() { return 'Apple M2 Pro' }
+};
 win.AudioBuffer = class AudioBuffer {
   constructor(n) { this.data = Float32Array.from({ length: n }, (_, i) => Math.sin(i / 7) * 0.5) }
   getChannelData() { return this.data }
@@ -569,6 +573,23 @@ describe('the fingerprint protection: WebGL, audio, navigator, screen, fonts', (
     }
     expect(named(standard())).toEqual(['Apple', 'Apple M2 Pro', 7])
     expect(named(strict())).toEqual(['Google Inc.', 'ANGLE (Generic GPU)', 7])
+  })
+
+  it('names no graphics card through WebGPU in the strict strength, in a document and in a worker, and leaves it in the standard one', () => {
+    const read = '(() => { const i = new GPUAdapterInfo(); return [i.vendor, i.architecture, i.device, i.description] })()'
+    const real = ['apple', 'metal-3', '0x1234', 'Apple M2 Pro']
+    const named = (config: FingerprintConfig): unknown => {
+      const page = world()
+      page.run({ fingerprint: config })
+      return page.eval(read)
+    }
+    expect(named(standard())).toEqual(real)
+    expect(named(strict())).toEqual(['', '', '', ''])
+    // A worker: no window object at all, and the guard arrives as the text the protocol session evaluates.
+    const worker = vm.createContext({ console })
+    vm.runInContext("class GPUAdapterInfo { get vendor() { return 'apple' } get architecture() { return 'metal-3' } get device() { return '0x1234' } get description() { return 'Apple M2 Pro' } }; globalThis.GPUAdapterInfo = GPUAdapterInfo", worker)
+    vm.runInContext(workerGuardSource(guardWorld.toString(), strict()), worker)
+    expect(vm.runInContext(read, worker)).toEqual(['', '', '', ''])
   })
 
   it('moves audio samples by a hair, once per buffer, the same for the same seed', () => {

@@ -1,5 +1,7 @@
 // Persistent browser state. Pure data: no Electron imports, safe to use in main and renderer.
 
+import type { PdfOcrState } from './pdf-ocr'
+import type { RememberedCertificate } from './client-certificate'
 import type { BannerState } from './cookie-refusal'
 import type { SpaceTheme } from './theme'
 import type { ThemeStyle } from './theme-styles'
@@ -529,6 +531,8 @@ export interface SidebarState {
   siteVisits: Record<string, number>
   /** Extensions that asked for their side panel to open when their toolbar icon is clicked (chrome.sidePanel.setPanelBehavior). */
   sidePanelBehavior: Record<string, boolean>
+  /** The client certificates chosen « sans redemander », by server (client-certificate.ts). Kept on this machine: neither synchronized nor taken from a file. */
+  clientCertificates: RememberedCertificate[]
   /** How often each page was picked in the command bar, a ranking bonus: by profile, then by page (command-bar-usage.ts). */
   commandBarUsage: Record<string, Record<string, number>>
   splits: SplitView[]
@@ -548,6 +552,8 @@ export interface SidebarState {
 
 /** Volatile per-tab information, never persisted. */
 export interface TabRuntime {
+  /** The page is a local PDF without text: what is proposed or shown about it (shared/pdf-ocr.ts). Absent otherwise. */
+  pdfOcr?: PdfOcrState
   /** The tab is in « Aperçu mobile »: its page has the room of a phone (shared/phone-preview.ts). For as long as the tab is open; never persisted. Absent otherwise. `zoom` is the zoom of the page: the phone is that many times wider. */
   phonePreview?: { zoom: number; device?: string; landscape?: true }
   loading: boolean
@@ -611,7 +617,7 @@ export interface TabRuntime {
   callOut?: { onTop: boolean; page?: true }
   /** An extension is capturing the sound of this tab (shared/tab-capture.ts): its name, as the mark of the row and of the bar says it. Absent otherwise. */
   capturedBy?: string
-  /** « Vider le cache du site et recharger » is at work on the site of this tab: the button shows it, another press is ignored. Absent otherwise. */
+  /** « Vider le cache et recharger » is at work on the site of this tab: the button shows it, another press is ignored. Absent otherwise. */
   cacheClearing?: true
   /** When that command last emptied the caches of this tab's site (ms since the epoch): the bar says it aloud. Absent until it did. */
   cacheCleared?: number

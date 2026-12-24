@@ -19,4 +19,7 @@
 .cookies .cookies-confirm .cookies-chips { margin: 0; }
 .cookies .cookies-draft { flex: 1; min-width: 0; height: 32px; padding: 0 10px; border: 1px solid var(--ligne-forte); border-radius: var(--r-moyen); background: var(--surface); color: var(--texte); font: inherit; }
 .cookies .cookies-draft:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; }
+.cookies .cookies-draft::placeholder { color: var(--texte-3); opacity: 1; }
 .cookies .cookies-draft[aria-invalid='true'] { border-color: var(--danger); outline: 2px solid var(--danger); outline-offset: -1px; }
+/* « Effacer les cookies… » at the left of the foot: red like a destructive action, with the ground and the edge that say it is a button. */
+.lu-sheet[data-sheet='cookies'] .lu-foot-start .lu-btn.text-danger { height: 28px; padding: 0 var(--e-3); background-color: var(--surface-2); box-shadow: inset 0 0 0 1px var(--ligne); }

@@ -114,9 +114,11 @@ describe('the texts of the interface', () => {
     'notes.gras', 'notes.italique', 'notes.liste-de-taches', 'notes.lien', 'notes.cmd-clic-pour-ouvrir-url', 'notes.cmd-clic-pour-ecrire-a', 'notes.le-markdown-se-met-en-forme',
     'space-manage.descendre-aide', 'space-manage.monter-aide', 'space-manage.glissez-une-ligne', 'settings.rechercher-un-reglage-f-ou', 'settings.raccourci-recherche',
     'toolbar.contraste-de-la-page-description', 'window-share.raccourcis', 'page-annotate.note-raccourci', 'page-annotate.note-raccourci-partage', 'page-annotate.aide-maintien', 'window-share.raccourci-passage', 'window-share.raccourci-pris', 'window-share.raccourci-pris-annotation',
-    'settings.annoter-depuis-toute-application', 'settings.annoter-depuis-toute-application-aide', 'settings.touches-d-une-lettre-pour-annoter-aide', 'littlearc.ouvrir-dans-la-fenetre-principale-o', 'littlearc.ouvrir-dans-name-o',
+    'settings.annoter-depuis-toute-application-aide', 'settings.touches-d-une-lettre-pour-annoter-aide', 'littlearc.ouvrir-dans-la-fenetre-principale-o', 'littlearc.ouvrir-dans-name-o',
     // The keys of a list of the Settings, not commands of the table.
     'tab-card.clavier',
+    // The paste key of the system, said after the report was copied.
+    'problem-report.collez',
     'guide.quitter', 'guide.quitter-sujet', 'features.demande-une-confirmation-avant-q',
     // A click held with a modifier, not a shortcut.
     'features.un-clic-sur-un-lien-avec-enfoncees-ouvre-une', 'arc-guide.coup-d-oeil-texte', 'features.coup-d-oeil-avec-maj-clic-sur-un-lien', 'settings.coup-d-oeil-avec-maj-clic-sur-un-lien', 'little-arc-settings.le-delai-avant-l-archivage-d-une-fenetre', 'little-arc-settings.maintenez-et-en-cliquant-sur-un-lien', 'little-arc-settings.ouvrir-un-lien-dans-une-mini-fenetre-avec-clic',
@@ -124,12 +126,12 @@ describe('the texts of the interface', () => {
     // Sentences of the Settings and of the list of the functions that explain a function by its default key.
     'features.la-barre-de-commandes-en-mode-onglets-sur-tous-les', 'features.les-liens-copies-c-menus-perdent-utm-fbclid-et', 'features.panneau-de-vignettes-tenu-tant-que-est-enfonce', 'features.tab-dans-l-ordre-d-utilisation-recente',
     'features.une-feuille-qui-liste-les-raccourcis-par-contexte', 'search-settings.info-regex', 'settings.agrandit-la-barre-laterale-la-barre-d', 'settings.garde-avec-l-archive-jusqu-a-20-adresses',
-    'settings.sur-la-premiere-page-d-un-onglet-ouvert', 'settings-shortcuts.ctrl-tab-ordre-recent', 'settings-shortcuts.ctrl-tab-ordre-recent-aide', 'settings-shortcuts.raccourcis-du-systeme-repris',
+    'settings.sur-la-premiere-page-d-un-onglet-ouvert', 'settings-shortcuts.ctrl-tab-ordre-recent-aide', 'settings-shortcuts.raccourcis-du-systeme-repris',
     'site-privacy-settings.desactive-par-defaut-quand-le-dernier', 'spaces-settings.la-fenetre-est-inversee-barre-laterale',
     // The one line of help of a row whose whole text above names the same key: a fixed key (⌥⌘M from any application, ⌥⌘-click), a modifier held
     // (the Vim keys), or the key the setting is about (⌃Tab, against ⌘Tab of macOS).
     // The app switcher of macOS (⌘Tab) is a system key, not a command of Lucium.
-    'settings.icone-gardee-a-la-fermeture', 'settings.m-annote-la-page-meme-depuis-une-autre', 'settings.annotate-shortcut-taken', 'little-arc-settings.clic-sur-un-lien-l-ouvre-dans-une-mini', 'key-ext-settings.les-touches-restent-a-la-page-dans-un-champ', 'settings-shortcuts.tab-revient-a-l-onglet-utilise-juste-avant'
+    'settings.icone-gardee-a-la-fermeture', 'settings.annotate-shortcut-taken', 'little-arc-settings.clic-sur-un-lien-l-ouvre-dans-une-mini', 'key-ext-settings.les-touches-restent-a-la-page-dans-un-champ',
   ])
   const symbols = /[⌘⌥⌃⇧]/
 

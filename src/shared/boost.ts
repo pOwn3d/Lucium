@@ -180,7 +180,7 @@ export function cleanBoostExtras(input: { fontFamily?: unknown; textCase?: unkno
 const MEDIA = 'img, video, picture, canvas, svg image'
 const REINVERT = 'invert(1) hue-rotate(180deg)'
 // Icon fonts and code keep their own glyphs.
-const TEXT_ELEMENTS = 'html, body, body *:not(pre):not(code):not(kbd):not(samp):not(i):not([class*="icon" i]):not([class*="fa-" i])'
+export const TEXT_ELEMENTS = 'html, body, body *:not(pre):not(code):not(kbd):not(samp):not(i):not([class*="icon" i]):not([class*="fa-" i])'
 
 type Composable = Pick<Boost, 'css' | 'zap'> & Partial<Pick<Boost, 'fontFamily' | 'textCase' | 'invert'>> & { tint?: BoostTint }
 

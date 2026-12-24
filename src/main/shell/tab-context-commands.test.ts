@@ -97,7 +97,7 @@ describe('« Effacer le cache et actualiser »', () => {
   })
 })
 
-describe('the toolbar button « Vider le cache du site et recharger »', () => {
+describe('the toolbar button « Vider le cache et recharger »', () => {
   /** The real erasure of the engine over a session that records every call: what is not named here stays on disk. */
   async function purged(url: string, options: { fail?: boolean; clearing?: boolean } = {}) {
     const opened = run(createInitialState(ctx), { type: 'tab/open', url: 'https://ouvert.example/' })

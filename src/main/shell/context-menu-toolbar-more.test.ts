@@ -120,7 +120,7 @@ describe('what the toolbar can give up stays in « ⋯ »', () => {
   it('offers the cache, the downloads, the reader and the floating window, each with the command of its button', () => {
     const asked: unknown[] = []
     const entries = inside({ nav: (command: string) => void asked.push(command), openOverlay: (request: unknown) => void asked.push(request), toggleReader: async () => void asked.push('reader'), callEntry: () => 'move-page' })
-    expect(entries.map((entry) => entry.label)).toEqual(['Vider le cache du site et recharger', 'Téléchargements', 'Mode lecture', 'Ouvrir en fenêtre flottante'])
+    expect(entries.map((entry) => entry.label)).toEqual(['Vider le cache et recharger', 'Téléchargements', 'Mode lecture', 'Ouvrir en fenêtre flottante'])
     for (const entry of entries) entry.click()
     expect(asked).toEqual(['purge', { panel: 'downloads' }, 'reader', 'float'])
   })

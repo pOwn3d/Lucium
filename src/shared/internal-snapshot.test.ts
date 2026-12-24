@@ -33,7 +33,7 @@ function source(): InternalSnapshotSource {
     forceReduceMotion: true,
     forceReduceTransparency: true
   }
-  return { state: { settings }, extensions: [extension('a'.repeat(32)), extension('b'.repeat(32))], platform: 'darwin', scrollBarsAlways: true }
+  return { state: { settings }, extensions: [extension('a'.repeat(32)), extension('b'.repeat(32))], platform: 'darwin', scrollBarsAlways: true, differentiate: true }
 }
 
 describe('the snapshot of the Extensions page', () => {
@@ -41,6 +41,7 @@ describe('the snapshot of the Extensions page', () => {
     const snapshot = internalSnapshot(source(), false)
     expect(snapshot.extensions.map((e) => e.id)).toEqual(['a'.repeat(32), 'b'.repeat(32)])
     expect(snapshot.scrollBarsAlways).toBe(true)
+    expect(snapshot.differentiate).toBe(true)
     expect(snapshot.platform).toBe('darwin')
     const { settings } = snapshot.state
     expect(settings.extensionDataApis).toBe(false)
@@ -86,7 +87,7 @@ describe('the snapshot of the Extensions page', () => {
     expect(snapshot.runtime).toEqual({ tabs: {}, canGoBack: false, canGoForward: false })
     expect(snapshot.downloads).toEqual([])
     expect([snapshot.find, snapshot.peek, snapshot.sidePanel, snapshot.toast]).toEqual([null, null, null, null])
-    expect(Object.keys(snapshot).sort()).toEqual(['downloads', 'engine', 'extensions', 'find', 'peek', 'platform', 'runtime', 'scrollBarsAlways', 'sidePanel', 'state', 'toast'])
+    expect(Object.keys(snapshot).sort()).toEqual(['differentiate', 'downloads', 'engine', 'extensions', 'find', 'peek', 'platform', 'runtime', 'scrollBarsAlways', 'sidePanel', 'state', 'toast'])
   })
 
   it('tells nothing of the whole snapshot of a window it is handed (the caller gives it that one)', () => {

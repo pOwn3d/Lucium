@@ -91,6 +91,40 @@ describe('the window of the popup of an extension icon, with several windows on 
     expect(hooks.hasWindow(9)).toBe(false)
   })
 
+  it('has the shell count a mini window that offers an extension, and give it the tab of its page', async () => {
+    const { registerPlaceWindows } = await import('../shell/extension-places')
+    const id = 'a'.repeat(32)
+    const forget = registerPlaceWindows((windowId) => (windowId === 9 ? { pageId: 'little-1', profileId: 'p', place: 'little', url: '', title: '' } : undefined))
+    const setHooks = vi.fn()
+    const engine = fakeBrowser({ setExtensionTabHooks: setHooks, listExtensions: () => [{ id, name: 'X', enabled: true, profileId: 'p' }], tabNumberOf: () => 7 }).self
+    const settings = { extensionPlaces: { [id]: ['little'] }, unpinnedExtensions: [] }
+    const fake = fakeBrowser({ engine, isPrivate: () => false, isSecondary: () => false, gates: { gate: () => undefined }, store: { get: () => ({ settings }), subscribe: () => () => {} }, group: new Set() })
+    methodsOf(Browser.prototype)['start']!.call(fake.self)
+    const hooks = setHooks.mock.calls[0]![0] as { hasWindow(windowId: number): boolean; activeTabOf(windowId: number, profileId: string): number | undefined }
+    expect(hooks.hasWindow(9)).toBe(true)
+    expect(hooks.activeTabOf(9, 'p')).toBe(7)
+    expect(hooks.activeTabOf(9, 'q')).toBeUndefined()
+    forget()
+  })
+
+  it.each([
+    ['offered in mini windows', ['little'], ['go', { id: 7, windowId: 9, index: -1, active: true, pinned: false, highlighted: true, incognito: false, url: 'https://x.example/', title: 'X' }]],
+    ['not offered there', ['app'], ['go']]
+  ])('hands a shortcut to the mini window in front, never the tab behind: %s', async (_name, places, args) => {
+    const { registerPlaceWindows } = await import('../shell/extension-places')
+    const { BrowserWindow } = await import('electron')
+    Object.assign(BrowserWindow, { getFocusedWindow: () => ({ id: 9 }) })
+    const id = 'a'.repeat(32)
+    const forget = registerPlaceWindows((windowId) => (windowId === 9 ? { pageId: 'little-1', profileId: 'p', place: 'little', url: 'https://x.example/', title: 'X' } : undefined))
+    const sendExtensionEvent = vi.fn()
+    const engine = fakeBrowser({ sendExtensionEvent, listExtensions: () => [{ id, name: 'X', enabled: true, profileId: 'p' }], tabNumberOf: () => 7 }).self
+    const settings = { extensionPlaces: { [id]: places }, unpinnedExtensions: [] }
+    const fake = fakeBrowser({ engine, store: { get: () => ({ settings, tabs: [], spaces: [] }) } })
+    methodsOf(Browser.prototype)['runExtensionCommand']!.call(fake.self, id, 'go')
+    expect(sendExtensionEvent).toHaveBeenCalledExactlyOnceWith(id, 'p', 'commands.onCommand', args)
+    forget()
+  })
+
   it('tells every profile that no window has the focus once the person left the application, and not between two of its windows', async () => {
     vi.useFakeTimers()
     const { BrowserWindow } = await import('electron')

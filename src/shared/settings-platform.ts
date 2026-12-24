@@ -4,7 +4,7 @@
 import type { Settings } from './model'
 import { PLATFORM_FACTS, platformOf, type PlatformFacts } from './platform'
 
-type Fact = 'vibrancy' | 'dock' | 'touchId' | 'systemTranslation'
+type Fact = 'vibrancy' | 'dock' | 'touchId' | 'systemTranslation' | 'spotlight'
 
 export const SETTING_NEEDS: Readonly<Partial<Record<keyof Settings, Fact>>> = {
   windowVibrancy: 'vibrancy',
@@ -14,7 +14,9 @@ export const SETTING_NEEDS: Readonly<Partial<Record<keyof Settings, Fact>>> = {
   appIcon: 'dock',
   passwordTouchIdOnFill: 'touchId',
   lockTouchId: 'touchId',
-  translateSystemEngine: 'systemTranslation'
+  translateSystemEngine: 'systemTranslation',
+  spotlightIndex: 'spotlight',
+  spotlightHistory: 'spotlight'
 }
 
 /** Whether this system has what a thing needs. Anything that is not a string (a snapshot with no platform) gets the macOS behaviour, as `updatesByHand`. */

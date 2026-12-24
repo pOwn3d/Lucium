@@ -8,10 +8,13 @@ import { pageMargin } from '@shared/window-look'
 import { sidebarPlacement } from '@shared/window-sidebar'
 import type { OverlayRequest } from '@shared/ipc'
 import { api, followSnapshots, languageWait, useSnapshot } from './api'
+import { activeTab } from '@shared/sidebar'
+import { tabName } from '@shared/model'
 import { followRequests } from './overlay-requests'
 import { useWindowScheme } from './card-scheme'
 import { CommandBar } from './CommandBar'
 import { ShortcutHelp } from './ShortcutHelp'
+import { EssentialShortcuts } from './EssentialShortcuts'
 import { SyncConflictSheet } from './SyncConflictSheet'
 import { TabSearch } from './TabSearch'
 import { FindReplace } from './FindReplace'
@@ -20,7 +23,6 @@ import { FirstLaunchSheet } from './FirstLaunchSheet'
 import { LeaveSheet } from './LeaveSheet'
 import { AskSheet } from './AskSheet'
 import { SharePicker } from './SharePicker'
-import { WelcomeSheet } from './WelcomeSheet'
 import { WhatsNewSheet } from './WhatsNewSheet'
 import { ArcGuide } from './ArcGuide'
 import { Discover } from './Discover'
@@ -60,14 +62,17 @@ import { AutoReloadPanel } from './AutoReloadPanel'
 import { QrPanel } from './QrPanel'
 import { JsonPanel } from './JsonPanel'
 import { CertificateSheet } from './CertificateSheet'
+import { AnnotatedShareSheet } from './AnnotatedShareSheet'
 import { AnnotateSheet } from './AnnotateSheet'
 import { TranslatePanel } from './TranslatePanel'
 import { TranslateSelection } from './TranslateSelection'
+import { TranslateImagePanel } from './TranslateImagePanel'
 import { TranslatePopover } from './TranslatePopover'
 import { PasswordsPanel } from './PasswordsPanel'
 import { NotesPanel } from './NotesPanel'
 import { ThemeEditor } from './ThemeEditor'
 import { FileLibrary } from './FileLibrary'
+import { ClientCertificateSheet } from './ClientCertificateSheet'
 import { ArchivePanel, AuthPrompt, BoostEditor, RegionCapture, DownloadsPanel, FindBar, PeekHeader, PermissionPrompt, PromptDialog, SitePanel } from './Panels'
 import { SpaceIconPopover } from './SpaceIconPopover'
 import { SpaceCustomize } from './SpaceCustomize'
@@ -80,7 +85,7 @@ import './popovers.css'
  * Panels that dim the window; a click outside closes them. The others are small and leave the page usable.
  * The Tweak editor and Glance are not in the set: they cover the window like modal panels, but draw (or do not draw) their own dimming.
  */
-const MODAL = new Set<OverlayRequest['panel']>(['syncconflict', 'commandbar', 'shortcuts', 'downloads', 'shortcut', 'space', 'spacecreate', 'plus', 'spacemenu', 'spacelist', 'mediaplayer', 'proxy', 'extmenu', 'tidy', 'deadtabs', 'archive', 'site', 'sitedata', 'cookies', 'sessions', 'readlater', 'filelibrary', 'history', 'spaces', 'tab', 'autoreload', 'import', 'firstlaunch', 'qr', 'windowname', 'translate', 'translatepop', 'translateselection', 'passwords', 'bookmarks', 'livefolder', 'foldericon', 'welcome', 'whatsnew', 'arcguide', 'discover', 'restore', 'problemreport', 'notices', 'newerdata', 'updateoffer', 'notes', 'workview', 'workviews', 'tabgrid', 'share', 'json', 'certificate', 'toolbarlayout'])
+const MODAL = new Set<OverlayRequest['panel']>(['syncconflict', 'commandbar', 'shortcuts', 'downloads', 'shortcut', 'space', 'spacecreate', 'plus', 'spacemenu', 'spacelist', 'mediaplayer', 'proxy', 'extmenu', 'tidy', 'deadtabs', 'archive', 'site', 'sitedata', 'cookies', 'sessions', 'readlater', 'filelibrary', 'history', 'spaces', 'tab', 'autoreload', 'import', 'firstlaunch', 'qr', 'windowname', 'translate', 'translatepop', 'translateselection', 'translateimage', 'passwords', 'bookmarks', 'livefolder', 'foldericon', 'whatsnew', 'arcguide', 'discover', 'restore', 'problemreport', 'notices', 'newerdata', 'updateoffer', 'notes', 'workview', 'workviews', 'tabgrid', 'share', 'json', 'certificate', 'toolbarlayout'])
 
 /** Modal panels drawn as a popover next to what opened them (or, for the command bar, over the page): no dimming, and where they sit decides the variant. */
 const POPOVER_CLASS: Partial<Record<OverlayRequest['panel'], string>> = { site: 'popover', downloads: 'popover popover-left', commandbar: 'cb-backdrop', plus: 'plus-host', spacemenu: 'plus-host', spacelist: 'plus-host', mediaplayer: 'plus-host', proxy: 'plus-host' }
@@ -148,7 +153,7 @@ export function OverlayHost() {
   const [closing, setClosing] = useState(false)
   // The layer is a page apart, and the language of its texts is set by the views that draw the state. Many panels draw none (they are given all
   // they show): the layer draws it itself, so that every panel is in the language of the interface from its first opening.
-  useSnapshot()
+  const snapshot = useSnapshot()
   // Everything this layer draws is of the window's appearance (its space's, else the application's): SPEC § 20.1.
   useWindowScheme()
 
@@ -244,7 +249,7 @@ export function OverlayHost() {
         // ⌘⇧A: the same card, over the open tabs of every space.
         return request.mode === 'tabs' ? <TabSearch key={version} /> : <CommandBar key={version} mode={request.mode} initial={request.initial} page={request.page} />
       case 'shortcuts':
-        return <ShortcutHelp key={version} />
+        return request.essentials ? <EssentialShortcuts key={version} /> : <ShortcutHelp key={version} />
       case 'find':
         return <FindBar key={version} />
       case 'findreplace':
@@ -301,10 +306,11 @@ export function OverlayHost() {
       case 'spaces':
         return <SpacesPanel key={version} />
       case 'capture':
-        return <RegionCapture key={version} />
+        return <RegionCapture key={version} translate={request.translate === true} />
       case 'fileoffer':
         return <FileOfferSheet key={version} id={request.id} host={request.host} multiple={request.multiple} rows={request.rows} />
       case 'annotate':
+        if (request.drawn) return <AnnotatedShareSheet key={version} id={request.id} />
         return <AnnotateSheet key={version} id={request.id} width={request.width} height={request.height} isPrivate={request.private === true} />
       case 'site':
         return <SitePanel key={version} closing={closing} />
@@ -335,6 +341,8 @@ export function OverlayHost() {
         return <PermissionPrompt key={version} request={request.request} />
       case 'auth':
         return <AuthPrompt key={version} request={request.request} />
+      case 'clientcert':
+        return <ClientCertificateSheet key={version} request={request.request} />
       case 'extreview':
         return <ExtensionReview key={version} request={request.request} />
       case 'dialog':
@@ -345,8 +353,6 @@ export function OverlayHost() {
         return <AskSheet key={version} request={request.request} />
       case 'share':
         return <SharePicker key={version} request={request.request} />
-      case 'welcome':
-        return <WelcomeSheet key={version} />
       case 'whatsnew':
         return <WhatsNewSheet key={version} sheet={request.sheet} />
       case 'arcguide':
@@ -365,8 +371,10 @@ export function OverlayHost() {
         return <UpdateOfferSheet key={version} version={request.version} current={request.current} size={request.size} points={request.points} />
       case 'passphrase':
         return <PassphrasePrompt key={version} request={request.request} />
-      case 'qr':
-        return <QrPanel key={version} text={request.text} />
+      case 'qr': {
+        const shownTab = snapshot ? activeTab(snapshot.state) : undefined
+        return <QrPanel key={version} text={request.text} pageTitle={shownTab && shownTab.url === request.text ? tabName(shownTab) : undefined} />
+      }
       case 'json':
         return <JsonPanel key={version} />
       case 'certificate':
@@ -377,6 +385,8 @@ export function OverlayHost() {
         return <TranslatePanel key={version} />
       case 'translatepop':
         return <TranslatePopover key={version} anchor={request.anchor} />
+      case 'translateimage':
+        return <TranslateImagePanel key={request.step} />
       case 'translateselection':
         return <TranslateSelection key={version} anchor={request.anchor} text={request.text} error={request.error} from={request.from} to={request.to} />
       case 'passwords':

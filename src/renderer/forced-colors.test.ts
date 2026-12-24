@@ -43,7 +43,7 @@ const SURFACES: Record<string, { selector: string; does: RegExp }> = {
   'the colour of a link-button': { selector: ':root .link-button.link-button {', does: /color:\s*LinkText/ },
   'the mark of the active favourite': { selector: '.sidebar .favorite.active {', does: MARK },
   'the mark of the current line of a split view': { selector: '.sidebar .split-row.current {', does: MARK },
-  'the mark of the current profile': { selector: '.profile-list button.current {', does: MARK },
+  'the mark of the current profile': { selector: '.profile-pick.current .profile-avatar {', does: MARK },
   'the mark of the current chip of the spaces': { selector: '.sm-panel .sm-chip.current {', does: MARK },
   'the mark of the selected card of ⌃Tab': { selector: '.tc-card.selected {', does: MARK },
   'the mark of the « i » of « En savoir plus » while its popover is open': { selector: ".pref-learn[aria-expanded='true']", does: MARK },
@@ -83,7 +83,7 @@ describe('forced-colors.css', () => {
   })
 
   it('marks the states only: no frame of Highlight on the same element at rest', () => {
-    const atRest = ['.sidebar .favorite', '.sidebar .split-row', '.profile-list button', '.sm-panel .sm-chip', '.tc-card', '.bx-thumb', '.pref-info', '.pref-info::after', '.pref-learn']
+    const atRest = ['.sidebar .favorite', '.sidebar .split-row', '.profile-pick', '.sm-panel .sm-chip', '.tc-card', '.bx-thumb', '.pref-info', '.pref-info::after', '.pref-learn']
     const framed = rules.filter((r) => r.body.includes('Highlight')).flatMap((r) => r.selector.split(/\s*,\s*/))
     expect(framed.filter((selector) => atRest.includes(selector))).toEqual([])
   })

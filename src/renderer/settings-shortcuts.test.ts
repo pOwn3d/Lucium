@@ -144,7 +144,7 @@ describe('a default shortcut that sites, macOS or the keyboard use otherwise', (
 
   it('says the mini window’s shortcut is held in every application, only while the setting is on', () => {
     const withSetting = renderToStaticMarkup(createElement(ShortcutsPane, { bindings: {}, platform: 'darwin', littleEverywhere: true, update: () => undefined }))
-    expect(noteOf(rowOf(withSetting, commandLabel('newLittleArc')))).toContain(frenchSpaces('Tenu dans toutes les applications tant que « Raccourci de la'))
+    expect(noteOf(rowOf(withSetting, commandLabel('newLittleArc')))).toContain(frenchSpaces('Tenu dans toutes les applications tant que « Ouvrir une'))
     expect(rowOf(pane({}), commandLabel('newLittleArc'))).not.toContain('shortcut-use-note')
   })
 

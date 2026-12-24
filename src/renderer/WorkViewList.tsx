@@ -59,6 +59,8 @@ export function WorkViewList({ views, spaces, onOpen, onMenu, onSaveCurrent, onC
         ))}
       </ul>
       <p className="wv-note">{t('work-view.ce-qu-elle-garde')}</p>
+      {/* Why the button at the foot is off, and how to turn it on. */}
+      {!onSaveCurrent && <p className="wv-note">{t('work-view.ouvrir-pour-enregistrer')}</p>}
     </Sheet>
   )
 }

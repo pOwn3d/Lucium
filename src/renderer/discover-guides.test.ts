@@ -1,7 +1,6 @@
 // @vitest-environment happy-dom
 // The two guides at the head of « Découvrir Lucium » (DiscoverTip.tsx, DiscoverPath.tsx), drawn and used in a document: the tip of the day shows by default,
-// « Compris » puts it away for the day, « Ne plus afficher » turns it off in one click and the box turns it back on, « Essayer » does the real thing and puts the tip
-// away; the path ticks by hand and by « Essayer », shows its progress, starts over, and both are left out while a search narrows the list. Each write goes to the
+// « Astuce suivante » shows another one, the box turns it off and on, « Essayer » does the real thing; the path ticks by hand and by « Essayer », shows its progress, starts over, and both are left out while a search narrows the list. Each write goes to the
 // settings through the one `settings/update` action, nothing else.
 
 import { act, createElement } from 'react'
@@ -65,7 +64,7 @@ const type = (value: string): void => {
 }
 
 describe('the tip of the day', () => {
-  it('shows by default, as a titled section: the function of the day, where to find it, and its three buttons named by the function', () => {
+  it('shows by default, as a titled section: the function of the day, where to find it, and its two buttons', () => {
     show()
     const card = tip()!
     expect(card).not.toBeNull()
@@ -73,36 +72,24 @@ describe('the tip of the day', () => {
     expect(host.querySelector(`#${card.getAttribute('aria-labelledby')}`)?.textContent).toBe('Astuce du jour')
     expect(card.textContent).toContain(discoverName(todaysTip))
     expect(card.textContent).toContain('Où')
-    for (const b of card.querySelectorAll('button')) expect(b.getAttribute('aria-label')!.startsWith(b.textContent!)).toBe(true)
-    expect(buttonIn(card, 'Compris')?.getAttribute('aria-label')).toBe(`Compris, ranger l’astuce ${discoverName(todaysTip)} jusqu’à demain`)
-    expect(buttonIn(card, 'Ne plus afficher')).toBeDefined()
+    expect(buttonIn(card, 'Essayer')?.getAttribute('aria-label') ?? buttonIn(card, 'Régler')?.getAttribute('aria-label')).toContain(discoverName(todaysTip))
+    expect([...card.querySelectorAll('button')].map((b) => b.textContent)).toContain('Astuce suivante')
+    expect(buttonIn(card, 'Compris')).toBeUndefined()
+    expect(buttonIn(card, 'Ne plus afficher')).toBeUndefined()
   })
 
-  it('is not drawn again the same day once it was put away, and nothing is said of a tip that is not there', () => {
+  it('is drawn at every opening, a day it was once put away included', () => {
     show({ discoverTipDay: dayKey(new Date()) })
-    expect(tip()).toBeNull()
-    expect(host.querySelector('.dv-tipbox input')).not.toBeNull()
-  })
-
-  it('is drawn again the next day', () => {
-    show({ discoverTipDay: '2020-01-01' })
     expect(tip()).not.toBeNull()
   })
 
-  it('« Compris » writes the day it was put away and says so, and the focus goes to the box', () => {
+  it('« Astuce suivante » shows the tip after, and writes nothing', () => {
     show()
-    click(buttonIn(tip(), 'Compris'))
-    expect(patches()).toEqual([{ discoverTipDay: dayKey(new Date()) }])
-    expect(host.querySelector('.dv-tipzone [role="status"]')?.textContent).toBe(frenchSpaces('Astuce rangée : une nouvelle demain.'))
-    expect(document.activeElement).toBe(host.querySelector('.dv-tipbox input'))
-  })
-
-  it('« Ne plus afficher » switches it off in one click, says so, and keeps the focus on the box that turns it back on', () => {
-    show()
-    click(buttonIn(tip(), 'Ne plus afficher'))
-    expect(patches()).toEqual([{ discoverTip: false }])
-    expect(host.querySelector('.dv-tipzone [role="status"]')?.textContent).toContain('désactivée')
-    expect(document.activeElement).toBe(host.querySelector('.dv-tipbox input'))
+    const after = discoverTipEntry([...DISCOVER_ENTRIES, ...DISCOVER_EXTRAS], dayKey(new Date()), (e) => discoverOff(e, settings), () => false, 1)!
+    expect(after.id).not.toBe(todaysTip.id)
+    click(buttonIn(tip(), 'Astuce suivante'))
+    expect(tip()!.querySelector('.dv-guide-name')?.textContent).toBe(discoverName(after))
+    expect(patches()).toEqual([])
   })
 
   it('is not drawn at all when the person switched it off, and the box, unchecked, turns it back on at once', () => {
@@ -111,7 +98,7 @@ describe('the tip of the day', () => {
     const input = host.querySelector<HTMLInputElement>('.dv-tipbox input')!
     expect(input.checked).toBe(false)
     click(input)
-    expect(patches()).toEqual([{ discoverTip: true, discoverTipDay: '' }])
+    expect(patches()).toEqual([{ discoverTip: true }])
   })
 
   // A fixed clock, so that each kind of function the tip may offer is tried: the day is found in the calendar, then the clock is set to it.
@@ -128,13 +115,13 @@ describe('the tip of the day', () => {
   }
   afterEach(() => vi.useRealTimers())
 
-  it('« Essayer » puts the tip away for the day, then leaves the panel for the real thing', () => {
+  it('« Essayer » leaves the panel for the real thing', () => {
     const day = onADayWhenTheTipIs('open')
     setClock(day)
     show()
     click(buttonIn(tip(), 'Essayer'))
-    expect(patches()[0]).toEqual({ discoverTipDay: day })
-    expect(holder.asked.map(([name]) => name)).toEqual(expect.arrayContaining(['dispatch', 'closeOverlay', 'openOverlay']))
+    expect(patches().some((patch) => 'discoverTipDay' in patch)).toBe(false)
+    expect(holder.asked.map(([name]) => name)).toEqual(expect.arrayContaining(['closeOverlay', 'openOverlay']))
   })
 
   it('offers « Régler » alone for a function that is a setting, and no button for one that needs a page', () => {
@@ -149,22 +136,22 @@ describe('the tip of the day', () => {
     show()
     expect(buttonIn(tip(), 'Essayer')).toBeUndefined()
     expect(buttonIn(tip(), 'Régler')).toBeUndefined()
-    expect(buttonIn(tip(), 'Compris')).toBeDefined()
+    expect(buttonIn(tip(), 'Astuce suivante')).toBeDefined()
   })
 
   it('has its box in the page whatever the tip is: a labelled checkbox, checked while the tip is on', () => {
     show()
     const input = host.querySelector<HTMLInputElement>('.dv-tipbox input')!
     expect(input.checked).toBe(true)
-    expect(input.closest('label')?.textContent).toBe('Afficher une astuce du jour')
+    expect(input.closest('label')?.textContent).toBe('Montrer une astuce à chaque ouverture')
   })
 
   it('speaks English too', () => {
     setLanguage('en')
     show()
     expect(host.querySelector('.dv-tip h3')?.textContent).toBe('Tip of the day')
-    expect(buttonIn(tip(), 'Got it')).toBeDefined()
-    expect(host.querySelector('.dv-tipbox')?.textContent).toBe('Show a tip of the day')
+    expect(buttonIn(tip(), 'Next tip')).toBeDefined()
+    expect(host.querySelector('.dv-tipbox')?.textContent).toBe('Show a tip every time this opens')
   })
 })
 
@@ -179,7 +166,7 @@ describe('the path « Parcours de découverte »', () => {
       expect(host.querySelector(`label[for="${input.id}"]`)?.textContent).toBeTruthy()
       expect(host.querySelector(`#${input.getAttribute('aria-describedby')}`)?.textContent).toBeTruthy()
     }
-    expect(path().textContent).toContain(frenchSpaces(`Étapes essayées : 0 sur ${DISCOVER_PATH_STEPS.length}.`))
+    expect(path().textContent).toContain(frenchSpaces(`0 sur ${DISCOVER_PATH_STEPS.length} essayé`))
   })
 
   it('shows the ticks that were kept and counts them', () => {
@@ -187,7 +174,14 @@ describe('the path « Parcours de découverte »', () => {
     expect(box('command-bar').checked).toBe(true)
     expect(box('capture').checked).toBe(true)
     expect(box('spaces').checked).toBe(false)
-    expect(path().textContent).toContain(frenchSpaces(`Étapes essayées : 2 sur ${DISCOVER_PATH_STEPS.length}.`))
+    expect(path().textContent).toContain(frenchSpaces(`2 sur ${DISCOVER_PATH_STEPS.length} essayé`))
+  })
+
+  it('says on each step where the function is, with its keys, and fills the bar with the share done', () => {
+    show({ discoverPath: ['command-bar'] })
+    const step = box('command-bar').closest('li')!
+    expect(step.querySelector('.dv-step-where kbd')?.textContent).toBe('⌘')
+    expect(host.querySelector<HTMLElement>('.dv-progress i')!.style.width).toBe('25%')
   })
 
   it('ticks a step by hand, keeping the others, and unticks it again', () => {
@@ -231,14 +225,14 @@ describe('the path « Parcours de découverte »', () => {
 
   it('ignores a saved step that no longer exists instead of counting it', () => {
     show({ discoverPath: ['gone', 'command-bar'] })
-    expect(path().textContent).toContain(frenchSpaces(`Étapes essayées : 1 sur ${DISCOVER_PATH_STEPS.length}.`))
+    expect(path().textContent).toContain(frenchSpaces(`1 sur ${DISCOVER_PATH_STEPS.length} essayé`))
   })
 
   it('speaks English too', () => {
     setLanguage('en')
     show()
     expect(path().querySelector('h3')?.textContent).toBe('Discovery path')
-    expect(path().textContent).toContain(`Steps tried: 0 of ${DISCOVER_PATH_STEPS.length}.`)
+    expect(path().textContent).toContain(`0 of ${DISCOVER_PATH_STEPS.length} tried`)
     expect(buttonIn(path(), 'Start over')).toBeDefined()
   })
 })
@@ -259,9 +253,10 @@ describe('the front door', () => {
     expect(host.querySelector('.dv-guides')).not.toBeNull()
   })
 
-  it('leaves the other controls of the panel alone: the same two chips pressed, the same status', () => {
+  it('leaves the other controls of the panel alone: one chip and one level pressed, the same status', () => {
     show()
-    expect(host.querySelectorAll('.tk-chip[aria-pressed="true"]')).toHaveLength(2)
+    expect(host.querySelectorAll('.tk-chip[aria-pressed="true"]')).toHaveLength(1)
+    expect(host.querySelectorAll('.dv-seg button[aria-pressed="true"]')).toHaveLength(1)
     expect(host.querySelector('[role="status"]')?.getAttribute('aria-live')).toBe('polite')
   })
 })

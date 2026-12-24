@@ -43,7 +43,7 @@ function clickItem(state: SidebarState, n: number): string | null {
   const browser = new Proxy({ dispatch: (action: Action) => void dispatched.push(action), menuFacts: () => ({ canGoBack: false, canGoForward: false, loading: false, finding: false, scrollSynced: false, saverAsked: false }) } as Record<string, unknown>, {
     get: (target, prop: string) => (prop in target ? target[prop] : () => false)
   })
-  const actions = new Proxy({ windows: () => [], extensions: () => [], sessionStart: 0, window: () => ({}) } as Record<string, unknown>, { get: (target, prop: string) => (prop in target ? target[prop] : () => {}) })
+  const actions = new Proxy({ windows: () => [], extensions: () => [], closedWindows: () => [], sessionStart: 0, window: () => ({}) } as Record<string, unknown>, { get: (target, prop: string) => (prop in target ? target[prop] : () => {}) })
   const store = { get: () => state } as unknown as Parameters<typeof buildMenu>[1]
   const entry = leaves(buildMenu(browser as never, store, actions as never) as unknown as Item[]).find((item) => item.label === `Aller à l’élément ${n} de la barre latérale`)
   expect(entry?.click).toBeTypeOf('function')

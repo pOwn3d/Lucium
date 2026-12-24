@@ -18,7 +18,7 @@ vi.mock('electron', () => ({ autoUpdater: {}, BrowserWindow: {}, dialog: {}, she
 
 type Handler = (event: { preventDefault(): void; defaultPrevented: boolean }) => void
 
-function setup(options: { warn?: boolean; clearOnQuit?: boolean; clearAll?: boolean; smoke?: boolean; answer?: { response: number; checkboxChecked?: boolean }; clear?: () => Promise<string[]>; privateTabs?: number; restart?: boolean; noAnswer?: boolean; pageIndex?: PageIndexBook; copyFails?: boolean; askSheet?: QuitFlowDeps['askSheet']; platform?: NodeJS.Platform } = {}) {
+function setup(options: { warn?: boolean; clearOnQuit?: boolean; clearAll?: boolean; smoke?: boolean; answer?: { response: number; checkboxChecked?: boolean }; clear?: () => Promise<string[]>; privateTabs?: number; restart?: boolean; noAnswer?: boolean; pageIndex?: PageIndexBook; copyFails?: boolean; askSheet?: QuitFlowDeps['askSheet']; unsentPages?: QuitFlowDeps['unsentPages']; platform?: NodeJS.Platform; downloads?: number } = {}) {
   const calls: string[] = []
   const handlers: Record<string, Handler[]> = { 'before-quit': [], 'will-quit': [] }
   const windowsMade: Array<(event: unknown, window: EventEmitter) => void> = []
@@ -43,7 +43,7 @@ function setup(options: { warn?: boolean; clearOnQuit?: boolean; clearAll?: bool
   const store = { get: () => state, flush: () => calls.push('store.flush'), dispatch: vi.fn() }
   const win = { isDestroyed: () => false, isVisible: () => true, isMinimized: () => false }
   const windowManager = {
-    list: () => [{ id: 'main', win, browser: { snapshot: () => ({ downloads: [] }) } }],
+    list: () => [{ id: 'main', win, browser: { snapshot: () => ({ downloads: Array.from({ length: options.downloads ?? 0 }, () => ({ state: 'progressing' })) }) } }],
     privateWindows: () => (options.privateTabs ? [{ store: { get: () => ({ tabs: Array.from({ length: options.privateTabs! }, (_, i) => ({ id: `p${i}`, kind: 'private' })) }) } }] : []),
     focused: () => ({ id: 'main' }),
     markQuitting: () => calls.push('markQuitting')
@@ -73,6 +73,7 @@ function setup(options: { warn?: boolean; clearOnQuit?: boolean; clearAll?: bool
     smoke: options.smoke ?? false,
     ...(options.restart !== undefined ? { restart } : {}),
     ...(options.askSheet ? { askSheet: options.askSheet } : {}),
+    ...(options.unsentPages ? { unsentPages: options.unsentPages } : {}),
     quitClearMarker: marker,
     mainWindow,
     saveWindows: () => calls.push('saveWindows'),
@@ -454,5 +455,86 @@ describe('the restart asked from the notice of software rendering', () => {
     t.emit('before-quit')
     await vi.waitFor(() => expect(t.restart.question.mock.calls).toEqual([['shown'], ['cancelled']]))
     expect(error).toHaveBeenCalledWith('[quit] the confirmation could not be shown:', expect.any(Error))
+  })
+})
+
+describe('a quit while pages hold input not sent', () => {
+  const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0))
+  const two = async (): Promise<string[]> => ['journal.example', 'formulaire.example']
+
+  it('asks with one sheet that lists them, « Revenir aux pages » by default, whatever « Avertir avant de quitter » says', async () => {
+    const askSheet = vi.fn(async (..._args: unknown[]) => ({ response: 1, checked: false }))
+    const t = setup({ warn: false, unsentPages: two, askSheet })
+    expect(t.emit('before-quit')).toBe(true)
+    await settle()
+    expect(askSheet).toHaveBeenCalledWith('main', expect.objectContaining({ name: 'unsent', title: '2 pages ont des saisies non enregistrées', lines: ['journal.example', 'formulaire.example'], buttons: ['Quitter Lucium', 'Revenir aux pages'], cancelId: 1, defaultId: 1 }))
+    expect(t.isConfirmed()).toBe(false)
+    expect(t.calls).not.toContain('app.quit')
+  })
+
+  it('quits on « Quitter Lucium »', async () => {
+    const t = setup({ unsentPages: two, askSheet: async () => ({ response: 0, checked: false }) })
+    t.emit('before-quit')
+    await settle()
+    expect(t.calls).toEqual(['app.quit'])
+    // Nothing else is lost: the generic question of ⌘Q is not asked on top of the sheet.
+    expect(t.emit('before-quit')).toBe(false)
+    expect(t.calls).toEqual(['app.quit', 'confirm', 'markQuitting'])
+    expect(t.dialog.showMessageBox).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['a download in progress', { downloads: 1 }, 'Téléchargements'],
+    ['private tabs', { privateTabs: 2 }, 'privé']
+  ] as const)('still warns of %s after « Quitter Lucium » on the sheet, and quits only on a second yes', async (_name, loses, words) => {
+    const askSheet = vi.fn<NonNullable<QuitFlowDeps['askSheet']>>(async () => ({ response: 0, checked: false }))
+    const t = setup({ unsentPages: two, askSheet, ...('privateTabs' in loses ? { privateTabs: loses.privateTabs } : { downloads: loses.downloads }) })
+    t.emit('before-quit')
+    await settle()
+    askSheet.mockImplementation(async () => ({ response: 1, checked: false }))
+    expect(t.emit('before-quit')).toBe(true)
+    await settle()
+    expect(askSheet).toHaveBeenCalledTimes(2)
+    const loss = askSheet.mock.calls[1]![1]
+    expect([loss.title, ...loss.lines].join(' ')).toContain(words)
+    // « Annuler » on the second sheet: still there, and the next Quit looks at the pages again.
+    expect(t.calls).toEqual(['app.quit'])
+    askSheet.mockImplementation(async () => ({ response: 0, checked: false }))
+    t.emit('before-quit')
+    await settle()
+    expect(askSheet).toHaveBeenLastCalledWith('main', expect.objectContaining({ name: 'unsent' }))
+    t.emit('before-quit')
+    await settle()
+    expect(t.emit('before-quit')).toBe(false)
+  })
+
+  it('holds a second Quit while the sheet is pending', async () => {
+    const askSheet = vi.fn(() => new Promise<never>(() => undefined))
+    const t = setup({ warn: false, unsentPages: two, askSheet })
+    t.emit('before-quit')
+    await settle()
+    expect(t.emit('before-quit')).toBe(true)
+    expect(askSheet).toHaveBeenCalledTimes(1)
+  })
+
+  it('goes on to the usual rule when a single page holds input, and looks again at the next Quit', async () => {
+    const unsentPages = vi.fn(async () => ['journal.example'])
+    const t = setup({ warn: false, unsentPages })
+    t.emit('before-quit')
+    await settle()
+    expect(t.calls).toEqual(['app.quit'])
+    expect(t.emit('before-quit')).toBe(false)
+    expect(unsentPages).toHaveBeenCalledTimes(1)
+    t.emit('before-quit')
+    expect(unsentPages).toHaveBeenCalledTimes(2)
+  })
+
+  it('asks nothing about the pages of a quit the system asks for', () => {
+    const unsentPages = vi.fn(two)
+    const t = setup({ unsentPages })
+    vi.spyOn(console, 'log').mockImplementation(() => undefined)
+    t.signals.get('SIGTERM')!()
+    t.emit('before-quit')
+    expect(unsentPages).not.toHaveBeenCalled()
   })
 })

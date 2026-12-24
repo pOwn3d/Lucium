@@ -36,7 +36,7 @@ function developerEntries(keyBindings: Record<string, string> = {}): { items: It
   const devTools = vi.fn()
   const browser = new Proxy({ devTools }, { get: (target, name) => (name in target ? (target as Record<string | symbol, unknown>)[name] : () => undefined) })
   // The menu asks its host a few things while it is built (the windows, the extensions, whether this is the default browser…): lists for the first two, no for the rest.
-  const lists = new Set(['windows', 'extensions'])
+  const lists = new Set(['closedWindows', 'windows', 'extensions'])
   const actions = new Proxy({}, { get: (_target, name) => (lists.has(String(name)) ? () => [] : () => false) })
   buildMenu(browser as never, { get: () => state } as never, actions as never)
   const view = (electron.template as Item[]).find((entry) => entry.label === 'Affichage')!

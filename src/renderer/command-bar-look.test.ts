@@ -377,7 +377,7 @@ describe('Settings › Barre de commandes › Apparence de la barre de commandes
   it('has a slider for the width as a share of the window beside the size: « Auto » while none is set, the share and « Rétablir » once it is', () => {
     const none = draw()
     expect(none).toContain('data-setting="commandBarWidthPercent"')
-    expect(none).toContain('type="range" class="ui-scale-slider" aria-label="Largeur en pourcentage de la fenêtre" min="20" max="90" step="5"')
+    expect(none).toContain('type="range" class="ui-scale-slider" aria-label="Largeur" min="20" max="90" step="5"')
     expect(none).toContain('Auto')
     const set = draw({ commandBarWidthPercent: 65 })
     expect(set).toMatch(/>65\s%</)
@@ -393,7 +393,7 @@ describe('Settings › Barre de commandes › Apparence de la barre de commandes
 
   it('has a group of its own, with the five sizes as letters and a menu of the three shapes', () => {
     const markup = draw()
-    expect(markup).toContain('<span class="pref-title">Apparence de la barre de commandes</span>')
+    expect(markup).toContain('<span class="pref-title">Barre de commandes</span>')
     expect(markup).toContain('data-setting="commandBarSize"')
     expect(markup).toContain('data-setting="commandBarShape"')
     expect(segments(markup, 'Taille de la barre de commandes').map((o) => o.replace('*', ''))).toEqual(['S:Petite (S)', 'M:Moyenne (M)', 'L:Grande (L)', 'XL:Très grande (XL)', 'XXL:Immense (XXL)'])
@@ -423,7 +423,7 @@ describe('Settings › Barre de commandes › Apparence de la barre de commandes
   it('reads in English when the interface does', () => {
     setLanguage('en')
     const markup = draw()
-    expect(markup).toContain('<span class="pref-title">Appearance of the command bar</span>')
+    expect(markup).toContain('<span class="pref-title">Command bar</span>')
     expect(segments(markup, 'Size of the command bar').map((o) => o.replace('*', ''))).toEqual(['S:Small (S)', 'M:Medium (M)', 'L:Large (L)', 'XL:Extra large (XL)', 'XXL:Huge (XXL)'])
     expect(options(menu(markup, 'Shape of the command bar')).map((o) => o.replace('*', ''))).toEqual(['balanced:Balanced', 'wide:Wide', 'tall:Tall'])
   })

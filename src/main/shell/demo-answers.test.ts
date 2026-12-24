@@ -32,7 +32,9 @@ describe('the answers of the demonstration mode', () => {
   it('walk the import sheet from the list of browsers to the finished import, and refuse what would read the Mac, whatever the zone', async () => {
     const answers = await fresh()
     answers.startDemo({ zone: 'security', state: 'to-review' })
-    expect(answers.demoImportSourcesAnswer()?.map((source) => source.id)).toEqual(['chrome', 'firefox', 'safari'])
+    expect(answers.demoImportSourcesAnswer('darwin')?.map((source) => source.id)).toEqual(['chrome', 'firefox', 'safari'])
+    // Safari is a browser of macOS: neither Windows nor Linux shows it, nor the request for Full Disk Access that goes with it.
+    for (const platform of ['win32', 'linux'] as const) expect(answers.demoImportSourcesAnswer(platform)?.map((source) => source.id), platform).toEqual(['chrome', 'firefox'])
     const preview = answers.demoImportAnswer('preview', REQUEST)
     expect(preview).toMatchObject({ ok: true, token: expect.any(String) })
     expect(answers.demoImportAnswer('commit', preview?.token)).toMatchObject({ ok: true, undoToken: expect.any(String) })

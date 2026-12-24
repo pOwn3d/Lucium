@@ -240,7 +240,7 @@ export function WorkViewSheet({ splitId, viewId, full, anchor }: { splitId?: str
               ))}
             </ol>
             <div className="wv-row">
-              <button type="button" className="tk-btn quiet" disabled={count >= WORK_VIEW_PANES_MAX} onClick={() => change(withSites(current, [...current.sites, { text: '' }]))}>
+              <button type="button" className="tk-btn" disabled={count >= WORK_VIEW_PANES_MAX} onClick={() => change(withSites(current, [...current.sites, { text: '' }]))}>
                 {t('work-view.ajouter-un-site')}
               </button>
             </div>
@@ -279,7 +279,7 @@ export function WorkViewSheet({ splitId, viewId, full, anchor }: { splitId?: str
                   </label>
                 ))
               )}
-              <button type="button" className="tk-btn quiet" onClick={() => change(current.grid ? { ...current, grid: { ...current.grid, column: 50, row: 50 } } : { ...current, percents: equalPercents(count) })}>
+              <button type="button" className="tk-btn" onClick={() => change(current.grid ? { ...current, grid: { ...current.grid, column: 50, row: 50 } } : { ...current, percents: equalPercents(count) })}>
                 {t('work-view.parts-egales')}
               </button>
             </div>

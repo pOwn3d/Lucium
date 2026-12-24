@@ -2,8 +2,9 @@
 // selection, Developer Mode, case and style of the selected text, Cast, spell checking. Each acts on the browser it is given (the
 // window that has the focus).
 
-import { app, BrowserWindow, webContents as allWebContents, type Session } from 'electron'
+import { app, BrowserWindow, Menu, webContents as allWebContents, type MenuItemConstructorOptions, type Session } from 'electron'
 import { currentPlatform } from '../platform'
+import { showDrawnTemplate } from './drawn-context-menu'
 import { hasShareMenu, popupShareMenu } from './share-menu'
 import { developerModeLabel, isDeveloperUrl } from '@shared/developer-mode'
 import type { ReadableMode } from '@shared/readable-mode'
@@ -11,7 +12,7 @@ import { JUMP_TO_SELECTION_SCRIPT, SELECTION_TEXT_SCRIPT, formatScript, transfor
 import { activeTab } from '@shared/sidebar'
 import { spellCheckChoiceOf, spellCheckEnabled, type SpellCheckChoice } from '@shared/spell-check'
 import { hostnameOf } from '@shared/url'
-import type { TabItem } from '@shared/model'
+import { tabName, type SidebarState, type TabItem } from '@shared/model'
 import type { StateStore } from '../store'
 import type { Browser } from './browser'
 import { t } from '@shared/i18n'
@@ -24,12 +25,47 @@ export function sharablePage(store: StateStore): string | null {
   return isWebPage(url) ? url : null
 }
 
-/** Page › Share…: the system's sharing menu for the page (Mail, Messages, AirDrop, Notes…), under the top right of the window. */
-export function sharePage(store: StateStore, win: BrowserWindow): void {
+/** A title written by a page is cut: the menu keeps its width. */
+const SHARE_TITLE_MAX = 60
+
+export interface ShareEntry extends MenuItemConstructorOptions {
+  glyph?: string
+  heading?: boolean
+  foot?: boolean
+}
+
+/**
+ * The menu « Partager la page »: what Lucium does first (copy, copy as Markdown, the QR code when that tool is on), then the services of macOS,
+ * which only the system can list.
+ */
+export function shareEntries(browser: Pick<Browser, 'copyUrl' | 'openOverlay'>, state: SidebarState, url: string): ShareEntry[] {
+  const tab = activeTab(state)
+  const name = tab ? tabName(tab) : ''
+  const short = [...name].length > SHARE_TITLE_MAX ? `${[...name].slice(0, SHARE_TITLE_MAX - 1).join('')}…` : name
+  const host = hostnameOf(url) ?? ''
+  const key = (id: 'copyUrl' | 'copyUrlMarkdown'): string | undefined => currentPlatform().accelerator(id, state.settings.keyBindings)
+  const copy = (format: 'plain' | 'markdown') => (): void =>
+    void browser.copyUrl(format).catch((error: unknown) => console.error('[share] cannot copy the address:', error instanceof Error ? error.message : String(error)))
+  return [
+    { label: t('share-menu.title'), heading: true, enabled: false },
+    { label: [short, host].filter(Boolean).join(' · '), heading: true, enabled: false },
+    { label: t('menu.copier-l-adresse'), glyph: 'copy', accelerator: key('copyUrl'), click: copy('plain') },
+    { label: t('menu.copier-l-adresse-en-markdown'), glyph: 'document', accelerator: key('copyUrlMarkdown'), click: copy('markdown') },
+    ...(state.settings.qrCode ? [{ label: t('share-menu.qr'), glyph: 'qr', click: (): void => browser.openOverlay({ panel: 'qr', text: url }) }] : []),
+    { type: 'separator' },
+    { label: t('share-menu.more'), glyph: 'share', role: 'shareMenu', sharingItem: { urls: [url] } },
+    { label: t('share-menu.foot'), foot: true, enabled: false }
+  ]
+}
+
+/** Page › Share…, the toolbar's button and « Plus d’actions » › Partager: that menu for the page on screen, under the top right of the window. */
+export function sharePage(browser: Pick<Browser, 'copyUrl' | 'openOverlay'>, store: StateStore, win: BrowserWindow): void {
   const url = sharablePage(store)
   if (!url || !hasShareMenu()) return
   const { width } = win.getContentBounds()
-  popupShareMenu({ urls: [url] }, { window: win, x: Math.max(0, width - 220), y: 44 })
+  const at = { x: Math.max(0, width - 8), y: 44, align: 'end' as const }
+  const entries = shareEntries(browser, store.get(), url)
+  if (!showDrawnTemplate(win, entries, false, at)) Menu.buildFromTemplate(entries).popup({ window: win, x: Math.max(0, width - 260), y: 44 })
 }
 
 /** Lucium → Share Lucium: no website to point at, so the sharing menu gets a sentence. */

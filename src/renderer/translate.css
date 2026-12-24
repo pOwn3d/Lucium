@@ -56,3 +56,20 @@
   overflow-wrap: anywhere;
   user-select: text;
 }
+
+/* « Traduire du texte… » (TranslateTextWindow.tsx), its own window, and the panel of an image or a zone (TranslateImagePanel.tsx). Tokens only. */
+.tt-window { display: flex; flex-direction: column; gap: var(--e-2); height: 100vh; box-sizing: border-box; padding: var(--e-2); }
+.tt-columns { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: var(--e-2); min-height: 0; }
+.tt-column { display: flex; flex-direction: column; gap: var(--e-1); min-height: 0; }
+.tt-column .tt-text { flex: 1; min-height: 0; resize: none; }
+.tt-column .tt-install { flex: 1; overflow: auto; }
+.tt-actions { display: flex; flex-wrap: wrap; gap: var(--e-2); }
+.tt-actions button[aria-pressed='true'] { border-color: var(--accent); font-weight: var(--g-fort); }
+.tt-count, .tt-problem { margin: 0; font-size: var(--t-aide); color: var(--texte-2); }
+.tt-problem:empty { display: none; }
+.tt-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--e-2); font-size: var(--t-aide); color: var(--texte-2); }
+.tt-install h2 { margin: 0; font-size: var(--t-texte); font-weight: var(--g-fort); }
+.tt-image { display: flex; flex-direction: column; gap: var(--e-2); }
+.tt-image h3 { margin: 0; font-size: var(--t-texte); font-weight: var(--g-fort); }
+.tt-pair { display: flex; align-items: center; gap: var(--e-2); }
+.tt-read { margin: 0; max-height: 18vh; overflow-y: auto; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }

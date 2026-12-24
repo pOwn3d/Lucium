@@ -1,4 +1,7 @@
 /* The QR code panel (QrPanel.tsx) is in the template of the small editors (templates/Sheet.tsx): these rules draw only what is its own. */
-.qr-panel .qr-code { display: block; width: 100%; max-width: 280px; aspect-ratio: 1; margin: var(--sp-1) auto; border-radius: var(--r-s); }
-.qr-panel .qr-text { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; user-select: text; }
-.qr-panel .qr-hint { margin: 0; text-align: center; }
+.qr-panel .qr-row { display: flex; align-items: center; gap: var(--sp-4); }
+.qr-panel .qr-code { display: block; flex: none; width: 168px; aspect-ratio: 1; border-radius: var(--r-s); }
+.qr-panel .qr-about { min-width: 0; }
+.qr-panel .qr-title { margin: 0; font-weight: var(--w-semibold); overflow-wrap: anywhere; }
+.qr-panel .qr-text { margin: var(--sp-1) 0 0; max-height: 4.5em; overflow: hidden; word-break: break-all; user-select: text; }
+.qr-panel .qr-hint { margin: var(--sp-2) 0 0; }

@@ -2,6 +2,7 @@
 // says of itself, the frames it reaches, the style sheets it carries and where its view stands in the window. Cut out of electron-page.ts
 // as it was: a file per responsibility, one object at run time. The layers, in order: base, navigation, content, media, lifecycle, ElectronPage.
 
+import type { CertificateVerdict, OfferedCertificate } from '@shared/client-certificate'
 import type { BannerState } from '@shared/cookie-refusal'
 import type { CallSession } from '@shared/call-window'
 import { BrowserWindow, type WebContents, type WebContentsView, type WebFrameMain } from 'electron'
@@ -186,6 +187,11 @@ export abstract class ElectronPageBase {
 
   usesCapture(): boolean {
     return this.capturing && !this.gone
+  }
+
+  /** The sheet that asks for a client certificate, for a page that has one; null otherwise. */
+  askClientCertificate(site: string, certificates: OfferedCertificate[], withdrawn?: AbortSignal): Promise<CertificateVerdict> | null {
+    return this.events.askClientCertificate?.(site, certificates, withdrawn) ?? null
   }
 
   /**

@@ -1,5 +1,5 @@
 /*
- * The sheet of the shortcuts (design handoff § 9): the sheet of ui/surfaces.tsx (720 px, the search in its header, « Modifier… » and « Fermer » in its foot),
+ * The sheet of the shortcuts (design handoff § 9): the sheet of ui/surfaces.tsx (760 px, the search in its header, « Modifier les raccourcis… » and « Fermer » in its foot),
  * the contexts in two columns. The keys are the `tk-kbd` of the templates. The sheet scrolls its body; this draws what is in it.
  * A shortcut the user changed carries a dot and its old key crossed out; one whose function is off carries a sentence: the colour is never the only sign.
  */
@@ -44,3 +44,11 @@
 }
 /* The same, forced by « Toujours augmenter le contraste » (Réglages › Général), whatever the system asks. */
 :root[data-contrast='more'] .sk-row.custom .tk-kbd { border-width: 2px; }
+
+/* « Les 6 raccourcis essentiels »: two columns of cards; a card tried takes the accent border and a written mark (never the colour alone). */
+.es-intro { margin: 0; padding: 0 var(--e-4) var(--e-3); font-size: var(--t-aide); color: var(--texte-3); }
+.es-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0; padding: 0 var(--e-4) var(--e-2); list-style: none; }
+.es-card { display: flex; flex-direction: column; align-items: flex-start; gap: var(--e-1); padding: 12px; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--line); }
+.es-card.tried { box-shadow: inset 0 0 0 2px var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.es-label { margin-top: var(--e-1); font-weight: var(--g-fort); }
+.es-none, .es-note, .es-done { font-size: var(--t-aide); color: var(--text-2); }

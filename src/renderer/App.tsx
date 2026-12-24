@@ -24,6 +24,7 @@ import { expandPaneAction } from '@shared/split-expand'
 import { startDrag } from './drag'
 import { SidePanelFrame } from './SidePanelFrame'
 import { LocalSiteStrip } from './LocalSiteStrip'
+import { PdfOcrRoom } from './PdfOcrRoom'
 import { localStripPresent } from '@shared/local-site'
 import { PhoneBar } from './PhoneBar'
 import { PhoneNote } from './PhoneNote'
@@ -395,11 +396,12 @@ function Shell({ snapshot, systemDark, systemLook }: { snapshot: UiSnapshot; sys
         className={`stage ${showToolbar || right || docked || controls ? 'with-toolbar' : ''}${activeSplit ? ' split-view' : ''}${menuBar ? ' has-menu-bar' : ''}`}
         style={right ? { marginLeft: outer, marginRight: inner } : { marginLeft: inner, marginRight: outer }}
       >
-        {menuBar && <WindowMenuBar key={getLanguage()} />}
+        {/* Siblings keyed by the language need a key of their own each: two equal keys left the bar of the former language under the new one. */}
+        {menuBar && <WindowMenuBar key={`menu-bar:${getLanguage()}`} />}
         {/* Windows, toolbar hidden: the strip above the card is bare, and it drags the window (window-controls.css). */}
         {controls && !showToolbar && !activeSplit && <div className="stage-strip" aria-hidden="true" />}
         {showToolbar && !activeSplit && (
-          <Toolbar key={getLanguage()} space={space} current={current} runtime={runtime} sidebarVisible={sidebarVisible} fullUrl={state.settings.fullUrlInToolbar} layout={state.settings.toolbarLayout} arrange={snapshot.private !== true} draggable={state.settings.dragWindowFromToolbar} zoomMark={zoomMark(state.settings, current?.url)} sidebarRight={right} leading={leading} menu={menuInBar} underControls={controls} badges={state.settings.tabStateBadges} keys={keys} suffixes={suffixes} />
+          <Toolbar key={`toolbar:${getLanguage()}`} space={space} current={current} runtime={runtime} sidebarVisible={sidebarVisible} fullUrl={state.settings.fullUrlInToolbar} layout={state.settings.toolbarLayout} arrange={snapshot.private !== true} draggable={state.settings.dragWindowFromToolbar} zoomMark={zoomMark(state.settings, current?.url)} sidebarRight={right} leading={leading} menu={menuInBar} underControls={controls} badges={state.settings.tabStateBadges} keys={keys} suffixes={suffixes} />
         )}
         {activeSplit && (
           <SplitDividers split={activeSplit} tabs={state.tabs} activeId={current?.id} runtime={runtime} draggable={state.settings.dragWindowFromToolbar} stageLeft={stageLeft} lights={lights} controls={controls} menu={menuInBar} scrollSync={state.settings.scrollSync} synced={snapshot.scrollSyncedSplits?.includes(activeSplit.id) === true} keys={keys} suffixes={suffixes} badges={state.settings.tabStateBadges} uiScale={state.settings.uiScale} spaceLocked={spaceLocked} />
@@ -434,9 +436,13 @@ function Shell({ snapshot, systemDark, systemLook }: { snapshot: UiSnapshot; sys
             onLeave={() => act.togglePhonePreview(current.id)}
           />
         )}
+        {/* A scanned PDF: its banner above the viewer, or the panel of its text beside it (shared/pdf-ocr.ts). */}
+        {current && !spaceLocked && !activeSplit && runtime.tabs[current.id]?.pdfOcr && (
+          <PdfOcrRoom key={`pdf-ocr:${current.id} ${current.url}`} tabId={current.id} state={runtime.tabs[current.id]!.pdfOcr!} />
+        )}
         {/* Under the page of a local site: the shell leaves this room free (shared/local-site.ts). Not where the page is elsewhere. */}
         {current && !spaceLocked && localStripPresent({ settings: state.settings, splits: state.splits, tab: current, runtime: runtime.tabs[current.id] }) && (
-          <LocalSiteStrip key={`${current.id} ${current.url}`} tabId={current.id} url={current.url} />
+          <LocalSiteStrip key={`local-site:${current.id} ${current.url}`} tabId={current.id} url={current.url} />
         )}
         {/* The key that opens a tab, as it is set now; none for a command left without a shortcut. */}
         {!current && !spaceLocked && <EmptyWindow privateWindow={snapshot.private === true} spaceName={space.name} newTabKeys={newTabKeys ? formatAccelerator(newTabKeys, platform) : null} open={(request) => act.openOverlay(request)} />}

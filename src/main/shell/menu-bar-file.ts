@@ -7,6 +7,8 @@ import { t } from '@shared/i18n'
 import type { MenuBarKit } from './menu-bar-kit'
 
 export function fileMenu({ browser, options, state, acc, alone, kept, actions, dispatch, archiveTab, onTab }: MenuBarKit): MenuItemConstructorOptions {
+  // A private window is never kept (shared/closed-windows.ts), and it is not told the titles of the owner's windows.
+  const closed = options.private === true ? [] : actions.closedWindows()
   return {
     label: t('menu.fichier'),
     // MENUS.md § 3: new tabs and windows, the bar of commands, what comes back, sessions and profile, then archiving and closing. What is about the page on screen
@@ -41,8 +43,12 @@ export function fileMenu({ browser, options, state, acc, alone, kept, actions, d
       },
       { type: 'separator' },
       { label: t('menu.rouvrir-le-dernier-onglet-ferme'), accelerator: acc('restoreClosed'), enabled: state().archive.length > 0, click: dispatch({ type: 'archive/restore-last' }) },
-      // A private window is never kept (shared/closed-windows.ts), so the entry has nothing to bring back there.
-      { label: t('menu.rouvrir-la-derniere-fenetre-fermee'), accelerator: acc('reopenWindow'), enabled: options.private !== true && actions.canReopenWindow(), click: actions.reopenWindow },
+      {
+        label: t('menu.rouvrir-une-fenetre-fermee'),
+        enabled: closed.length > 0,
+        // The first entry is the latest window: it carries the shortcut of the command `reopenWindow`.
+        submenu: closed.map((entry, index) => ({ label: entry.label, ...(index === 0 ? { accelerator: acc('reopenWindow'), click: actions.reopenWindow } : { click: entry.reopen }) }))
+      },
       // Sessions of tabs: data a private window does not keep.
       { label: t('menu.sessions'), accelerator: acc('sessions'), ...kept, click: () => browser.openOverlay({ panel: 'sessions' }) },
       { label: t('menu.enregistrer-la-session'), accelerator: acc('saveSession'), ...kept, click: () => browser.openOverlay({ panel: 'sessions', focus: 'save' }) },

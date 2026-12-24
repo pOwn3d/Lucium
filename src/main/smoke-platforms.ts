@@ -6,7 +6,7 @@
 // or opens a window.
 
 import { Menu, systemPreferences } from 'electron'
-import { PLATFORM_FACTS, platformOf } from '@shared/platform'
+import { PLATFORM_FACTS, platformOf, revealLabel } from '@shared/platform'
 import { SETTINGS_WINDOW_OPTIONS } from './shell/settings-window'
 import type { SmokeContext } from './smoke'
 import { currentPlatform, createPlatform } from './platform'
@@ -66,7 +66,7 @@ async function smokePlatforms({ browser, win }: SmokeContext, check: Check): Pro
   check('a simulated Linux without a battery reads nothing and does not run pmset', simulated === null)
 
   // Words.
-  check('the download menu names the file manager of the system', platform.revealLabel === (mac ? 'Afficher dans le Finder' : platform.id === 'win32' ? 'Afficher dans l’Explorateur de fichiers' : 'Afficher dans le dossier'), platform.revealLabel)
+  check('the download menu names the file manager of the system', revealLabel(platform.id) === (mac ? 'Afficher dans le Finder' : platform.id === 'win32' ? 'Afficher dans l’Explorateur de fichiers' : 'Afficher dans le dossier'), revealLabel(platform.id))
   check('a first launch with a link on the command line is handled only where the system has no event for it', platform.commandLineLinks(['x', 'https://example.org/']).length === (mac ? 0 : 1))
   check('the window of this run is still alive after the layer was asked everything', !win.isDestroyed())
 }

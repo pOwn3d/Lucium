@@ -17,6 +17,7 @@ import { isNavigableUrl, resolveInput } from '@shared/url'
 import { isPageOpenUrl } from '@shared/external-links'
 import { isMainFrameSender } from '@shared/surface-guard'
 import { shutByLock } from './lock-gate'
+import { placeButtons, PlacePopovers, registerPlaceWindows, type PlaceWindow } from './extension-places'
 import type { Engine, Page, PageUpdate } from '../engine/types'
 import type { StateStore } from '../store'
 import type { Browser } from './browser'
@@ -83,6 +84,8 @@ export interface LittleDeps {
   createPicker: (id: string) => WebContentsView
   /** Creates the view of the downloads tray (the same UI, loaded with `tray=1`); main places and shows it. */
   createTray: (id: string) => WebContentsView
+  /** The view of the popover of the extensions (`ext=1`). */
+  createExtensions: (id: string) => WebContentsView
   focusMain: () => void
 }
 
@@ -135,13 +138,26 @@ export class LittleArc {
     })
     // Nothing runs for the bubble until a download finishes; switching the setting off takes down the bubbles that are up, with their timers.
     this.bubbles = this.gates.gate('little-download-bubble', { start: () => () => this.dropAllBubbles() })
+    this.popovers = new PlacePopovers({
+      engine: deps.engine,
+      state: () => deps.store.get(),
+      trusted: deps.trusted,
+      createView: deps.createExtensions,
+      manage: () => deps.browser.openOverlay({ panel: 'settings', pane: 'tools', anchor: 'extensions' })
+    })
+    this.forgetPlaces = registerPlaceWindows((windowId) => {
+      const little = [...this.windows.values()].find((w) => !w.win.isDestroyed() && w.win.id === windowId)
+      return little && this.placeOf(little)
+    })
+    this.unwatchPlaces = this.deps.store.subscribe?.(() => this.pushPlaces())
+    this.deps.engine.onExtensionsChanged?.(() => this.pushPlaces())
     ipcMain.on(Channel.littleAction, (event, id: string, command: LittleCommand) => {
       const little = typeof id === 'string' ? this.windows.get(id) : undefined
       // Only the window's own UI, its space picker and its downloads tray may drive it, and only through their top frame.
       const from = event.sender.id
       if (!isMainFrameSender(event)) return console.warn('[little] ignored a command from a subframe')
       if (shutByLock(Channel.littleAction)) return
-      if (!little || typeof command !== 'string' || (little.webContentsId !== from && little.picker?.webContents.id !== from && little.tray?.webContents.id !== from)) return
+      if (!little || typeof command !== 'string' || (little.webContentsId !== from && little.picker?.webContents.id !== from && little.tray?.webContents.id !== from && !this.popovers.owns(little.id, from))) return
       this.act(little, command)
     })
     // What the page of a window downloads shows in that window's tray (the main window's list has it too).
@@ -158,6 +174,8 @@ export class LittleArc {
 
   /** The application is quitting: what runs for the mini windows stops. */
   stop(): void {
+    this.forgetPlaces?.()
+    this.unwatchPlaces?.()
     this.gates.disposeAll()
   }
 
@@ -337,6 +355,7 @@ export class LittleArc {
     // Like every popover, the picker goes away when the window is left. Looked at a moment later: on Linux the window can lose the focus and have it
     // back as the picker opens, which closed it before it was drawn.
     win.on('blur', () => setTimeout(() => !win.isDestroyed() && !win.isFocused() && this.closePicker(little, false), PICKER_BLUR_MS))
+    win.on('blur', () => this.popovers.blurred(little.id, win))
     // Keys of the header are the window's shortcuts too, before the menu bar can take them for the main window.
     win.webContents.on('before-input-event', (event, input) => {
       if (input.type === 'keyDown' && this.shortcut(little, input)) event.preventDefault()
@@ -485,9 +504,10 @@ export class LittleArc {
       const bottom = little.stripHidden ? MARGIN : LITTLE_STRIP_HEIGHT
       little.page.show({ x: MARGIN, y: top, width: Math.max(0, width - MARGIN * 2), height: Math.max(0, height - top - bottom) })
     }
-    // Above the page: the tray, then the picker over everything.
+    // Above the page: the tray, then the pickers over everything.
     this.layoutTray(little)
     this.layoutPicker(little)
+    this.popovers.layout(little.id, little.win)
   }
 
   private openPicker(little: LittleWindow): void {
@@ -525,6 +545,7 @@ export class LittleArc {
     little.tray.setBounds(bounds)
     little.win.contentView.addChildView(little.tray)
     if (little.picker) little.win.contentView.addChildView(little.picker)
+    this.popovers.layout(little.id, little.win)
   }
 
   private closeTray(little: LittleWindow): void {
@@ -582,14 +603,42 @@ export class LittleArc {
     if (refocus) little.page?.focus()
   }
 
+  private readonly popovers: PlacePopovers
+  private forgetPlaces?: () => void
+  private unwatchPlaces?: () => void
+  /** The extensions each header last drew: a change of the state that does not touch them sends nothing. */
+  private readonly drawn = new Map<string, string>()
+
+  /** Only a window with a page: the first state (the command bar alone) has nothing to hand to an extension. */
+  private placeOf(little: LittleWindow): PlaceWindow | undefined {
+    return little.page && little.made ? { pageId: little.id, profileId: little.made.profileId, place: 'little', url: little.state.url, title: little.state.title } : undefined
+  }
+
+  private buttons(little: LittleWindow): LittleState['extensions'] {
+    const place = this.placeOf(little)
+    return place && placeButtons({ engine: this.deps.engine, state: () => this.deps.store.get() }, place)
+  }
+
+  private pushPlaces(): void {
+    for (const little of this.windows.values()) if (JSON.stringify(this.buttons(little) ?? null) !== this.drawn.get(little.id)) this.push(little)
+  }
+
   private push(little: LittleWindow): void {
     const wc: WebContents = little.win.webContents
-    if (!little.win.isDestroyed() && !wc.isDestroyed()) wc.send(Channel.littleState, little.state)
+    if (!little.win.isDestroyed() && !wc.isDestroyed()) {
+      const extensions = this.buttons(little)
+      this.drawn.set(little.id, JSON.stringify(extensions ?? null))
+      wc.send(Channel.littleState, extensions ? { ...little.state, extensions } : little.state)
+    }
+    const place = this.placeOf(little)
+    if (place) this.popovers.send(place, little.win, little.state)
     const tray = little.tray?.webContents
     if (tray && !tray.isDestroyed()) tray.send(Channel.littleState, little.state)
   }
 
   private act(little: LittleWindow, command: LittleCommand): void {
+    const place = this.placeOf(little)
+    if (place && this.popovers.handle(command, place, little.win, little.state)) return
     switch (command) {
       case 'back':
         return little.page?.goBack()
@@ -695,6 +744,8 @@ export class LittleArc {
   }
 
   private cleanup(little: LittleWindow, archive: boolean): void {
+    this.popovers.close(little.id, little.win)
+    this.drawn.delete(little.id)
     if (!this.windows.delete(little.id)) return
     this.countChanged()
     this.closePicker(little, false)

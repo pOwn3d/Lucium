@@ -29,7 +29,7 @@ interface Item {
 const browser = new Proxy({ menuFacts: () => ({ canGoBack: false, canGoForward: false, loading: false, finding: false, scrollSynced: false, saverAsked: false }) } as Record<string, unknown>, {
   get: (target, prop: string) => (prop in target ? target[prop] : () => false)
 })
-const actions = new Proxy({ windows: () => [], extensions: () => [], sessionStart: 0, window: () => ({}), annotatePage: () => {}, shareWindow: () => {} } as Record<string, unknown>, {
+const actions = new Proxy({ windows: () => [], extensions: () => [], closedWindows: () => [], sessionStart: 0, window: () => ({}), annotatePage: () => {}, shareWindow: () => {} } as Record<string, unknown>, {
   get: (target, prop: string) => (prop in target ? target[prop] : () => {})
 })
 
@@ -100,7 +100,7 @@ describe('the menu bar of MENUS.md § 3', () => {
       'Plus de fenêtres',
       'Ouvrir la barre de commandes',
       'Rouvrir le dernier onglet fermé',
-      'Rouvrir la dernière fenêtre fermée',
+      'Rouvrir une fenêtre fermée',
       'Sessions…',
       'Enregistrer la session…',
       'Nouveau profil…',

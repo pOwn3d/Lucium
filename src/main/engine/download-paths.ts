@@ -2,6 +2,8 @@
 // two downloads of the same name that run together would otherwise pick the same path and write over each other.
 
 import { basename, dirname, extname, join } from 'node:path'
+import { FILE_NAME_MAX_BYTES, suggestedFileName } from '@shared/file-names'
+import type { PlatformId } from '@shared/platform'
 
 /** The paths promised to downloads in progress, released when they end. */
 export class ReservedPaths {
@@ -30,6 +32,16 @@ export class ReservedPaths {
   get size(): number {
     return this.held.size
   }
+}
+
+/**
+ * The name of a download, shortened when the disk would refuse it (255 bytes on ext4 and APFS: the download ends as "interrupted"). Only a name
+ * that is too long is touched, and the folder an extension asked for stays. Windows counts a name otherwise and is left as it is.
+ */
+export function boundedDownloadName(filename: string, platform: PlatformId): string {
+  const name = basename(filename)
+  if (platform === 'win32' || Buffer.byteLength(name) <= FILE_NAME_MAX_BYTES) return filename
+  return filename.slice(0, filename.length - name.length) + suggestedFileName(name)
 }
 
 /** `report.pdf` → `report (1).pdf` (then `(2)`…) when the name is on disk or already promised to a download in progress. */

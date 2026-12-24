@@ -3,8 +3,8 @@
 // first half second, so that a click or a key meant for the page cannot choose a file. The sheet holds names and keys, never a path.
 
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
-import { OFFER_ARM_MS, type FileOfferRow } from '@shared/file-offer'
-import { t, tp } from '@shared/i18n'
+import { OFFER_ARM_MS, fileBadge, fileOfferAge, type FileOfferRow } from '@shared/file-offer'
+import { getLanguage, t, tp } from '@shared/i18n'
 import { api } from './api'
 import { Button } from './ui/controls'
 import { Icon } from './ui/Icon'
@@ -12,21 +12,34 @@ import { Sheet } from './ui/surfaces'
 import './file-offer.css'
 
 function age(at: number): string {
-  const minutes = Math.max(0, Math.floor((Date.now() - at) / 60_000))
-  if (minutes < 1) return t('sessions.a-l-instant')
-  if (minutes < 60) return t('page-watch.il-y-a-minutes-min', { minutes })
-  if (minutes < 1440) return t('page-watch.il-y-a-hours-h', { hours: Math.round(minutes / 60) })
-  return t('page-watch.il-y-a-days-j', { days: Math.round(minutes / 1440) })
+  const found = fileOfferAge(at, Date.now())
+  if (found.unit === 'now') return t('sessions.a-l-instant')
+  if (found.unit === 'minutes') return t('page-watch.il-y-a-minutes-min', { minutes: found.count })
+  if (found.unit === 'hours') return t('page-watch.il-y-a-hours-h', { hours: found.count })
+  if (found.unit === 'yesterday') return t('file-offer.yesterday')
+  return new Date(at).toLocaleDateString(getLanguage(), { day: 'numeric', month: 'short' })
 }
 
-function Picture({ id, row }: { id: string; row: FileOfferRow }) {
+const sourceName = (row: FileOfferRow): string => (row.source === 'capture' ? t('file-offer.capture') : t('file-offer.download'))
+
+/** What a screen reader says of a row: the name, the kind of file, where it comes from and how old it is. */
+function spoken(row: FileOfferRow, usable: boolean): string {
+  const { label, family } = fileBadge(row.name)
+  const dot = row.name.lastIndexOf('.')
+  const stem = label ? row.name.slice(0, dot) : row.name
+  const kind = label ? t(family === 'image' || family === 'photo' ? 'file-offer.kind-image' : 'file-offer.kind-file', { type: label }) : ''
+  return [stem, kind, ...(usable ? [sourceName(row), age(row.at)] : [t('file-offer.gone')])].filter(Boolean).join(', ')
+}
+
+function Picture({ id, row, usable }: { id: string; row: FileOfferRow; usable: boolean }) {
   const [url, setUrl] = useState<string | null>(null)
   useEffect(() => {
     if (row.image) void api().fileOfferThumbnail(id, row.key).then(setUrl)
   }, [id, row.key, row.image])
+  const { label, family } = fileBadge(row.name)
   return (
-    <span className="file-offer-picture" aria-hidden="true">
-      {url ? <img src={url} alt="" /> : <Icon name={row.source === 'capture' ? 'capture' : 'document'} />}
+    <span className="file-offer-picture" data-family={usable && !url ? family : undefined} aria-hidden="true">
+      {url ? <img src={url} alt="" /> : label || <Icon name="document" />}
     </span>
   )
 }
@@ -46,7 +59,7 @@ function FileName({ name }: { name: string }) {
 export function FileOfferSheet({ id, host, multiple, rows }: { id: string; host: string; multiple: boolean; rows: FileOfferRow[] }) {
   const [selected, setSelected] = useState<readonly number[]>([])
   const [active, setActive] = useState(-1)
-  const [gone, setGone] = useState<readonly number[]>([])
+  const [gone, setGone] = useState<readonly number[]>(() => rows.filter((row) => row.gone).map((row) => row.key))
   const openedAt = useRef(performance.now())
   const armed = (): boolean => performance.now() - openedAt.current >= OFFER_ARM_MS
   const usable = (key: number): boolean => !gone.includes(key)
@@ -90,7 +103,7 @@ export function FileOfferSheet({ id, host, multiple, rows }: { id: string; host:
 
   return (
     <Sheet
-      width={460}
+      width={420}
       name="file-offer"
       title={t('file-offer.title', { host })}
       onCancel={cancel}
@@ -110,18 +123,19 @@ export function FileOfferSheet({ id, host, multiple, rows }: { id: string; host:
         </>
       }
     >
+      <p className="file-offer-note">{t(multiple ? 'file-offer.note-multiple' : 'file-offer.note')}</p>
       <ul className="file-offer-list" role="listbox" aria-multiselectable={multiple || undefined} aria-activedescendant={active >= 0 ? `file-offer-${active}` : undefined} tabIndex={0} data-autofocus onKeyDown={onKeyDown}>
         {rows.map((row) => (
-          <li key={row.key} id={`file-offer-${row.key}`} className="file-offer-row" role="option" data-active={active === row.key || undefined} aria-selected={selected.includes(row.key)} aria-disabled={!usable(row.key) || undefined} onClick={() => choose(row.key)} onDoubleClick={() => usable(row.key) && attach(!multiple ? [row.key] : selected.includes(row.key) ? selected : [...selected, row.key])}>
+          <li key={row.key} id={`file-offer-${row.key}`} className="file-offer-row" role="option" data-active={active === row.key || undefined} aria-label={spoken(row, usable(row.key))} aria-selected={selected.includes(row.key)} aria-disabled={!usable(row.key) || undefined} onClick={() => choose(row.key)} onDoubleClick={() => usable(row.key) && attach(!multiple ? [row.key] : selected.includes(row.key) ? selected : [...selected, row.key])}>
             {multiple && (
               <span className="file-offer-tick" aria-hidden="true">
                 {selected.includes(row.key) && <Icon name="check" />}
               </span>
             )}
-            <Picture id={id} row={row} />
+            <Picture id={id} row={row} usable={usable(row.key)} />
             <span className="file-offer-text">
               <FileName name={row.name} />
-              <span className="file-offer-about">{usable(row.key) ? `${age(row.at)} · ${row.source === 'capture' ? t('file-offer.capture') : t('file-offer.download')}` : t('file-offer.gone')}</span>
+              <span className="file-offer-about">{usable(row.key) ? `${sourceName(row)} · ${age(row.at)}` : t('file-offer.gone')}</span>
             </span>
           </li>
         ))}

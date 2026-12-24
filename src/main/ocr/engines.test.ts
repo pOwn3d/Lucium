@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { describe, expect, it, vi } from 'vitest'
-import { macOcrEngine, ocrHelperPath, OCR_HELPER_BUNDLE, OCR_HELPER_EXECUTABLE, OCR_HELPER_IDENTIFIER, OCR_TIMEOUT_MS, OCR_WINDOWS_START_MS, textOfAnswer, windowsOcrEngine, type SpawnOcr } from './engines'
+import { linesOfOutput, macOcrEngine, macOcrLineEngine, ocrHelperPath, OCR_HELPER_BUNDLE, OCR_HELPER_EXECUTABLE, OCR_HELPER_IDENTIFIER, OCR_TIMEOUT_MS, OCR_WINDOWS_START_MS, textOfAnswer, windowsOcrEngine, type SpawnOcr } from './engines'
 import { OCR_LIMITS } from './recognize'
 import { WINDOWS_OCR_SCRIPT } from './windows-script'
 
@@ -19,9 +19,21 @@ function playing(program: string): { spawnEngine: SpawnOcr; calls: Array<{ file:
     }
   }
 }
+/** Answers one line of boxes when the first line asks for them, the text otherwise. */
+const BOXES = "let i='';process.stdin.on('data',d=>i+=d).on('end',()=>{const l=i.split('\\n')[0];console.log(l.endsWith(' boxes')?'boxes '+Buffer.from(JSON.stringify([[l,0.1,0.2,0.3,0.4]])).toString('base64'):'text ')})"
 const ECHO = "let i='';process.stdin.on('data',d=>i+=d).on('end',()=>{const [l,p]=i.split('\\n');console.log('text '+Buffer.from(l+':'+Buffer.from(p,'base64').length).toString('base64'))})"
 
 describe('the engines of text recognition', () => {
+  it('ask for the places of the lines on the first line, and read them back checked and kept inside the picture', async () => {
+    const { spawnEngine } = playing(BOXES)
+    await expect(macOcrLineEngine('/x/lucium-ocr', spawnEngine, () => true)(png, 'es')).resolves.toEqual([{ text: 'es boxes', x: 0.1, y: 0.2, width: 0.3, height: 0.4 }])
+    await expect(macOcrLineEngine('/x/lucium-ocr', spawnEngine, () => false)(png, 'es')).rejects.toMatchObject({ kind: 'untrusted' })
+    const answer = (value: unknown): string => `boxes ${Buffer.from(JSON.stringify(value)).toString('base64')}`
+    expect(linesOfOutput(answer([['a', -1, 0.5, 3, 2], ['  ', 0, 0, 1, 1]]))).toEqual([{ text: 'a', x: 0, y: 0.5, width: 1, height: 0.5 }])
+    for (const bad of [answer({}), answer([['a', 0, 0, 1]]), answer([[1, 0, 0, 1, 1]]), answer([['a', null, 0, 1, 1]]), 'boxes eA==', `text ${b64('x')}`, 'nonsense']) expect(() => linesOfOutput(bad), bad).toThrow()
+    expect(() => linesOfOutput('error no-language')).toThrowError(expect.objectContaining({ kind: 'no-language' }))
+  })
+
   it('give the language and the image on the standard input, never as an argument, and read the text back', async () => {
     const { spawnEngine, calls } = playing(ECHO)
     await expect(macOcrEngine('/x/lucium-ocr', spawnEngine, () => true)(png, 'es')).resolves.toBe(`es:${png.length}`)

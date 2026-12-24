@@ -11,7 +11,7 @@ import { execFile } from 'node:child_process'
 import { readFile, readdir } from 'node:fs/promises'
 import { parsePmsetPercent, parseSysfsCapacity, parseWmiCharge } from '@shared/battery-saver'
 import { effectiveAccelerator, secondAccelerator, type KeyBindings } from '@shared/keybindings'
-import { linksFromArgv, PLATFORM_FACTS, platformOf, revealLabel, settingsLink, splitPathList, type PlatformFacts, type PlatformId, type SettingsPane } from '@shared/platform'
+import { linksFromArgv, PLATFORM_FACTS, platformOf, settingsLink, splitPathList, type PlatformFacts, type PlatformId, type SettingsPane } from '@shared/platform'
 import type { ControlsOverlay } from '@shared/window-controls'
 import { NO_TOUCH_ID, type TouchIdPort } from '../lock-service'
 import { adaptMenuTemplate } from './menu'
@@ -43,6 +43,9 @@ export interface TrafficLightWindow {
 }
 export interface MenuWindow {
   removeMenu(): void
+}
+export interface HiddenMenuWindow {
+  setMenuBarVisibility(visible: boolean): void
 }
 export interface ControlsWindow {
   setTitleBarOverlay(options: Partial<ControlsOverlay>): void
@@ -119,6 +122,11 @@ export interface Platform {
   /** Takes the menu bar off a window (where each window carries one). False on macOS, where the menu is the application's. */
   removeWindowMenu(win: MenuWindow): boolean
   /**
+   * Hides the menu bar of a secondary window (Settings, About, a mini window…) where each window carries one. The menu stays on the window, so that its
+   * shortcuts answer. False on macOS, where there is nothing to hide.
+   */
+  hideWindowMenu(win: HiddenMenuWindow): boolean
+  /**
    * Gives the process the identifier of the installer's shortcuts, by which Windows ties a notification to Lucium. To call before `ready`.
    * False on the other systems, which have no such thing (nothing was called).
    */
@@ -133,7 +141,6 @@ export interface Platform {
   accelerator(commandId: string, bindings: KeyBindings | undefined): string | undefined
   /** The second press of a command on this system, when it has one in force (shared/keybindings.ts). */
   secondAccelerator(commandId: string, bindings: KeyBindings | undefined): string | undefined
-  readonly revealLabel: string
   settingsLink(pane: SettingsPane): string | null
   importAvailable(sourceId: string): boolean
   browserDataDir(source: SourceFolder, env: PathEnv): string | null
@@ -200,6 +207,11 @@ export function createPlatform(id: PlatformId, seams: PlatformSeams = {}): Platf
       win.removeMenu()
       return true
     },
+    hideWindowMenu: (win) => {
+      if (facts.globalMenuBar) return false
+      win.setMenuBarVisibility(false)
+      return true
+    },
     declareAppUserModelId: (application) => {
       // A package of the Microsoft Store has the identity its manifest gives it: another one would part the windows from their tile and notifications.
       if (id !== 'win32' || isStorePackage()) return false
@@ -211,7 +223,6 @@ export function createPlatform(id: PlatformId, seams: PlatformSeams = {}): Platf
     adaptMenu: (template) => adaptMenuTemplate(id, template) as typeof template,
     accelerator: (commandId, bindings) => effectiveAccelerator(commandId, bindings, id),
     secondAccelerator: (commandId, bindings) => secondAccelerator(commandId, bindings, id),
-    revealLabel: revealLabel(id),
     settingsLink: (pane) => settingsLink(pane, id),
     importAvailable: (sourceId) => sourceAvailable(sourceId, id),
     browserDataDir: (source, env) => browserDataDir(source, id, env),

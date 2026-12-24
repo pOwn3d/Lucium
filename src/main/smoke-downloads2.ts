@@ -830,14 +830,14 @@ export async function smokeDownloads2(ctx: SmokeContext, check: Check): Promise<
     await waitFor(() => evaluate<boolean>(settingsWc, OPEN_MORE_SETTINGS), 3000)
     await sleep(300)
     const labels = ['Demander où enregistrer chaque fichier', frenchSpaces('Classer « Lire plus tard » dans des dossiers'), 'Mémoriser l’application d’ouverture par type de fichier']
-    // Réglages › Téléchargements et fichiers (DownloadSettings.tsx): the downloads and the read-later folders in « Téléchargements et lecture » (id "downloads"), the
+    // Réglages › Téléchargements et fichiers (DownloadSettings.tsx): the downloads and the read-later folders in « Téléchargements » (id "downloads"), the
     // opening of files in « Ouverture des fichiers », the group right after it. The title of a group is its .pref-title.
     const placed = await sectionOf(labels)
     const groupOf = (label: string) => placed[label]
     check(
-      'settings: the Files pane has its three switches, once each: two in « Téléchargements et lecture » (ask where, read later folders), one in « Ouverture des fichiers » (remember the application)',
+      'settings: the Files pane has its three switches, once each: two in « Téléchargements » (ask where, read later folders), one in « Ouverture des fichiers » (remember the application)',
       (await Promise.all(labels.map((label) => countOf(settingsWc, `[role="switch"][aria-label=${JSON.stringify(label)}]`)))).every((n) => n === 1) &&
-        [labels[0]!, labels[1]!].every((label) => groupOf(label) === 'Téléchargements et lecture') &&
+        [labels[0]!, labels[1]!].every((label) => groupOf(label) === 'Téléchargements') &&
         groupOf(labels[2]!) === 'Ouverture des fichiers',
       JSON.stringify(placed)
     )

@@ -8,6 +8,7 @@ import { savePageFilters } from '@shared/save-page'
 import type { SidebarState } from '@shared/model'
 import { activeProfileId } from '@shared/profiles'
 import { applyLanguage, t } from '@shared/i18n'
+import { closedWindowLabel } from '@shared/closed-windows'
 import { menuKey } from '@shared/menu-state'
 import { dockWorkViews } from '@shared/work-views'
 import { clearHistoryPrompt } from '@shared/history-scope'
@@ -160,7 +161,8 @@ export function installAppMenus(deps: AppMenuDeps): { refreshMenu: () => void } 
         window: () => target.win,
         isKeptOnTop: () => isKeptOnTop(target.win),
         keepOnTop: () => void toggleKeptOnTop(target.win),
-        canReopenWindow: () => windowManager.canReopenClosed(),
+        // The titles come from the state of the main window: the tabs of a closed window are handed to it (shared/window-tabs.ts).
+        closedWindows: () => windowManager.reopenableClosed().map((closed) => ({ label: closedWindowLabel(closed, store.get().tabs), reopen: () => void windowManager.reopenClosed(closed) })),
         reopenWindow: () => void windowManager.reopenClosed(),
         sessionStart,
         loadExtension: () => void loadExtensionFromDialog(browser, store, target.win),
@@ -217,10 +219,12 @@ export function installAppMenus(deps: AppMenuDeps): { refreshMenu: () => void } 
   little.onCountChange(installDockMenu)
   // The menu shows shortcuts, spaces, profiles, extensions and the archive of the focused window: rebuild it only when one of them changed.
   const menuKeyOfFocused = (): string => {
+    // What the submenu of the closed windows shows: the list and its labels (a tab may be renamed after its window closed).
+    const closed = `${windowManager.closedRevision()}:${windowManager.reopenableClosed().map((entry) => closedWindowLabel(entry, store.get().tabs)).join('\n')}`
     const target = windowManager.focused()
     // The work views of the Dock are those of the window it opens them in, which may not be the one in front (a private window lists none).
     const dockViews = JSON.stringify(dockWorkViews(dockWindow().store.get()))
-    return `${target.id}|${windowManager.isMainAway()}|${menuKey(shownState(target.store.get(), lock.view()), target.kind === 'private' ? [] : extensionsOfProfile(target.store.get()).map((e) => e.id), target.browser.menuFacts(), sessionStart, `${menuDialogs.isRecordingTrace()}|lock:${lock.isAppLocked()}:${lock.isActive()}:${lock.lockedSpaces().join(',')}:${target.browser.isWindowLocked()}|${windowManager.namesKey()}|dock:${dockViews}|closed:${windowManager.closedCount()}`)}`
+    return `${target.id}|${windowManager.isMainAway()}|${menuKey(shownState(target.store.get(), lock.view()), target.kind === 'private' ? [] : extensionsOfProfile(target.store.get()).map((e) => e.id), target.browser.menuFacts(), sessionStart, `${menuDialogs.isRecordingTrace()}|lock:${lock.isAppLocked()}:${lock.isActive()}:${lock.lockedSpaces().join(',')}:${target.browser.isWindowLocked()}|${windowManager.namesKey()}|dock:${dockViews}|closed:${closed}`)}`
   }
   let shownMenu = menuKeyOfFocused()
   // A rebuild can be asked again while one is running: a native event raised inside `Menu.setApplicationMenu` (Windows resizes the window for the menu bar),

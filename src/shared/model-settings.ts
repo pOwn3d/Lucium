@@ -1,6 +1,7 @@
 // The settings of the user: every key of `Settings`, with the types and the bounds of their values. The default of each one is in
 // model-defaults.ts. Moved out of model.ts as it was; model.ts still exports all of it.
 
+import type { ReaderTheme, ReaderThemeRef } from './reader-theme'
 import type { Rect } from './window-layout'
 import type { Density, Shape } from './density'
 import type { ToolbarLayout } from './toolbar-layout'
@@ -282,6 +283,10 @@ export interface Settings {
   warnInsecureForm: boolean
   /** Names shown for profiles, by profile id. The id stays the storage key, so renaming never loses data. */
   profileNames: Record<string, string>
+  /** The reading themes the person made for the reader mode (twelve at most; see reader-theme.ts). */
+  readerThemes: ReaderTheme[]
+  /** The reading theme each profile chose, by profile id (absent: `auto`, light or dark as the system). */
+  readerThemeByProfile: Record<string, ReaderThemeRef>
   /** Expose the space theme to web pages as `--arc-palette-*` CSS variables (a page can read it, so it is opt-in). */
   allowThemeToSites: boolean
   /** Shortcut overrides by command id (see keybindings.ts). */
@@ -517,6 +522,8 @@ export interface Settings {
   extensionOverflow: boolean
   /** Ids of the extensions the user took out of the toolbar (shown in the « menu only). Every other extension is pinned. */
   unpinnedExtensions: string[]
+  /** The mini windows and web application windows that offer the button of each extension (shared/extension-places.ts); none until ticked. */
+  extensionPlaces: import('./extension-places').ExtensionPlaces
   /** Extensions that declared the permission may read the history and the favourites and erase the data of sites (chrome.history, bookmarks, browsingData). */
   extensionDataApis: boolean
   /**
@@ -691,6 +698,10 @@ export interface Settings {
    * when a page is made: a new value reaches the tabs opened after it (shared/min-font-size.ts).
    */
   minimumFontSize: number
+  /** The system font imposed on every page (shared/page-font.ts, an id of the grid of the Tweaks); '' is off. */
+  pageFont: string
+  /** The sites that keep their own fonts while `pageFont` is set. */
+  pageFontExceptions: string[]
   /**
    * The size of the panels that open over a window and of the windows of their own (Settings › Apparence › Taille des fenêtres et des panneaux), by screen
    * (shared/panel-scale.ts: a screen is known by its name, size and density, not by the id the system gives it). A screen with no entry is « Automatique »:
@@ -811,6 +822,10 @@ export interface Settings {
   // ---- The library (shared/bookmarks.ts, live-folders.ts, web-apps.ts): each is off by default and costs nothing while off ----
   /** The bookmark library: a panel with search and tags, "Ajouter aux signets", import and export of a bookmarks file. The favourites and the pinned tabs are not touched. */
   bookmarkManager: boolean
+  /** Tabs and bookmarks can be found from Spotlight (macOS; shared/spotlight.ts says what is indexed). Off: the index is empty. */
+  spotlightIndex: boolean
+  /** With `spotlightIndex`, the visit history is indexed too. */
+  spotlightHistory: boolean
   /** Live folders: a folder of the sidebar that fills itself with the latest items of a feed (RSS, Atom) or of a public GitHub repository. Reaches the network only for the folders the user made. */
   liveFolders: boolean
   /** "Ouvrir comme application": a site in a window of its own, without the sidebar, with the icon and the name of the site and the session of the space it came from. */

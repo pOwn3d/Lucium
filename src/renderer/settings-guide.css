@@ -20,8 +20,9 @@
 .guide-flow-title { margin: 6px 2px 0; font-size: var(--t-xs); font-weight: var(--w-semibold); letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-3); }
 .guide-head { margin: 0 0 4px; }
 .guide-step { display: flex; flex-direction: column; gap: 10px; }
-.guide-progress { margin: 0; font-size: var(--t-xs); color: var(--text-3); }
-.guide-eyebrow { font-weight: var(--w-semibold); color: var(--text-2); }
+.guide-progress { display: flex; align-items: center; gap: 10px; margin: 0; font-size: var(--t-s); color: var(--text-2); }
+.guide-eyebrow { font-weight: var(--w-semibold); color: var(--text); }
+.guide-duration { margin-left: auto; }
 .guide-bar { height: 4px; border-radius: 2px; background: var(--tile); overflow: hidden; }
 .guide-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
 .guide-question { display: flex; flex-direction: column; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
@@ -46,18 +47,21 @@
 .guide-badge { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 5px; background: var(--accent-soft); color: var(--accent-text); font-size: var(--t-xs); font-weight: var(--w-semibold); vertical-align: 1px; }
 .guide-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; }
 .guide-nav-end { display: flex; gap: 8px; }
+/* « Précédent » at the first question stays readable: the muted ink, no transparency. */
+.guide-flow .guide-nav .button:disabled { opacity: 1; color: var(--text-3); }
+.guide-answered { margin: 14px 0 0; padding: 12px 14px; border-radius: var(--r-m); background: var(--tile); font-size: var(--t-s); line-height: 16px; color: var(--text-2); }
 
-/* ---- « Ce qui va changer » ---- */
+/* ---- the summary ---- */
 .guide-items, .guide-changes { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
 .guide-items { gap: 12px; }
 .guide-changes { gap: 4px; }
-.guide-item-question { display: block; margin: 0 2px 4px; font-size: var(--t-xs); color: var(--text-3); }
+.guide-item-question { display: block; margin: 0 2px; font-size: var(--t-xs); color: var(--text-3); }
+.guide-item-answer { display: block; margin: 0 2px 4px; font-size: var(--t-m); color: var(--text); }
 .guide-change { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; align-items: center; gap: 6px; padding: 8px 11px; border-radius: var(--r-s); border: 1px solid var(--line); background: var(--surface); font-size: var(--t-s); }
 .guide-change-label { color: var(--text); }
 .guide-old { color: var(--text-3); text-decoration: line-through; }
 .guide-arrow { color: var(--text-3); }
 .guide-new { font-weight: var(--w-semibold); color: var(--accent-text); }
-.guide-plan-pane > h4 { margin: 12px 2px 6px; font-size: var(--t-xs); font-weight: var(--w-semibold); letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-3); }
 
 @media (prefers-reduced-motion: no-preference) {
   .guide-bar > span { transition: width var(--dur) ease-out; }

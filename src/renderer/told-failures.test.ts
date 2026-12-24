@@ -78,6 +78,11 @@ describe('the theme editor', () => {
     return mounted.container
   }
   const said = (container: Element): string[] => [...container.querySelectorAll('.tp-note[role="status"]')].map((one) => one.textContent ?? '')
+  // « Couleur du site » is in the « ⋯ » menu of the title.
+  const siteColour = async (container: Element): Promise<void> => {
+    await click(container.querySelector(`[aria-label="${t('theme-panel.autres-actions')}"]`)!)
+    await click([...document.querySelectorAll('[role="menuitem"]')].find((one) => one.textContent === t('theme-panel.couleur-du-site'))!)
+  }
 
   it('says that the action did not go through when a copy, a paste or « Appliquer à tous les espaces » fails', async () => {
     const container = await editor({ themeCode: () => Promise.reject(FAILURE) })
@@ -98,7 +103,7 @@ describe('the theme editor', () => {
 
   it('says the same when the colour of the site cannot be read', async () => {
     const container = await editor({ siteColor: () => Promise.reject(FAILURE) })
-    await click(button(container, t('theme-panel.couleur-du-site')))
+    await siteColour(container)
     await settle()
     expect(said(container)).toEqual([t('theme-editor.l-action-n-a-pas-abouti')])
     expect(warn).toHaveBeenCalledWith('[theme] reading the colour of the site failed:', FAILURE)
@@ -106,7 +111,7 @@ describe('the theme editor', () => {
 
   it('announces that the page declares no colour: the sentence is a status, as the line under it is', async () => {
     const container = await editor({ siteColor: async () => null })
-    await click(button(container, t('theme-panel.couleur-du-site')))
+    await siteColour(container)
     await settle()
     expect(said(container)).toEqual([t('theme-editor.cette-page-ne-declare-pas-de-couleur')])
   })

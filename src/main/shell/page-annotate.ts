@@ -92,6 +92,11 @@ export interface PageAnnotateDeps {
   notice(message: string): void
   /** Calls the listener when what is on screen may have changed (a tab, a window, the focus). Returns the way to stop listening. */
   watch(listener: () => void): () => void
+  /**
+   * Takes the picture of the page on screen in that window, drawings included, and returns what opens the sheet on it (called once the annotation has
+   * ended). Rejects when no picture can be made.
+   */
+  share(window: string | null): Promise<() => void>
   /** Loads our command page (the same checks as every interface surface, see index.ts `load`). */
   load(target: WebContents, query: Record<string, string>): void
   /** The preload of the command window: the only one that talks to this module. */
@@ -214,6 +219,9 @@ interface BarDragState {
 }
 
 export class PageAnnotate {
+  /** A picture for « Partager… » is being made: a second press is ignored. */
+  private sharing = false
+
   private command: BrowserWindow | null = null
   private on = false
   private mode: PageMode = 'draw'
@@ -305,6 +313,9 @@ export class PageAnnotate {
     })
     ipcMain.handle(PAGE_ANNOTATE_CHANNEL.stop, (event: IpcMainInvokeEvent): void => {
       if (this.fromCommand(event)) this.stop()
+    })
+    ipcMain.handle(PAGE_ANNOTATE_CHANNEL.share, async (event: IpcMainInvokeEvent): Promise<void> => {
+      if (this.fromCommand(event)) await this.share()
     })
     // The grip of the bar: its drag (a stream of pointer positions, sent not asked), the menu of the positions, and the arrow keys.
     ipcMain.on(PAGE_ANNOTATE_CHANNEL.drag, (event: IpcMainEvent, drag: unknown): void => {
@@ -471,6 +482,28 @@ export class PageAnnotate {
     }
     this.autoTab = tabId
     this.begin(source)
+  }
+
+  /**
+   * « Partager… » of the bar: the picture of the page is taken while the drawings are on it, then the annotation ends (the drawings are not kept) and the
+   * sheet shows the picture. A picture that fails leaves the annotation as it is: the drawings are not lost.
+   */
+  private async share(): Promise<void> {
+    if (!this.on || this.sharing) return
+    this.sharing = true
+    const window = this.window
+    try {
+      const open = await this.deps.share(window)
+      // The annotation ended (or moved) while the picture was made: nothing of the new one is stopped.
+      if (this.window !== window) return
+      this.stop()
+      open()
+    } catch (error) {
+      console.error('[annotate-share] the picture of the annotated page could not be made:', error)
+      this.deps.notice(t('capture.la-capture-de-la-page-n-a-pas-pu-etre-faite'))
+    } finally {
+      this.sharing = false
+    }
   }
 
   /** Ends the annotation: every layer is taken off its page, the shortcut is released, and the command window closes. Also called at the lock. */

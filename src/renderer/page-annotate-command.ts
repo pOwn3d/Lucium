@@ -42,6 +42,7 @@ const undo = $<HTMLButtonElement>('page-annotate-undo')
 const redo = $<HTMLButtonElement>('page-annotate-redo')
 const clear = $<HTMLButtonElement>('page-annotate-clear')
 const note = $<HTMLParagraphElement>('page-annotate-note')
+const share = $<HTMLButtonElement>('page-annotate-share')
 const stop = $<HTMLButtonElement>('page-annotate-stop')
 
 /** The state the main process holds. The window only shows it and asks for changes. */
@@ -224,6 +225,7 @@ function buildTools(): void {
   popoverButton(timer, 'timer')
   undo.addEventListener('click', () => edit('undo'))
   redo.addEventListener('click', () => edit('redo'))
+  share.addEventListener('click', () => void api.share())
   stop.addEventListener('click', () => void api.stop())
 }
 
@@ -493,6 +495,7 @@ function render(): void {
   redo.disabled = !state.on
   clear.disabled = !state.on
   note.textContent = state.note ? NOTE[state.note]() : ''
+  share.disabled = !state.on
   stop.disabled = !state.on
   hint.hidden = !hintShown(view, state)
 }
@@ -509,6 +512,8 @@ function startBar(): void {
   nameEdit(document, clear, EDIT_ICON.clear, t('page-annotate.effacer'))
   clear.append(hiddenSpan(document, 'page-annotate-chevron'))
   setTip(clear, t('page-annotate.effacer'))
+  nameEdit(document, share, EDIT_ICON.share, t('menu.partager'))
+  setTip(share, t('menu.partager'))
   nameEdit(document, stop, EDIT_ICON.stop, t('page-annotate.termine'))
   setTip(stop, t('page-annotate.arreter'), ['⎋'])
   buildTools()

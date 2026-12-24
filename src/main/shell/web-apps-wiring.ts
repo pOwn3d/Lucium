@@ -1,12 +1,13 @@
 // A part of main() (index.ts), moved out as it was: the gate of « Ouvrir un site comme application ». Called once, where its lines were
 // (after the gates exist, before the automatic update): what it installs comes in the same order as before.
 
-import { BrowserWindow, nativeTheme, screen, type WebContents, type WebPreferences } from 'electron'
+import { BrowserWindow, Menu, nativeTheme, screen, type WebContents, type WebPreferences, WebContentsView } from 'electron'
 import { littleWindowBounds } from '@shared/little-window'
 import { controlsOverlay } from '@shared/window-controls'
 import type { ElectronEngine } from '../engine/electron-engine'
 import type { WindowView } from '../store'
 import { Browser } from './browser'
+import { showDrawnTemplate } from './drawn-context-menu'
 import type { FeatureGates } from './feature-gate'
 import type { Surface } from './surface-load'
 import { WebAppWindows, webAppWindowFrame } from './web-apps'
@@ -43,6 +44,19 @@ export function installWebApps({ gates, engine, store, browser, windows, trusted
         windows,
         trusted,
         focusMain,
+        popupMenu: (win, items, at) => {
+          if (!showDrawnTemplate(win, items, false, { ...at, align: 'end' })) Menu.buildFromTemplate(items).popup({ window: win })
+        },
+        openSitePermissions: () => {
+          focusMain()
+          browser.openOverlay({ panel: 'settings', pane: 'protection', anchor: 'permissions' })
+        },
+        createExtensions: (id) => {
+          const view = new WebContentsView({ webPreferences })
+          view.setBackgroundColor('#00000000')
+          load(view.webContents, { page: 'littlearc', query: { id, ext: '1' } })
+          return view
+        },
         createWindow: (id, request) => {
           const area = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea
           // Windows: the system's three buttons over the right end of the header. The header is dark or light with the system's scheme (little.css, `.wa`), so
@@ -59,6 +73,7 @@ export function installWebApps({ gates, engine, store, browser, windows, trusted
             ...webAppWindowFrame(currentPlatform(), controls()),
             webPreferences
           })
+          currentPlatform().hideWindowMenu(aw)
           load(aw.webContents, { page: 'littlearc', query: { id, app: '1' } })
           if (currentPlatform().facts.controlsOverlay) {
             const follow = (): void => void (!aw.isDestroyed() && currentPlatform().syncControlsOverlay(aw, controls()))

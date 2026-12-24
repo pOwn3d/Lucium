@@ -769,6 +769,36 @@ describe('the models: lookup, download, folder', () => {
     }
   })
 
+  it('installs the missing pair on one click: the list, then the files, and says it is done', async () => {
+    const t = setup({ routes: routes() })
+    expect(await t.controller.installPairs([['fr', 'en']])).toEqual({ ok: true, message: 'Langue installée.' })
+    expect(t.fetchCalls[0]).toBe(catalogueUrl('fr', 'en'))
+    expect(readdirSync(t.root)).toEqual(['fr-en'])
+  })
+
+  it('installs nothing in a private window, with the function off, or when the list cannot be had', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    for (const over of [{ readOnly: true }, { settings: { translateLocal: false } }]) {
+      const t = setup({ ...over, routes: routes() })
+      expect((await t.controller.installPairs([['fr', 'en']])).ok).toBe(false)
+      expect(t.fetchCalls).toEqual([])
+    }
+    const down = setup({ routes: {} })
+    expect(await down.controller.installPairs([['fr', 'en']])).toEqual({ ok: false, message: 'Le catalogue n’a pas répondu (404).' })
+  })
+
+  it('asks for no other pair once the installation is cancelled', async () => {
+    const t = setup({ routes: routes() })
+    const fetch = t.deps.fetch
+    t.deps.fetch = async (address, init) => {
+      t.controller.cancelInstall()
+      return fetch(address, init)
+    }
+    const outcome = await t.controller.installPairs([['fr', 'en'], ['en', 'de']])
+    expect(outcome).toEqual({ ok: false, message: 'Traduction arrêtée.' })
+    expect(t.fetchCalls).toEqual([catalogueUrl('fr', 'en')])
+  })
+
   it('refuses to download what no lookup showed, and the pair that was not the one shown', async () => {
     const t = setup({ routes: routes() })
     expect((await t.controller.handle({ action: 'download', from: 'fr', to: 'en' })).message).toBe('Cherchez d’abord les modèles fr → en, vérifiez l’adresse et la taille, puis téléchargez.')
@@ -1178,5 +1208,43 @@ describe('the Bergamot engine in the panel: its binary, the glossary as fallback
     expect(readdirSync(join(engineDir, 'bergamot')).sort()).toEqual(['bergamot-translator.wasm', 'manifest.json'])
     expect((await readRuntimeManifest(engineDir))?.file.sha256).toBe(sha(WASM))
     expect(new TextDecoder().decode(await readRuntime(engineDir))).toBe(WASM)
+  })
+})
+
+describe('a text typed, pasted or read in a picture', () => {
+  const words = { bonjour: 'hello', le: 'the', monde: 'world' }
+
+  it('never asks the system for it, even where the system has the pair', async () => {
+    const status = vi.fn(async () => 'installed' as const)
+    const open = vi.fn()
+    const t = setup({ engines: new EngineRegistry([glossaryEngine], { status, open } as never) })
+    glossaryPack(t.root, 'fr', 'en', words)
+    expect(await t.controller.translateText('Bonjour', 'fr', 'en')).toMatchObject({ ok: true, text: 'Hello' })
+    expect(status).not.toHaveBeenCalled()
+    expect(open).not.toHaveBeenCalled()
+  })
+
+  it('is translated by the same packs, line by line, and leaves the page and the memory alone', async () => {
+    const memory = new TranslationMemory()
+    const of = vi.spyOn(memory, 'of')
+    const t = setup()
+    const controller = new TranslateController({ ...t.deps, memory })
+    glossaryPack(t.root, 'fr', 'en', words)
+    expect(await controller.translateText('Bonjour le monde\n\nbonjour', 'fr', 'en')).toEqual({ ok: true, from: 'fr', to: 'en', text: 'Hello the world\n\nhello' })
+    expect(of).not.toHaveBeenCalled()
+    expect(t.page.texts()).toEqual(['Bonjour le monde', '  Le chat dort ici. '])
+    expect(t.fetchCalls).toEqual([])
+  })
+
+  it('names the missing pairs, and refuses a text too long, an empty one, the function off, and an unknown language', async () => {
+    const t = setup()
+    expect(await t.controller.translateText('Bonjour', 'fr', 'de')).toMatchObject({ ok: false, missing: [['fr', 'en'], ['en', 'de']] })
+    expect(await t.controller.translateText('x'.repeat(5001), 'fr', 'en')).toMatchObject({ ok: false })
+    expect(await t.controller.translateText('x'.repeat(5001), 'fr', 'en')).not.toHaveProperty('missing')
+    expect(await t.controller.translateText('  \n ', 'fr', 'en')).toEqual({ ok: false, message: 'Cette page n’a pas de texte à traduire.' })
+    expect(await t.controller.translateText('zzz', 'auto', 'fr')).toEqual({ ok: false, message: 'La langue du texte n’a pas été reconnue\u00a0: choisissez-la.' })
+    const off = setup({ settings: { translateLocal: false } })
+    glossaryPack(off.root, 'fr', 'en', words)
+    expect(await off.controller.translateText('Bonjour', 'fr', 'en')).toMatchObject({ ok: false, message: expect.stringContaining('désactivée') })
   })
 })

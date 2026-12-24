@@ -22,7 +22,7 @@ function menu(options: { private?: boolean } = {}) {
   const browser = new Proxy({ menuFacts: () => ({ canGoBack: false, canGoForward: false, loading: false, finding: false, scrollSynced: false, saverAsked: false }) } as Record<string, unknown>, {
     get: (target, prop: string) => (prop in target ? target[prop] : () => false)
   })
-  const actions = new Proxy({ windows: () => [], extensions: () => [], sessionStart: 0, window: () => ({}), clearEverything: () => void clicks.push('everything'), newIdentity: () => void clicks.push('identity') } as Record<string, unknown>, {
+  const actions = new Proxy({ windows: () => [], extensions: () => [], closedWindows: () => [], sessionStart: 0, window: () => ({}), clearEverything: () => void clicks.push('everything'), newIdentity: () => void clicks.push('identity') } as Record<string, unknown>, {
     get: (target, prop: string) => (prop in target ? target[prop] : () => {})
   })
   const store = { get: () => createInitialState({ now: 1, newId: () => 'home' }) } as never

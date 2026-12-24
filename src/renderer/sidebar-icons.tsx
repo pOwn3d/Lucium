@@ -115,7 +115,7 @@ export function PrivateBadge() {
 
 /** The mark of a tab in a container: a small round badge in the colour of the container, on the corner of the icon. */
 export function ContainerBadge({ name, color }: { name: string; color: string }) {
-  return <span className="container-badge" style={{ background: containerHex(color) }} title={t('sidebar-icons.conteneur-name', { name })} role="img" aria-label={t('sidebar-icons.conteneur-name', { name })} />
+  return <span className="container-badge" data-initial={[...name.trim()][0]?.toLocaleUpperCase() ?? ''} style={{ background: containerHex(color) }} title={t('sidebar-icons.conteneur-name', { name })} role="img" aria-label={t('sidebar-icons.conteneur-name', { name })} />
 }
 
 const PROXY_BADGE_WORDS = {

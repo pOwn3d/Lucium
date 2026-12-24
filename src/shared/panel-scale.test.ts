@@ -349,7 +349,6 @@ describe('which panels are scaled', () => {
       { panel: 'auth', request: {} as never },
       { panel: 'extreview', request: {} as never },
       { panel: 'passphrase', request: {} as never },
-      { panel: 'welcome' },
       { panel: 'sessions' }
     ]
     for (const request of centred) expect(panelIsScaled(request), request.panel).toBe(true)

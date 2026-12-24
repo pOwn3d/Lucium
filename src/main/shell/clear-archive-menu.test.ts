@@ -50,7 +50,7 @@ function entry(front: ReturnType<typeof windowWith>, main = windowWith('main', 5
     engine: anything({ listExtensions: () => [] }),
     lock: anything({ isAppLocked: () => false, isActive: () => false, view: () => undefined, lockedSpaces: () => [] }),
     little: anything({ count: () => 0 }),
-    windowManager: anything({ focused: () => front, entries: () => [], list: () => [front], isMainAway: () => false, canReopenClosed: () => false, closedCount: () => 0, namesKey: () => '' }),
+    windowManager: anything({ focused: () => front, entries: () => [], list: () => [front], isMainAway: () => false, canReopenClosed: () => false, closedRevision: () => 0, reopenableClosed: () => [], namesKey: () => '' }),
     store: main.store as never,
     browser: main.browser as never,
     annotateShare: null as never,

@@ -218,6 +218,13 @@ describe('a restored file and what the browser does on its own', () => {
     expect(run(ctx, on, { type: 'state/restore', state: JSON.parse(JSON.stringify(here)) as SidebarState }).settings).toMatchObject({ pageWatch: true, urlAutomation: true, autoUpdate: false })
   })
 
+  it('never switches on the index of Spotlight, nor the history in it', () => {
+    const ctx = makeCtx()
+    const here = createInitialState(ctx)
+    const file = JSON.parse(JSON.stringify({ ...here, settings: { ...here.settings, spotlightIndex: true, spotlightHistory: true } })) as SidebarState
+    expect(run(ctx, here, { type: 'state/restore', state: file }).settings).toMatchObject({ spotlightIndex: false, spotlightHistory: false })
+  })
+
   it('takes the pages to watch from the file only while watching is off here; while it is on, the pages watched here stay', () => {
     const ctx = makeCtx()
     const here = createInitialState(ctx)

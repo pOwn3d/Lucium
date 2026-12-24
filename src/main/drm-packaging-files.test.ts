@@ -520,7 +520,7 @@ describe('the normal application (electron-builder.yml, package.json)', () => {
 
   it('builds the helpers before packaging, and does not let the fuses sign them again ad hoc (--deep) before the Developer ID signs', () => {
     for (const name of ['package', 'package:signed']) expect(scripts[name], name).toMatch(/&& pnpm build:native && electron-builder /)
-    expect(scripts['build:native']).toBe('pnpm build:keychain && pnpm build:vault-xpc && pnpm build:translate && pnpm build:ocr')
+    expect(scripts['build:native']).toBe('pnpm build:keychain && pnpm build:vault-xpc && pnpm build:translate && pnpm build:ocr && pnpm build:spotlight')
     expect(scripts['build:keychain']).toBe('bash native/vault-keychain/build.sh')
     expect(scripts['build:vault-xpc']).toBe('bash native/vault-xpc/build.sh')
     expect(scripts['build:translate']).toBe('bash native/system-translate/build.sh')

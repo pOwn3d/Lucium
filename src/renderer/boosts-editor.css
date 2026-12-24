@@ -136,7 +136,7 @@
   flex: 1; min-height: 0; box-sizing: border-box; width: 100%; padding: 12px 14px; border: 0; outline: 0; resize: none; background: transparent; color: var(--text);
   font: var(--w-regular) 12.5px/1.55 var(--mono); white-space: pre; tab-size: 2; overflow: auto; caret-color: var(--accent); user-select: text;
 }
-.bx-text::placeholder { color: var(--text-3); }
+.bx-text::placeholder { color: var(--text-2); }
 /* The way out of the field, where Tab indents: under the code, in the grey of a help text. */
 .bx-keys { flex: none; margin: 0; padding: 6px 14px; border-top: 1px solid var(--line); color: var(--text-2); font: var(--w-regular) var(--t-s)/1.4 var(--font); }
 .bx-warn { flex: none; margin: 0; padding: 8px 14px 10px; background: color-mix(in srgb, var(--warn) 16%, transparent); color: var(--warn-ink); font: var(--w-regular) 12px/1.4 var(--font); user-select: text; }

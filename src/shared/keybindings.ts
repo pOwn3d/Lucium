@@ -58,6 +58,7 @@ export const COMMANDS: readonly CommandDef[] = [
   { id: 'jsonFormatter', get label() { return t('json-panel.titre') }, get group() { return t('menu.outils') }, accelerator: '' },
   { id: 'watchPage', get label() { return t('menu.surveiller-cette-page') }, get group() { return t('menu.page') }, accelerator: '' },
   { id: 'translatePage', get label() { return t('translate.title') }, get group() { return t('menu.page') }, accelerator: '' },
+  { id: 'translateText', get label() { return t('cmd.traduire-du-texte') }, get group() { return t('menu.page') }, accelerator: '' },
   // No default shortcut, the user can give one.
   { id: 'readLater', get label() { return t('menu.lire-plus-tard') }, get group() { return t('menu.page') }, accelerator: '' },
   { id: 'readLaterList', get label() { return t('menu.liste-de-lecture') }, get group() { return t('menu.historique') }, accelerator: '' },

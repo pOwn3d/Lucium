@@ -99,11 +99,11 @@ export function Field({ label, hideLabel, error, onChange, ...input }: FieldProp
 }
 
 /** The search field of a header: 26 px, a magnifier, its label for screen readers. */
-export function SearchField({ label, value, onChange, autoFocus, onEnter, inputRef }: { label: string; value: string; onChange: (value: string) => void; autoFocus?: boolean; onEnter?: () => void; /** For a panel that focuses the field once it appears. */ inputRef?: Ref<HTMLInputElement> }) {
+export function SearchField({ label, placeholder, value, onChange, autoFocus, onEnter, inputRef }: { label: string; placeholder?: string; value: string; onChange: (value: string) => void; autoFocus?: boolean; onEnter?: () => void; /** For a panel that focuses the field once it appears. */ inputRef?: Ref<HTMLInputElement> }) {
   return (
     <span className="lu lu-search">
       <Icon name="search" />
-      <input ref={inputRef} type="search" aria-label={label} placeholder={t('templates.rechercher')} value={value} data-autofocus={autoFocus || undefined} onChange={(event) => onChange(event.target.value)} onKeyDown={(event) => event.key === 'Enter' && onEnter && (event.preventDefault(), onEnter())} />
+      <input ref={inputRef} type="search" aria-label={label} placeholder={placeholder ?? t('templates.rechercher')} value={value} data-autofocus={autoFocus || undefined} onChange={(event) => onChange(event.target.value)} onKeyDown={(event) => event.key === 'Enter' && onEnter && (event.preventDefault(), onEnter())} />
     </span>
   )
 }

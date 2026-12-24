@@ -204,12 +204,15 @@ export function Discover() {
   return (
     <div ref={root} className={`dv tk-panel ${hueClass}`.trim()} style={style} role="dialog" aria-modal="true" aria-labelledby={titleId} onKeyDown={onKeyDown}>
       <header className="dv-head">
-        {/* No « × » in the header of a sheet (design handoff § 4.6): the foot and Escape close it. */}
+        {/* « Fermer » in the header: the sheet is long and its foot is often out of sight. Never a « × » (design handoff § 4.6). */}
         <div className="dv-title">
           <h2 id={titleId}>
             <UiIcon name="sparkle" />
             {t('discover.titre')}
           </h2>
+          <Button variant="secondary" onClick={leave}>
+            {t('templates.fermer')}
+          </Button>
         </div>
         <p className="dv-lead">{t('discover.intro')}</p>
         {marksOn && (
@@ -239,12 +242,20 @@ export function Discover() {
               {chip(filter.task === 'all', t('discover.tache-tout'), () => setFilter({ ...filter, task: 'all' }), counts.all)}
               {DISCOVER_TASKS.map((task) => chip(filter.task === task, t(TASK_LABELS[task]), () => setFilter({ ...filter, task }), counts[task]))}
             </div>
-            <div className="dv-chips" role="group" aria-label={t('discover.niveau-label')}>
+            <div className="dv-level">
               <span className="dv-label" aria-hidden="true">
                 {t('discover.niveau-label')}
               </span>
-              {chip(filter.level === 'all', t('discover.niveau-tous'), () => setFilter({ ...filter, level: 'all' }))}
-              {DISCOVER_LEVELS.map((level) => chip(filter.level === level, t(LEVEL_LABELS[level]), () => setFilter({ ...filter, level })))}
+              <div className="dv-seg" role="group" aria-label={t('discover.niveau-label')}>
+                {(['all', ...DISCOVER_LEVELS] as const).map((level) => (
+                  <button key={level} type="button" aria-pressed={filter.level === level} onClick={() => setFilter({ ...filter, level })}>
+                    {t(level === 'all' ? 'discover.niveau-tous' : LEVEL_LABELS[level])}
+                  </button>
+                ))}
+              </div>
+              <p className="dv-status" role="status" aria-live="polite">
+                {shown === 0 ? t('discover.statut-zero') : tp('discover.statut', shown)}
+              </p>
             </div>
             {marksOn && (
               <div className="dv-chips" role="group" aria-label={t('discover.filtre-label')}>
@@ -255,9 +266,6 @@ export function Discover() {
               </div>
             )}
           </div>
-          <p className="dv-status" role="status" aria-live="polite">
-            {shown === 0 ? t('discover.statut-zero') : tp('discover.statut', shown)}
-          </p>
           </>
         )}
       </header>
@@ -270,9 +278,11 @@ export function Discover() {
           <>
           {front && (
             <div className="dv-guides">
-              <DiscoverPath settings={settings} run={runEntry} />
-              <DiscoverTip settings={settings} platform={platform} run={runEntry} />
-              <MarksSwitch on={marksOn} onChange={(on) => save({ discoverMarks: on })} />
+              <DiscoverPath settings={settings} platform={platform} run={runEntry} />
+              <div className="dv-side">
+                <DiscoverTip settings={settings} platform={platform} run={runEntry} />
+                <MarksSwitch on={marksOn} onChange={(on) => save({ discoverMarks: on })} />
+              </div>
             </div>
           )}
           {DISCOVER_TASKS.map((task) => {
@@ -307,12 +317,9 @@ export function Discover() {
           </>
         )}
       </div>
-      {/* The foot of a sheet (§ 4.6): the privacy note on the left, « Fermer » alone on the right, since nothing is to be validated. */}
+      {/* The foot of the sheet: the privacy note alone, « Fermer » is in the header. */}
       <footer className="dv-foot-note">
         <span className="dv-privacy">{t('discover.vie-privee')}</span>
-        <Button variant="secondary" onClick={leave}>
-          {t('templates.fermer')}
-        </Button>
       </footer>
     </div>
   )

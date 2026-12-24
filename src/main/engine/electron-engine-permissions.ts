@@ -1,6 +1,7 @@
 // A layer of the class ElectronEngine (electron-engine.ts; the order of the layers: docs/architecture.md). The permissions of the pages and the questions
 // they lead to: the system boxes, the share of a screen, the choice of a device, the web hardware.
 
+import type { CertificateVerdict, OfferedCertificate } from '@shared/client-certificate'
 import { BrowserWindow, desktopCapturer, dialog, Menu, screen, systemPreferences, type IpcMainEvent, type MenuItemConstructorOptions, type Session, type WebContents, webContents as allWebContents, type WebFrameMain } from 'electron'
 import { isAuthContents } from './web-auth'
 import { appLinkPermission, externalSchemeOf, fileSystemDetail, mayRemember, permissionSheet, questionPlace, routePermission } from '@shared/permissions'
@@ -180,12 +181,20 @@ export abstract class ElectronEnginePermissions extends ElectronEngineProfile {
   }
 
   /**
-   * A server asked the page of `contents` for a client certificate and was given none (shell/certificates.ts). True when the shell was told, to
+   * A server asked the page of `contents` for a client certificate where no sheet can be shown (shell/certificates.ts). True when the shell was told, to
    * say it in the window of that page; false for contents that are not a page of a tab (a popup, a request of the application itself).
    */
   clientCertificateRefused(contents: unknown, site: string): boolean {
-    const page = contents !== null && typeof contents === 'object' && typeof (contents as { id?: unknown }).id === 'number' ? this.pageOfContents(contents as WebContents) : undefined
-    return page !== undefined && page.clientCertificateRefused(site)
+    return this.certificatePageOf(contents)?.clientCertificateRefused(site) ?? false
+  }
+
+  /** The sheet of the tab of `contents` that asks which certificate to present; null for contents that are not a page with that sheet. */
+  askClientCertificate(contents: unknown, site: string, certificates: OfferedCertificate[], withdrawn?: AbortSignal): Promise<CertificateVerdict> | null {
+    return this.certificatePageOf(contents)?.askClientCertificate(site, certificates, withdrawn) ?? null
+  }
+
+  private certificatePageOf(contents: unknown) {
+    return contents !== null && typeof contents === 'object' && typeof (contents as { id?: unknown }).id === 'number' ? this.pageOfContents(contents as WebContents) : undefined
   }
 
   /**

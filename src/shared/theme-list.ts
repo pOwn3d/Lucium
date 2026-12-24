@@ -45,17 +45,6 @@ export function themeGroups(spaces: readonly Pick<Space, 'id' | 'name' | 'theme'
   return ([{ id: 'dark', choices: ready('dark') }, { id: 'light', choices: ready('light') }, { id: 'mine', choices: mine }] satisfies ThemeGroup[]).filter((group) => group.choices.length > 0)
 }
 
-/** How many ready themes the row of pills shows. */
-export const PILL_COUNT = 7
-
-/** The pills of the panel: the first ready themes, and the theme of the space in the last place when it is a ready one the row does not reach. */
-export function pillChoices(groups: readonly ThemeGroup[], current: ThemeChoice | null): ThemeChoice[] {
-  const ready = flatChoices(groups).filter((choice) => choice.id.startsWith('ready:'))
-  const row = ready.slice(0, PILL_COUNT)
-  if (!current || !current.id.startsWith('ready:') || row.some((choice) => choice.id === current.id)) return row
-  return [...row.slice(0, PILL_COUNT - 1), current]
-}
-
 /** Every choice in the order the panel lists them (the order the arrow keys walk). */
 export const flatChoices = (groups: readonly ThemeGroup[]): ThemeChoice[] => groups.flatMap((group) => group.choices)
 

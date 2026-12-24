@@ -5,7 +5,7 @@
 // emits none of these events: what they write is written on `session-end`.
 
 import type { App, Dialog } from 'electron'
-import { quitClearStep, quitDialogHost, quitLosesData, quitQuestion, quitStep } from '@shared/quit-decision'
+import { UNSENT_PAGES_MIN, quitClearStep, quitDialogHost, quitLosesData, quitQuestion, quitStep, unsentPagesQuestion } from '@shared/quit-decision'
 import { askSheetOf, type AskSheetAnswer, type AskSheetContent } from '@shared/ask-sheet'
 import { windowTabCount } from '@shared/window-close'
 import { quitClearPending } from '@shared/site-clear'
@@ -52,6 +52,8 @@ export interface QuitFlowDeps {
   restart?: { pending(): boolean; question(step: 'shown' | 'go' | 'cancelled'): void }
   /** The question drawn by Lucium in the window `hostId` (Browser.askSheet). Null when that window cannot show it: the box of the system asks then. */
   askSheet?(hostId: string, content: AskSheetContent): Promise<AskSheetAnswer> | null
+  /** The hosts of the open pages with input not sent (Browser.unsentSites). Null when there is nothing to ask. */
+  unsentPages?(): Promise<string[]> | null
 }
 
 /**
@@ -122,14 +124,79 @@ export function installQuitFlow(deps: QuitFlowDeps): SystemQuit {
 
   // "Warn before quitting": ask once, then really quit. The engine test exits through app.exit and never gets here.
   let asking = false
+  // Set for the one `before-quit` that follows a look at the pages which found nothing to ask about.
+  let pagesLooked = false
+  // Set for the one `before-quit` that follows « Quitter Lucium » on that sheet: the pages are answered, what else is lost is not.
+  let pagesAccepted = false
+  // The question about the pages is pending: another Quit stays held, whatever « Avertir avant de quitter » says.
+  let askingPages = false
+  // The window a question of the quit hangs from: one that can be seen, or a question hung from a hidden one is never answered.
+  const hungFrom = () => {
+    const records = windowManager.list()
+    const hostId = quitDialogHost(records.map((r) => ({ id: r.id, destroyed: r.win.isDestroyed(), visible: r.win.isVisible() && !r.win.isMinimized() })), windowManager.focused().id)
+    return { hostId, host: records.find((r) => r.id === hostId)?.win }
+  }
+  // Several pages with input not sent are lost by a quit: one sheet names them, instead of the question of « Avertir avant de quitter ».
+  const askAboutPages = (pages: Promise<string[]>): void => {
+    askingPages = true
+    deps.restart?.question('shown')
+    void pages
+      .then(async (sites) => {
+        if (sites.length < UNSENT_PAGES_MIN) {
+          pagesLooked = true
+          askingPages = false
+          deps.restart?.question('go')
+          app.quit()
+          return
+        }
+        const content = unsentPagesQuestion(sites)
+        const { hostId, host } = hungFrom()
+        const drawn = hostId === null ? null : deps.askSheet?.(hostId, content) ?? null
+        const options = { type: 'question' as const, message: content.title, detail: content.lines.join('\n'), buttons: content.buttons, cancelId: content.cancelId, defaultId: content.defaultId }
+        const { response } = await (drawn ?? (host ? dialog.showMessageBox(host, options) : dialog.showMessageBox(options)))
+        askingPages = false
+        deps.restart?.question(response === 0 ? 'go' : 'cancelled')
+        if (response !== 0) return
+        pagesLooked = true
+        pagesAccepted = true
+        app.quit()
+      })
+      .catch((error: unknown) => {
+        askingPages = false
+        deps.restart?.question('cancelled')
+        console.error('[quit] the pages with input not sent could not be asked about:', error)
+      })
+  }
   app.on('before-quit', (event) => {
+    const looked = pagesLooked
+    const accepted = pagesAccepted
+    pagesLooked = false
+    pagesAccepted = false
+    // Nobody to ask for a quit of the system or an update that restarts.
+    if (!looked && !deps.confirmed() && !systemQuit.isActive()) {
+      const pages = asking || askingPages ? null : deps.unsentPages?.() ?? null
+      if (pages || askingPages) {
+        event.preventDefault()
+        // As for the question below: brought to the front, with no menu left above it.
+        if ((deps.platform ?? process.platform) === 'darwin') app.focus({ steal: true })
+        drawnMenus()?.close(false)
+        if (pages) askAboutPages(pages)
+        return
+      }
+    }
     const downloadsInProgress = (): number => windowManager.list().flatMap((w) => w.browser.snapshot().downloads).filter((d) => d.state === 'progressing').length
     // Downloads in progress are always worth a question; the generic one can be switched off. Once the quit goes ahead, the windows close without the question about closing a window.
     const privateTabsOpen = (): number => windowManager.privateWindows().reduce((sum, w) => sum + windowTabCount(w.store.get(), 'private'), 0)
     // A restart is one click on a notice: it never closes private tabs without asking, even with the question of ⌘Q switched off.
     const restartLoses = (): boolean => deps.restart?.pending() === true && privateTabsOpen() > 0
-    const warnBeforeQuitting = store.get().settings.warnBeforeQuitting
-    if (quitStep({ confirmed: deps.confirmed(), system: systemQuit.isActive(), warnBeforeQuitting, downloading: downloadsInProgress, restartLoses }) === 'go') return windowManager.markQuitting()
+    const warnSetting = store.get().settings.warnBeforeQuitting
+    // Past the sheet of the pages, the plain « Quitter Lucium ? » is answered; a question that says what else is lost (downloads, private tabs) is not.
+    const warnBeforeQuitting = warnSetting && (!accepted || quitLosesData({ downloading: downloadsInProgress(), privateTabs: privateTabsOpen() }))
+    if (quitStep({ confirmed: deps.confirmed(), system: systemQuit.isActive(), warnBeforeQuitting, downloading: downloadsInProgress, restartLoses }) === 'go') {
+      // As the answer to a question: the closing windows, and a `before-quit` that follows the erasure, ask nothing more.
+      if (accepted) deps.confirm()
+      return windowManager.markQuitting()
+    }
     event.preventDefault()
     // macOS quits an application from its Dock icon or its menu without bringing it to the front, and Browser.askSheet only focuses the window:
     // the question was drawn behind the other applications, where nobody saw it, and ⌘Q and Quitter seemed to do nothing. Taken here, before the
@@ -145,12 +212,9 @@ export function installQuitFlow(deps: QuitFlowDeps): SystemQuit {
     const asked = quitQuestion(loss)
     const { offersNeverAsk: offered, ...question } = asked
     // « Ne plus me demander » switches the question of ⌘Q off: with it off already, there is nothing to offer.
-    const offersNeverAsk = offered && warnBeforeQuitting
+    const offersNeverAsk = offered && warnSetting
     const options = { ...question, ...(offersNeverAsk ? { checkboxLabel: t('app.quitter-et-ne-plus-demander'), checkboxChecked: false } : {}) }
-    // Hung from a window that can be seen: a question hung from a hidden one is never answered, and the quit waits for it for ever.
-    const records = windowManager.list()
-    const hostId = quitDialogHost(records.map((r) => ({ id: r.id, destroyed: r.win.isDestroyed(), visible: r.win.isVisible() && !r.win.isMinimized() })), windowManager.focused().id)
-    const host = records.find((r) => r.id === hostId)?.win
+    const { hostId, host } = hungFrom()
     // Drawn by Lucium when the window can show it; else the box of the system.
     const drawn = hostId === null ? null : deps.askSheet?.(hostId, askSheetOf(options, { name: 'quit', tone: quitLosesData(loss) ? 'destroy' : 'question', icon: 'window', bullets: false })) ?? null
     const boxed = async (): Promise<AskSheetAnswer> => {

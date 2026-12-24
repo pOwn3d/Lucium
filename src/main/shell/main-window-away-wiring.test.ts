@@ -56,7 +56,7 @@ describe('the menu while the main window is put away', () => {
     const order: string[] = []
     const browser = new Proxy({ openOverlay: (request: { panel: string }) => void order.push(`overlay:${request.panel}`), menuFacts: () => ({ canGoBack: false, canGoForward: false, loading: false, finding: false, scrollSynced: false, saverAsked: false }) } as Record<string, unknown>, { get: (target, prop: string) => (prop in target ? target[prop] : () => false) })
     // The entries the menu takes as they are (one function each, as main() gives them).
-    const own = { windows: () => [], extensions: () => [], sessionStart: 0, window: () => ({}), newWindow: () => void order.push('newWindow'), privateWindow: () => void order.push('privateWindow'), checkForUpdates: () => void order.push('checkForUpdates') }
+    const own = { windows: () => [], extensions: () => [], closedWindows: () => [], sessionStart: 0, window: () => ({}), newWindow: () => void order.push('newWindow'), privateWindow: () => void order.push('privateWindow'), checkForUpdates: () => void order.push('checkForUpdates') }
     const actions = new Proxy(own as Record<string, unknown>, { get: (target, prop: string) => (prop in target ? target[prop] : () => {}) })
     const state = stateWithTab()
     const items = leaves(buildMenu(browser as never, { get: () => state } as never, actions as never, away ? { away: () => (order.push('reveal'), away()) } : {}) as never)

@@ -35,6 +35,14 @@ export function TranslateSelection({ anchor, text, error, from, to }: { anchor: 
         setPageFailed(true)
       })
   }
+  const retry = (): void => {
+    void api()
+      .translate({ action: 'selection-again' })
+      .catch((error: unknown) => {
+        console.warn('[translate] the selection could not be tried again:', error)
+        setPageFailed(true)
+      })
+  }
   return (
     <AnchoredBubble anchor={anchor} side="bottom" align="start">
       <div ref={root} className="tk-panel translate-pop" role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} data-autofocus>
@@ -56,6 +64,13 @@ export function TranslateSelection({ anchor, text, error, from, to }: { anchor: 
             </button>
             <button type="button" className="tk-btn" onClick={translatePage}>
               {t('translate.selection-page')}
+            </button>
+          </div>
+        )}
+        {text === undefined && error !== undefined && (
+          <div className="tp-actions">
+            <button type="button" className="tk-btn" onClick={retry}>
+              {t('templates.reessayer')}
             </button>
           </div>
         )}

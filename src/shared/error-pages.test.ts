@@ -285,6 +285,9 @@ describe('the crash page', () => {
     const page = renderErrorPage({ kind: 'crash', url: 'https://exemple.fr/', reason: 'oom', nonce: 'cr4sh' })
     expect(page.body).toContain('Cette page s’est arrêtée')
     expect(page.body).toContain('manqué de mémoire')
+    // The word of the engine is only under « Détails techniques ».
+    expect(page.body).toMatch(/Détails techniques<\/span><\/summary><div><p class="code">oom<\/p>/)
+    expect(page.body.match(/>oom</g)).toHaveLength(1)
     expect(page.body).toContain(`href="${errorActionUrl('reload', 'cr4sh')}"`)
   })
 

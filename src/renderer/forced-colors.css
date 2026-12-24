@@ -32,7 +32,7 @@
   .sidebar .split-row.current,
   .sidebar .folder-title.holds-active,
   .sidebar .tab.holds-active,
-  .profile-list button.current,
+  .profile-pick.current .profile-avatar,
   .sm-panel .sm-chip.current,
   .tc-card.selected,
   .pref-learn[aria-expanded='true'] { outline: 2px solid Highlight; outline-offset: -2px; }

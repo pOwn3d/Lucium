@@ -69,7 +69,7 @@ async function copiedImage<Item>(clipboard: OcrClipboard<Item>, waitMs: number):
   throw new OcrError('unavailable')
 }
 
-async function grabImage<Item>({ clipboard, copyImage, waitMs = WAIT_MS }: CopyImageTextDeps<Item>): Promise<Buffer> {
+export async function grabImage<Item>({ clipboard, copyImage, waitMs = WAIT_MS }: Pick<CopyImageTextDeps<Item>, 'clipboard' | 'copyImage' | 'waitMs'>): Promise<Buffer> {
   const kept = await snapshot(clipboard)
   try {
     clipboard.clear()

@@ -14,10 +14,11 @@ export function BackupSettings({ snapshot, update }: { snapshot: UiSnapshot; upd
     <Group
       id="backups"
       title={t('backup-settings.copies-automatiques')}
-      footnote={t('backup-settings.les-copies-restent-sur-ce-mac-et-ne-sont')} more={t('backup-settings.les-copies-restent-sur-ce-mac-dans-le')}
+      more={t('backup-settings.les-copies-restent-sur-ce-mac-dans-le')}
     >
       <Check
         settingKey="autoBackup"
+        wholeHint
         label={t('backup-settings.garder-des-copies-automatiques-de-mes-espaces')}
         hint={t('backup-settings.pour-revenir-a-un-etat-d-avant-une')}
         checked={settings.autoBackup}

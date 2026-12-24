@@ -1,4 +1,4 @@
-// The Profiles pane (Settings): the list of profiles on the left, the settings of the picked one on the right. The rows a profile keeps on
+// The Profiles pane (Settings): the list of profiles, each with its spaces and its named buttons, then the settings and the data of the picked one. The rows a profile keeps on
 // its own (the engine, the archive delay, the download folder, the clearing of its data) are those of CurrentProfileSettings.tsx, drawn here for the
 // profile picked in the list; the categories draw them for the profile of the space on screen.
 
@@ -13,9 +13,10 @@ import { api } from './api'
 import { ProxyEditor } from './ProxyEditor'
 import { ArcDialog } from './ArcDialog'
 import { ArchiveRow, ClearDataRow, DownloadDirRow, EngineRows, profileEditor } from './CurrentProfileSettings'
-import { Check, Dialog, Group, MINUS, PLUS, RENAME, Row } from './settings-parts'
+import { actionName } from './action-name'
+import { Check, Dialog, Group, Row } from './settings-parts'
+import { Select } from './ui/Select'
 import { t, tp } from '@shared/i18n'
-import { settingsPath } from '@shared/settings-path'
 import { settingsPaneLabel } from '@shared/settings-catalog'
 
 interface PaneProps {
@@ -173,134 +174,185 @@ function PurgeDialog({ names, onCancel, onConfirm }: { names: string[]; onCancel
   return <ArcDialog title={prompt.title} message={prompt.message} items={prompt.items} confirmLabel={prompt.confirm} cancelLabel={t('confirm-box.annuler')} onCancel={onCancel} onConfirm={onConfirm} />
 }
 
-export function ProfilesPane({ snapshot, update }: PaneProps) {
+/** Deleting a profile that spaces use: they are moved first to the profile picked here, then it is deleted. */
+function MoveSpacesDialog({ snapshot, profileId, onCancel, onConfirm }: { snapshot: UiSnapshot; profileId: string; onCancel: () => void; onConfirm: (target: string) => void }) {
+  const { settings } = snapshot.state
+  const others = knownProfiles(snapshot.state).filter((id) => id !== profileId)
+  const [target, setTarget] = useState('default')
+  return (
+    <Dialog
+      title={t('settings-profiles.supprimer-le-profil-label', { label: profileLabel(settings, profileId) })}
+      onClose={onCancel}
+      actions={
+        <>
+          <button className="button" onClick={onCancel}>
+            {t('settings-profiles.annuler')}
+          </button>
+          <button className="button primary" onClick={() => onConfirm(target)}>
+            {t('settings-profiles.confirmer-la-suppression')}
+          </button>
+        </>
+      }
+    >
+      <div className="dialog-field">
+        {t('settings-profiles.ou-ranger-les-espaces')}
+        <Select<string> label={t('settings-profiles.ou-ranger-les-espaces')} value={target} options={others.map((id) => ({ value: id, label: profileLabel(settings, id) }))} onChange={setTarget} />
+      </div>
+      <p className="dialog-note">{t('settings-profiles.ses-cookies-connexions-seront-effaces')}</p>
+    </Dialog>
+  )
+}
+
+export function ProfilesPane({ snapshot, update, goTo }: PaneProps & { goTo: (target: string) => void }) {
   const { settings, spaces } = snapshot.state
   const ids = knownProfiles(snapshot.state)
   const [selected, setSelected] = useState('default')
-  const [dialog, setDialog] = useState<'create' | 'rename' | 'delete' | null>(null)
+  const [dialog, setDialog] = useState<{ kind: 'create' } | { kind: 'rename' | 'delete'; id: string } | null>(null)
   const [message, setMessage] = useState('')
   // The unused profiles "Nettoyer" found, while the box that asks whether to erase them is open: nothing is erased before its confirmation.
   const [purging, setPurging] = useState<string[] | null>(null)
   const setProfile = profileEditor(snapshot, update)
 
   const id = ids.includes(selected) ? selected : 'default'
-  const using = spaces.filter((s) => s.profileId === id)
   const own = settings.profiles[id] ?? {}
   const inherits = id !== 'default'
   const label = profileLabel(settings, id)
-  const cannotDelete = id === 'default' || using.length > 0
+  const spacesOf = (profile: string) => spaces.filter((s) => s.profileId === profile)
 
-  const remove = () => {
+  const remove = async (profile: string, target?: string) => {
     setDialog(null)
+    setSelected('default')
+    setMessage('')
+    // A space put aside waits for its profile: the deletion would be refused, so nothing is moved first.
+    if (snapshot.state.sessions.some((session) => session.space?.space.profileId === profile)) {
+      setMessage(t('settings-profiles.espace-de-cote'))
+      return
+    }
+    // The main process turns the hand over down without an error while one of these spaces is locked, and the deletion would then fail on a raw one.
+    if (spacesOf(profile).some((space) => snapshot.lock?.lockedSpaces.includes(space.id))) {
+      setMessage(t('lock.deverrouillez-l-espace-d-abord'))
+      return
+    }
+    try {
+      // Before the erase, in one step: the spaces, and with them the favourites and the work views, which would otherwise go with the profile.
+      if (spacesOf(profile).length > 0) await api().dispatch({ type: 'profile/hand-over', id: profile, into: target ?? 'default' })
+    } catch (error) {
+      console.warn('[profiles] the spaces could not be moved:', error)
+      setMessage(t('settings-profiles.espaces-non-deplaces'))
+      return
+    }
     // The main process erases everything, then forgets the name and retires the id (shared/profile-retire.ts). The profile stays listed if its data
     // could not all be erased: the message says why.
-    void api()
-      .deleteProfile(id)
+    await api()
+      .deleteProfile(profile)
       .catch((error: unknown) => setMessage(eraseFailureText(error)))
-    setSelected('default')
   }
 
   return (
     <>
-      <p className="pref-intro">{t('settings-profiles.les-profils-separent-vos-donnees')}</p>
-      <div className="profiles-layout" data-setting="profileNames profiles">
-        <div className="profile-box">
-          <div className="profile-box-head">{t('settings-profiles.vos-profils')}</div>
-          {/* Buttons, each reached with Tab and saying whether it is the one shown: a list of options promised arrows and one stop of Tab, which it did not have. */}
+      <div data-setting="profileNames profiles">
+        <Group title={t('settings-profiles.vos-profils')} footnote={t('settings-profiles.liste-note')}>
           <div className="profile-list" role="group" aria-label={t('settings.pane-profiles')}>
             {ids.map((profile) => {
-              const count = spaces.filter((s) => s.profileId === profile).length
+              const used = spacesOf(profile)
+              const name = profileLabel(settings, profile)
               return (
-                <button key={profile} aria-pressed={profile === id} className={profile === id ? 'current' : ''} onClick={() => setSelected(profile)}>
-                  <span>{profileLabel(settings, profile)}</span>
-                  <span className="muted">{count === 0 ? t('settings-profiles.aucun-espace') : tp('settings-profiles.espaces', count)}</span>
-                </button>
+                <div key={profile} className="pref-row profile-row">
+                  {/* The name picks the profile whose settings are shown below. */}
+                  <button type="button" className={profile === id ? 'profile-pick current' : 'profile-pick'} aria-pressed={profile === id} onClick={() => setSelected(profile)}>
+                    <span className="profile-avatar" aria-hidden="true">
+                      {[...name][0]?.toUpperCase()}
+                    </span>
+                    <span className="profile-name">
+                      {name}
+                      <span className="pref-hint">{used.length === 0 ? t('settings-profiles.aucun-espace') : tp('settings-profiles.espaces-noms', used.length, { names: used.map((s) => s.name).join(', ') })}</span>
+                    </span>
+                  </button>
+                  <button type="button" className="button" aria-label={actionName(t('settings-profiles.renommer-action'), name)} onClick={() => setDialog({ kind: 'rename', id: profile })}>
+                    {t('settings-profiles.renommer-action')}
+                  </button>
+                  {profile !== 'default' && (
+                    <button type="button" className="button" aria-label={actionName(t('settings-profiles.supprimer-action'), name)} onClick={() => setDialog({ kind: 'delete', id: profile })}>
+                      {t('settings-profiles.supprimer-action')}
+                    </button>
+                  )}
+                </div>
               )
             })}
-          </div>
-          <div className="profile-box-foot">
-            <button title={t('settings-profiles.ajouter-un-profil')} onClick={() => setDialog('create')}>
-              {PLUS}
-              <span className="sr-only">{t('settings-profiles.ajouter-un-profil')}</span>
-            </button>
-            <button
-              disabled={cannotDelete}
-              title={id === 'default' ? t('settings-profiles.le-profil-par-defaut-ne-peut-pas-etre-supprime') : using.length > 0 ? t('settings-profiles.seuls-les-profils-qu-aucun-espace-n-utilise') : t('settings-profiles.supprimer-le-profil-et-ses-donnees')}
-              onClick={() => setDialog('delete')}
-            >
-              {MINUS}
-              <span className="sr-only">{t('settings-profiles.supprimer-le-profil')}</span>
-            </button>
-            <button title={t('settings-profiles.renommer-le-profil')} onClick={() => setDialog('rename')}>
-              {RENAME}
-              <span className="sr-only">{t('settings-profiles.renommer-le-profil')}</span>
-            </button>
-          </div>
-        </div>
-
-        <div className="profile-details" role="group" aria-label={t('settings-profiles.profil-label', { label })}>
-          <Group title={t('settings-profiles.profil-label', { label })}>
-            <EngineRows key={`engine-${id}`} snapshot={snapshot} update={update} profileId={id} place="profiles" />
-            <ArchiveRow key={`archive-${id}`} snapshot={snapshot} update={update} profileId={id} place="profiles" />
-            <DownloadDirRow snapshot={snapshot} update={update} profileId={id} place="profiles" />
-          </Group>
-
-          <Group title={t('settings-profiles.historique-et-reseau')} footnote={t('settings-profiles.historique-et-reseau-note', { page: settingsPaneLabel('protection') })}>
-            <Check
-              label={t('settings-profiles.garder-l-historique-de-ce-profil')}
-              info={t('settings-profiles.garder-l-historique-de-ce-profil-info')}
-              hint={inherits && own.historyOff === undefined ? t('settings-profiles.comme-le-profil-par-defaut') : undefined}
-              // Said in the affirmative, as the same setting is on its page (« Garder l’historique des pages visitées »): on while the history is kept, which is
-              // the stored setting `historyOff` turned around.
-              checked={profileRecordsHistory(settings, id)}
-              onChange={(keep) => setProfile(id, { historyOff: !keep })}
-            />
-            {inherits && own.historyOff !== undefined && (
-              <Row label="">
-                <button className="link-button pref-inherit" onClick={() => setProfile(id, { historyOff: undefined })}>
-                  {t('settings-profiles.comme-le-defaut')}
-                </button>
-              </Row>
-            )}
-            {settings.proxyEnabled ? (
-              <>
-                <ProxyEditor key={id} name={label} value={proxyOfProfile(settings, id)} onChange={(proxy) => setProfile(id, { proxy })} />
-                {inherits && own.proxy !== undefined && (
-                  <Row label="">
-                    <button className="link-button pref-inherit" onClick={() => setProfile(id, { proxy: undefined })}>
-                      {t('settings-profiles.comme-le-defaut')}
-                    </button>
-                  </Row>
-                )}
-              </>
-            ) : (
-              <Row label={t('settings-profiles.proxy')} hint={t('settings-profiles.proxy-hint', { settingsPath: settingsPath('proxy') })} />
-            )}
-          </Group>
-
-          <Group title={t('settings-profiles.vos-donnees-et-reglages')} footnote={t('settings-profiles.les-donnees-d-un-profil-inutilise-restent')}>
-            <ClearDataRow key={`clear-${id}`} snapshot={snapshot} profileId={id} place="profiles" />
-            <Row label={t('settings-profiles.effacer-les-donnees-des-profils-inutilises')} hint={t('settings-profiles.efface-les-donnees-des-profils-inutilises')} searchKey="purgeProfiles">
-              <button
-                className="button"
-                onClick={() => {
-                  setMessage('')
-                  void startPurge(api(), { ask: setPurging, say: setMessage })
-                }}
-              >
-                {t('settings-profiles.nettoyer')}
+            <div className="pref-row">
+              <button type="button" className="button" onClick={() => setDialog({ kind: 'create' })}>
+                {t('settings-profiles.nouveau-profil')}
               </button>
-            </Row>
-            {message && (
-              <div className="pref-row pref-message" role="status">
-                {message}
-              </div>
-            )}
-          </Group>
-        </div>
+            </div>
+          </div>
+        </Group>
       </div>
 
-      {dialog === 'create' && (
+      <div className="profile-details" role="group" aria-label={t('settings-profiles.profil-label', { label })}>
+        <Group title={t('settings-profiles.reglages-du-profil', { label })}>
+          <p className="pref-row pref-message profile-scope">{t('settings-profiles.ces-valeurs-pour-ce-profil')}</p>
+          <EngineRows key={`engine-${id}`} snapshot={snapshot} update={update} profileId={id} place="profiles" />
+          <ArchiveRow key={`archive-${id}`} snapshot={snapshot} update={update} profileId={id} place="profiles" />
+          <DownloadDirRow snapshot={snapshot} update={update} profileId={id} place="profiles" />
+          <Check
+            label={t('settings-profiles.garder-l-historique-de-ce-profil')}
+            info={t('settings-profiles.garder-l-historique-de-ce-profil-info')}
+            hint={inherits && own.historyOff === undefined ? t('settings-profiles.comme-le-profil-par-defaut') : undefined}
+            // Said in the affirmative, as the same setting is on its page (« Garder l’historique des pages visitées »): on while the history is kept, which is
+            // the stored setting `historyOff` turned around.
+            checked={profileRecordsHistory(settings, id)}
+            onChange={(keep) => setProfile(id, { historyOff: !keep })}
+          />
+          {inherits && own.historyOff !== undefined && (
+            <Row label="">
+              <button className="link-button pref-inherit" onClick={() => setProfile(id, { historyOff: undefined })}>
+                {t('settings-profiles.comme-le-defaut')}
+              </button>
+            </Row>
+          )}
+          {settings.proxyEnabled ? (
+            <>
+              <ProxyEditor key={id} name={label} value={proxyOfProfile(settings, id)} onChange={(proxy) => setProfile(id, { proxy })} />
+              {inherits && own.proxy !== undefined && (
+                <Row label="">
+                  <button className="link-button pref-inherit" onClick={() => setProfile(id, { proxy: undefined })}>
+                    {t('settings-profiles.comme-le-defaut')}
+                  </button>
+                </Row>
+              )}
+            </>
+          ) : (
+            // No control while the proxy is off: a row that leads to its setting, with its value.
+            <Row label={t('settings-profiles.proxy')} hint={t('settings-profiles.proxy-celui-de', { page: settingsPaneLabel('protection') })}>
+              <button type="button" className="link-button" aria-label={actionName(t('settings-profiles.proxy-reglage-general'), t('settings-profiles.proxy'))} onClick={() => goTo('protection/network')}>
+                {t('settings-profiles.proxy-reglage-general')}
+              </button>
+            </Row>
+          )}
+        </Group>
+
+        <Group title={t('settings-profiles.donnees-de-ce-profil')}>
+          <ClearDataRow key={`clear-${id}`} snapshot={snapshot} profileId={id} place="profiles" />
+          <Row label={t('settings-profiles.effacer-les-donnees-des-profils-inutilises')} hint={t('settings-profiles.les-donnees-d-un-profil-inutilise-restent')} searchKey="purgeProfiles">
+            <button
+              className="button"
+              onClick={() => {
+                setMessage('')
+                void startPurge(api(), { ask: setPurging, say: setMessage })
+              }}
+            >
+              {t('settings-profiles.nettoyer')}
+            </button>
+          </Row>
+          {message && (
+            <div className="pref-row pref-message" role="status">
+              {message}
+            </div>
+          )}
+        </Group>
+      </div>
+
+      {dialog?.kind === 'create' && (
         <NewProfileDialog
           snapshot={snapshot}
           onClose={() => setDialog(null)}
@@ -310,10 +362,13 @@ export function ProfilesPane({ snapshot, update }: PaneProps) {
           }}
         />
       )}
-      {dialog === 'rename' && <RenameProfileDialog snapshot={snapshot} profileId={id} onClose={() => setDialog(null)} />}
-      {dialog === 'delete' && (
-        <ArcDialog title={t('settings-profiles.supprimer-le-profil-label', { label })} message={t('settings-profiles.ses-cookies-connexions-seront-effaces')} cancelLabel={t('settings-profiles.annuler')} confirmLabel={t('settings-profiles.confirmer-la-suppression')} onCancel={() => setDialog(null)} onConfirm={remove} />
-      )}
+      {dialog?.kind === 'rename' && <RenameProfileDialog snapshot={snapshot} profileId={dialog.id} onClose={() => setDialog(null)} />}
+      {dialog?.kind === 'delete' &&
+        (spacesOf(dialog.id).length > 0 ? (
+          <MoveSpacesDialog snapshot={snapshot} profileId={dialog.id} onCancel={() => setDialog(null)} onConfirm={(target) => void remove(dialog.id, target)} />
+        ) : (
+          <ArcDialog title={t('settings-profiles.supprimer-le-profil-label', { label: profileLabel(settings, dialog.id) })} message={t('settings-profiles.ses-cookies-connexions-seront-effaces')} cancelLabel={t('settings-profiles.annuler')} confirmLabel={t('settings-profiles.confirmer-la-suppression')} onCancel={() => setDialog(null)} onConfirm={() => void remove(dialog.id)} />
+        ))}
       {purging !== null && (
         <PurgeDialog
           names={purging.map((profile) => profileLabel(settings, profile))}

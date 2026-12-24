@@ -813,11 +813,11 @@ export async function smokeA11y(ctx: SmokeContext, check: Check): Promise<void> 
     check('a11y subpage: Escape leads back to the page, the focus on the row that opened it', await waitFor(() => evaluate<boolean>(sw2, `document.activeElement === ${entry} && document.querySelector('#pane-heading')?.textContent === 'Navigation'`), 3000), await evaluate<string>(sw2, `document.activeElement?.outerHTML.slice(0, 120) ?? ''`))
 
     // ---- the dialog of Settings keeps the focus inside while it is open, and gives it back ----
-    // The dialog that creates a profile (Profils), opened by the button « Ajouter un profil » under the list.
+    // The dialog that creates a profile (Profils), opened by the button « Nouveau profil… » under the list.
     browser.openOverlay({ panel: 'settings', pane: 'profiles' })
     await waitFor(() => onCategory(sw2, 'profiles', 'Profils'), 6000)
-    const openerLabel = 'Ajouter un profil'
-    const opener = `document.querySelector('.profile-box-foot button[title=${JSON.stringify(openerLabel)}]')`
+    const openerLabel = 'Nouveau profil…'
+    const opener = `[...document.querySelectorAll('.profile-list button')].find((button) => button.textContent.trim() === ${JSON.stringify(openerLabel)})`
     check('a11y dialog: (control) the button that opens the dialog of a new profile is shown', await waitFor(() => evaluate<boolean>(sw2, `${opener}?.offsetParent != null`), 4000))
     await evaluate(sw2, `${opener}?.focus()`)
     await press(sw2, 'Space')
@@ -829,7 +829,7 @@ export async function smokeA11y(ctx: SmokeContext, check: Check): Promise<void> 
     }
     check('a11y dialog: …Tab and Shift+Tab stay inside it (focus trap)', escaped === 0, `${escaped} presses left the dialog`)
     await press(sw2, 'Escape')
-    check('a11y dialog: Escape closes it and the focus goes back to the button that opened it', (await waitFor(() => evaluate<boolean>(sw2, `!document.querySelector('.dialog')`), 3000)) && (await evaluate<string>(sw2, `document.activeElement?.getAttribute('title') ?? ''`)) === openerLabel, await evaluate<string>(sw2, `document.activeElement?.outerHTML.slice(0, 120) ?? ''`))
+    check('a11y dialog: Escape closes it and the focus goes back to the button that opened it', (await waitFor(() => evaluate<boolean>(sw2, `!document.querySelector('.dialog')`), 3000)) && (await evaluate<string>(sw2, `document.activeElement?.textContent.trim() ?? ''`)) === openerLabel, await evaluate<string>(sw2, `document.activeElement?.outerHTML.slice(0, 120) ?? ''`))
     // The secondary text of Settings (`--s-muted`, the token `--text-3` of settings.css, a `light-dark()` value), the main text and the background of the window,
     // as the colours they resolve to in the appearance on screen.
     const mutedProbe = `(() => { const read = (property, value) => { const el = document.createElement('span'); el.style[property] = value; document.body.append(el); const colour = getComputedStyle(el)[property]; el.remove(); return colour }; return { muted: read('color', 'var(--s-muted)'), text: read('color', 'var(--text)'), ground: read('backgroundColor', 'var(--s-bg)') } })()`

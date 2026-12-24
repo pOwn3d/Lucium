@@ -54,7 +54,7 @@ export const SUMMARY_PAGE_STYLE = `
   p { margin: 0 0 12px; }
   ul, ol { margin: 0 0 12px; padding-left: 22px; }
   .meta { margin-top: 24px; padding-top: 12px; border-top: 1px solid rgba(127,127,127,.3); font-size: 13px; color: #5d6068; }
-  .error { color: #c93a2f; }
+  .error { color: #b8352b; }
   .table { overflow-x: auto; margin: 0 0 12px; }
   table { border-collapse: collapse; width: 100%; font-size: 14px; }
   th, td { border: 1px solid rgba(127,127,127,.35); padding: 6px 8px; text-align: left; vertical-align: top; }

@@ -5,6 +5,7 @@ import type { Settings } from '@shared/model'
 import { api, useSnapshot } from './api'
 import { FIRST_LAUNCH_COLORS, NO_CHOICES, firstLaunchActions, firstLaunchRequest, runFirstLaunchImport, type FirstLaunchChoices, type FirstLaunchColor } from './first-launch'
 import { t } from '@shared/i18n'
+import { DISCOVER_REQUEST } from '@shared/discover'
 import { Button, Segmented, Switch } from './ui/controls'
 import { Select } from './ui/Select'
 import { Sheet } from './ui/surfaces'
@@ -37,6 +38,7 @@ type Appearance = Settings['interfaceAppearance']
  * Step 1: the browsers found on this Mac as radio rows, the one to take data from (or none), its profile and what to bring along.
  * Step 2: the appearance (a segmented selector), and the colour of the space on screen, named under the chips.
  * Step 3, « Vie privée » (mockup Y06): the blocker, the cookie banners, and the search in the text of the pages visited (off until turned on).
+ * « Voir ce que Lucium sait faire » is offered at the last step.
  * The last button records the choices (settings, colour of the space) and runs the import chosen through the import service; « Plus tard »
  * records nothing. « Plus tard » is on the left of the foot, « Retour » and the main button on the right, each on one line.
  */
@@ -238,6 +240,11 @@ export function FirstLaunchSheet() {
       }
       actions={
         <>
+          {step === STEPS && (
+            <Button variant="text" disabled={busy} onClick={() => act.openOverlay(DISCOVER_REQUEST)}>
+              {t('discover.lien-bienvenue')}
+            </Button>
+          )}
           {step > 1 && (
             <Button disabled={busy} onClick={() => setStep(step - 1)}>
               {t('import-sheet.retour')}

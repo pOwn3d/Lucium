@@ -44,7 +44,9 @@ const NEVER_OFF_MAC = new Set([
   // « Touch ID à chaque remplissage »: its row, its refusal and its line of the security check exist only where the system has Touch ID.
   'passwords-settings.touch-id-a-chaque-remplissage', 'passwords-settings.touch-id-a-chaque-remplissage-aide', 'pwd-touch.remplissage-sans-touch-id', 'security-check.vault-touch-on',
   // The file passed by hand between two Macs: its two entries of the Help menu exist on macOS only (main/shell/menu-bar-app.ts), and nothing else reaches it.
-  'menu.exporter-pour-un-autre-mac'
+  'menu.exporter-pour-un-autre-mac',
+  // The foot of the menu « Partager la page », which is shown only where there is a share menu: macOS (main/shell/page-commands.ts).
+  'share-menu.foot'
 ])
 const NEVER_OFF_MAC_FAMILIES = [
   // The translation of macOS, in the panel that has found it.
@@ -92,11 +94,11 @@ describe('the sentences read away from macOS', () => {
     const read = createTranslator('en')
     for (const platform of ['linux', 'win32'] as const) {
       setKeyPlatform(platform)
-      expect(read('welcome.suit-le-mac')).toBe('Follows the system')
+      expect(read('translate.image-footer')).toBe('Translated on this computer. Nothing is sent.')
     }
     for (const platform of ['darwin', undefined] as const) {
       setKeyPlatform(platform)
-      expect(read('welcome.suit-le-mac')).toBe('Follows the Mac')
+      expect(read('translate.image-footer')).toBe('Translated on this Mac. Nothing is sent.')
     }
   })
 

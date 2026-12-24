@@ -63,6 +63,8 @@ function splitWindow() {
     appliedTheme: new Map(),
     appliedDark: new Map(),
     guardPage: () => undefined,
+    // The banner of a scanned PDF (pdf-ocr-wiring.test.ts): none here.
+    scannedPdfs: () => null,
     pressedOutsidePanel: outside
   })
   ;(self as unknown as { group: Set<object> }).group = new Set([self])

@@ -3,6 +3,7 @@
 // and draws the few groups that had no component of their own. `SETTINGS_KEYS` (shared/settings-catalog.ts) says which setting each page draws;
 // src/renderer/settings-structure.test.ts renders them all and compares.
 
+import { tabCycleCaps } from '@shared/key-words'
 import { CookieBannerSettings } from './CookieBannerSettings'
 import { ReadyStyles, ShareLook, SpaceColors } from './LookSettings'
 import { systemOffers } from '@shared/settings-platform'
@@ -29,6 +30,7 @@ import { FeatureSwitch } from './FeaturesSettings'
 import { InterfaceSettings, UpdatesSettings } from './GeneralSettings'
 import { GuardSettings } from './GuardSettings'
 import { HardwareSettings } from './HardwareSettings'
+import { CertificateChoicesSettings } from './CertificateChoicesSettings'
 import { IconLink, IconSettings } from './IconSettings'
 import { VimKeysSettings } from './KeyExtSettings'
 import { AnnotateShortcutRow, LinksSettings, LittleShortcutRow } from './LinksSettings'
@@ -178,12 +180,13 @@ function KeyboardCategory({ snapshot, update, goTo }: CategoryProps) {
         <LittleShortcutRow snapshot={snapshot} update={update} />
         <AnnotateShortcutRow snapshot={snapshot} update={update} />
       </Group>
-      <Group title={t('settings.section-raccourcis-clavier')} footnote={t('settings-shortcuts.quelques-raccourcis-prennent-une-touche-que')} more={t('settings-shortcuts.raccourcis-du-systeme-repris', { settingsPath: settingsPath('shortcuts') })}>
-        <SubpageEntry id="shortcuts" snapshot={snapshot} />
+      <Group title={t('settings.section-raccourcis-clavier')} more={t('settings-shortcuts.raccourcis-du-systeme-repris', { settingsPath: settingsPath('shortcuts') })}>
+        <SubpageEntry id="shortcuts" snapshot={snapshot} hint={t('settings-shortcuts.quelques-raccourcis-prennent-une-touche-que')} />
         <Check
           settingKey="tabCycleRecent"
           label={t('settings-shortcuts.ctrl-tab-ordre-recent')}
           hint={t('settings-shortcuts.tab-revient-a-l-onglet-utilise-juste-avant')} more={t('settings-shortcuts.ctrl-tab-ordre-recent-aide')}
+          shortcut={tabCycleCaps(snapshot.platform)}
           checked={settings.tabCycleRecent}
           onChange={(tabCycleRecent) => update({ tabCycleRecent })}
         />
@@ -269,6 +272,7 @@ function SitesCategory({ snapshot, update }: PaneProps) {
         <SubpageEntry id="permissions" snapshot={snapshot} />
       </Group>
       <HardwareSettings snapshot={snapshot} update={update} />
+      <CertificateChoicesSettings snapshot={snapshot} />
       <Group title={t('settings.autorisations-memorisees')}>
         <Row settingKey="forgetUnusedPermissionsDays" label={t('settings.oublier-les-autorisations-apres')} hint={t('settings.oublier-les-autorisations-apres-hint')} className="popup-row">
           <Choice className="pop" label={t('settings.oublier-les-autorisations-apres')} value={settings.forgetUnusedPermissionsDays} choices={unusedPermissionChoices()} onChange={(forgetUnusedPermissionsDays) => update({ forgetUnusedPermissionsDays })} />
@@ -375,9 +379,7 @@ function FilesCategory({ snapshot, update }: PaneProps) {
       <BookmarksGroup snapshot={snapshot} />
       <FaviconSettings snapshot={snapshot} update={update} />
       <BackupSettings snapshot={snapshot} update={update} />
-      <Group>
-        <SyncEntry snapshot={snapshot} />
-      </Group>
+      <SyncEntry snapshot={snapshot} />
       <SyncSettings />
       <Place at="more">
         <ExportData />
@@ -474,12 +476,12 @@ function ToolsCategory({ snapshot, update }: PaneProps) {
   return (
     <>
       <ExtensionsCategory snapshot={snapshot} update={update} />
-      <Group className="with-icons">
+      <Group title={t('settings.section-retouches')}>
         <Check
           settingKey="boostsEnabled"
-          icon={<RowIcon color="neutral" glyph="brush" />}
           label={t('settings.activer-les-retouches-sur-les-sites-web-que')}
-          info={t('settings.desactive-aucune-retouche-ne-s-applique')}
+          hint={t('settings.retouches-aide')}
+          more={t('settings.desactive-aucune-retouche-ne-s-applique')}
           checked={settings.boostsEnabled}
           onChange={(boostsEnabled) => update({ boostsEnabled })}
         />
@@ -541,7 +543,7 @@ export function CategoryContent({ pane, snapshot, update, goTo }: CategoryProps 
       // activities apart (the containers, the private tabs, the guest window) are features to add, switched in « Fonctions en option ».
       return (
         <Place at="page">
-          <ProfilesPane snapshot={snapshot} update={update} />
+          <ProfilesPane snapshot={snapshot} update={update} goTo={goTo} />
           <p className="pref-intro profiles-features">
             {t('settings-profiles.separer-dans-fonctions', { page: settingsPaneLabel('features') })}{' '}
             <button type="button" className="link-button" onClick={() => goTo('features')}>

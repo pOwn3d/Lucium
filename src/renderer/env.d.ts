@@ -6,7 +6,7 @@ declare module 'react' {
   namespace JSX {
     interface IntrinsicElements {
       /** Defined at runtime by electron-chrome-extensions (see the preload). */
-      'browser-action-list': DetailedHTMLProps<HTMLAttributes<HTMLElement>, HTMLElement> & { partition?: string; alignment?: string }
+      'browser-action-list': DetailedHTMLProps<HTMLAttributes<HTMLElement>, HTMLElement> & { partition?: string; alignment?: string; tab?: string }
     }
   }
 }

@@ -44,6 +44,8 @@
 .lu-field { display: flex; flex-direction: column; gap: var(--e-1); }
 .lu-field label { font-size: var(--t-aide); font-weight: var(--g-fort); color: var(--texte-2); }
 .lu-field input { height: 30px; padding: 0 10px; border: 1px solid var(--ligne-forte); border-radius: var(--r-moyen); background: var(--surface); color: var(--texte); }
+/* The hint inside an empty field: the second ink, not the browser's light grey (thin on Windows and Linux). */
+.lu input::placeholder, .lu textarea::placeholder { color: var(--texte-2); opacity: 1; }
 .lu-field input:focus-visible { border-color: transparent; outline: 2px solid var(--accent); outline-offset: -1px; }
 .lu-field input[aria-invalid='true'] { border-color: var(--danger); outline: 2px solid var(--danger); outline-offset: -1px; }
 /* Wrong and focused: the red border stays, the ring of the focus stands off it. */
@@ -146,6 +148,7 @@
 .lu-sheet[data-width='460'] { width: 460px; }
 .lu-sheet[data-width='520'] { width: 520px; }
 .lu-sheet[data-width='640'] { width: 640px; }
+.lu-sheet[data-width='760'] { width: 760px; }
 .lu-sheet[data-width='880'] { width: 880px; }
 @keyframes lu-sheet-in { from { opacity: 0; transform: scale(0.98); } }
 /* The header, the foot and the foot of a dialogue or a popover may wrap: at a large size of the interface (150 %) the window is few CSS pixels wide, and a long

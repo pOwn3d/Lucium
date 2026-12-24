@@ -235,9 +235,9 @@ export async function smokeThemes(ctx: SmokeContext, check: Check): Promise<void
   await sleep(300)
   // A list of named themes (dark, light, the other spaces' own) beside the drawing of the sidebar, and no page of pastilles any more.
   const pop = await rect(ui, '.theme-pop')
-  check('the panel is 440 px wide', !!pop && Math.abs(pop.w - 440) <= 1.5, JSON.stringify(pop))
-  check('it opens on a row of seven ready themes, by name', (await count(ui, '.tp-pills .tp-theme')) === 7)
-  await evaluate(ui, `document.querySelector('.tp-all').click()`)
+  check('the panel is 470 px wide', !!pop && Math.abs(pop.w - 470) <= 1.5, JSON.stringify(pop))
+  check('it opens with the ready themes closed, counted', (await count(ui, '.tp-theme')) === 0 && (await textOf(ui, '.tp-n')) === String(READY_THEMES.length))
+  await evaluate(ui, `document.querySelector('.tp-ready').click()`)
   await waitFor(async () => (await count(ui, '.tp-list')) === 1)
   const listed = await evaluate<string[]>(ui, `[...document.querySelectorAll('.tp-theme span')].map((el) => el.textContent ?? '')`)
   check('it lists every ready theme once, by its name, dark ones first, and opens on none of them being current for a theme of B’s own', READY_THEMES.every((t) => listed.filter((name) => name === t.name).length === 1) && listed[0] === 'Dracula', listed.join(', '))
@@ -289,7 +289,7 @@ export async function smokeThemes(ctx: SmokeContext, check: Check): Promise<void
   check('the texture select sets the texture, with an amount to see it', await waitFor(() => themeOf(b).overlay === 'fine' && themeOf(b).noise > 0), JSON.stringify([themeOf(b).overlay, themeOf(b).noise]))
   // « Réinitialiser » goes back to the theme the panel opened with (ThemeEditor.tsx, as Escape does), not to the last ready theme applied from the list: B is its
   // own again, and Dracula is picked once more for the checks of the state on disk and of the code fields that follow.
-  check('"Réinitialiser" gives B back the theme it had when the panel opened', (await clickLabelled(ui, '.theme-pop .tk-btn', 'Réinitialiser')) && (await waitFor(() => sameTheme(themeOf(b), bBeforeEditor))), code(themeOf(b)))
+  check('"Réinitialiser" gives B back the theme it had when the panel opened', (await click(ui, '.tp-menu > button')) && (await clickLabelled(ui, '.tp-menu [role="menuitem"]', 'Réinitialiser')) && (await waitFor(() => sameTheme(themeOf(b), bBeforeEditor))), code(themeOf(b)))
   check('…and a click on Dracula gives B that theme again', (await evaluate<boolean>(ui, `(() => { const el = ${themeButton('Dracula')}; el?.click(); return !!el })()`)) && (await waitFor(() => sameTheme(themeOf(b), DRACULA.theme))), code(themeOf(b)))
 
   // ---- the state, read back from disk like a restart does ----

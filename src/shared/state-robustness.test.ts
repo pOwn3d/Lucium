@@ -2,6 +2,7 @@
 // valid, and never keep what is not. These tests feed `normalize` / `parseSavedState` (the whole path of `loadState`) with old
 // files, wrong types in every setting, inconsistent structures, hostile keys, and check the result against the model's invariants.
 
+import { cleanReaderTheme, isReaderThemeRef } from './reader-theme'
 import { cleanToolbarLayout } from './toolbar-layout'
 import { isTabCardAction } from './tab-card'
 import { isDeepStrictEqual } from 'node:util'
@@ -412,6 +413,7 @@ function rich(): SidebarState {
     translateSystemNoticeSeen: true,
     extensionOverflow: false,
     unpinnedExtensions: ['abcdefghijklmnopabcdefghijklmnop'],
+    extensionPlaces: { abcdefghijklmnopabcdefghijklmnop: ['app'] },
     extensionDataApis: false,
     extensionTabCapture: false,
     userScripts: true,
@@ -525,6 +527,8 @@ const show = (v: unknown): string => {
 /** What each setting must be after loading. Typed on `Settings` so a new setting cannot be added without saying what it may hold. */
 const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
   searchUrlTemplate: template,
+  readerThemes: (v) => Array.isArray(v) && v.length <= 12 && unique(v.map((theme) => (isRecord(theme) ? theme['id'] : theme))) && v.every((theme) => cleanReaderTheme(theme) !== null),
+  readerThemeByProfile: (v) => isRecord(v) && Object.entries(v).every(([id, ref]) => PROFILE.test(id) && isReaderThemeRef(ref)),
   privateSearchUrlTemplate: (v) => v === '' || template(v),
   siteSearches: (v) =>
     Array.isArray(v) && v.length <= 50 && unique(v.map((s) => (isRecord(s) ? s['keyword'] : s))) &&
@@ -762,6 +766,7 @@ const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
   lockPrivateIdle: (v) => (PRIVATE_IDLE_CHOICES as readonly unknown[]).includes(v),
   reopenHistory: bool,
   extensionOverflow: bool,
+  extensionPlaces: (v) => isRecord(v) && Object.keys(v).length <= 200 && Object.entries(v).every(([id, places]) => /^[a-p]{32}$/.test(id) && Array.isArray(places) && unique(places) && places.every((p) => p === 'little' || p === 'app')),
   unpinnedExtensions: (v) => Array.isArray(v) && v.length <= 200 && unique(v) && v.every((id) => typeof id === 'string' && /^[a-p]{32}$/.test(id)),
   extensionDataApis: bool,
   extensionTabCapture: bool,
@@ -836,6 +841,8 @@ const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
   density: (v) => v === 'compact' || v === 'standard' || v === 'airy',
   shape: (v) => v === 'round' || v === 'sharp',
   minimumFontSize: (v) => Number.isInteger(v) && ((v as number) === 0 || ((v as number) >= 9 && (v as number) <= 32)),
+  pageFont: (v) => typeof v === 'string' && (v === '' || /^[a-z]+$/.test(v)),
+  pageFontExceptions: hostList(100),
   panelSizes: (v) =>
     isRecord(v) &&
     Object.getPrototypeOf(v) === Object.prototype &&
@@ -887,6 +894,8 @@ const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
   urlAutomation: bool,
   tabReminders: bool,
   bookmarkManager: bool,
+  spotlightIndex: bool,
+  spotlightHistory: bool,
   liveFolders: bool,
   webAppWindows: bool,
   documentPictureInPicture: bool,
@@ -914,7 +923,7 @@ const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
 }
 
 const LOADABLE_URL = /^(https?|file|about|chrome-extension|devtools|view-source):/i
-const TOP_LEVEL = ['version', 'revision', 'spaces', 'tabs', 'folders', 'favorites', 'archive', 'readLater', 'readLaterFolders', 'tabReminders', 'bookmarks', 'activeSpaceId', 'activeTabBySpace', 'sitePermissions', 'siteVisits', 'sidePanelBehavior', 'commandBarUsage', 'splits', 'boosts', 'sessions', 'workViews', 'themeStyles', 'settings']
+const TOP_LEVEL = ['version', 'revision', 'spaces', 'tabs', 'folders', 'favorites', 'archive', 'readLater', 'readLaterFolders', 'tabReminders', 'bookmarks', 'activeSpaceId', 'activeTabBySpace', 'sitePermissions', 'siteVisits', 'sidePanelBehavior', 'commandBarUsage', 'splits', 'boosts', 'sessions', 'workViews', 'themeStyles', 'clientCertificates', 'settings']
 
 /** Every way a state that went through `normalize` may still be unfit to use. Empty means well formed. */
 function problems(state: SidebarState): string[] {
@@ -1324,7 +1333,7 @@ describe('a state written by an older build', () => {
       extensionPaths: ['/Users/moi/extensions/une']
     })
     // The recent fields, one by one, so that a default that is silently missing is named.
-    for (const key of ['webStoreInstall', 'webStoreUpdates', 'sleepMode', 'sleepExcludedHosts', 'sleepSkipAudible', 'siteDataTypes', 'siteDataHttp', 'siteDataAnimation', 'siteZoom', 'blockExceptions', 'blockMode', 'blockModeSites', 'disabledFilterLists', 'developerHosts', 'usedProfiles', 'restoreWindows', 'chromeNativeHosts', 'profileNames', 'keyBindings', 'appIcon', 'updateFeedUrl', 'updateChannel', 'updateNotices', 'softwareNoticeMuted', 'resolveFavicons', 'autoplayPolicy', 'spellCheck', 'siteAutoplay', 'autoplayPerSite', 'siteDataClearOnCloseEnabled', 'siteDataClearOnClose', 'siteDataClearOnQuit', 'customFilterListsEnabled', 'customFilterLists', 'qrCode', 'autoScroll', 'scrollSync', 'rememberScroll', 'blockThirdPartyCookies', 'thirdPartyCookieExceptions', 'unwrapRedirects', 'unwrapExceptions', 'safeBrowsing', 'safeBrowsingExceptions', 'blockPings', 'trimReferer', 'httpsOnly', 'httpsOnlyExceptions', 'mouseGestures', 'mouseGestureExcludedHosts', 'pageIndexExcludedHosts', 'pageIndexOffSpaces', 'pageWatch', 'pageWatches', 'readAloud', 'batterySaver', 'downloadPause', 'downloadAskWhere', 'offerRecentFiles', 'openWithMemory', 'openWithApps', 'openUnsaved', 'pdfWithSource', 'useReadLaterFolders', 'readLaterOfflineCopy', 'vimKeys', 'vimKeysExcludedHosts', 'tabGroupFolders', 'omniboxKeywords', 'blockScriptlets', 'reduceFingerprint', 'fingerprintStrict', 'fingerprintGenericLocale', 'fingerprintExceptions'] as const) {
+    for (const key of ['webStoreInstall', 'webStoreUpdates', 'sleepMode', 'sleepExcludedHosts', 'sleepSkipAudible', 'siteDataTypes', 'siteDataHttp', 'siteDataAnimation', 'siteZoom', 'blockExceptions', 'blockMode', 'blockModeSites', 'disabledFilterLists', 'developerHosts', 'pageFont', 'pageFontExceptions', 'usedProfiles', 'restoreWindows', 'chromeNativeHosts', 'profileNames', 'keyBindings', 'appIcon', 'updateFeedUrl', 'updateChannel', 'updateNotices', 'softwareNoticeMuted', 'resolveFavicons', 'autoplayPolicy', 'spellCheck', 'siteAutoplay', 'autoplayPerSite', 'siteDataClearOnCloseEnabled', 'siteDataClearOnClose', 'siteDataClearOnQuit', 'customFilterListsEnabled', 'customFilterLists', 'qrCode', 'autoScroll', 'scrollSync', 'rememberScroll', 'blockThirdPartyCookies', 'thirdPartyCookieExceptions', 'unwrapRedirects', 'unwrapExceptions', 'safeBrowsing', 'safeBrowsingExceptions', 'blockPings', 'trimReferer', 'httpsOnly', 'httpsOnlyExceptions', 'mouseGestures', 'mouseGestureExcludedHosts', 'pageIndexExcludedHosts', 'pageIndexOffSpaces', 'pageWatch', 'pageWatches', 'readAloud', 'batterySaver', 'downloadPause', 'downloadAskWhere', 'offerRecentFiles', 'openWithMemory', 'openWithApps', 'openUnsaved', 'pdfWithSource', 'useReadLaterFolders', 'readLaterOfflineCopy', 'vimKeys', 'vimKeysExcludedHosts', 'tabGroupFolders', 'omniboxKeywords', 'blockScriptlets', 'reduceFingerprint', 'fingerprintStrict', 'fingerprintGenericLocale', 'fingerprintExceptions'] as const) {
       expect(settings[key], key).toEqual(defaults[key])
     }
     expect(settings.siteDataTypes).toEqual(SITE_DATA_TYPES.filter((type) => type !== 'history'))

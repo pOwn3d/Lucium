@@ -32,7 +32,7 @@ export const BAR_METRICS = {
    * The column: the width of the window, and the height it asks for (a shorter window scrolls it). Its buttons are squares of `cell`; `head` is the height of
    * the Options button and the grip under it at its top. The note of a page that takes no layer is a sentence: the column is `wideWidth` while it is shown.
    */
-  column: { width: 48, wideWidth: 84, cell: 36, height: 690, noteHeight: 84, head: 46 },
+  column: { width: 48, wideWidth: 84, cell: 36, height: 728, noteHeight: 84, head: 46 },
   /** The height of a button, in both layouts. */
   button: 36,
   row: {
@@ -134,13 +134,13 @@ export function dragStarted(from: BarPoint, to: BarPoint): boolean {
 
 /**
  * The groups of the row, in order, with their widths: the head (grip and Position button), pointing (Cursor, Pointer), drawing (pen, highlighter, shapes,
- * eraser, laser), the looks of the laser (only with the laser), the colour and the timer of the automatic clearing, undo and redo, « Effacer », « Terminé ».
+ * eraser, laser), the looks of the laser (only with the laser), the colour and the timer of the automatic clearing, undo and redo, « Effacer » with « Partager… », « Terminé ».
  */
 export function rowGroups(content: Pick<BarContent, 'laser'>): number[] {
   const { grip, position, handleGap, tool, toolGap, menu, text, styles } = BAR_METRICS.row
   const pair = 2 * tool + toolGap
   const drawing = 4 * tool + menu + 4 * toolGap
-  return [grip + handleGap + position, pair, drawing, ...(content.laser ? [styles] : []), menu + toolGap + tool, pair, text, text]
+  return [grip + handleGap + position, pair, drawing, ...(content.laser ? [styles] : []), menu + toolGap + tool, pair, 2 * text + toolGap, text]
 }
 
 /**

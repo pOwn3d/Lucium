@@ -12,14 +12,14 @@ import popoversCss from './popovers.css?raw'
 const withoutComments = (css: string): string => css.replace(/\/\*[\s\S]*?\*\//g, '')
 
 describe('« Découvrir Lucium »', () => {
-  it('is 720 px wide, the width of a sheet with a tool', () => {
-    expect(withoutComments(discoverCss)).toMatch(/\.dv \{[^}]*width: min\(720px,/)
+  it('is 820 px wide (board DC01)', () => {
+    expect(withoutComments(discoverCss)).toMatch(/\.dv \{[^}]*width: min\(820px,/)
   })
 
-  it('wears the icon of the panel in its title, and has no « × » in the header: « Fermer » is in the foot and Escape closes it', () => {
+  it('wears the icon of the panel in its title, and has no « × » in the header: « Fermer » stands there in words and Escape closes it', () => {
     expect(discoverSource).toMatch(/<UiIcon name="sparkle" \/>/)
     expect(discoverSource).not.toContain('fermer-echap')
-    expect(discoverSource).toMatch(/<footer className="dv-foot-note">[\s\S]*<Button variant="secondary" onClick=\{leave\}>[\s\S]*templates\.fermer/)
+    expect(discoverSource).toMatch(/<div className="dv-title">[\s\S]*<Button variant="secondary" onClick=\{leave\}>[\s\S]*templates\.fermer[\s\S]*<\/header>/)
   })
 })
 

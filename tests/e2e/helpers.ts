@@ -410,12 +410,12 @@ export async function setSettings(page: Page, patch: Record<string, unknown>): P
 }
 
 /**
- * A first launch greets the user with a sheet in the layer of the panels (WelcomeSheet). It comes a moment after the window: wait for it and
+ * A first launch greets the user with a sheet in the layer of the panels (FirstLaunchSheet). It comes a moment after the window: wait for it and
  * close it, so that what the test opens in that layer (the command bar, a panel) is not replaced by it.
  */
 export async function dismissWelcome(app: ElectronApplication, page: Page): Promise<void> {
   const overlay = await overlayPage(app)
-  const sheet = (): Promise<boolean> => overlay.evaluate(() => document.querySelector('.card.welcome, .card.first-launch, .card.news, [data-sheet="welcome"], [data-sheet="first-launch"], [data-sheet="whats-new"]') !== null)
+  const sheet = (): Promise<boolean> => overlay.evaluate(() => document.querySelector('.card.first-launch, .card.news, [data-sheet="first-launch"], [data-sheet="whats-new"]') !== null)
   try {
     await expect.poll(sheet, { message: 'the sheet of the first launch', timeout: 15_000 }).toBe(true)
   } catch (error) {

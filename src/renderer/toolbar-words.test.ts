@@ -23,3 +23,18 @@ describe('the names of the buttons of the toolbar', () => {
     expect(dragAnnouncement('removed', showButton(defaultToolbarLayout(), 'reload', false), 'reload')).toBe(t('toolbar-drag.removed', { name: buttonName('reload') }))
   })
 })
+
+// Reload, Extensions and Site info have no entry in the ⋯ menu (main/shell/context-menu-toolbar.ts): the sheet must not promise that every command stays there.
+describe('the introduction of the sheet', () => {
+  it.each([
+    ['fr', /toutes les commandes/i, /pas toutes/i],
+    ['en', /every command/i, /not all/i],
+    ['es', /todos los comandos/i, /no todos/i]
+  ] as const)('does not promise every command in the ⋯ menu (%s)', (language, promise, limit) => {
+    setLanguage(language)
+    const intro = t('toolbar-layout.intro')
+    expect(intro).toContain('⋯')
+    expect(intro).not.toMatch(promise)
+    expect(intro).toMatch(limit)
+  })
+})

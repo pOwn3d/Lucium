@@ -1,6 +1,7 @@
 // The engine port (types.ts), what a page tells the shell (`PageEvents`, given to `Engine.createPage`) and what it asks of it. Re-exported by
 // types.ts, which the rest of Lucium imports.
 
+import type { CertificateVerdict, OfferedCertificate } from '@shared/client-certificate'
 import type { BannerState } from '@shared/cookie-refusal'
 import type { CallSession } from '@shared/call-window'
 import type { SummaryLength } from '@shared/summary-prompt'
@@ -9,6 +10,8 @@ import type { AuthChallenge, Credentials } from '@shared/http-auth'
 import type { PromptAnswer, PromptRequest } from '@shared/page-dialog'
 import type { KeyInput } from '@shared/little-bar'
 import type { PageTools, ToolMessage } from '@shared/page-tools'
+import type { ReaderThemeChange, ReaderThemeRef } from '@shared/reader-theme'
+import type { ReaderThemeState } from '@shared/reader-theme-panel'
 import type { Submission } from '@shared/passwords'
 import type { ShareChoice } from '@shared/display-media'
 import type { DrawnEntry } from '@shared/page-menu'
@@ -164,6 +167,10 @@ export interface PageEvents {
   copyLink?(url: string): string
   /** « Copy Text from Image »: `copyImage` is Chromium's own « Copy Image » at the place of the click. */
   copyImageText?: (copyImage: () => void) => void
+  /** « Traduire le texte de l'image »: the place of the click in the page's CSS pixels, and Chromium's « Copy Image » for an image the page does not place. */
+  translateImage?(at: { x: number; y: number }, copyImage: () => void): void
+  /** « Traduire… » of a selection, in the small window; `field`: the selection is in a field, and can be replaced by the translation. */
+  translateInWindow?(text: string, field: boolean): void
   /** "Copy as Markdown" chosen in the page context menu, on a text selection. Only wired where the page has such a menu entry to show. */
   copyAsMarkdown?(): void
   /** "Effacer les données du site" chosen in the page context menu (the extension's right-click entry). Only wired for a tab of a normal or private window. */
@@ -215,6 +222,8 @@ export interface PageEvents {
   popupBlocked?(site: string, url: string): void
   /** A `mailto:` or `tel:` link the user clicked, or a link to another application the user said yes to, could not be handed to the system. Only the scheme is reported, never the address. */
   externalLinkFailed?(scheme: string): void
+  /** A server asks this page for a client certificate: the sheet of the window of the page. Only wired for the pages of tabs; null when it has nowhere to be shown. */
+  askClientCertificate?(site: string, certificates: OfferedCertificate[], withdrawn?: AbortSignal): Promise<CertificateVerdict> | null
   /** A server asked this page for a client certificate, and none was presented: `site` is the host of that server, for the notice in the window of the page. */
   clientCertificateRefused?(site: string): void
   /** The page asked to share the screen and the system does not let the application see it (macOS: Enregistrement de l'écran): `notice` tells the user where to change that. */
@@ -223,6 +232,10 @@ export interface PageEvents {
   toolMessage?(message: ToolMessage): void
   /** The reader mode of the page was scrolled: how far, 0 to 1. */
   readProgress?(share: number): void
+  /** The person's reading themes and the one the page's profile chose, for the reader mode (no `chosen` where nothing is kept). */
+  readerThemes?(): ReaderThemeState & { chosen?: ReaderThemeRef }
+  /** A reading theme was chosen, kept or deleted in the reader mode of the page. */
+  readerThemeChanged?(change: ReaderThemeChange): void
   /** The site's own Picture in Picture button put a video of the page in the system's window (not a request of Lucium's): the shell may take it into Lucium's floating window instead. */
   sitePictureInPicture?(): void
   /** The user clicked a notification the page showed. Absent (a page that is no tab): nothing comes to the front. */

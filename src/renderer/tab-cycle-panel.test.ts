@@ -34,6 +34,14 @@ describe('the panel of ⌃Tab', () => {
     expect(html.match(/aria-selected="true"/g)).toHaveLength(1)
   })
 
+  it('names each card under its preview, and shows the icon of the site where there is no picture', () => {
+    setLanguage('fr')
+    const html = renderToStaticMarkup(createElement(TabCycle, { cards: [{ id: 'a', members: [{ ...member('a', 'Tableau de bord', 'tableau.exemple.fr'), icon: '📊' }] }, cards[2]!], index: 0 }))
+    expect(html).toContain('<span>Tableau de bord</span></div><div class="tc-host" aria-hidden="true">tableau.exemple.fr</div>')
+    expect(html).toContain('<span>Galerie photo</span></div><div class="tc-host" aria-hidden="true">galerie.exemple.fr</div>')
+    expect(html).toContain('<span class="tc-big tc-big-emoji">📊</span>')
+  })
+
   it('writes the reminder of the keys for the first three openings, and no more after them', () => {
     setLanguage('fr')
     const kept = (uses: string | null): string => {

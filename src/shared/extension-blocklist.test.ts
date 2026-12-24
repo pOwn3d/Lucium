@@ -14,6 +14,9 @@ describe('blockedExtension', () => {
   })
 
   it('reads the embedded list by default, whose entries are well formed', () => {
+    // The first and the last identifier of the report the list is copied from.
+    for (const id of ['aecccajigpipkpioaidignbgbeekglkd', 'pllkanemicadpcmkfodglahcocfdgkhj']) expect(blockedExtension(id)?.reason).toBe('malware')
+    expect(BLOCKED_EXTENSIONS).toHaveLength(108)
     for (const entry of BLOCKED_EXTENSIONS) expect(entry.id).toMatch(/^[a-p]{32}$/)
     expect(new Set(BLOCKED_EXTENSIONS.map((entry) => entry.id)).size).toBe(BLOCKED_EXTENSIONS.length)
   })

@@ -54,7 +54,7 @@ afterEach(() => {
 describe('a view of the mini window that is a page apart', () => {
   it('reads the header of a site opened as an application in the language of the interface, and says it on its root', async () => {
     const container = await page('?id=w1&app=1')
-    expect([...container.querySelectorAll('button')].map((button) => button.getAttribute('aria-label'))).toEqual(['Back', 'Forward', 'Reload', 'Open in a Tab'])
+    expect([...container.querySelectorAll('button')].map((button) => button.getAttribute('aria-label'))).toEqual(['Back', 'Reload', 'More actions'])
     expect(document.documentElement.lang).toBe('en')
   })
 
@@ -80,7 +80,7 @@ describe('a view of the mini window that is a page apart', () => {
   it('is drawn all the same when the language cannot be read, and the failure is written to the log', async () => {
     holder.fails = true
     const container = await page('?id=w1&app=1')
-    expect(container.querySelectorAll('button')).toHaveLength(4)
+    expect(container.querySelectorAll('button')).toHaveLength(3)
     expect(console.error).toHaveBeenCalledWith(expect.stringContaining('the language of the interface could not be read'), expect.any(Error))
   })
 })

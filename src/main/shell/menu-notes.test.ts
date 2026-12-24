@@ -37,7 +37,7 @@ function playedMenu(onScreen: OverlayRequest | null) {
     currentOverlay: () => onScreen
   }
   const browser = new Proxy(own, { get: (target, prop: string) => (prop in target ? target[prop] : () => false) })
-  const actions = new Proxy({ windows: () => [], extensions: () => [], sessionStart: 0, window: () => ({}) } as Record<string, unknown>, { get: (target, prop: string) => (prop in target ? target[prop] : () => {}) })
+  const actions = new Proxy({ windows: () => [], extensions: () => [], closedWindows: () => [], sessionStart: 0, window: () => ({}) } as Record<string, unknown>, { get: (target, prop: string) => (prop in target ? target[prop] : () => {}) })
   const state = createInitialState({ now: 1, newId: () => 'home' })
   const store = { get: () => state } as unknown as Parameters<typeof buildMenu>[1]
   const entry = (label: string): Item => leaves(buildMenu(browser as never, store, actions as never) as unknown as Item[]).find((item) => item.label === label)!

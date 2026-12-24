@@ -83,7 +83,7 @@ interface Cell {
   /** The icon of the header. */
   icon: string
   /** 640 (the default of a list) or 880. */
-  width: 640 | 880
+  width: 640 | 760 | 880
   /** The props that must be set (the header's counter, its info button, its search, its filters, its main action). */
   has?: string[]
   /** The props that must not be set (§ 9 puts « — » in the cell). */
@@ -104,9 +104,9 @@ const TABLE: Record<string, Cell> = {
   Bibliothèque: { anchor: 'icon="library"', source: libraryFileSource, icon: 'library', width: 640, has: ['count', 'search', 'filters'], lacks: ['action'], footStart: ['captures-folder'] },
   Cookies: { anchor: 'icon="cookie"', source: cookiesSource, icon: 'cookie', width: 640, has: ['count', 'tools'], lacks: ['filters'], footStart: ['cookie-manager.nettoyer-2', 'text-danger'] },
   Espaces: { anchor: 'icon="space"', source: managePanelsSource, icon: 'space', width: 640, has: ['count'], lacks: ['filters', 'search'], footStart: ['space-manage.nouvel-espace'] },
-  Raccourcis: { anchor: 'icon="keyboard"', source: shortcutSource, icon: 'keyboard', width: 880, has: ['tools'], lacks: ['filters', 'count'], footStart: ['shortcut-help.modifier'] },
+  Raccourcis: { anchor: 'icon="keyboard"', source: shortcutSource, icon: 'keyboard', width: 760, has: ['tools'], lacks: ['filters', 'count'], footStart: ['shortcut-help.modifier'] },
   Nouveautés: { anchor: 'icon="update"', source: whatsNewSource, icon: 'update', width: 880, has: ['tools'], lacks: ['filters'], footStart: ['discover.lien-nouveautes'] },
-  'Signaler un problème': { anchor: 'icon="bug"', source: problemSource, icon: 'bug', width: 880, lacks: ['filters', 'count'], footStart: ['problem-report.copier', 'problem-report.enregistrer'], footEnd: ['templates.fermer', 'problem-report.ouvrir-la-page-communaute'] }
+  'Signaler un problème': { anchor: 'icon="bug"', source: problemSource, icon: 'bug', width: 640, lacks: ['filters', 'count'], footStart: ['problem-report.copier', 'problem-report.enregistrer'], footEnd: ['templates.fermer', 'problem-report.ouvrir-la-page-communaute'] }
 }
 
 describe('the frames of the panels of SPEC § 9', () => {
@@ -141,9 +141,11 @@ describe('the frames of the panels of SPEC § 9', () => {
     }
   })
 
-  it('« Découvrir Lucium »: the foot is the privacy note on the left and « Fermer » alone on the right', () => {
-    const foot = discoverSource.slice(discoverSource.indexOf('<footer className="dv-foot-note">'))
-    expect(foot.indexOf("t('discover.vie-privee')")).toBeLessThan(foot.indexOf("t('templates.fermer')"))
-    expect(foot.slice(0, foot.indexOf('</footer>')).match(/<Button\b/g)).toHaveLength(1)
+  it('« Découvrir Lucium »: « Fermer » is in the header (the sheet is long), and the foot is the privacy note alone', () => {
+    const header = discoverSource.slice(discoverSource.indexOf('<header className="dv-head">'), discoverSource.indexOf('</header>'))
+    expect(header).toContain("t('templates.fermer')")
+    const foot = discoverSource.slice(discoverSource.indexOf('<footer className="dv-foot-note">'), discoverSource.indexOf('</footer>'))
+    expect(foot).toContain("t('discover.vie-privee')")
+    expect(foot).not.toMatch(/<Button\b/)
   })
 })

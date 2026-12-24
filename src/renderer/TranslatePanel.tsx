@@ -2,12 +2,13 @@
 // would be downloaded, download it on a click, register files placed by hand). Every action is a request to the main process; this panel holds nothing but
 // what it shows. The addresses and the size of a download are on screen before the button that downloads.
 //
-// The sheet of 300 px of the handoff (§ 13): « de » and « vers » as two menus, the language recognised, « Annuler » and « Traduire ». When the system does not
-// have the pair, a warning banner says so and « Ouvrir Réglages Système » becomes the main button; the other engine (Bergamot) and the models are folded below.
+// The sheet of 300 px of the handoff (§ 13): « de » and « vers » as two menus, the language recognised, one sentence on where it is translated, « Annuler » and
+// « Traduire ». When the system can have the pair once installed, a banner says so and « Ouvrir Réglages Système » becomes the main button; the language models
+// are folded below. No engine is offered to choose.
 
 import { useEffect, useState } from 'react'
 import { t } from '@shared/i18n'
-import { formatSize, packFolder, type EngineId, type InstalledPack, type TranslateRequest, type TranslateView } from '@shared/translate-local'
+import { formatSize, packFolder, type InstalledPack, type TranslateRequest, type TranslateView } from '@shared/translate-local'
 import { OTHER_LANGUAGES, languageName } from '@shared/translate-quick'
 import { api, useSnapshot } from './api'
 import './translate.css'
@@ -27,24 +28,12 @@ export function engineNote(pack: Pick<InstalledPack, 'engine'>, view: Pick<Trans
   return view.ready.includes(pack.engine) ? t('translate.engine-bergamot') : t('translate.engine-bergamot-missing')
 }
 
-/** The name of an engine as the panel says which one translates: the system's own translation, Bergamot, the glossary. */
-export function engineName(engine: EngineId, view: Pick<TranslateView, 'system'>): string {
-  if (engine === 'system') return view.system?.kind === 'macos' ? t('translate.engine-name-system-macos') : engine
-  return engine === 'bergamot' ? t('translate.engine-name-bergamot') : t('translate.engine-name-glossary')
-}
-
-/** What the panel says of the system's own translation for the pair shown, when it does not translate it: how to install it, or why it cannot. */
+/**
+ * What the panel says when the system could translate the pair once its language is installed: the one case the person can act on. A system that
+ * cannot translate at all is not mentioned (another engine of this computer does the work, and the person has nothing to choose).
+ */
 export function systemNote(view: Pick<TranslateView, 'system'>): string | null {
-  switch (view.system?.status) {
-    case 'supported':
-      return t('translate.system-not-installed')
-    case 'unsupported':
-      return t('translate.system-unsupported')
-    case 'unavailable':
-      return t('translate.system-unavailable')
-    default:
-      return null
-  }
+  return view.system?.status === 'supported' ? t('translate.system-not-installed') : null
 }
 
 /**
@@ -140,8 +129,13 @@ export function TranslatePanel() {
     setTo(target)
     void ask({ action: 'run', from: source, to: target })
   }
+  const ready = Boolean(view?.page)
+  // The buttons come with the page, after the sheet gave the focus to « Annuler »: it goes to the main button, which destroys nothing.
+  useEffect(() => {
+    if (ready) document.querySelector<HTMLElement>('[data-sheet="translate"] [data-autofocus]')?.focus({ preventScroll: true })
+  }, [ready])
   const translateButton = (
-    <Button variant={openSettings ? 'secondary' : 'primary'} disabled={cannotRun} busy={busy && !translated} onClick={run}>
+    <Button autoFocus={!openSettings} variant={openSettings ? 'secondary' : 'primary'} disabled={cannotRun} busy={busy && !translated} onClick={run}>
       {busy ? t('translate.working') : t('translate.translate')}
     </Button>
   )
@@ -165,7 +159,7 @@ export function TranslatePanel() {
           <Button onClick={() => api().closeOverlay()}>{translated ? t('translate.close') : t('confirm-box.annuler')}</Button>
           {view?.page && translateButton}
           {view?.page && openSettings && (
-            <Button variant="primary" disabled={busy} onClick={() => void ask({ action: 'system-settings' })}>
+            <Button autoFocus variant="primary" disabled={busy} onClick={() => void ask({ action: 'system-settings' })}>
               {t('translate.system-open-settings')}
             </Button>
           )}
@@ -197,8 +191,8 @@ export function TranslatePanel() {
               <Select id="translate-to" labelledBy="translate-to-label" value={target} onChange={setTo} disabled={busy} options={known.map((code) => ({ value: code, label: languageName(code) }))} />
               {note && <p className="lu-help">{note}</p>}
             </div>
-            {view.using.length > 0 && <p className="lu-help">{t('translate.engine-used', { engines: view.using.map((engine) => engineName(engine, view)).join(' → ') })}</p>}
-            {view.using.includes('system') && <p className="lu-help">{t('translate.system-usage-note', { settingsPath: settingsPath('translateSystem') })}</p>}
+            {/* One sentence on where the work is done. The system's translation keeps its own: what Apple may count has to be said. */}
+            <p className="lu-help">{view.using.includes('system') ? t('translate.system-usage-note', { settingsPath: settingsPath('translateSystem') }) : t('translate.image-footer')}</p>
             {system && <Banner gravity="attention">{system}</Banner>}
           </>
         )}

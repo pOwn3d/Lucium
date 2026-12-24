@@ -130,10 +130,10 @@ describe('the window', () => {
     const split = window3()
     const [a, b] = split.tabs.map((t) => t.id) as [string, string]
     const single = run(split, { type: 'tab/select', id: split.tabs[2]!.id })
-    expect(toolbars(single)).toEqual(['fr'])
+    expect(toolbars(single)).toEqual(['toolbar:fr'])
     expect(toolbars(run(split, { type: 'tab/select', id: a }))).toEqual([`${a}:fr`, `${b}:fr`])
     setAppLanguage('en')
-    expect(toolbars(single)).toEqual(['en'])
+    expect(toolbars(single)).toEqual(['toolbar:en'])
     expect(toolbars(run(split, { type: 'tab/select', id: a }))).toEqual([`${a}:en`, `${b}:en`])
   })
 

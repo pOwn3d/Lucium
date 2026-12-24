@@ -8,6 +8,7 @@ import { setLanguage, t } from '@shared/i18n'
 import type { LuciumApi, UiSnapshot } from '@shared/ipc'
 import type { Settings } from '@shared/model'
 import { createInitialState, type Action } from '@shared/sidebar'
+import { actionName } from './action-name'
 import { DownloadDirRow } from './CurrentProfileSettings'
 import { IconSettings } from './IconSettings'
 import { ProfilesPane } from './SettingsProfiles'
@@ -62,7 +63,7 @@ describe('the focus of a box of the Settings when it opens', () => {
 describe('the list of the profiles', () => {
   const pane = (): HTMLElement => {
     bridge({ dispatch })
-    mounted = mount(createElement(ProfilesPane, { snapshot: snapshotWith({ profileNames: { work: 'Travail' } }), update: () => undefined }))
+    mounted = mount(createElement(ProfilesPane, { goTo: () => undefined, snapshot: snapshotWith({ profileNames: { work: 'Travail' } }), update: () => undefined }))
     return mounted.container
   }
 
@@ -71,10 +72,10 @@ describe('the list of the profiles', () => {
     const list = container.querySelector('.profile-list')!
     expect(list.getAttribute('role')).toBe('group')
     expect(list.querySelector('[role="listbox"], [role="option"]')).toBeNull()
-    const rows = [...list.querySelectorAll('button')]
+    const rows = [...list.querySelectorAll('.profile-pick')]
     expect(rows.map((row) => row.getAttribute('aria-pressed'))).toEqual(['true', 'false'])
     await click(rows[1]!)
-    expect([...list.querySelectorAll('button')].map((row) => row.getAttribute('aria-pressed'))).toEqual(['false', 'true'])
+    expect([...list.querySelectorAll('.profile-pick')].map((row) => row.getAttribute('aria-pressed'))).toEqual(['false', 'true'])
   })
 
   it('names the details of the profile shown: the name is on a group, where it is read', () => {
@@ -85,8 +86,8 @@ describe('the list of the profiles', () => {
 
   it('names the field of a new name by its label, without the technical identifier of the profile', async () => {
     const container = pane()
-    await click(container.querySelectorAll('.profile-list button')[1]!)
-    await click(button(container, t('settings-profiles.renommer-le-profil')))
+    await click(container.querySelectorAll('.profile-pick')[1]!)
+    await click(container.querySelector(`[aria-label="${actionName(t('settings-profiles.renommer-action'), 'Travail')}"]`)!)
     const field = container.querySelector<HTMLInputElement>('.dialog input.field')!
     expect(field.getAttribute('aria-label')).toBeNull()
     expect(field.closest('label')?.textContent).toBe(t('settings-profiles.nom-du-profil'))
@@ -94,7 +95,7 @@ describe('the list of the profiles', () => {
 
   it('says that a profile could not be created, keeps its box open and writes the error; done, the box closes on the new profile', async () => {
     const container = pane()
-    await click(button(container, t('settings-profiles.ajouter-un-profil')))
+    await click(button(container, t('settings-profiles.nouveau-profil')))
     type(container.querySelector<HTMLInputElement>('.dialog input.field')!, 'Projet')
     await click(button(container, t('settings-profiles.continuer')))
     dispatch.mockRejectedValueOnce(new Error('the store is closed'))
@@ -108,12 +109,80 @@ describe('the list of the profiles', () => {
   })
 })
 
+describe('deleting a profile that spaces use (planche Q11)', () => {
+  it('asks where its spaces go, moves them there first, then deletes it', async () => {
+    const calls: string[] = []
+    dispatch.mockImplementation(async (action: Action) => {
+      calls.push(action.type === 'profile/hand-over' ? `hand ${action.id} to ${action.into}` : action.type)
+    })
+    bridge({ dispatch, deleteProfile: async (id: string) => void calls.push(`delete ${id}`) })
+    const base = snapshotWith({ profileNames: { work: 'Travail' } })
+    const spaces = base.state.spaces.map((space) => ({ ...space, profileId: 'work' }))
+    mounted = mount(createElement(ProfilesPane, { goTo: () => undefined, snapshot: { ...base, state: { ...base.state, spaces } }, update: () => undefined }))
+    const { container } = mounted
+    await click(container.querySelector(`[aria-label="${actionName(t('settings-profiles.supprimer-action'), 'Travail')}"]`)!)
+    expect(container.querySelector('.dialog')?.textContent).toContain(t('settings-profiles.ou-ranger-les-espaces'))
+    expect(calls).toEqual([])
+    await click(button(container, t('settings-profiles.confirmer-la-suppression')))
+    await settle()
+    expect(calls).toEqual(['hand work to default', 'delete work'])
+  })
+
+  it('moves nothing when a space put aside uses the profile, and says why', async () => {
+    const deleteProfile = vi.fn(async () => undefined)
+    dispatch.mockClear()
+    bridge({ dispatch, deleteProfile })
+    const base = snapshotWith({ profileNames: { work: 'Travail' } })
+    const spaces = base.state.spaces.map((space) => ({ ...space, profileId: 'work' }))
+    const sessions = [{ id: 's', name: 'Aside', createdAt: 0, tabs: [], space: { space: { ...spaces[0]!, id: 'aside' } } }] as unknown as typeof base.state.sessions
+    mounted = mount(createElement(ProfilesPane, { goTo: () => undefined, snapshot: { ...base, state: { ...base.state, spaces, sessions } }, update: () => undefined }))
+    const { container } = mounted
+    await click(container.querySelector(`[aria-label="${actionName(t('settings-profiles.supprimer-action'), 'Travail')}"]`)!)
+    await click(button(container, t('settings-profiles.confirmer-la-suppression')))
+    await settle()
+    expect(dispatch).not.toHaveBeenCalled()
+    expect(deleteProfile).not.toHaveBeenCalled()
+    expect(container.querySelector('.profile-details [role="status"]')?.textContent).toBe(t('settings-profiles.espace-de-cote'))
+  })
+
+  it('moves nothing while a space of the profile is locked, and says why', async () => {
+    const deleteProfile = vi.fn(async () => undefined)
+    bridge({ dispatch, deleteProfile })
+    const base = snapshotWith({ profileNames: { work: 'Travail' } })
+    const spaces = base.state.spaces.map((space) => ({ ...space, profileId: 'work' }))
+    const lock = { lockedSpaces: [spaces[0]!.id] } as unknown as UiSnapshot['lock']
+    mounted = mount(createElement(ProfilesPane, { goTo: () => undefined, snapshot: { ...base, lock, state: { ...base.state, spaces } }, update: () => undefined }))
+    const { container } = mounted
+    await click(container.querySelector(`[aria-label="${actionName(t('settings-profiles.supprimer-action'), 'Travail')}"]`)!)
+    await click(button(container, t('settings-profiles.confirmer-la-suppression')))
+    await settle()
+    expect(dispatch).not.toHaveBeenCalled()
+    expect(deleteProfile).not.toHaveBeenCalled()
+    expect(container.querySelector('.profile-details [role="status"]')?.textContent).toBe(t('lock.deverrouillez-l-espace-d-abord'))
+  })
+
+  it('keeps the profile and says so when its spaces cannot be moved', async () => {
+    const deleteProfile = vi.fn(async () => undefined)
+    dispatch.mockRejectedValue(new Error('the store is closed'))
+    bridge({ dispatch, deleteProfile })
+    const base = snapshotWith({ profileNames: { work: 'Travail' } })
+    const spaces = base.state.spaces.map((space) => ({ ...space, profileId: 'work' }))
+    mounted = mount(createElement(ProfilesPane, { goTo: () => undefined, snapshot: { ...base, state: { ...base.state, spaces } }, update: () => undefined }))
+    const { container } = mounted
+    await click(container.querySelector(`[aria-label="${actionName(t('settings-profiles.supprimer-action'), 'Travail')}"]`)!)
+    await click(button(container, t('settings-profiles.confirmer-la-suppression')))
+    await settle()
+    expect(deleteProfile).not.toHaveBeenCalled()
+    expect(container.querySelector('.profile-details [role="status"]')?.textContent).toBe(t('settings-profiles.espaces-non-deplaces'))
+  })
+})
+
 describe('the history of a profile, said in the affirmative', () => {
   // The same setting as « Garder l’historique des pages visitées » of Vie privée et sécurité, said the same way: on while the history is kept, which is the
   // stored setting `historyOff` turned around, for the default profile (the general setting) and for another one (its own, or the default's).
   const pane = (settings: Partial<Settings>, update: (patch: Partial<Settings>) => void): HTMLElement => {
     bridge({ dispatch })
-    mounted = mount(createElement(ProfilesPane, { snapshot: snapshotWith({ profileNames: { work: 'Travail' }, ...settings }), update }))
+    mounted = mount(createElement(ProfilesPane, { goTo: () => undefined, snapshot: snapshotWith({ profileNames: { work: 'Travail' }, ...settings }), update }))
     return mounted.container
   }
   const historySwitch = (container: HTMLElement): HTMLInputElement => container.querySelector<HTMLInputElement>(`input[role="switch"][aria-label="${t('settings-profiles.garder-l-historique-de-ce-profil')}"]`)!
@@ -142,7 +211,7 @@ describe('the history of a profile, said in the affirmative', () => {
   it('shows another profile\'s own choice and the default it follows, and keeps « Comme le défaut »', async () => {
     const update = vi.fn()
     const container = pane({ historyOff: true }, update)
-    await click(container.querySelectorAll('.profile-list button')[1]!)
+    await click(container.querySelectorAll('.profile-pick')[1]!)
     // Following the default profile, whose history is not kept: off, and said to be the default's.
     expect(historySwitch(container).checked).toBe(false)
     expect(container.querySelector('.profile-details')?.textContent).toContain(t('settings-profiles.comme-le-profil-par-defaut'))
@@ -153,7 +222,7 @@ describe('the history of a profile, said in the affirmative', () => {
     mounted = null
     // Its own choice to keep the history, against a default that does not: on, with the way back to the default.
     const own = pane({ historyOff: true, profiles: { work: { historyOff: false } } }, update)
-    await click(own.querySelectorAll('.profile-list button')[1]!)
+    await click(own.querySelectorAll('.profile-pick')[1]!)
     expect(historySwitch(own).checked).toBe(true)
     await click(historySwitch(own))
     expect(update).toHaveBeenLastCalledWith({ profiles: { work: { historyOff: true } } })

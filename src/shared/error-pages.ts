@@ -620,8 +620,10 @@ export function renderErrorPage(model: ErrorPageModel): ErrorPage {
         title: t('errpage.l-onglet-a-plante'),
         content:
           `<p>${t('errpage.site-ne-s-affiche-plus-reason', { site: host, reason: escapeHtml(describeCrash(model.reason)) })}</p>` +
-          `<ul><li>${t('errpage.rechargez-la-page-pour-la-retrouver')}</li><li>${t('errpage.ce-qui-etait-saisi-dans-un-formulaire-et-n')}</li></ul><p class="code">${escapeHtml(model.reason)}</p>`,
-        actions: `${button('reload', model.nonce, t('sidebar.recharger'))}${model.canReport ? button('report', model.nonce, t('menu.signaler-un-probleme'), 'quiet') : ''}`
+          `<ul><li>${t('errpage.rechargez-la-page-pour-la-retrouver')}</li><li>${t('errpage.ce-qui-etait-saisi-dans-un-formulaire-et-n')}</li></ul>`,
+        actions: `${button('reload', model.nonce, t('sidebar.recharger'))}${model.canReport ? button('report', model.nonce, t('menu.signaler-un-probleme'), 'quiet') : ''}`,
+        // The name Electron gives the end of the process (« killed », « oom ») is for who asks for it.
+        after: technical(`<p class="code">${escapeHtml(model.reason)}</p>`)
       })
     )
   }

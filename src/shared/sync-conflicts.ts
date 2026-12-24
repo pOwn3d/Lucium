@@ -388,6 +388,7 @@ export const SETTING_KEYS: ReadonlyMap<string, string> = entries([
   ['httpsUpgrade', 'sync-conflict.setting-https-upgrade'], ['sendGpc', 'sync-conflict.setting-send-gpc'], ['stripTrackingParams', 'sync-conflict.setting-strip-tracking-params'],
   ['stripCopiedLinks', 'sync-conflict.setting-strip-copied-links'], ['protectionBaseline', 'sync-conflict.setting-protection-baseline'],
   ['autoArchiveHours', 'sync-conflict.setting-auto-archive-hours'], ['searchUrlTemplate', 'sync-conflict.setting-search-url-template'], ['profileNames', 'sync-conflict.setting-profile-names'],
+  ['readerThemes', 'sync-conflict.setting-reader-themes'],
 ])
 const OUTCOME_KEYS = {
   kept: 'sync-conflict.outcome-kept',

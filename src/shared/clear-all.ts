@@ -68,7 +68,7 @@ export function clearAllPrompt(state: SidebarState, profileId: string, kind: Cle
     kind === 'identity'
       ? several ? t('clear-all.nouvelle-identite-dans-le-profil-name', { name }) : t('clear-all.nouvelle-identite')
       : several ? t('clear-all.tout-effacer-dans-le-profil-name', { name }) : t('clear-all.tout-effacer-titre')
-  const erased = spared === 0 ? t('clear-all.cookies-connexions-stockage-cache-et-historique-effaces') : tp('clear-all.cookies-connexions-stockage-cache-et-historique-effaces-sauf', spared)
+  const erased = spared === 0 ? t('clear-all.cookies-connexions-stockage-cache-et-historique-effaces', { name }) : tp('clear-all.cookies-connexions-stockage-cache-et-historique-effaces-sauf', spared, { name })
   const parts = [erased]
   if (kind === 'identity') parts.push(t('clear-all.les-onglets-de-ce-profil-se-ferment-et-une-nouvelle'))
   else parts.push(t('clear-all.les-onglets-ouverts-se-rechargent'))

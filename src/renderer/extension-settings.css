@@ -3,3 +3,6 @@
 .settings-window .ext-profiles { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
 .settings-window .ext-profile { display: inline-flex; gap: 10px; align-items: baseline; font-size: 12px; }
 .settings-window .ext-profile label { display: inline-flex; gap: 4px; align-items: center; cursor: default; }
+/* The kinds of window, besides those with tabs, that offer the button of an extension. */
+.settings-window .ext-places { display: flex; gap: 10px; align-items: center; font-size: 12px; }
+.settings-window .ext-places label { display: inline-flex; gap: 4px; align-items: center; cursor: default; }

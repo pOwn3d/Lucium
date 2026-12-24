@@ -240,3 +240,19 @@ describe('the field the page holds', () => {
     }
   })
 })
+
+describe('a file moved or deleted since it was noted', () => {
+  it('stays in the list, marked gone and with no thumbnail', () => {
+    rmSync(png)
+    const w = world()
+    expect(w.open()).toBe(true)
+    expect(w.sheet().rows).toEqual([expect.objectContaining({ name: 'shot.png', gone: true, image: false }), expect.objectContaining({ name: 'report.pdf' })])
+    expect(w.sheet().rows[1]!.gone).toBeUndefined()
+  })
+
+  it('opens no sheet when nothing left can be chosen', () => {
+    rmSync(png)
+    rmSync(pdf)
+    expect(world().open()).toBe(false)
+  })
+})

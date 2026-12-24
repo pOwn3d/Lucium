@@ -5,6 +5,7 @@ import { holdsOwnLookups, isPilotOf } from '@shared/extension-proxy'
 import { net } from 'electron'
 import type { FindOptions, OverlayRequest, PassphraseRequest } from '@shared/ipc'
 import type { PermissionRequest } from '@shared/model'
+import { certificateChoicesOf, certificatePickOf, rememberedChoiceOf, type CertificateVerdict, type ClientCertRequest, type OfferedCertificate } from '@shared/client-certificate'
 import { authRequestOf, sameChallenge, type AuthChallenge, type AuthRequest, type Credentials } from '@shared/http-auth'
 import { PROMPT_CANCELLED, type DialogRequest, type PromptAnswer, type PromptRequest } from '@shared/page-dialog'
 import { profileLabel } from '@shared/profiles'
@@ -25,7 +26,7 @@ import { leaveRequestOf, type LeaveRequest } from '@shared/leave-sheet'
 import { askSheetAnswer, type AskSheetAnswer, type AskSheetContent, type AskSheetRequest } from '@shared/ask-sheet'
 import { canShareAudio, initialChoice } from '@shared/display-media'
 import type { ShareAnswer, SharePageAsk } from '../engine/port-page-events'
-import { BrowserBase } from './browser-base'
+import { BrowserBase, type CertificateQuestion } from './browser-base'
 import { settingsPath } from '@shared/settings-path'
 
 export abstract class BrowserDialogs extends BrowserBase {
@@ -140,6 +141,11 @@ export abstract class BrowserDialogs extends BrowserBase {
       if (pageId !== undefined && this.waitsOffScreen(pageId)) this.whenOnScreen(pageId, () => this.putAuth(request))
       else this.authQueue.push(request)
     }
+    for (const request of this.certificateQueue.splice(0)) {
+      const pageId = this.certificateAnswers.get(request.id)?.pageId
+      if (pageId !== undefined && this.waitsOffScreen(pageId)) this.whenOnScreen(pageId, () => this.putCertificate(request))
+      else this.certificateQueue.push(request)
+    }
     for (const request of this.dialogQueue.splice(0)) {
       const pageId = this.dialogAnswers.get(request.id)?.pageId
       if (pageId !== undefined && this.waitsOffScreen(pageId)) this.whenOnScreen(pageId, () => this.putDialog(request))
@@ -236,6 +242,92 @@ export abstract class BrowserDialogs extends BrowserBase {
     const current = this.overlayRequest
     if (!fromClose && current?.panel === 'auth' && current.request.id === id) this.closeOverlay()
     pending.resolve(credentials)
+  }
+
+  // ---- client certificates (mutual TLS) ----
+
+  /**
+   * A server asks the page for a certificate: the choice kept « sans redemander » when it is offered and valid, else the sheet of the window of
+   * the page, over its tab. Nothing is kept or reused for a private tab or a container, whose identity is apart. Null when no sheet can be shown.
+   * `withdrawn`: another page of the site was answered, the sheet goes.
+   */
+  askClientCertificate(pageId: string, site: string, certificates: OfferedCertificate[], withdrawn?: AbortSignal): Promise<CertificateVerdict> | null {
+    const owner = this.ownerOf(pageId)
+    if (owner && owner !== this) return owner.askClientCertificate(pageId, site, certificates, withdrawn)
+    const tab = this.store.get().tabs.find((t) => t.id === pageId)
+    if (!tab || !this.hasPermissionPanel(pageId)) return null
+    const choices = certificateChoicesOf(certificates, Date.now())
+    const apart = this.isPrivate() || tab.private === true || Boolean(tab.container)
+    const kept = apart ? undefined : rememberedChoiceOf(this.store.get().clientCertificates, site, choices)
+    if (kept) return Promise.resolve({ fingerprint: kept.fingerprint })
+    const request: ClientCertRequest = { id: `cert-${++this.certificateCounter}`, site, choices, canRemember: !apart }
+    if (withdrawn?.aborted) return Promise.resolve('gone')
+    this.revealCallOf(pageId)
+    return new Promise((resolve) => {
+      this.keepCertificateQuestion({ pageId, request, resolve, ...(withdrawn ? { withdrawn } : {}) })
+      this.whenOnScreen(pageId, () => this.putCertificate(request))
+    })
+  }
+
+  private keepCertificateQuestion(pending: CertificateQuestion): void {
+    const { id } = pending.request
+    this.certificateAnswers.set(id, pending)
+    pending.withdrawn?.addEventListener('abort', () => this.settleCertificate(id, 'gone', false), { once: true })
+  }
+
+  /** The page of a tab came here from another window as it is: the server it asked still waits, and the question is put in this window. */
+  protected adoptCertificatesOf(owner: this, pageId: string): void {
+    for (const [id, pending] of [...owner.certificateAnswers]) {
+      if (pending.pageId !== pageId) continue
+      // Taken out first: the sheet that closes over there then answers nothing.
+      owner.certificateAnswers.delete(id)
+      const queued = owner.certificateQueue.findIndex((r) => r.id === id)
+      if (queued >= 0) owner.certificateQueue.splice(queued, 1)
+      if (owner.overlayRequest?.panel === 'clientcert' && owner.overlayRequest.request.id === id) owner.closeOverlay()
+      // The numbers are each window's own.
+      const request = { ...pending.request, id: `cert-${++this.certificateCounter}` }
+      this.keepCertificateQuestion({ ...pending, request })
+      // Once the page is in place here.
+      queueMicrotask(() => this.whenOnScreen(pageId, () => this.putCertificate(request)))
+    }
+  }
+
+  /** The sheet's answer: the fingerprint of the certificate to present, or null for « Ne pas envoyer ». The window is not trusted: both are read again. */
+  answerClientCertificate(id: string, fingerprint: unknown, remember: unknown, fromClose = false): void {
+    const pending = this.certificateAnswers.get(id)
+    if (!pending) return
+    if (fingerprint === null) return this.settleCertificate(id, 'none', fromClose)
+    // The sheet must have been seen: a page knows when it asks, and can have the user click where « Continuer » is about to appear.
+    if (this.certificateShown?.id !== id || Date.now() - this.certificateShown.at < PERMISSION_ARM_MS) return
+    const picked = certificatePickOf(pending.request, fingerprint, remember)
+    if (!picked) {
+      console.warn('[certificates] ignored an answer for a certificate that was not offered or is not valid')
+      return
+    }
+    if (picked.remember) this.dispatch({ type: 'client-certificate/remember', site: pending.request.site, fingerprint: picked.choice.fingerprint, name: picked.choice.subjectName })
+    this.settleCertificate(id, { fingerprint: picked.choice.fingerprint }, fromClose)
+  }
+
+  private settleCertificate(id: string, verdict: CertificateVerdict, fromClose: boolean): void {
+    const pending = this.certificateAnswers.get(id)
+    if (!pending) return
+    this.certificateAnswers.delete(id)
+    const queued = this.certificateQueue.findIndex((r) => r.id === id)
+    if (queued >= 0) this.certificateQueue.splice(queued, 1)
+    const current = this.overlayRequest
+    if (!fromClose && current?.panel === 'clientcert' && current.request.id === id) this.closeOverlay()
+    pending.resolve(verdict)
+  }
+
+  private putCertificate(request: ClientCertRequest): void {
+    if (!this.certificateAnswers.has(request.id)) return
+    if (this.overlayRequest) this.certificateQueue.push(request)
+    else this.openOverlay({ panel: 'clientcert', request })
+  }
+
+  /** A page that is gone (closed, put to sleep) cannot be asked about any more: its sheet goes, and nothing is said to the server. */
+  protected cancelCertificateOf(pageId: string): void {
+    for (const [id, pending] of [...this.certificateAnswers]) if (pending.pageId === pageId) this.settleCertificate(id, 'gone', false)
   }
 
   // ---- extensions: the sheet, the switches, the Web Store ----

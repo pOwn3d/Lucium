@@ -34,7 +34,7 @@ function helpMenu(platform: PlatformId, options: { private?: boolean } = {}): { 
     { openOverlay: (request: OverlayRequest) => void opened.push(request), menuFacts: () => ({ canGoBack: false, canGoForward: false, loading: false, finding: false, scrollSynced: false, saverAsked: false }) } as Record<string, unknown>,
     { get: (target, prop: string) => (prop in target ? target[prop] : () => false) }
   )
-  const actions = new Proxy({ windows: () => [], extensions: () => [], sessionStart: 0, window: () => ({}) } as Record<string, unknown>, { get: (target, prop: string) => (prop in target ? target[prop] : () => {}) })
+  const actions = new Proxy({ windows: () => [], extensions: () => [], closedWindows: () => [], sessionStart: 0, window: () => ({}) } as Record<string, unknown>, { get: (target, prop: string) => (prop in target ? target[prop] : () => {}) })
   const state = { ...createInitialState({ now: 0, newId: () => 'x' }), settings: defaultSettings() }
   const template = buildMenu(browser as never, { get: () => state } as never, actions as never, options) as unknown as Item[]
   return { entries: template.find((entry) => entry.role === 'help')?.submenu ?? [], opened }

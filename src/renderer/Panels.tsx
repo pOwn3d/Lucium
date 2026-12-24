@@ -787,7 +787,8 @@ export function captureActionsAt(zone: Zone, view: { width: number; height: numb
  * Full-window crosshair: drag to choose what to capture, Escape to cancel. From the keyboard the arrows show a zone in the middle and move it,
  * Shift and the arrows size it, Return takes it (shared/capture-zone.ts); 2 and 3 take the whole page or what is on screen.
  */
-export function RegionCapture() {
+/** `translate`: the zone is read and translated (« Traduire une zone… »), not captured. */
+export function RegionCapture({ translate = false }: { translate?: boolean } = {}) {
   const [start, setStart] = useState<{ x: number; y: number } | null>(null)
   const [end, setEnd] = useState<{ x: number; y: number } | null>(null)
   const [zone, setZone] = useState<Zone | null>(null)
@@ -795,7 +796,7 @@ export function RegionCapture() {
   const snapshot = useSnapshot()
   const platform = platformOf(snapshot?.platform)
   // « Annoter les captures »: every capture goes to the sheet, a zone as soon as it is drawn.
-  const toSheet = snapshot?.state.settings.annotateCapture === true
+  const toSheet = snapshot?.state.settings.annotateCapture === true && !translate
   const act = api()
   const dragged =
     start && end
@@ -813,12 +814,17 @@ export function RegionCapture() {
       tabIndex={0}
       role="dialog"
       aria-modal="true"
-      aria-label={t('panels.zone-a-capturer')}
+      aria-label={translate ? t('translate.zone-title') : t('panels.zone-a-capturer')}
       aria-describedby={hintId}
       ref={(el) => el?.focus()}
       onKeyDown={(e) => {
         // 1 zone (the default), 2 page entière, 3 fenêtre visible: the bar's modes.
         if (e.key === 'Escape') return act.closeOverlay()
+        if (translate && e.key === 'Enter') {
+          if (chosen) void act.translateText({ action: 'zone', rect: chosen })
+          return
+        }
+        if (translate && (e.key === '2' || e.key === '3' || e.key.toLowerCase() === 'c')) return
         if (e.key === '2') return act.captureFullPage()
         if (e.key === '3') return act.captureVisible()
         if (e.key === 'Enter') {
@@ -845,6 +851,8 @@ export function RegionCapture() {
       onMouseUp={() => {
         if (!dragged || dragged.width < 4 || dragged.height < 4) return act.closeOverlay()
         if (toSheet) return act.captureRegion(dragged)
+        // Read at once: there is nothing to choose under a zone to translate.
+        if (translate) return void act.translateText({ action: 'zone', rect: dragged })
         setZone(dragged)
         setStart(null)
         setEnd(null)
@@ -855,19 +863,19 @@ export function RegionCapture() {
           <UiIcon name="capture-area" />
           {/* The sentence, then each key in a capsule with its verb: the whole of it describes the dialog to a screen reader. */}
           <span id={hintId} className="capture-text">
-            <span className="capture-lead">{t('panels.faites-glisser-pour-choisir-la-zone-a-capturer')}</span>
-            {captureKeys(platform).map(([key, verb]) => (
+            <span className="capture-lead">{translate ? t('translate.zone-hint') : t('panels.faites-glisser-pour-choisir-la-zone-a-capturer')}</span>
+            {!translate && captureKeys(platform).map(([key, verb]) => (
               <span className="capture-key" key={verb}>
                 <kbd>{key}</kbd> {verb}
               </span>
             ))}
           </span>
-          <button type="button" className="lu lu-btn secondary capture-full" title={t('panels.capturer-toute-la-page-touche-2')} aria-keyshortcuts="2" onClick={() => act.captureFullPage()}>
+          {!translate && <><button type="button" className="lu lu-btn secondary capture-full" title={t('panels.capturer-toute-la-page-touche-2')} aria-keyshortcuts="2" onClick={() => act.captureFullPage()}>
             {t('panels.page-entiere')}
           </button>
           <button type="button" className="lu lu-btn secondary capture-full" title={t('panels.capturer-l-ecran-touche-3')} aria-keyshortcuts="3" onClick={() => act.captureVisible()}>
             {t('panels.fenetre-visible')}
-          </button>
+          </button></>}
         </div>
       )}
       {box && (
@@ -881,7 +889,7 @@ export function RegionCapture() {
           ))}
         </div>
       )}
-      {chosen && (
+      {chosen && !translate && (
         <div className="lu capture-actions" style={captureActionsAt(chosen, { width: window.innerWidth, height: window.innerHeight })} onMouseDown={(e) => e.stopPropagation()} onMouseUp={(e) => e.stopPropagation()}>
           <button type="button" className="lu lu-btn primary" aria-keyshortcuts={ariaKeyShortcut('C', platform)} onClick={() => take(chosen, 'copy')}>
             <UiIcon name="copy" /> {t('cmd.copier')} <kbd>{commandKey}</kbd>

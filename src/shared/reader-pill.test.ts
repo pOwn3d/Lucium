@@ -51,8 +51,7 @@ describe('the reader with a pill', () => {
     expect(html).toContain('data-font="sans" data-width="wide" data-theme="sepia" data-lh="normal" data-ls="normal" data-ws="normal" data-focus="0" style="--step:1"')
     expect(html).toMatch(/data-k="font" data-v="sans" aria-pressed="true"/)
     expect(html).toMatch(/data-k="width" data-v="wide" aria-pressed="true"/)
-    expect(html).toMatch(/data-k="theme" data-v="sepia" aria-pressed="true"/)
-    expect(html).toMatch(/data-k="theme" data-v="night" aria-pressed="false"/)
+    expect(html).toMatch(/data-k="themes" class="themes" aria-haspopup="dialog" aria-expanded="false"[^>]*>Thème</)
     expect(html.match(/<script/g)).toHaveLength(1)
     expect(html).toContain(`script-src 'nonce-${NONCE}'`)
     // A way out is on the pill, so the page does not need the hint under the title.
@@ -81,9 +80,9 @@ describe('the reader with a pill', () => {
 describe('the look of the bar (mockup T05)', () => {
   const html = readerDocument(article, 'https://example.org/a', undefined, { nonce: NONCE, prefs: DEFAULT_READER_PREFS })
 
-  it('has its nineteen commands, each with its name', () => {
+  it('has its fifteen commands, each with its name', () => {
     const buttons = html.match(/<button type="button" data-k="[^>]*>/g)!
-    expect(buttons).toHaveLength(19)
+    expect(buttons).toHaveLength(15)
     for (const button of buttons) expect(button).toMatch(/title="[^"]+"/)
     expect(html).toMatch(/title="Focus de ligne[^"]+"/)
     expect(html).toMatch(/title="Lecture assistée[^"]+"/)
@@ -119,7 +118,7 @@ function pageFor(prefs: ReaderPrefs) {
     button('font', { v: 'sans' }),
     button('size', { s: '-1' }),
     button('size', { s: '1' }),
-    button('theme', { v: 'sepia' }),
+    button('themes'),
     button('quit'),
     button('lineHeight', { cycle: '1' }),
     button('focus', { cycle: '1' }),
@@ -127,11 +126,11 @@ function pageFor(prefs: ReaderPrefs) {
   ]
   const listeners: Record<string, (event: unknown) => void> = {}
   const pill = { addEventListener: (type: string, fn: (event: unknown) => void) => (listeners[type] = fn), querySelectorAll: () => buttons }
-  const root = { dataset: {} as Record<string, string>, style: { props: {} as Record<string, string>, setProperty(name: string, value: string) { this.props[name] = value } }, scrollHeight: 1000, clientHeight: 500, scrollTop: 250 }
+  const root = { dataset: {} as Record<string, string>, style: { props: {} as Record<string, string>, setProperty(name: string, value: string) { this.props[name] = value }, removeProperty(name: string) { delete this.props[name] } }, scrollHeight: 1000, clientHeight: 500, scrollTop: 250 }
   const bar = { style: { transform: '' } }
   const hint = { textContent: '' }
   const focusBox = {}
-  const document = { documentElement: root, body: {}, title: '', querySelector: (selector: string) => (selector === '.rp' ? pill : selector === '.rbar' ? bar : selector === '.rfocus' ? focusBox : hint) }
+  const document = { documentElement: root, body: {}, title: '', addEventListener: () => undefined, querySelector: (selector: string) => (selector === '.rp' ? pill : selector === '.rbar' ? bar : selector === '.rfocus' ? focusBox : hint) }
   const scroll: Record<string, (event?: unknown) => void> = {}
   // 30 px a line, a window 500 px high (root.clientHeight).
   new Function('document', 'addEventListener', 'Element', 'getComputedStyle', readerPillScript(NONCE, prefs, 'Lu à {percent} %'))(document, (type: string, fn: () => void) => (scroll[type] = fn), FakeElement, () => ({ lineHeight: '30px' }))
@@ -159,14 +158,6 @@ describe('the script of the pill', () => {
     expect(page.root.style.props['--step']).toBe(String(READER_SIZE_MAX))
     page.click(page.buttons[2]!)
     expect(page.root.style.props['--step']).toBe(String(READER_SIZE_MAX - 1))
-  })
-
-  it('gives a background back to the system when its button is pressed again', () => {
-    const page = pageFor(DEFAULT_READER_PREFS)
-    page.click(page.buttons[4]!)
-    expect(page.root.dataset['theme']).toBe('sepia')
-    page.click(page.buttons[4]!)
-    expect(page.root.dataset['theme']).toBe('auto')
   })
 
   it('asks to leave with the nonce, and follows the scroll with its line and its figure', () => {
@@ -234,8 +225,6 @@ describe('the style and the markup of the new choices', () => {
     const html = readerDocument(article, 'https://example.org/a', undefined, { nonce: NONCE, prefs })
     expect(html).toContain('data-font="readable" data-width="normal" data-theme="contrast" data-lh="wider" data-ls="wide" data-ws="wider" data-focus="3"')
     for (const k of ['lineHeight', 'letters', 'words', 'focus']) expect(html).toContain(`data-k="${k}" data-cycle="1"`)
-    expect(html).toMatch(/data-k="theme" data-v="gray"/)
-    expect(html).toMatch(/data-k="theme" data-v="contrast" aria-pressed="true"/)
     expect(html).toMatch(/data-k="assist" aria-pressed="false"/)
     expect(html).toContain('class="rfocus"')
   })

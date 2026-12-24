@@ -225,7 +225,7 @@ describe('the layouts of the bar', () => {
   // Guard: every button of the bar is in a group, which the row wraps whole and the model counts (shared/annotate-bar.ts rowGroups); the order is the board's.
   it('holds every button of the bar in its groups, in their order', () => {
     const nav = html.slice(html.indexOf('<nav'), html.indexOf('</nav>'))
-    expect([...nav.matchAll(/id="(page-annotate-[a-z-]+)"/g)].map((m) => m[1])).toEqual(['page-annotate-bar', 'page-annotate-grip', 'page-annotate-position', 'page-annotate-pointing', 'page-annotate-mode', 'page-annotate-tools', 'page-annotate-laser', 'page-annotate-laser-name', 'page-annotate-color', 'page-annotate-timer', 'page-annotate-undo', 'page-annotate-redo', 'page-annotate-clear', 'page-annotate-stop', 'page-annotate-note'])
+    expect([...nav.matchAll(/id="(page-annotate-[a-z-]+)"/g)].map((m) => m[1])).toEqual(['page-annotate-bar', 'page-annotate-grip', 'page-annotate-position', 'page-annotate-pointing', 'page-annotate-mode', 'page-annotate-tools', 'page-annotate-laser', 'page-annotate-laser-name', 'page-annotate-color', 'page-annotate-timer', 'page-annotate-undo', 'page-annotate-redo', 'page-annotate-clear', 'page-annotate-share', 'page-annotate-stop', 'page-annotate-note'])
     expect(nav.match(/class="page-annotate-group/g)).toHaveLength(8)
     expect(barMetricVars()['--pa-head-h']).toBe('46px')
   })

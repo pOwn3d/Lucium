@@ -187,6 +187,11 @@ export abstract class BrowserActions extends BrowserNetwork {
     if (action.type === 'space/update' && action.patch.profileId !== undefined) {
       for (const tab of state.tabs.filter((t) => t.spaceId === action.id)) this.destroyPage(tab.id)
     }
+    // The spaces handed to another profile reload their tabs there, as one space that changes profile does.
+    if (action.type === 'profile/hand-over') {
+      const moved = new Set(state.spaces.filter((space) => space.profileId === action.id).map((space) => space.id))
+      for (const tab of state.tabs.filter((t) => moved.has(t.spaceId))) this.destroyPage(tab.id)
+    }
     // A page is bound to the session (profile) it was created in, and shows the address it is at: a tab the copy holds elsewhere or at another address reloads from there.
     if (action.type === 'backup/restore') {
       const incoming = new Map(action.copy.tabs.map((t) => [t.id, t]))
@@ -300,6 +305,7 @@ export abstract class BrowserActions extends BrowserNetwork {
         for (const tab of this.store.get().tabs) if (tab.openerId !== undefined) this.store.dispatch({ type: 'tab/forget-origin', id: tab.id })
       }
       if ('boostsEnabled' in action.patch) this.refreshBoosts()
+      if ('pageFont' in action.patch || 'pageFontExceptions' in action.patch) this.refreshPageFont()
       if ('readableMode' in action.patch || 'siteReadableMode' in action.patch) this.refreshDark()
       if (touchesWindowLook(action.patch)) this.applyWindowLook()
       this.configureBlocker()

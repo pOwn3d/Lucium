@@ -4,6 +4,7 @@ import './accent.css'
 import type { LuciumApi, UiSnapshot } from '@shared/ipc'
 import { applyAccessibility, applyIconSize } from '@shared/accessibility'
 import { applyDensityShape } from '@shared/density'
+import { applyDifferentiate } from '@shared/differentiate'
 import { applyScrollBars } from '@shared/scroll-bars'
 import { applyAccent } from '@shared/accent'
 import { followLanguage, loadDefaultLanguage, loadLanguageOf } from './document-language'
@@ -171,6 +172,8 @@ export function useSnapshot(): UiSnapshot | null {
     applyDensityShape(document.documentElement, snapshot.state.settings)
     // « Toujours afficher les barres de défilement » (macOS): the lists that hide their bar draw it (the stylesheets read `:root[data-scrollbars]`).
     applyScrollBars(document.documentElement, snapshot.scrollBarsAlways === true)
+    // macOS « Différencier sans la couleur » (`data-differentiate`, read by the sheets of the states told by a colour).
+    applyDifferentiate(document.documentElement, snapshot.differentiate === true)
   }
   return snapshot
 }

@@ -20,6 +20,7 @@
 
 import { applyLanguage, getLanguage, t, tp } from '@shared/i18n'
 import type { Settings, TabTranslation } from '@shared/model'
+import { TEXT_MAX_CHARS, type TextTranslation } from '@shared/translate-text'
 import { neverTranslated, translatesByItself, withAlwaysLanguage, withNeverSite } from '@shared/translate-quick'
 import {
   CATALOGUE_LIMITS,
@@ -81,7 +82,7 @@ export const SELECTION_MAX_CHARS = 5000
 export type SelectionTranslation = { ok: true; text: string; from: string; to: string } | { ok: false; message: string }
 
 type Route = { ok: true; bySystem: boolean; steps: InstalledPack[] }
-type RouteRefusal = { ok: false; state: 'error' | 'idle'; message: string }
+type RouteRefusal = { ok: false; state: 'error' | 'idle'; message: string; missing?: Array<[string, string]> }
 
 export interface TranslateDeps {
   settings(): Settings
@@ -138,6 +139,8 @@ export class TranslateController {
   /** The page the last sentence is about (a translation's): the panel shows it on that page only. Undefined: about no page (the models, the folder). */
   private messageKey: string | undefined = undefined
   private offer: Offer | null = null
+  /** « Annuler » was pressed while pairs were being installed. */
+  private cancelled = false
   /** The download under way, which « Arrêter » stops. */
   private stop: AbortController | null = null
   /** The translation under way, and the page it is for: « Afficher l'original » on that page stops it. */
@@ -282,7 +285,8 @@ export class TranslateController {
       this.systemSaid = null
       return this.view()
     }
-    if (request.action === 'packs') return this.view(false)
+    // « selection-again » belongs to the window, which holds the selection (shell/translate-ipc.ts): here there is nothing to do for it.
+    if (request.action === 'packs' || request.action === 'selection-again') return this.view(false)
     if (request.action === 'system-settings') return this.openSystemSettings()
     if (request.action === 'quick') return this.quick(this.deps.page(), request.to)
     if (request.action === 'always') return this.setAlways(request.language, request.on)
@@ -522,9 +526,9 @@ export class TranslateController {
   // ---------- translating ----------
 
   /** Who translates a pair: the system when it has it installed (asked again now: a language can be removed in its settings), else the installed packs. */
-  private async findRoute(from: string, to: string): Promise<Route | RouteRefusal> {
-    const system = this.deps.engines.system
-    const said = await this.systemStatus(from, to, true)
+  private async findRoute(from: string, to: string, useSystem = true): Promise<Route | RouteRefusal> {
+    const system = useSystem ? this.deps.engines.system : null
+    const said = system === null ? null : await this.systemStatus(from, to, true)
     if (system !== null && said === 'installed') return { ok: true, bySystem: true, steps: [] }
     const packs = await listPacks(this.dir, await this.stillVerified())
     const ready = await this.deps.engines.ready(this.context)
@@ -537,7 +541,7 @@ export class TranslateController {
       if (unknown) return refuse(t('translate.msg-no-engine', { engine: unknown.engine }))
       if (said === 'supported') return refuse(t('translate.msg-system-not-installed', { from, to }))
       const waiting = packs.some((pack) => pack.engine === 'bergamot' && !ready.includes('bergamot') && route.missing.some(([a, b]) => pack.from === a && pack.to === b))
-      return refuse(waiting ? t('translate.msg-runtime-missing', { pairs }) : t('translate.msg-no-route', { pairs }))
+      return { ...refuse(waiting ? t('translate.msg-runtime-missing', { pairs }) : t('translate.msg-no-route', { pairs })), missing: route.missing }
     }
     if (route.steps.length === 0) return refuse(t('translate.msg-same-language'), 'idle')
     return { ok: true, bySystem: false, steps: route.steps }
@@ -638,6 +642,88 @@ export class TranslateController {
         models.forEach((model) => model.dispose())
       }
     })
+  }
+
+  /**
+   * « Traduire du texte… » and the text read in an image: typed, pasted or recognised text, in its turn, by the downloaded models only: the same on the three
+   * systems, never the system's translation. `from`: `auto` to tell it from
+   * the words. Nothing of the text is kept: no memory of translations, no page, no log. Never throws.
+   */
+  async translateText(text: string, from: string, to: string): Promise<TextTranslation> {
+    this.sayInLanguage()
+    const fail = (message: string, missing?: Array<[string, string]>): TextTranslation => ({ ok: false, message, ...(missing ? { missing } : {}) })
+    if (!this.deps.settings().translateLocal) return fail(t('translate.msg-off', { settingsPath: settingsPath('translate') }))
+    if (text.length > TEXT_MAX_CHARS) return fail(t('translate.selection-too-long', { max: TEXT_MAX_CHARS }))
+    const lines = text.split(/\r?\n/)
+    const texts = lines.map((line) => line.trim()).filter(Boolean)
+    if (texts.length === 0) return fail(t('translate.msg-nothing'))
+    let pair = { from, to }
+    if (from === 'auto') {
+      const detection = detectLanguage(text, '')
+      pair = proposedPair(detection, to, getLanguage())
+      if (pair.from === '') return fail(t('translate.text-no-language'))
+    }
+    if (pair.from === pair.to) return fail(t('translate.msg-same-language'))
+    return this.inTurn(async () => {
+      const models: EngineModel[] = []
+      const abort = new AbortController()
+      try {
+        const route = await this.findRoute(pair.from, pair.to, false)
+        if (!route.ok) return fail(route.message, route.missing)
+        const loaded = await this.loadRoute(pair.from, pair.to, route, models, abort.signal)
+        if (!loaded.ok) return fail(loaded.message)
+        const translated = [...texts]
+        await translatePass(
+          { texts },
+          {
+            models,
+            signal: abort.signal,
+            memory: null,
+            apply: async (positions, answers) => {
+              positions.forEach((position, k) => (translated[position] = answers[k]!))
+              return { applied: positions.length, skipped: 0 }
+            }
+          }
+        )
+        let next = 0
+        return { ok: true as const, from: pair.from, to: pair.to, text: lines.map((line) => (line.trim() ? translated[next++]! : '')).join('\n').trim() }
+      } catch (error) {
+        console.warn('[translate] a text was not translated:', error instanceof Error ? error.name : typeof error)
+        return fail(t('translate.selection-failed'))
+      } finally {
+        models.forEach((model) => model.dispose())
+      }
+    })
+  }
+
+  /**
+   * « Installer » under a text that has no model: the list of the pair's files, then those files, on that one click (the same two servers as the panel's two
+   * clicks). Through English when the pair has no direct route: each missing pair in turn. A private window installs nothing.
+   */
+  async installPairs(pairs: ReadonlyArray<[string, string]>): Promise<{ ok: boolean; message: string }> {
+    this.sayInLanguage()
+    if (!this.deps.settings().translateLocal) return { ok: false, message: t('translate.msg-off', { settingsPath: settingsPath('translate') }) }
+    return this.inTurn(async () => {
+      this.cancelled = false
+      for (const [from, to] of pairs) {
+        await this.lookup(from, to)
+        if (this.cancelled) return { ok: false, message: t('translate.msg-stopped') }
+        // Nothing offered: up to date already, or the list could not be had (`state` says which).
+        if (!this.offer) {
+          if (this.state === 'error') return { ok: false, message: this.message }
+          continue
+        }
+        await this.download(from, to)
+        if (this.offer) return { ok: false, message: this.message }
+      }
+      return { ok: true, message: t('translate.text-installed') }
+    })
+  }
+
+  /** « Annuler » of the installation: the download under way stops, and no further pair is asked for. */
+  cancelInstall(): void {
+    this.cancelled = true
+    this.stop?.abort()
   }
 
   /**

@@ -42,6 +42,8 @@ function twoTabs() {
     permissionPages: new Map(),
     permissionCounter: 0,
     authQueue: [],
+    certificateQueue: [],
+    certificateAnswers: new Map(),
     authAnswers: new Map(),
     authPages: new Map(),
     authCounter: 0,

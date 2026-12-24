@@ -28,6 +28,8 @@ export interface FileOfferRow {
   source: 'download' | 'capture'
   /** A picture: the sheet asks for its thumbnail. */
   image: boolean
+  /** Moved or deleted since it was noted: listed, greyed, and never chosen. */
+  gone?: boolean
 }
 
 /** What the interface answers. */
@@ -89,4 +91,34 @@ const NAME_TAIL = 18
 export function middleCut(filename: string): string {
   const chars = [...filename]
   return chars.length <= NAME_MAX ? filename : `${chars.slice(0, NAME_MAX - NAME_TAIL - 1).join('')}…${chars.slice(-NAME_TAIL).join('')}`
+}
+
+/** How old a row is: minutes, then hours within the day, « hier », then the date (the sheet writes the words). */
+export type FileOfferAge = { unit: 'now' | 'yesterday' | 'date' } | { unit: 'minutes' | 'hours'; count: number }
+
+export function fileOfferAge(at: number, now: number): FileOfferAge {
+  const minutes = Math.max(0, Math.floor((now - at) / 60_000))
+  if (minutes < 1) return { unit: 'now' }
+  if (minutes < 60) return { unit: 'minutes', count: minutes }
+  const today = new Date(now)
+  if (new Date(at).toDateString() === today.toDateString()) return { unit: 'hours', count: Math.floor(minutes / 60) }
+  const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1)
+  return { unit: new Date(at).toDateString() === yesterday.toDateString() ? 'yesterday' : 'date' }
+}
+
+export type FileFamily = 'pdf' | 'image' | 'photo' | 'archive' | 'document' | 'other'
+
+const FAMILIES: ReadonlyArray<readonly [FileFamily, readonly string[]]> = [
+  ['pdf', ['pdf']],
+  ['photo', ['jpg', 'jpeg', 'heic']],
+  ['image', ['png', 'gif', 'webp', 'svg', 'avif']],
+  ['archive', ['zip', 'gz', 'tgz', 'rar', '7z', 'tar', 'dmg']],
+  ['document', ['doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'odt', 'ods', 'txt', 'md', 'csv', 'rtf']]
+]
+
+/** The box that stands for a file with no thumbnail: its extension, four letters at most, and the family that colours it. */
+export function fileBadge(filename: string): { label: string; family: FileFamily } {
+  const dot = filename.lastIndexOf('.')
+  const extension = dot > 0 ? filename.slice(dot + 1).toLowerCase() : ''
+  return { label: [...extension].slice(0, 4).join('').toUpperCase(), family: FAMILIES.find(([, extensions]) => extensions.includes(extension))?.[0] ?? 'other' }
 }

@@ -32,6 +32,8 @@
 .sp-empty { text-align: center; padding: var(--sp-5) var(--sp-4); color: var(--text-2); }
 .sp-empty strong { display: block; color: var(--text); font-size: var(--t-l); margin-bottom: var(--sp-2); overflow-wrap: anywhere; }
 .sp-empty .sp-btn { margin-top: var(--sp-3); }
+/* Under the list and outside what scrolls: the line says where the list stops, or a card cut by it reads as lying under the sentence. */
+.sp-scroll + .sp-keys { padding-top: var(--sp-2); border-top: 1px solid var(--line); }
 .sp-keys { margin: var(--sp-3) 0 0; color: var(--text-muted); font-size: var(--t-xs); display: flex; gap: var(--sp-3); flex-wrap: wrap; }
 .sp-chk { display: inline-flex; gap: var(--sp-2); align-items: center; color: var(--text); font-size: var(--t-s); min-height: var(--target); }
 .sp-chk input { width: 16px; height: 16px; accent-color: var(--accent); }

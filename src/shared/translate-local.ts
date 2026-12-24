@@ -656,6 +656,8 @@ export type TranslateRequest =
    * (« Autre langue… »). Never opens the panel.
    */
   | { action: 'quick'; to?: string }
+  /** « Réessayer » of the bubble of « Traduire la sélection »: the main process kept the selection, the interface sends none of it. */
+  | { action: 'selection-again' }
   /** « Toujours traduire <langue> », switched on or off. Refused for a private window or tab (nothing of it is written). */
   | { action: 'always'; language: string; on: boolean }
   /** « Ne jamais traduire ce site », for the site of the page on screen: the main process reads it from the page, the interface never names a site. */
@@ -675,6 +677,7 @@ export function parseTranslateRequest(raw: unknown): TranslateRequest | null {
     case 'refresh':
     case 'packs':
     case 'system-settings':
+    case 'selection-again':
       return only() ? ({ action: r['action'] } as TranslateRequest) : null
     case 'remove':
       if (only('from', 'to', 'engine') && (PACK_ENGINES as readonly unknown[]).includes(r['engine']) && isLanguageCode(r['from']) && isLanguageCode(r['to']) && r['from'] !== r['to']) {

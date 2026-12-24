@@ -34,7 +34,7 @@ export function pageMenu({ browser, store, actions, options, state, platform, ac
   return {
     label: t('menu.page'),
     submenu: [
-      ...(platform.facts.shareSheet ? [{ label: t('menu.partager'), accelerator: acc('share'), enabled: page !== null, click: () => sharePage(store, actions.window()) }] : []),
+      ...(platform.facts.shareSheet ? [{ label: t('menu.partager'), accelerator: acc('share'), enabled: page !== null, click: () => sharePage(browser, store, actions.window()) }] : []),
       // Not in a guest window; greyed out under a lock (a private window left alone covers itself without the menu being locked).
       ...(browser.isGuest()
         ? []

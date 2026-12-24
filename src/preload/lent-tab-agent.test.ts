@@ -115,6 +115,16 @@ describe('a message of the script of a tab', () => {
     expect(silent.answers()).toEqual([['b', { ok: false, error: PORT_CLOSED }]])
   })
 
+  it('takes an answer given after the port closed without failing: the script is told once that it closed, and nothing more', async () => {
+    let reply: ((value?: unknown) => void) | undefined
+    const { ask, answers } = worker({ listeners: [(_m, _s, respond) => void (reply = respond)] })
+    ask('a', 'message', MESSAGE)
+    await settle()
+    expect(() => reply!('too late')).not.toThrow()
+    await settle()
+    expect(answers()).toEqual([['a', { ok: false, error: PORT_CLOSED }]])
+  })
+
   it('goes on to the other listeners when one throws, and says so in the console of the worker', async () => {
     const { ask, answers } = worker({
       listeners: [

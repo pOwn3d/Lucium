@@ -1,6 +1,7 @@
 // The state of the sidebar as it is created, read from a file, repaired and kept consistent: the defaults, the loading of a saved state, the
 // cleaning of the settings and of the Tweaks, and the pruning that keeps references from dangling. Pure; re-exported by `@shared/sidebar`.
 
+import { cleanReaderThemeByProfile, cleanReaderThemes } from './reader-theme'
 import { cleanDensity, cleanShape } from './density'
 import { cleanThemeStyles } from './theme-styles'
 import { cleanToolbarLayout } from './toolbar-layout'
@@ -49,6 +50,7 @@ import { cleanFocusSettings } from './focus-mode'
 import { withoutGroupFolders } from './group-folders'
 import { cleanUiScale } from './ui-scale'
 import { cleanMinimumFontSize } from './min-font-size'
+import { cleanPageFont, cleanPageFontExceptions } from './page-font'
 import { cleanPanelSizes } from './panel-scale'
 import { cleanSiteZoom } from './site-zoom'
 import { cleanAutoplayPolicy, cleanSiteAutoplay } from './autoplay'
@@ -74,6 +76,7 @@ import { cleanRetiredProfiles } from './profile-retire'
 import { settleTree } from './tab-tree'
 import { normalizeFolders } from './folders'
 import { cleanKeepDays } from './history-range'
+import { cleanRememberedCertificates } from './client-certificate'
 import { cleanSiteVisits, cleanUnusedPermissionDays } from './unused-permissions'
 import { cleanTabReminders, cleanArchive, cleanCommandBarUsage, cleanDelay, cleanExtensionPaths, cleanFavorites, cleanFolders, cleanLinkRoutes, cleanReadLater, cleanReadLaterFolders, cleanSearchDiscoverySeen, cleanSidePanelBehavior, cleanSiteDataRecents, cleanSiteSearches, cleanSitePermissions, cleanSpaces, cleanSplits, SITE_SEARCHES_MAX, cleanTabs, coerceSettings, isRecord, printable } from './state-clean'
 import { clampOr } from './clamp'
@@ -101,6 +104,7 @@ export function createInitialState(ctx: Ctx): SidebarState {
     activeSpaceId: space.id,
     activeTabBySpace: { [space.id]: null },
     sitePermissions: {},
+    clientCertificates: [],
     siteVisits: {},
     commandBarUsage: {},
     sidePanelBehavior: {},
@@ -233,6 +237,7 @@ export function normalize(state: SidebarState): SidebarState {
     sitePermissions,
     siteVisits: cleanSiteVisits(raw['siteVisits'], sitePermissions),
     sidePanelBehavior: cleanSidePanelBehavior(raw['sidePanelBehavior']),
+    clientCertificates: cleanRememberedCertificates(raw['clientCertificates']),
     // One ranking per profile; the single list of an older file is left out, and so is the ranking of a profile that is gone (`pruneUsageProfiles`).
     commandBarUsage: cleanCommandBarUsage(raw['commandBarUsage'], USAGE_LIMIT),
     splits: cleanSplits(raw['splits']),
@@ -413,6 +418,8 @@ export function clampSettings(input: Settings): Settings {
     mailtoWebHandlerUrl: settings.mailtoWebHandlerUrl === '' || isMailHandlerTemplate(settings.mailtoWebHandlerUrl) ? settings.mailtoWebHandlerUrl : defaults.mailtoWebHandlerUrl,
     keyBindings: cleanBindings(settings.keyBindings),
     profileNames: cleanProfileNames(settings.profileNames),
+    readerThemes: cleanReaderThemes(settings.readerThemes),
+    readerThemeByProfile: cleanReaderThemeByProfile(settings.readerThemeByProfile),
     profiles: cleanProfileOverrides(settings.profiles),
     appIcon: normalizeAppIcon(settings.appIcon),
     toolbarLayout: cleanToolbarLayout(settings.toolbarLayout),
@@ -481,6 +488,8 @@ export function clampSettings(input: Settings): Settings {
     density: cleanDensity(settings.density),
     shape: cleanShape(settings.shape),
     minimumFontSize: cleanMinimumFontSize(settings.minimumFontSize),
+    pageFont: cleanPageFont(settings.pageFont),
+    pageFontExceptions: cleanPageFontExceptions(settings.pageFontExceptions),
     panelSizes: cleanPanelSizes(settings.panelSizes),
     // The old level of the Settings window, which nothing reads any more: kept as the file says it (a damaged value is false), never rewritten otherwise.
     showAdvancedSettings: settings.showAdvancedSettings === true,

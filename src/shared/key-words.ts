@@ -43,3 +43,6 @@ export function macKeysFor(text: string, platform: PlatformId, words: KeyWords):
   // « ⌘, ⌃ ou ⌥ » lists the three modifier keys of macOS: Command and Control are both Ctrl elsewhere, and the list says it once.
   return read.replace(/\bCtrl(?:, | et | ou | and | or )Ctrl\b/g, 'Ctrl')
 }
+
+/** The keycaps of the switch between tabs, as the row of its setting draws them. */
+export const tabCycleCaps = (platform: string): string[] => (platform === 'darwin' ? ['⌃', 'Tab'] : ['Ctrl', 'Tab'])

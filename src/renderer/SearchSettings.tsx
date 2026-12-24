@@ -8,7 +8,7 @@ import { BUILTIN_BANGS } from '@shared/bangs'
 import type { UiSnapshot } from '@shared/ipc'
 import { COMMAND_BAR_SHAPES, COMMAND_BAR_SIZES, COMMAND_BAR_WIDTH_PERCENT_MAX, COMMAND_BAR_WIDTH_PERCENT_MIN, COMMAND_BAR_WIDTH_PERCENT_STEP, SEARCH_ENGINES, type CommandBarShape, type CommandBarSize, type Settings, type SiteSearch } from '@shared/model'
 import { activeProfileId } from '@shared/profiles'
-import { restoreDefaultSiteSearches, sameSiteSearches, siteSearchProblem, siteSearchProblemText, SITE_SEARCHES_MAX } from '@shared/site-search'
+import { restoreDefaultSiteSearches, sameSiteSearches, groupSiteSearches, planSiteShortcuts, siteSearchProblemText, SITE_SEARCHES_MAX } from '@shared/site-search'
 import { ArcDialog } from './ArcDialog'
 import { EngineRows } from './CurrentProfileSettings'
 import { OmniboxKeywordSettings } from './KeyExtSettings'
@@ -148,12 +148,14 @@ export function CommandBarSettings({ snapshot, update }: PaneProps) {
   const [draft, setDraft] = useState({ keyword: '', name: '', url: '' })
   // Said under the form while the button is grey: the user had to guess that the address needed `%s`.
   // A full list is said before anything is typed.
-  const found = siteSearchProblem(draft, settings.siteSearches)
-  const problem = found !== 'full' && draft.keyword === '' && draft.name === '' && draft.url === '' ? null : found
-  const valid = found === null
+  // The keyword field takes several keywords, separated by commas: one search each, with the same name and address.
+  const plan = planSiteShortcuts(draft, settings.siteSearches)
+  const untouched = draft.keyword === '' && draft.name === '' && draft.url === ''
+  const problem = untouched && plan.problem !== 'full' ? null : plan.problem
+  const valid = plan.problem === null
   const add = () => {
     if (!valid) return
-    update({ siteSearches: [...settings.siteSearches, { keyword: draft.keyword.toLowerCase(), name: draft.name.trim(), url: draft.url }] })
+    update({ siteSearches: [...settings.siteSearches, ...plan.entries] })
     setDraft({ keyword: '', name: '', url: '' })
   }
 
@@ -195,7 +197,7 @@ export function CommandBarSettings({ snapshot, update }: PaneProps) {
             onChange={(commandBarShape) => update({ commandBarShape })}
           />
         </Row>
-        <SubpageEntry id="sitesearches" snapshot={snapshot} />
+        <SubpageEntry id="sitesearches" snapshot={snapshot} isNew />
       </Group>
 
       <Group title={t('settings-profiles.recherche-rapide')} footnote={t('search-settings.lucium-connait-deja-des-mots-cles-comme-w')} more={t('search-settings.builtin-bangs', { list: BUILTIN_BANGS.map((b) => `!${b.keyword} ${b.name}`).join(' · ') })}>
@@ -207,16 +209,21 @@ export function CommandBarSettings({ snapshot, update }: PaneProps) {
       <Subpage id="sitesearches">
       <Group title={t('search-settings.recherche-dans-un-site')} keys={['siteSearches']} footnote={t('settings-profiles.tapez-le-mot-cle-seul-pour-ouvrir-le-site-ou')} more={t('settings-profiles.recherche-dans-un-site-tapez-le-mot-cle-puis')}>
         {settings.siteSearches.length === 0 && <div className="pref-row pref-message">{t('settings-profiles.aucune-recherche')}</div>}
-        {settings.siteSearches.map((site) => (
+        {groupSiteSearches(settings.siteSearches).map((search) => (
           <Row
-            key={site.keyword}
+            key={search.keywords[0]}
             label={
               <>
-                <code>{site.keyword}</code> {site.name}
+                {search.keywords.map((keyword) => (
+                  <code key={keyword} className="keyword-chip">
+                    {keyword}
+                  </code>
+                ))}
+                {search.name}
               </>
             }
           >
-            <button className="link-button" aria-label={t('settings.retirer-name', { name: site.name })} onClick={() => update({ siteSearches: settings.siteSearches.filter((x) => x.keyword !== site.keyword) })}>
+            <button className="link-button" aria-label={t('settings.retirer-name', { name: search.name })} onClick={() => update({ siteSearches: settings.siteSearches.filter((x) => !search.keywords.includes(x.keyword)) })}>
               {t('settings.retirer')}
             </button>
           </Row>

@@ -28,6 +28,8 @@ function windowAsking(permission: string, options: { ephemeral?: boolean; contai
       permissionPages: new Map(),
       permissionCounter: 0,
       authQueue: [],
+      certificateQueue: [],
+      certificateAnswers: new Map(),
       dialogQueue: [],
       reviewQueue: [],
       passphraseQueue: [],

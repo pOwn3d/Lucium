@@ -2,6 +2,9 @@
 // events, their adoption by another window, their end, and what follows a change of a page.
 
 
+import { createPdfOcr } from './pdf-ocr-actions'
+import type { PdfOcr } from '../ocr/pdf-ocr'
+import type { PdfOcrState } from '@shared/pdf-ocr'
 import { getLockService } from '../lock-service'
 import { STORE_VIEW_URL, storeViewShows } from '@shared/store-view'
 import { containerSessionKey } from '@shared/private-route'
@@ -236,6 +239,7 @@ export abstract class BrowserPages extends BrowserTools {
       passwordSubmitted: (frameUrl, submission) => getPasswordService()?.submitted(this.passwordWindow(), { privateTab: tab.private === true, frameUrl, untrustedCertificate: this.runtime.tabs[tab.id]?.untrustedCertificate === true }, submission),
       externalLinkFailed: (scheme) => this.showToast(t('browser.aucune-application-n-a-pu-ouvrir-ce-lien-scheme', { scheme })),
       // Said in the window of the tab, with the site: the page may show nothing but a failure, and the reason is not the site's to give.
+      askClientCertificate: (site, certificates, withdrawn) => this.askClientCertificate(tab.id, site, certificates, withdrawn),
       clientCertificateRefused: (site) => this.showToast(clientCertificateNotice(site), undefined, CERTIFICATE_NOTICE_MS),
       // The permission is the user's to give: the notice opens the very pane, where Lucium is already listed by the request that just failed.
       screenShareBlocked: (notice, openSettings) =>
@@ -308,6 +312,8 @@ export abstract class BrowserPages extends BrowserTools {
         this.applyThemeToPage(tab.id, true)
         this.appliedDark.delete(tab.id)
         this.applyDarkToPage(tab.id)
+        // A local PDF without text gets the banner that proposes to read it (nothing is recognized until it is asked).
+        void this.scannedPdfs()?.look(tab.id, this.tabNow(tab).url)
         this.blockerCss.fresh(tab.id)
         this.applyBlockerCss(tab.id)
         this.guardPage(tab.id)
@@ -322,6 +328,8 @@ export abstract class BrowserPages extends BrowserTools {
         this.publish()
       },
       copyImageText: (copyImage) => copyTextOfImage(copyImage, (message, copied) => this.showToast(message, undefined, undefined, copied ? { done: true } : undefined)),
+      translateImage: (at, copyImage) => void this.translateImage(tab.id, at, copyImage).catch((error: unknown) => console.error('[translate] the image could not be translated:', error)),
+      translateInWindow: (text, field) => this.translateInWindow(tab.id, text, field),
       copyAsMarkdown: () => void this.copySelectionAsMarkdown(tab.id).catch((error: unknown) => console.error('[markdown] cannot copy the selection:', error)),
       searchSelection: (text) => {
         // In the space the tab is in now, with the search engine of that space's profile.
@@ -345,6 +353,8 @@ export abstract class BrowserPages extends BrowserTools {
       canOpenUnsaved: () => this.store.get().settings.openUnsaved,
       toolMessage: (message) => this.onToolMessage(tab.id, message),
       readProgress: (share) => this.keepReadProgress(tab.id, share),
+      readerThemes: () => this.readerThemesFor(tab.id),
+      readerThemeChanged: (change) => this.changeReaderTheme(tab.id, change),
       notificationClicked: () => this.showNotificationTab(tab.id),
       fileWanted: (accept, multiple, fresh) => (this.ownerOf(tab.id) ?? this).fileOffers().open(tab.id, accept, multiple, fresh),
       sitePictureInPicture: () => void this.takeSitePictureInPicture(tab.id).catch((error: unknown) => console.error('[pip] the site\'s Picture in Picture could not be taken into Lucium\'s window:', error instanceof Error ? error.message : String(error))),
@@ -383,14 +393,32 @@ export abstract class BrowserPages extends BrowserTools {
     this.dropPageState(id)
   }
 
+  private scanned?: PdfOcr | null
+
+  /** The scanned PDFs of this window's tabs (shell/pdf-ocr-actions.ts); null where the system cannot read them. */
+  scannedPdfs(): PdfOcr | null {
+    return (this.scanned ??= createPdfOcr((tabId, state) => this.showPdfOcr(tabId, state)))
+  }
+
+  private showPdfOcr(id: string, state: PdfOcrState | undefined): void {
+    const current = this.runtime.tabs[id]
+    if (!current) return
+    const { pdfOcr: _old, ...rest } = current
+    this.runtime = { ...this.runtime, tabs: { ...this.runtime.tabs, [id]: state ? { ...rest, pdfOcr: state } : rest } }
+    this.layout()
+    this.publish()
+  }
+
   /** Forgets all this window knew of the page of a tab: the page was destroyed, or went to another window as it is. */
   private dropPageState(id: string): void {
+    this.scanned?.forget(id)
     this.pages.delete(id)
     this.privatePages.delete(id)
     this.pageContainer.delete(id)
     this.pageSession.delete(id)
     this.scrollRestored.delete(id)
     this.cancelAuthOf(id)
+    this.cancelCertificateOf(id)
     this.cancelDialogsOf(id)
     this.cancelLeaveOf(id)
     this.cancelShareOf(id)
@@ -485,6 +513,7 @@ export abstract class BrowserPages extends BrowserTools {
       owner.mediaPlayers = owner.mediaPlayers.filter((player) => player !== id)
       owner.releaseMedia(id)
     }
+    this.adoptCertificatesOf(owner, id)
     // The other window forgets it first: its guard may be this window's too (a private tab, a container), and must not forget what is applied below.
     owner.dropPageState(id)
     retarget(this.pageEvents(tab, () => this.pages.get(id) === page))

@@ -5,6 +5,8 @@
 // What is never kept: a private or guest window (its tabs and its data went with it), a window of a locked space or closed while the application is locked
 // (reopening it would be a way round the lock), and the windows closed on the way out of the application.
 
+import { t, tp } from './i18n'
+import type { TabItem } from './model'
 import type { Rect } from './window-layout'
 import type { Selection } from './window-selection'
 import type { WindowSidebar } from './window-sidebar'
@@ -18,6 +20,8 @@ export interface ClosedWindow {
   /** The name the user gave the window (Fenêtre › Nommer la fenêtre…). */
   name?: string
   sidebar?: WindowSidebar
+  /** How many tabs the window listed when it closed (the space it showed). */
+  tabCount?: number
 }
 
 /** What the lock says at the moment a window closes, or one reopens. */
@@ -51,3 +55,33 @@ export function takeLast(list: readonly ClosedWindow[], lock: LockFacts): { entr
 
 /** Whether « Rouvrir la dernière fenêtre fermée » has something to reopen (greyed out otherwise). */
 export const canReopen = (list: readonly ClosedWindow[], lock: LockFacts): boolean => !lock.appLocked && list.some((window) => !lock.lockedSpaces.includes(window.selection.spaceId))
+
+/** The closed windows that may reopen now, the latest first. */
+export function reopenable(list: readonly ClosedWindow[], lock: LockFacts): ClosedWindow[] {
+  if (lock.appLocked) return []
+  return list.filter((window) => !lock.lockedSpaces.includes(window.selection.spaceId)).reverse()
+}
+
+/**
+ * The chosen window and the list without it, under the same rules as `takeLast` (an entry of a locked space is dropped, nothing while the application is
+ * locked). Null when the entry is no longer there: a menu can be older than the list.
+ */
+export function take(list: readonly ClosedWindow[], chosen: ClosedWindow, lock: LockFacts): { entry: ClosedWindow | null; rest: ClosedWindow[] } {
+  if (lock.appLocked) return { entry: null, rest: [...list] }
+  const usable = list.filter((window) => !lock.lockedSpaces.includes(window.selection.spaceId))
+  return { entry: usable.includes(chosen) ? chosen : null, rest: usable.filter((window) => window !== chosen) }
+}
+
+/** A title longer than this is cut: it would make the menu as wide as the screen. */
+export const CLOSED_WINDOW_LABEL_MAX = 60
+
+/** The words of one entry of the submenu: the window's name, else the title of the tab it showed (never a private tab's), then its number of tabs. */
+export function closedWindowLabel(window: ClosedWindow, tabs: readonly TabItem[]): string {
+  const { spaceId } = window.selection
+  const shown = tabs.find((tab) => tab.id === window.selection.tabs[spaceId] && tab.spaceId === spaceId && tab.private !== true)
+  const words = window.name ?? (shown?.customTitle || shown?.title || t('menu.fenetre-sans-titre'))
+  const chars = [...words]
+  const title = chars.length > CLOSED_WINDOW_LABEL_MAX ? `${chars.slice(0, CLOSED_WINDOW_LABEL_MAX - 1).join('')}…` : words
+  const count = window.tabCount ?? 0
+  return tp('menu.fenetre-fermee', count, { title })
+}

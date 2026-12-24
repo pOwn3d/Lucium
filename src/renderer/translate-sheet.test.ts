@@ -105,7 +105,7 @@ describe('the sheet « Traduire cette page »', () => {
     expect(asked).toContainEqual({ action: 'system-settings' })
   })
 
-  it('folds the other engine and the models, and keeps every one of their actions', async () => {
+  it('folds the language models, and keeps every one of their actions', async () => {
     const container = await panel({ ...VIEW, route: { ok: false, missing: [['fr', 'en']] }, using: [] })
     const more = container.querySelector('details.tr-more')!
     expect(more.hasAttribute('open')).toBe(false)
@@ -114,11 +114,19 @@ describe('the sheet « Traduire cette page »', () => {
     expect(more.textContent).toContain(t('translate.folder-choose'))
   })
 
+  it('says in one sentence where the page is translated, names no engine, and gives the focus to « Traduire »', async () => {
+    const container = await panel({ ...VIEW, using: ['bergamot'], system: { kind: 'macos', status: 'unavailable', settingsLink: false } })
+    expect(container.textContent).toContain(t('translate.image-footer'))
+    expect(container.textContent).not.toMatch(/macOS 26|Bergamot|glossaire/i)
+    expect(container.querySelector('.lu-banner')).toBeNull()
+    expect(document.activeElement).toBe(button(container, t('translate.translate')))
+  })
+
   it('is written in the language of the interface', async () => {
     setLanguage('en')
     const container = await panel(VIEW)
     expect(container.textContent).toContain('Translate')
-    expect(container.textContent).toContain('Other engine (Bergamot)')
-    expect(container.textContent).not.toMatch(/Traduire|Annuler|Autre moteur/)
+    expect(container.textContent).toContain('Language models')
+    expect(container.textContent).not.toMatch(/Traduire|Annuler|Modèles de langue/)
   })
 })

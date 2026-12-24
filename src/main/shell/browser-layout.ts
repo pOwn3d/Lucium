@@ -20,6 +20,7 @@ import { opensPlayer } from '@shared/media-player'
 import { autoWindowWasClosed, floatingOnReturn } from '@shared/auto-pip'
 import { hostOf } from '@shared/url'
 import { localStripPresent, stageAboveStrip } from '@shared/local-site'
+import { pdfOcrRoom } from '@shared/pdf-ocr'
 import { visibleTabIds } from '@shared/window-selection'
 import { paneContent, splitLayout, splitPaneStage } from '@shared/split'
 import { PAGE_RADIUS_SHARP, cardRadius } from '@shared/density'
@@ -320,7 +321,9 @@ export abstract class BrowserLayout extends BrowserPages {
     const state = this.store.get()
     const tab = activeTab(state)
     if (!tab) return stage
-    const pane = localStripPresent({ settings: state.settings, splits: state.splits, tab, runtime: this.runtime.tabs[tab.id] }) ? stageAboveStrip(stage, this.k()) : stage
+    const above = localStripPresent({ settings: state.settings, splits: state.splits, tab, runtime: this.runtime.tabs[tab.id] }) ? stageAboveStrip(stage, this.k()) : stage
+    // The banner or the panel of a scanned PDF, for a tab on its own.
+    const pane = state.splits.some((split) => split.tabIds.includes(tab.id)) ? above : pdfOcrRoom(above, this.runtime.tabs[tab.id]?.pdfOcr, this.k())
     return this.phoneRoom(tab.id, pane, true)
   }
 

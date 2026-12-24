@@ -139,6 +139,26 @@ describe('calls that exist on macOS only', () => {
   })
 })
 
+describe('the menu bar of a secondary window', () => {
+  it('is hidden where each window carries one, and left alone on macOS', () => {
+    for (const id of ['darwin', 'win32', 'linux'] as const) {
+      const setMenuBarVisibility = vi.fn()
+      expect(createPlatform(id).hideWindowMenu({ setMenuBarVisibility }), id).toBe(id !== 'darwin')
+      expect(setMenuBarVisibility.mock.calls, id).toEqual(id === 'darwin' ? [] : [[false]])
+    }
+  })
+
+  // Settings, About, the task manager, a mini window, a web application, « Traduire du texte… » and the annotated view: none may show the bar.
+  it('is taken off every secondary window that has a title bar', () => {
+    const source = (file: string): string => readFileSync(new URL(file, import.meta.url), 'utf8')
+    const own = source('../shell/own-windows-wiring.ts')
+    for (const win of ['lw', 'sw', 'tw', 'aw', 'win']) expect(own, win).toContain(`platform.hideWindowMenu(${win})`)
+    expect(source('../shell/web-apps-wiring.ts')).toContain('currentPlatform().hideWindowMenu(aw)')
+    expect(source('../shell/window-share.ts')).toContain('currentPlatform().hideWindowMenu(view)')
+    expect(source('../engine/web-auth.ts')).toContain('currentPlatform().removeWindowMenu(win)')
+  })
+})
+
 describe('Touch ID', () => {
   const source = (): TouchIdSource & { canPromptTouchID: ReturnType<typeof vi.fn>; promptTouchID: ReturnType<typeof vi.fn> } => ({ canPromptTouchID: vi.fn(() => true), promptTouchID: vi.fn(() => Promise.resolve()) })
 
@@ -259,9 +279,7 @@ describe('menu, shortcuts and words', () => {
     expect(createPlatform('win32').accelerator('fullscreen', { fullscreen: 'F10' })).toBe('F10')
   })
 
-  it('names the file manager and the settings link of its system', () => {
-    expect(createPlatform('darwin').revealLabel).toBe('Afficher dans le Finder')
-    expect(createPlatform('win32').revealLabel).toBe('Afficher dans l’Explorateur de fichiers')
+  it('gives the settings link of its system', () => {
     expect(createPlatform('linux').settingsLink('disk-access')).toBeNull()
     expect(createPlatform('darwin').settingsLink('disk-access')).toContain('x-apple.systempreferences')
   })

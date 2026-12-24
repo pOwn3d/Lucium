@@ -41,3 +41,27 @@ describe('the menu of an image', () => {
     expect(items.map((item) => item.label)).not.toContain(t('engine.copier-le-texte-de-l-image'))
   })
 })
+
+describe('« Traduire le texte de l’image »', () => {
+  afterEach(() => on(platform))
+
+  it('is offered beside « Copier le texte de l’image » while the translation is on, and hands the place of the click in the page', async () => {
+    on('darwin')
+    const translateImage = vi.fn((_at: { x: number; y: number }, copyImage: () => void) => copyImage())
+    const { wc, items } = await imageMenu({ copyImageText: vi.fn(), translateImage, menuOptions: () => ({ qrCode: false, readAloud: false, translate: true }) })
+    const labels = items.map((item) => item.label)
+    expect(labels.indexOf(t('engine.traduire-le-texte-de-l-image'))).toBe(labels.indexOf(t('engine.copier-le-texte-de-l-image')) + 1)
+    items.find((item) => item.label === t('engine.traduire-le-texte-de-l-image'))!.click!()
+    expect(translateImage).toHaveBeenCalledWith({ x: 10, y: 20 }, expect.any(Function))
+    expect(wc.copyImageAt).toHaveBeenCalledWith(10, 20)
+  })
+
+  it.each([
+    ['darwin', false],
+    ['linux', true]
+  ] as const)('is not offered on %s with the translation %s', async (name, translate) => {
+    on(name)
+    const { items } = await imageMenu({ copyImageText: vi.fn(), translateImage: vi.fn(), menuOptions: () => ({ qrCode: false, readAloud: false, translate }) })
+    expect(items.map((item) => item.label)).not.toContain(t('engine.traduire-le-texte-de-l-image'))
+  })
+})

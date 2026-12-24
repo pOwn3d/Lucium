@@ -70,7 +70,7 @@ const BUILTIN_LABELS: Record<BuiltinBackgroundId, () => string> = {
 }
 
 /** The small pictures of the videos Lucium comes with, as blob URLs (read once the panel is open, released when it goes). Missing ones stay out. */
-function useBuiltinPosters(): Partial<Record<BuiltinBackgroundId, string>> {
+export function useBuiltinPosters(): Partial<Record<BuiltinBackgroundId, string>> {
   const [posters, setPosters] = useState<Partial<Record<BuiltinBackgroundId, string>>>({})
   useEffect(() => {
     let live = true
@@ -123,14 +123,93 @@ export function BuiltinBackgroundChoices({ current, disabled, onChoose }: { curr
   )
 }
 
-export function SpaceMediaPanel({ space, onMediaChange, onBackgroundChange, onPositionChange, forceReduceMotion = false, disabled = false, measure = measureBackground, platform = 'darwin' }: SpaceMediaPanelProps) {
-  const fileInputRef = useRef<HTMLInputElement>(null)
-  const titleId = useId()
+/** The file types a space's background can be, and the adding of one: checked, stored, read back and measured. Shared with the theme panel. */
+export const SUPPORTED_BACKGROUND_TYPES = ['image/webp', 'image/png', 'image/jpeg', 'image/gif', 'video/mp4', 'video/webm']
+
+export function useBackgroundUpload(space: Space, onMediaChange: SpaceMediaPanelProps['onMediaChange'], measure: (bytes: MediaBytes, mimeType: string) => Promise<MeasuredLook>, onRead?: (data: MediaBytes, mimeType: string) => void) {
   const [uploading, setUploading] = useState(false)
-  const [preview, setPreview] = useState<Preview | null>(null)
   const [error, setError] = useState('')
   /** Said when the file added could not be measured and got the safe veil. */
   const [veilNote, setVeilNote] = useState('')
+  const handleFileSelect = async (files: FileList | null) => {
+    if (!files || files.length === 0) return
+
+    const file = files.item(0)
+    if (!file) return
+
+    // Validate MIME type
+    if (!SUPPORTED_BACKGROUND_TYPES.includes(file.type)) {
+      setError(t('space-media.unsupported-format'))
+      return
+    }
+
+    // Validate file size: 50MB for a video, 10MB for an image
+    const maxBytes = file.type.startsWith('video/') ? 50 * 1024 * 1024 : 10 * 1024 * 1024
+    if (file.size > maxBytes) {
+      setError(t('space-media.file-too-large'))
+      return
+    }
+
+    setError('')
+    setVeilNote('')
+    setUploading(true)
+
+    try {
+      // The bytes go over IPC as they are: no base64 text, which is a third bigger and is decoded on each side.
+      const data: MediaBytes = new Uint8Array(await file.arrayBuffer())
+
+      const reply = await window.lucium.spaceBackgroundMedia({
+        op: 'upload',
+        spaceId: space.id,
+        data,
+        mimeType: file.type
+      }) as SpaceBackgroundMediaReply
+
+      if (!reply.ok) {
+        console.warn('[space media] upload refused:', reply.message)
+        setError(t('space-media.upload-failed'))
+        return
+      }
+      if (!reply.filename) {
+        setError(t('space-media.upload-failed'))
+        return
+      }
+
+      const readReply = await window.lucium.spaceBackgroundMedia({
+        op: 'read',
+        filename: reply.filename
+      }) as SpaceBackgroundMediaReply
+      if (!readReply.ok) {
+        console.warn('[space media] cannot read the uploaded background:', readReply.message)
+        setError(t('space-media.upload-failed'))
+        return
+      }
+      if (!readReply.data || !readReply.mimeType) {
+        setError(t('space-media.upload-failed'))
+        return
+      }
+
+      onRead?.(readReply.data, readReply.mimeType)
+      // Measured once, now, from the bytes in hand (shared/auto-veil.ts); not when the look of the background it replaces was set by hand, which it keeps.
+      const measured = keepsHandLook(space.background) ? null : await measure(readReply.data, readReply.mimeType)
+      if (measured && !measured.measured) setVeilNote(t('space-media.veil-auto-failed'))
+      onMediaChange({ filename: reply.filename, mimeType: file.type, ...(measured ? { look: measured.look } : {}) })
+    } catch (err) {
+      console.warn('[space media] upload failed:', err)
+      setError(t('space-media.upload-error'))
+    } finally {
+      setUploading(false)
+    }
+  }
+
+  return { uploading, setUploading, error, setError, veilNote, setVeilNote, handleFileSelect }
+}
+
+export function SpaceMediaPanel({ space, onMediaChange, onBackgroundChange, onPositionChange, forceReduceMotion = false, disabled = false, measure = measureBackground, platform = 'darwin' }: SpaceMediaPanelProps) {
+  const fileInputRef = useRef<HTMLInputElement>(null)
+  const titleId = useId()
+  const [preview, setPreview] = useState<Preview | null>(null)
+  const { uploading, setUploading, error, setError, veilNote, setVeilNote, handleFileSelect } = useBackgroundUpload(space, onMediaChange, measure, (data, mimeType) => setPreview(previewOf(data, mimeType)))
   const [loadingPreview, setLoadingPreview] = useState(false)
   const reduceMotion = useSystemReducedMotion() || forceReduceMotion
   // A video this system does not have is not read, previewed nor played; the button that removes it stays.
@@ -196,90 +275,7 @@ export function SpaceMediaPanel({ space, onMediaChange, onBackgroundChange, onPo
     return () => {
       live = false
     }
-  }, [background?.value])
-
-  // Supported media types
-  const SUPPORTED_TYPES = [
-    'image/webp',
-    'image/png',
-    'image/jpeg',
-    'image/gif',
-    'video/mp4',
-    'video/webm'
-  ]
-
-  const handleFileSelect = async (files: FileList | null) => {
-    if (!files || files.length === 0) return
-
-    const file = files.item(0)
-    if (!file) return
-
-    // Validate MIME type
-    if (!SUPPORTED_TYPES.includes(file.type)) {
-      setError(t('space-media.unsupported-format'))
-      return
-    }
-
-    // Validate file size: 50MB for a video, 10MB for an image
-    const maxBytes = file.type.startsWith('video/') ? 50 * 1024 * 1024 : 10 * 1024 * 1024
-    if (file.size > maxBytes) {
-      setError(t('space-media.file-too-large'))
-      return
-    }
-
-    setError('')
-    setVeilNote('')
-    setUploading(true)
-
-    try {
-      // The bytes go over IPC as they are: no base64 text, which is a third bigger and is decoded on each side.
-      const data: MediaBytes = new Uint8Array(await file.arrayBuffer())
-
-      const reply = await window.lucium.spaceBackgroundMedia({
-        op: 'upload',
-        spaceId: space.id,
-        data,
-        mimeType: file.type
-      }) as SpaceBackgroundMediaReply
-
-      if (!reply.ok) {
-        console.warn('[space media] upload refused:', reply.message)
-        setError(t('space-media.upload-failed'))
-        return
-      }
-      if (!reply.filename) {
-        setError(t('space-media.upload-failed'))
-        return
-      }
-
-      setLoadingPreview(true)
-      const readReply = await window.lucium.spaceBackgroundMedia({
-        op: 'read',
-        filename: reply.filename
-      }) as SpaceBackgroundMediaReply
-      if (!readReply.ok) {
-        console.warn('[space media] cannot read the uploaded background:', readReply.message)
-        setError(t('space-media.upload-failed'))
-        return
-      }
-      if (!readReply.data || !readReply.mimeType) {
-        setError(t('space-media.upload-failed'))
-        return
-      }
-
-      setPreview(previewOf(readReply.data, readReply.mimeType))
-      // Measured once, now, from the bytes in hand (shared/auto-veil.ts); not when the look of the background it replaces was set by hand, which it keeps.
-      const measured = keepsHandLook(space.background) ? null : await measure(readReply.data, readReply.mimeType)
-      if (measured && !measured.measured) setVeilNote(t('space-media.veil-auto-failed'))
-      onMediaChange({ filename: reply.filename, mimeType: file.type, ...(measured ? { look: measured.look } : {}) })
-    } catch (err) {
-      console.warn('[space media] upload failed:', err)
-      setError(t('space-media.upload-error'))
-    } finally {
-      setUploading(false)
-      setLoadingPreview(false)
-    }
-  }
+  }, [background?.value, setError])
 
   const handleDelete = async () => {
     setUploading(true)
@@ -357,7 +353,7 @@ export function SpaceMediaPanel({ space, onMediaChange, onBackgroundChange, onPo
           tabIndex={-1}
           aria-hidden="true"
           type="file"
-          accept={SUPPORTED_TYPES.join(',')}
+          accept={SUPPORTED_BACKGROUND_TYPES.join(',')}
           onChange={(e) => void handleFileSelect(e.currentTarget.files)}
           disabled={uploading || disabled || loadingPreview}
           style={{ display: 'none' }}

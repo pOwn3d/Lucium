@@ -8,6 +8,11 @@ import { t } from './i18n'
 
 export const QR_MAX_BYTES = 213
 
+/** The quiet zone around the code, in modules, on the screen and in the picture. */
+export const QR_MARGIN = 2
+/** Pixels per module of the picture that is copied or saved. */
+export const QR_PICTURE_SCALE = 10
+
 export interface QrCode {
   version: number
   /** Side of the square, in modules (17 + 4 × version). */
@@ -334,7 +339,7 @@ export function encodeQr(text: string, mask?: number): QrCode | { error: string 
 }
 
 /** The path of the dark modules (one run per row), for an SVG whose view box is `size + 2 × margin` square. Numbers only: nothing to escape. */
-export function qrPath(code: QrCode, margin = 4): string {
+export function qrPath(code: QrCode, margin = QR_MARGIN): string {
   const parts: string[] = []
   for (let y = 0; y < code.size; y++) {
     let x = 0
@@ -350,4 +355,17 @@ export function qrPath(code: QrCode, margin = 4): string {
     }
   }
   return parts.join('')
+}
+
+/** The code as the pixels of a square picture, black on white whatever the theme: four bytes a pixel, opaque (black and white read the same in BGRA and RGBA). */
+export function qrPixels(code: QrCode, scale = QR_PICTURE_SCALE, margin = QR_MARGIN): { side: number; data: Uint8Array } {
+  const side = (code.size + margin * 2) * scale
+  const data = new Uint8Array(side * side * 4).fill(255)
+  for (let y = 0; y < side; y++) {
+    for (let x = 0; x < side; x++) {
+      if (code.modules[Math.floor(y / scale) - margin]?.[Math.floor(x / scale) - margin] !== true) continue
+      data.fill(0, (y * side + x) * 4, (y * side + x) * 4 + 3)
+    }
+  }
+  return { side, data }
 }

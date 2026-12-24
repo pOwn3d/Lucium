@@ -20,12 +20,19 @@ import { existsSync } from 'node:fs'
 import { writeFile } from 'node:fs/promises'
 import { basename } from 'node:path'
 import { addBounded } from '@shared/bounded'
-import { t } from '@shared/i18n'
+import { getLanguage, t } from '@shared/i18n'
+import { targetLanguage } from '@shared/translate-local'
+import { settingsPath } from '@shared/settings-path'
 import { MAX_DOWNLOADS_KEPT, MEMORY_MAX } from './browser-base'
 import { BrowserPanels } from './browser-panels'
 import { currentPlatform } from '../platform'
 import type { TranslatePage } from '../translate/controller'
+import type { Bounds } from '../engine/types'
 import { noteExport } from './file-library'
+import { ImageTextTranslation, imageFrame, type ImageSource } from '../translate/image-text'
+import type { ImageTextView } from '@shared/translate-text'
+import { imageOfClick, systemLineEngine } from './image-text'
+import { fieldSelection, textWindow } from './text-translate-window'
 
 export abstract class BrowserDownloads extends BrowserPanels {
   // ---- extensions ----
@@ -306,12 +313,96 @@ export abstract class BrowserDownloads extends BrowserPanels {
     const translator = this.translatorAccess?.get() ?? null
     const page = this.translatePageOf(tabId)
     if (!translator || !page) return
+    this.lastSelection = { tabId, text, at }
     const anchor = this.toCss({ x: Math.round(at.x), y: Math.round(at.y), width: 1, height: 1 })
     const working: OverlayRequest = { panel: 'translateselection', anchor }
     this.openOverlay(working)
     const result = await translator.translateSelection(page, text)
     if (this.currentOverlay() !== working) return
     this.openOverlay(result.ok ? { panel: 'translateselection', anchor, text: result.text, from: result.from, to: result.to } : { panel: 'translateselection', anchor, error: result.message })
+  }
+
+  /** The selection of the last bubble, for its « Réessayer »; in memory only. */
+  private lastSelection: { tabId: string; text: string; at: { x: number; y: number } } | null = null
+
+  /** « Réessayer » in the bubble of a selection that was not translated: the same selection again, while that bubble is still the one on screen. */
+  async retrySelection(): Promise<void> {
+    const last = this.lastSelection
+    if (last && this.currentOverlay()?.panel === 'translateselection') await this.translateSelection(last.tabId, last.text, last.at)
+  }
+
+  /** The image or the zone being translated in this window; made at its first use. */
+  private imageText: ImageTextTranslation | null = null
+
+  private imageTranslation(): ImageTextTranslation {
+    return (this.imageText ??= new ImageTextTranslation({
+      engine: systemLineEngine,
+      language: getLanguage,
+      target: () => targetLanguage(this.store.get().settings, getLanguage()),
+      translate: async (text, from, to) => this.translatorAccess?.get()?.translateText(text, from, to) ?? { ok: false, message: t('translate.msg-off', { settingsPath: settingsPath('translate') }) }
+    }))
+  }
+
+  protected override imageTextLeft(): void {
+    this.imageText?.hide()
+  }
+
+  private imageStep = 0
+
+  private showImageText(source: ImageSource): void {
+    this.imageTranslation().start(source)
+    this.openOverlay({ panel: 'translateimage', step: ++this.imageStep })
+  }
+
+  /** « Traduire une zone… »: the zone drawn over a page (window coordinates). False where there is no page under it. */
+  translateZone(drawn: Bounds): boolean {
+    const region = this.regionUnder(drawn)
+    const run = region && this.translatePageOf(region.tabId)?.run
+    if (!region || !run) return false
+    this.showImageText({ frame: region.share, run, picture: () => region.page.capture(false, region.rect) })
+    return true
+  }
+
+  /**
+   * « Traduire le texte de l'image » (the image's menu): the part of the image on screen is read where the page says it is; else (an image in a frame) the
+   * image Chromium copies is read and the translation stays in the panel. `at`: the place of the click, in the page's CSS pixels.
+   */
+  async translateImage(tabId: string, at: { x: number; y: number }, copyImage: () => void): Promise<void> {
+    const run = this.translatePageOf(tabId)?.run
+    const page = this.pages.get(tabId)
+    if (!run || !page) return
+    const frame = await imageFrame(run, at)
+    const bounds = frame ? (page.viewSize?.() ?? null) : null
+    this.showImageText({
+      frame: bounds ? frame : null,
+      run,
+      picture: () => (frame && bounds ? page.capture(false, { x: Math.round(frame.x * bounds.width), y: Math.round(frame.y * bounds.height), width: Math.round(frame.width * bounds.width), height: Math.round(frame.height * bounds.height) }) : imageOfClick(copyImage))
+    })
+  }
+
+  /** « Traduire… » of a selection (the page's menu): the small window, with the selected text; from a field, « Remplacer dans la page » writes it back. */
+  translateInWindow(tabId: string, text: string, field: boolean): void {
+    const page = this.pages.get(tabId)
+    const run = this.translatePageOf(tabId)?.run
+    const replace = page?.replaceSelection
+    textWindow()?.open(
+      text,
+      field && page && run && replace ? fieldSelection(text, { url: () => this.store.get().tabs.find((tab) => tab.id === tabId)?.url ?? '', run, replace: (value) => replace.call(page, value) }) : null,
+      this.isPrivate(),
+      this.store.get().tabs.find((tab) => tab.id === tabId)?.spaceId ?? null
+    )
+  }
+
+  imageTextView(): Promise<ImageTextView | null> {
+    return this.imageText?.view() ?? Promise.resolve(null)
+  }
+
+  translateImageText(from: string, to: string): Promise<ImageTextView | null> {
+    return this.imageText?.translate(from, to) ?? Promise.resolve(null)
+  }
+
+  showImageTranslation(translated: boolean): Promise<boolean> {
+    return this.imageText?.show(translated) ?? Promise.resolve(false)
   }
 
   /** Tab ids that currently own a live web view, in any window. */

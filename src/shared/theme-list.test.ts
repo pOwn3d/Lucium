@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { READY_THEMES } from './theme-presets'
 import { encodeThemeCode } from './theme-code'
-import { PILL_COUNT, currentChoice, flatChoices, pillChoices, themeGroups } from './theme-list'
+import { currentChoice, flatChoices, themeGroups } from './theme-list'
 import { cleanTheme, defaultTheme, themeFromHue } from './theme'
 
 const space = (id: string, name: string, theme = defaultTheme()) => ({ id, name, theme })
@@ -44,23 +44,6 @@ describe('the list of themes of the theme panel', () => {
   it('leaves "Mes thèmes" out when there is nothing to put in it', () => {
     expect(themeGroups([space('a', 'Seul')], 'a').some((group) => group.id === 'mine')).toBe(false)
     expect(themeGroups([space('a', 'Seul'), space('b', 'Nord', READY_THEMES[2]!.theme)], 'a').some((group) => group.id === 'mine')).toBe(false)
-  })
-})
-
-describe('the row of pills', () => {
-  const groups = themeGroups([], '')
-  const ready = flatChoices(groups)
-
-  it('shows the first ready themes, and no theme of the user’s spaces', () => {
-    const mine = themeGroups([space('a', 'Seul'), space('b', 'Vert', themeFromHue(100))], 'a')
-    expect(pillChoices(mine, null)).toEqual(ready.slice(0, PILL_COUNT))
-    expect(pillChoices(mine, mine.at(-1)!.choices[0]!)).toEqual(ready.slice(0, PILL_COUNT))
-  })
-
-  it('keeps the theme of the space in the row when it is a ready one the row does not reach, in the last place', () => {
-    const far = ready[PILL_COUNT + 3]!
-    expect(pillChoices(groups, far)).toEqual([...ready.slice(0, PILL_COUNT - 1), far])
-    expect(pillChoices(groups, ready[2]!)).toEqual(ready.slice(0, PILL_COUNT))
   })
 })
 

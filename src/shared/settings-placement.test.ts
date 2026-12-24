@@ -32,7 +32,7 @@ describe('the rows at the top of their page', () => {
       tabs: ['sleepAfterMinutes', 'autoArchiveHours', 'miniWindowSites', 'restoreWindows', 'warnBeforeClosingWindow', 'warnBeforeQuitting'],
       navigation: ['searchUrlTemplate', 'searchSuggestions', 'commandBarSize', 'commandBarWidthPercent', 'externalLinksInLittleArc', 'modifiedClickBackground'],
       protection: ['blockAds', 'blockCookieBanners', 'refuseCookieBanners', 'stripTrackingParams', 'reduceFingerprint', 'historyOff', 'autoplayPolicy', 'lockEnabled', 'passwordManager'],
-      files: ['downloadAskWhere', 'autoBackup'],
+      files: ['downloadAskWhere', 'offerRecentFiles', 'autoBackup'],
       tools: ['boostsEnabled', 'translateLocal', 'translateTarget'],
       keyboard: ['littleArcShortcut', 'annotateGlobalShortcut', 'mouseGestures', 'autoScroll', 'spaceSwipe', 'keyBindings', 'tabCycleRecent'],
       profiles: ['profileNames', 'profiles'],

@@ -33,7 +33,7 @@ function marked(label: string, query: string): ReactNode {
 }
 
 /**
- * The sheet of the shortcuts (⌘/), the sheet of the redesign (design handoff § 9): 720 px, the icon `keyboard`, a search in the header, « Modifier… » on the left
+ * The sheet of the shortcuts (⌘/), the sheet of the redesign (design handoff § 9, plate KS01): 760 px, the icon `keyboard`, a search in the header, « Modifier les raccourcis… » on the left
  * of the foot and « Fermer » on the right. It lists the thirty or so keys worth knowing, by context. A key the user changed in Réglages is marked with
  * a dot and its default crossed out (the colour is never the only sign); a key whose function is switched off says so. The list is read from the bindings
  * in force (`shared/shortcut-help.ts`), so it cannot give a key that is no longer the one.
@@ -59,11 +59,11 @@ export function ShortcutHelp() {
 
   return (
     <Sheet
-      width={880}
+      width={760}
       name="shortcuts"
       icon="keyboard"
       title={t('shortcut-help.raccourcis-clavier')}
-      tools={<SearchField label={t('shortcut-help.rechercher-un-raccourci-2')} value={query} onChange={setQuery} autoFocus />}
+      tools={<SearchField label={t('shortcut-help.rechercher-un-raccourci-2')} placeholder={t('shortcut-help.chercher')} value={query} onChange={setQuery} autoFocus />}
       footStart={
         <Button variant="text" onClick={edit}>
           {t('shortcut-help.modifier')}
@@ -71,7 +71,7 @@ export function ShortcutHelp() {
       }
       actions={
         // Not the submit button of the form: Return in the search must not close the sheet.
-        <Button variant="secondary" onClick={leave}>
+        <Button onClick={leave}>
           {t('templates.fermer')}
         </Button>
       }

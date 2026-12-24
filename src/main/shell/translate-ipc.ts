@@ -18,6 +18,7 @@ import { systemTranslateHelperPath } from '../translate/system'
 import type { StateStore } from '../store'
 import type { Browser } from './browser'
 import type { ScopedIpc } from './ipc-scope'
+import { registerTextTranslateIpc } from './text-translate-ipc'
 
 /**
  * What the engine test replaces: the network, the folder box, the default folder of the models, the folder of the engine's binary and the helper of
@@ -92,6 +93,8 @@ export function registerTranslateIpc(ipcMain: ScopedIpc, guard: (sender: WebCont
     })
   // The window reaches the same controller (one-click translation from the page's menu and File, a page translated by itself as it loads).
   browser.useTranslator({ get: () => (store.get().settings.translateLocal ? (controller ??= make()) : null), made: () => controller })
+  // « Traduire du texte… » and the panel of an image or a zone: their own channel, the same controller (made only once a request needs it).
+  registerTextTranslateIpc(ipcMain, guard, browser, store, () => (controller ??= make()))
   ipcMain.handle(Channel.translate, async (e, raw: unknown) => {
     if (!guard(e.sender, Channel.translate)) return null
     const request = parseTranslateRequest(raw)
@@ -101,6 +104,10 @@ export function registerTranslateIpc(ipcMain: ScopedIpc, guard: (sender: WebCont
     }
     // The function being off is checked again by the controller; here only to hold nothing while it is.
     if (!store.get().settings.translateLocal) return null
+    if (request.action === 'selection-again') {
+      await browser.retrySelection()
+      return null
+    }
     controller ??= make()
     return controller.handle(request)
   })

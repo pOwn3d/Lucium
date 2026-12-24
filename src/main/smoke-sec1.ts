@@ -298,8 +298,7 @@ export async function smokeSec1(ctx: SmokeContext, check: Check): Promise<void> 
     })
     try {
       // No page of a tab made these requests (no web contents): nobody is told, and the journal says so.
-      app.emit('select-client-certificate', certificateEvent, null, 'https://mtls.example/', [{ subjectName: 'the user' }], (...args: unknown[]) => certificateAnswers.push(args))
-      app.emit('select-client-certificate', { preventDefault: () => undefined }, null, 'https://mtls.example/again', [], () => undefined)
+      app.emit('select-client-certificate', certificateEvent, null, 'mtls.example:443', [{ subjectName: 'the user', fingerprint: 'sec1' }], (...args: unknown[]) => certificateAnswers.push(args))
     } finally {
       releaseCertificateNotices()
     }
@@ -318,11 +317,13 @@ export async function smokeSec1(ctx: SmokeContext, check: Check): Promise<void> 
     const permissionFile = join(pagesDir, 'permission.html')
     writeFileSync(permissionFile, `<title>asking</title><script>navigator.geolocation.getCurrentPosition(() => { document.title = 'granted' }, (e) => { document.title = 'denied:' + e.code })</script>`)
     const opener = await openTab(`${base}/opener`)
-    // A server asks the page of a tab for a client certificate: the window of that tab says so in a notice of its own, which names the site.
-    const certificateTold = (): string => browser.snapshot().toast?.message ?? ''
-    app.emit('select-client-certificate', { preventDefault: () => undefined }, opener.wc, 'https://mtls-tab.example:8443/login?token=s3cr3t', [{ subjectName: 'the user' }], () => undefined)
-    const certificateSaid = await waitFor(() => certificateTold().includes('mtls-tab.example:8443'), 4000)
-    check('the user is told in the window of the tab that no certificate was presented, with the site and nothing else of the address', certificateSaid && anySpace(/Lucium n’en présente aucun/).test(certificateTold()) && !/s3cr3t|login/.test(certificateTold()), certificateTold())
+    // A server asks the page of a tab for a client certificate: nothing is presented, and the tab asks in a sheet that names the server.
+    const certificateSheet: unknown[][] = []
+    app.emit('select-client-certificate', { preventDefault: () => undefined }, opener.wc, 'mtls-tab.example:8443', [{ subjectName: 'the user', issuerName: 'CA', serialNumber: '1', fingerprint: 'sec1', validStart: 0, validExpiry: 4_000_000_000 }], (...args: unknown[]) => certificateSheet.push(args))
+    const certificateAsked = await waitFor(() => browser.currentOverlay()?.panel === 'clientcert', 4000)
+    check('the tab of the page asks which certificate to present, and nothing is presented before the answer', certificateAsked && certificateSheet.length === 0, JSON.stringify({ asked: certificateAsked, answers: certificateSheet }))
+    browser.closeOverlay()
+    check('closing the certificate sheet presents none', (await waitFor(() => certificateSheet.length === 1, 4000)) && certificateSheet[0]!.length === 0, JSON.stringify(certificateSheet))
     // A tab that window.open opens comes to the front and hides this one: a click only reaches it once it is shown again.
     const reshow = async () => {
       browser.dispatch({ type: 'tab/select', id: opener.id })

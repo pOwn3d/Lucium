@@ -36,7 +36,7 @@ describe('the shortcut list and the menu bar', () => {
     dispatch({ type: 'settings/update', patch: { keyBindings: Object.fromEntries(unique), ...SHORTCUT_CHECK_FEATURES } })
 
     const browser = new Proxy({} as Record<string, unknown>, { get: (target, prop: string) => (prop in target ? target[prop] : () => false) })
-    const actions = new Proxy({ windows: () => [], extensions: () => [], sessionStart: 0, window: () => ({}) } as Record<string, unknown>, { get: (target, prop: string) => (prop in target ? target[prop] : () => {}) })
+    const actions = new Proxy({ windows: () => [], extensions: () => [], closedWindows: () => [{ label: "w", reopen: () => {} }], sessionStart: 0, window: () => ({}) } as Record<string, unknown>, { get: (target, prop: string) => (prop in target ? target[prop] : () => {}) })
     const menu = buildMenu(browser as never, { get: () => state } as never, actions as never) as unknown as Item[]
 
     const shown = new Set(walk(menu).map((item) => String(item.accelerator ?? '')))

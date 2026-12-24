@@ -30,7 +30,7 @@ export const PAGE_KEYS: ReadonlySet<SettingKey> = new Set<SettingKey>([
   // « Niveau de protection » (settings-presets.ts), a row of no key, with four of the switches it writes under it; its five others wait in the fold.
   'blockAds', 'blockCookieBanners', 'refuseCookieBanners', 'stripTrackingParams', 'reduceFingerprint', 'historyOff', 'autoplayPolicy', 'passwordManager', 'lockEnabled',
   // Téléchargements et fichiers: Où enregistrer · Copies et export
-  'downloadAskWhere', 'autoBackup',
+  'downloadAskWhere', 'offerRecentFiles', 'autoBackup',
   // Extensions et outils: Retouches · Traduction
   'boostsEnabled', 'translateLocal', 'translateTarget',
   // Clavier et souris: Raccourcis dans toutes les applications · Souris et pavé tactile · Raccourcis clavier

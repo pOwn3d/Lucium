@@ -18,7 +18,7 @@ const MIGRATED: Record<string, { exempt?: RegExp[]; why?: string }> = {
     exempt: [/\.hue-slider/, /body\.little/],
     why: 'the hue ramp is a picture, the Mini-fenêtre has its own ground (the header of the side panel follows the theme since § 14: no exception)'
   },
-  'settings.css': { exempt: [/\.pref-icon/, /\.keycap/, /input\[type='checkbox'\]\[role='switch'\]::after/], why: 'the coloured tiles and the two pictures of the panes, and the white thumb of a switch' },
+  'settings.css': { exempt: [/\.pref-icon/, /input\[type='checkbox'\]\[role='switch'\]::after/], why: 'the coloured tiles of the panes, and the white thumb of a switch' },
   'annotate.css': { exempt: [/\.annotate-text/], why: 'the text typed over a screenshot is drawn over a picture, not over the interface' },
   'popovers.css': {},
   'command-bar.css': {},
@@ -51,6 +51,7 @@ const MIGRATED: Record<string, { exempt?: RegExp[]; why?: string }> = {
   'call-drawings.css': {},
   'phone-bar.css': {},
   'ask-sheet.css': {},
+  'leave-sheet.css': {},
   'file-offer.css': {},
   'import-sheet.css': {},
   'find-replace.css': {},
@@ -71,10 +72,12 @@ const MIGRATED: Record<string, { exempt?: RegExp[]; why?: string }> = {
   'tabs-ui.css': {},
   'live-folders.css': {},
   'local-site.css': {},
+  'pdf-ocr.css': {},
   'space-menu.css': {},
   'tidy-panel.css': {},
   'dead-tabs.css': {},
   'certificate.css': {},
+  'clientcert.css': {},
   'restore-sheet.css': {},
   'sync-conflict.css': {},
   // The bar over each pane of a split view (SPEC § 18.5).
@@ -99,7 +102,6 @@ const MIGRATED: Record<string, { exempt?: RegExp[]; why?: string }> = {
   // The launch sheets: the question of a page that holds the navigation, the welcome of the first launch, the news of an update.
   // « Partager avec … »: the picker of what a page may share (a display, a window), with pictures, a search and the keyboard.
   'share-picker.css': {},
-  'welcome-sheet.css': {},
   'whats-new.css': {},
   // « Vous venez d’Arc ? »: the guide that maps the names of another browser to Lucium's.
   'arc-guide.css': {},
@@ -150,6 +152,7 @@ const MIGRATED: Record<string, { exempt?: RegExp[]; why?: string }> = {
   'window.css': {},
   // The buttons of the system over the window (Windows) and the room for the traffic lights: lengths and attributes only.
   'window-controls.css': {},
+  'system-text.css': {},
   'private.css': {},
   'host-text.css': {},
   'extension-settings.css': {},

@@ -4,7 +4,7 @@
 /** The question as it is drawn: the words and the buttons, in the order of the box of the system they stand for. */
 export interface AskSheetContent {
   /** A stable name for the checks that drive the window (the words change with the language). */
-  name: 'quit' | 'clear-all' | 'clear-cache'
+  name: 'quit' | 'clear-all' | 'clear-cache' | 'unsent'
   /** `destroy`: a red tile and a red main button. `question`: the accent. */
   tone: 'question' | 'destroy'
   /** An icon of src/renderer/ui/icons. */
@@ -17,6 +17,8 @@ export interface AskSheetContent {
   cancelId: number
   /** The button that has the focus: Return answers it. */
   defaultId: number
+  /** The cancel is the safe answer and the main button: it goes to the right, as « Rester sur la page » does. */
+  safeLast?: boolean
   /** The label of the box to tick, when the question has one. */
   check?: string
 }
@@ -62,7 +64,8 @@ export function askSheetAnswer(content: AskSheetContent, response: unknown, chec
   return { response, checked: content.check !== undefined && checked === true }
 }
 
-/** The buttons as the foot draws them, left to right: the cancel first, the main one (the first of `buttons`) last. */
-export function askSheetOrder(content: Pick<AskSheetContent, 'buttons' | 'cancelId'>): number[] {
-  return [content.cancelId, ...content.buttons.map((_, index) => index).filter((index) => index !== content.cancelId).reverse()]
+/** The buttons as the foot draws them, left to right: the cancel first, the main one (the first of `buttons`) last; the other way round with `safeLast`. */
+export function askSheetOrder(content: Pick<AskSheetContent, 'buttons' | 'cancelId' | 'safeLast'>): number[] {
+  const order = [content.cancelId, ...content.buttons.map((_, index) => index).filter((index) => index !== content.cancelId).reverse()]
+  return content.safeLast ? order.reverse() : order
 }

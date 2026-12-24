@@ -1,6 +1,7 @@
 // A layer of the class Browser (browser.ts; the order of the layers: docs/architecture.md). Captures of the page, the history of a profile,
 // and the openers of the surfaces of their own (settings, the tooltip window), and the Extensions page, which is a tab.
 
+import type { Page } from '../engine/types'
 import type { StoreViewRect } from '@shared/store-view'
 import { type WebContents } from 'electron'
 import type { SettingsAnchor, SettingsPane, TooltipRequest } from '@shared/ipc'
@@ -51,6 +52,12 @@ export abstract class BrowserCapture extends BrowserReload {
    * captured, so it also works in a split view. Null when the selection is not over a page.
    */
   async captureRegion(drawn: Bounds): Promise<Buffer | null> {
+    const region = this.regionUnder(drawn)
+    return region ? region.page.capture(false, region.rect) : null
+  }
+
+  /** The pane under a rectangle drawn on the window, and the part of its page it covers (`rect` in the pane's own coordinates, `share` as shares of the pane). */
+  protected regionUnder(drawn: Bounds): { tabId: string; page: Page; rect: Bounds; share: Bounds } | null {
     const state = this.store.get()
     const active = activeTab(state)
     if (!active) return null
@@ -77,7 +84,8 @@ export abstract class BrowserCapture extends BrowserReload {
     const y = Math.max(0, Math.round(rect.y - pane.bounds.y))
     const width = Math.min(Math.round(rect.width), Math.round(pane.bounds.width) - x)
     const height = Math.min(Math.round(rect.height), Math.round(pane.bounds.height) - y)
-    return width > 0 && height > 0 ? page.capture(false, { x, y, width, height }) : null
+    if (width <= 0 || height <= 0) return null
+    return { tabId: pane.id, page, rect: { x, y, width, height }, share: { x: x / pane.bounds.width, y: y / pane.bounds.height, width: width / pane.bounds.width, height: height / pane.bounds.height } }
   }
 
   /**

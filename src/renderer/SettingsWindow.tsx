@@ -223,7 +223,8 @@ export function SettingsView({ snapshot, initialQuery = '', initialGuide = null,
     // A group in a folded section (« Fonctions en option ») opens it first: a closed one has no place to scroll to.
     for (let fold = group?.closest('details') ?? null; fold; fold = fold.parentElement?.closest('details') ?? null) fold.open = true
     const end = landOnGroup(el, group)
-    if (sub !== null) document.getElementById('pane-heading')?.focus({ preventScroll: true })
+    // A subpage that is searched first (the shortcuts) takes the focus in its field: a focus ring on the title says nothing there.
+    if (sub !== null) (el.querySelector<HTMLElement>('[data-autofocus]') ?? document.getElementById('pane-heading'))?.focus({ preventScroll: true })
     else if (group) focusLanding(group)
     if (entry) {
       entry.scrollIntoView?.({ block: 'center' })
@@ -279,7 +280,9 @@ export function SettingsView({ snapshot, initialQuery = '', initialGuide = null,
       }
       // A subpage goes back to its page, as its way back does; not while a field is being typed in (Escape is the field's there).
       const back = document.querySelector<HTMLButtonElement>('.subpage-back')
-      if (back && (backKey || !typingIn(e.target))) {
+      // The field a subpage opens on holds nothing yet: Escape still goes back from it.
+      const emptyArrival = e.target instanceof HTMLInputElement && e.target.hasAttribute('data-autofocus') && e.target.value === ''
+      if (back && (backKey || emptyArrival || !typingIn(e.target))) {
         e.preventDefault()
         back.click()
       }

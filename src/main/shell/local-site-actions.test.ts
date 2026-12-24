@@ -196,6 +196,7 @@ describe('the room of the page under the strip', () => {
       phoneRoom
     })
     fake.self['pageStage'] = methodsOf(Browser.prototype)['pageStage']
+    fake.self['regionUnder'] = methodsOf(Browser.prototype)['regionUnder']
     await methodsOf(Browser.prototype)['captureRegion']!.call(fake.self, { x: 0, y: 40, width: 100, height: 600 })
     expect(capture).toHaveBeenCalledWith(false, { x: 0, y: 0, width: 100, height: 566 })
   })

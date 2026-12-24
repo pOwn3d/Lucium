@@ -18,6 +18,7 @@ const api: PageAnnotateApi = {
   edit: (command: PageEdit) => ipcRenderer.invoke(PAGE_ANNOTATE_CHANNEL.edit, command),
   setLaser: (style: LaserStyle) => ipcRenderer.invoke(PAGE_ANNOTATE_CHANNEL.laser, style),
   stop: () => ipcRenderer.invoke(PAGE_ANNOTATE_CHANNEL.stop),
+  share: () => ipcRenderer.invoke(PAGE_ANNOTATE_CHANNEL.share),
   // The drag is a stream of pointer positions: sent, not asked (nothing comes back, and the next position does not wait for the last).
   dragBar: (drag: BarDrag) => ipcRenderer.send(PAGE_ANNOTATE_CHANNEL.drag, drag),
   openBarMenu: (anchor: BarMenuAnchor) => ipcRenderer.invoke(PAGE_ANNOTATE_CHANNEL.menu, anchor),

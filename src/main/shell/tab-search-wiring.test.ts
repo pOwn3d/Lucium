@@ -56,7 +56,7 @@ function menuOf(state: SidebarState, open: OverlayRequest | null = null) {
     } as Record<string, unknown>,
     { get: (target, prop: string) => (prop in target ? target[prop] : () => false) }
   )
-  const actions = new Proxy({ windows: () => [], extensions: () => [], sessionStart: 0, window: () => ({}) } as Record<string, unknown>, { get: (target, prop: string) => (prop in target ? target[prop] : () => {}) })
+  const actions = new Proxy({ windows: () => [], extensions: () => [], closedWindows: () => [], sessionStart: 0, window: () => ({}) } as Record<string, unknown>, { get: (target, prop: string) => (prop in target ? target[prop] : () => {}) })
   const items = leaves(buildMenu(browser as never, storeOf(state) as never, actions as never) as unknown as Item[])
   return { item: (label: string) => items.find((i) => i.label === label), opened, closed: () => closed }
 }
@@ -139,5 +139,23 @@ describe('the sheet of the shortcuts, a function of its own', () => {
 
   it('keeps the Help menu entry that leads to Réglages › Raccourcis', () => {
     expect(menuOf(stateWith({})).item('Raccourcis clavier essentiels')).toBeDefined()
+  })
+})
+
+describe('the sheet of the essential shortcuts (Help menu)', () => {
+  const essentials = { panel: 'shortcuts', essentials: true } as const
+
+  it('opens whether or not the sheet of ⌘/ is on, and takes no other value of `essentials`', () => {
+    for (const shortcutHelp of [true, false]) {
+      expect(validOverlay(essentials, storeOf(stateWith({ shortcutHelp })))).toBe(true)
+      expect(opens({ shortcutHelp }, essentials)).toBe(true)
+    }
+    expect(validOverlay({ panel: 'shortcuts', essentials: 'yes' }, storeOf(stateWith({ shortcutHelp: true })))).toBe(false)
+  })
+
+  it('is what « Raccourcis clavier essentiels » opens', () => {
+    const menu = menuOf(stateWith({}))
+    menu.item('Raccourcis clavier essentiels')!.click!()
+    expect(menu.opened).toEqual([essentials])
   })
 })

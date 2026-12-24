@@ -145,6 +145,7 @@ describe('the Dock badge, wired to the windows', () => {
       pages: new Map(),
       permissionAnswers: new Map(),
       authAnswers: new Map(),
+      certificateAnswers: new Map(),
       reviewAnswers: new Map(),
       dialogAnswers: new Map(),
       leaveAnswers: new Map(),

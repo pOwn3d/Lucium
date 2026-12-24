@@ -56,7 +56,7 @@ html.private .shell {
 .tb-button:hover:not(:disabled) { background: var(--tb-hover); }
 /* A disabled glyph is a dimmer glyph (25 %), not a faded button: the global disabled opacity does not apply here. */
 .tb-button:disabled, .tb-link:disabled { opacity: 1; color: var(--tb-icon-off); }
-/* « Vider le cache du site et recharger »: unavailable it keeps its tooltip, so it is not `disabled`; at work its icon is the accent and a thin bar slides under it. */
+/* « Vider le cache et recharger »: unavailable it keeps its tooltip, so it is not `disabled`; at work its icon is the accent and a thin bar slides under it. */
 .tb-button.tb-purge[aria-disabled='true'] { color: var(--tb-icon-off); background: none; }
 .tb-button.tb-purge.clearing { position: relative; color: var(--accent); }
 .tb-purge.clearing::after { content: ''; position: absolute; left: 6px; bottom: 2px; width: 7px; height: 2px; border-radius: 1px; background: var(--accent); animation: tb-purge 0.9s ease-in-out infinite alternate; }

@@ -19,6 +19,37 @@ export class OcrError extends Error {
 /** A system's recognition: the text of a PNG already checked, empty when there is none. Rejects with an OcrError. */
 export type OcrEngine = (png: Buffer, language: Language) => Promise<string>
 
+/** A line of the picture: its words, and its place as shares (0 to 1) of the picture, from its top left corner. */
+export interface OcrLine {
+  text: string
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+/** The same recognition, line by line with their places. */
+export type OcrLineEngine = (png: Buffer, language: Language) => Promise<OcrLine[]>
+
+/** The most lines read from one picture. */
+export const OCR_LINES_MAX = 500
+
+/** What an engine answered for the lines, checked: a list of [text, x, y, width, height]; anything else fails. Places are kept inside the picture. */
+export function linesOfAnswer(raw: unknown): OcrLine[] {
+  if (!Array.isArray(raw)) throw new OcrError('failed')
+  const lines: OcrLine[] = []
+  for (const entry of raw as unknown[]) {
+    if (!Array.isArray(entry) || entry.length !== 5 || typeof entry[0] !== 'string' || !entry.slice(1).every((n) => typeof n === 'number' && Number.isFinite(n))) throw new OcrError('failed')
+    const [text, x, y, width, height] = entry as [string, number, number, number, number]
+    const left = Math.min(1, Math.max(0, x))
+    const top = Math.min(1, Math.max(0, y))
+    const line = { text: text.trim(), x: left, y: top, width: Math.min(1 - left, Math.max(0, width)), height: Math.min(1 - top, Math.max(0, height)) }
+    if (line.text) lines.push(line)
+    if (lines.length >= OCR_LINES_MAX) break
+  }
+  return lines
+}
+
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
 
 /** Throws unless `png` is a PNG within the bounds (its size on the disk, and the width and height its first chunk names). */
@@ -32,16 +63,21 @@ export function checkImage(png: Buffer): void {
   if (width > OCR_LIMITS.side || height > OCR_LIMITS.side || width * height > OCR_LIMITS.pixels) throw new OcrError('too-large')
 }
 
-/** The text of `png` by `engine`, trimmed; empty when the image holds none. */
-export async function recognize(png: Buffer, language: Language, engine: OcrEngine): Promise<string> {
+async function read<Result>(png: Buffer, language: Language, engine: (png: Buffer, language: Language) => Promise<Result>): Promise<Result> {
   checkImage(png)
-  let text: string
   try {
-    text = await engine(png, language)
+    return await engine(png, language)
   } catch (error) {
     if (error instanceof OcrError) throw error
     console.warn('[ocr] the engine failed:', error instanceof Error ? error.name : typeof error)
     throw new OcrError('failed')
   }
-  return text.trim()
 }
+
+/** The text of `png` by `engine`, trimmed; empty when the image holds none. */
+export async function recognize(png: Buffer, language: Language, engine: OcrEngine): Promise<string> {
+  return (await read(png, language, engine)).trim()
+}
+
+/** The lines of `png` by `engine`, within the same bounds. */
+export const recognizeLines = (png: Buffer, language: Language, engine: OcrLineEngine): Promise<OcrLine[]> => read(png, language, engine)

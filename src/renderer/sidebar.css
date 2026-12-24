@@ -1,4 +1,5 @@
 @import './ui/ui-tokens.css';
+@import './palette.css';
 /*
  * The sidebar, at the measures of the spec (docs/refonte/SPEC.md § 5.1; sidebar-measures.test.ts pins them):
  *  - 280 px wide by default (220 narrow, 200 at the least), a 8 px inset on each side, 10 px above the favourites;
@@ -511,3 +512,8 @@
    background of their own, so that their icons hold 3:1 (builtin-backgrounds.ts `BUTTON_SCRIM`, measured by scripts/background-contrast). The rest of the picture is
    untouched; a button in its hover or focus state keeps its own background. */
 .sidebar.button-scrim :is(.tab-button, .tab-thaw):not(:hover, :focus-visible) { background: color-mix(in srgb, var(--veil-dark) var(--button-scrim), transparent); }
+
+/* macOS « Différencier sans la couleur »: the badge of a container carries the first letter of its name.
+   The ink is a fixed black in both schemes: the container colours do not change with the theme, and white is unreadable on most of them. */
+:root[data-differentiate] .sidebar .container-badge { display: grid; place-items: center; width: 13px; height: 13px; color: var(--fixed-000000); font-size: 9px; font-weight: var(--g-fort); line-height: 1; }
+:root[data-differentiate] .sidebar .container-badge::after { content: attr(data-initial); }

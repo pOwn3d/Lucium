@@ -315,7 +315,7 @@ export abstract class BrowserCommands extends BrowserOverlay {
   }
 
   /**
-   * « Vider le cache du site et recharger » (button, menu, command bar, ⌥⌘R): the caches of the site on screen only (HTTP cache, Cache Storage, service
+   * « Vider le cache et recharger » (button, menu, command bar, ⌥⌘R): the caches of the site on screen only (HTTP cache, Cache Storage, service
    * workers of its origin), then a reload past the cache. The person is asked first, here, so that no way in skips the question. Cookies, storage, sign-ins and history stay: every kind erased is named. The menu entry
    * « Effacer le cache et actualiser » empties the whole HTTP cache instead.
    */

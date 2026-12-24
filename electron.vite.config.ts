@@ -116,6 +116,8 @@ export default defineConfig(({ mode }) => (refuseFeedInEnvFiles(mode), {
           'call-window': resolve(__dirname, 'src/renderer/call-window.html'),
           settings: resolve(__dirname, 'src/renderer/settings.html'),
           taskmanager: resolve(__dirname, 'src/renderer/taskmanager.html'),
+          // « Traduire du texte… » (main/shell/text-translate-window.ts).
+          'translate-text': resolve(__dirname, 'src/renderer/translate-text.html'),
           about: resolve(__dirname, 'src/renderer/about.html'),
           extensions: resolve(__dirname, 'src/renderer/extensions.html'),
           // The annotated window share (on by default; LUCIUM_ANNOTATE=0 turns it off): the view window and the command window.

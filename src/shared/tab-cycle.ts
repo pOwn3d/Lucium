@@ -45,9 +45,9 @@ export const CYCLE_PANEL = {
   /** Between the cards and the edges of their row. */
   padding: 12,
   gap: 10,
-  card: { width: 150, height: 125 },
+  card: { width: 150, height: 142 },
   /** Head + (card + padding on both sides) + foot. */
-  height: 225,
+  height: 242,
   /** Narrowest the panel gets: the reminder of the keys has to fit even with two cards. */
   minWidth: 480,
   /** As many cards at once; with more, the row scrolls. */

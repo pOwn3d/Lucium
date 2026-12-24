@@ -74,6 +74,10 @@ describe('the confirmation', () => {
     expect(one.detail).not.toContain('tous les profils')
     expect(clearAllPrompt(several, 'travail', 'everything').message).toBe(frenchSpaces('Tout effacer dans le profil « Travail » ?'))
     expect(clearAllPrompt(several, 'travail', 'everything').detail).toContain('Effacer tous les profils')
+    // Which profile and since when, whether there is one profile or several.
+    expect(clearAllPrompt(several, 'travail', 'everything').detail).toContain(frenchSpaces('du profil « Travail » seront effacés, depuis toujours.'))
+    expect(one.detail).toContain('depuis toujours')
+    expect(one.detail).not.toContain('{name}')
   })
 
   it('counts the spared sites, in the singular and the plural', () => {

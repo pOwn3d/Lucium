@@ -15,8 +15,8 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const require = createRequire(import.meta.url)
 const NAME = 'Lucium'
 /** Bump when this script changes what the copy contains: the copy is made again. */
-const RECIPE = 4
-const LOCAL_NETWORK_REASON = 'Lucium ouvre les pages des appareils de votre réseau local (domotique, NAS, imprimante, serveur de la maison).'
+const RECIPE = 5
+const LOCAL_NETWORK_REASON = 'Lucium ouvre les pages des appareils de votre réseau local (domotique, NAS, imprimante, serveur de la maison) et s’y synchronise avec votre iPhone.'
 
 const dist = join(root, '.dev-electron')
 const app = join(dist, `${NAME}.app`)

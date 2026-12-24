@@ -1,0 +1,23 @@
+/* A scanned PDF (shared/pdf-ocr.ts): the banner above the viewer and the panel of the text at its right, in the room the shell leaves free. */
+.pdf-ocr-banner {
+  position: absolute; left: 0; right: 0; top: 0; height: 44px; box-sizing: border-box; display: flex; align-items: center; gap: var(--e-2);
+  padding: 0 var(--e-2) 0 var(--e-3); border-radius: var(--r-petit); background: var(--surface-2); color: var(--texte); font-size: var(--t-aide);
+}
+.pdf-ocr-banner > p { flex: 1; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pdf-ocr-panel {
+  position: absolute; top: 0; right: 0; bottom: 0; width: 300px; box-sizing: border-box; display: flex; flex-direction: column; gap: var(--e-2);
+  padding: var(--e-3); border-radius: var(--r-petit); background: var(--surface-2); color: var(--texte); font-size: var(--t-aide); overflow-y: auto;
+}
+.pdf-ocr-panel header { display: flex; align-items: center; justify-content: space-between; }
+.pdf-ocr-panel h2, .pdf-ocr-panel p { margin: 0; }
+.pdf-ocr-panel pre {
+  flex: 1; min-height: 120px; margin: 0; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; user-select: text;
+  padding: var(--e-2); border: 1px solid var(--ligne); border-radius: var(--r-petit);
+}
+.pdf-ocr-unclear { display: flex; flex-direction: column; gap: var(--e-2); padding: var(--e-2); border: 1px solid var(--ligne); border-radius: var(--r-petit); }
+.pdf-ocr-unclear h3 { margin: 0; font-size: inherit; }
+.pdf-ocr-muted { color: var(--texte-2); }
+@media (prefers-contrast: more) {
+  .pdf-ocr-banner, .pdf-ocr-panel { border: 1px solid var(--texte); }
+}
+:root[data-contrast='more'] .pdf-ocr-banner, :root[data-contrast='more'] .pdf-ocr-panel { border: 1px solid var(--texte); }

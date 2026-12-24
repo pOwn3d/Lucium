@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { OFFER_ARM_MS, type FileOfferRow } from '@shared/file-offer'
 import { click, mount, settle, type Mounted } from './dom.test-support'
 import { FileOfferSheet } from './FileOfferSheet'
+import { frenchSpaces } from '@shared/french-typography'
 
 const fileOfferAnswer = vi.hoisted(() => vi.fn(async (_answer: unknown) => ({ ok: true }) as unknown))
 vi.mock('./api', () => ({ api: () => ({ fileOfferAnswer, fileOfferThumbnail: async () => null }), useSnapshot: () => null }))
@@ -104,7 +105,7 @@ describe('the sheet of recent files', () => {
     w.arm()
     await click(w.row(1))
     await settle(() => w.attachButton.click())
-    expect(w.row(1).textContent).toContain('Ce fichier n’est plus à cet emplacement')
+    expect(w.row(1).textContent).toContain('Fichier déplacé ou supprimé')
     expect(w.row(1).getAttribute('aria-disabled')).toBe('true')
     await click(w.row(1))
     expect(w.row(1).getAttribute('aria-selected')).toBe('false')
@@ -117,5 +118,38 @@ describe('a long name of wide characters', () => {
     expect(css).toContain('.file-offer-ext { flex: none; }')
     expect(css).toContain('.file-offer-stem { min-width: 0; overflow: hidden; text-overflow: ellipsis; }')
     expect(css).not.toContain('32px 1fr')
+  })
+})
+
+describe('what a row says', () => {
+  const list = (multiple: boolean, given: FileOfferRow[]) => {
+    mounted = mount(createElement(FileOfferSheet, { id: 'o1', host: 'a.example', multiple, rows: given }))
+    return mounted.container
+  }
+
+  it('says that nothing leaves before a choice, and that several files are possible when they are', () => {
+    expect(list(false, rows).textContent).toContain('Rien ne part avant que vous choisissiez.')
+    expect(list(false, rows).textContent).not.toContain('Plusieurs fichiers possibles.')
+    mounted!.unmount()
+    expect(list(true, rows).textContent).toContain('Plusieurs fichiers possibles. Rien ne part avant que vous choisissiez.')
+  })
+
+  it('gives the folder then the age, the type in a box, and all of it to a screen reader', () => {
+    vi.spyOn(Date, 'now').mockReturnValue(120_000)
+    const root = list(false, rows)
+    expect(root.querySelector('#file-offer-1 .file-offer-about')!.textContent).toBe(frenchSpaces('Téléchargements · il y a 2 min'))
+    expect(root.querySelector('#file-offer-1 .file-offer-picture')!.textContent).toBe('PDF')
+    expect(root.querySelector('#file-offer-1 .file-offer-picture')!.getAttribute('data-family')).toBe('pdf')
+    expect(root.querySelector('#file-offer-0')!.getAttribute('aria-label')).toBe(frenchSpaces('shot, image PNG, Captures, il y a 2 min'))
+  })
+
+  it('draws a file already gone greyed from the start, and never chooses it', async () => {
+    const root = list(false, [rows[0]!, { ...rows[1]!, gone: true }])
+    now += OFFER_ARM_MS
+    const gone = root.querySelector<HTMLElement>('#file-offer-1')!
+    expect(gone.getAttribute('aria-disabled')).toBe('true')
+    expect(gone.textContent).toContain('Fichier déplacé ou supprimé')
+    await click(gone)
+    expect(gone.getAttribute('aria-selected')).toBe('false')
   })
 })

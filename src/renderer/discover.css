@@ -6,16 +6,16 @@
  */
 /* The layer puts a panel 12vh under the top of the window (`.backdrop` of styles.css): the height is what is left under that, not under 8vh, which let the foot go 4vh
    past the bottom edge. */
-/* 720 px, the width of a sheet with a tool (design handoff § 4.6 and § 9); the grid of cards is two columns there. */
-.dv { display: flex; flex-direction: column; width: min(720px, calc(100% - 2 * var(--sp-4))); max-height: calc(100vh - 12vh - var(--sp-5)); overflow: hidden; border-radius: var(--r-xl); }
+/* 820 px (board DC01): the path and the tip side by side, the grid of cards in two columns. */
+.dv { display: flex; flex-direction: column; width: min(820px, calc(100% - 2 * var(--sp-4))); max-height: calc(100vh - 12vh - var(--sp-5)); overflow: hidden; border-radius: var(--r-xl); }
 
-.dv-head { display: grid; gap: var(--sp-2); padding: var(--sp-4) var(--sp-5) var(--sp-3); background: linear-gradient(135deg, var(--space-a), var(--space-b)); }
+.dv-head { display: grid; gap: var(--sp-2); padding: var(--sp-4) var(--sp-5) var(--sp-3); }
 .dv-title { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
 .dv-title h2 { display: flex; align-items: center; gap: var(--sp-2); margin: 0; font-size: var(--t-2xl); line-height: 1.15; font-weight: var(--w-semibold); }
 .dv-lead { margin: 0; max-width: 64ch; font-size: var(--t-m); line-height: 1.5; color: var(--text); }
 .dv .tk-field { border-color: var(--text-3); }
 /* The focus of the search field: the accent contour and the ring of the family. Without them `.tk-field:focus` (the same weight, later in the cascade of the
-   templates) would give back only its soft halo, 1,3 : 1 on the header. */
+   templates) would give back only its soft halo, 1,3 : 1 on the surface. */
 .dv .tk-field:focus { border-color: var(--accent); }
 .dv .tk-field:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 1px; }
 .dv .tk-btn { border-color: var(--text-3); }
@@ -25,6 +25,13 @@
 .dv .tk-search svg { stroke: var(--text-3); }
 
 .dv-filters { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-5); align-items: center; }
+/* The level is one segment, with the count of the cards at its right. */
+.dv-level { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); width: 100%; }
+.dv-level .dv-label { font-size: var(--t-s); color: var(--text); }
+.dv-level .dv-status { margin-left: auto; }
+.dv-seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 2px; border-radius: var(--r-m); background: var(--surface-2); }
+.dv-seg button { min-height: var(--target); padding: 0 10px; border: 1px solid transparent; border-radius: var(--r-s); background: transparent; color: var(--text-2); font: inherit; font-size: var(--t-s); font-weight: var(--w-semibold); cursor: pointer; }
+.dv-seg button[aria-pressed='true'] { border-color: var(--text-3); background: var(--surface); color: var(--text); }
 .dv-chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
 .dv-chips .dv-label { font-size: var(--t-s); font-weight: var(--w-semibold); color: var(--text); }
 .dv .tk-chip { border: 1px solid var(--text-3); background: var(--surface); color: var(--text); font-weight: var(--w-semibold); cursor: pointer; transition: background var(--dur); }
@@ -69,9 +76,9 @@
 .dv-empty { padding: var(--sp-5) var(--sp-4); }
 .dv-empty p { max-width: 44ch; }
 
-.dv-foot-note { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4); padding: var(--sp-2) var(--sp-5) var(--sp-3); border-top: 1px solid var(--line); font-size: var(--t-s); color: var(--text-2); }
+.dv-foot-note { display: flex; align-items: center; gap: var(--sp-4); padding: var(--sp-2) var(--sp-5) var(--sp-3); border-top: 1px solid var(--line); font-size: var(--t-s); color: var(--text-2); }
 .dv-privacy { min-width: 0; }
-.dv-foot-note .lu-btn { flex: none; }
+.dv-title .lu-btn { flex: none; }
 
 @media (max-width: 680px) {
   .dv-head, .dv-body, .dv-foot-note { padding-left: var(--sp-3); padding-right: var(--sp-3); }
@@ -85,7 +92,7 @@
 }
 /* « Forced colors » replaces the fills: the pressed chip would look like the others. */
 @media (forced-colors: active) {
-  .dv .tk-chip[aria-pressed='true'] { forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Highlight; }
+  .dv .tk-chip[aria-pressed='true'], .dv-seg button[aria-pressed='true'] { forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Highlight; }
 }
 @media (prefers-reduced-motion: reduce) {
   .dv .tk-chip { transition: none; }
@@ -100,7 +107,18 @@
  * The two guides at the head of the list (DiscoverPath.tsx, DiscoverTip.tsx): the path « Parcours de découverte » and the tip of the day. Tokens only; the
  * contours of a box and of a button are `--text-3` like the rest of the panel. Nothing moves, so there is no animation to pause or to cut.
  */
-.dv-guides { display: grid; gap: var(--sp-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); align-items: start; padding-top: var(--sp-3); }
+.dv-guides { display: grid; gap: var(--sp-4); grid-template-columns: minmax(0, 1fr) 300px; align-items: start; padding-top: var(--sp-3); }
+@media (max-width: 720px) { .dv-guides { grid-template-columns: minmax(0, 1fr); } }
+.dv-side { display: grid; gap: var(--sp-3); align-content: start; }
+/* The path is a column of its own, without a box: each step is a card. */
+.dv-path.dv-guide { padding: 0; border: 0; background: transparent; }
+.dv-path-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-2); }
+.dv-path-head h3 { flex: 1; font-size: var(--t-l); }
+.dv-progress { height: 4px; overflow: hidden; border-radius: 2px; background: var(--tile); }
+.dv-progress i { display: block; height: 100%; background: var(--accent); }
+.dv-tip.dv-guide { border-color: transparent; background: var(--tile); }
+.dv-tip h3 { font-size: var(--t-s); letter-spacing: 0.03em; text-transform: uppercase; color: var(--text-2); }
+.dv-step-where { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
 .dv-guide { display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-4); border: 1px solid var(--line-strong); border-radius: var(--r-l); background: var(--surface); }
 .dv-guide h3 { margin: 0; font-size: var(--t-xl); font-weight: var(--w-semibold); }
 .dv-guide p { margin: 0; user-select: text; }
@@ -108,10 +126,10 @@
 .dv-guide-text { font-size: var(--t-m); line-height: 1.5; color: var(--text-2); }
 .dv-guide-where b { font-weight: var(--w-semibold); color: var(--text); }
 .dv-guide-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin-top: var(--sp-2); }
-.dv-guide-progress { flex: 1 1 12em; font-size: var(--t-s); color: var(--text); }
+.dv-guide-progress { font-size: var(--t-s); color: var(--text); }
 .dv-guide-note { min-height: 1.4em; font-size: var(--t-s); color: var(--text-2); }
 .dv-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); }
-.dv-step { display: flex; align-items: flex-start; gap: var(--sp-3); }
+.dv-step { display: flex; align-items: flex-start; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4); border: 1px solid var(--line-strong); border-radius: var(--r-l); background: var(--surface); }
 .dv-step input[type='checkbox'], .dv-tipbox input[type='checkbox'] { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--accent); cursor: pointer; }
 .dv-step-body { flex: 1; min-width: 0; display: grid; gap: 2px; }
 .dv-step-body label { display: flex; align-items: center; min-height: 24px; font-size: var(--t-m); font-weight: var(--w-semibold); color: var(--text); cursor: pointer; }

@@ -58,7 +58,10 @@ describe('filterEntity: what the vectors do not say', () => {
     ['profileNames', { work: 3 }],
     ['profileNames', { 'bad id!': 'x' }],
     ['profileNames', { work: 'x'.repeat(41) }],
-    ['profileNames', Object.fromEntries(Array.from({ length: 65 }, (_, n) => [`p${n}`, 'x']))]
+    ['profileNames', Object.fromEntries(Array.from({ length: 65 }, (_, n) => [`p${n}`, 'x']))],
+    ['readerThemes', 'x'],
+    // A list with a theme that could not be read is refused whole.
+    ['readerThemes', [{ id: 'a1', name: 'Pâle', bg: '#EAF2E6', fg: '#8FA88A', link: '#2E5E1F', font: 'serif', size: 17, lineHeight: 1.6, width: 'normal' }]]
   ])('refuses %s with the value %j', (key, value) => {
     expect(setting(key, value)).toEqual({ accepted: false, reason: 'invalid-value' })
   })
@@ -69,7 +72,8 @@ describe('filterEntity: what the vectors do not say', () => {
     ['autoArchiveHours', 0],
     ['autoArchiveHours', 24 * 366],
     ['searchUrlTemplate', 'https://duckduckgo.com/?q=%s'],
-    ['profileNames', { work: 'Travail', perso: 'Perso' }]
+    ['profileNames', { work: 'Travail', perso: 'Perso' }],
+    ['readerThemes', [{ id: 'a1', name: 'Atelier', bg: '#EAF2E6', fg: '#20301C', link: '#2E5E1F', font: 'serif', size: 17, lineHeight: 1.6, width: 'normal' }]]
   ])('accepts %s with the value %j', (key, value) => {
     expect(setting(key, value)).toEqual({ accepted: true, fields: { value } })
   })

@@ -9,12 +9,12 @@
 import { escapeHtml } from './error-pages'
 import { t } from './i18n'
 import { pageTokens } from './page-tokens'
+import { READER_BUILTIN_COLOURS, cleanReaderTheme, isReaderThemeId, isReaderThemeRef, type ReaderBuiltinId, type ReaderTheme, type ReaderThemeChange, type ReaderThemeRef } from './reader-theme'
+import { READER_THEME_STYLE, readerThemeScript, type ReaderThemeState } from './reader-theme-panel'
 
-/** `readable` is a stack of faces the system already has (wide letters, open shapes); no font file is shipped. */
-export const READER_FONTS = ['serif', 'sans', 'readable'] as const
+/** `readable` is a stack of faces the system already has (wide letters, open shapes); no font file is shipped. `mono` is offered by a theme only. */
+export const READER_FONTS = ['serif', 'sans', 'readable', 'mono'] as const
 export const READER_WIDTHS = ['narrow', 'normal', 'wide'] as const
-/** `auto` follows the system (light or dark), as the reader always did. */
-export const READER_THEMES = ['auto', 'light', 'sepia', 'night', 'contrast', 'gray'] as const
 /** Line height, letter spacing and word spacing: three steps each, the first being the reader's own. */
 export const READER_LEVELS = ['normal', 'wide', 'wider'] as const
 /** How many lines stay lit around the pointer (0: the focus is off). */
@@ -27,7 +27,8 @@ export interface ReaderPrefs {
   font: (typeof READER_FONTS)[number]
   size: number
   width: (typeof READER_WIDTHS)[number]
-  theme: (typeof READER_THEMES)[number]
+  /** `auto` follows the system (light or dark), as the reader always did. */
+  theme: ReaderThemeRef
   lineHeight: (typeof READER_LEVELS)[number]
   letters: (typeof READER_LEVELS)[number]
   words: (typeof READER_LEVELS)[number]
@@ -44,7 +45,7 @@ const oneOf = <T extends string>(list: readonly T[], value: unknown): value is T
 export function parseReaderPrefs(raw: unknown): ReaderPrefs | null {
   if (typeof raw !== 'object' || raw === null) return null
   const p = raw as Record<string, unknown>
-  if (!oneOf(READER_FONTS, p['font']) || !oneOf(READER_WIDTHS, p['width']) || !oneOf(READER_THEMES, p['theme'])) return null
+  if (!oneOf(READER_FONTS, p['font']) || !oneOf(READER_WIDTHS, p['width']) || !isReaderThemeRef(p['theme'])) return null
   if (!oneOf(READER_LEVELS, p['lineHeight']) || !oneOf(READER_LEVELS, p['letters']) || !oneOf(READER_LEVELS, p['words'])) return null
   const focus = READER_FOCUS.find((f) => f === p['focus'])
   if (focus === undefined) return null
@@ -53,9 +54,26 @@ export function parseReaderPrefs(raw: unknown): ReaderPrefs | null {
   return { font: p['font'], size, width: p['width'], theme: p['theme'], lineHeight: p['lineHeight'], letters: p['letters'], words: p['words'], focus }
 }
 
-export type ReaderMessage = { kind: 'prefs'; prefs: ReaderPrefs } | { kind: 'quit' } | { kind: 'read'; /** How far the article is scrolled, 0 to 1. */ share: number }
+export type ReaderMessage =
+  | { kind: 'prefs'; prefs: ReaderPrefs }
+  | { kind: 'quit' }
+  | { kind: 'read'; /** How far the article is scrolled, 0 to 1. */ share: number }
+  /** A popover or a sheet of the page is open or not: while it is, Escape is the page's. */
+  | { kind: 'panel'; open: boolean }
+  | { kind: 'theme'; change: ReaderThemeChange; open: boolean }
 
-/** What a title of the page says to the shell: only `<nonce>:quit`, `<nonce>:read:<share>` or `<nonce>:<the choices as JSON>`; any other title (the article's own, a wrong nonce, broken JSON) is not a message. */
+/** A theme of the person to keep or to delete, checked like anything a page sends; null for anything else. */
+function themeMessage(body: string): ReaderMessage | null {
+  const raw: unknown = JSON.parse(body)
+  if (typeof raw !== 'object' || raw === null) return null
+  const { save, use, delete: gone, open } = raw as Record<string, unknown>
+  if (typeof open !== 'boolean') return null
+  if (isReaderThemeId(gone)) return { kind: 'theme', change: { kind: 'delete', id: gone }, open }
+  const theme = cleanReaderTheme(save)
+  return theme && typeof use === 'boolean' ? { kind: 'theme', change: { kind: 'save', theme, use }, open } : null
+}
+
+/** What a title of the page says to the shell: only `<nonce>:quit`, `<nonce>:read:<share>`, `<nonce>:panel:0|1`, `<nonce>:theme:<JSON>` or `<nonce>:<the choices as JSON>`; any other title (the article's own, a wrong nonce, broken JSON) is not a message. */
 export function readerMessage(title: string, nonce: string): ReaderMessage | null {
   const prefix = `${nonce}:`
   if (!title.startsWith(prefix)) return null
@@ -65,12 +83,26 @@ export function readerMessage(title: string, nonce: string): ReaderMessage | nul
     const share = body.length > 5 ? Number(body.slice(5)) : Number.NaN
     return share >= 0 && share <= 1 ? { kind: 'read', share } : null
   }
+  if (body === 'panel:0' || body === 'panel:1') return { kind: 'panel', open: body === 'panel:1' }
   try {
+    if (body.startsWith('theme:')) return themeMessage(body.slice(6))
     const prefs = parseReaderPrefs(JSON.parse(body))
     return prefs ? { kind: 'prefs', prefs } : null
   } catch {
     return null
   }
+}
+
+/**
+ * The choices a reader opens with: those kept from the article before, under the theme the profile chose (`chosen`; undefined where no choice is
+ * kept, as in a private window). A theme of the person brings its font and width; leaving one gives the reader's own back.
+ */
+export function readerOpeningPrefs(remembered: ReaderPrefs, themes: readonly ReaderTheme[], chosen: ReaderThemeRef | undefined): ReaderPrefs {
+  const ref = chosen ?? (remembered.theme.startsWith('u:') && !themes.some((t) => `u:${t.id}` === remembered.theme) ? 'auto' : remembered.theme)
+  if (ref === remembered.theme) return remembered
+  const theme = themes.find((t) => `u:${t.id}` === ref)
+  if (theme) return { ...remembered, theme: ref, font: theme.font, width: theme.width, size: 0, lineHeight: 'normal' }
+  return remembered.theme.startsWith('u:') ? { ...remembered, theme: ref, font: 'serif', width: 'normal', size: 0, lineHeight: 'normal' } : { ...remembered, theme: ref }
 }
 
 /** The attributes of `<html>` that carry the choices: the style of the page reads them. */
@@ -85,7 +117,7 @@ const columns = (width: number): string => `<svg ${GLYPH}><path d="M${12 - width
 export function readerPillMarkup(prefs: ReaderPrefs): string {
   const pressed = (on: boolean): string => ` aria-pressed="${on}"`
   const label = (key: Parameters<typeof t>[0]): string => escapeHtml(t(key))
-  const choice = (k: 'font' | 'width' | 'theme', v: string, name: Parameters<typeof t>[0], inner: string, cls = ''): string =>
+  const choice = (k: 'font' | 'width', v: string, name: Parameters<typeof t>[0], inner: string, cls = ''): string =>
     `<button type="button" data-k="${k}" data-v="${v}"${cls ? ` class="${cls}"` : ''}${pressed(prefs[k] === v)} aria-label="${label(name)}" title="${label(name)}">${inner}</button>`
   const step = (s: -1 | 1, name: Parameters<typeof t>[0], inner: string): string => `<button type="button" data-k="size" data-s="${s}" aria-label="${label(name)}" title="${label(name)}">${inner}</button>`
   const divider = '<span class="div" aria-hidden="true"></span>'
@@ -107,11 +139,7 @@ export function readerPillMarkup(prefs: ReaderPrefs): string {
     choice('width', 'normal', 'reader.colonne-normale', columns(12)) +
     choice('width', 'wide', 'reader.colonne-large', columns(16)) +
     divider +
-    choice('theme', 'light', 'reader.fond-clair', '<span class="dot light"></span>') +
-    choice('theme', 'sepia', 'reader.fond-sepia', '<span class="dot sepia"></span>') +
-    choice('theme', 'night', 'reader.fond-sombre', '<span class="dot night"></span>') +
-    choice('theme', 'gray', 'reader.fond-gris', '<span class="dot gray"></span>') +
-    choice('theme', 'contrast', 'reader.fond-contraste', '<span class="dot contrast"></span>') +
+    `<button type="button" data-k="themes" class="themes" aria-haspopup="dialog" aria-expanded="false" title="${label('reader.theme-titre')}">${label('reader.theme-bouton')}</button>` +
     divider +
     cycle('lineHeight', 'reader.interligne', `<svg ${GLYPH}><path d="M11 6h10M11 12h10M11 18h10M5 5v14M2.5 7.500 5 5l2.500 2.500M2.500 16.500 5 19l2.500-2.500"/></svg>`) +
     cycle('letters', 'reader.espacement-des-lettres', 'A·A') +
@@ -125,13 +153,17 @@ export function readerPillMarkup(prefs: ReaderPrefs): string {
   )
 }
 
+const builtin = (id: ReaderBuiltinId): { bg: string; fg: string; link: string } => READER_BUILTIN_COLOURS[id]
+
 /** The look of the choices (the themes, the fonts, the widths, the size) and of the pill. The colours are the reader's own, like the rest of its page. */
 export const READER_PILL_STYLE = `
-html[data-theme=light]{color-scheme:light;--bg:#fbfbf9;--fg:#232323;--muted:#707070;--line:#dcdcd6;--link:#0a58c9;--quote:#c9c9c2;--code:#efefea}
-html[data-theme=sepia]{color-scheme:light;--bg:#f4ecd8;--fg:#3a2f1f;--muted:#6a5c46;--line:#d9cdb0;--link:#8a4b08;--quote:#c9b996;--code:#ebe0c6}
-html[data-theme=night]{color-scheme:dark;--bg:#1b1b1f;--fg:#e6e6ea;--muted:#9a9aa5;--line:#38383b;--link:#6aa7ff;--quote:#4a4a4e;--code:#2a2a2d}
-html[data-theme=contrast]{color-scheme:dark;--bg:#000;--fg:#fff;--muted:#e6e6e6;--line:#fff;--link:#8fd8ff;--quote:#fff;--code:#141414}
-html[data-theme=gray]{color-scheme:light;--bg:#d9d9db;--fg:#262628;--muted:#505055;--line:#b4b4b8;--link:#0b4fb0;--quote:#a4a4a9;--code:#cdcdd0}
+html[data-theme=light]{color-scheme:light;--bg:${builtin('light').bg};--fg:${builtin('light').fg};--muted:#707070;--line:#dcdcd6;--link:${builtin('light').link};--quote:#c9c9c2;--code:#efefea}
+html[data-theme=sepia]{color-scheme:light;--bg:${builtin('sepia').bg};--fg:${builtin('sepia').fg};--muted:#6a5c46;--line:#d9cdb0;--link:${builtin('sepia').link};--quote:#c9b996;--code:#ebe0c6}
+html[data-theme=night]{color-scheme:dark;--bg:${builtin('night').bg};--fg:${builtin('night').fg};--muted:#9a9aa5;--line:#38383b;--link:${builtin('night').link};--quote:#4a4a4e;--code:#2a2a2d}
+html[data-theme=contrast]{color-scheme:dark;--bg:${builtin('contrast').bg};--fg:${builtin('contrast').fg};--muted:#b4b4bb;--line:#6f6f76;--link:${builtin('contrast').link};--quote:#8a8a92;--code:#141414}
+html[data-theme=gray]{color-scheme:light;--bg:${builtin('gray').bg};--fg:${builtin('gray').fg};--muted:#505055;--line:#c4c4c9;--link:${builtin('gray').link};--quote:#b4b4b9;--code:#dddde1}
+body{line-height:var(--tlh,1.65)}
+html[data-font=mono] body{font-family:ui-monospace,Menlo,Consolas,monospace}
 html[data-font=readable] body{font-family:Verdana,Tahoma,"Trebuchet MS",system-ui,sans-serif}
 html[data-lh=wide] body{line-height:1.9}html[data-lh=wider] body{line-height:2.25}
 html[data-ls=wide] body{letter-spacing:.05em}html[data-ls=wider] body{letter-spacing:.1em}
@@ -143,7 +175,7 @@ html[data-focus="0"] .rfocus{display:none}
 html[data-font=sans] body{font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif}
 html[data-width=narrow] main{max-width:560px}
 html[data-width=wide] main{max-width:860px}
-body{font-size:calc(20px + var(--step,0) * 2px)}
+body{font-size:calc(var(--tsize,20px) + var(--step,0) * 2px)}
 .rbar{position:fixed;left:0;top:0;width:100%;height:3px;background:var(--link);transform:scaleX(0);transform-origin:left;z-index:2}
 ${pageTokens('.rp', ['--surface', '--surface-2', '--accent', '--texte', '--texte-2', '--texte-3', '--ligne', '--accent-doux', '--survol'])}
 .rp{color-scheme:light dark;position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:2;box-sizing:border-box;display:flex;align-items:center;gap:2px;width:max-content;min-width:min(860px,calc(100% - 24px));max-width:calc(100% - 24px);overflow-x:auto;padding:5px;border-radius:12px;background:var(--surface);box-shadow:0 12px 32px rgb(0 0 0/.18),0 0 0 1px var(--ligne);color:var(--texte);font:13px/1 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;letter-spacing:normal;word-spacing:normal;white-space:nowrap}
@@ -154,21 +186,19 @@ ${pageTokens('.rp', ['--surface', '--surface-2', '--accent', '--texte', '--texte
 .rp button.serif{font-family:Georgia,serif}
 .rp button.readable{font-family:Verdana,Tahoma,sans-serif}
 .rp .div{flex:none;width:1px;height:20px;margin:0 5px;background:var(--ligne)}
-.rp button[data-k=theme][aria-pressed=true]{background:transparent}
-.rp .dot{width:18px;height:18px;border-radius:50%;box-shadow:inset 0 0 0 1px rgb(128 128 140/.55)}
-.rp button[aria-pressed=true] .dot{box-shadow:inset 0 0 0 1px rgb(128 128 140/.55),0 0 0 2px var(--surface),0 0 0 4px var(--accent)}
-.rp .dot.light{background:#fafaf9}.rp .dot.sepia{background:#f4ecd8}.rp .dot.night{background:#1b1b1f}.rp .dot.gray{background:#d9d9db}.rp .dot.contrast{background:#000}
+.rp button.themes{padding:0 10px}
+.rp button.themes[aria-expanded=true]{background:var(--accent-doux);color:var(--accent)}
 .rp .lv{position:absolute;right:2px;bottom:1px;font-size:9px;color:var(--texte-3)}
 .rp button[aria-pressed=true] .lv{color:inherit}
 .rp-hint{margin-left:auto;padding:0 8px;color:var(--texte-2);font-size:12px;font-variant-numeric:tabular-nums}
 .rp button.quit{height:28px;padding:0 12px;background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--ligne);color:var(--texte);font-weight:500}
-`
+${READER_THEME_STYLE}`
 
 /**
  * The script of the page. It applies a choice at once (the attributes of `<html>` and the pressed buttons), tells the shell the new choices or the wish to leave
  * (a title that begins with the nonce), and follows the scroll for the line and the figure of progress. `hintText` has `{percent}` in it.
  */
-export function readerPillScript(nonce: string, prefs: ReaderPrefs, hintText: string): string {
+export function readerPillScript(nonce: string, prefs: ReaderPrefs, hintText: string, themeState: ReaderThemeState = { themes: [], editable: false }): string {
   return `(function () {
   'use strict';
   const NONCE = ${JSON.stringify(nonce)};
@@ -188,17 +218,20 @@ export function readerPillScript(nonce: string, prefs: ReaderPrefs, hintText: st
   let pointerY = null;
   const send = (text) => { document.title = NONCE + ':' + text; };
   const apply = () => {
-    root.dataset.font = prefs.font;
-    root.dataset.width = prefs.width;
-    root.dataset.theme = prefs.theme;
-    root.dataset.lh = prefs.lineHeight;
-    root.dataset.ls = prefs.letters;
-    root.dataset.ws = prefs.words;
-    root.dataset.focus = String(prefs.focus);
-    root.style.setProperty('--step', String(prefs.size));
+    // The theme being made shows alone, without the reader's own steps over it; the choices are not touched.
+    const shown = draft ? Object.assign({}, prefs, { font: draft.font, width: draft.width, size: 0, lineHeight: 'normal', theme: 'u:' + draft.id }) : prefs;
+    root.dataset.font = shown.font;
+    root.dataset.width = shown.width;
+    root.dataset.theme = shown.theme;
+    root.dataset.lh = shown.lineHeight;
+    root.dataset.ls = shown.letters;
+    root.dataset.ws = shown.words;
+    root.dataset.focus = String(shown.focus);
+    root.style.setProperty('--step', String(shown.size));
+    paint();
     for (const button of pill.querySelectorAll('[data-k]')) {
       const k = button.dataset.k;
-      if (k === 'font' || k === 'width' || k === 'theme') button.setAttribute('aria-pressed', String(prefs[k] === button.dataset.v));
+      if (k === 'font' || k === 'width') button.setAttribute('aria-pressed', String(prefs[k] === button.dataset.v));
       else if (button.dataset.cycle) {
         button.setAttribute('aria-pressed', String(k === 'focus' ? prefs.focus !== 0 : prefs[k] !== 'normal'));
         const mark = button.querySelector('.lv');
@@ -223,10 +256,10 @@ export function readerPillScript(nonce: string, prefs: ReaderPrefs, hintText: st
     if (!button) return;
     const k = button.dataset.k;
     if (k === 'quit') { send('quit'); return; }
+    if (k === 'themes') { togglePopover(); return; }
     if (k === 'size') prefs = Object.assign({}, prefs, { size: Math.max(${READER_SIZE_MIN}, Math.min(${READER_SIZE_MAX}, prefs.size + Number(button.dataset.s))) });
     else if (button.dataset.cycle) prefs = Object.assign({}, prefs, { [k]: k === 'focus' ? FOCUS[(FOCUS.indexOf(prefs.focus) + 1) % FOCUS.length] : LEVELS[(LEVELS.indexOf(prefs[k]) + 1) % LEVELS.length] });
     else if (k === 'assist') prefs = Object.assign({}, prefs, Object.keys(ASSISTED).every((key) => prefs[key] === ASSISTED[key]) ? OFF : ASSISTED);
-    else if (k === 'theme') prefs = Object.assign({}, prefs, { theme: prefs.theme === button.dataset.v ? 'auto' : button.dataset.v });
     else prefs = Object.assign({}, prefs, { [k]: button.dataset.v });
     apply();
     send(JSON.stringify(prefs));
@@ -250,6 +283,7 @@ export function readerPillScript(nonce: string, prefs: ReaderPrefs, hintText: st
   };
   addEventListener('scroll', () => { progress(); tell(); }, { passive: true });
   addEventListener('resize', () => { progress(); lightLines(); });
+${readerThemeScript(themeState)}
   apply();
   progress();
 })();`

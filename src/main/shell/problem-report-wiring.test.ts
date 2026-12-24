@@ -36,7 +36,7 @@ function helpMenu(options: { private?: boolean } = {}): { entries: Item[]; opene
     { openOverlay: (request: OverlayRequest) => void opened.push(request), menuFacts: () => ({ canGoBack: false, canGoForward: false, loading: false, finding: false, scrollSynced: false, saverAsked: false }) } as Record<string, unknown>,
     { get: (target, prop: string) => (prop in target ? target[prop] : () => false) }
   )
-  const actions = new Proxy({ windows: () => [], extensions: () => [], sessionStart: 0, window: () => ({}) } as Record<string, unknown>, { get: (target, prop: string) => (prop in target ? target[prop] : () => {}) })
+  const actions = new Proxy({ windows: () => [], extensions: () => [], closedWindows: () => [], sessionStart: 0, window: () => ({}) } as Record<string, unknown>, { get: (target, prop: string) => (prop in target ? target[prop] : () => {}) })
   const state = { ...createInitialState({ now: 0, newId: () => 'x' }), settings: defaultSettings() }
   const template = buildMenu(browser as never, { get: () => state } as never, actions as never, options) as unknown as Item[]
   return { entries: template.find((entry) => entry.role === 'help')?.submenu ?? [], opened }
@@ -124,17 +124,17 @@ describe('the channels', () => {
     expect(() => sendFrom(99, Channel.openProblemSite)).not.toThrow()
   })
 
-  it('are the three methods of the bridge, each on its own channel, and none of them carries an address or a text', async () => {
+  it('are the three methods of the bridge, each on its own channel, and none of them carries an address; only « Enregistrer… » carries the person’s words', async () => {
     vi.stubGlobal('location', { search: '' })
     await import('../../preload/index')
     const api = ipcHost.exposed.get('lucium') as LuciumApi
     ipcHost.sent.length = 0
     void api.problemReport()
-    void api.saveProblemReport()
+    void api.saveProblemReport('mes mots')
     api.openProblemSite()
     expect(ipcHost.sent).toEqual([
       { kind: 'invoke', channel: Channel.problemReport, args: [] },
-      { kind: 'invoke', channel: Channel.saveProblemReport, args: [] },
+      { kind: 'invoke', channel: Channel.saveProblemReport, args: ['mes mots'] },
       { kind: 'send', channel: Channel.openProblemSite, args: [] }
     ])
     vi.unstubAllGlobals()

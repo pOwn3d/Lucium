@@ -7,7 +7,7 @@
 // is turned under it stays until the filter changes.
 
 import { settingShown } from '@shared/settings-platform'
-import { useContext, useState, type ReactNode } from 'react'
+import { Fragment, useContext, useState, type ReactNode } from 'react'
 import type { UiSnapshot } from '@shared/ipc'
 import type { Settings } from '@shared/model'
 import { featureById, featureLine, isFeatureShownOn, type Feature, type FeatureId } from '@shared/features'
@@ -201,24 +201,30 @@ export function linesKept(filter: FeatureFilter, settings: Settings): ReadonlySe
 }
 
 /** « Toutes / Allumées / Coupées »: the segmented selector (design handoff § 4.3): one stop of Tab, the arrows (and Home, End) move and choose. */
-function FilterChoice({ filter, onChoose }: { filter: FeatureFilter; onChoose: (filter: FeatureFilter) => void }) {
+function FilterChoice({ filter, counts, onChoose }: { filter: FeatureFilter; /** How many features each choice keeps, said in its name. */ counts: Record<FeatureFilter, number>; onChoose: (filter: FeatureFilter) => void }) {
   return (
     <div className="features-filter">
-      <Segmented<FeatureFilter> label={t('settings.fonctions-filtre')} options={FILTERS.map(([value, label]) => ({ value, label: t(label) }))} value={filter} onChange={onChoose} />
+      <Segmented<FeatureFilter> label={t('settings.fonctions-filtre')} options={FILTERS.map(([value, label]) => ({ value, label: t(label, { count: counts[value] }) }))} value={filter} onChange={onChoose} />
     </div>
   )
 }
 
-/** The cost tags, each a button that keeps the lines that carry it; pressed again, it lets them all back. */
-function CostChips({ cost, onChoose }: { cost: CostTag | null; onChoose: (cost: CostTag | null) => void }) {
+/** The sentence that says what each cost tag means; each tag in it is a button that keeps the lines that carry it, and lets them all back pressed again. */
+function CostLegend({ cost, onChoose }: { cost: CostTag | null; onChoose: (cost: CostTag | null) => void }) {
+  // Each variable comes back marked, so that the whole sentence is one text of the catalogue and its tags can stand in it as buttons.
+  const parts = t('settings.fonctions-legende', Object.fromEntries(COST_TAGS.map((tag) => [tag, `\u0001${tag}\u0001`]))).split('\u0001')
   return (
-    <div className="features-costs" role="group" aria-label={t('settings.fonctions-couts')}>
-      {COST_TAGS.map((tag) => (
-        <button key={tag} type="button" className="features-cost" aria-pressed={cost === tag} onClick={() => onChoose(cost === tag ? null : tag)}>
-          {t(`settings.fonctions-cout-${tag}`)}
-        </button>
-      ))}
-    </div>
+    <p className="features-costs" role="group" aria-label={t('settings.fonctions-couts')}>
+      {parts.map((part, index) => {
+        if (index % 2 === 0) return part
+        const tag = part as CostTag
+        return (
+          <button key={tag} type="button" className="features-cost" aria-pressed={cost === tag} onClick={() => onChoose(cost === tag ? null : tag)}>
+            {t(`settings.fonctions-cout-${tag}`)}
+          </button>
+        )
+      })}
+    </p>
   )
 }
 
@@ -277,14 +283,13 @@ export function FeaturesPage({ snapshot, update }: PageProps) {
   }
   return (
     <>
-      <p className="pref-intro">{tp('settings.fonctions-allumees', featuresOn(settings, snapshot.platform), { all })}</p>
       {!searching && (
         <>
           <div className="features-tools">
-            <FilterChoice filter={filter} onChoose={choose} />
+            <FilterChoice filter={filter} counts={{ all, on: featuresOn(settings, snapshot.platform), off: all - featuresOn(settings, snapshot.platform) }} onChoose={choose} />
             <SearchField label={t('settings.fonctions-filtrer')} value={view.query} onChange={(query) => setView({ ...view, query })} />
           </div>
-          <CostChips cost={view.cost} onChoose={(cost) => setView({ ...view, cost })} />
+          <CostLegend cost={view.cost} onChoose={(cost) => setView({ ...view, cost })} />
           <p className="sr-only" aria-live="polite">
             {tp('settings.fonctions-affichees', shown, { all })}
           </p>
@@ -296,7 +301,11 @@ export function FeaturesPage({ snapshot, update }: PageProps) {
         </>
       )}
       {FEATURE_THEMES.map((theme, index) => (
-        <ThemeSection key={theme.id} theme={theme} open={sectionOpen(fold, theme.id, index, filtering)} forced={filtering} onToggle={(open) => toggle(theme.id, index, open)} shows={shows} snapshot={snapshot} update={update} />
+        <Fragment key={theme.id}>
+          {/* Over the folded ones, when the first section alone is open (the page as it arrives). */}
+          {index === 1 && !filtering && FEATURE_THEMES.every((other, at) => sectionOpen(fold, other.id, at, false) === (at === 0)) && <h3 className="features-others">{t('settings.section-autres-familles')}</h3>}
+          <ThemeSection theme={theme} open={sectionOpen(fold, theme.id, index, filtering)} forced={filtering} onToggle={(open) => toggle(theme.id, index, open)} shows={shows} snapshot={snapshot} update={update} />
+        </Fragment>
       ))}
     </>
   )
@@ -312,13 +321,15 @@ function ThemeSection({ theme, open, forced, onToggle, shows, snapshot, update }
   const ids = own.filter((id) => shows(id, isFeatureShownOn(settings, id)))
   if (ids.length === 0 && !(theme.id === 'pages' && shows(SUMMARY, settings.aiSummary))) return null
   const title = t(theme.title)
+  const on = own.filter((id) => isFeatureShownOn(settings, id)).length
   return (
     <details className="feature-fold" open={open} onToggle={(event) => onToggle(event.currentTarget.open)} data-theme={theme.id}>
       <summary className="feature-fold-head" onClick={(event) => forced && event.preventDefault()}>
         <h3>
           <span className="pref-title">{title}</span>
         </h3>
-        <span className="feature-fold-count">{tp('settings.fonctions-section-allumees', own.filter((id) => isFeatureShownOn(settings, id)).length, { all: own.length })}</span>
+        {/* An open section says « 4 allumées sur 8 », a folded one is a row with « 1 sur 6 ». */}
+        <span className="feature-fold-count">{open ? tp('settings.fonctions-section-allumees', on, { all: own.length }) : t('settings.fonctions-section-sur', { count: on, all: own.length })}</span>
         <Icon name="chevron" />
       </summary>
       <div className="feature-fold-body">

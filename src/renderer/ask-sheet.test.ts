@@ -69,3 +69,16 @@ describe('a question whose default button cancels (⌘Q that would lose somethin
     expect(answerAsk).toHaveBeenLastCalledWith('ask-1', 1, false)
   })
 })
+
+describe('the dialog of the pages with input not sent', () => {
+  it('draws « Revenir aux pages » at the right as the main button, with the focus, and two pages of one site as two lines', () => {
+    const { root, button, press } = open({ id: 'ask-3', name: 'unsent', tone: 'question', icon: 'window', title: '2 pages ont des saisies non enregistrées', lines: ['journal.example', 'journal.example'], bullets: true, buttons: ['Quitter Lucium', 'Revenir aux pages'], cancelId: 1, defaultId: 1, safeLast: true })
+    expect([...root.querySelectorAll('footer button')].map((one) => one.textContent)).toEqual(['Quitter Lucium', 'Revenir aux pages'])
+    expect(button('cancel').className).toContain('primary')
+    expect(button('confirm').className).not.toContain('primary')
+    expect(document.activeElement).toBe(button('cancel'))
+    expect(root.querySelectorAll('li')).toHaveLength(2)
+    press('Escape')
+    expect(answerAsk).toHaveBeenLastCalledWith('ask-3', 1, false)
+  })
+})

@@ -2,9 +2,9 @@
 // The layer where a zone is chosen for a capture, from the keyboard: the arrows show a zone and move it, Shift and the arrows size it, Return
 // takes it; the layer is a dialog that says so, and the buttons of the bar name their keys.
 
-import { act, createElement } from 'react'
+import { act, createElement, type FunctionComponent } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { setLanguage } from '@shared/i18n'
+import { setLanguage, t } from '@shared/i18n'
 import { startZone, ZONE_STEP } from '@shared/capture-zone'
 import { installBridge, mount, type Mounted } from './dom.test-support'
 import { RegionCapture } from './Panels'
@@ -126,5 +126,43 @@ describe('the buttons under a chosen zone (board B01)', () => {
     expect(bridge.closeOverlay).toHaveBeenCalledTimes(1)
     act(() => void surface().dispatchEvent(new KeyboardEvent('keydown', { key: 'c', metaKey: true, bubbles: true, cancelable: true })))
     expect(bridge.captureRegion).toHaveBeenCalledWith(rect, 'copy')
+  })
+})
+
+describe('the layer of « Traduire une zone… »', () => {
+  let translateText: ReturnType<typeof vi.fn>
+  const pointer = (type: string, x: number, y: number): void => act(() => void surface().dispatchEvent(new MouseEvent(type, { clientX: x, clientY: y, bubbles: true })))
+
+  beforeEach(() => {
+    mounted!.unmount()
+    translateText = vi.fn()
+    installBridge({ ...bridge, translateText })
+    mounted = mount(createElement(RegionCapture as FunctionComponent<{ translate?: boolean }>, { translate: true }))
+  })
+
+  it('says what it does, and offers no capture', () => {
+    expect(surface().getAttribute('aria-label')).toBe(t('translate.zone-title'))
+    expect(mounted!.container.querySelector('.capture-hint')!.textContent).toBe(t('translate.zone-hint'))
+    expect(mounted!.container.querySelectorAll('button')).toHaveLength(0)
+  })
+
+  it('reads the zone as soon as it is drawn, and captures nothing', () => {
+    pointer('mousedown', 10, 20)
+    pointer('mousemove', 110, 90)
+    pointer('mouseup', 110, 90)
+    expect(translateText).toHaveBeenCalledWith({ action: 'zone', rect: { x: 10, y: 20, width: 100, height: 70 } })
+    expect(bridge.captureRegion).not.toHaveBeenCalled()
+  })
+
+  it('reads the zone of the keyboard on Return; the keys of the capture do nothing', () => {
+    press('Enter')
+    expect(translateText).not.toHaveBeenCalled()
+    press('ArrowDown')
+    press('2')
+    press('3')
+    act(() => void surface().dispatchEvent(new KeyboardEvent('keydown', { key: 'c', metaKey: true, bubbles: true, cancelable: true })))
+    expect([bridge.captureFullPage, bridge.captureVisible, bridge.captureRegion].map((call) => call.mock.calls.length)).toEqual([0, 0, 0])
+    press('Enter')
+    expect(translateText).toHaveBeenCalledWith({ action: 'zone', rect: startZone({ width: window.innerWidth, height: window.innerHeight }) })
   })
 })

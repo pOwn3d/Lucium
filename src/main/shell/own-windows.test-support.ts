@@ -207,7 +207,7 @@ export async function ownWindows(options: { engineOwn?: Record<string, unknown>;
     trusted: new Set(),
     focusMain: () => undefined,
     webPreferences: {},
-    platform: {},
+    platform: { windowFrame: () => ({}), hideWindowMenu: () => false },
     load: options.load ?? (() => undefined)
   } as never)
   return { engine, browser, windows, made: made as unknown as Record<string, unknown>, change }

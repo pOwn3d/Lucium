@@ -323,14 +323,14 @@ describe('a ready theme under the pointer, in the theme panel', () => {
         return { ok: true, message: '' }
       }
     })
-    mounted = mount(createElement(ThemeEditor, { spaceId: state.spaces[0]!.id }))
+    mounted = mount(createElement(ThemeEditor, { spaceId: state.spaces[0]!.id, allOpen: true }))
     await settle()
-    const pills = mounted.container.querySelector('.tp-pills')!
+    const pills = mounted.container.querySelector('.tp-list')!
     const frame = () => settle(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())))
     const written = () => sent.flatMap((action) => (action.type === 'space/update' && action.patch.theme ? [action.patch.theme.baseColors![0]!] : []))
     return { pill: pills.querySelectorAll('.tp-theme')[1]!, pills, frame, looks, written }
   }
-  // The row lists the dark themes first.
+  // The list shows the dark themes first.
   const SECOND = READY_THEMES.filter((entry) => entry.theme.appearance === 'dark')[1]!.theme.baseColors[0]!
 
   it('is looked at without being saved, and the look ends when the pointer leaves the row', async () => {

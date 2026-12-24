@@ -16,7 +16,6 @@ import rolesCss from './roles.css?raw'
 import settingsCss from './settings.css?raw'
 import sidebarCss from './sidebar.css?raw'
 import themeEditorCss from './theme-editor.css?raw'
-import themeEditorSource from './ThemeEditor.tsx?raw'
 import tokensCss from './tokens.css?raw'
 import uiCss from './ui/ui.css?raw'
 import uiTokensCss from './ui/ui-tokens.css?raw'
@@ -123,20 +122,6 @@ describe('1.6 the header of the Downloads panel', () => {
 })
 
 describe('1.7 the « Thème de l’espace » panel', () => {
-  it('cuts a theme name between words, on two lines at most, with « … » after, and gives the whole name as a tooltip', () => {
-    const body = rule(themeEditorCss, '.theme-pop .tp-pills .tp-theme span')
-    expect(body).not.toContain('anywhere')
-    expect(body).toContain('-webkit-line-clamp: 2')
-    expect(body).toContain('font-size: var(--t-xs)')
-    // The tooltip sits on the name, only for a name long enough to be cut: tooltip-repeats.test.ts refuses one that repeats a label written whole.
-    expect(themeEditorSource).toContain('title={choice.name.length > THEME_NAME_TIP_MIN ? choice.name : undefined}')
-    expect(rule(tokensCss, ':root')).toContain('--t-xs: 11px')
-  })
-
-  it('leaves room for the longest word: columns of 60 px at least, not seven squeezed ones', () => {
-    expect(rule(themeEditorCss, '.theme-pop .tp-pills')).toContain('repeat(auto-fill, minmax(60px, 1fr))')
-  })
-
   it.each(SCHEMES)('writes « Teinte » and « Texture » in the secondary text, 4.5:1 in %s', (scheme) => {
     expect(rule(themeEditorCss, '.theme-pop .tp-sliders :is(label, .tp-field)')).toContain('color: var(--text-2)')
     expect(ratio(scheme, 'text-2', 'surface')).toBeGreaterThanOrEqual(AA_TEXT)

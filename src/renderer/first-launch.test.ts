@@ -10,6 +10,7 @@ import { setLanguage, t } from '@shared/i18n'
 import { createInitialState } from '@shared/sidebar'
 import type { ImportReport, ImportRequest, ImportSourceInfo } from '@shared/import-sources'
 import type { SidebarState } from '@shared/model'
+import { DISCOVER_REQUEST } from '@shared/discover'
 import { FIRST_LAUNCH_COLORS, NO_CHOICES, firstLaunchActions, firstLaunchRequest, runFirstLaunchImport } from './first-launch'
 import { Button, Segmented, Switch } from './ui/controls'
 import { Select } from './ui/Select'
@@ -186,6 +187,18 @@ describe('the sheet', () => {
       expect(main().props['dataAction']).toBe('first-launch-main')
       if (step < 3) button(t('first-launch.suivant'))()
     }
+  })
+
+  // The one welcome of a first launch: what Lucium can do is one click from its last step.
+  it('offers « Découvrir » at the last step only, and opens it', async () => {
+    draw()
+    await settle()
+    for (const step of [1, 2]) {
+      expect(markupOf(), `step ${step}`).not.toContain(t('discover.lien-bienvenue'))
+      button(t('first-launch.suivant'))()
+    }
+    button(t('discover.lien-bienvenue'))()
+    expect(calls.opened).toEqual([DISCOVER_REQUEST])
   })
 
   // Guard: the last button records the choices and runs the import chosen. Without it (the sheet before), it only closed: nothing was imported.

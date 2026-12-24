@@ -36,6 +36,9 @@ const IN_CATALOGUE: Readonly<Record<string, readonly Exception[]>> = {
   'engine-status.cette-variante-contacte-le-service-de-composants-de-google': [{ phrase: 'Google', why: 'says who the DRM build contacts at start-up (Widevine): honesty about the connections' }],
   'menu-actions.sans-action-de-votre-part-partent-du-reseau': [{ phrase: 'Google', why: 'the privacy policy says who the DRM build contacts at each launch (Widevine): honesty about the connections' }],
   'menu-actions.a-votre-demande-seulement-le-chrome-web-store': [{ phrase: 'Mozilla', why: 'the privacy policy says who hosts the translation models it downloads on request: honesty about the connections' }],
+  // The sheet that downloads a translation model says who hosts it, as the privacy policy does.
+  'translate.text-install-body': [{ phrase: 'Mozilla', why: 'says who the model is downloaded from, before it is: honesty about the connections' }],
+  'translate.text-install-body.hors-mac': [{ phrase: 'Mozilla', why: 'the same sentence away from macOS' }],
   // A version installed from the Microsoft Store takes its updates from it: these two sentences have to say which store.
   'menu-actions.les-mises-a-jour-viennent-du-microsoft-store': [{ phrase: 'Microsoft Store', why: 'the store this version comes from and is updated by: the name of the service' }],
   'settings.cette-version-vient-du-microsoft-store': [{ phrase: 'Microsoft Store', why: 'the store this version comes from and is updated by: the name of the service' }],

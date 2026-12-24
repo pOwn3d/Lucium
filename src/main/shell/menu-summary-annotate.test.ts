@@ -43,7 +43,7 @@ function entries(patch: Partial<Settings>, where: 'normal' | 'private-window' | 
   const browser = new Proxy({ menuFacts: () => ({ canGoBack: false, canGoForward: false, loading: false, finding: false, scrollSynced: false, saverAsked: false }) } as Record<string, unknown>, {
     get: (target, prop: string) => (prop in target ? target[prop] : () => false)
   })
-  const actions = new Proxy({ windows: () => [], extensions: () => [], sessionStart: 0, window: () => ({}) } as Record<string, unknown>, { get: (target, prop: string) => (prop in target ? target[prop] : () => {}) })
+  const actions = new Proxy({ windows: () => [], extensions: () => [], closedWindows: () => [], sessionStart: 0, window: () => ({}) } as Record<string, unknown>, { get: (target, prop: string) => (prop in target ? target[prop] : () => {}) })
   return leaves(buildMenu(browser as never, { get: () => state } as never, actions as never, where === 'private-window' ? { private: true } : {}) as unknown as Item[])
 }
 

@@ -21,9 +21,9 @@ function mainSources(): Map<string, string> {
 describe('the windows of their own, when they are created', () => {
   const sources = mainSources()
 
-  it('are given the background of the appearance: Réglages, the task manager, the About window and the call mini window', () => {
+  it('are given the background of the appearance: Réglages, the task manager, the About window, the call mini window and « Traduire du texte »', () => {
     const given = [...sources.values()].flatMap((source) => source.match(/backgroundColor: panelWindowBackground\(nativeTheme\.shouldUseDarkColors\)/g) ?? [])
-    expect(given).toHaveLength(4)
+    expect(given).toHaveLength(5)
   })
 
   it('keep no fixed dark ground of the old palette, and Réglages is not given one by its own module', () => {

@@ -13,7 +13,7 @@ import { placementOf, type RowPlacement } from '@shared/settings-placement'
 import { subpageById, subpageSummary, subpageTitle } from '@shared/settings-subpages'
 import { foldText } from '@shared/settings-search'
 import type { SearchId } from '@shared/settings-synonyms'
-import { t } from '@shared/i18n'
+import { t, type MessageKey } from '@shared/i18n'
 import type { PlusAnchor } from '@shared/plus-menu'
 import { FoldPassContext, GroupContext, MirrorsContext, PaneContext, ResetContext, SearchingContext, SettingsStateContext, SubpageContext, subpageOfPass } from './settings-context'
 import { Tag } from './ui/controls'
@@ -213,6 +213,31 @@ export function Place({ at, children }: { at: RowPlacement; children: ReactNode 
 const CHEVRON_RIGHT = <SizedIcon name="chevron-right" size={14} className="subpage-chevron" />
 export const CHEVRON_LEFT = <SizedIcon name="chevron-left" size={14} className="subpage-chevron" />
 
+/** « Nouveau », on a row added in the last version: it goes in the next one. */
+export function NewMark() {
+  return (
+    <span className="pref-new">
+      <Tag tone="accent">{t('settings.nouveau')}</Tag>
+    </span>
+  )
+}
+
+const KEY_NAMES: Record<string, MessageKey> = { '⌥': 'settings.touche-option', '⌘': 'settings.touche-commande', '⌃': 'settings.touche-controle', '⇧': 'settings.touche-majuscule' }
+
+/** A shortcut drawn key by key; a screen reader says « Option Commande M », not the symbols. */
+export function KeyCaps({ keys, id }: { keys: readonly string[]; id?: string }) {
+  if (keys.length === 0) return null
+  return (
+    <span className="pref-keys" id={id} role="img" aria-label={keys.map((key) => (KEY_NAMES[key] ? t(KEY_NAMES[key]!) : key)).join(' ')}>
+      {keys.map((key, index) => (
+        <kbd key={index} aria-hidden="true">
+          {key}
+        </kbd>
+      ))}
+    </span>
+  )
+}
+
 /**
  * The row that opens a subpage (shared/settings-subpages.ts), in a group of its page: its name, its state at its right (« 3 sites », « Automatique »),
  * a chevron, and the dot of a setting it holds that is not at its default. It stands for those settings (`data-setting`): « Plus de réglages » counts
@@ -220,7 +245,7 @@ export const CHEVRON_LEFT = <SizedIcon name="chevron-left" size={14} className="
  * Drawn on the page and in its fold only (in a part drawn whole there too, the catalogue of « Fonctions en option »); a page drawn whole (a search,
  * « Réglages modifiés ») shows what the subpage holds instead.
  */
-export function SubpageEntry({ id, snapshot, summary }: { id: SettingsSubpage; snapshot: UiSnapshot; summary?: string }) {
+export function SubpageEntry({ id, snapshot, summary, label, hint, isNew }: { id: SettingsSubpage; snapshot: UiSnapshot; summary?: string; /** A name of its own, when the row leads to one part of the subpage. */ label?: string; hint?: string; isNew?: boolean }) {
   const pass = useContext(FoldPassContext)
   const { open } = useContext(SubpageContext)
   if (pass !== 'page' && pass !== 'more' && pass !== 'whole') return null
@@ -230,8 +255,10 @@ export function SubpageEntry({ id, snapshot, summary }: { id: SettingsSubpage; s
     <div className="pref-row subpage-entry" data-setting={subpage.keys.length > 0 ? subpage.keys.join(' ') : undefined} data-placement={subpage.at} data-subpage-entry={id}>
       <button type="button" className="subpage-open" onClick={() => open(id)}>
         <span className="pref-label">
-          {t(subpage.title)}
+          {label ?? t(subpage.title)}
+          {isNew && <NewMark />}
           <ChangedMark keys={subpage.keys} />
+          {hint && <span className="pref-hint">{hint}</span>}
         </span>
         {state !== '' && <span className="subpage-state">{state}</span>}
         {CHEVRON_RIGHT}
@@ -550,14 +577,18 @@ export function Row({ label, hint: hintProp, info, more: moreProp, icon, childre
   )
 }
 
-export function Check({ label, hint: hintProp, info, more: moreProp, icon, checked, disabled, onChange, settingKey, changeKeys, placement, searchKey, mirror, profile, scope }: { label: string; hint?: string; info?: string; more?: MoreParagraphs; icon?: ReactNode; checked: boolean; disabled?: boolean; onChange: (value: boolean) => void } & RowMarks) {
-  const { hint, more, cut } = helpOf(hintProp, moreProp)
+export function Check({ label, hint: hintProp, info, more: moreProp, icon, checked, disabled, onChange, settingKey, changeKeys, placement, searchKey, mirror, profile, scope, isNew, shortcut, wholeHint }: { label: string; hint?: string; info?: string; more?: MoreParagraphs; icon?: ReactNode; checked: boolean; disabled?: boolean; onChange: (value: boolean) => void; isNew?: boolean; /** The help stands whole in the row, however long (the mock-ups that say a guarantee or a state there). */ wholeHint?: boolean; /** The keys of the shortcut the switch is about, drawn before it. */ shortcut?: readonly string[] } & RowMarks) {
+  const { hint, more, cut } = wholeHint ? { hint: hintProp, more: moreProp, cut: false } : helpOf(hintProp, moreProp)
   const id = useId()
-  const { hintId, infoId, describedBy } = useDescription(hint, info)
+  const { hintId, infoId, describedBy: described } = useDescription(hint, info)
+  const keysId = shortcut?.length ? `${id}-keys` : undefined
+  const describedBy = [described, keysId].filter(Boolean).join(' ') || undefined
+  const caps = shortcut && <KeyCaps keys={shortcut} id={keysId} />
   const keys = changeKeysOf(settingKey, changeKeys)
   const text = (
     <>
       {label}
+      {isNew && <NewMark />}
       {info && <InfoTip text={info} id={infoId} />}
       <ChangedMark keys={keys} scope={scope} />
       {hint && (
@@ -584,6 +615,7 @@ export function Check({ label, hint: hintProp, info, more: moreProp, icon, check
             <label htmlFor={id} id={`${id}-name`}>
               {label}
             </label>
+            {isNew && <NewMark />}
             <LearnMore more={more} name={`${id}-name`} title={label} hasHint={!!hint && !cut} />
             {info && <InfoTip text={info} id={infoId} />}
             <ChangedMark keys={keys} scope={scope} />
@@ -596,6 +628,7 @@ export function Check({ label, hint: hintProp, info, more: moreProp, icon, check
           </div>
           <div className="pref-control">
             {reset}
+            {caps}
             {input}
           </div>
         </div>
@@ -610,6 +643,7 @@ export function Check({ label, hint: hintProp, info, more: moreProp, icon, check
         {open}
       </div>
       {reset}
+      {caps}
       {input}
     </label>
   )

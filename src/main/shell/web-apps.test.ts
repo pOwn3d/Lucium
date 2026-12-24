@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { BrowserWindow } from 'electron'
+import type { BrowserWindow, MenuItemConstructorOptions } from 'electron'
 import { Channel, WEB_APP_HEADER_HEIGHT, type LittleState } from '@shared/ipc'
 import { WEB_APPS_MAX, type WebAppRequest } from '@shared/web-apps'
 import type { Action } from '@shared/sidebar'
@@ -34,6 +34,7 @@ function fakeWindow(): FakeWindow {
     send: (channel: string, payload: unknown) => wc.sent.push([channel, payload]),
     isDestroyed: () => false,
     on: (event: string, fn: (...args: never[]) => void) => wcHandlers.set(event, [...(wcHandlers.get(event) ?? []), fn]),
+    focus: () => void wc.sent.push(['focus', null]),
     once: (event: string, fn: (...args: never[]) => void) => wcHandlers.set(event, [...(wcHandlers.get(event) ?? []), fn]),
     emit: (event: string) => (wcHandlers.get(event) ?? []).forEach((fn) => (fn as () => void)())
   }
@@ -47,7 +48,8 @@ function fakeWindow(): FakeWindow {
     on: (event: string, fn: (...args: never[]) => void) => handlers.set(event, [...(handlers.get(event) ?? []), fn]),
     close: () => fake.close(),
     show: () => (fake.shown = true),
-    getContentBounds: () => ({ x: 0, y: 0, width: 1000, height: 700 })
+    getContentBounds: () => ({ x: 0, y: 0, width: 1000, height: 700 }),
+    contentView: { addChildView: vi.fn(), removeChildView: vi.fn() }
   } as unknown as BrowserWindow
   return fake
 }
@@ -65,7 +67,11 @@ function setup(over: { createWindow?: () => FakeWindow } = {}) {
   const pages: Array<{ opts: { id: string; profileId: string; windowId?: string }; events: PageEvents; page: FakePage }> = []
   const dispatched: Action[] = []
   const toasts: string[] = []
+  const menus: Array<{ items: MenuItemConstructorOptions[]; at: { x: number; y: number } }> = []
+  let permissions = 0
+  const siteZoom: Record<string, number> = {}
   let focused = 0
+  const popover = { webContents: { id: 999, focus: vi.fn(), send: vi.fn(), close: vi.fn(), isDestroyed: () => false }, setBounds: vi.fn() }
   const engine = {
     createPage: (opts: { id: string; profileId: string; windowId?: string }, events: PageEvents) => {
       const page = {
@@ -78,6 +84,8 @@ function setup(over: { createWindow?: () => FakeWindow } = {}) {
         show: (bounds: { x: number; y: number; width: number; height: number }) => {
           page.shownAt = bounds
         },
+        setZoom: (factor: number) => page.calls.push(`zoom:${factor}`),
+        focus: () => page.calls.push('focus'),
         destroy: () => {
           page.destroyed = true
         }
@@ -89,18 +97,21 @@ function setup(over: { createWindow?: () => FakeWindow } = {}) {
   const browser = { dispatch: (a: Action) => dispatched.push(a), showToast: (m: string) => toasts.push(m), hideAdsOn: vi.fn(), forgetBlockerCss: vi.fn() }
   const apps = new WebAppWindows({
     engine,
-    store: { get: () => ({ settings: { keyBindings: {}, stripCopiedLinks: false } }) } as never,
+    store: { get: () => ({ settings: { keyBindings: {}, stripCopiedLinks: false, siteZoom } }) } as never,
+    popupMenu: (_win, items, at) => void menus.push({ items, at }),
+    openSitePermissions: () => void permissions++,
     browser: browser as never,
     windows,
     trusted,
     focusMain: () => void focused++,
+    createExtensions: () => popover as never,
     createWindow: () => {
       const f = over.createWindow?.() ?? fakeWindow()
       fakes.push(f)
       return f.win
     }
   })
-  return { apps, windows, trusted, fakes, pages, dispatched, toasts, focused: () => focused, browser }
+  return { popover, engine, apps, windows, trusted, fakes, pages, dispatched, toasts, focused: () => focused, browser, menus, siteZoom, permissions: () => permissions }
 }
 
 const request = (over: Partial<WebAppRequest> = {}): WebAppRequest => ({ url: 'https://mail.example.com/inbox', name: 'Mail', icon: 'https://mail.example.com/i.png', profileId: 'travail', spaceId: 'space-a', ...over })
@@ -374,5 +385,104 @@ describe('« Copy Text from Image » in an application window', () => {
     vi.advanceTimersByTime(2000)
     expect(notice()).toBeUndefined()
     vi.useRealTimers()
+  })
+})
+
+describe('the header of an application window (mock-up WA01)', () => {
+  const click = (item: MenuItemConstructorOptions): void => (item.click as () => void)()
+  const last = (t: ReturnType<typeof setup>): LittleState => t.fakes[0]!.webContents.sent.filter(([channel]) => channel === Channel.littleState).at(-1)![1] as LittleState
+
+  it('names the host of a page that is not on the application’s site, and no longer once back', () => {
+    const t = setup()
+    t.apps.open(request())
+    const { events } = t.pages[0]!
+    events.update({ url: 'https://accounts.example.com/login' })
+    expect(last(t).outside).toBeUndefined()
+    events.update({ url: 'https://autre-site.example/page' })
+    expect(last(t).outside).toBe('autre-site.example')
+    events.update({ title: 'Toujours ailleurs' })
+    expect(last(t).outside).toBe('autre-site.example')
+    events.update({ url: 'https://mail.example.com/inbox' })
+    expect(last(t).outside).toBeUndefined()
+  })
+
+  // Too long to be kept as an application, or with a login in it: still a page of another site, which the header must name.
+  it.each([
+    ['a very long address', `https://evil.test/?x=${'a'.repeat(4100)}`],
+    ['an address with a login', 'https://mail.example.com@evil.test/inbox']
+  ])('names the host of %s, and « Ouvrir dans Lucium » takes it there', (_name, url) => {
+    const t = setup()
+    t.apps.open(request())
+    t.pages[0]!.events.update({ url })
+    expect(last(t).outside).toBe('evil.test')
+    send(t, t.fakes[0]!, 'webapp-1', 'open-in-main')
+    expect(t.dispatched).toEqual([{ type: 'tab/open', url }])
+  })
+
+  it('offers the commands of the menu ⋯ in the order of the mock-up, under the right end of the header', () => {
+    const t = setup()
+    t.apps.open(request())
+    send(t, t.fakes[0]!, 'webapp-1', 'app-menu')
+    const { items, at } = t.menus[0]!
+    expect(items.map((item) => item.label ?? item.type)).toEqual(['Copier l’adresse', 'Ouvrir dans Lucium', 'Actualiser', 'separator', frenchSpaces('Taille du texte…'), frenchSpaces('Autorisations du site…')])
+    expect(at).toEqual({ x: 992, y: WEB_APP_HEADER_HEIGHT })
+    click(items[2]!)
+    expect(t.pages[0]!.page.calls).toContain('reload')
+    click(items[5]!)
+    expect(t.permissions()).toBe(1)
+    const sizes = items[4]!.submenu as MenuItemConstructorOptions[]
+    click(sizes[0]!)
+    expect(t.pages[0]!.page.calls.at(-1)).toBe('zoom:1.1')
+    expect(t.dispatched.at(-1)).toEqual({ type: 'settings/update', patch: { siteZoom: { 'mail.example.com': 1.1 } } })
+    click(items[1]!)
+    expect(t.fakes[0]!.destroyed).toBe(true)
+    // The menu outlived its window: nothing more happens.
+    const calls = t.pages[0]!.page.calls.length
+    click(items[2]!)
+    expect(t.pages[0]!.page.calls).toHaveLength(calls)
+  })
+
+  it('opens at the zoom the site keeps', () => {
+    const t = setup()
+    t.siteZoom['mail.example.com'] = 1.5
+    t.apps.open(request())
+    expect(t.pages[0]!.page.calls).toContain('zoom:1.5')
+  })
+
+  it('shows its address on ⌘L, takes the keys for it, and gives them back to the page when it is put away', () => {
+    const t = setup()
+    t.apps.open(request())
+    expect(t.pages[0]!.events.shortcut!({ key: 'l', meta: true, shift: false, alt: false, control: false })).toBe(true)
+    expect(last(t).addressBar).toBe(true)
+    expect(t.fakes[0]!.webContents.sent.map(([channel]) => channel)).toContain('focus')
+    send(t, t.fakes[0]!, 'webapp-1', 'address-close')
+    expect(last(t).addressBar).toBeUndefined()
+    expect(t.pages[0]!.page.calls.at(-1)).toBe('focus')
+  })
+
+  it('says « Adresse copiée » once the address is on the clipboard', async () => {
+    const t = setup()
+    t.apps.open(request())
+    send(t, t.fakes[0]!, 'webapp-1', 'copy-url')
+    await vi.waitFor(() => expect(last(t).notice).toEqual({ text: 'Adresse copiée', copied: true }))
+    expect(electron.clipboard.writeText).toHaveBeenLastCalledWith('https://mail.example.com/inbox')
+  })
+})
+
+describe('the extensions of an application window', () => {
+  it('pushes them to the header and opens their popover from « extensions-menu »', () => {
+    const ext = 'a'.repeat(32)
+    const t = setup()
+    Object.assign(t.engine, { listExtensions: () => [{ id: ext, name: 'Coffre', enabled: true, profileId: 'travail' }], tabNumberOf: () => 7, mayActOnTab: () => true })
+    const settings = { keyBindings: {}, stripCopiedLinks: false, extensionPlaces: { [ext]: ['app'] }, unpinnedExtensions: [] }
+    Object.assign((t.apps as unknown as { deps: { store: { get: () => unknown } } }).deps.store, { get: () => ({ settings }) })
+    const id = t.apps.open(request())!
+    t.apps.command(id, 'ready')
+    expect(t.fakes[0]!.webContents.sent.at(-1)![1]).toMatchObject({ extensions: { tab: 7, offered: [ext] } })
+    t.apps.command(id, 'extensions-menu')
+    expect(t.fakes[0]!.win.contentView.addChildView).toHaveBeenCalled()
+    // The popover is another web contents than the header: its messages are obeyed too.
+    send(t, t.popover, id, 'extensions-close')
+    expect(t.fakes[0]!.win.contentView.removeChildView).toHaveBeenCalledWith(t.popover)
   })
 })

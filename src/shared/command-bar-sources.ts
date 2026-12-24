@@ -1,6 +1,7 @@
 // Where the rows of the command bar come from: the actions of each function that is on, and the tabs, spaces, bookmarks, sessions, panels,
 // extensions and windows that match what is typed. `rankCandidates` (command-bar.ts) puts them together. Moved out of command-bar.ts as it was.
 
+import { PLATFORM_FACTS } from './platform'
 import { SETTINGS_ANCHORS, SETTINGS_PAGES, type ExtensionInfo } from './ipc'
 import { ANCHOR_PANE, settingsAnchorLabel, settingsPaneLabel } from './settings-catalog'
 import { tabName, type SidebarState, type SplitView, type TabItem } from './model'
@@ -56,6 +57,8 @@ export function actionCandidates(state: SidebarState, platform: PlatformId | und
       detail: '',
       action: 'pin-toggle'
     })
+    // What ⌘W does, under the name the menu gives it: « fermer » finds it too (`closeTabAnswers`).
+    list.push({ kind: 'action', id: 'action:close-tab', label: t('menu.archiver-l-onglet'), detail: '', ...actionKeys('close-tab', state, platform), action: 'close-tab' })
   }
   list.push(
     {
@@ -74,6 +77,9 @@ export function actionCandidates(state: SidebarState, platform: PlatformId | und
     { kind: 'action', id: 'action:downloads', label: t('cmd.afficher-les-telechargements'), detail: '', action: 'downloads' },
     { kind: 'action', id: 'action:capture', label: t('cmd.capturer-la-partie-visible'), detail: '', ...actionKeys('capture', state, platform), action: 'capture' },
     { kind: 'action', id: 'action:capture-region', label: t('cmd.capturer-une-zone'), detail: '', ...actionKeys('capture-region', state, platform), action: 'capture-region' },
+    // Only while the local translation is on; a zone only where the system reads the text of a picture.
+    ...(state.settings.translateLocal ? ([{ kind: 'action', id: 'action:translate-text', label: t('cmd.traduire-du-texte'), detail: '', ...actionKeys('translate-text', state, platform), action: 'translate-text' }] satisfies Candidate[]) : []),
+    ...(state.settings.translateLocal && PLATFORM_FACTS[platform ?? 'darwin'].imageText ? ([{ kind: 'action', id: 'action:translate-zone', label: t('cmd.traduire-une-zone'), detail: '', action: 'translate-zone' }] satisfies Candidate[]) : []),
     { kind: 'action', id: 'action:capture-full', label: t('cmd.capturer-la-page-entiere'), detail: '', ...actionKeys('capture-full', state, platform), action: 'capture-full' },
     { kind: 'action', id: 'action:archive', label: t('cmd.ouvrir-l-archive'), detail: '', ...actionKeys('archive', state, platform), action: 'archive' },
     { kind: 'action', id: 'action:site-info', label: t('cmd.infos-et-reglages-du-site'), detail: '', ...actionKeys('site-info', state, platform), action: 'site-info' },

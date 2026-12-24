@@ -1,8 +1,9 @@
 import { useId, useState } from 'react'
-import { ALL_DISCOVER_ENTRIES, discoverName, discoverOff, discoverSummary, type DiscoverEntry } from '@shared/discover'
+import { ALL_DISCOVER_ENTRIES, discoverKeys, discoverName, discoverOff, discoverSummary, discoverWhere, type DiscoverEntry } from '@shared/discover'
 import { DISCOVER_PATH_STEPS, cleanDiscoverPath, pathProgress, resetPathPatch, tickStepPatch } from '@shared/discover-tips'
 import { t } from '@shared/i18n'
 import type { Settings } from '@shared/model'
+import type { PlatformId } from '@shared/platform'
 import { api } from './api'
 
 const STEPS: readonly DiscoverEntry[] = DISCOVER_PATH_STEPS.map((id) => ALL_DISCOVER_ENTRIES.find((entry) => entry.id === id)!)
@@ -14,7 +15,7 @@ const STEPS: readonly DiscoverEntry[] = DISCOVER_PATH_STEPS.map((id) => ALL_DISC
  * line as its description; the progress and the reset are said in a live region.
  * @param run the same « Essayer » as a card's: the panel is left and the action starts (Discover.tsx).
  */
-export function DiscoverPath({ settings, run }: { settings: Settings; run: (entry: DiscoverEntry) => void }) {
+export function DiscoverPath({ settings, platform, run }: { settings: Settings; platform: PlatformId; run: (entry: DiscoverEntry) => void }) {
   const act = api()
   const titleId = useId()
   const [note, setNote] = useState('')
@@ -24,8 +25,15 @@ export function DiscoverPath({ settings, run }: { settings: Settings; run: (entr
 
   return (
     <section className="dv-guide dv-path" aria-labelledby={titleId}>
-      <h3 id={titleId}>{t('discover.parcours-titre')}</h3>
-      <p className="dv-guide-text">{t('discover.parcours-intro')}</p>
+      <div className="dv-path-head">
+        <h3 id={titleId}>{t('discover.parcours-titre')}</h3>
+        <p className="dv-guide-progress" aria-live="polite">
+          {t('discover.parcours-compte', { done, total })} {complete ? t('discover.parcours-fini') : ''}
+        </p>
+      </div>
+      <div className="dv-progress" aria-hidden="true">
+        <i style={{ width: `${(done / total) * 100}%` }} />
+      </div>
       <ol className="dv-steps" aria-label={t('discover.parcours-liste')}>
         {STEPS.map((entry) => {
           const name = discoverName(entry)
@@ -34,6 +42,7 @@ export function DiscoverPath({ settings, run }: { settings: Settings; run: (entr
           const off = discoverOff(entry, settings)
           const kind = entry.try.kind
           const adjustOnly = off || kind === 'setting'
+          const keys = discoverKeys(entry, settings.keyBindings, platform)
           return (
             <li key={entry.id} className="dv-step">
               <input id={id} type="checkbox" checked={ticked} aria-describedby={`${id}-line`} onChange={(e) => save(tickStepPatch(path, entry.id, e.target.checked))} />
@@ -41,6 +50,18 @@ export function DiscoverPath({ settings, run }: { settings: Settings; run: (entr
                 <label htmlFor={id}>{name}</label>
                 <p id={`${id}-line`} className="dv-guide-text">
                   {discoverSummary(entry)}
+                </p>
+                <p className="dv-guide-text dv-step-where">
+                  {discoverWhere(entry)}
+                  {keys && (
+                    <span className="dv-keys" role="group" aria-label={t('discover.raccourci-label', { keys: keys.keys.join(' ') })}>
+                      {keys.keys.map((key, i) => (
+                        <kbd key={`${key}${i}`} className="tk-kbd" aria-hidden="true">
+                          {key}
+                        </kbd>
+                      ))}
+                    </span>
+                  )}
                 </p>
               </div>
               {(adjustOnly || kind === 'open' || kind === 'call') && (
@@ -61,9 +82,6 @@ export function DiscoverPath({ settings, run }: { settings: Settings; run: (entr
         })}
       </ol>
       <div className="dv-guide-actions">
-        <p className="dv-guide-progress" aria-live="polite">
-          {t('discover.parcours-avancement', { done, total })} {complete ? t('discover.parcours-fini') : ''}
-        </p>
         <button
           type="button"
           className="tk-btn"

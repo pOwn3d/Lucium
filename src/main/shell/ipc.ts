@@ -4,7 +4,7 @@ import { totalmem } from 'node:os'
 import { isSiteAddress } from '@shared/site-search'
 import { cleanSearchFilters } from '@shared/page-index'
 import { isOllamaAddress, listOllamaModels, testOllamaConnection } from '@shared/ollama'
-import { BrowserWindow, clipboard, dialog, ipcMain as electronIpc, net, type WebContents } from 'electron'
+import { BrowserWindow, clipboard, dialog, ipcMain as electronIpc, net, shell, type WebContents } from 'electron'
 import { parseCaptureThen } from '@shared/annotate'
 import {
   Channel,
@@ -33,6 +33,8 @@ import { isSplitDropZone } from '@shared/split-drop'
 import { parseCycleKey } from '@shared/tab-cycle'
 import { parseKeyLayout } from '@shared/keybindings'
 import { runLocalSiteAction } from './local-site-actions'
+import { runQrImage } from './qr-image'
+import { pdfOcrText, runPdfOcrAction } from './pdf-ocr-actions'
 import { setKeyboardLayout } from './keyboard-layout'
 import { activeSearch, isProfileId } from '@shared/profiles'
 import { typedStaysPrivate } from '@shared/command-bar'
@@ -70,6 +72,7 @@ import { ExportCryptoError, PASSPHRASE_MAX, exportErrorMessage } from '../export
 import { exportText, parseExportRequest, writeExportFile } from '../export-file'
 import { registerPrivacyIpc } from './privacy-ipc'
 import { registerCertificateIpc } from './certificate-ipc'
+import { openCertificateManager } from './certificate-manager'
 import { getWindowManager } from './window-manager-holder'
 import { registerHardwareIpc } from './hardware-ipc'
 import { registerClipboardIpc } from './clipboard-ipc'
@@ -127,7 +130,7 @@ export function validOverlay(request: unknown, store: Pick<StateStore, 'get'>): 
       return store.get().settings.tabGrid && r.pictures === undefined
     // The sheet of the shortcuts is the function `shortcutHelp`.
     case 'shortcuts':
-      return store.get().settings.shortcutHelp
+      return r.essentials === true || (r.essentials === undefined && store.get().settings.shortcutHelp)
     // The notes panel is the function `notes`: with it off the request is refused, as the menu entry and its shortcut are. `compose` is true or absent;
     // `scope` is 'all' or absent (the one choice of the list a request may force: the others depend on the page on screen).
     case 'notes':
@@ -469,6 +472,16 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
     if (isId(id)) browser.answerAuth(id, credentialsOf(credentials))
   })
 
+  // The box « sans redemander » and the certificate are read again by the browser: only a certificate it offered for this question is presented.
+  on<[unknown, unknown, unknown]>(Channel.answerClientCertificate, (id, fingerprint, remember) => {
+    if (isId(id) && (fingerprint === null || typeof fingerprint === 'string')) browser.answerClientCertificate(id, fingerprint, remember === true)
+  })
+  on(Channel.openCertificateManager, () => {
+    void openCertificateManager(process.platform, (path) => shell.openPath(path)).then((opened) => {
+      if (!opened) browser.showToast(t('certificates.gestionnaire-introuvable'))
+    })
+  })
+
   // The sheet of an extension (install or update from the Web Store): the answer of the window that shows it; any other id does nothing.
   on<[unknown, unknown, unknown]>(Channel.answerExtensionReview, (id, allow, proxy) => {
     if (isId(id) && typeof allow === 'boolean') browser.answerExtensionReviewFromPanel(id, allow, proxy === true)
@@ -725,10 +738,13 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
   on<[]>(Channel.whatsNewDismiss, () => browser.dismissWhatsNew())
 
   // The tile « Partager » of the site panel: the same system menu as Page › Share…; the page is the one on screen, read here, never from the request.
-  on<[]>(Channel.shareSite, () => sharePage(store, win))
+  on<[]>(Channel.shareSite, () => sharePage(browser, store, win))
+  on<[unknown]>(Channel.qrImage, (action) => void runQrImage(browser, win, action))
 
   on<[]>(Channel.openDevTools, () => browser.devTools('tools'))
   on<[unknown, unknown]>(Channel.localSiteAction, (tabId, action) => runLocalSiteAction(browser, tabId, action))
+  on<[unknown, unknown, unknown]>(Channel.pdfOcrAction, (tabId, action, argument) => runPdfOcrAction(browser, tabId, action, argument))
+  ipcMain.handle(Channel.pdfOcrText, (e, tabId: unknown) => (guard(e.sender, Channel.pdfOcrText) ? pdfOcrText(browser, tabId) : null))
 
   on<[]>(Channel.closeSidePanel, () => browser.closeSidePanel())
 

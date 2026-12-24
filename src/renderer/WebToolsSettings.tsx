@@ -34,18 +34,16 @@ export function MouseGesturesSettings({ snapshot, update, children }: Props & { 
   return (
     <>
       <Group
-        title={t('web-tools-settings.gestes-de-souris')}
-        footnote={
-          settings.mouseGestures
-            ? t('web-tools-settings.maintenez-le-bouton-droit-tracez-le-geste')
-            : t('web-tools-settings.desactive-le-clic-droit-ouvre-toujours-le')
-        }
+        title={t('settings.section-souris')}
         more={settings.mouseGestures ? t('web-tools-settings.maintenez-le-bouton-droit-deplacez-la', { gestures: gesturesSummary(settings.mouseGestureActions) }) : undefined}
       >
         <Check
           settingKey="mouseGestures"
+          wholeHint
           label={t('web-tools-settings.gestes-de-souris')}
-          hint={t('web-tools-settings.un-geste-du-bouton-droit-pour-reculer')} more={t('web-tools-settings.certains-sites-utilisent-le-clic-droit-eux', { settingsPath: settingsPath('mouseGestureSites') })}
+          // What the right button does now stands in the row it is about: how to draw a gesture, or that the menu always opens.
+          hint={`${t('web-tools-settings.un-geste-du-bouton-droit-pour-reculer')} ${t(settings.mouseGestures ? 'web-tools-settings.maintenez-le-bouton-droit-tracez-le-geste' : 'web-tools-settings.desactive-le-clic-droit-ouvre-toujours-le')}`}
+          more={t('web-tools-settings.certains-sites-utilisent-le-clic-droit-eux', { settingsPath: settingsPath('mouseGestureSites') })}
           checked={settings.mouseGestures}
           onChange={(mouseGestures) => update({ mouseGestures })}
         />

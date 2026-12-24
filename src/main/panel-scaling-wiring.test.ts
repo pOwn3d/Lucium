@@ -166,7 +166,7 @@ describe('the layer of panels', () => {
     ;(resize.args[1] as () => void)()
     expect(fake.calls.at(-1)!.name).toBe('layout')
     expect(names).toContain('watchScreen')
-    const stopping = fakeBrowser({ scopeGuards: new Map(), pages: new Map(), permissionAnswers: new Map(), authAnswers: new Map(), reviewAnswers: new Map(), dialogAnswers: new Map(), leaveAnswers: new Map(), passphraseAnswers: new Map(), dialogQueue: [], group: new Set() })
+    const stopping = fakeBrowser({ scopeGuards: new Map(), pages: new Map(), permissionAnswers: new Map(), authAnswers: new Map(), certificateAnswers: new Map(), reviewAnswers: new Map(), dialogAnswers: new Map(), leaveAnswers: new Map(), passphraseAnswers: new Map(), dialogQueue: [], group: new Set() })
     shell['stop']!.call(stopping.self)
     expect(stopping.calls.map((call) => call.name)).toContain('stopWatchingScreen')
   })

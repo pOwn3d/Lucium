@@ -11,6 +11,9 @@ import { Select } from './ui/Select'
 import './extension-settings.css'
 import { getLanguage, t } from '@shared/i18n'
 import { actionName } from './action-name'
+import { useState } from 'react'
+import { EXTENSION_PLACES, offeredIn, withPlace, type ExtensionPlace } from '@shared/extension-places'
+import { Dialog } from './ui/surfaces'
 
 /** The extensions of the snapshot, one entry per extension, with its copy in each profile it lives in, in the alphabetical order of the language of the interface. */
 export function byExtension(list: readonly ExtensionInfo[]): ExtensionInfo[][] {
@@ -23,6 +26,11 @@ export function ExtensionRows({ snapshot, update }: { snapshot: UiSnapshot; upda
   const { settings } = snapshot.state
   const act = api()
   const groups = byExtension(snapshot.extensions)
+  // Ticking « web applications » asks first: those windows show sites the person is signed in to.
+  const [asking, setAsking] = useState<{ id: string; name: string } | null>(null)
+  const places = settings.extensionPlaces
+  const put = (id: string, place: ExtensionPlace, on: boolean): void => update({ extensionPlaces: withPlace(places, id, place, on) })
+  const labels: Record<ExtensionPlace, string> = { little: t('extplaces.little'), app: t('extplaces.app') }
   return (
     <>
       <Check
@@ -51,6 +59,7 @@ export function ExtensionRows({ snapshot, update }: { snapshot: UiSnapshot; upda
         </button>
       </Row>
       {groups.length === 0 && <Row label={<span className="muted">{t('extension-settings.aucune-extension-installee')}</span>} />}
+      {groups.length > 0 && <Row label={<span className="muted">{t('extplaces.hint')}</span>} />}
       {groups.map((copies) => {
         const first = copies[0]!
         const update_ = copies.find((c) => c.update)
@@ -65,6 +74,20 @@ export function ExtensionRows({ snapshot, update }: { snapshot: UiSnapshot; upda
             }
             hint={[first.source === 'store' ? t('extension-settings.chrome-web-store') : t('extension-settings.dossier-local'), update_?.update ? t('extension-settings.version-version-en-attente-elle-demande-de', { version: update_.update.version }) : ''].filter(Boolean).join(' · ')}
           >
+            <div className="ext-places">
+              <span className="muted">{t('extplaces.title')}</span>
+              {EXTENSION_PLACES.map((place) => (
+                <label key={place}>
+                  <input
+                    type="checkbox"
+                    checked={offeredIn(places, first.id, place)}
+                    aria-label={t('extplaces.named', { place: labels[place], name: first.name })}
+                    onChange={(e) => (place === 'app' && e.target.checked ? setAsking({ id: first.id, name: first.name }) : put(first.id, place, e.target.checked))}
+                  />{' '}
+                  {labels[place]}
+                </label>
+              ))}
+            </div>
             <div className="ext-profiles">
               {copies.map((copy) => (
                 <span key={copy.profileId} className="ext-profile">
@@ -93,6 +116,23 @@ export function ExtensionRows({ snapshot, update }: { snapshot: UiSnapshot; upda
           </Row>
         )
       })}
+      {asking && (
+        <Dialog
+          gravity="attention"
+          name="extension-places"
+          title={t('extplaces.confirm-title', { name: asking.name })}
+          cancelLabel={t('extplaces.cancel')}
+          confirmLabel={t('extplaces.confirm-ok')}
+          focus="cancel"
+          onCancel={() => setAsking(null)}
+          onConfirm={() => {
+            put(asking.id, 'app', true)
+            setAsking(null)
+          }}
+        >
+          <p>{t('extplaces.confirm-text')}</p>
+        </Dialog>
+      )}
     </>
   )
 }

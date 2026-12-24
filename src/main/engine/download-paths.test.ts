@@ -1,10 +1,85 @@
 import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import { PLATFORM_FACTS } from '@shared/platform'
-import { describe, expect, it } from 'vitest'
-import { ReservedPaths, uniquePath } from './download-paths'
+import { tidyFilename } from '@shared/tidy'
+import { describe, expect, it, vi } from 'vitest'
+import { boundedDownloadName, ReservedPaths, uniquePath } from './download-paths'
+
+vi.mock('electron', async () => (await import('./electron-page.test-support')).electronStub({ app: { getPath: (name: string) => `/tmp/lucium-test-${name}` }, session: { defaultSession: {} } }))
+vi.mock('electron-chrome-extensions', () => ({ ElectronChromeExtensions: { fromSession: () => undefined } }))
+vi.mock('electron-chrome-web-store', () => ({}))
+// The disk of these tests is one of macOS or Linux, whatever system runs them: the rule of Windows is asked of the helper itself.
+vi.mock('../platform', () => ({ currentPlatform: () => ({ id: 'linux' }) }))
+
+const { ElectronEngine } = await import('./electron-engine')
+const methods = ElectronEngine.prototype as unknown as Record<string, (this: unknown, ...args: unknown[]) => unknown>
 
 const never = () => false
+const bytes = (text: string): number => Buffer.byteLength(text)
+
+/** The path the engine's real `will-download` listener gives to a download of `filename`. */
+function savedAs(filename: string, namer: ((name: string) => string) | null): string {
+  let listener: ((event: unknown, item: unknown, source: unknown) => void) | undefined
+  const engine = Object.assign(Object.create(ElectronEngine.prototype) as Record<string, unknown>, {
+    pages: new Map(),
+    popups: { ownerKeyOf: () => undefined },
+    downloadListeners: [],
+    downloadNamer: namer,
+    downloadDirResolver: null,
+    downloadPolicy: { ask: null, openUnsaved: false },
+    pendingDownloads: { take: () => undefined },
+    unsaved: { take: () => false },
+    reservedPaths: new ReservedPaths(),
+    downloads: new Map(),
+    downloadCounter: 0,
+    resume: null
+  })
+  methods['installDownloads']!.call(engine, { on: (_name: string, given: typeof listener) => void (listener = given) }, 'profile-1')
+  const setSavePath = vi.fn()
+  const item = { getURL: () => 'https://site.example/f', getURLChain: () => [], getMimeType: () => 'text/plain', getFilename: () => filename, setSavePath, getState: () => 'progressing', getReceivedBytes: () => 0, getTotalBytes: () => 1, isPaused: () => false, canResume: () => false, on: () => undefined, once: () => undefined }
+  listener!({ preventDefault: () => undefined }, item, null)
+  return basename(setSavePath.mock.calls[0]![0] as string)
+}
+
+describe('a download whose name is too long for the disk', () => {
+  const long = `${'n'.repeat(296)}.txt`
+
+  it.each([
+    ['as the server names it', null],
+    ['tidied', (name: string) => tidyFilename(name)]
+  ])('is saved under a shorter name that keeps its extension, %s', (_label, namer) => {
+    const saved = savedAs(long, namer)
+    expect(bytes(saved)).toBeLessThanOrEqual(240)
+    expect(saved.endsWith('.txt')).toBe(true)
+  })
+
+  it.each([200, 240])('keeps a name of %i bytes as it is', (length) => {
+    const name = `${'n'.repeat(length - 4)}.txt`
+    expect(savedAs(name, null)).toBe(name)
+  })
+
+  it.each(['é', '漢', '😀'])('cuts a name of %s between two characters', (char) => {
+    const saved = savedAs(`${char.repeat(300)}.txt`, null)
+    expect(bytes(saved)).toBeLessThanOrEqual(240)
+    expect(saved).toMatch(new RegExp(`^(?:${char})+\\.txt$`, 'u'))
+  })
+
+  it('can still be numbered when the shortened name is taken', () => {
+    const name = boundedDownloadName(long, 'linux')
+    const second = basename(uniquePath('/dl', name, new ReservedPaths(), (p) => p === dl(name)))
+    expect(second).toMatch(/ \(1\)\.txt$/)
+    expect(bytes(second)).toBeLessThanOrEqual(255)
+  })
+
+  it('keeps the folder an extension asked for, and leaves a short name untouched', () => {
+    expect(boundedDownloadName(`sub/${long}`, 'darwin').startsWith('sub/n')).toBe(true)
+    expect(boundedDownloadName('sub/.env', 'linux')).toBe('sub/.env')
+  })
+
+  it('changes nothing on Windows, which counts a name otherwise', () => {
+    expect(boundedDownloadName(long, 'win32')).toBe(long)
+  })
+})
 // The paths the code gives back are written by the path module of the system (`\dl\report.pdf` on Windows): so are the ones the tests expect.
 const dl = (...names: string[]): string => join('/dl', ...names)
 

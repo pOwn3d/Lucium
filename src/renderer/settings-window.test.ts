@@ -325,8 +325,8 @@ describe('a search', () => {
   it('gives each row the way to where it lives: "Ouvrir dans <catégorie> › <groupe>"', () => {
     const markup = draw('#home', {}, { query: 'veille' })
     expect(markup).toMatch(/data-setting="sleepMode"[\s\S]*?<button type="button" class="pref-open">Ouvrir dans Onglets et fenêtres › Mise en veille<\/button>/)
-    // A row of a group with no title says the category alone; a row of a subpage names it; outside a search, no such button.
-    expect(markup).toContain('>Ouvrir dans Extensions et outils</button>')
+    // A row of « Retouches » names its group; a row of a subpage names it; outside a search, no such button.
+    expect(markup).toContain('>Ouvrir dans Extensions et outils › Retouches</button>')
     expect(markup).toContain('>Ouvrir dans Clavier et souris › Raccourcis clavier</button>')
     expect(markup).toContain('>Ouvrir dans Vie privée et sécurité › DNS chiffré et proxy › Proxy</button>')
     expect(draw('#tabs')).not.toContain('class="pref-open"')

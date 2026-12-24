@@ -7,14 +7,14 @@ import type { Settings } from './model-settings'
 
 /** The actions the interface sends itself: the sidebar, the menus of the interface, the panels and the settings pages. */
 export const INTERFACE_ACTION_TYPES = [
-  'archive/add', 'archive/clear', 'archive/restore', 'archive/restore-last', 'archive/sweep', 'autoplay/site', 'blocking/exempt-site', 'blocking/site-mode', 'cookies/site',
+  'archive/add', 'archive/clear', 'archive/restore', 'archive/restore-last', 'archive/sweep', 'autoplay/site', 'blocking/exempt-site', 'blocking/site-mode', 'client-certificate/forget', 'cookies/site',
   'bookmark/add', 'bookmark/edit', 'bookmark/open', 'bookmark/remove', 'bookmark/tag-delete', 'bookmark/tag-rename', 'boost/delete', 'boost/save',
   'commandbar/forget', 'commandbar/put-back', 'commandbar/used', 'compact/toggle', 'container/create', 'container/delete', 'container/permission',
   'container/rule', 'container/update', 'copyunblock/site', 'developer/site', 'extension/fold-proxy-mark', 'extension/set-enabled', 'favorite/add',
   'favorite/edit', 'favorite/move', 'favorite/open', 'favorite/place', 'favorite/remove', 'filterlist/enable', 'folder/archive', 'folder/bottom',
   'folder/collapse-all', 'folder/create', 'folder/create-with', 'folder/delete', 'folder/duplicate', 'folder/icon', 'folder/look', 'folder/move', 'folder/no-wake',
   'folder/rename', 'folder/to-space', 'folder/toggle', 'javascript/site', 'livefolder/create', 'livefolder/edit', 'livefolder/read', 'livefolder/refresh', 'mute/site',
-  'panel-size/noticed', 'panel-size/set', 'permission/set', 'profile/used', 'readable/site', 'readlater-folder/collapse', 'readlater-folder/create',
+  'panel-size/noticed', 'panel-size/set', 'permission/set', 'profile/hand-over', 'profile/used', 'readable/site', 'readlater-folder/collapse', 'readlater-folder/create',
   'readlater-folder/delete', 'readlater-folder/rename', 'readlater/add', 'readlater/clear', 'readlater/mark-all-read', 'readlater/move', 'readlater/open', 'readlater/remove',
   'reminder/add', 'reminder/cancel', 'reminder/fire', 'reminder/open', 'session/delete', 'session/rename', 'session/restore', 'session/save',
   'settings/update', 'siteclear/site', 'sleep/exclude-site', 'space/apply-themes', 'space/aside', 'space/background-position', 'space/create', 'space/delete',
@@ -55,7 +55,7 @@ export const INTERFACE_SETTING_KEYS = [
   'autoplayPolicy', 'spellCheck', 'siteAutoplay', 'siteUnreadOff', 'siteMuted', 'autoplayPerSite', 'siteDataClearOnCloseEnabled', 'siteDataClearOnClose',
   'siteDataClearOnQuit', 'siteDataClearOnQuitAll', 'clearAllKeepHosts', 'siteJavascriptOff', 'siteCopyUnblock', 'customFilterListsEnabled', 'autoBackup',
   'autoBackupKeep', 'autoBackupMinutes', 'reopenHistory', 'interfaceTranslated', 'language', 'translateLocal', 'translateSystemEngine', 'translateTarget',
-  'translateAlways', 'translateNeverSites', 'translateSystemNoticeSeen', 'extensionOverflow', 'unpinnedExtensions', 'extensionDataApis', 'extensionTabCapture',
+  'translateAlways', 'translateNeverSites', 'translateSystemNoticeSeen', 'extensionOverflow', 'unpinnedExtensions', 'extensionPlaces', 'extensionDataApis', 'extensionTabCapture',
   'userScripts', 'vimKeys', 'vimKeysExcludedHosts', 'tabGroupFolders', 'omniboxKeywords', 'passwordManager', 'passwordTouchIdOnFill', 'passwordNeverSaveHosts',
   'passwordContactFill', 'saverStillVideo', 'qrCode', 'jsonFormatter', 'jsonViewer', 'autoScroll', 'scrollSync', 'rememberScroll', 'workViewsEnabled', 'focusMode', 'focusSites',
   'focusScheduleOn', 'focusDays', 'focusFrom', 'focusTo', 'focusMinutes', 'focusUntil', 'focusSnoozeUntil', 'mouseGestures', 'mouseGestureExcludedHosts',
@@ -63,13 +63,13 @@ export const INTERFACE_SETTING_KEYS = [
   'downloadResume', 'downloadAskWhere', 'offerRecentFiles', 'warnExecutableDownload', 'openWithMemory', 'openUnsaved', 'pdfWithSource', 'pdfMargins', 'pdfBackground',
   'useReadLaterFolders', 'readLaterOfflineCopy', 'readableMode', 'siteReadableMode', 'readableToolbarButton', 'windowVibrancy', 'sidebarOpacity',
   'windowBorder', 'cardOutline', 'backClosesOpenedTab', 'tabCycleRecent', 'spaceSwipe', 'fullscreenOwnSpace', 'dragToSplit', 'raiseAllWindows', 'warnBeforeClosingWindow',
-  'modifiedClickBackground', 'blankLinkBackground', 'compactMode', 'tabTree', 'showZoomIndicator', 'nameWindows', 'uiScale', 'density', 'shape', 'minimumFontSize', 'panelSizes',
+  'modifiedClickBackground', 'blankLinkBackground', 'compactMode', 'tabTree', 'showZoomIndicator', 'nameWindows', 'uiScale', 'density', 'shape', 'minimumFontSize', 'pageFont', 'pageFontExceptions', 'panelSizes',
   'showAdvancedSettings', 'suggestHistory', 'suggestTabs', 'suggestArchive', 'suggestReadLater', 'goToOpenTab', 'searchBangs', 'searchDiscovery',
   'searchDiscoverySeen', 'commandBarCalc', 'commandBarSize', 'commandBarShape', 'commandBarWidthPercent', 'tabSearch', 'tabGrid', 'shortcutHelp', 'findRegex', 'littleArcModifier',
   'littleArcNewTabLinks', 'littleDownloadBubble', 'guestProfile', 'webHardware', 'annotateCapture', 'annotateGlobalShortcut', 'annotateBar',
   'annotateBarHintSeen', 'discoverTip', 'discoverTipDay', 'discoverPath', 'discoverMarks', 'discoverSeen', 'annotateAutoClear', 'annotateAutoClearSeconds',
   'annotateLetterKeys', 'urlAutomation', 'forgetUnusedPermissionsDays', 'tabReminders', 'bookmarkManager', 'liveFolders', 'webAppWindows',
-  'documentPictureInPicture', 'notes', 'notesListButton', 'notesSiteReminder', 'ollamaConfig', 'aiSummary'
+  'documentPictureInPicture', 'notes', 'notesListButton', 'notesSiteReminder', 'ollamaConfig', 'aiSummary', 'spotlightIndex', 'spotlightHistory'
 ] as const satisfies readonly (keyof Settings)[]
 
 /**

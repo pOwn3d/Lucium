@@ -167,7 +167,7 @@ describe('Browser.openExtensionsTab', () => {
 })
 
 describe('the pages of the Extensions page in a window', () => {
-  const maps = ['scopeGuards', 'pages', 'privatePages', 'pageContainer', 'permissionAnswers', 'permissionPages', 'authAnswers', 'reviewAnswers', 'dialogAnswers', 'leaveAnswers', 'passphraseAnswers']
+  const maps = ['scopeGuards', 'pages', 'privatePages', 'pageContainer', 'permissionAnswers', 'permissionPages', 'authAnswers', 'certificateAnswers', 'reviewAnswers', 'dialogAnswers', 'leaveAnswers', 'passphraseAnswers']
 
   it('are reconciled with the console of the extensions when the page of a tab is let go, and when the window stops', () => {
     const dropped = fakeBrowser({ store: { get: () => ({ tabs: [] }) }, runtime: { tabs: {} } })

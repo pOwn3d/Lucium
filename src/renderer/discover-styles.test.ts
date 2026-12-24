@@ -22,7 +22,7 @@ describe('the contours of the controls', () => {
 
   it('leave line-strong to what only decorates: the cards (the list and the two guides) and the capsule of a key, never a control that carries a function', () => {
     const using = rules.filter((r) => r.body.includes('--line-strong')).map((r) => r.selector)
-    expect(using).toEqual(['.dv-card', '.dv-guide'])
+    expect(using).toEqual(['.dv-card', '.dv-guide', '.dv-step'])
   })
 
   it('beat the template, whose field has the contour of a control (--ligne-forte) and whose buttons still use line-strong: the panel overrides both for its own controls, on the gradient of the space', () => {
@@ -42,8 +42,8 @@ describe('the pairs of colours the panel relies on', () => {
     for (const [fg, bg] of [['text', 'space-a'], ['text', 'space-b'], ['text-3', 'space-a'], ['text-3', 'space-b'], ['warn-ink', 'surface']] as const) expect(has(fg, bg), `${fg} on ${bg}`).toBe(true)
   })
 
-  it('are the ones the sheet draws: the header is on the gradient of the space, the status and the label are `text`, the contour is `text-3`', () => {
-    expect(rule('.dv-head')?.body).toMatch(/linear-gradient\([^)]*var\(--space-a\)[^)]*var\(--space-b\)/)
+  it('are the ones the sheet draws: the header has no gradient behind it, the status is `text`, the contour is `text-3`', () => {
+    expect(rule('.dv-head')?.body).not.toMatch(/gradient/)
     expect(rule('.dv-status')?.body).toContain('color: var(--text)')
     expect(rule('.dv-chips .dv-label')?.body).toContain('color: var(--text)')
     expect(rule('.dv .tk-field')?.body).toContain('var(--text-3)')

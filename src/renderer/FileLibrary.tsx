@@ -77,7 +77,7 @@ export function FileLibrary({ initialKind = 'all' }: { initialKind?: LibraryKind
       state={view || failed ? 'ready' : 'loading'}
       statusText={t('templates.chargement')}
       footStart={
-        <button type="button" className="tk-btn quiet" onClick={() => void ask({ action: 'captures-folder' })}>
+        <button type="button" className="tk-btn" onClick={() => void ask({ action: 'captures-folder' })}>
           {t('file-library.ouvrir-le-dossier-des-captures')}
         </button>
       }

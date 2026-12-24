@@ -35,7 +35,7 @@ export function AskSheet({ request }: { request: AskSheetRequest }) {
         <Button
           key={index}
           dataAction={index === request.cancelId ? 'cancel' : index === main ? 'confirm' : 'other'}
-          variant={index === request.cancelId ? 'secondary' : request.tone === 'destroy' ? (index === main ? 'danger' : 'text-danger') : index === main ? 'primary' : 'secondary'}
+          variant={request.safeLast ? (index === request.cancelId ? 'primary' : 'secondary') : index === request.cancelId ? 'secondary' : request.tone === 'destroy' ? (index === main ? 'danger' : 'text-danger') : index === main ? 'primary' : 'secondary'}
           autoFocus={index === request.defaultId}
           onClick={() => answer(index)}
         >
@@ -49,8 +49,9 @@ export function AskSheet({ request }: { request: AskSheetRequest }) {
     <TiledDialog name={request.name} tone={request.tone} icon={request.icon} title={request.title} foot={foot} onKeyDown={onKeyDown}>
       {request.bullets ? (
         <ul>
-          {request.lines.map((line) => (
-            <li key={line}>{line}</li>
+          {request.lines.map((line, index) => (
+            // Two pages of one site are two lines with the same words.
+            <li key={`${index}-${line}`}>{line}</li>
           ))}
         </ul>
       ) : (

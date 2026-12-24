@@ -59,6 +59,9 @@ body.little { background: var(--fixed-17171c); }
 .la { container-type: inline-size; container-name: la; }
 @container la (max-width: 560px) { .la-open-main kbd { display: none; } }
 
+/* The buttons of the extensions (PlaceExtensions.tsx): the pinned icons, then the button that lists them. */
+.pe { flex: none; display: flex; align-items: center; gap: 2px; -webkit-app-region: no-drag; }
+
 /* The pin "Garder ouvert": a 24 px square; pressed, it takes the soft accent of the tokens and its ink (the accent itself is the main button's). */
 .la-pin { flex: none; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 6px; background: var(--la-field); color: var(--la-glyph); }
 .la-pin:hover { background: var(--la-hover); color: var(--la-fg); }
@@ -92,6 +95,16 @@ body.little-picker { background: transparent; }
 .lp-icon { flex: none; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 7px; font-size: 15px; }
 .lp-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
 .lp-list li.lp-empty { display: block; padding: 14px 16px; color: var(--fixed-7f8095); font-weight: 400; font-size: 13px; }
+
+/* The rows of the popover of the extensions (the puzzle button): the box itself is the shared Popover (ui/ui.css). */
+.lu-popover.xp { width: 280px; }
+.xp-list { min-height: 0; margin: 0; padding: 0; list-style: none; overflow-y: auto; }
+.xp button { width: 100%; display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 0 8px; border-radius: 8px; color: inherit; font: inherit; text-align: left; }
+.xp button:hover, .xp button:focus-visible { background: var(--surface-2); }
+.xp-icon { flex: none; width: 20px; height: 20px; display: grid; place-items: center; }
+.xp-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+.xp-status { flex: none; color: var(--text-2); font-size: 12px; font-weight: 400; }
+.xp .xp-manage { margin-top: 4px; border-top: 1px solid var(--line); }
 
 /* ---- Downloads tray: a card of the window's own colours at the bottom of the window, over the page ---- */
 body.little-tray { background: transparent; }
@@ -135,5 +148,10 @@ body.little-tray { background: transparent; }
 .wa-icon { flex: none; width: 18px; height: 18px; border-radius: 4px; object-fit: contain; }
 .wa-icon.fallback { display: grid; place-items: center; background: var(--fixed-80808c-30); font-size: 11px; font-weight: 700; }
 .wa-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+/* Off the application's site: the host, in amber, so that a page does not pass for the application. */
+.wa-outside { flex: 0 1 auto; min-width: 0; display: flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 9px; background: var(--attention-doux); color: var(--texte); font-size: 12px; white-space: nowrap; overflow: hidden; }
+.wa-button { flex: none; height: 26px; padding: 0 10px; border-radius: 7px; border: 1px solid var(--ligne-forte); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.wa-address { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; }
+.wa-address-field { flex: 1; min-width: 0; height: 26px; padding: 0 8px; border: 1px solid var(--ligne-forte); border-radius: 7px; background: var(--la-hover); color: inherit; font: inherit; user-select: text; -webkit-app-region: no-drag; }
 .wa-nav { flex: none; display: flex; gap: 2px; }
 .wa-nav .la-sq:disabled { opacity: 0.35; pointer-events: none; }

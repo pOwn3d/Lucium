@@ -57,6 +57,18 @@ describe('the start of the main process', { timeout: 30_000 }, () => {
   })
 })
 
+describe('a client certificate', () => {
+  it('is asked of the engine with the signal that withdraws the question once another page was answered', async () => {
+    const main = await run()
+    const { ElectronEngine } = await import('./engine/electron-engine')
+    const asked = vi.spyOn(ElectronEngine.prototype, 'askClientCertificate').mockReturnValue(Promise.resolve('gone'))
+    const contents = { session: {} }
+    for (const listener of main.listeners('select-client-certificate')) listener({ preventDefault: () => undefined }, contents, 'intranet.example:443', [], () => undefined)
+    await vi.waitFor(() => expect(asked).toHaveBeenCalledExactlyOnceWith(contents, 'intranet.example', [], expect.any(AbortSignal)))
+    asked.mockRestore()
+  })
+})
+
 describe('the net for what nobody handled (rejection-log.ts)', () => {
   it('is installed when the application is not run as the engine test, for the rejections and for the exceptions', async () => {
     const main = await run()
@@ -769,6 +781,8 @@ describe('the lock of a space alone, the windows of the extensions and the annot
     const { PageAnnotate } = await import('./shell/page-annotate')
     const extensions = vi.spyOn(ElectronEngine.prototype, 'closeLockedExtensionWindows')
     const annotation = vi.spyOn(PageAnnotate.prototype, 'closeLocked')
+    const { TextTranslateWindow } = await import('./shell/text-translate-window')
+    const translation = vi.spyOn(TextTranslateWindow.prototype, 'closeLocked')
     const lock = (await import('./lock-service')).getLockService()!
     vi.spyOn(lock, 'isSpaceLocked').mockReturnValue(true)
     ;(lock as unknown as { emit(): void }).emit()
@@ -779,5 +793,6 @@ describe('the lock of a space alone, the windows of the extensions and the annot
     vi.spyOn(lock, 'isAppLocked').mockReturnValue(true)
     expect(hidden('a-profile-no-space-has')).toBe(true)
     expect(annotation).toHaveBeenCalledTimes(1)
+    expect(translation).toHaveBeenCalledTimes(1)
   })
 })

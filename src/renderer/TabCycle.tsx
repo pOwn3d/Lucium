@@ -1,5 +1,6 @@
-// The panel of ⌃Tab (refonte A06): a row of previews of the tabs in the order they were used (the selected one ringed with the accent), the title, the
-// site and the space of the selected one under the row, and the reminder of the keys. The order and the keys are not drawn here: the shell has them.
+// The panel of ⌃Tab (refonte A06): a row of previews of the tabs in the order they were used (the selected one ringed with the accent), each with its
+// site icon, title and domain; the title, the site and the space of the selected one under the row, and the reminder of the keys. The order and the
+// keys are not drawn here: the shell has them.
 // The shell moves the selection (`onCycleIndex`) as Tab is pressed and ends the panel when ⌃ is released; this only draws it.
 
 import { useEffect, useRef, useState } from 'react'
@@ -11,10 +12,6 @@ import { formatAcceleratorFor, platformOf } from '@shared/platform'
 import { iconSource } from '@shared/site-icon'
 import { SizedIcon } from './ui/SizedIcon'
 
-const EYE_OFF = (
-  <SizedIcon name="eye-off" size={30} />
-)
-
 /** The little icon of a tab: its emoji, its site icon, or a grey square. */
 function Icon({ member }: { member: CycleMember }) {
   if (member.icon) return <span className="tc-icon tc-emoji">{member.icon}</span>
@@ -23,8 +20,15 @@ function Icon({ member }: { member: CycleMember }) {
   return <span className="tc-icon tc-blank" />
 }
 
+/** The picture of a page; without one (never shown), the icon of its site, large. */
 function Picture({ member }: { member: CycleMember }) {
-  return member.thumb ? <img className="tc-img" src={member.thumb} alt="" draggable={false} /> : <div className="tc-none">{EYE_OFF}</div>
+  if (member.thumb) return <img className="tc-img" src={member.thumb} alt="" draggable={false} />
+  const source = member.icon ? undefined : iconSource(member.faviconUrl)
+  return (
+    <div className="tc-none">
+      {member.icon ? <span className="tc-big tc-big-emoji">{member.icon}</span> : source ? <img className="tc-big" src={source} alt="" draggable={false} /> : <SizedIcon name="globe" size={30} />}
+    </div>
+  )
 }
 
 /** The reminder of the keys is shown the first three times the panel is opened, then no more (planche A06). Only a count is kept, on this Mac. */
@@ -92,10 +96,15 @@ export function TabCycle({ cards, index: first }: { cards: CycleCard[]; index: n
                 <Picture key={m.id} member={m} />
               ))}
             </div>
-            <div className="tc-icons" aria-hidden="true">
+            {/* The option is named by its label: these two lines are for the eyes. */}
+            <div className="tc-name" aria-hidden="true">
               {card.members.map((m) => (
                 <Icon key={m.id} member={m} />
               ))}
+              <span>{titles(card)}</span>
+            </div>
+            <div className="tc-host" aria-hidden="true">
+              {card.members.length > 1 ? t('tab-cycle.vue-scindee') : card.members[0]!.host}
             </div>
           </div>
         ))}

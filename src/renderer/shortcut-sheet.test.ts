@@ -142,10 +142,10 @@ describe('the sheet of the shortcuts (⌘/)', () => {
     snapshotWith({ interfaceTranslated: false })
     const markup = renderToStaticMarkup(createElement(ShortcutHelp))
     expect(markup).toMatch(/<h2 id="[^"]+">Raccourcis clavier<\/h2>/)
-    // The sheet of the redesign (§ 9): 720 px, « Modifier… » at the left of the foot, « Fermer » at the right, and Return in the search closes nothing.
-    expect(markup).toContain('data-width="880"')
+    // The sheet of the redesign (§ 9): 760 px, « Modifier les raccourcis… » at the left of the foot, « Fermer » at the right, and Return in the search closes nothing.
+    expect(markup).toContain('data-width="760"')
     expect(markup).toContain('<div class="sk-cols" tabindex="0" role="group" aria-label="Raccourcis clavier">')
-    expect(markup).toMatch(/<span class="lu-foot-start"><button type="button"[^>]*>Modifier…<\/button><\/span><button type="button"[^>]*>Fermer<\/button>/)
+    expect(markup).toMatch(/<span class="lu-foot-start"><button type="button"[^>]*>Modifier les raccourcis…<\/button><\/span><button type="button"[^>]*>Fermer<\/button>/)
     expect(markup.match(/<li class="sk-row[^"]*"/g)!.length).toBeGreaterThan(20)
     expect(markup).not.toMatch(/<li class="sk-row[^"]*" tabindex/)
   })

@@ -49,6 +49,10 @@ export interface PlatformFacts {
   systemTranslation: boolean
   /** The system reads the text of an image (main/ocr/): Vision on macOS, Windows.Media.Ocr on Windows. */
   imageText: boolean
+  /** The system keeps an index an application may write to, searched from everywhere (Spotlight). */
+  spotlight: boolean
+  /** The text of a scanned PDF can be recognized (main/ocr/pdf-ocr.ts): macOS only for now. */
+  pdfText: boolean
   /** Links into the system settings (`x-apple.systempreferences:`). */
   settingsLinks: boolean
   /** The system share sheet (`role: 'shareMenu'`). */
@@ -92,6 +96,8 @@ export const PLATFORM_FACTS: Readonly<Record<PlatformId, PlatformFacts>> = {
     drawnMenuBar: false,
     systemTranslation: true,
     imageText: true,
+    spotlight: true,
+    pdfText: true,
     settingsLinks: true,
     shareSheet: true,
     openUrlEvent: true,
@@ -117,6 +123,8 @@ export const PLATFORM_FACTS: Readonly<Record<PlatformId, PlatformFacts>> = {
     drawnMenuBar: false,
     systemTranslation: false,
     imageText: true,
+    spotlight: false,
+    pdfText: false,
     settingsLinks: false,
     shareSheet: false,
     openUrlEvent: false,
@@ -143,6 +151,8 @@ export const PLATFORM_FACTS: Readonly<Record<PlatformId, PlatformFacts>> = {
     drawnMenuBar: true,
     systemTranslation: false,
     imageText: false,
+    spotlight: false,
+    pdfText: false,
     settingsLinks: false,
     shareSheet: false,
     openUrlEvent: false,
@@ -377,7 +387,9 @@ export function canonicalAccelerator(accelerator: string, platform: PlatformId =
 
 /** The shortcut as the interface shows it: ⇧⌘J on macOS, "Ctrl+Maj+J" elsewhere in French (the Shift key of a French keyboard is "Maj"), "Ctrl+Shift+J" in English. */
 export function formatAcceleratorFor(accelerator: string, platform: PlatformId): string {
-  const parts = accelerator.split('+')
+  // The roles of Electron name their default shortcuts in full (`CommandOrControl+C`, `Control+Y`): same modifiers, same words.
+  const short: Record<string, string> = { CommandOrControl: 'CmdOrCtrl', Control: 'Ctrl', Command: 'Cmd' }
+  const parts = accelerator.split('+').map((part) => short[part] ?? part)
   const key = parts.at(-1)!
   const has = (m: string) => parts.includes(m)
   const arrows: Record<string, string> = { Up: '↑', Down: '↓', Left: '←', Right: '→' }
