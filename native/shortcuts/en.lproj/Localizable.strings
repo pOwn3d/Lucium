@@ -1,0 +1,17 @@
+"open.title" = "Open an address";
+"open.description" = "Opens a web address in a Lucium tab.";
+"open.address" = "Address";
+"open.summary ${address}" = "Open ${address} in Lucium";
+"newTab.title" = "New tab";
+"newTab.description" = "Opens the Lucium command bar for a new tab.";
+"read.title" = "Read open tabs";
+"read.description" = "Gives the titles and addresses of the open tabs, after you confirm in Lucium. Private tabs and locked spaces are left out.";
+"tab.type" = "Tab";
+"tab.name" = "Title";
+"tab.address" = "Address";
+"error.disabled" = "Turn on “Commands by lucium:// address” in the settings of Lucium.";
+"error.locked" = "Lucium is locked. Unlock it, then run the shortcut again.";
+"error.invalid" = "Lucium refused this request. A web address starts with http or https.";
+"error.declined" = "Reading the tabs was not allowed.";
+"error.busy" = "Lucium is already asking for a confirmation. Answer it, then run the shortcut again.";
+"error.noAnswer" = "Lucium did not answer. Try again once it is open.";

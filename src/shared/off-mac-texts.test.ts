@@ -45,6 +45,8 @@ const NEVER_OFF_MAC = new Set([
   'passwords-settings.touch-id-a-chaque-remplissage', 'passwords-settings.touch-id-a-chaque-remplissage-aide', 'pwd-touch.remplissage-sans-touch-id', 'security-check.vault-touch-on',
   // The file passed by hand between two Macs: its two entries of the Help menu exist on macOS only (main/shell/menu-bar-app.ts), and nothing else reaches it.
   'menu.exporter-pour-un-autre-mac',
+  // The box of the actions of Shortcuts: their addon is loaded on macOS only (main/shell/shortcuts-wiring.ts, shortcuts-wiring.test.ts).
+  'shortcuts.lire-les-onglets',
   // The foot of the menu « Partager la page », which is shown only where there is a share menu: macOS (main/shell/page-commands.ts).
   'share-menu.foot'
 ])

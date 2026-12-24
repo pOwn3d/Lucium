@@ -151,6 +151,9 @@ mac:
     # The helper of the text recognition of images (native/ocr-vision/build.sh, src/main/ocr/engines.ts).
     - from: out-native/LuciumOcr.app
       to: Helpers/LuciumOcr.app
+    # The actions of the Shortcuts app, an App Intents extension (native/shortcuts/build.sh, src/shared/shortcuts.ts). Sandboxed, signed by its build.sh.
+    - from: out-native/LuciumShortcuts.appex
+      to: Extensions/LuciumShortcuts.appex
   # The addon through which the main process reaches the keychain helper (native/vault-xpc/build.sh), in Contents/Resources/ outside app.asar: the
   # signature of the application signs it as one of its pieces, with its own identity (the hardened runtime loads only code of the same team).
   extraResources:
@@ -159,6 +162,9 @@ mac:
     # The addon that writes into the index of Spotlight (native/spotlight/build.sh), beside it and signed the same way.
     - from: out-native/spotlight.node
       to: spotlight.node
+    # The addon that answers the actions of the Shortcuts app (native/shortcuts/build.sh), signed the same way.
+    - from: out-native/shortcuts-reply.node
+      to: shortcuts-reply.node
     # The videos Lucium offers for the background of a space (shared/builtin-backgrounds.ts, read by main/media-storage.ts), with their posters. Under no
     # free licence (NOTICE-MEDIA.md): macOS, Windows and Linux carry them, under the same list (windows-backgrounds-packaging.test.ts keeps the three equal).
     - from: resources/backgrounds
@@ -173,6 +179,7 @@ mac:
     - 'Contents/XPCServices/LuciumKeychain\.xpc'
     - 'Contents/Helpers/LuciumTranslate\.app'
     - 'Contents/Helpers/LuciumOcr\.app'
+    - 'Contents/Extensions/LuciumShortcuts\.appex'
   # Unsigned build: signing and notarization need an Apple developer identity (see docs/architecture.md).
   identity: null
   extendInfo:

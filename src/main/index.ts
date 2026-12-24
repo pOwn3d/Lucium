@@ -880,7 +880,7 @@ async function main(): Promise<void> {
 
   // The links other applications send, the commands by address, the links that wait for the unlocking and a second launch of the program
   // (shell/external-links-wiring.ts): the two functions are held here before the first link is opened.
-  const links = installExternalLinks({ browser, store, lock, little, windowManager, focusMain, pendingExternalUrls })
+  const links = installExternalLinks({ browser, store, sharedStore, lock, little, windowManager, focusMain, pendingExternalUrls })
   flushDeferredLinks = links.flushDeferredLinks
   openExternalUrl = links.openExternalUrl
   links.listen()

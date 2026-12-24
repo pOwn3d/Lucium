@@ -1,0 +1,17 @@
+"open.title" = "Ouvrir une adresse";
+"open.description" = "Ouvre une adresse web dans un onglet de Lucium.";
+"open.address" = "Adresse";
+"open.summary ${address}" = "Ouvrir ${address} dans Lucium";
+"newTab.title" = "Nouvel onglet";
+"newTab.description" = "Ouvre la barre de commandes de Lucium pour un nouvel onglet.";
+"read.title" = "Lire les onglets ouverts";
+"read.description" = "Donne les titres et les adresses des onglets ouverts, après votre accord dans Lucium. Les onglets privés et les espaces verrouillés sont laissés de côté.";
+"tab.type" = "Onglet";
+"tab.name" = "Titre";
+"tab.address" = "Adresse";
+"error.disabled" = "Activez « Commandes par adresse lucium:// » dans les réglages de Lucium.";
+"error.locked" = "Lucium est verrouillé. Déverrouillez-le, puis relancez le raccourci.";
+"error.invalid" = "Lucium a refusé cette demande. Une adresse web commence par http ou https.";
+"error.declined" = "La lecture des onglets n’a pas été autorisée.";
+"error.busy" = "Lucium demande déjà une confirmation. Répondez-y, puis relancez le raccourci.";
+"error.noAnswer" = "Lucium n’a pas répondu. Réessayez une fois l’application ouverte.";

@@ -1,0 +1,17 @@
+"open.title" = "Abrir una dirección";
+"open.description" = "Abre una dirección web en una pestaña de Lucium.";
+"open.address" = "Dirección";
+"open.summary ${address}" = "Abrir ${address} en Lucium";
+"newTab.title" = "Nueva pestaña";
+"newTab.description" = "Abre la barra de comandos de Lucium para una pestaña nueva.";
+"read.title" = "Leer las pestañas abiertas";
+"read.description" = "Devuelve los títulos y las direcciones de las pestañas abiertas, después de que lo confirmes en Lucium. Las pestañas privadas y los espacios bloqueados quedan fuera.";
+"tab.type" = "Pestaña";
+"tab.name" = "Título";
+"tab.address" = "Dirección";
+"error.disabled" = "Activa «Comandos por dirección lucium://» en los ajustes de Lucium.";
+"error.locked" = "Lucium está bloqueado. Desbloquéalo y vuelve a ejecutar el atajo.";
+"error.invalid" = "Lucium rechazó esta petición. Una dirección web empieza por http o https.";
+"error.declined" = "No se permitió leer las pestañas.";
+"error.busy" = "Lucium ya está pidiendo una confirmación. Respóndela y vuelve a ejecutar el atajo.";
+"error.noAnswer" = "Lucium no respondió. Inténtalo de nuevo con la aplicación abierta.";

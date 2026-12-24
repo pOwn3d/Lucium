@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { onWindows } from './windows.test-support'
-import { archFromArgs, archOfMacTarget, archiveNameFor, attestationNameFor, buildFolderOf, buildRecordNameFor, builderArchArgs, dmgNameFor, ecsFolderName, ecsZipName, hostProblem, KOFFI_X64_INSTALL, koffiProblem, macArchOf, macTargetOf, nativeBuildArgs } from './mac-build-plan'
+import { archFromArgs, archOfMacTarget, archiveNameFor, attestationNameFor, buildFolderOf, buildRecordNameFor, builderArchArgs, carriesShortcuts, dmgNameFor, ecsFolderName, ecsZipName, hostProblem, KOFFI_X64_INSTALL, koffiProblem, macArchOf, macTargetOf, nativeBuildArgs } from './mac-build-plan'
 
 // The hosts are arguments: these tests play a Mac of either processor, a Linux runner and a Windows one, whatever machine they run on.
 const MAC_ARM = { platform: 'darwin', arch: 'arm64' }
@@ -45,8 +45,8 @@ describe('hostProblem', () => {
 
 describe('what the build asks of each processor', () => {
   it('gives the native helpers the --arch of the build, and electron-builder nothing for Apple silicon', () => {
-    expect(nativeBuildArgs('arm64')).toEqual([['native/vault-keychain/build.sh', '--arch', 'arm64'], ['native/vault-xpc/build.sh', '--arch', 'arm64'], ['native/system-translate/build.sh', '--arch', 'arm64'], ['native/ocr-vision/build.sh', '--arch', 'arm64'], ['native/spotlight/build.sh', '--arch', 'arm64']])
-    expect(nativeBuildArgs('x64').map((args) => args.at(-1))).toEqual(['x64', 'x64', 'x64', 'x64', 'x64'])
+    expect(nativeBuildArgs('arm64')).toEqual([['native/vault-keychain/build.sh', '--arch', 'arm64'], ['native/vault-xpc/build.sh', '--arch', 'arm64'], ['native/system-translate/build.sh', '--arch', 'arm64'], ['native/ocr-vision/build.sh', '--arch', 'arm64'], ['native/spotlight/build.sh', '--arch', 'arm64'], ['native/shortcuts/build.sh', '--arch', 'arm64']])
+    expect(nativeBuildArgs('x64').map((args) => args.at(-1))).toEqual(['x64', 'x64', 'x64', 'x64', 'x64', 'x64'])
     expect(builderArchArgs('arm64')).toEqual([])
     expect(builderArchArgs('x64')).toEqual(['--x64'])
   })
@@ -82,6 +82,21 @@ describe('the names of a Mac build', () => {
   })
 })
 
+describe('carriesShortcuts', () => {
+  const lucium = { trial: false, asLucium: true, apple: false, built: true }
+  it('puts the extension in the application named Lucium, and only there', () => {
+    expect(carriesShortcuts(lucium)).toBe(true)
+    expect(carriesShortcuts({ ...lucium, asLucium: false })).toBe(false)
+    expect(carriesShortcuts({ ...lucium, trial: true })).toBe(false)
+  })
+  it('leaves it out of a build for this Mac when build.sh left it out (no Xcode, no identity)', () => {
+    expect(carriesShortcuts({ ...lucium, built: false })).toBe(false)
+  })
+  it('still asks for it in a build that goes to Apple, so that the copy fails', () => {
+    expect(carriesShortcuts({ ...lucium, apple: true, built: false })).toBe(true)
+  })
+})
+
 describe('macArchOf and archOfMacTarget', () => {
   it('know the two processors and nothing else, not even the words of Object.prototype', () => {
     expect(macArchOf('arm64')).toBe('arm64')
@@ -94,11 +109,11 @@ describe('macArchOf and archOfMacTarget', () => {
 })
 
 // The native helpers' build.sh: only the reading of --arch is run here (a word that names no processor stops before anything is compiled); `x64` is read as text,
-// since running it on a Mac would compile the helper. The three scripts take the same words and map x64 to x86_64.
+// since running it on a Mac would compile the helper. All take the same words and map x64 to x86_64.
 describe('native/*/build.sh --arch', () => {
-  const scripts = ['vault-keychain', 'vault-xpc', 'system-translate', 'ocr-vision', 'spotlight'].map((name) => ({ name, path: fileURLToPath(new URL(`../../native/${name}/build.sh`, import.meta.url)) }))
+  const scripts = ['vault-keychain', 'vault-xpc', 'system-translate', 'ocr-vision', 'spotlight', 'shortcuts'].map((name) => ({ name, path: fileURLToPath(new URL(`../../native/${name}/build.sh`, import.meta.url)) }))
 
-  it('map x64 to x86_64, arm64 to arm64 and universal to both, in each of the three helpers', () => {
+  it('map x64 to x86_64, arm64 to arm64 and universal to both, in each helper', () => {
     for (const { name, path } of scripts) {
       const text = readFileSync(path, 'utf8')
       expect(text, name).toContain('  x64) targets="x86_64" ;;')

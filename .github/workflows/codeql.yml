@@ -5,9 +5,9 @@ name: CodeQL
 #   javascript-typescript   the application (src/, scripts/), read as source: nothing is installed, nothing is built.
 #   actions                 the workflows of this folder (an injection through `${{ }}`, a token with too many rights).
 #   c-cpp                   native/vault-xpc/vault_xpc.c, the addon that reaches the keychain service, and native/spotlight/spotlight.m, the
-#                           one that writes into the index of Spotlight. CodeQL watches the compiler:
-#                           the job builds it with its own script, on macOS.
-#   swift                   native/vault-keychain/, native/system-translate/ and native/ocr-vision/, built the same way.
+#                           one that writes into the index of Spotlight, and native/shortcuts/reply.m. CodeQL watches the compiler:
+#                           the job builds each with its own script, on macOS.
+#   swift                   native/vault-keychain/, native/system-translate/, native/ocr-vision/ and native/shortcuts/, built the same way.
 #
 # The test harnesses (Vitest tests, the engine test, their helpers) are left out of the analysis: none of them is in the application
 # (.github/codeql/codeql-config.yml). Every other file is read, scripts/ included.
@@ -67,11 +67,11 @@ jobs:
           - language: c-cpp
             build-mode: manual
             os: macos-latest
-            build: bash native/vault-xpc/build.sh --arch arm64 && bash native/spotlight/build.sh --arch arm64
+            build: bash native/vault-xpc/build.sh --arch arm64 && bash native/spotlight/build.sh --arch arm64 && bash native/shortcuts/build.sh --arch arm64
           - language: swift
             build-mode: manual
             os: macos-latest
-            build: bash native/vault-keychain/build.sh --arch arm64 && bash native/system-translate/build.sh --arch arm64 && bash native/ocr-vision/build.sh --arch arm64
+            build: bash native/vault-keychain/build.sh --arch arm64 && bash native/system-translate/build.sh --arch arm64 && bash native/ocr-vision/build.sh --arch arm64 && bash native/shortcuts/build.sh --arch arm64
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

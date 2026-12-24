@@ -78,7 +78,7 @@ const { chooseIdentity } = await import('../src/main/make-dmg.ts')
 // The provisioning profile of the application (passkeys), read as `pnpm verify:app` reads it.
 const { appProfileCheck, identityFingerprints, plistValues, restrictedRightsProblems } = await import('../src/main/verify-app.ts')
 // What differs between the Apple silicon build and the Intel one (--arch, arm64 by default), as pure functions a test plays on any host.
-const { archFromArgs, builderArchArgs, buildFolderOf, ecsFolderName, hostProblem, koffiProblem, nativeBuildArgs, packagedFolder } = await import('../src/main/mac-build-plan.ts')
+const { archFromArgs, builderArchArgs, buildFolderOf, carriesShortcuts, ecsFolderName, hostProblem, koffiProblem, nativeBuildArgs, packagedFolder } = await import('../src/main/mac-build-plan.ts')
 const archChoice = archFromArgs(process.argv.slice(2))
 if ('problem' in archChoice) {
   console.error(`package-drm: ${archChoice.problem}`)
@@ -127,6 +127,11 @@ const translateShipped = join(app, 'Contents', 'Helpers', 'LuciumTranslate.app')
 /** The helper of the text recognition of images (src/main/ocr/engines.ts), signed like the translation one: no entitlement. */
 const ocrBuilt = join(helperOut, 'LuciumOcr.app')
 const ocrShipped = join(app, 'Contents', 'Helpers', 'LuciumOcr.app')
+/** The actions of the Shortcuts app (native/shortcuts/build.sh): an extension, sandboxed, with a signature of its own, and the addon that answers it. */
+const shortcutsBuilt = join(helperOut, 'LuciumShortcuts.appex')
+const shortcutsShipped = join(app, 'Contents', 'Extensions', 'LuciumShortcuts.appex')
+const replyBuilt = join(helperOut, 'shortcuts-reply.node')
+const replyShipped = join(app, 'Contents', 'Resources', 'shortcuts-reply.node')
 
 /** @type {(message: string) => never} */
 const fail = (message) => {
@@ -295,6 +300,15 @@ run('codesign', ['--verify', '--strict', translateShipped])
 rmSync(ocrShipped, { recursive: true, force: true })
 run('ditto', [ocrBuilt, ocrShipped])
 run('codesign', ['--verify', '--strict', ocrShipped])
+// Not in a build installed beside Lucium under another identifier, nor in one made without Xcode (src/main/mac-build-plan.ts, `carriesShortcuts`).
+const wantShortcuts = carriesShortcuts({ trial: Boolean(trial), asLucium, apple: wantApple, built: existsSync(shortcutsBuilt) })
+rmSync(shortcutsShipped, { recursive: true, force: true })
+rmSync(replyShipped, { force: true })
+if (wantShortcuts) {
+  run('ditto', [shortcutsBuilt, shortcutsShipped])
+  run('codesign', ['--verify', '--strict', shortcutsShipped])
+  run('ditto', [replyBuilt, replyShipped])
+}
 
 // The profile that authorizes the restricted rights, before any signature so that the signature seals it.
 if (passkeys) run('ditto', [appProfile, join(app, 'Contents', 'embedded.provisionprofile')])
@@ -342,7 +356,9 @@ if (wantApple) {
   if (passkeys) writeFileSync(passkeysRights, passkeys.xml)
   const ocrBefore = cdhashOf(ocrShipped)
   if (!ocrBefore) fail(`${relative(root, ocrShipped)} has no signature to keep`)
-  const pieces = signingOrder(app, [helperShipped, translateShipped, ocrShipped])
+  const shortcutsBefore = wantShortcuts ? cdhashOf(shortcutsShipped) : null
+  if (wantShortcuts && !shortcutsBefore) fail(`${relative(root, shortcutsShipped)} has no signature to keep`)
+  const pieces = signingOrder(app, [helperShipped, translateShipped, ocrShipped, shortcutsShipped])
   for (const target of pieces) {
     if (sign(target)) continue
     // A build that goes to Apple stops here, on the first piece, not after the build, EVS and the upload: Apple notarizes nothing without a timestamp.
@@ -354,7 +370,7 @@ if (wantApple) {
     }
     fail(`codesign failed on ${relative(output, target)}`)
   }
-  console.log(`package-drm: ${pieces.length} pieces signed by the Developer ID, without --deep (the two helpers are left as their build.sh signed them)`)
+  console.log(`package-drm: ${pieces.length} pieces signed by the Developer ID, without --deep (the helpers and the extension are left as their build.sh signed them)`)
   // The checks are made on what is shipped, after the last signature (the one of Apple): any failure stops here, before anything is installed
   // (scripts/build-drm-release.sh) or sent to Apple (scripts/electron-upgrade.mjs).
   run('codesign', ['--verify', '--deep', '--strict', '--verbose=2', app])
@@ -362,6 +378,7 @@ if (wantApple) {
   if (cdhashOf(helperShipped) !== helperBefore) fail('the keychain helper was signed again over its own signature: Touch ID would be refused')
   if (cdhashOf(translateShipped) !== translateBefore) fail('the translation helper was signed again over its own signature, with the entitlements of the app')
   if (cdhashOf(ocrShipped) !== ocrBefore) fail('the text recognition helper was signed again over its own signature, with the entitlements of the app')
+  if (wantShortcuts && cdhashOf(shortcutsShipped) !== shortcutsBefore) fail('the extension of Shortcuts was signed again over its own signature: without its sandbox macOS would not run it')
   const helperRights = spawnSync('codesign', ['-d', '--entitlements', '-', '--xml', helperShipped], { encoding: 'utf8' }).stdout ?? ''
   if (helperRights.includes('<key>keychain-access-groups</key>') && !existsSync(join(helperShipped, 'Contents', 'embedded.provisionprofile'))) {
     fail('the keychain helper has the keychain entitlements but no embedded.provisionprofile: macOS would refuse to start it')
