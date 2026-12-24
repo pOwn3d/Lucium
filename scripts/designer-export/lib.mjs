@@ -32,6 +32,7 @@ while ($null -ne ($line = [Console]::In.ReadLine())) {
   try {
     $p = $line -split '\\|'
     if ($p[0] -eq 'key') { [System.Windows.Forms.SendKeys]::SendWait($p[1]) }
+    elseif ($p[0] -eq 'minimize') { (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep -Milliseconds 800 }
     else {
       $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
       if ([int]$p[3] -gt 0) { $x = [int]$p[1]; $y = [int]$p[2]; $w = [int]$p[3]; $h = [int]$p[4] } else { $x = $b.X; $y = $b.Y; $w = $b.Width; $h = $b.Height }
@@ -103,6 +104,8 @@ export class Lucium {
     const self = new Lucium()
     self.profile = profile ?? realpathSync(mkdtempSync(join(tmpdir(), 'lucium-export-')))
     const scale = process.env.EXPORT_SCALE
+    // The console of the runner lies on the desktop: it must not show around the application.
+    if (OS === 'windows') await windowsRequest('minimize')
     self.app = await within(electron.launch({
       args: ['.', `--user-data-dir=${self.profile}`, `--demo-state=${demo}`, '--mute-audio', '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--ignore-certificate-errors-spki-list=none', ...(scale ? [`--force-device-scale-factor=${scale}`] : []), ...args],
       cwd: ROOT,
@@ -116,7 +119,12 @@ export class Lucium {
     let last = 'no window of the interface'
     for (let i = 0; i < 300; i++) {
       const ready = await self.main(({ webContents }) => webContents.getAllWebContents().some((c) => c.getURL().endsWith('/index.html') && !c.isLoading())).catch((error) => { last = error.message; return false })
-      if (ready) { await sleep(2500); return self }
+      if (ready) {
+        await sleep(2500)
+        // French, the language of origin: a runner speaks English.
+        await self.set({ interfaceTranslated: false, language: 'fr' }, 1500)
+        return self
+      }
       await sleep(200)
     }
     await self.stop()
@@ -171,7 +179,7 @@ export class Lucium {
   }
 
   windows() {
-    return this.main(({ BrowserWindow, screen }) => BrowserWindow.getAllWindows().filter((w) => !w.isDestroyed() && w.isVisible()).map((w) => ({ id: w.id, media: w.getMediaSourceId(), url: w.webContents.getURL().replace(/^.*\//, ''), bounds: w.getBounds(), scale: screen.getDisplayMatching(w.getBounds()).scaleFactor })))
+    return this.main(({ BrowserWindow, screen }) => BrowserWindow.getAllWindows().filter((w) => !w.isDestroyed() && w.isVisible()).map((w) => ({ id: w.id, media: w.getMediaSourceId(), url: w.webContents.getURL().split('#')[0].split('?')[0].replace(/^.*\//, ''), bounds: w.getBounds(), scale: screen.getDisplayMatching(w.getBounds()).scaleFactor })))
   }
 
   /** Sends input events to the page of the interface or of a site. `match` is a part of its address. */
@@ -202,22 +210,40 @@ export class Lucium {
     }, collect)
   }
 
+  /** A rectangle of the screen around windows, in the units the tool of the system takes. */
+  region(windows) {
+    const k = OS === 'windows' || (OS === 'linux' && process.env.EXPORT_SCALE) ? windows[0].scale : 1
+    const left = Math.max(0, Math.min(...windows.map((w) => w.bounds.x)))
+    const top = Math.max(0, Math.min(...windows.map((w) => w.bounds.y)))
+    const right = Math.max(...windows.map((w) => w.bounds.x + w.bounds.width))
+    const bottom = Math.max(...windows.map((w) => w.bounds.y + w.bounds.height))
+    return { x: Math.round(left * k), y: Math.round(top * k), width: Math.round((right - left) * k), height: Math.round((bottom - top) * k) }
+  }
+
   /**
-   * `target`: 'main' (the main window), 'screen' (everything, menus and boxes of the system included), or a part of the address of
-   * another window ('settings.html').
+   * `target`: 'main' (the main window), 'screen' (the part of the screen the windows of the application cover, so that menus and
+   * boxes of the system are in it and the rest of the desktop is not), or a part of the address of another window ('settings.html').
    */
   async picture(file, target = 'main') {
-    if (target === 'screen') return takePicture(file)
     const all = await this.windows()
+    if (target === 'screen') return takePicture(file, all.length ? { rect: this.region(all) } : {})
     const wanted = target === 'main' ? 'index.html' : target
     const found = all.filter((w) => w.url.split('#')[0].split('?')[0] === wanted || (target !== 'main' && w.url.includes(wanted))).sort((a, b) => a.id - b.id)[0]
     if (!found) throw new Error(`no window ${target} among ${all.map((w) => w.url).join(', ')}`)
     await this.main(({ BrowserWindow }, id) => BrowserWindow.fromId(id)?.moveTop(), found.id)
     await sleep(150)
     if (OS === 'macos') return takePicture(file, { windowNumber: found.media.split(':')[1] })
-    const k = OS === 'windows' || process.env.EXPORT_SCALE ? found.scale : 1
-    const rect = { x: Math.max(0, Math.round(found.bounds.x * k)), y: Math.max(0, Math.round(found.bounds.y * k)), width: Math.round(found.bounds.width * k), height: Math.round(found.bounds.height * k) }
-    return takePicture(file, { rect })
+    return takePicture(file, { rect: this.region([found]) })
+  }
+
+  /** Says where the pointer is, for what the application places or opens by it (the floating sidebar, a menu); null gives it back. */
+  pointer(at) {
+    return this.main(({ screen, BrowserWindow }, at) => {
+      globalThis.realCursor ??= screen.getCursorScreenPoint.bind(screen)
+      const window = BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().endsWith('/index.html'))
+      const bounds = window.getContentBounds()
+      screen.getCursorScreenPoint = at ? () => ({ x: bounds.x + at.x, y: bounds.y + at.y }) : globalThis.realCursor
+    }, at)
   }
 
   async stop() {

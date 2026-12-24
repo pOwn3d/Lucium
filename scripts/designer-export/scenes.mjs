@@ -105,8 +105,8 @@ export function windowScenes() {
   add('dossier-replie', 'Dossier replié', 'Clic sur un dossier', { async open(app) { const state = await app.snapshot(); await app.dispatch({ type: 'folder/toggle', id: state.folders.find((f) => f.name === 'Inspirations').id }, 700) }, async close(app) { const state = await app.snapshot(); await app.dispatch({ type: 'folder/toggle', id: state.folders.find((f) => f.name === 'Inspirations').id }, 500) }, covers: ['state:dossier-replie'] })
   bar('barre-masquee', 'Barre latérale masquée', { sidebarVisible: false }, { sidebarVisible: true })
   add('barre-flottante', 'Barre latérale flottante (pointeur au bord gauche)', 'Barre masquée, pointeur au bord', {
-    async open(app) { await app.set({ sidebarVisible: false }, 1200); await app.input('/index.html', [{ type: 'mouseMove', x: 30, y: 300 }, { type: 'mouseMove', x: 2, y: 300 }]); await sleep(1500) },
-    async close(app) { await app.set({ sidebarVisible: true }, 900) }, covers: ['state:barre-flottante'] })
+    async open(app) { await app.set({ sidebarVisible: false }, 1200); await app.pointer({ x: 2, y: 300 }); await app.input('/index.html', [{ type: 'mouseMove', x: 30, y: 300 }, { type: 'mouseMove', x: 2, y: 300 }]); await sleep(2000) },
+    async close(app) { await app.pointer(null); await app.set({ sidebarVisible: true }, 900) }, covers: ['state:barre-flottante'] })
   bar('barre-outils-masquee', 'Barre d’outils masquée', { showToolbar: false }, { showToolbar: true })
   bar('mode-compact', 'Mode compact', { compactMode: true }, { compactMode: false, sidebarVisible: true, showToolbar: true })
   add('barre-repliee', 'Barre latérale repliée', 'Affichage › Barre latérale', { async open(app) { await app.ui('window.lucium.windowSidebar({ op: "toggle-dock" })'); await sleep(1200) }, async close(app) { await app.ui('window.lucium.windowSidebar({ op: "toggle-dock" })'); await sleep(900) }, covers: ['state:barre-repliee'] })
@@ -146,7 +146,7 @@ export function windowScenes() {
   window('nouvelle-fenetre', 'Deuxième fenêtre', 'Fichier › Nouvelle fenêtre', ['Fichier', 'Nouvelle fenêtre'], 'screen', 'index')
   window('mini-fenetre', 'Mini-fenêtre', 'Fichier › Nouvelle mini-fenêtre', ['Fichier', 'Nouvelle mini-fenêtre'], 'littlearc.html', 'littlearc')
   window('gestionnaire-de-taches', 'Gestionnaire de tâches', 'Outils › Gestionnaire de tâches', ['Outils', 'Gestionnaire de tâches'], 'taskmanager.html', 'taskmanager')
-  add('a-propos', 'Fenêtre À propos', 'Menu › À propos', { async open(app) { await app.menu([OS === 'macos' ? 'Lucium' : 'Aide', 'À propos'], 2800) }, target: 'about.html', covers: ['surface:about', 'state:a-propos'] })
+  add('a-propos', 'Fenêtre À propos', 'Menu › À propos', { async open(app) { await app.menu(['Lucium', 'À propos'], 2800) }, target: 'about.html', covers: ['surface:about', 'state:a-propos'] })
   add('fenetre-flottante', 'Fenêtre flottante d’une page', 'Menu d’un onglet › Afficher en fenêtre flottante', {
     async open(app) { const state = await app.snapshot(); await tab(app, 'formulaire.html'); await app.ui(`window.lucium.showMenu(${JSON.stringify({ kind: 'tab', id: state.tabs.find((t) => t.url.includes('composants.html')).id })})`); await sleep(900); await app.page('drawn-menu.html', `(() => { const e = [...document.querySelectorAll('[role=menuitem], button')].find((e) => e.textContent.includes('fenêtre flottante')); if (!e) throw new Error('no entry'); e.click() })()`); await sleep(2800) },
     target: 'screen', covers: ['surface:call-window', 'state:fenetre-flottante'] })
@@ -163,7 +163,7 @@ export function pageScenes() {
   const s = []
   const add = (id, title, path, scene) => s.push({ group: '02-pages', id, title, path, close: closeActive, ...scene })
   const visit = (id, title, url, wait = 2500) => add(id, title, url, { async open(app) { await go(app, url, wait) }, covers: [`state:${id}`] })
-  visit('erreur-connexion-refusee', 'Erreur : connexion refusée', 'http://127.0.0.1:9/')
+  visit('erreur-connexion-refusee', 'Erreur : connexion refusée', 'http://127.0.0.1:8799/')
   visit('erreur-dns', 'Erreur : nom introuvable', 'http://nom-inconnu.example/')
   visit('erreur-certificat', 'Erreur : certificat non reconnu', SITE_TLS + 'index.html')
   visit('erreur-404', 'Réponse 404 du serveur', SITE + 'introuvable.html')
@@ -178,7 +178,7 @@ export function pageScenes() {
   visit('page-video', 'Vidéo seule', SITE + 'demo.mp4')
   visit('page-image', 'Image seule', SITE + 'demo.png')
   add('erreur-details', 'Page d’erreur dépliée', 'Plus d’options, Détails', {
-    async open(app) { await go(app, 'http://127.0.0.1:9/', 2000); await app.main(async ({ webContents, BrowserWindow }) => { for (const c of webContents.getAllWebContents()) await c.executeJavaScript('if (document.querySelector("details")) { document.querySelectorAll("details").forEach((d) => d.open = true) } [...document.querySelectorAll("button")].filter((b) => /options|détails/i.test(b.textContent)).forEach((b) => b.click()); 1').catch((error) => console.warn('details:', error.message)) }); await sleep(900) },
+    async open(app) { await go(app, 'http://127.0.0.1:8799/', 2000); await app.main(async ({ webContents, BrowserWindow }) => { for (const c of webContents.getAllWebContents()) await c.executeJavaScript('if (document.querySelector("details")) { document.querySelectorAll("details").forEach((d) => d.open = true) } [...document.querySelectorAll("button")].filter((b) => /options|détails/i.test(b.textContent)).forEach((b) => b.click()); 1').catch((error) => console.warn('details:', error.message)) }); await sleep(900) },
     covers: ['state:erreur-details'] })
   add('page-plantee', 'Page plantée', 'Processus de la page arrêté', { async open(app) { await go(app, SITE + 'article.html?plante', 1500); await app.main(({ webContents }) => webContents.getAllWebContents().find((c) => c.getURL().includes('?plante')).forcefullyCrashRenderer()); await sleep(2000) }, covers: ['state:page-plantee'] })
   return s
@@ -305,9 +305,10 @@ export function contextMenuScenes() {
     group: '08-menus-contextuels', id, title, path: 'Clic droit', target: 'screen', submenus: true, covers: [`menu:${kind}`, 'surface:drawn-menu'],
     async open(app) {
       const value = await target(await app.snapshot())
+      await app.pointer({ x: 220, y: 320 })
       await app.ui(`window.lucium.showMenu(${JSON.stringify(value)})`); await sleep(1000)
     },
-    async close(app) { await systemEscape(); await reset(app) }
+    async close(app) { await app.pointer(null); await systemEscape(); await reset(app) }
   })
   const of = (st, part) => st.tabs.find((t) => t.url.includes(part))
   add('onglet', 'Menu d’un onglet', (st) => ({ kind: 'tab', id: of(st, 'formulaire').id }), 'tab')
@@ -323,6 +324,8 @@ export function contextMenuScenes() {
   add('precedent', 'Historique du bouton Précédent', () => ({ kind: 'nav', id: 'back' }), 'nav')
   add('plus-d-actions', 'Menu « ⋯ » de la barre d’outils', () => ({ kind: 'toolbar', id: 'more', anchor: { x: 1340, y: 30, width: 28, height: 28 } }), 'toolbar/more')
   add('capturer', 'Menu « Capturer »', () => ({ kind: 'toolbar', id: 'capture' }), 'toolbar/capture')
+  // Windows and Linux draw no menu bar in the window: the button ☰ of the sidebar or of the toolbar opens the same menu.
+  if (OS !== 'macos') s.push({ group: '08-menus-contextuels', id: 'bouton-menu', title: 'Menu du bouton ☰', path: 'Bouton ☰', target: 'screen', covers: ['state:bouton-menu'], async open(app) { await app.ui(`document.querySelector('.app-menu-button').click()`); await sleep(1200) }, async close(app) { await systemEscape(); await reset(app) } })
   for (const part of SIDEBAR_PARTS) add(`partie-${part}`, `Menu de la partie « ${part} »`, () => ({ kind: 'part', id: part }), `part/${part}`)
   return s
 }
@@ -383,6 +386,16 @@ export async function menuActionScenes(app) {
   })
   const skipped = []
   const scenes = []
+  const before = (await app.snapshot()).settings
+  const spaces = (await app.snapshot()).spaces.length
+  /** An action that changes the profile must not change the pictures of the next one: settings are put back, a missing tab reopened. */
+  const restore = async (app) => {
+    const state = await app.snapshot()
+    const patch = Object.fromEntries(Object.entries(before).filter(([key, value]) => JSON.stringify(state.settings[key]) !== JSON.stringify(value)))
+    if (Object.keys(patch).length > 0) await app.set(patch, 700)
+    if (state.spaces.length !== spaces) throw new Error('the spaces changed: a new profile is needed')
+    if (!(await app.snapshot()).tabs.some((t) => t.url.includes('formulaire.html'))) await go(app, SITE + 'formulaire.html', 1200)
+  }
   for (const { path, role, enabled } of items) {
     const name = path.join(' › ')
     const never = NEVER.find(([pattern]) => pattern.test(path.at(-1)))
@@ -391,7 +404,8 @@ export async function menuActionScenes(app) {
     scenes.push({
       group: '11-actions-des-menus', id: path.join('-').replace(/[^\p{L}\p{N}]+/gu, '-').toLowerCase(), title: name, path: `Barre des menus › ${name}`, target: 'screen', covers: [`action:${name}`], escape: true,
       async open(app) { await tab(app, 'formulaire.html', 500); await app.menu(path, 1500) },
-      async close(app) { await systemEscape(); await reset(app) }
+      async close(app) { await systemEscape(); await reset(app); await restore(app) },
+      restartOnFailedClose: true
     })
   }
   return { scenes, skipped }

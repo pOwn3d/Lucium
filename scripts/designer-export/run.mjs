@@ -161,6 +161,7 @@ async function run(scene) {
       await (scene.close ?? S.reset)(app)
     } catch (error) {
       log(`close ${scene.id}: ${error.message.split('\n')[0]}`)
+      if (scene.restartOnFailedClose) { await drop(); await session('seeded') }
     }
     if (!(await alive())) { log('restarting the application'); await drop(); await session('seeded') }
   }
@@ -226,7 +227,11 @@ if (!only || only.includes('demo')) {
     for (const [theme, appearance] of THEMES) {
       const scene = { group: '14-mode-demo', id, title, path: `Mode démo : ${zone}`, target, covers: [`demo:${zone}`] }
       try {
-        app = await Lucium.start({ demo: zone })
+        // A first launch writes the language in the profile: what the demonstration offers at its start is then in French.
+        const prepared = await Lucium.start()
+        const { profile } = prepared
+        await prepared.stop()
+        app = await Lucium.start({ demo: zone, profile })
         // The update is offered by the main process a moment after the launch, and only once: each theme has its own launch.
         await app.set({ interfaceAppearance: appearance }, 1800)
         await sleep(2500)
