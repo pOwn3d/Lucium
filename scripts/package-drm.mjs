@@ -118,6 +118,9 @@ const helperShipped = join(app, 'Contents', 'XPCServices', 'LuciumKeychain.xpc')
 /** The addon that reaches it, and where the application carries it (`keychainPaths` too). */
 const addonBuilt = join(helperOut, 'vault-xpc.node')
 const addonShipped = join(app, 'Contents', 'Resources', 'vault-xpc.node')
+/** The addon that writes into the index of Spotlight (src/main/shell/spotlight-wiring.ts). */
+const spotlightBuilt = join(helperOut, 'spotlight.node')
+const spotlightShipped = join(app, 'Contents', 'Resources', 'spotlight.node')
 /** The helper of the system's translation as its build.sh makes it, and where the application carries it (src/main/translate/system.ts, `systemTranslateHelperPath`). */
 const translateBuilt = join(helperOut, 'LuciumTranslate.app')
 const translateShipped = join(app, 'Contents', 'Helpers', 'LuciumTranslate.app')
@@ -283,6 +286,8 @@ run('codesign', ['--verify', '--strict', helperShipped])
 // Its addon in Contents/Resources/ (electron-builder.yml copies it too, mac.extraResources): the one of this build, whatever an earlier run left.
 rmSync(addonShipped, { force: true })
 run('ditto', [addonBuilt, addonShipped])
+rmSync(spotlightShipped, { force: true })
+run('ditto', [spotlightBuilt, spotlightShipped])
 // The same for the helper of the system's translation (no entitlement: nothing of its signature is to keep but its own).
 rmSync(translateShipped, { recursive: true, force: true })
 run('ditto', [translateBuilt, translateShipped])

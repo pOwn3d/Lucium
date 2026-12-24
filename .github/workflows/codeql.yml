@@ -4,7 +4,8 @@ name: CodeQL
 #
 #   javascript-typescript   the application (src/, scripts/), read as source: nothing is installed, nothing is built.
 #   actions                 the workflows of this folder (an injection through `${{ }}`, a token with too many rights).
-#   c-cpp                   native/vault-xpc/vault_xpc.c, the addon that reaches the keychain service. CodeQL watches the compiler:
+#   c-cpp                   native/vault-xpc/vault_xpc.c, the addon that reaches the keychain service, and native/spotlight/spotlight.m, the
+#                           one that writes into the index of Spotlight. CodeQL watches the compiler:
 #                           the job builds it with its own script, on macOS.
 #   swift                   native/vault-keychain/, native/system-translate/ and native/ocr-vision/, built the same way.
 #
@@ -66,7 +67,7 @@ jobs:
           - language: c-cpp
             build-mode: manual
             os: macos-latest
-            build: bash native/vault-xpc/build.sh --arch arm64
+            build: bash native/vault-xpc/build.sh --arch arm64 && bash native/spotlight/build.sh --arch arm64
           - language: swift
             build-mode: manual
             os: macos-latest

@@ -156,6 +156,9 @@ mac:
   extraResources:
     - from: out-native/vault-xpc.node
       to: vault-xpc.node
+    # The addon that writes into the index of Spotlight (native/spotlight/build.sh), beside it and signed the same way.
+    - from: out-native/spotlight.node
+      to: spotlight.node
     # The videos Lucium offers for the background of a space (shared/builtin-backgrounds.ts, read by main/media-storage.ts), with their posters. Under no
     # free licence (NOTICE-MEDIA.md): macOS, Windows and Linux carry them, under the same list (windows-backgrounds-packaging.test.ts keeps the three equal).
     - from: resources/backgrounds
@@ -178,7 +181,7 @@ mac:
     NSCameraUseContinuityCameraDeviceType: true
     # The permission "Réseau local" of macOS (System Settings › Privacy & Security): without this key the application is never offered it, and the pages of
     # the devices of the home (a box, a NAS, Home Assistant at homeassistant.local) fail with ERR_ADDRESS_UNREACHABLE while another browser opens them.
-    NSLocalNetworkUsageDescription: Lucium ouvre les pages des appareils de votre réseau local (domotique, NAS, imprimante, serveur de la maison).
+    NSLocalNetworkUsageDescription: Lucium ouvre les pages des appareils de votre réseau local (domotique, NAS, imprimante, serveur de la maison) et s’y synchronise avec votre iPhone.
     # The languages of the InfoPlist.strings that scripts/after-pack.cjs puts in the bundle, so that the sentence above is read in the language of the
     # Mac. macOS still counts the *.lproj folders of Electron: this list adds to them, it does not narrow the languages of the application.
     CFBundleLocalizations: [fr, en, es]
