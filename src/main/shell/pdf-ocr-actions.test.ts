@@ -132,6 +132,8 @@ describe('the scanned PDFs of each system', () => {
   it('reads a PDF of a site from the page of its tab, and checks what it gets', async () => {
     const platform = Object.getOwnPropertyDescriptor(process, 'platform')!
     Object.defineProperty(process, 'platform', { value: 'win32' })
+    // No PowerShell to start on any system: on Windows the real one would be asked about a document that is none.
+    vi.stubEnv('SystemRoot', join(tmpdir(), 'no-windows'))
     try {
       vi.spyOn(console, 'warn').mockImplementation(() => undefined)
       const answers = [{ kind: 'not-kept' }, { kind: 'bytes', bytes: Buffer.from('<html>') }, { kind: 'bytes', bytes: Buffer.from('%PDF-1.7 /Type /Font') }] as const
@@ -149,6 +151,7 @@ describe('the scanned PDFs of each system', () => {
       }
       expect(seen).toEqual([{ step: 'impossible', pages: 0, reason: 'not-kept' }, { step: 'failed', pages: 0, reason: 'failed' }, { step: 'impossible', pages: 0, reason: 'has-text' }])
     } finally {
+      vi.unstubAllEnvs()
       Object.defineProperty(process, 'platform', platform)
     }
   })
