@@ -16,7 +16,7 @@ struct SidebarLayout: View {
         ZStack(alignment: .leading) {
             HStack(spacing: 0) {
                 if sidebarShown && !overlays { sidebar }
-                PageCard(model: model, sidebarShown: $sidebarShown, width: width)
+                PageCard(model: model, sidebarShown: $sidebarShown, width: width, portrait: overlays)
                     .padding(.leading, sidebarShown && !overlays ? 0 : Gap.s)
                     .padding(.trailing, Gap.s)
                     .padding(.top, 6)
@@ -68,7 +68,7 @@ struct ChromeButton: View {
     var body: some View {
         Button(action: action) { IconView(icon).frame(width: 44, height: 44).contentShape(Rectangle()) }
             .buttonStyle(.plain)
-            .foregroundStyle(enabled ? Color.primary.opacity(0.74) : Color.secondary.opacity(0.5))
+            .foregroundStyle(enabled ? Color.primary : Color.disabledInk)
             .disabled(!enabled)
             .accessibilityLabel(Text(label))
     }
@@ -77,23 +77,89 @@ struct ChromeButton: View {
 // MARK: - The page
 
 /// The page on its card, under a toolbar that holds the address (the idle host, centred: a tap opens the command bar, as the pill of the bottom bar does)
-/// and, when the sidebar is hidden, the button that brings it back.
+/// and, when the sidebar is hidden, the button that brings it back. In landscape the toolbar is the top of the card; in portrait (board « iPad ·
+/// portrait ») the tools are on the ground above the card, with the space on screen on the left.
 struct PageCard: View {
     @Bindable var model: BrowserModel
     @Binding var sidebarShown: Bool
     var width: CGFloat = 0
+    var portrait = false
+    @State private var spacesShown = false
 
     var body: some View {
-        VStack(spacing: 0) {
-            toolbar
-            Divider()
-            SyncClosedBanner(model: model)
-            KeepBanner(model: model)
-            PageArea(model: model)
+        VStack(spacing: 6) {
+            if portrait { portraitToolbar }
+            VStack(spacing: 0) {
+                if !portrait {
+                    toolbar
+                    Divider()
+                }
+                SyncClosedBanner(model: model)
+                KeepBanner(model: model)
+                PageArea(model: model)
+            }
+            .background(Color(.systemBackground))
+            .clipShape(RoundedRectangle(cornerRadius: Radius.l, style: .continuous))
+            .shadow(color: Color.primary.opacity(0.12), radius: 1.5, y: 1)
         }
-        .background(Color(.systemBackground))
-        .clipShape(RoundedRectangle(cornerRadius: Radius.l, style: .continuous))
-        .shadow(color: Color.primary.opacity(0.12), radius: 1.5, y: 1)
+    }
+
+    private var portraitToolbar: some View {
+        HStack(spacing: Gap.hair) {
+            ChromeButton(icon: .sidebar, label: "sidebar.show") { sidebarShown = true }
+            Button { spacesShown = true } label: {
+                SpacePastille(space: model.activeSpace, colors: model.colors(of: model.activeSpace), size: 26, selected: true)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("bar.space.of \(model.activeSpace.name)"))
+            .popover(isPresented: $spacesShown) { SpacesPopover(model: model) { spacesShown = false } }
+            ChromeButton(icon: .back, label: "bar.back", enabled: model.canGoBack, action: model.goBack)
+            ChromeButton(icon: .forward, label: "bar.forward", enabled: model.canGoForward, action: model.goForward)
+            Spacer(minLength: Gap.s)
+            addressField.frame(maxWidth: 360)
+            Spacer(minLength: Gap.s)
+            // The downloads have no button of their own here: their popover opens from the menu that asks for them.
+            PageActionsMenu(model: model).downloadsPopover(model)
+            ChromeButton(icon: .tabs, label: "bar.tabs.of \(model.activeSpace.name)") { model.tabsSheetShown = true }
+            // A locked space takes no new tab (`SpacesModel.newTab`).
+            ChromeButton(icon: .plus, label: "tabs.new", enabled: !model.activeSpaceCovered) { model.newTab() }
+        }
+        .frame(height: 44)
+    }
+
+    private var addressField: some View {
+        HStack(spacing: 0) {
+            addressButton.frame(maxWidth: .infinity)
+            Button { model.reloadOrStop() } label: {
+                IconView(model.isLoading ? .close : .reload, size: 18).frame(width: 44, height: 44).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(.fieldHint)
+            .accessibilityLabel(Text(model.isLoading ? "bar.stop" : "bar.reload"))
+        }
+        // As wide on the left as the reload button on the right: the host stays in the middle of the field.
+        .padding(.leading, 44)
+        .background(portrait ? AnyShapeStyle(Color.fieldOnTint) : AnyShapeStyle(.fill.tertiary), in: RoundedRectangle(cornerRadius: Radius.m, style: .continuous))
+    }
+
+    private var addressButton: some View {
+        Button { model.commandBarShown = true } label: {
+            AddressLabel(model: model)
+                .font(.subheadline)
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("bar.address.placeholder"))
+        .accessibilityValue(Text(verbatim: model.host))
+        .contextMenu {
+            if let site = model.siteOfActivePage {
+                Button("sitedata.menu \(site)") { model.siteDataAsked = site }
+            }
+        }
     }
 
     private var toolbar: some View {
@@ -108,22 +174,8 @@ struct PageCard: View {
                 DownloadsPopoverButton(model: model)
                 PageActionsMenu(model: model)
             }
-            Button { model.commandBarShown = true } label: {
-                AddressLabel(model: model)
-                    .font(.subheadline)
-                    .lineLimit(1)
-                    // 46 % of the window, and never over the buttons of either side.
-                    .frame(width: max(0, min(width * 0.46, width - (sidebarShown ? NavigationLayout.sidebarWidth : 0) - 400)), height: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(Text("bar.address.placeholder"))
-            .accessibilityValue(Text(verbatim: model.host))
-            .contextMenu {
-                if let site = model.siteOfActivePage {
-                    Button("sitedata.menu \(site)") { model.siteDataAsked = site }
-                }
-            }
+            // 46 % of the window, and never over the buttons of either side.
+            addressButton.frame(width: max(0, min(width * 0.46, width - (sidebarShown ? NavigationLayout.sidebarWidth : 0) - 400)), height: 44)
         }
         .padding(.horizontal, 6)
         .frame(height: 50)
@@ -176,22 +228,17 @@ struct Sidebar: View {
                     .toolbar { ToolbarItem(placement: .confirmationAction) { Button("tabs.done") { historyShown = false } } }
             }
         }
-        .alert(isRenaming ? "folder.rename.title" : "folder.new.title", isPresented: namingShown) {
-            TextField("folder.name", text: $folderName)
-            Button("folder.save") { saveFolderName() }
-            Button("tabs.cancel", role: .cancel) { folderEdit = nil }
-        }
-        .confirmationDialog("folder.delete.title", isPresented: deletionShown, titleVisibility: .visible) {
-            Button("folder.delete", role: .destructive) {
-                if case .delete(let id) = folderEdit {
-                    model.deleteFolder(id)
-                    expandedFolders.remove(id)
-                }
+        .namePrompt(isRenaming ? "folder.rename.title" : "folder.new.title", isPresented: namingShown, text: $folderName,
+                    placeholder: "folder.name", confirm: "folder.save") { saveFolderName() }
+        .adaptiveConfirmation(Text("folder.delete.title"), isPresented: deletionShown, choices: {
+            // The id is read now: the dialog may have cleared `folderEdit` by the time its button runs.
+            guard case .delete(let id) = folderEdit else { return [] }
+            return [DialogChoice(Text("folder.delete"), role: .destructive) {
+                model.deleteFolder(id)
+                expandedFolders.remove(id)
                 folderEdit = nil
-            }
-        } message: {
-            Text("folder.delete.message")
-        }
+            }]
+        }, message: Text("folder.delete.message"))
     }
 
     // MARK: Top
@@ -216,7 +263,7 @@ struct Sidebar: View {
         }
         .padding(.horizontal, Gap.m)
         .frame(minHeight: 40)
-        .background(.fill.tertiary, in: RoundedRectangle(cornerRadius: Radius.m, style: .continuous))
+        .background(Color.fieldOnTint, in: RoundedRectangle(cornerRadius: Radius.m, style: .continuous))
         .disabled(content.isCovered)
         .padding(.horizontal, Gap.m)
         .padding(.vertical, Gap.xs)
@@ -244,10 +291,10 @@ struct Sidebar: View {
                 SpacePastille(space: model.activeSpace, colors: model.colors(of: model.activeSpace), size: 30)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(verbatim: model.activeSpace.name).font(.subheadline.weight(.semibold)).lineLimit(1)
-                    Text("sidebar.profile \(model.profileTitle)").font(.caption).foregroundStyle(.tintedSecondaryText).lineLimit(1)
+                    Text("sidebar.profile \(model.profileTitle)").font(.caption).foregroundStyle(spacesShown ? Color.primary : Color.tintedSecondaryText).lineLimit(1)
                 }
                 Spacer(minLength: 0)
-                IconView(.chevron, size: 14).rotationEffect(.degrees(90)).foregroundStyle(.tintedSecondaryText)
+                IconView(.chevron, size: 14).rotationEffect(.degrees(90)).foregroundStyle(spacesShown ? Color.primary : Color.tintedSecondaryText)
             }
             .padding(.horizontal, Gap.s)
             .frame(minHeight: 44)
@@ -447,7 +494,7 @@ struct SidebarTabRow: View {
             if showsClose {
                 Button { model.close(tab) } label: { IconView(.close, size: 14).frame(width: 32, height: 32).contentShape(Rectangle()) }
                     .buttonStyle(.plain)
-                    .foregroundStyle(.tintedSecondaryText)
+                    .foregroundStyle(shown ? Color.primary : Color.tintedSecondaryText)
                     .accessibilityLabel(Text("tabs.close"))
             }
         }

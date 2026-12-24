@@ -28,31 +28,62 @@ struct SettingsSplitScreen: View {
         }
     }
 
-    var body: some View {
-        GeometryReader { geometry in
-            HStack(spacing: 0) {
-                list.frame(width: geometry.size.width > geometry.size.height ? 360 : 320)
-                Divider()
-                NavigationStack {
-                    SettingsPage(model: model, row: selected)
-                        .toolbar { ToolbarItem(placement: .confirmationAction) { Button("tabs.done") { model.settingsShown = false }.keyboardShortcut(.cancelAction) } }
-                }
-                // A new page starts with a stack of its own: the sub-page of the one before is not kept.
-                .id(selected)
-            }
+    /// The headings of the board: the last block (synchronisation and « à propos ») is one, « Autres ».
+    private func header(of section: SettingsSection, hasSync: Bool) -> LocalizedStringKey? {
+        switch section {
+        case .sync: "settings.section.other"
+        case .about: hasSync ? nil : "settings.section.other"
+        default: SettingsScreen.title(of: section)
         }
+    }
+
+    static func icon(of row: SettingsRow) -> Icon? {
+        switch row {
+        case .searchEngine: .search
+        case .tabs: .tabs
+        case .appearance: .palette
+        case .history: .history
+        case .privacy: .shield
+        case .passwords: .key
+        case .lock: .lock
+        case .spaces: .spaces
+        case .licenses: .document
+        case .sync: .sync
+        case .about: .info
+        case .reset: nil
+        }
+    }
+
+    var body: some View {
+        HStack(spacing: 0) {
+            list.frame(width: 300)
+            Divider()
+            NavigationStack {
+                SettingsPage(model: model, row: selected)
+                    .toolbar { ToolbarItem(placement: .confirmationAction) { Button("tabs.done") { model.settingsShown = false }.keyboardShortcut(.cancelAction) } }
+            }
+            // A new page starts with a stack of its own: the sub-page of the one before is not kept.
+            .id(selected)
+        }
+        // The window of the board « iPad · Réglages à deux colonnes »; a smaller screen makes it smaller.
+        .frame(idealWidth: 900, idealHeight: 700)
         .onDisappear { model.settingsStart = nil }
     }
 
     private var list: some View {
         NavigationStack {
             List {
-                ForEach(SettingsScreen.groups(for: model)) { group in
+                let groups = SettingsScreen.groups(for: model)
+                ForEach(groups) { group in
                     let rows = group.rows.filter { query.isEmpty || String(localized: Self.name(of: $0), locale: locale).localizedStandardContains(query) }
                     if !rows.isEmpty {
                         Section {
                             ForEach(rows) { row in
                                 if row == .reset { ResetSettingsButton(model: model) } else { entry(row) }
+                            }
+                        } header: {
+                            if let title = header(of: group.section, hasSync: groups.contains { $0.section == .sync }) {
+                                Text(title).foregroundStyle(.secondaryText)
                             }
                         }
                     }
@@ -69,10 +100,15 @@ struct SettingsSplitScreen: View {
             model.settingsStart = nil
             model.settingsLastRow = row
         } label: {
-            Text(String(localized: Self.name(of: row), locale: locale))
-                .foregroundStyle(chosen ? AnyShapeStyle(.onAccent) : AnyShapeStyle(Color.primary))
-                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                .contentShape(Rectangle())
+            HStack(spacing: 10) {
+                if let icon = Self.icon(of: row) {
+                    IconView(icon, size: 18).foregroundStyle(chosen ? AnyShapeStyle(.onAccent) : AnyShapeStyle(.accentText))
+                }
+                Text(String(localized: Self.name(of: row), locale: locale))
+                    .foregroundStyle(chosen ? AnyShapeStyle(.onAccent) : AnyShapeStyle(Color.primary))
+            }
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .listRowBackground(Rectangle().fill(chosen ? AnyShapeStyle(.accentFill) : AnyShapeStyle(Color(.secondarySystemGroupedBackground))))

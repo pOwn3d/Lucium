@@ -78,6 +78,24 @@ final class DownloadsModel: NSObject, WKDownloadDelegate {
         return nil
     }
 
+    /// The line the strip announces, when it failed and can be taken up again.
+    var resumableAnnounced: String? {
+        guard let id = announced, let item = visibleItems.first(where: { $0.id == id }), item.phase == .failed, item.canResume else { return nil }
+        return id
+    }
+
+    /// Why a download failed, in the language of the interface for the failures of a network: the system's own words stay in the language of the
+    /// system, which may not be the application's. Anything else keeps them.
+    static func failureMessage(_ error: Error) -> String {
+        switch LoadFailure.classify(error as NSError)?.kind {
+        case .offline: String(localized: "download.failed.offline")
+        case .connectionLost: String(localized: "download.failed.connection-lost")
+        case .timedOut: String(localized: "download.failed.timed-out")
+        case .cannotConnect, .hostNotFound: String(localized: "download.failed.unreachable")
+        default: error.localizedDescription
+        }
+    }
+
     /// How a line is called: its file, else where it comes from (the file is not named until the server has answered).
     func label(of item: DownloadItem) -> String {
         if !item.fileName.isEmpty { return item.fileName }
@@ -144,7 +162,7 @@ final class DownloadsModel: NSObject, WKDownloadDelegate {
         guard list.item(entry.id)?.phase == .running else { discard(key); return }
         let canResume = resumeData != nil && entry.origin != nil
         live[key]?.resumeData = canResume ? resumeData : nil
-        list.fail(id: entry.id, message: error.localizedDescription, canResume: canResume)
+        list.fail(id: entry.id, message: Self.failureMessage(error), canResume: canResume)
         print("[downloads] \(entry.destination?.lastPathComponent ?? "a download") failed: \(error)")
         if !canResume { removePartialFile(of: entry) }
         if !canResume { discard(key) }

@@ -6,19 +6,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lucium uses the camera only to read the QR code the Mac shows for pairing. No photo is taken or kept."
+            "value": "Lucium uses the camera to read the QR code the Mac shows for pairing, and for a website only when you allow it."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lucium usa la cámara solo para leer el código QR que muestra el Mac para vincularse. No se hace ni se guarda ninguna foto."
+            "value": "Lucium usa la cámara para leer el código QR que muestra el Mac para vincularse, y para un sitio web solo cuando lo permites."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lucium utilise l’appareil photo uniquement pour lire le code QR que le Mac affiche pour s’appairer. Aucune photo n’est prise ni gardée."
+            "value": "Lucium utilise l’appareil photo pour lire le code QR que le Mac affiche pour s’appairer, et pour un site seulement quand vous l’autorisez."
           }
         }
       }
@@ -63,6 +63,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lucium se connecte à votre Mac, par votre réseau local ou un VPN que vous gérez, pour s’appairer avec lui et synchroniser vos espaces. Aucun serveur de Lucium n’intervient."
+          }
+        }
+      }
+    },
+    "NSMicrophoneUsageDescription": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lucium uses the microphone for a website only when you allow it."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lucium usa el micrófono para un sitio web solo cuando lo permites."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lucium utilise le micro pour un site seulement quand vous l’autorisez."
           }
         }
       }

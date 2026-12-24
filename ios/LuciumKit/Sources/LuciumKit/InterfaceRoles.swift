@@ -26,7 +26,7 @@ public enum InterfaceRole: CaseIterable, Sendable {
         switch (self, increasedContrast) {
         case (.secondaryText, false): return pair(0x6c6c70, 0x98989f)
         case (.secondaryText, true), (.fieldHint, true): return pair(0x3c3c43, 0xcfcdda)
-        case (.fieldHint, false): return pair(0x5f5f64, 0x98989f)
+        case (.fieldHint, false): return pair(0x5f5f64, 0xababb2)
         case (.tintedSecondaryText, false): return pair(0x4a4757, 0xcfcdda)
         case (.tintedSecondaryText, true): return pair(0x1b1a24, 0xf2f2f6)
         }

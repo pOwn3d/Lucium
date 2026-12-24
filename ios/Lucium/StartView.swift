@@ -83,8 +83,10 @@ struct StartView: View {
     @ViewBuilder private var favorites: some View {
         switch model.startPage {
         case .favorites(let favorites):
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Gap.s), count: StartPageContent.columns), spacing: Gap.s) {
-                ForEach(favorites) { favorite in FavoriteTile(model: model, favorite: favorite, height: 60, fill: card) }
+            // Two to a row at the largest sizes, where a quarter of the width holds no name.
+            let columns = typeSize.isAccessibilitySize ? 2 : StartPageContent.columns
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Gap.s), count: columns), spacing: Gap.s) {
+                ForEach(favorites) { favorite in FavoriteTile(model: model, favorite: favorite, height: 60, fill: card, titled: true) }
             }
             // One group for VoiceOver, named: the tiles are read as its members, by their titles.
             .accessibilityElement(children: .contain)

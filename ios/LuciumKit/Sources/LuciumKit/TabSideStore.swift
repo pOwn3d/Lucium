@@ -35,6 +35,11 @@ public struct TabSideStore: Sendable {
     public func write(_ data: Data, kind: Kind, for tabId: String) throws {
         guard data.count <= Self.maxBytes else { throw StoreError.tooLarge(bytes: data.count, limit: Self.maxBytes) }
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        // Pictures of pages and their history stay on the phone, as the history of the browser does: no backup takes them.
+        var folder = directory
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try folder.setResourceValues(values)
         try data.write(to: url(of: kind, for: tabId), options: .atomic)
     }
 

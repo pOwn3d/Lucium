@@ -28,7 +28,8 @@ final class IOSBoards1128Tests: XCTestCase {
     func testEachFamilyOfErrorHasItsIcon() {
         func icon(_ kind: LoadFailure.Kind, _ address: String = "https://meteo.example/") -> String { LoadFailure(kind: kind, address: address).iconName }
         XCTAssertEqual(icon(.offline), "icon-err-offline")
-        XCTAssertEqual(icon(.timedOut), "icon-err-offline")
+        XCTAssertEqual(icon(.timedOut), "icon-err-timeout")
+        XCTAssertEqual(icon(.hostNotFound), "icon-err-notfound")
         XCTAssertEqual(icon(.badAddress), "icon-err-address")
         XCTAssertEqual(icon(.certificate), "icon-err-cert")
         XCTAssertEqual(icon(.tooManyRedirects), "icon-err-redirect")
@@ -64,6 +65,6 @@ final class IOSBoards1128Tests: XCTestCase {
     }
 
     func testTheInkOfTheDarkAccentIsTheOneOfTheBoards() {
-        XCTAssertEqual(SpaceAccent.onAccent(dark: true), HexColor(red: 0x16, green: 0x14, blue: 0x1f))
+        XCTAssertEqual(SpaceAccent.onAccent(dark: true), HexColor(red: 0x0c, green: 0x0f, blue: 0x1a))
     }
 }

@@ -19,6 +19,8 @@ struct LoadFailureView: View {
     /// « Search for … » for an address that is not one.
     var search: () -> Void = {}
     @Environment(\.openURL) private var openURL
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var showsDetail = false
 
     var body: some View {
         ScrollView {
@@ -34,6 +36,8 @@ struct LoadFailureView: View {
                     .font(.title2.bold())
                     .multilineTextAlignment(.center)
                     .accessibilityAddTraits(.isHeader)
+                // At the largest sizes the sentences push the buttons off the screen: they come first then.
+                if typeSize.isAccessibilitySize { buttons }
                 Text(failure.isUnreachableLocalDevice ? "loadfailure.local-device.text \(failure.site)" : Self.text(failure.kind, site: failure.site))
                     .font(.body)
                     .foregroundStyle(.secondaryText)
@@ -52,52 +56,8 @@ struct LoadFailureView: View {
                         .foregroundStyle(.secondaryText)
                         .multilineTextAlignment(.center)
                 }
-                if let action = failure.action(canGoBack: canGoBack, isPrivate: isPrivate) {
-                    Button(action: handler(action)) {
-                        Text(Self.label(action, site: failure.site)).frame(maxWidth: .infinity, minHeight: 44).foregroundStyle(.onAccent)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .tint(AccentFill())
-                    .frame(maxWidth: 360)
-                    .padding(.top, 8)
-                }
-                if let second = failure.secondaryAction(canGoBack: canGoBack, isPrivate: isPrivate) {
-                    Button(action: handler(second)) {
-                        Text(Self.label(second, site: failure.site)).frame(maxWidth: .infinity, minHeight: 44).foregroundStyle(.accentText)
-                    }
-                    .buttonStyle(.bordered)
-                    .frame(maxWidth: 360)
-                }
-                if failure.httpAddress != nil {
-                    Button(action: openOverHttp) {
-                        Text("privacy.refused.http").frame(maxWidth: .infinity, minHeight: 44).foregroundStyle(.accentText)
-                    }
-                    .buttonStyle(.bordered)
-                    .frame(maxWidth: 360)
-                }
-                if failure.suggestsIpAddress, failure.editableAddress != nil, failure.action(canGoBack: canGoBack, isPrivate: isPrivate) != .editAddress {
-                    Button(action: editAddress) {
-                        Text("loadfailure.edit-address").frame(maxWidth: .infinity, minHeight: 44).foregroundStyle(.accentText)
-                    }
-                    .buttonStyle(.bordered)
-                    .frame(maxWidth: 360)
-                }
-                if failure.suggestsLocalNetworkSettings, let settings = URL(string: UIApplication.openSettingsURLString) {
-                    Button { openURL(settings) } label: {
-                        Text("loadfailure.local-network.settings").frame(maxWidth: .infinity, minHeight: 44).foregroundStyle(.accentText)
-                    }
-                    .buttonStyle(.bordered)
-                    .frame(maxWidth: 360)
-                }
-                if let detail = failure.detail {
-                    // What the system said, to read out when the page does not load and nothing says why (selectable, so that it can be copied).
-                    Text("loadfailure.detail \(detail)")
-                        .font(.footnote)
-                        .foregroundStyle(.secondaryText)
-                        .multilineTextAlignment(.center)
-                        .textSelection(.enabled)
-                        .padding(.top, 8)
-                }
+                if !typeSize.isAccessibilitySize { buttons }
+                if let detail = failure.detail { details(detail) }
             }
             .padding(24)
             .frame(maxWidth: 560)
@@ -106,6 +66,73 @@ struct LoadFailureView: View {
         .scrollBounceBehavior(.basedOnSize)
         .background(Color(.systemBackground))
         .accessibilityElement(children: .contain)
+    }
+
+    /// What can be done about the failure.
+    @ViewBuilder private var buttons: some View {
+        if let action = failure.action(canGoBack: canGoBack, isPrivate: isPrivate) {
+            Button(action: handler(action)) {
+                Text(Self.label(action, site: failure.site)).frame(maxWidth: .infinity, minHeight: 44).foregroundStyle(.onAccent)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(AccentFill())
+            .frame(maxWidth: 360)
+            .padding(.top, 8)
+        }
+        if let second = failure.secondaryAction(canGoBack: canGoBack, isPrivate: isPrivate) {
+            Button(action: handler(second)) {
+                Text(Self.label(second, site: failure.site)).frame(maxWidth: .infinity, minHeight: 44).foregroundStyle(.accentText)
+            }
+            .buttonStyle(.bordered)
+            .frame(maxWidth: 360)
+        }
+        if failure.httpAddress != nil {
+            Button(action: openOverHttp) {
+                Text("privacy.refused.http").frame(maxWidth: .infinity, minHeight: 44).foregroundStyle(.accentText)
+            }
+            .buttonStyle(.bordered)
+            .frame(maxWidth: 360)
+        }
+        if failure.suggestsIpAddress, failure.editableAddress != nil, failure.action(canGoBack: canGoBack, isPrivate: isPrivate) != .editAddress {
+            Button(action: editAddress) {
+                Text("loadfailure.edit-address").frame(maxWidth: .infinity, minHeight: 44).foregroundStyle(.accentText)
+            }
+            .buttonStyle(.bordered)
+            .frame(maxWidth: 360)
+        }
+        if failure.suggestsLocalNetworkSettings, let settings = URL(string: UIApplication.openSettingsURLString) {
+            Button { openURL(settings) } label: {
+                Text("loadfailure.local-network.settings").frame(maxWidth: .infinity, minHeight: 44).foregroundStyle(.accentText)
+            }
+            .buttonStyle(.bordered)
+            .frame(maxWidth: 360)
+        }
+    }
+
+    /// What the system said, to read out when the page does not load and nothing says why (selectable, so that it can be copied). Folded: it means
+    /// nothing to most people.
+    private func details(_ detail: String) -> some View {
+        VStack(spacing: Gap.s) {
+            Button { showsDetail.toggle() } label: {
+                HStack(spacing: Gap.xs) {
+                    Text("loadfailure.details")
+                    IconView(.chevron, size: 12).rotationEffect(.degrees(showsDetail ? 90 : 0))
+                }
+                .font(.footnote)
+                .foregroundStyle(.secondaryText)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityValue(Text(showsDetail ? "sidebar.folder.open" : "sidebar.folder.closed"))
+            if showsDetail {
+                Text("loadfailure.detail \(detail)")
+                    .font(.footnote)
+                    .foregroundStyle(.secondaryText)
+                    .multilineTextAlignment(.center)
+                    .textSelection(.enabled)
+            }
+        }
     }
 
     private func handler(_ action: LoadFailure.Action) -> () -> Void {

@@ -115,8 +115,15 @@ struct DownloadsPopoverButton: View {
         let shown = model.downloads.sheetShown
         ChromeButton(icon: .download, label: "page.downloads") { model.downloads.sheetShown = true }
             .background(shown ? AnyShapeStyle(.accentFill.opacity(0.14)) : AnyShapeStyle(Color.clear), in: RoundedRectangle(cornerRadius: Radius.m, style: .continuous))
-            .popover(isPresented: Binding(get: { model.downloads.sheetShown && model.usesSidebar }, set: { model.downloads.sheetShown = $0 })) {
-                DownloadsSheet(downloads: model.downloads).frame(width: 370).frame(minHeight: 320, maxHeight: 560)
-            }
+            .downloadsPopover(model)
+    }
+}
+
+extension View {
+    /// The downloads of the iPad, in a popover on the control that shows them (`downloads.sheetShown`).
+    func downloadsPopover(_ model: BrowserModel) -> some View {
+        popover(isPresented: Binding(get: { model.downloads.sheetShown && model.usesSidebar }, set: { model.downloads.sheetShown = $0 })) {
+            DownloadsSheet(downloads: model.downloads).frame(width: 370).frame(minHeight: 320, maxHeight: 560)
+        }
     }
 }

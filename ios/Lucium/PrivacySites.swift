@@ -28,7 +28,7 @@ struct SiteListEditor: View {
                 Text(verbatim: site)
                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                     .swipeActions {
-                        Button(role: .destructive) { remove(site) } label: { Text(removeTitle) }
+                        Button(role: .destructive) { remove(site) } label: { Text(removeTitle) }.tint(Color.deleting)
                     }
                     // Swipe is not the only way: VoiceOver and Switch Control get the same action by name.
                     .accessibilityAction(named: Text(removeTitle)) { remove(site) }

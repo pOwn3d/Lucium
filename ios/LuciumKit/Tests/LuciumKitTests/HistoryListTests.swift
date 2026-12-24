@@ -45,7 +45,7 @@ final class HistoryListTests: XCTestCase {
         let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("Lucium/Assets.xcassets/DetailText.colorset/Contents.json")
         let catalogue = try JSONDecoder().decode(ColorSet.self, from: Data(contentsOf: file))
-        XCTAssertEqual(catalogue.colors.count, 2)
+        XCTAssertEqual(catalogue.colors.count, 4)  // light and dark, each with and without "Increase contrast"
         for item in catalogue.colors {
             let dark = item.appearances?.contains { $0.value == "dark" } == true
             let parts = item.color.components

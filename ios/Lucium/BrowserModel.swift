@@ -104,6 +104,11 @@ final class BrowserModel {
     var loadFailures: [String: LoadFailure] = [:]
     /// The navigation delegate of every web view: the privacy rules of the Mac (docs/ios.md, "Vie privée").
     @ObservationIgnored let navigationPolicy = PrivacyNavigation()
+    /// New windows, dialogs and the camera or microphone a page asks for (`PageUI.swift`).
+    @ObservationIgnored let pageUI = PageUI()
+    var pagePanels: [String: PagePanel] = [:]
+    /// The tabs a page opened itself.
+    @ObservationIgnored var windowTabs: Set<String> = []
 
     /// Whether this is an iPhone. The iPhone has the sidebar that slides out from its left edge and no swipe back of WebKit; the iPad has neither (its
     /// permanent sidebar and its swipe back are as they were). Given by the tests, which play both.
@@ -197,6 +202,7 @@ final class BrowserModel {
         ensureActiveTab()
         refreshClearWatch()
         navigationPolicy.model = self
+        pageUI.model = self
         downloads.isCovered = { [weak self] space in self?.lock?.covers(space: space) ?? false }
     }
 
@@ -344,6 +350,7 @@ final class BrowserModel {
         sideStore?.remove(for: tab.id)
         thumbnailCache[tab.id] = nil
         thumbnailRevision += 1
+        windowTabs.remove(tab.id)
         state.close(tabId: tab.id)
         ensureActiveTab()
         if wasShown { arrive() } else { scheduleSave() }

@@ -73,7 +73,7 @@ struct CommandBar: View {
             .padding(.horizontal, Gap.m)
             .frame(minHeight: large ? 96 : 48)
             .background(.fill.tertiary, in: RoundedRectangle(cornerRadius: Radius.l, style: .continuous))
-            .overlay { RoundedRectangle(cornerRadius: Radius.l, style: .continuous).strokeBorder(.accentFill, lineWidth: Stroke.ring) }
+            .overlay { RoundedRectangle(cornerRadius: Radius.l, style: .continuous).strokeBorder(.accentText, lineWidth: Stroke.ring) }
             if !large { cancelButton }
         }
         .padding(.leading, Gap.l)
@@ -147,13 +147,14 @@ struct CommandBar: View {
 
     private var historyList: some View {
         List {
+            if content.history.isEmpty { emptyHistory }
             ForEach(HistoryDay.group(content.history, calendar: .current, now: model.clock())) { day in
                 Section {
                     ForEach(day.entries) { entry in
                         historyRow(entry)
                             // One button, and a full swipe deletes at once (board HI01).
                             .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                                Button("history.delete", role: .destructive) { model.forgetHistoryEntry(entry) }.tint(.danger)
+                                Button("history.delete", role: .destructive) { model.forgetHistoryEntry(entry) }.tint(Color.deleting)
                             }
                             .listRowInsets(EdgeInsets(top: 0, leading: Gap.s, bottom: 0, trailing: Gap.s))
                             .listRowSeparator(.hidden)
@@ -165,6 +166,21 @@ struct CommandBar: View {
         }
         .listStyle(.plain)
         .scrollDismissesKeyboard(.interactively)
+    }
+
+    /// An empty history says so, and leads to the setting that keeps it (audit of 24 December 2026, choice 7).
+    @ViewBuilder private var emptyHistory: some View {
+        let nothingTyped = text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        Text(nothingTyped ? "command.history.empty" : "kept.none").font(.subheadline).foregroundStyle(.secondaryText).listRowSeparator(.hidden)
+        if nothingTyped {
+            Button("command.history.settings") {
+                model.commandBarShown = false
+                model.openSettings(on: .history)
+            }
+            .frame(minHeight: 44)
+            .foregroundStyle(.accentText)
+            .listRowSeparator(.hidden)
+        }
     }
 
     private func dayTitle(_ day: HistoryDay) -> Text { HistoryScreen.dayTitle(day, locale: locale) }
@@ -179,7 +195,7 @@ struct CommandBar: View {
                 titleView: host.isEmpty ? nil : AnyView(HostText(host: host))) { model.open(query) }
         case .search:
             header("command.section.search")
-            row(icon: AnyView(plainTile(.search)), title: Text(verbatim: "« \(query) »"), detail: Text(verbatim: model.searchEngineName), selected: false, chosen: true) { model.open(query) }
+            row(icon: AnyView(plainTile(.search)), title: Text(verbatim: "«\u{202f}\(query)\u{202f}»"), detail: Text(verbatim: model.searchEngineName), selected: false, chosen: true) { model.open(query) }
         }
     }
 

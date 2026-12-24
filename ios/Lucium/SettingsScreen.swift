@@ -153,12 +153,10 @@ struct ResetSettingsButton: View {
         Button("settings.reset.button", role: .destructive) { confirmingReset = true }
             .frame(minHeight: 44)
             .disabled(model.changedSettingsRows.isEmpty)
-            .confirmationDialog("settings.reset.confirm.title", isPresented: $confirmingReset, titleVisibility: .visible) {
-                Button("settings.reset.confirm.action", role: .destructive) { model.resetSettings() }
-                Button("tabs.cancel", role: .cancel) {}
-            } message: {
-                Text("settings.reset.confirm.message \(model.profileTitle)")
-            }
+            .destructiveInk()
+            .adaptiveConfirmation(Text("settings.reset.confirm.title"), isPresented: $confirmingReset,
+                                  choices: { [DialogChoice(Text("settings.reset.confirm.action"), role: .destructive) { model.resetSettings() }] },
+                                  message: Text("settings.reset.confirm.message \(model.profileTitle)"))
     }
 }
 
@@ -311,12 +309,10 @@ struct HistorySettingsScreen: View {
                 Button("settings.history.clear", role: .destructive) { confirmingClear = true }
                     .frame(minHeight: 44)
                     .disabled(count == 0)
-                    .confirmationDialog("settings.history.clear.title \(model.profileTitle)", isPresented: $confirmingClear, titleVisibility: .visible) {
-                        Button("settings.history.clear.action", role: .destructive) { model.clearHistory() }
-                        Button("tabs.cancel", role: .cancel) {}
-                    } message: {
-                        Text("settings.history.clear.message")
-                    }
+                    .destructiveInk()
+                    .adaptiveConfirmation(Text("settings.history.clear.title \(model.profileTitle)"), isPresented: $confirmingClear,
+                                          choices: { [DialogChoice(Text("settings.history.clear.action"), role: .destructive) { model.clearHistory() }] },
+                                          message: Text("settings.history.clear.message"))
             } footer: {
                 Text("settings.history.count \(count)").foregroundStyle(.secondaryText)
             }
@@ -333,13 +329,23 @@ struct SettingsChoiceRow: View {
     var detail: Text?
     let selected: Bool
     let action: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: Gap.m) {
-                title.foregroundStyle(Color.primary)
-                Spacer(minLength: 8)
-                if let detail { detail.foregroundStyle(Color.secondaryText) }
+                // At the largest sizes the value goes under the name: beside it, it crushed the words.
+                if typeSize.isAccessibilitySize {
+                    VStack(alignment: .leading, spacing: Gap.hair) {
+                        title.foregroundStyle(Color.primary)
+                        if let detail { detail.foregroundStyle(Color.secondaryText) }
+                    }
+                    Spacer(minLength: 8)
+                } else {
+                    title.foregroundStyle(Color.primary)
+                    Spacer(minLength: 8)
+                    if let detail { detail.foregroundStyle(Color.secondaryText) }
+                }
                 if selected { IconView(.check).foregroundStyle(.accentText) }
             }
             .frame(minHeight: 44)

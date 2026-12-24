@@ -63,7 +63,8 @@ targets:
         # The sentences the system shows when the camera and the local network are first asked for (the synchronisation with the Mac, docs/synchronisation.md). Their
         # texts are in InfoPlist.xcstrings (French, English and Spanish); these are the fallbacks. No Bonjour service is declared: nothing is discovered, the Mac is reached by
         # its .local name and its last addresses.
-        INFOPLIST_KEY_NSCameraUsageDescription: "Lucium uses the camera only to read the QR code the Mac shows for pairing. No photo is taken or kept."
+        INFOPLIST_KEY_NSCameraUsageDescription: "Lucium uses the camera to read the QR code the Mac shows for pairing, and for a website only when you allow it."
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: "Lucium uses the microphone for a website only when you allow it."
         INFOPLIST_KEY_NSLocalNetworkUsageDescription: "Lucium connects to your Mac, over your local network or a VPN you manage, to pair with it and synchronize your spaces. No Lucium server is involved."
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES

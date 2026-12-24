@@ -9,6 +9,7 @@ struct TabsSheet: View {
     @State private var query = ""
     @State private var namingFolder = false
     @State private var nameText = ""
+    @FocusState private var searching: Bool
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -26,7 +27,8 @@ struct TabsSheet: View {
                 content
             }
             .background(Color(.systemGroupedBackground))
-            .safeAreaInset(edge: .bottom, spacing: 0) { if !layout.topBar { footer } }
+            // The two buttons leave while the search is typed: they and the keyboard hid every result.
+            .safeAreaInset(edge: .bottom, spacing: 0) { if !layout.topBar && !searching { footer } }
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: SheetRoute.self) { route in
                 switch route {
@@ -38,10 +40,8 @@ struct TabsSheet: View {
                 }
             }
         }
-        .alert("folder.new.title", isPresented: $namingFolder) {
-            TextField("folder.name", text: $nameText)
-            Button("folder.save") { model.newFolder(named: nameText) }
-            Button("tabs.cancel", role: .cancel) {}
+        .namePrompt("folder.new.title", isPresented: $namingFolder, text: $nameText, placeholder: "folder.name", confirm: "folder.save") {
+            model.newFolder(named: nameText)
         }
     }
 
@@ -50,17 +50,29 @@ struct TabsSheet: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: Gap.s) {
             // The names stay whole and the row scrolls sideways, at every size of text (board AX01).
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: Gap.xs) {
-                    ForEach(model.spaces) { space in spacePill(space) }
-                    Button {
-                        // The spaces sheet takes this one's place, as it did before this screen was drawn.
-                        model.tabsSheetShown = false
-                        model.spacesSheetShown = true
-                    } label: { IconView(.more).frame(width: 44, height: 44).contentShape(Rectangle()) }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(Text("spaces.title"))
+            ScrollViewReader { scroll in
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: Gap.xs) {
+                        ForEach(model.spaces) { space in spacePill(space).id(space.id) }
+                        Button {
+                            // The spaces sheet takes this one's place, as it did before this screen was drawn.
+                            model.tabsSheetShown = false
+                            model.spacesSheetShown = true
+                        } label: { IconView(.more).frame(width: 44, height: 44).contentShape(Rectangle()) }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(Text("spaces.title"))
+                    }
+                    .padding(.trailing, Gap.xl)
                 }
+                // The edge fades, so that a name that goes past it reads as "more to scroll"; the space in use is brought whole into sight.
+                .mask {
+                    HStack(spacing: 0) {
+                        Color.maskOpaque
+                        LinearGradient(colors: [.maskOpaque, .clear], startPoint: .leading, endPoint: .trailing).frame(width: Gap.xl)
+                    }
+                }
+                .onAppear { scroll.scrollTo(model.activeSpace.id) }
+                .onChange(of: model.activeSpace.id) { scroll.scrollTo(model.activeSpace.id) }
             }
             if layout.showsProfile {
                 HStack(spacing: 6) {
@@ -84,12 +96,12 @@ struct TabsSheet: View {
             HStack(spacing: Gap.s) {
                 spaceMenu
                 if layout.searchInTopBar { searchBox } else { Spacer(minLength: 0) }
-                Button { model.newTab() } label: { IconView(.plus).frame(width: 44, height: 44).contentShape(Rectangle()) }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(.accentText)
-                    .disabled(model.activeSpaceCovered)
-                    .opacity(model.activeSpaceCovered ? 0.4 : 1)
-                    .accessibilityLabel(Text("tabs.new"))
+                if !model.activeSpaceCovered {
+                    Button { model.newTab() } label: { IconView(.plus).frame(width: 44, height: 44).contentShape(Rectangle()) }
+                        .buttonStyle(.plain)
+                        .foregroundStyle(.accentText)
+                        .accessibilityLabel(Text("tabs.new"))
+                }
                 Button { model.tabsSheetShown = false } label: { Text("tabs.done").fontWeight(.semibold).frame(minHeight: 44).contentShape(Rectangle()) }
                     .buttonStyle(.plain)
             }
@@ -164,6 +176,7 @@ struct TabsSheet: View {
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .submitLabel(.search)
+                .focused($searching)
             if !query.isEmpty {
                 Button { query = "" } label: { IconView(.close, size: 14).frame(width: 32, height: 32).contentShape(Rectangle()) }
                     .buttonStyle(.plain)
@@ -174,7 +187,7 @@ struct TabsSheet: View {
         .padding(.horizontal, Gap.m)
         .frame(minHeight: 40)
         .disabled(model.activeSpaceCovered)
-        .background(.fill.tertiary, in: RoundedRectangle(cornerRadius: Radius.m, style: .continuous))
+        .background(Color.fieldOnTint, in: RoundedRectangle(cornerRadius: Radius.m, style: .continuous))
     }
 
     // MARK: Lists
@@ -219,7 +232,8 @@ struct TabsSheet: View {
     @ViewBuilder private var lockedNotice: some View {
         Section {
             Text("lock.sheet.locked")
-            Button("lock.screen.unlock") { model.requestUnlock() }
+            // In portrait the button at the foot unlocks.
+            if layout.topBar { Button("lock.screen.unlock") { model.requestUnlock() } }
         }
     }
 
@@ -417,10 +431,15 @@ struct TabsSheet: View {
         let large = typeSize.isAccessibilitySize
         let layout = large ? AnyLayout(VStackLayout(spacing: Gap.s)) : AnyLayout(HStackLayout(spacing: 10))
         return layout {
-            Button { model.newTab() } label: {
+            // A locked space takes no new tab: the main button unlocks it instead of standing there greyed.
+            Button { if model.activeSpaceCovered { model.requestUnlock() } else { model.newTab() } } label: {
                 HStack(spacing: 6) {
-                    IconView(.plus, size: 18)
-                    Text("tabs.new").fontWeight(.semibold)
+                    if model.activeSpaceCovered {
+                        Text("lock.screen.unlock").fontWeight(.semibold)
+                    } else {
+                        IconView(.plus, size: 18)
+                        Text("tabs.new").fontWeight(.semibold)
+                    }
                 }
                 // The ink is the one of the accent (white in the light scheme, a near-black blue on the lighter accent in the dark one), 4.5:1 at every hue.
                 .foregroundStyle(.onAccent)
@@ -428,8 +447,6 @@ struct TabsSheet: View {
                 .background(.accentFill, in: RoundedRectangle(cornerRadius: Radius.l, style: .continuous))
             }
             .buttonStyle(.plain)
-            .disabled(model.activeSpaceCovered)
-            .opacity(model.activeSpaceCovered ? 0.4 : 1)
             Button { model.tabsSheetShown = false } label: {
                 Text("tabs.done").fontWeight(.semibold)
                     .padding(.horizontal, 18)

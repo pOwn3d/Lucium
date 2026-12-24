@@ -49,15 +49,18 @@ extension Color {
     /// The paper of a QR code: white in both schemes, a camera reads dark on light.
     static let qrPaper = Color("QrPaper")
     /// A success (a conflict settled, a step done).
-    static let success = Color(.systemGreen)
-    /// A pinned tab.
-    static let pinned = Color(.systemIndigo)
-    /// An action that archives (put away, not deleted).
-    static let archiving = Color(.systemOrange)
-    /// A quiet action (remove from a list).
-    static let neutralAction = Color(.systemGray)
-    /// The letter on a site tile: the tile colours are the same in both schemes and are dark enough for white (checked in the Mac palette).
-    static let onTile = Color.white
+    static let success = Color { StateInk.success.color(dark: $0, increasedContrast: $1) }
+    /// A control that cannot be used now.
+    static let disabledInk = Color { StateInk.disabled.color(dark: $0, increasedContrast: $1) }
+    /// The fills of the swipe actions, under white: a pinned tab, an action that archives, a quiet one (remove from a list), a deletion.
+    static let pinned = Color { ActionFill.pin.color(increasedContrast: $1) }
+    static let archiving = Color { ActionFill.archive.color(increasedContrast: $1) }
+    static let neutralAction = Color { ActionFill.remove.color(increasedContrast: $1) }
+    static let deleting = Color { ActionFill.delete.color(increasedContrast: $1) }
+    /// A field or a box over the colour of a space: the system's fill darkens it under the hint.
+    static let fieldOnTint = Color(.systemBackground).opacity(0.72)
+    /// The part of a mask that lets its view through (the fade at the edge of a row that scrolls).
+    static let maskOpaque = Color.black
     /// The scrim that dims the page behind the sliding sidebar.
     static let scrim = Color.black.opacity(0.32)
     /// The shadow of a floating surface.
@@ -76,6 +79,11 @@ extension Color {
     /// The second line of a row that may be tinted as chosen (`InterfaceRole.rowDetail`).
     static func rowDetail(chosen: Bool) -> Color { Color(role: .rowDetail(chosen: chosen)) }
 
+    /// A colour of LuciumKit that follows the scheme and "Increase contrast", as the system colours do.
+    private init(_ color: @escaping @Sendable (_ dark: Bool, _ high: Bool) -> HexColor) {
+        self.init(uiColor: UIColor { UIColor(Color(color($0.userInterfaceStyle == .dark, $0.accessibilityContrast == .high))) })
+    }
+
     /// Follows the scheme and "Increase contrast", as the system colours do.
     private init(role: InterfaceRole) {
         self.init(uiColor: UIColor { traits in
@@ -88,5 +96,14 @@ extension Color {
     /// A colour that is data, read from the state (the theme of a space, written by the Mac): the only place where an RGB value becomes a colour.
     init(_ hex: HexColor) {
         self.init(.sRGB, red: Double(hex.red) / 255, green: Double(hex.green) / 255, blue: Double(hex.blue) / 255, opacity: 1)
+    }
+}
+
+extension HexColor {
+    /// The sRGB value a colour is drawn with in a scheme, to measure it (the letter of a tile, the colour of a space under a text).
+    init(_ color: Color, dark: Bool) {
+        var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
+        UIColor(color).resolvedColor(with: UITraitCollection(userInterfaceStyle: dark ? .dark : .light)).getRed(&red, green: &green, blue: &blue, alpha: &alpha)
+        self.init(red: Int((red * 255).rounded()), green: Int((green * 255).rounded()), blue: Int((blue * 255).rounded()))
     }
 }

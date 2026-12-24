@@ -31,6 +31,19 @@ public enum SyncStatus: Equatable, Sendable {
     /// The key was lost (a restore, a reinstall): the Mac is forgotten and has to be paired again (§3.3).
     case identityLost
 
+    /// How the line of the state is drawn: its picture and its colour follow this.
+    public enum Tone: Equatable, Sendable { case ok, busy, quiet, error }
+
+    /// A warning about the clocks is drawn as an error: a conflict may then be settled the wrong way. A Mac that is not there is not one (§8.1).
+    public var tone: Tone {
+        switch self {
+        case .upToDate, .macAnswered: .ok
+        case .running: .busy
+        case .off, .noDevice, .idle, .waiting, .unreachable: .quiet
+        case .interrupted, .localNetworkDenied, .clockSkew, .failed, .identityLost: .error
+        }
+    }
+
     /// Whether another session may be started from the screen now.
     public var canStartSession: Bool {
         switch self {

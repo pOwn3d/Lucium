@@ -74,22 +74,20 @@ final class DesignTokensTests: XCTestCase {
         let screen = try XCTUnwrap(try Self.sources().first { $0.name == "BrowserScreen.swift" }).lines.joined(separator: "\n")
         let body = try XCTUnwrap(screen.components(separatedBy: "private var switchedOffShown").first)
         let accent = try XCTUnwrap(body.range(of: ".spaceAccent(of:"))
-        for presentation in [".sheet(isPresented:", ".fullScreenCover(isPresented:", ".alert("] {
+        for presentation in [".sheet(isPresented:", ".fullScreenCover(isPresented:", ".adaptiveAlert("] {
             let last = try XCTUnwrap(body.range(of: presentation, options: .backwards))
             XCTAssertLessThan(last.lowerBound, accent.lowerBound, "\(presentation) is outside the accent")
         }
     }
 
-    /// Card 2086: « Appairer » is the filled button of the mockup AP03, « Annuler » is not; the code is drawn in two groups.
+    /// Card 2086: « Appairer » is the filled button of the mockup AP03; « Annuler » is the one of the bar (audit of 24 December 2026). The code is drawn in two groups.
     func testThePairingSheetHasAFilledAcceptButtonAndAGroupedCode() throws {
         let sheet = try XCTUnwrap(try Self.sources().first { $0.name == "SyncPairingSheet.swift" }).lines.joined(separator: "\n")
         let section = try XCTUnwrap(sheet.components(separatedBy: "func compareSection").last?.components(separatedBy: "func recoveryButton").first)
         let accept = try XCTUnwrap(section.range(of: "sync.pairing.compare.accept"))
         let filled = try XCTUnwrap(section.range(of: ".buttonStyle(.borderedProminent)"))
-        let cancel = try XCTUnwrap(section.range(of: "sync.pairing.compare.cancel"))
-        XCTAssertTrue(accept.lowerBound < filled.lowerBound && filled.upperBound < cancel.lowerBound)
+        XCTAssertLessThan(accept.lowerBound, filled.lowerBound)
         XCTAssertEqual(section.components(separatedBy: ".borderedProminent").count, 2)
-        XCTAssertNotNil(section.range(of: ".buttonStyle(.bordered)", range: cancel.upperBound..<section.endIndex), "« Annuler » is a secondary button")
         XCTAssertTrue(section.contains("design: .monospaced"))
         // « 1 bis. Saisir un code »: its « Appairer » is filled too.
         let typed = try XCTUnwrap(sheet.components(separatedBy: "var typeSection").last?.components(separatedBy: "func submitTyped").first)

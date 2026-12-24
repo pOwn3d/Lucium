@@ -45,12 +45,11 @@ struct HistoryScreen: View {
                 Button("history.clear") { clearing = true }
                     .tint(Color.danger)
                     .disabled(model.historyCount == 0)
-                    .confirmationDialog("settings.history.clear.title \(model.profileTitle)", isPresented: $clearing, titleVisibility: .visible) {
-                        Button("history.clear.hour", role: .destructive) { model.clearHistory(.lastHour) }
-                        Button("history.clear.today", role: .destructive) { model.clearHistory(.today) }
-                        Button("history.clear.all", role: .destructive) { model.clearHistory(.all) }
-                        Button("tabs.cancel", role: .cancel) {}
-                    }
+                    .adaptiveConfirmation(Text("settings.history.clear.title \(model.profileTitle)"), isPresented: $clearing, choices: {
+                        [DialogChoice(Text("history.clear.hour"), role: .destructive) { model.clearHistory(.lastHour) },
+                         DialogChoice(Text("history.clear.today"), role: .destructive) { model.clearHistory(.today) },
+                         DialogChoice(Text("history.clear.all"), role: .destructive) { model.clearHistory(.all) }]
+                    })
             }
         }
     }
@@ -78,7 +77,7 @@ struct HistoryScreen: View {
         .buttonStyle(.plain)
         .accessibilityValue(Text(verbatim: time))
         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-            Button("history.delete", role: .destructive) { model.forgetHistoryEntry(entry) }.tint(.danger)
+            Button("history.delete", role: .destructive) { model.forgetHistoryEntry(entry) }.tint(Color.deleting)
         }
         .contextMenu { Button("command.history.forget", role: .destructive) { model.forgetHistoryEntry(entry) } }
         .accessibilityAction(named: Text("history.delete")) { model.forgetHistoryEntry(entry) }

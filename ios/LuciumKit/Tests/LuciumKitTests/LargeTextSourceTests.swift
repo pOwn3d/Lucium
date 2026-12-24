@@ -83,7 +83,7 @@ final class LargeTextSourceTests: XCTestCase {
     }
 
     func testTheSpacesMenuOfTheSidewaysBarTicksTheOneInUse() throws {
-        let menu = try part("BottomBar.swift", from: "private var spacesMenu", to: "private var addressPill")
+        let menu = try part("PageActions.swift", from: "if holdsBarItems", to: "Button(\"spaces.title\")")
         XCTAssertTrue(menu.contains("Picker("))
         XCTAssertTrue(menu.contains("model.activeSpace.id }"))
     }

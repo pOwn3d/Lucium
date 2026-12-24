@@ -44,21 +44,17 @@ struct FolderPage: View {
                     .accessibilityLabel(Text("folder.actions"))
             }
         }
-        .alert(naming == .rename ? "folder.rename.title" : "folder.new.title", isPresented: Binding(get: { naming != nil }, set: { if !$0 { naming = nil } })) {
-            TextField("folder.name", text: $nameText)
-            Button("folder.save") {
-                if naming == .rename { model.renameFolder(folderId, to: nameText) } else { model.newFolder(named: nameText, inside: folderId) }
-                naming = nil
-            }
-            Button("tabs.cancel", role: .cancel) { naming = nil }
+        .namePrompt(naming == .rename ? "folder.rename.title" : "folder.new.title",
+                    isPresented: Binding(get: { naming != nil }, set: { if !$0 { naming = nil } }), text: $nameText,
+                    placeholder: "folder.name", confirm: "folder.save") {
+            if naming == .rename { model.renameFolder(folderId, to: nameText) } else { model.newFolder(named: nameText, inside: folderId) }
+            naming = nil
         }
-        .confirmationDialog("folder.delete.title", isPresented: $confirmsDelete, titleVisibility: .visible) {
-            Button("folder.delete", role: .destructive) {
+        .adaptiveConfirmation(Text("folder.delete.title"), isPresented: $confirmsDelete, choices: {
+            [DialogChoice(Text("folder.delete"), role: .destructive) {
                 model.deleteFolder(folderId)
                 if !path.isEmpty { path.removeLast() }
-            }
-        } message: {
-            Text("folder.delete.message")
-        }
+            }]
+        }, message: Text("folder.delete.message"))
     }
 }

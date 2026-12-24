@@ -108,9 +108,7 @@ final class PrivacyNavigation: NSObject, WKNavigationDelegate {
         if let tab = tabId(of: view) { personLoads.insert(tab) }
     }
 
-    private func tabId(of view: WKWebView) -> String? {
-        model?.webViews.first { $0.value === view }?.key
-    }
+    private func tabId(of view: WKWebView) -> String? { model?.tabId(of: view) }
 
     // MARK: Deciding
 
@@ -180,7 +178,10 @@ final class PrivacyNavigation: NSObject, WKNavigationDelegate {
 
     func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
         // A new load (a retry, another address, a step back) replaces the screen of the failure that was there.
-        if let tab = tabId(of: webView) { model?.loadFailures[tab] = nil }
+        if let tab = tabId(of: webView) {
+            model?.loadFailures[tab] = nil
+            model?.answerPanel(tab: tab, nil)  // the person goes elsewhere: the dialog of the page left goes with it
+        }
     }
 
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {

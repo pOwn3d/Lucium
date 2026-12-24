@@ -33,11 +33,9 @@ struct ArchiveScreen: View {
                 }
             }
         }
-        .confirmationDialog("archive.clear.title", isPresented: $confirmsClear, titleVisibility: .visible) {
-            Button("archive.clear", role: .destructive) { model.clearArchive() }
-        } message: {
-            Text("archive.clear.message")
-        }
+        .adaptiveConfirmation(Text("archive.clear.title"), isPresented: $confirmsClear,
+                              choices: { [DialogChoice(Text("archive.clear"), role: .destructive) { model.clearArchive() }] },
+                              message: Text("archive.clear.message"))
     }
 
     private func row(_ entry: ArchivedTab) -> some View {

@@ -49,7 +49,7 @@ struct ReadyThemeSwatch: View {
                                  startPoint: .topLeading, endPoint: .bottomTrailing))
             // A light palette on a light page needs its edge.
             .overlay { RoundedRectangle(cornerRadius: Radius.m).strokeBorder(Color.secondary.opacity(0.5), lineWidth: Stroke.hairline) }
-            .overlay { if selected { RoundedRectangle(cornerRadius: Radius.l).strokeBorder(.accentFill, lineWidth: Stroke.ring).padding(-3) } }
+            .overlay { if selected { RoundedRectangle(cornerRadius: Radius.l).strokeBorder(.accentText, lineWidth: Stroke.ring).padding(-3) } }
             .frame(height: 44)
             .padding(.horizontal, Gap.xs)
     }

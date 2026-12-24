@@ -99,7 +99,7 @@ private struct TabActions: ViewModifier {
                 }
             }
             .swipeActions(edge: .trailing) {
-                Button(role: .destructive) { model.close(tab) } label: { Label { Text("tabs.close") } icon: { IconView(.close) } }
+                Button(role: .destructive) { model.close(tab) } label: { Label { Text("tabs.close") } icon: { IconView(.close) } }.tint(Color.deleting)
                 if !tab.isBlank {
                     Button { model.archive(tab) } label: { Label { Text("tabs.archive") } icon: { IconView(.archive) } }.tint(Color.archiving)
                 }
@@ -123,7 +123,8 @@ private struct TabActions: ViewModifier {
                         .disabled(model.folders.isEmpty && tab.folderId == nil)
                     Button { model.archive(tab) } label: { Label { Text("tabs.archive") } icon: { IconView(.archive) } }
                 }
-                Button(role: .destructive) { model.close(tab) } label: { Label { Text("tabs.close") } icon: { IconView(.close) } }
+                // Closing is undone from the archive or the history: it is not drawn as a destruction.
+                Button { model.close(tab) } label: { Label { Text("tabs.close") } icon: { IconView(.close) } }.tint(Color.deleting)
             }
     }
 }
@@ -158,15 +159,22 @@ struct FavoriteTile: View {
     let favorite: Favorite
     var height: CGFloat = 52
     var fill = Color(.secondarySystemGroupedBackground)
+    /// The start page names its tiles: a letter alone does not say which site it is.
+    var titled = false
 
     var body: some View {
         Button { model.openFavorite(favorite) } label: {
-            SiteTile(address: favorite.url, size: 26)
-                .frame(maxWidth: .infinity)
-                .frame(height: height)
-                .background(fill, in: RoundedRectangle(cornerRadius: Radius.l, style: .continuous))
-                .overlay { if model.isShown(favorite) { RoundedRectangle(cornerRadius: Radius.l, style: .continuous).strokeBorder(.accentFill, lineWidth: Stroke.ring) } }
-                .contentShape(Rectangle())
+            VStack(spacing: Gap.xs) {
+                SiteTile(address: favorite.url, size: 26)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: height)
+                    .background(fill, in: RoundedRectangle(cornerRadius: Radius.l, style: .continuous))
+                    .overlay { if model.isShown(favorite) { RoundedRectangle(cornerRadius: Radius.l, style: .continuous).strokeBorder(.accentText, lineWidth: Stroke.ring) } }
+                if titled {
+                    Text(verbatim: favorite.title).font(.caption2).foregroundStyle(.tintedSecondaryText).lineLimit(1)
+                }
+            }
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text(verbatim: favorite.title))

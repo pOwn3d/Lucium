@@ -21,11 +21,7 @@ struct BrowserScreen: View {
             // The appearance the person chose, or the one of the space on screen's theme; nil follows the system. A sheet or a cover does not inherit it: each one is given it below.
             .preferredColorScheme(model.forcedColorScheme)
             // The device lost its passcode, so the lock was turned off: the person is told, once, wherever they are.
-            .alert("lock.alert.title", isPresented: switchedOffShown) {
-                Button("state.notice.ok") { model.lock?.dismissNotice() }
-            } message: {
-                Text(LockNotice.switchedOffNoPasscode.text)
-            }
+            .adaptiveAlert(Text("lock.alert.title"), isPresented: switchedOffShown, close: "state.notice.ok", message: Text(LockNotice.switchedOffNoPasscode.text))
             .privacyPrompts(model)
             .task { await model.prepare() }
             .onChange(of: scenePhase, initial: true) { _, phase in model.sceneChanged(to: phase, cover: cover) }
@@ -46,13 +42,14 @@ struct BrowserScreen: View {
                 SpacesSheet(model: model)
                     .preferredColorScheme(model.forcedColorScheme)
             }
-            // A sheet on the phone; the whole screen, in two columns, where there is the room for the sidebar (board IP03).
+            // A sheet on the phone; a window in two columns over the page where there is the room for the sidebar.
             .sheet(isPresented: Binding(get: { model.settingsShown && !model.usesSidebar }, set: { model.settingsShown = $0 })) {
                 SettingsScreen(model: model)
                     .preferredColorScheme(model.forcedColorScheme)
             }
-            .fullScreenCover(isPresented: Binding(get: { model.settingsShown && model.usesSidebar }, set: { model.settingsShown = $0 })) {
+            .sheet(isPresented: Binding(get: { model.settingsShown && model.usesSidebar }, set: { model.settingsShown = $0 })) {
                 SettingsSplitScreen(model: model)
+                    .presentationSizing(.fitted)
                     .preferredColorScheme(model.forcedColorScheme)
             }
             .sheet(isPresented: $model.keptShown) {
@@ -64,11 +61,7 @@ struct BrowserScreen: View {
                 DownloadsSheet(downloads: model.downloads)
                     .preferredColorScheme(model.forcedColorScheme)
             }
-            .alert("state.notice.title", isPresented: $model.startupNoticeShown) {
-                Button("state.notice.ok") {}
-            } message: {
-                Text(notice)
-            }
+            .adaptiveAlert(Text("state.notice.title"), isPresented: $model.startupNoticeShown, close: "state.notice.ok", message: Text(notice))
             // Outside every sheet and cover, so that theirs follow it too.
             .toggleStyle(LargeTextToggleStyle())
             // The accent of the interface is the one of the space on screen, worked out from its hue as on the Mac (`SpaceAccent`). Last, outside every
@@ -151,7 +144,7 @@ struct PageArea: View {
     var body: some View {
         if let lock = model.lock, model.activeSpaceCovered {
             LockScreen(kind: .space(name: model.activeSpace.name), lock: lock, unlock: model.requestUnlock)
-        } else if model.activeTab?.isBlank == true {
+        } else if let tab = model.activeTab, tab.isBlank, !model.windowTabs.contains(tab.id) {
             // No page is loaded for it, so it does not wait for the blocker.
             StartView(model: model)
         } else if let view = model.webView {
@@ -170,6 +163,9 @@ struct PageArea: View {
                                         let template = model.state.searchTemplate(forSpace: model.activeSpace.id)
                                         model.navigationPolicy.load(AddressResolver.searchAddress(for: failure.site, template: template), tab: tab)
                                     })
+                }
+                if let tab = model.activeTab?.id, let panel = model.pagePanels[tab] {
+                    PagePanelView(panel: panel) { model.answerPanel(tab: tab, $0) }.id(panel.id)
                 }
             }
         } else {

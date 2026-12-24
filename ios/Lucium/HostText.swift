@@ -9,7 +9,7 @@ struct HostText: View {
     var body: some View {
         ViewThatFits(in: .horizontal) {
             ForEach(HostLines.candidates(host), id: \.self) { lines in Text(verbatim: lines).lineLimit(nil).fixedSize() }
-            Text(verbatim: host).lineLimit(1).truncationMode(.tail)
+            Text(verbatim: host).lineLimit(1).truncationMode(.middle)
         }
     }
 }

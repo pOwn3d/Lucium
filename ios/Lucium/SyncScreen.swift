@@ -18,6 +18,7 @@ struct SyncScreen: View {
             } footer: {
                 Text("sync.toggle.footer").foregroundStyle(.secondaryText)
             }
+            if !controller.settings.enabled { Section { statusRow } }
             if controller.settings.enabled {
                 macSection
                 if controller.settings.mac != nil { intervalSection }
@@ -25,28 +26,19 @@ struct SyncScreen: View {
                 if !controller.lastConflicts.isEmpty { conflictsSection }
                 categoriesSection
             }
-            Section {
-                SyncTexts.status(controller.status)
-                    .accessibilityAddTraits(.updatesFrequently)
-            } header: {
-                Text("sync.status.header").foregroundStyle(.secondaryText)
-            } footer: {
-                Text("sync.limits").foregroundStyle(.secondaryText)
-            }
+            Section {} footer: { Text("sync.limits").foregroundStyle(.secondaryText) }
         }
+        .formColumn()
         .navigationTitle("sync.title")
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $pairing) { SyncPairingSheet(controller: controller) }
         .sheet(isPresented: $showingConflicts) {
             SyncConflictScreen(entries: controller.lastConflicts, onClose: { showingConflicts = false }, onRestore: { change, line in controller.restore(change, lineID: line) })
         }
-        .alert("sync.error.identity", isPresented: $identityFailed) { Button("state.notice.ok") {} }
-        .confirmationDialog(forgetTitle, isPresented: $forgetting, titleVisibility: .visible) {
-            Button("sync.mac.forget", role: .destructive) { controller.forgetMac() }
-            Button("tabs.cancel", role: .cancel) {}
-        } message: {
-            Text("sync.mac.forget.message")
-        }
+        .adaptiveAlert(Text("sync.error.identity"), isPresented: $identityFailed, close: "state.notice.ok")
+        .adaptiveConfirmation(Text(forgetTitle), isPresented: $forgetting,
+                              choices: { [DialogChoice(Text("sync.mac.forget"), role: .destructive) { controller.forgetMac() }] },
+                              message: Text("sync.mac.forget.message"))
     }
 
     private var enabled: Binding<Bool> {
@@ -66,17 +58,53 @@ struct SyncScreen: View {
                     Text(verbatim: mac.name)
                 }
                 .frame(minHeight: 44)
+                statusRow
                 Button("sync.mac.now") { controller.requestSession(.manual) }
                     .frame(minHeight: 44)
                     .disabled(!controller.status.canStartSession)
                 Button("sync.mac.forget", role: .destructive) { forgetting = true }
                     .frame(minHeight: 44)
+                    .destructiveInk()
             } else {
+                statusRow
                 Button("sync.mac.add") { pairing = true }
                     .frame(minHeight: 44)
             }
         } header: {
             Text("sync.mac.header").foregroundStyle(.secondaryText)
+        }
+    }
+
+    // MARK: The state
+
+    /// The state, under the name of the Mac (audit of 24 December 2026): a picture, the sentence, and when the last exchange was. It is the one thing
+    /// that changes between the states of this page, so it is said at the top.
+    private var statusRow: some View {
+        let tone = controller.status.tone
+        return HStack(alignment: .firstTextBaseline, spacing: Gap.m) {
+            IconView(Self.icon(of: tone), size: 18)
+                .foregroundStyle(tone == .error ? Color.danger : Color.secondaryText)
+            VStack(alignment: .leading, spacing: Gap.hair) {
+                SyncTexts.status(controller.status)
+                    .foregroundStyle(tone == .error ? Color.danger : Color.primary)
+                // « À jour » and « le Mac a répondu » already say when.
+                if tone != .ok, let last = controller.lastExchange, controller.settings.mac != nil {
+                    let when = SyncTexts.ago(last.at)
+                    Text("sync.status.last \(when)").font(.footnote).foregroundStyle(.secondaryText)
+                }
+            }
+        }
+        .frame(minHeight: 44)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.updatesFrequently)
+    }
+
+    static func icon(of tone: SyncStatus.Tone) -> Icon {
+        switch tone {
+        case .ok: .check
+        case .busy: .reload
+        case .quiet: .link
+        case .error: .alert
         }
     }
 

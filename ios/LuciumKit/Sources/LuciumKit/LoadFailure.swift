@@ -39,15 +39,17 @@ public struct LoadFailure: Equatable, Sendable {
     /// A device of the person's own network that did not answer: its own title, sentence and picture (board ER01).
     public var isUnreachableLocalDevice: Bool { isLocalNetwork && Self.notAnswering.contains(kind) }
 
-    /// The picture of the screen (board ER01): five of them, the name of an image of the asset catalogue. Everything that is not one of the four
-    /// particular cases shares the crossed-out cloud.
+    /// The picture of the screen (board ER01, and the audit of 24 December 2026: one per kind a person tells apart), the name of an image of the asset
+    /// catalogue. Everything that is none of the particular cases shares the crossed-out cloud.
     public var iconName: String {
         if isUnreachableLocalDevice { return "icon-err-local" }
         return switch kind {
         case .badAddress: "icon-err-address"
         case .certificate, .secureConnection: "icon-err-cert"
         case .tooManyRedirects: "icon-err-redirect"
-        case .offline, .hostNotFound, .timedOut, .cannotConnect, .connectionLost, .other: "icon-err-offline"
+        case .hostNotFound: "icon-err-notfound"
+        case .timedOut: "icon-err-timeout"
+        case .offline, .cannotConnect, .connectionLost, .other: "icon-err-offline"
         }
     }
 
