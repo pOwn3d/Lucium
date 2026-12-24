@@ -11,8 +11,7 @@ permissions:
   contents: read
 
 concurrency:
-  # Temporary: a second group, so that the whole Linux run goes on while the few wrong groups are taken again.
-  group: designer-export-retake-${{ github.ref }}
+  group: designer-export-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -74,8 +73,6 @@ jobs:
         env:
           TEMP: ${{ runner.temp }}
           TMP: ${{ runner.temp }}
-          # Temporary: macOS and Windows only retake the groups that were wrong.
-          EXPORT_ONLY: ${{ matrix.system == 'windows' && 'fenetre,infobulles,demandes,actions' || 'demandes,actions' }}
         run: node scripts/designer-export/run.mjs
       - name: Keep the pictures
         if: always()
