@@ -123,14 +123,14 @@ export class Lucium {
    * The language is written by a first launch and read by the second: changed while it runs, the menu bar Linux draws in the window kept
    * the words of both languages one over the other. French is the language of origin; a runner speaks English.
    */
-  static async start({ demo, profile, args, language = 'fr' } = {}) {
-    const first = await Lucium.launch({ profile, args })
+  static async start({ demo, profile, args, env, language = 'fr' } = {}) {
+    const first = await Lucium.launch({ profile, args, env })
     await first.set({ interfaceTranslated: language !== 'fr', language }, 1500)
     await first.stop()
-    return Lucium.launch({ demo, profile: first.profile, args })
+    return Lucium.launch({ demo, profile: first.profile, args, env })
   }
 
-  static async launch({ demo = 'import:done', profile, args = [] } = {}) {
+  static async launch({ demo = 'import:done', profile, args = [], env = {} } = {}) {
     const self = new Lucium()
     self.boxes = []
     self.lastWindows = []
@@ -139,12 +139,12 @@ export class Lucium {
     // The console of the runner lies on the desktop: it must not show around the application.
     if (OS === 'windows') await windowsRequest('minimize')
     self.app = await within(electron.launch({
-      args: ['.', `--user-data-dir=${self.profile}`, `--demo-state=${demo}`, '--mute-audio', '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--ignore-certificate-errors-spki-list=none', ...(scale ? [`--force-device-scale-factor=${scale}`] : []), ...args],
+      args: ['.', `--user-data-dir=${self.profile}`, `--demo-state=${demo}`, '--mute-audio', '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--ignore-certificate-errors-spki-list=none', '--use-fake-device-for-media-stream', ...(scale ? [`--force-device-scale-factor=${scale}`] : []), ...args],
       cwd: ROOT,
       chromiumSandbox: true,
       // Playwright forces the light scheme on the pages otherwise: the dark pictures would be light.
       colorScheme: null,
-      env: { ...process.env, LUCIUM_E2E: '1' }
+      env: { ...process.env, LUCIUM_E2E: '1', ...env }
     }), 90_000, 'launch')
     self.app.process().stderr?.on('data', (chunk) => appendFileSync(join(OUT, 'application.log'), chunk))
     self.app.process().stdout?.on('data', (chunk) => {

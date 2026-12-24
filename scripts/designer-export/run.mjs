@@ -12,6 +12,9 @@ import { inventory, PANE_OF } from './inventory.mjs'
 import { Lucium, OS, OUT, ROOT, log, sleep, stopSystem, systemEscape, within } from './lib.mjs'
 import * as S from './scenes.mjs'
 
+// The same hook as inventory.mjs lets Node read src/shared: it is loaded before extra.mjs asks for it.
+const X = await import('./extra.mjs')
+
 if (!process.env.CI) throw new Error('designer-export opens windows and sends keys to the whole system: it runs on a CI runner only')
 
 // ---------- the demonstration site ----------
@@ -88,11 +91,13 @@ const only = process.env.EXPORT_ONLY ? process.env.EXPORT_ONLY.split(',') : unde
 const THEMES = [['clair', 'light'], ['sombre', 'dark']]
 
 let app = null
+/** Variables of the next launch (the demonstration extension). */
+let launchEnv = {}
 /** The language of the next launch, restarts after a failure included. */
 let language = 'fr'
 async function session(kind) {
   if (app) return app
-  app = await Lucium.start({ language })
+  app = await Lucium.start({ language, env: launchEnv })
   await app.ui('window.lucium.closeOverlay()')
   if (kind === 'seeded') await S.seed(app)
   return app
@@ -118,10 +123,12 @@ async function alive() {
 
 async function photograph(scene, theme, id, title, extra = {}) {
   const file = `captures/${scene.group}/${id}-${theme}.png`
-  await app.picture(join(OUT, file), scene.target ?? 'main')
+  mkdirSync(join(OUT, 'captures', scene.group), { recursive: true })
+  if (scene.draw) await scene.draw(app, join(OUT, file))
+  else await app.picture(join(OUT, file), scene.target ?? 'main')
   for (const text of await app.texts().catch((error) => { log(`texts: ${error.message}`); return [] })) seen.add(text)
   const box = app.boxes.at(-1)
-  record({ group: scene.group, id, title, path: scene.path, theme, file, covers: scene.covers ?? [], kind: box ? 'système' : scene.kind ?? extra.kind ?? 'réel', tip: scene.tip, box })
+  record({ group: scene.group, id, title, path: scene.path, theme, file, covers: scene.covers ?? [], kind: scene.kind ?? (box ? 'système' : extra.kind ?? 'réel'), tip: scene.tip, box })
 }
 
 /** Each entry of the drawn menu that opens a submenu, opened and photographed. */
@@ -180,7 +187,7 @@ async function attempt(scene, theme, appearance) {
     }
     // A box of the system does not always leave with Escape, and would be in every picture after: the application is restarted.
     const windowed = ['03-demandes-des-pages', '11-actions-des-menus'].includes(scene.group) && LEAVES_A_WINDOW.test(scene.id)
-    if (app.boxes.length > 0 || windowed) {
+    if ((app.boxes.length > 0 && (!scene.keepsBox || failure)) || windowed) {
       await systemEscape()
       await drop()
       await session('seeded')
@@ -288,6 +295,18 @@ if (!only || only.includes('demo')) {
       await drop()
     }
   }
+}
+
+const needsExtra = !only || only.some((name) => ['etats', 'boites', 'extension'].includes(name))
+if (needsExtra) {
+  const made = await X.prepare()
+  await group('etats', 'seeded', X.stateScenes(made.dir))
+  await drop()
+  await group('boites', 'seeded', X.boxScenes(made.dir))
+  await drop()
+  launchEnv = { LUCIUM_EXTENSIONS: made.extension }
+  await group('extension', 'seeded', X.extensionScenes())
+  await drop()
 }
 
 writeFileSync(join(OUT, 'texts.json'), JSON.stringify([...seen]))
