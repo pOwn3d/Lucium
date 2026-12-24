@@ -879,7 +879,7 @@ describe('what `pnpm typecheck` and `pnpm lint` cover', () => {
       expect(included, pattern).toContain(pattern)
     }
     // The scripts left out are named one by one: the measuring benches and the makers of the site's pictures and film.
-    expect(tsconfig('tsconfig.scripts.json').exclude).toEqual(['scripts/compare-browsers.mjs', 'scripts/perf.mjs', 'scripts/readable-bench.mjs', 'scripts/site-captures.mjs', 'scripts/site-film/**/*'])
+    expect(tsconfig('tsconfig.scripts.json').exclude).toEqual(['scripts/compare-browsers.mjs', 'scripts/readable-bench.mjs', 'scripts/site-captures.mjs', 'scripts/site-film/**/*'])
     for (const file of ['tsconfig.e2e.json', 'tsconfig.node.json', 'tsconfig.web.json']) expect(tsconfig(file).exclude, file).toBeUndefined()
   })
 
