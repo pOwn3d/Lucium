@@ -137,17 +137,26 @@ export function copyAfterForgetting(text: string, scope: ClosedPagesScope, curre
   }
   if (!isRecord(raw) || raw['format'] !== COPY_FORMAT || raw['version'] !== COPY_VERSION) return { kind: 'left', why: 'not a copy of this version' }
   const data = raw['data']
-  if (!isRecord(data) || !Array.isArray(data['archive'])) return { kind: 'unchanged' }
+  if (!isRecord(data)) return { kind: 'unchanged' }
+  return forgetPagesIn(data, scope, currentSpaces) ? { kind: 'changed', text: JSON.stringify(raw) } : { kind: 'unchanged' }
+}
+
+/** Whether a space of a copy (or of a state file) is one of `profileIds`: through the profile it had there, or through its space today. */
+function spacesInScope(data: Record<string, unknown>, profileIds: ReadonlySet<string>, currentSpaces: ReadonlySet<string>): (spaceId: unknown) => boolean {
   const profileOfCopySpace = new Map<string, string>()
   if (Array.isArray(data['spaces'])) {
     for (const space of data['spaces']) if (isRecord(space) && typeof space['id'] === 'string') profileOfCopySpace.set(space['id'], typeof space['profileId'] === 'string' ? space['profileId'] : 'default')
   }
+  return (spaceId) => typeof spaceId === 'string' && (profileIds.has(profileOfCopySpace.get(spaceId) ?? 'default') || currentSpaces.has(spaceId))
+}
+
+/** Drops from the archive of `data`, in place, the pages `scope` forgot. Answers whether something changed. */
+function forgetPagesIn(data: Record<string, unknown>, scope: ClosedPagesScope, currentSpaces: ReadonlySet<string>): boolean {
+  if (!Array.isArray(data['archive'])) return false
+  const inScope = spacesInScope(data, new Set([scope.profileId]), currentSpaces)
   let changed = false
   for (const entry of data['archive']) {
-    if (!isRecord(entry) || !('history' in entry)) continue
-    const spaceId = entry['spaceId']
-    if (typeof spaceId !== 'string') continue
-    if ((profileOfCopySpace.get(spaceId) ?? 'default') !== scope.profileId && !currentSpaces.has(spaceId)) continue
+    if (!isRecord(entry) || !('history' in entry) || !inScope(entry['spaceId'])) continue
     // A list that is not a valid one is dropped with the rest (it would be on restoring): its pages would otherwise stay in the file.
     const url = entry['url']
     const history = typeof url === 'string' ? cleanClosedHistory(entry['history'], url) : undefined
@@ -157,6 +166,111 @@ export function copyAfterForgetting(text: string, scope: ClosedPagesScope, curre
     if (after === undefined) delete entry['history']
     else entry['history'] = after
   }
+  return changed
+}
+
+// ---------- erasing whole profiles from what was kept aside ----------
+
+/**
+ * Takes out of `data`, in place, what « Nouvelle identité » takes out of the session (`identityActions`): the tabs of the spaces of those profiles
+ * (a pinned one only goes back to its anchor address) and their archived tabs. Answers whether something changed.
+ */
+function forgetProfilesIn(data: Record<string, unknown>, profileIds: ReadonlySet<string>, currentSpaces: ReadonlySet<string>): boolean {
+  const inScope = spacesInScope(data, profileIds, currentSpaces)
+  let changed = false
+  if (Array.isArray(data['tabs'])) {
+    const tabs: unknown[] = []
+    for (const tab of data['tabs']) {
+      if (!isRecord(tab) || !inScope(tab['spaceId'])) tabs.push(tab)
+      else if (tab['pinned'] !== true) changed = true
+      else if (typeof tab['anchorUrl'] === 'string' && tab['anchorUrl'] !== tab['url']) {
+        changed = true
+        // The title and the icon are those of the page the tab had gone to.
+        const { title: _title, faviconUrl: _icon, ...rest } = tab
+        tabs.push({ ...rest, title: '', url: tab['anchorUrl'] })
+      } else tabs.push(tab)
+    }
+    data['tabs'] = tabs
+  }
+  if (Array.isArray(data['archive'])) {
+    const archive = data['archive'].filter((entry) => !isRecord(entry) || !inScope(entry['spaceId']))
+    if (archive.length !== data['archive'].length) changed = true
+    data['archive'] = archive
+  }
+  return changed
+}
+
+/** `copyAfterForgetting` for whole profiles: their tabs and archive leave the copy. */
+export function copyAfterErasingProfiles(text: string, profileIds: ReadonlySet<string>, currentSpaces: ReadonlySet<string>): CopyEdit {
+  if (text.length > COPY_BYTES_MAX) return { kind: 'left', why: 'too big' }
+  let raw: unknown
+  try {
+    raw = JSON.parse(text.replace(/^\uFEFF/, ''))
+  } catch {
+    return { kind: 'left', why: 'not JSON' }
+  }
+  if (!isRecord(raw) || raw['format'] !== COPY_FORMAT || raw['version'] !== COPY_VERSION) return { kind: 'left', why: 'not a copy of this version' }
+  const data = raw['data']
+  if (!isRecord(data)) return { kind: 'unchanged' }
+  return forgetProfilesIn(data, profileIds, currentSpaces) ? { kind: 'changed', text: JSON.stringify(raw) } : { kind: 'unchanged' }
+}
+
+/** What an erasure takes from a copy of the state file: the history of a profile, or everything whole profiles held. */
+export type StateErasure = { kind: 'history'; profileId: string } | { kind: 'profiles'; profileIds: ReadonlySet<string> }
+
+/** The lists of the settings that name visited sites (see `eraseBrowsingHistory`). */
+const VISITED_LISTS = ['siteDataRecents', 'searchDiscoverySeen', 'miniWindowAsked'] as const
+
+/**
+ * What erasing the history of a profile takes from a state file, as it does from the live one (`eraseBrowsingHistory`, `archive/forget-pages`):
+ * the Back lists of its archived tabs (spaces put aside included), the addresses the command bar learnt, the days of the visits and the lists of
+ * visited sites. The last two are common to every profile: they go whole.
+ */
+function forgetHistoryIn(raw: Record<string, unknown>, profileId: string, currentSpaces: ReadonlySet<string>): boolean {
+  let changed = forgetPagesIn(raw, { profileId }, currentSpaces)
+  if (Array.isArray(raw['sessions'])) {
+    for (const session of raw['sessions']) {
+      const aside = isRecord(session) ? session['space'] : undefined
+      if (!isRecord(aside) || !isRecord(aside['space'])) continue
+      if (forgetPagesIn({ spaces: [aside['space']], archive: aside['archive'] }, { profileId }, currentSpaces)) changed = true
+    }
+  }
+  const usage = raw['commandBarUsage']
+  if (isRecord(usage) && Object.hasOwn(usage, profileId)) {
+    delete usage[profileId]
+    changed = true
+  }
+  const visits = raw['siteVisits']
+  if (isRecord(visits) && Object.keys(visits).length > 0) {
+    raw['siteVisits'] = {}
+    changed = true
+  }
+  const settings = raw['settings']
+  if (isRecord(settings)) {
+    for (const key of VISITED_LISTS) {
+      const list = settings[key]
+      if (!Array.isArray(list) || list.length === 0) continue
+      settings[key] = []
+      changed = true
+    }
+  }
+  return changed
+}
+
+/** A copy of the state file kept aside, edited like `copyAfterForgetting`: a text that is not a state is left as it is. */
+export function stateCopyAfterErasing(text: string, erasure: StateErasure, currentSpaces: ReadonlySet<string>): CopyEdit {
+  let raw: unknown
+  try {
+    raw = JSON.parse(text.replace(/^\uFEFF/, ''))
+  } catch {
+    return { kind: 'left', why: 'not JSON' }
+  }
+  if (!isRecord(raw) || !Array.isArray(raw['spaces'])) return { kind: 'left', why: 'not a state file' }
+  let changed = false
+  for (const profileId of erasure.kind === 'profiles' ? erasure.profileIds : [erasure.profileId]) {
+    if (forgetHistoryIn(raw, profileId, currentSpaces)) changed = true
+  }
+  if (erasure.kind === 'profiles' && forgetProfilesIn(raw, erasure.profileIds, currentSpaces)) changed = true
   return changed ? { kind: 'changed', text: JSON.stringify(raw) } : { kind: 'unchanged' }
 }
 

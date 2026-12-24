@@ -365,3 +365,26 @@ describe('whether the way to the proxy of a session is encrypted', () => {
     expect(isEncryptedProxy(ses, '::1', 8443)).toBe(true)
   })
 })
+
+describe('the route of a session, told to whoever holds WebRTC', () => {
+  const held = () => {
+    const seen: boolean[] = []
+    return { seen, applier: new ProxyApplier((_ses, on) => void seen.push(on)) }
+  }
+
+  it('is held on a manual proxy and let go back on the system one', async () => {
+    const { seen, applier } = held()
+    const { ses } = session()
+    await applier.apply(ses, manual, 'profile work')
+    await applier.apply(ses, null, 'profile work')
+    expect(seen).toEqual([true, false])
+  })
+
+  it('stays held on a session cut off after its proxy was refused', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { seen, applier } = held()
+    await applier.apply(session(true).ses, manual, 'profile work')
+    expect(seen.length).toBeGreaterThan(0)
+    expect(seen).not.toContain(false)
+  })
+})

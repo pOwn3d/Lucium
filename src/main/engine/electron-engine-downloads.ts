@@ -347,7 +347,7 @@ export abstract class ElectronEngineDownloads extends ElectronEnginePermissions 
                 }
                 const place = chosenFilePath(answer)
                 if (place === null) {
-                  console.error(`[downloads] the place chosen for download ${id} is not a file path, it is cancelled:`, answer)
+                  console.error(`[downloads] the place chosen for download ${id} is not a file path, it is cancelled (${typeof answer}, ${String(answer).length} characters)`)
                   placeRefused = true
                   return item.cancel()
                 }

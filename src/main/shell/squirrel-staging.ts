@@ -9,7 +9,7 @@
 // order and that a failure is told, on stand-ins.
 
 import { execFile } from 'node:child_process'
-import { readdir, rm } from 'node:fs/promises'
+import { readdir, rm, stat } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 
@@ -63,6 +63,52 @@ export async function discardStagedUpdate(deps: StagingDeps): Promise<void> {
     } catch (error) {
       throw new Error(`cannot remove ${join(folder, name)}: ${words(error)}`)
     }
+  }
+}
+
+/** What reading the staged application asks of the system. */
+export interface StagedReadDeps {
+  bundleId: string
+  cachesDir: string
+  list(dir: string): Promise<string[]>
+  /** When a folder was last written (ms). */
+  modified(path: string): Promise<number>
+  /** `CFBundleShortVersionString` of an application bundle. */
+  versionOf(app: string): Promise<string>
+  log(line: string): void
+}
+
+/**
+ * The version of the application Squirrel unpacked (the newest `update.*` folder): read from the bundle whose signature it checked, not from the
+ * name a feed gave it. Null when it cannot be read, and the log says why.
+ */
+export async function stagedVersion(deps: StagedReadDeps): Promise<string | null> {
+  const folder = join(deps.cachesDir, `${deps.bundleId}.ShipIt`)
+  try {
+    const updates = await Promise.all((await deps.list(folder)).filter((name) => name.startsWith('update.')).map(async (name) => ({ path: join(folder, name), at: await deps.modified(join(folder, name)) })))
+    const newest = updates.sort((a, b) => b.at - a.at)[0]
+    if (!newest) throw new Error('no update folder')
+    const app = (await deps.list(newest.path)).find((name) => name.endsWith('.app'))
+    if (!app) throw new Error('no application in the update folder')
+    return (await deps.versionOf(join(newest.path, app))).trim() || null
+  } catch (error) {
+    deps.log(`[update] the version of the staged application cannot be read in ${folder}: ${words(error)}`)
+    return null
+  }
+}
+
+export function systemStagedRead(bundleId: string): StagedReadDeps {
+  return {
+    bundleId,
+    cachesDir: join(homedir(), 'Library', 'Caches'),
+    list: (dir) => readdir(dir),
+    modified: async (path) => (await stat(path)).mtimeMs,
+    // plutil reads the XML and the binary form of a property list alike.
+    versionOf: (app) =>
+      new Promise((resolve, reject) =>
+        execFile('/usr/bin/plutil', ['-extract', 'CFBundleShortVersionString', 'raw', '-o', '-', join(app, 'Contents', 'Info.plist')], { timeout: 10_000 }, (error, stdout) => (error ? reject(error) : resolve(stdout)))
+      ),
+    log: (line) => console.warn(line)
   }
 }
 

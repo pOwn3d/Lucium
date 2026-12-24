@@ -91,6 +91,9 @@ describe('the confirmation', () => {
     expect(identity.message).toBe(frenchSpaces('Nouvelle identité ?'))
     expect(identity.detail).toContain('se ferment')
     expect(identity.detail).not.toContain('s’actualisent')
+    // A new identity also removes the copies of the state that can no longer be read; « tout effacer » keeps them.
+    expect(identity.detail).toContain('illisibles')
+    expect(clearAllPrompt(single, 'default', 'everything').detail).not.toContain('illisibles')
   })
 })
 

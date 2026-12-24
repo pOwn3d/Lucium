@@ -5,7 +5,7 @@
 
 import { useId, useState } from 'react'
 import { fieldError } from './field-error'
-import { eraseFailureText } from '@shared/history-scope'
+import { clearDataMessage, eraseFailureText } from '@shared/history-scope'
 import type { UiSnapshot } from '@shared/ipc'
 import { SEARCH_ENGINES, type Settings } from '@shared/model'
 import { archiveDelayNotice, archiveDelayPatch, profileArchiveHours, profileDownloadDir, profileLabel, profileSearch, profilesFollowingDefault, type ArchiveScope, type ProfileSettings } from '@shared/profiles'
@@ -306,7 +306,7 @@ export function ClearDataRow({ snapshot, profileId, place }: Omit<ProfileRowProp
       {asking && (
         <ArcDialog
           title={t('settings-profiles.effacer-les-donnees-de-navigation-2')}
-          message={t('settings-profiles.cookies-connexions-stockage-cache-et-historique', { label })}
+          message={clearDataMessage(label)}
           confirmLabel={t('settings.confirmer-l-effacement')}
           onCancel={() => setAsking(false)}
           onConfirm={() => {

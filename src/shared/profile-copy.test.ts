@@ -49,9 +49,9 @@ describe('profile copy that lacks files', () => {
   })
 
   it('counts a file at the top of the profile as lacking, not one deeper (the cookies Windows holds open)', () => {
-    expect(lacksProfileFiles(markerText([]))).toBe(false)
-    expect(lacksProfileFiles(markerText(['Network/Cookies']))).toBe(false)
-    expect(lacksProfileFiles(markerText(['Network/Cookies', 'state.json']))).toBe(true)
+    expect(lacksProfileFiles(markerText([], 'Lucium'))).toBe(false)
+    expect(lacksProfileFiles(markerText(['Network/Cookies'], 'Lucium'))).toBe(false)
+    expect(lacksProfileFiles(markerText(['Network/Cookies', 'state.json'], 'Lucium'))).toBe(true)
   })
 
   it('leaves the lock files out, which Windows holds while Lucium runs', () => {

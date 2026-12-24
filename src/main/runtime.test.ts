@@ -269,3 +269,16 @@ describe('smokeWindowOptions: only the main window of the engine test may be lar
     expect(source).not.toContain('enableLargerThanScreen')
   })
 })
+
+describe('the switches that give away what the pages exchange or loosen the engine', () => {
+  it('are refused by the built application', () => {
+    for (const name of ['proxy-server', 'log-net-log', 'ssl-key-log-file', 'disable-site-isolation-trials', 'js-flags', 'disable-gpu-sandbox', 'password-store', 'allow-running-insecure-content']) {
+      expect(refusedSwitches(['Lucium', `--${name}=x`], true, false), name).toEqual([name])
+    }
+  })
+
+  it('are matched by SSLKEYLOGFILE being dropped from the list of variables', async () => {
+    const { DROPPED_DEVELOPMENT_ENV } = await import('./runtime')
+    expect(DROPPED_DEVELOPMENT_ENV).toContain('SSLKEYLOGFILE')
+  })
+})

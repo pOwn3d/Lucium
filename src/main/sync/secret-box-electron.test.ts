@@ -1,10 +1,12 @@
 // The sealing of the device key by `safeStorage` (docs/synchronisation.md §3.3), with a stand-in for Electron: the bytes travel as base64 text, both ways.
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 const calls: string[] = []
+const storage = vi.hoisted(() => ({ backend: 'gnome_libsecret' }))
 vi.mock('electron', () => ({
   safeStorage: {
     isEncryptionAvailable: () => true,
+    getSelectedStorageBackend: () => storage.backend,
     encryptString: (plain: string) => {
       calls.push(`encrypt:${plain}`)
       return Buffer.from(`sealed(${plain})`)
@@ -32,5 +34,30 @@ describe('electronSecretBox', () => {
     const { electronSecretBox } = await import('./secret-box-electron')
     electronSecretBox().seal(Buffer.from('abc'))
     expect(calls).toEqual(['encrypt:YWJj'])
+  })
+})
+
+describe('the seal of a machine without a keyring', () => {
+  const realPlatform = process.platform
+  const on = (platform: NodeJS.Platform): void => void Object.defineProperty(process, 'platform', { value: platform })
+  afterEach(() => {
+    on(realPlatform)
+    storage.backend = 'gnome_libsecret'
+  })
+
+  it('is not available on Linux with the plain-text store', async () => {
+    const { electronSecretBox } = await import('./secret-box-electron')
+    on('linux')
+    storage.backend = 'basic_text'
+    expect(electronSecretBox().available()).toBe(false)
+    storage.backend = 'gnome_libsecret'
+    expect(electronSecretBox().available()).toBe(true)
+  })
+
+  it('does not ask for the Linux store elsewhere', async () => {
+    const { electronSecretBox } = await import('./secret-box-electron')
+    on('darwin')
+    storage.backend = 'basic_text'
+    expect(electronSecretBox().available()).toBe(true)
   })
 })

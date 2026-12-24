@@ -50,6 +50,11 @@ export class ProxyApplier {
   private readonly applied = new WeakMap<object, string>()
   private readonly running = new WeakMap<object, Promise<void>>()
 
+  constructor(
+    /** Told when a session takes a proxy or is cut off (`true`), and when it is back on the system's route or on none (`false`). */
+    private readonly onRoute: (ses: ProxySession, held: boolean) => void = () => {}
+  ) {}
+
   /**
    * Resolves to null once the session uses `wanted` (null = the system's proxy), or to the reason it could not be set. Never rejects: the
    * caller reports the text, and the failure is logged here with the session it concerns. After a failure the session is cut off the
@@ -63,8 +68,11 @@ export class ProxyApplier {
     const next = previous.then(async () => {
       if ((this.applied.get(ses) ?? JSON.stringify(SYSTEM_APPLIED)) === key) return
       try {
+        // Held before the route changes, let go only once it has: never a moment on a proxy with WebRTC free.
+        if (config.mode === 'fixed_servers') this.onRoute(ses, true)
         await ses.setProxy(config)
         this.applied.set(ses, key)
+        if (config.mode !== 'fixed_servers') this.onRoute(ses, false)
         noteEncryptedProxy(ses, config)
         // A connection kept alive from before would go on using the old route.
         await ses.closeAllConnections()
@@ -84,6 +92,7 @@ export class ProxyApplier {
   /** Leaves the session without network. Answers null, or the reason it could not be done (logged with the session): it may then still use its old route. */
   private async cutOff(ses: ProxySession, what: string): Promise<string | null> {
     try {
+      this.onRoute(ses, true)
       await ses.setProxy(CUT_OFF)
       this.applied.set(ses, CUT_OFF_KEY)
       encryptedProxies.delete(ses)

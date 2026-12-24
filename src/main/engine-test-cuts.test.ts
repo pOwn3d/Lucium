@@ -37,6 +37,7 @@ const READINGS: readonly Reading[] = [
   { file: 'src/main/index.ts', code: 'if (!smoke && !demo) void installWidevine(', doc: "l'installation de Widevine" },
   { file: 'src/main/index.ts', code: 'let quitConfirmed = smoke', doc: 'la question avant de quitter' },
   { file: 'src/main/index.ts', code: "if (smoke || demo) app.setPath('downloads',", doc: 'les téléchargements vont dans le dossier de données de la passe' },
+  { file: 'src/main/index.ts', code: 'if (!smoke && !demo) {\n    const dataDir', plumbing: 'a throw-away data folder has no kept copy to erase (kept-copies.ts)' },
   { file: 'src/main/index.ts', code: 'if (!smoke && stateTrusted) sweepBackgroundMedia(', doc: "balayage des fonds d'espace inutilisés" },
   { file: 'src/main/index.ts', code: "else if (!smoke) console.warn('[media] no background is deleted", doc: "balayage des fonds d'espace inutilisés" },
   { file: 'src/main/index.ts', code: 'profileRecordsHistory(sharedStore.get().settings, profileId), !smoke)', doc: "l'historique est écrit d'un bloc" },

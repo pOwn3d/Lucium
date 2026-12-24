@@ -37,7 +37,12 @@ export function smokeWindowOptions(smoke: boolean): { enableLargerThanScreen?: t
  * - `remote-debugging-*`, `remote-allow-origins`: the DevTools protocol, which drives every page and reads the cookies of every site;
  * - `ignore-certificate-errors*`, `host-resolver-rules`, `host-rules`: any server may then answer for any site;
  * - `use-mock-keychain`: the cookies are encrypted with a key that is not the keychain's;
- * - `disable-web-security`, `no-sandbox`: the separation between sites, and between a page and the system.
+ * - `disable-web-security`, `allow-running-insecure-content`, `disable-site-isolation-trials`, `no-sandbox` and the other `disable-*-sandbox`: the
+ *   separation between sites, and between a page and the system;
+ * - `proxy-server`, `proxy-pac-url`: every request goes where the command line says (a proxy is chosen in Settings);
+ * - `log-net-log`, `ssl-key-log-file`: what the pages exchange, or the keys that open it, written to a file (`SSLKEYLOGFILE` is dropped too);
+ * - `js-flags`, `renderer-cmd-prefix`, `gpu-launcher`, `utility-cmd-prefix`: what runs inside, or around, the processes of the engine;
+ * - `password-store`: on Linux, `basic` seals with a key anyone knows.
  * A run from the sources accepts them all: the end-to-end tests, the engine test and the screenshots of the site are driven by them.
  */
 export const REFUSED_SWITCHES: readonly string[] = [
@@ -54,7 +59,22 @@ export const REFUSED_SWITCHES: readonly string[] = [
   'host-rules',
   'use-mock-keychain',
   'disable-web-security',
-  'no-sandbox'
+  'no-sandbox',
+  'disable-setuid-sandbox',
+  'disable-gpu-sandbox',
+  'disable-seccomp-filter-sandbox',
+  'disable-namespace-sandbox',
+  'disable-site-isolation-trials',
+  'allow-running-insecure-content',
+  'proxy-server',
+  'proxy-pac-url',
+  'log-net-log',
+  'ssl-key-log-file',
+  'js-flags',
+  'password-store',
+  'renderer-cmd-prefix',
+  'gpu-launcher',
+  'utility-cmd-prefix'
 ]
 
 /**
@@ -111,7 +131,7 @@ export function mayReadDevelopmentEnv(): boolean {
  * (shell/update-source.ts, shell/auto-update.ts): in the built application a feed comes from the build or from the profile, never from another process.
  * They are not gated at each reader but taken out of the environment once, at start-up.
  */
-export const DROPPED_DEVELOPMENT_ENV = ['LUCIUM_ANNOTATE', 'LUCIUM_UPDATE_FEED'] as const
+export const DROPPED_DEVELOPMENT_ENV = ['LUCIUM_ANNOTATE', 'LUCIUM_UPDATE_FEED', 'SSLKEYLOGFILE'] as const
 
 /**
  * Whether a variable belongs to the tests: LUCIUM_SMOKE_* choose and tune the suites of the engine test, LUCIUM_E2E=1 (tests/e2e/launch.ts) keeps the

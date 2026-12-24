@@ -620,3 +620,33 @@ describe('showUpdateNotice: the notice of the background look', () => {
     expect(electron.openExternal).toHaveBeenCalledWith('https://test.lucium.app/telecharger/')
   })
 })
+
+describe('what Squirrel staged', () => {
+  const run = async (staged: string | null) => {
+    const updater = new FakeUpdater()
+    const discard = vi.fn(async () => {})
+    const installer = new UpdateInstaller({ feed: () => FEED, updater: () => updater, prepareQuit: () => {}, report: () => {}, log: () => {}, discard, staged: async () => staged })
+    const pending = installer.download('1.2.0')
+    // The name comes from a feed Lucium did not check: it says the offered version whatever was staged.
+    updater.emit('update-downloaded', {}, '', 'Lucium 1.2.0')
+    return { outcome: await pending, discard, installer }
+  }
+
+  it('is dropped when it is not the version the signed feed offered, whatever Squirrel names it', async () => {
+    const { outcome, discard, installer } = await run('1.1.0')
+    expect(outcome.kind).toBe('failed')
+    expect(discard).toHaveBeenCalled()
+    expect(installer.isReady()).toBe(false)
+  })
+
+  it('is kept when it is the offered version, and named after the application itself', async () => {
+    const { outcome, discard, installer } = await run('1.2.0')
+    expect(outcome.kind).toBe('downloaded')
+    expect(discard).not.toHaveBeenCalled()
+    expect(installer.readyVersion()).toBe('1.2.0')
+  })
+
+  it('is kept when its version cannot be read', async () => {
+    expect((await run(null)).outcome.kind).toBe('downloaded')
+  })
+})

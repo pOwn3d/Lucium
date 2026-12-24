@@ -91,6 +91,7 @@ import { installSoftwareRendering, SoftwareRestart } from './shell/software-rend
 import { noExtensionsFromArgv } from '@shared/launch-flags'
 import { createUpdatePreparation, flushForCopy } from './shell/update-prepare'
 import { copyProfile, copiesDirBeside } from './profile-copy'
+import { KeptCopies, setKeptCopies } from './kept-copies'
 import { PROFILE_COPIES_DIR } from '@shared/profile-copy'
 import { createUpdateInstaller, installerAtQuit, setDebAdviser, setUpdateInstaller, updateInstaller } from './shell/app-update'
 import { createWindowsUpdateInstaller, sweepInstallerLeftoverAtLaunch } from './shell/windows-update-real'
@@ -523,6 +524,11 @@ async function main(): Promise<void> {
     toast: (message, action) => browser.showToast(message, action)
   })
   setSessionBackups(backups)
+  // What an erasure must reach besides the data itself (kept-copies.ts). Not in the engine test nor the demonstration: their folders are thrown away.
+  if (!smoke && !demo) {
+    const dataDir = app.getPath('userData')
+    setKeptCopies(new KeptCopies({ dataDir, copiesDir: copiesDirBeside(dataDir, PROFILE_COPIES_DIR), statePath, ownsUnnamed: !app.commandLine.hasSwitch('user-data-dir') }))
+  }
   // The user scripts file is read when the first one is asked for (the manager is off by default): only its place is known now.
   configureUserScripts(join(app.getPath('userData'), 'userscripts.json'))
   // The same for the quick notes (notes.json): read on a request of their panel only, never while the function is off.

@@ -40,7 +40,7 @@ import type { Page, PageEvents } from './types'
 import { pageIconChooser } from './page-icon'
 import { t } from '@shared/i18n'
 import { isInternalPageUrl, isInternalScheme } from '@shared/internal-page'
-import { SELECTION_PREVIEW_CHARS, HELD_MENU_MAX_MS, HELD_MENU_FALLBACK_MS, VERDICT_FRESH_MS, copyText, isNavigable } from './electron-page-scripts'
+import { SELECTION_PREVIEW_CHARS, HELD_MENU_MAX_MS, HELD_MENU_FALLBACK_MS, VERDICT_FRESH_MS, copyText, isNavigable, leavesWebForMachine } from './electron-page-scripts'
 import { ElectronPageLifecycle } from './electron-page-lifecycle'
 
 export { RELEASE_ANSWER_MS, TRACK_INPUT } from './electron-page-scripts'
@@ -364,6 +364,11 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
         console.warn(`[engine] kept the Extensions page from going to ${schemeOf(url)}`)
         return
       }
+      if (leavesWebForMachine(wc.getURL(), url)) {
+        e.preventDefault()
+        console.warn(`[engine] kept a page of the web from going to ${schemeOf(url)}`)
+        return
+      }
       // The buttons of an error page are links of ours, answered by `PageErrors`: only a real one (a known action and a nonce) is left to it.
       if (!isNavigable(url) && parseErrorAction(url) === null) {
         e.preventDefault()
@@ -379,6 +384,11 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
     // No page of the web reaches the Extensions page by a redirect (a server's 302, a script's replace) or by a frame: the scheme is ours alone, and a document there
     // would be shown with what the page is given. The main frame by a link or a script is `keepToWeb` above (`isNavigable` does not know the scheme).
     wc.on('will-redirect', (e, url) => {
+      if (leavesWebForMachine(wc.getURL(), url)) {
+        e.preventDefault()
+        console.warn(`[engine] kept a redirect from going to ${schemeOf(url)}`)
+        return
+      }
       if (!isInternalScheme(url)) return
       e.preventDefault()
       console.warn('[engine] kept a redirect from going to the Extensions page')

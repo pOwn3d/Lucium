@@ -108,9 +108,9 @@ export function installAppMenus(deps: AppMenuDeps): { refreshMenu: () => void } 
         const drawn = target.browser.askSheet(askSheetOf(options, { name: 'clear-all', tone: 'destroy', icon: 'trash', bullets: true }))
         return (await (drawn ?? dialog.showMessageBox(target.win, options))).response
       },
-      run: (what, scope) => (what === 'identity' ? target.browser.newIdentity(scope) : target.browser.clearEverything(scope)),
+      run: (what, scope, kept) => (what === 'identity' ? target.browser.newIdentity(scope, kept) : target.browser.clearEverything(scope, kept)),
       openWindow: () => void windowManager.newWindow({ commandBar: true }),
-      notify: (message) => target.browser.showToast(message)
+      notify: (message, detail) => target.browser.showToast(message, undefined, undefined, detail ? { detail, whole: true } : {})
     }).catch((error: unknown) => console.error('[clear] cannot ask to clear everything:', error))
   }
   setClearEverythingStarter(startClear)

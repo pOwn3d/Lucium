@@ -32,6 +32,8 @@ import { bookmarkNotice, bookmarkOutcome } from '@shared/bookmarks'
 import { opensInNewWindow, workViewRemovedUndo, workViewSaved, workViewShown } from '@shared/work-views'
 import { liveCtx } from '../store'
 import { getOfflineCopies } from '../offline-copies'
+import { getKeptCopies } from '../kept-copies'
+import { getSessionBackups } from './backups'
 import { OfflineCopyTaker } from './offline-copy-taker'
 import { getLockService } from '../lock-service'
 import { sweepSpaceImages } from './space-images-electron'
@@ -43,6 +45,17 @@ import { isListedTab } from '@shared/model'
 
 /** Where each tab the interface closed was, by group of windows: what the task manager's « Annuler » needs to put it back (kept in memory only). */
 const closedPlaces = new WeakMap<object, Map<string, { window: unknown; index: number; parentId: string | undefined }>>()
+
+const spacesOfProfiles = (state: SidebarState, profileIds: readonly string[]): ReadonlySet<string> =>
+  new Set(state.spaces.filter((space) => profileIds.includes(space.profileId)).map((space) => space.id))
+
+/** The tabs and archive of whole profiles leave the copies of the session and of the state. Answers false when one of them still holds them. */
+function forgetKeptProfiles(profileIds: readonly string[], spaces: ReadonlySet<string>): boolean {
+  const profiles = new Set(profileIds)
+  const sessions = (getSessionBackups()?.forgetProfiles?.(profiles, spaces)?.left ?? 0) === 0
+  const states = getKeptCopies()?.forget({ kind: 'profiles', profileIds: profiles }, spaces) ?? true
+  return sessions && states
+}
 
 export abstract class BrowserActions extends BrowserNetwork {
   /** « Proxy rendu » (mock-up PX01): the whole name of the extension, and the way back to the extensions. */
@@ -441,7 +454,7 @@ export abstract class BrowserActions extends BrowserNetwork {
   }
 
   /** Erases a profile's cookies, storage, cache, container sessions and visit history; its open tabs reload so they do not keep showing a signed-in page (see `eraseProfile`). */
-  async clearProfile(profileId: string, keepHosts: readonly string[] = [], erased: readonly string[] = [profileId]): Promise<void> {
+  async clearProfile(profileId: string, keepHosts: readonly string[] = [], erased: readonly string[] = [profileId], onUnreadableKept?: () => void): Promise<void> {
     if (!PROFILE_ID.test(profileId)) throw new Error(`Invalid profile id: ${JSON.stringify(String(profileId)).slice(0, 40)}`)
     await eraseProfile(
       {
@@ -449,7 +462,7 @@ export abstract class BrowserActions extends BrowserNetwork {
         eraseOfflineCopies: (id) => getOfflineCopies()?.removeProfile(id) ?? true,
         clearEngine: (id) => this.engine.clearProfileData(id, keepHosts, this.takesSharedContainers(erased)),
         // Through `eraseHistory`, so that the “Récents” list and the sites offered their search (hosts of visited pages) go with the history.
-        eraseHistory: (id) => this.eraseHistory(id),
+        eraseHistory: (id) => this.eraseHistory(id, onUnreadableKept),
         // In every window of the group: a window that shows a space of the profile would keep a signed-in page on screen.
         reloadTabs: (id) => {
           // The windows of a group share one state; each holds the pages it shows, so a tab of the profile may have its page in another window.
@@ -466,23 +479,33 @@ export abstract class BrowserActions extends BrowserNetwork {
    * the history goes whole). A private window has no profile data (its session is thrown away with it): refused. A profile that cannot be erased does not
    * stop the others; the ones that kept something are named in the error.
    */
-  async clearEverything(scope: ClearAllScope): Promise<number> {
+  async clearEverything(scope: ClearAllScope, onUnreadableKept?: () => void): Promise<number> {
     if (this.isPrivate()) throw new Error(t('clear-all.indisponible-dans-une-fenetre-privee'))
     const state = this.store.get()
     const keep = state.settings.clearAllKeepHosts
     const erased = profilesToClear(state, activeProfileId(state), scope)
-    return eraseProfiles((id) => this.clearProfile(id, keep, erased), erased)
+    return eraseProfiles((id) => this.clearProfile(id, keep, erased, onUnreadableKept), erased)
   }
 
   /**
    * « Nouvelle identité »: « Tout effacer », then the tabs of the erased profiles are closed and their archive emptied (rules: `identityActions`). When
    * something could not be erased the error goes up and no tab is closed: the identity is not new, and the user keeps what they had to try again.
    */
-  async newIdentity(scope: ClearAllScope): Promise<void> {
+  async newIdentity(scope: ClearAllScope, onUnreadableKept?: () => void): Promise<void> {
     const before = this.store.get()
     const profiles = profilesToClear(before, activeProfileId(before), scope)
-    await this.clearEverything(scope)
+    // The unreadable copy goes with whole profiles just below: it is only said when the erasure stops before reaching it.
+    let unreadable = false
+    try {
+      await this.clearEverything(scope, () => (unreadable = true))
+    } catch (error) {
+      if (unreadable) onUnreadableKept?.()
+      throw error
+    }
+    const spaces = spacesOfProfiles(this.store.get(), profiles)
     for (const action of identityActions(this.store.get(), profiles)) this.dispatch(action)
+    // The tabs just closed are still in what Lucium keeps aside: the copies of the session and of the state.
+    if (!forgetKeptProfiles(profiles, spaces)) throw new Error(t('profile-erase.des-onglets-restent-dans-des-copies'))
   }
 
   /**
@@ -498,11 +521,12 @@ export abstract class BrowserActions extends BrowserNetwork {
       {
         eraseOfflineCopies: (id) => getOfflineCopies()?.removeProfile(id) ?? true,
         clearEngine: (id) => this.engine.deleteProfileData(id),
-        eraseHistory: (id) => this.eraseProfileHistory(id),
+        eraseHistory: (id) => this.eraseProfileHistory(id, true),
         reloadTabs: () => {}
       },
       profileId
     )
+    if (!forgetKeptProfiles([profileId], spacesOfProfiles(this.store.get(), [profileId]))) throw new Error(t('profile-erase.des-onglets-restent-dans-des-copies'))
     this.store.dispatch({ type: 'settings/update', patch: retiredSettings(this.store.get().settings, profileId) })
   }
 

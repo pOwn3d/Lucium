@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { clearHistoryPrompt, eraseFailureText, historyOwnerLine } from './history-scope'
+import { clearDataMessage, clearHistoryPrompt, eraseFailureText, historyOwnerLine } from './history-scope'
 import { setLanguage } from './i18n'
 import { createInitialState, reduce, type Action } from './sidebar'
 import { frenchSpaces } from './french-typography'
 
 const ctx = { now: 1, newId: (() => { let n = 0; return () => `id${++n}` })() }
 const run = (state: ReturnType<typeof createInitialState>, ...actions: Action[]) => actions.reduce((s, a) => reduce(s, a, ctx), state)
+
+const frCopies = '\n\nLes copies du profil faites avant les mises à jour sont supprimées aussi.'
+const enCopies = '\n\nThe copies of the profile made before updates are deleted too.'
 
 describe('whose history it is', () => {
   const single = createInitialState(ctx)
@@ -18,25 +21,30 @@ describe('whose history it is', () => {
   })
 
   it('keeps the usual question with one profile, in the singular and the plural', () => {
-    expect(clearHistoryPrompt(single, 'default', 12)).toEqual({ message: frenchSpaces('Effacer tout l’historique de navigation ?'), detail: '12 pages seront oubliées. Les onglets ouverts ne changent pas.' })
-    expect(clearHistoryPrompt(single, 'default', 1).detail).toBe('1 page sera oubliée. Les onglets ouverts ne changent pas.')
-    expect(clearHistoryPrompt(single, 'default', 0).detail).toBe('0 page sera oubliée. Les onglets ouverts ne changent pas.')
+    expect(clearHistoryPrompt(single, 'default', 12)).toEqual({ message: frenchSpaces('Effacer tout l’historique de navigation ?'), detail: `12 pages seront oubliées. Les onglets ouverts ne changent pas.${frCopies}` })
+    expect(clearHistoryPrompt(single, 'default', 1).detail).toBe(`1 page sera oubliée. Les onglets ouverts ne changent pas.${frCopies}`)
+    expect(clearHistoryPrompt(single, 'default', 0).detail).toBe(`0 page sera oubliée. Les onglets ouverts ne changent pas.${frCopies}`)
   })
 
   it('asks about the profile alone once there are several, and says the others stay', () => {
     const prompt = clearHistoryPrompt(several, 'travail', 3)
     expect(prompt.message).toBe(frenchSpaces('Effacer l’historique du profil « Travail » ?'))
-    expect(prompt.detail).toBe('3 pages seront oubliées. L’historique des autres profils ne change pas, et les onglets ouverts non plus.')
+    expect(prompt.detail).toBe(`3 pages seront oubliées. L’historique des autres profils ne change pas, et les onglets ouverts non plus.${frCopies}`)
+  })
+
+  it('says that the copies of the profile go, before the data of a profile is erased', () => {
+    expect(clearDataMessage('Travail')).toContain(frenchSpaces('« Travail »'))
+    expect(clearDataMessage('Travail')).toContain(frCopies.trim())
   })
 
   it('asks in English with the English plural: no page is "0 pages", one is "1 page"', () => {
     try {
       setLanguage('en')
-      expect(clearHistoryPrompt(single, 'default', 0).detail).toBe('0 pages will be forgotten. Open tabs don’t change.')
-      expect(clearHistoryPrompt(single, 'default', 1).detail).toBe('1 page will be forgotten. Open tabs don’t change.')
+      expect(clearHistoryPrompt(single, 'default', 0).detail).toBe(`0 pages will be forgotten. Open tabs don’t change.${enCopies}`)
+      expect(clearHistoryPrompt(single, 'default', 1).detail).toBe(`1 page will be forgotten. Open tabs don’t change.${enCopies}`)
       expect(clearHistoryPrompt(several, 'travail', 3)).toEqual({
         message: 'Clear the history of the profile “Travail”?',
-        detail: '3 pages will be forgotten. The history of the other profiles doesn’t change, and neither do open tabs.'
+        detail: `3 pages will be forgotten. The history of the other profiles doesn’t change, and neither do open tabs.${enCopies}`
       })
       expect(historyOwnerLine(several, 'travail')).toBe('Profile “Travail”')
     } finally {

@@ -170,3 +170,11 @@ describe('the edited copy is still a copy', () => {
     expect(serializeCopy(read)).toContain('work-1')
   })
 })
+
+describe('forgetting whole profiles in the copies', () => {
+  it('takes their archived tabs out of every copy and keeps the others', () => {
+    const { service, files } = setup()
+    expect(service.forgetProfiles(new Set(['work']), new Set()).left).toBe(0)
+    for (const id of files.ids()) expect(files.read(id).data.archive.map((entry) => entry.id)).toEqual(['home-1'])
+  })
+})

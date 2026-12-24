@@ -1,9 +1,16 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { setLanguage } from '@shared/i18n'
+import { setLanguage, t } from '@shared/i18n'
 import { frenchSpaces } from '@shared/french-typography'
 import { eraseBrowsingHistory, eraseProfile, eraseProfiles, type BrowsingHistoryDeps, type ProfileEraseDeps } from './profile-erase'
 import { fakeBrowser, methodsOf } from './browser-fake.test-support'
 import { sessionTranslations } from '../translate/memory'
+import { createInitialState } from '@shared/sidebar'
+import { KeptCopies, setKeptCopies } from '../kept-copies'
+import { setSessionBackups, type SessionBackups } from './backups'
+import { askAndClear } from './clear-everything'
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 
 // The shell reaches Electron only when a method runs: Browser.eraseHistory runs here on a stand-in (browser-fake.test-support.ts).
 vi.mock('electron', () => new Proxy({}, { get: () => ({}) }))
@@ -92,6 +99,53 @@ describe('erasing a profile', () => {
     } finally {
       setLanguage('fr')
     }
+  })
+})
+
+describe('the final notice of « Tout effacer » and « Nouvelle identité » with an unreadable copy of the state', () => {
+  const warning = t('profile-erase.une-copie-illisible-de-l-etat-est-gardee')
+
+  // The whole flow of the menu over the shell's own erasures and real files: `said` holds every notice in order, the last one is what stays on screen.
+  const flow = async (kind: 'everything' | 'identity', clearEngine = async (): Promise<void> => undefined) => {
+    const root = mkdtempSync(join(tmpdir(), 'lucium-erase-notice-'))
+    const statePath = join(root, 'Lucium', 'state.json')
+    const corrupt = `${statePath}.corrupt-1700000000000`
+    mkdirSync(join(root, 'Lucium'))
+    writeFileSync(corrupt, '{"tabs": [')
+    setKeptCopies(new KeptCopies({ dataDir: join(root, 'Lucium'), copiesDir: join(root, 'copies'), statePath, ownsUnnamed: true }))
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const state = createInitialState({ now: 0, newId: () => 'x' })
+    const said: Array<[string, string | undefined]> = []
+    const fake = fakeBrowser({
+      store: { get: () => state }, group: new Set(), isPrivate: () => false, engine: { clearProfileData: clearEngine }, history: { erase: () => true }, forgetClosedPages: () => true,
+      dispatch: () => undefined, showToast: (message: string) => void said.push([message, undefined]),
+      eraseHistory: shell['eraseHistory'], eraseProfileHistory: shell['eraseProfileHistory'], clearProfile: shell['clearProfile'], clearEverything: shell['clearEverything']
+    })
+    await askAndClear(kind, {
+      state: () => state, isPrivate: () => false, ask: async () => 0, openWindow: () => undefined,
+      run: (what, scope, kept) => shell[what === 'identity' ? 'newIdentity' : 'clearEverything']!.call(fake.self, scope, kept) as Promise<unknown>,
+      notify: (message, detail) => void said.push([message, detail])
+    })
+    const left = existsSync(corrupt)
+    setKeptCopies(null)
+    rmSync(root, { recursive: true, force: true })
+    vi.restoreAllMocks()
+    return { said, left }
+  }
+
+  it('still says that the copy is kept once the data is erased', async () => {
+    expect(await flow('everything')).toEqual({ said: [[t('clear-all.donnees-effacees'), warning]], left: true })
+  })
+
+  it('says nothing of a copy that the new identity removes', async () => {
+    expect(await flow('identity')).toEqual({ said: [[t('clear-all.nouvelle-identite-prete'), undefined]], left: false })
+  })
+
+  it('says that the copy is kept when the new identity stops before removing it', async () => {
+    const { said, left } = await flow('identity', () => Promise.reject(new Error('engine')))
+    expect(left).toBe(true)
+    expect(said.at(-1)![1]).toBe(warning)
   })
 })
 
@@ -324,5 +378,55 @@ describe('erasing the browsing history (Historique › Effacer l’historique de
     expect(dispatch).toHaveBeenCalledWith({ type: 'settings/update', patch: { miniWindowAsked: [] } })
     expect(dispatch).toHaveBeenCalledWith({ type: 'permission/forget-visits' })
     expect(fake.calls.filter((call) => call.name === 'forgetClosedPages').map((call) => call.args)).toEqual([['travail']])
+  })
+})
+
+describe('the copies kept aside', () => {
+  const history = (erased: boolean, forget: () => boolean) => {
+    const toasts: string[] = []
+    setKeptCopies({ forget } as unknown as KeptCopies)
+    const fake = fakeBrowser({ isPrivate: () => false, store: { get: () => createInitialState({ now: 0, newId: () => 'x' }) }, history: { erase: () => erased }, forgetClosedPages: () => true, showToast: (message: string) => void toasts.push(message) })
+    const answer = shell['eraseProfileHistory']!.call(fake.self, 'default')
+    setKeptCopies(null)
+    return { answer, toasts }
+  }
+
+  it('are cleaned with the history of a profile', () => {
+    const forget = vi.fn(() => true)
+    expect(history(true, forget)).toEqual({ answer: true, toasts: [] })
+    expect(forget).toHaveBeenCalledWith({ kind: 'history', profileId: 'default' }, expect.any(Set), expect.any(Function))
+  })
+
+  it('say that an unreadable copy of the state was kept, without failing the erasure', () => {
+    const { answer, toasts } = history(true, ((_erasure: unknown, _spaces: unknown, kept: () => void) => (kept(), true)) as unknown as () => boolean)
+    expect(answer).toBe(true)
+    expect(toasts).toEqual([t('profile-erase.une-copie-illisible-de-l-etat-est-gardee')])
+  })
+
+  it('make the erasure answer false, and say so, when one of them still holds it', () => {
+    const { answer, toasts } = history(true, () => false)
+    expect(answer).toBe(false)
+    expect(toasts).toHaveLength(1)
+  })
+})
+
+describe('a new identity with a copy that cannot be cleaned', () => {
+  it('says that tabs remain, and does not pass for done', async () => {
+    const state = createInitialState({ now: 0, newId: () => 'x' })
+    setKeptCopies({ forget: () => false } as unknown as KeptCopies)
+    const fake = fakeBrowser({ store: { get: () => state }, clearEverything: async () => 0, dispatch: () => undefined })
+    await expect(shell['newIdentity']!.call(fake.self, 'profile') as Promise<void>).rejects.toThrow()
+    setKeptCopies(null)
+  })
+})
+
+describe('closed pages that a copy of the session still holds', () => {
+  it('are told to the person, and answered false', () => {
+    const toasts: string[] = []
+    setSessionBackups({ forgetPages: () => ({ rewritten: 0, left: 1 }) } as unknown as SessionBackups)
+    const fake = fakeBrowser({ isPrivate: () => false, leader: { slept: { forgetPages: () => undefined } }, dispatch: () => undefined, showToast: (message: string) => void toasts.push(message) })
+    expect(shell['forgetClosedPages']!.call(fake.self, 'default')).toBe(false)
+    expect(toasts).toHaveLength(1)
+    setSessionBackups(null)
   })
 })

@@ -54,6 +54,12 @@ export function isNavigable(url: string): boolean {
 }
 
 /**
+ * A document of the web sends its tab neither to a local file nor to DevTools. Chromium refuses it as well; this does not rest on it. Extension
+ * pages are left to Chromium, which knows the ones an extension opens to the web (a sign-in that comes back to the extension).
+ */
+export const leavesWebForMachine = (from: string, to: string): boolean => /^https?:/i.test(from) && /^(file|devtools):/i.test(to)
+
+/**
  * What the shell may load in a tab: what a page may (`isNavigable`), the source view of a web page, and the Extensions page. The last is the one address
  * only the shell sends a tab to (`Page.loadURL`, from the state of the tab); the guards of the page, which read `isNavigable`, never let a page of the web go there.
  */
