@@ -165,9 +165,9 @@ function drawnScenes() {
   const source = (path) => `data:image/png;base64,${readFileSync(path).toString('base64')}`
   const all = [
     ['touch-id', OS === 'windows' ? 'Windows Hello' : 'Touch ID', 'touch-id-ou-windows-hello', card(OS === 'windows' ? 'Sécurité Windows' : OS === 'macos' ? '« Lucium » souhaite utiliser Touch ID' : 'Mot de passe de la session', t('lock-screen.deverrouiller'), ['Annuler', OS === 'windows' ? 'Code confidentiel' : 'Utiliser le mot de passe'])],
-    ['notification', 'Notification du système', 'notification-systeme', `<div class="box" style="position:fixed;top:56px;right:20px;text-align:left"><b>Lucium</b><p>${e('Téléchargement terminé : rapport-demo.pdf')}</p></div>`],
+    ['notification', 'Notification du système', 'notification-systeme', `<div class="box" style="position:fixed;top:56px;right:20px;text-align:left"><b>Lucium</b><p>${e(t('capture.capture-enregistree'))}<br>${e('capture-demo.png')}<br>${e(t('capture.copiee-dans-le-presse-papiers'))}</p></div>`],
     ['installeur', OS === 'macos' ? 'Image disque d’installation' : OS === 'windows' ? 'Installeur Windows' : 'Installation sous Linux', 'installeur',
-      OS === 'macos' ? `<div class="box" style="width:520px"><h3>Lucium 1.1.28</h3><div class="grid"><div><img src="${source(join(ROOT, 'scripts/designer-export/site/demo.png'))}"><p>Lucium.app</p></div><div style="font-size:48px;align-self:center">→</div><div><div style="font-size:72px">📁</div><p>Applications</p></div></div></div>`
+      OS === 'macos' ? `<div class="box" style="width:520px"><h3>Lucium 1.1.28</h3><div class="grid"><div><img src="${source(join(ROOT, 'resources/app-icons/clair.png'))}"><p>Lucium.app</p></div><div style="font-size:48px;align-self:center">→</div><div><div style="font-size:72px">📁</div><p>Applications</p></div></div></div>`
         : OS === 'windows' ? card('Installation de Lucium', 'Choisissez le dossier d’installation, puis « Installer ».', ['Précédent', 'Installer', 'Annuler'])
           : card('Lucium pour Linux', 'AppImage à rendre exécutable, ou paquet .deb à installer par le gestionnaire du système.', ['Fermer'])],
     ['icones', 'Icônes de l’application', 'icone-application', `<div class="grid">${icons.map((name) => `<figure><img src="${source(join(ROOT, 'resources/app-icons', name))}"><figcaption>${e(name)}</figcaption></figure>`).join('')}</div>`]
@@ -280,8 +280,8 @@ export function stateScenes(dir) {
   s.push({ group: '16-etats', id: 'partage-annote-vue', title: 'Partage d’une fenêtre annotée : la fenêtre partagée', path: 'Palette › choisir une fenêtre', target: 'screen', covers: ['surface:window-share-view', 'state:partage-fenetre-annotee'], async open(app) {
     await shareMenu(app)
     await sleep(3000)
-    await app.page('window-share-command.html', `(() => { const e = [...document.querySelectorAll('[data-source], [role=option], li button, .source')][0]; if (!e) throw new Error('no source among ' + [...document.querySelectorAll('button')].map((b) => b.textContent).join(' | ')); e.click() })()`)
-    await sleep(3500)
+    await app.page('window-share-command.html', `(() => { const e = document.getElementById('window-share-toggle'); if (e.disabled) throw new Error('no window to share'); e.click() })()`)
+    await sleep(4500)
     if (!(await windowsNamed(app, 'window-share-view'))) throw new Error('no view window')
     return 'réel'
   } })

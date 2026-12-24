@@ -210,7 +210,9 @@ async function group(name, kind, scenes) {
     await session(kind)
     const list = typeof scenes === 'function' ? await scenes(app) : scenes
     log(`${list.length} scenes`)
-    for (const scene of list) await run(scene)
+    // `EXPORT_SCENES` is a regular expression on the identifiers: a few scenes of a group are taken again.
+    const wanted = process.env.EXPORT_SCENES ? new RegExp(process.env.EXPORT_SCENES) : null
+    for (const scene of list) if (!wanted || wanted.test(scene.id)) await run(scene)
   } catch (error) {
     log(`GROUP FAILED ${name}: ${error.stack}`)
     record({ group: name, id: name, title: name, error: error.message.split('\n')[0], covers: [] })

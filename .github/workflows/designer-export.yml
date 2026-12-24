@@ -6,6 +6,7 @@ name: Designer export
 on:
   push:
     branches: [travail/LUC-799-export]
+    paths: [.github/workflows/designer-export.yml, scripts/designer-export/run.mjs, scripts/designer-export/lib.mjs, scripts/designer-export/scenes.mjs, scripts/designer-export/extra.mjs, scripts/designer-export/boxes.mjs, 'scripts/designer-export/site/**']
 
 permissions:
   contents: read
@@ -74,7 +75,8 @@ jobs:
           TEMP: ${{ runner.temp }}
           TMP: ${{ runner.temp }}
           # Only what the earlier runs could not photograph; empty takes everything.
-          EXPORT_ONLY: etats,boites,extension
+          EXPORT_ONLY: actions,etats
+          EXPORT_SCENES: effacer-l-historique|partage-annote|installeur|notification
         run: node scripts/designer-export/run.mjs
       - name: Keep the pictures
         if: always()
