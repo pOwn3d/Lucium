@@ -140,7 +140,7 @@ struct PagePanelView: View {
                     .accessibilityAddTraits(.isHeader)
                     Text(verbatim: panel.message).frame(maxWidth: .infinity, alignment: .leading)
                     if asksText {
-                        TextField("page.panel.field", text: $text)
+                        TextField("page.panel.field", text: $text, prompt: Text("page.panel.field").foregroundStyle(.secondaryText))
                             .textFieldStyle(.roundedBorder)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()

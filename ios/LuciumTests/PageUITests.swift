@@ -3,7 +3,7 @@ import WebKit
 import XCTest
 @testable import Lucium
 
-/// Audit IOS-01: what a page asks of the browser itself. Real web views and real pages from a local server; no window.
+/// What a page asks of the browser itself. Real web views and real pages from a local server; no window.
 @MainActor
 final class PageUITests: BrowserCoreTestCase {
     func testALinkThatAsksForANewWindowOpensATab() async throws {
