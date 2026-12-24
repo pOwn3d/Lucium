@@ -28,16 +28,23 @@ const WINDOWS_SERVER = `
 Add-Type -AssemblyName System.Drawing, System.Windows.Forms
 Add-Type 'using System.Runtime.InteropServices; public class Dpi { [DllImport("user32.dll")] public static extern bool SetProcessDPIAware(); }'
 [void][Dpi]::SetProcessDPIAware()
-Add-Type 'using System; using System.Runtime.InteropServices; public class Win { [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string c, string t); [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l); }'
+Add-Type 'using System; using System.Runtime.InteropServices; public class Win { [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string c, string t); [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l); [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint id); }'
 while ($null -ne ($line = [Console]::In.ReadLine())) {
   try {
     $p = $line -split '\\|'
     if ($p[0] -eq 'key') { [System.Windows.Forms.SendKeys]::SendWait($p[1]) }
     elseif ($p[0] -eq 'minimize') { (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep -Milliseconds 800 }
     else {
-      # A runner sometimes says it made a paging file, in a box over everything: it is told to close.
-      $box = [Win]::FindWindow([NullString]::Value, 'System Properties')
-      if ($box -ne [IntPtr]::Zero) { [void][Win]::PostMessage($box, 0x10, [IntPtr]::Zero, [IntPtr]::Zero); Start-Sleep -Milliseconds 800 }
+      # A runner sometimes opens its system settings over everything (a paging file it made): the process that owns them is stopped.
+      foreach ($title in 'System Properties', 'Virtual Memory', 'Performance Options') {
+        $box = [Win]::FindWindow([NullString]::Value, $title)
+        if ($box -eq [IntPtr]::Zero) { continue }
+        $owner = [uint32]0; [void][Win]::GetWindowThreadProcessId($box, [ref]$owner)
+        $process = Get-Process -Id $owner -ErrorAction SilentlyContinue
+        [Console]::Error.WriteLine("system window '$title' of $($process.ProcessName) put away")
+        if ($process -and $process.ProcessName -ne 'explorer') { Stop-Process -Id $owner -Force } else { [void][Win]::PostMessage($box, 0x10, [IntPtr]::Zero, [IntPtr]::Zero) }
+        Start-Sleep -Milliseconds 800
+      }
       $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
       if ([int]$p[3] -gt 0) { $x = [int]$p[1]; $y = [int]$p[2]; $w = [int]$p[3]; $h = [int]$p[4] } else { $x = $b.X; $y = $b.Y; $w = $b.Width; $h = $b.Height }
       $bmp = New-Object System.Drawing.Bitmap $w, $h
