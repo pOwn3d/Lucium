@@ -112,6 +112,11 @@ describe('what a change does to the settings', () => {
   it('cleans what the state file holds', () => {
     expect(cleanReaderThemeByProfile({ default: 'sepia', work: 'neon', 'a b': 'gray', perso: 'auto' })).toEqual({ default: 'sepia' })
   })
+
+  it('never keeps a profile named __proto__', () => {
+    // Parsed, not written as a literal: only JSON gives an own property of that name.
+    expect(Object.keys(cleanReaderThemeByProfile(JSON.parse('{"__proto__":"sepia"}')))).toEqual([])
+  })
 })
 
 describe('the settings', () => {

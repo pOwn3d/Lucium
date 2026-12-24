@@ -41,6 +41,14 @@ describe('what the page tells the shell', () => {
     // Same length as the nonce and its colon, but not the nonce.
     expect(readerMessage(`${'z'.repeat(NONCE.length)}:quit`, NONCE)).toBeNull()
   })
+
+  it('refuses a theme to keep when `use` is not a boolean', () => {
+    const save = { id: 'a1', name: 'Atelier', bg: '#EAF2E6', fg: '#20301C', link: '#2E5E1F', font: 'serif', size: 17, lineHeight: 1.6, width: 'normal' }
+    const title = (use: unknown): string => `${NONCE}:theme:${JSON.stringify({ save, use, open: true })}`
+    // The same message with a boolean is taken: only `use` makes the other one a refusal.
+    expect(readerMessage(title(true), NONCE)?.kind).toBe('theme')
+    expect(readerMessage(title('yes'), NONCE)).toBeNull()
+  })
 })
 
 describe('the reader with a pill', () => {
