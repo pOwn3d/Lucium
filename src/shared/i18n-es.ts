@@ -3904,6 +3904,7 @@ export const es: Record<MessageKey, string> = {
   'permissions.presse-papiers': 'Portapapeles',
   'permissions.refuser': 'Denegar',
   'permissions.savoir-quand-vous-etes-inactif': 'saber cuándo estás inactivo',
+  'permissions.onglet-de-conteneur': 'Pestaña de contenedor «{name}».',
   'permissions.se-souvenir-pour-ce-site': 'Recordar para este sitio',
   'permissions.toujours-ouvrir-les-liens-de-ce-type-depuis-ce-site': 'Abrir siempre los enlaces de este tipo desde este sitio',
   'permissions.liens-vers-une-autre-application': 'Abrir los enlaces {scheme} en otra aplicación',

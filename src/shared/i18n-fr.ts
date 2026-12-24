@@ -3908,6 +3908,7 @@ export const fr = {
   'permissions.presse-papiers': 'Presse-papiers',
   'permissions.refuser': 'Refuser',
   'permissions.savoir-quand-vous-etes-inactif': 'savoir quand vous êtes inactif',
+  'permissions.onglet-de-conteneur': 'Onglet de conteneur « {name} ».',
   'permissions.se-souvenir-pour-ce-site': 'Se souvenir pour ce site',
   'permissions.toujours-ouvrir-les-liens-de-ce-type-depuis-ce-site': 'Toujours ouvrir les liens de ce type depuis ce site',
   'permissions.liens-vers-une-autre-application': 'Ouvrir les liens {scheme} dans une autre application',

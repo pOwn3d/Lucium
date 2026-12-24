@@ -91,8 +91,8 @@ export const NO_MENU_OPTIONS: Readonly<PageMenuOptions> = Object.freeze({ qrCode
 /** The page's menu as the engine hands it to the shell to draw: entries without actions, and the way back to them. */
 export interface DrawnPageMenu {
   entries: DrawnEntry[]
-  /** Where the pointer was, in the coordinates of the window's content. */
-  at: { x: number; y: number; align?: 'end' }
+  /** Where the pointer was, or the button the menu hangs from, in the coordinates of the window's content. */
+  at: { x: number; y: number; align?: 'end'; above?: true }
   /** The name of the menu, for screen readers. */
   label: string
   /** The entry `id` was chosen (the shell checked that the menu has it). */

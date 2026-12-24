@@ -198,6 +198,8 @@
 .lu-popover { display: flex; flex-direction: column; width: 320px; max-width: calc(100vw - var(--e-4)); max-height: 60vh; border-radius: var(--r-grand); background: var(--surface); box-shadow: var(--ombre); animation: lu-appear var(--duree) var(--courbe); }
 /* A request of a site: 340 px. Its layer is no taller than the request (shared/permissions.ts), so 60 % of the window would cut it: it is as tall as the layer. */
 .lu-popover.wide { width: 340px; max-height: calc(100vh - var(--e-4)); }
+/* Its head never shrinks: the help was painted over the address that asks. The body scrolls alone. */
+.lu-popover.wide .lu-popover-head { flex-shrink: 0; }
 .lu-popover.narrow { width: 240px; }
 .lu-popover-head { display: flex; align-items: center; gap: var(--e-2); min-height: 44px; padding: 0 var(--e-3); }
 .lu-popover-head h2 { flex: 1; min-width: 0; font-size: var(--t-texte); font-weight: var(--g-fort); overflow-wrap: anywhere; }

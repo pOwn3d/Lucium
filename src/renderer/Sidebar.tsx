@@ -633,10 +633,11 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
   const key = (command: string): string | undefined => effectiveAccelerator(command, state.settings.keyBindings, platform)
   const newTabKeys = key('newTab')
   // The right click on a part of the sidebar that has a menu of its own (MENUS.md § 1.9 to 1.11): the page of the part is the main process's to build.
-  const showPartMenu = (event: MouseEvent | ReactKeyEvent, id: SidebarPart): void => {
+  const showPartMenu = (event: MouseEvent | ReactKeyEvent, id: SidebarPart, button?: Element): void => {
     event.preventDefault()
     event.stopPropagation()
-    act.showMenu({ kind: 'part', id })
+    // The floating copy is a view of its own: a place measured in it is not a place of the window, so its menu opens at the pointer.
+    act.showMenu({ kind: 'part', id, ...(button && !FLOATING ? { anchor: rectOf(button) } : {}) })
   }
   // The five buttons of the foot share one handler: the button under the pointer says which menu it is (a private window's « + » is a new tab, with no menu).
   const showFootMenu = (event: MouseEvent | ReactKeyEvent): void => {
@@ -644,7 +645,7 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
     if (!hit) return
     if (hit.classList.contains('footer-new-space') && snapshot.private) return
     const part = (['archive', 'history', 'library', 'downloads'] as const).find((name) => hit.classList.contains(`footer-${name}`)) ?? 'newspace'
-    showPartMenu(event, part)
+    showPartMenu(event, part, hit)
   }
   const archiveKeys = key('archive')
   const readLaterKeys = key('readLaterList')

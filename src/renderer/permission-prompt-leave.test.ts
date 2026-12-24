@@ -2,14 +2,17 @@
 // The permission popover (§ 10), mounted: leaving it by Escape or by a press outside refuses the request, as the bubble did before the redesign.
 // The popover itself is proven to leave on both in ui/components.test.ts; what is proven here is that leaving it answers « no » for the site.
 
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { act, createElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const answerPermission = vi.fn()
-vi.mock('./api', () => ({ api: () => ({ answerPermission, tooltip: () => undefined }), useSnapshot: () => ({}) }))
+vi.mock('./api', () => ({ api: () => ({ answerPermission, tooltip: () => undefined }), useSnapshot: () => ({ state: { settings: { containers: [{ id: 'c1', name: 'Travail' }] } } }) }))
 
 const { PermissionPrompt } = await import('./Panels')
+const { t } = await import('@shared/i18n')
 
 let host: HTMLElement
 let root: Root
@@ -58,5 +61,37 @@ describe('the permission popover, as drawn (mock-up W02)', () => {
     expect(buttons).toHaveLength(2)
     expect(buttons.map((button) => button.className)).toEqual(['lu lu-btn secondary', 'lu lu-btn secondary'])
     expect(host.querySelector('.lu-popover-foot .primary')).toBeNull()
+  })
+})
+
+describe('the permission popover of a container tab', () => {
+  const show = (container?: string): string => {
+    act(() => root.render(createElement(PermissionPrompt, { request: { id: 'perm-2', origin: 'https://exemple.org', permission: 'geolocation', ...(container ? { container } : {}) } })))
+    return host.querySelector('.lu-popover-body')!.textContent ?? ''
+  }
+
+  it('names the container the answer is for', () => {
+    expect(show('c1')).toContain(t('permissions.onglet-de-conteneur', { name: 'Travail' }))
+    expect(show('c1')).toContain('Travail')
+  })
+
+  it('says nothing of containers for a plain tab, or for a container that no longer exists', () => {
+    expect(show()).not.toContain('Travail')
+    expect(show('gone')).not.toContain('gone')
+  })
+})
+
+describe('the permission popover of a site with a very long address', () => {
+  it('keeps the end of the address, where the domain is read, and cuts its start', () => {
+    const site = `${'a'.repeat(200)}.pirate-reel.example`
+    act(() => root.render(createElement(PermissionPrompt, { request: { id: 'perm-3', origin: `https://${site}`, permission: 'notifications' } })))
+    const code = host.querySelector('.lu-popover h2 code')!
+    expect(code.textContent).toBe(`…${site.slice(-99)}`)
+    expect(code.getAttribute('title')).toBe(site)
+  })
+
+  it('never lets the help cover the address: the head does not shrink, the body scrolls alone', () => {
+    const css = readFileSync(join(__dirname, 'ui/ui.css'), 'utf8')
+    expect(css).toMatch(/\.lu-popover\.wide \.lu-popover-head \{[^}]*flex-shrink: 0/)
   })
 })

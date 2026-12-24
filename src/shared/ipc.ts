@@ -444,7 +444,8 @@ export type MenuTarget =
   | { kind: 'toolbar'; id: 'more'; anchor?: PlusAnchor }
   | { kind: 'toolbar'; id: 'capture'; anchor?: PlusAnchor }
   /** A right click on a part of the sidebar that had no menu (MENUS.md § 1.9 to 1.11): the header « Aujourd'hui », the row « Nouvel onglet », a button of the foot. */
-  | { kind: 'part'; id: SidebarPart }
+  // `anchor`: the button of the foot the menu stands above (CSS pixels of the window); without it the menu opens at the pointer.
+  | { kind: 'part'; id: SidebarPart; anchor?: PlusAnchor }
 
 /** `pause` and `resume` need the setting `downloadPause`; `open-with` the setting `openWithMemory`. */
 export type DownloadCommand = 'open' | 'reveal' | 'cancel' | 'clear' | 'pause' | 'resume' | 'open-with'

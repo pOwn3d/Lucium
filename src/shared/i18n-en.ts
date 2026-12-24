@@ -3904,6 +3904,7 @@ export const en: Record<MessageKey, string> = {
   'permissions.presse-papiers': 'Clipboard',
   'permissions.refuser': 'Deny',
   'permissions.savoir-quand-vous-etes-inactif': 'know when you are idle',
+  'permissions.onglet-de-conteneur': 'Container tab “{name}”.',
   'permissions.se-souvenir-pour-ce-site': 'Remember for this site',
   'permissions.toujours-ouvrir-les-liens-de-ce-type-depuis-ce-site': 'Always open links of this type from this site',
   'permissions.liens-vers-une-autre-application': 'Open {scheme} links in another app',

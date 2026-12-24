@@ -289,6 +289,12 @@ describe('placeMenu', () => {
     expect(placeMenu({ x: 700, y: 60, align: 'end' }, size, area)).toEqual({ x: 460, y: 60 })
   })
 
+  it('goes above a button when asked, even with room below, from the left edge of the button', () => {
+    expect(placeMenu({ x: 100, y: 400, above: true }, size, area)).toEqual({ x: 100, y: 100 })
+    // Near the right edge it stays over its button, moved in: it does not flip to the left of it.
+    expect(placeMenu({ x: 970, y: 760, above: true }, size, area)).toEqual({ x: 756, y: 460 })
+  })
+
   it('is never cut: a menu taller than the window starts at its top', () => {
     expect(placeMenu({ x: 100, y: 500 }, { width: 240, height: 900 }, area)).toEqual({ x: 100, y: 4 })
   })

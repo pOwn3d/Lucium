@@ -21,14 +21,18 @@ export { moveTabsToSpace, type MenuContext } from './context-menu-kit'
 /** The menus whose entries are a list (the pages behind Back and Forward): they are not cut to twelve. */
 const LIST_MENUS: ReadonlySet<MenuTarget['kind']> = new Set(['nav'])
 
-/** Between a button of the toolbar and the menu that hangs from it. */
-const UNDER_BUTTON = 8
+/** Between a button and the menu that hangs from it. */
+const BUTTON_GAP = 8
 
-/** A menu of a button of the toolbar (« ⋯ », « Capturer ») hangs under it, right edges aligned; any other one, and a request that names no usable place, opens at the pointer. */
-function under(target: MenuTarget, browser: Browser): { x: number; y: number; align: 'end' } | undefined {
-  if (target.kind !== 'toolbar' || !isPlusAnchor(target.anchor)) return undefined
+/**
+ * Where a menu of a button goes: that of the toolbar (« ⋯ », « Capturer ») hangs under it, right edges aligned; that of the foot of the sidebar stands above
+ * it, left edges aligned. Any other one, and a request that names no usable place, opens at the pointer.
+ */
+function placeAtButton(target: MenuTarget, browser: Browser): { x: number; y: number; align?: 'end'; above?: true } | undefined {
+  if ((target.kind !== 'toolbar' && target.kind !== 'part') || !isPlusAnchor(target.anchor)) return undefined
   const button = browser.windowRect(target.anchor)
-  return { x: button.x + button.width, y: button.y + button.height + UNDER_BUTTON, align: 'end' }
+  if (target.kind === 'part') return { x: button.x, y: button.y - BUTTON_GAP, above: true }
+  return { x: button.x + button.width, y: button.y + button.height + BUTTON_GAP, align: 'end' }
 }
 
 /**
@@ -38,7 +42,7 @@ function under(target: MenuTarget, browser: Browser): { x: number; y: number; al
 export function showMenu(target: MenuTarget, browser: Browser, store: StateStore, win: BrowserWindow): void {
   const open = (context: MenuContext) => {
     const items = menuItems(target, browser, store, win, context)
-    if (items.length === 0 || showDrawnTemplate(win, items, !LIST_MENUS.has(target.kind), under(target, browser))) return
+    if (items.length === 0 || showDrawnTemplate(win, items, !LIST_MENUS.has(target.kind), placeAtButton(target, browser))) return
     Menu.buildFromTemplate(items).popup({ window: win })
   }
   // The menu of a space greys "Coller le thème" unless the clipboard holds a theme, and the clipboard can only be read asynchronously.

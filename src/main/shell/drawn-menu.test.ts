@@ -127,6 +127,13 @@ describe('the view of the menu', () => {
     expect(views[0]!.webContents.send).toHaveBeenLastCalledWith(Channel.drawnMenuShow, expect.objectContaining({ token: 2, x: 120, y: 60 }))
   })
 
+  it('tells the view that the menu goes above its button', () => {
+    const { menus, menu, views, loaded } = setup()
+    menus.show(new FakeWindow() as never, { ...menu(), at: { x: 24, y: 700, above: true } })
+    loaded()
+    expect(views[0]!.webContents.send).toHaveBeenLastCalledWith(Channel.drawnMenuShow, expect.objectContaining({ above: true }))
+  })
+
   it('draws nothing for a menu without entries: the engine shows the system’s', () => {
     const { menus, menu, views } = setup()
     expect(menus.show(new FakeWindow() as never, menu([]))).toBe(false)

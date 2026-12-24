@@ -321,12 +321,12 @@ export function DownloadsPanel() {
 // ---------- Permission prompt ----------
 
 /** The title of a request with the name of the site in the code face (mock-up W02): a look-alike letter shows in it. */
-function siteTitle(title: string, site: string): ReactNode {
+function siteTitle(title: string, site: string, full?: string): ReactNode {
   const at = site === '' ? -1 : title.indexOf(site)
   return at < 0 ? title : (
     <>
       {title.slice(0, at)}
-      <code>{site}</code>
+      <code title={full}>{site}</code>
       {title.slice(at + site.length)}
     </>
   )
@@ -358,6 +358,9 @@ function useLeaveKey(leave: () => void): void {
   }, [])
 }
 
+/** The longest address a permission question writes. */
+const SITE_SHOWN_MAX = 100
+
 /**
  * A site asks for a permission (§ 10): a popover under the address, the page left visible beside it. The title says « {site} veut… » with the icon
  * of what it asks for, one line of help when there is one, the box "Se souvenir pour ce site" (never ticked for the person, and not offered when the
@@ -384,8 +387,13 @@ export function PermissionPrompt({ request }: { request: PermissionRequest }) {
     if (allow && !armed) return
     act.answerPermission(request.id, allow, canRemember && remember)
   }
-  const site = request.origin.replace(/^https?:\/\//, '')
+  const address = request.origin.replace(/^https?:\/\//, '')
+  // The layer has a fixed height: a very long address is cut at its start, so that its end (the domain) and the two answers stay on screen.
+  const site = address.length > SITE_SHOWN_MAX ? `…${address.slice(1 - SITE_SHOWN_MAX)}` : address
   const lead = PERMISSION_LEAD[request.permission]?.()
+  // A tab of a container answers for that container alone: its name is said, so that the answer is not taken for the profile's.
+  const container = useSnapshot()?.state?.settings.containers?.find((one) => one.id === request.container)
+  const body = [lead, container && t('permissions.onglet-de-conteneur', { name: container.name })].filter(Boolean).join(' ')
   return (
     <Popover
       anchor={PERMISSION_ANCHOR}
@@ -394,7 +402,7 @@ export function PermissionPrompt({ request }: { request: PermissionRequest }) {
       wide
       icon={appLinkSchemeOf(request.permission) !== null ? 'external' : (PERMISSION_ICON[request.permission] ?? 'info')}
       tile
-      title={siteTitle(t('permissions.site-veut', { site, what: permissionPhrase(request.permission, request.detail) }), site)}
+      title={siteTitle(t('permissions.site-veut', { site, what: permissionPhrase(request.permission, request.detail) }), site, site === address ? undefined : address)}
       onClose={() => answer(false)}
       foot={
         <>
@@ -409,7 +417,7 @@ export function PermissionPrompt({ request }: { request: PermissionRequest }) {
         </>
       }
     >
-      {lead && <p className="lu-popover-help">{lead}</p>}
+      {body && <p className="lu-popover-help">{body}</p>}
     </Popover>
   )
 }

@@ -35,7 +35,7 @@ export function DrawnMenuSurface({ menu, choose, close }: { menu: DrawnMenuMessa
   // Measured before the first paint: the menu never shows where it does not fit.
   useLayoutEffect(() => {
     const rect = box.current?.getBoundingClientRect()
-    if (rect) setAt(placeMenu({ x: menu.x, y: menu.y, align: menu.align }, { width: rect.width, height: rect.height }, { width: window.innerWidth, height: window.innerHeight }))
+    if (rect) setAt(placeMenu({ x: menu.x, y: menu.y, align: menu.align, above: menu.above }, { width: rect.width, height: rect.height }, { width: window.innerWidth, height: window.innerHeight }))
     measure()
   }, [menu])
   // The arrows follow what the menu holds, and what scrolled it. A submenu opens beside its menu (out of its flow): it neither makes it taller nor scrolls with it.
