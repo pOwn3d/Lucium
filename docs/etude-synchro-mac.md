@@ -52,7 +52,7 @@ Le périmètre reprend celui de la synchronisation iPhone (`synchronisation.md` 
 | Se synchronise | Catégorie | Défaut |
 |---|---|---|
 | Espaces (nom, emoji, thème, icône, profil), dossiers, favoris, onglets **épinglés** et leur ordre | `structure` | coché |
-| Huit réglages : cinq règles de vie privée, durée d'archivage automatique, moteur de recherche **parmi ceux que Lucium propose**, noms des profils (`SYNCED_SETTING_KEYS`, `src/shared/sidebar-sync.ts:34`) | `settings` | non coché |
+| Neuf réglages : cinq règles de vie privée, durée d'archivage automatique, moteur de recherche **parmi ceux que Lucium propose**, noms des profils, thèmes de lecture créés (`SYNCED_SETTING_KEYS`, `src/shared/sidebar-sync.ts:34`) | `settings` | non coché |
 | Onglets archivés (500 par espace au plus) | `archive` | non coché |
 | Onglets d'« Aujourd'hui » (adresse, titre, espace, ordre) | `todayTabs` | non coché |
 

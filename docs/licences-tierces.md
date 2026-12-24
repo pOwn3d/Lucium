@@ -131,7 +131,7 @@ Aucun code ni fichier de ces projets n'est repris : **seules les valeurs hexadé
 
 ## Polices des Retouches (`resources/fonts/`)
 
-Dix polices variables, **SIL Open Font License 1.1**, embarquées pour que les Retouches puissent les appliquer aux pages sans rien télécharger : Inter, Hanken Grotesk, Manrope, Figtree, Space Grotesk, Fraunces, Literata, Bodoni Moda, JetBrains Mono, Atkinson Hyperlegible Next.
+Dix polices variables, **SIL Open Font License 1.1**, embarquées pour que les Retouches puissent les appliquer aux pages sans rien télécharger : Inter, Hanken Grotesk, Manrope, Figtree, Space Grotesk, Fraunces, Literata, Bodoni Moda, JetBrains Mono, Atkinson Hyperlegible Next. Sous Linux, Inter dessine aussi l'interface (`src/renderer/system-text.css`).
 
 - **Origine** : sous-ensembles « latin » (axe de graisse) distribués par Fontsource (`cdn.jsdelivr.net/fontsource/fonts/<police>:vf@latest/latin-wght-normal.woff2`), entrés dans le dépôt le 1er novembre 2026. Les contours des glyphes ne sont pas modifiés ; les métadonnées de Fontsource indiquent OFL-1.1 pour les dix.
 - **Version et empreinte de chaque fichier** : l'adresse d'origine disait `@latest`, donc la version du paquet Fontsource n'est écrite nulle part et **n'est pas reconstituée ici**. Ce qui est épinglé est ce que le dépôt contient : la version que chaque police déclare dans son fichier (table `name`, identifiant 5), sa taille et son SHA-256, dans le tableau de `resources/fonts/LICENSES.md`. Le test `src/main/font-files.test.ts` refuse un fichier dont l'empreinte n'est pas celle du tableau : une police remplacée ou mise à jour ne passe pas sans que sa ligne soit refaite.
