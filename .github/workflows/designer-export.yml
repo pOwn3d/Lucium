@@ -1,0 +1,84 @@
+name: Designer export
+
+# Photographs the whole interface for the designer, on macOS, Windows and Linux, in the demonstration mode (--demo-state, a throw-away
+# profile, no network). On a push to the capture branch only; nothing is published, signed or written back: the pictures are an artefact.
+
+on:
+  push:
+    branches: [travail/LUC-799-export]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: designer-export-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  capture:
+    name: Capture (${{ matrix.system }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 180
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - system: macos
+            os: macos-latest
+          - system: windows
+            os: windows-latest
+          - system: linux
+            os: ubuntu-24.04
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: node node_modules/electron/install.js
+      - name: Build
+        run: pnpm build
+      - name: macOS, the native helpers and a Retina screen
+        if: matrix.system == 'macos'
+        run: |
+          pnpm build:translate || echo "::warning::translation helper not built"
+          pnpm build:ocr || echo "::warning::OCR helper not built"
+          clang -fobjc-arc -O2 -framework Cocoa scripts/designer-export/hidpi.m -o "$RUNNER_TEMP/hidpi"
+          nohup "$RUNNER_TEMP/hidpi" 1728 1117 > "$RUNNER_TEMP/hidpi.log" 2>&1 &
+          sleep 8
+          cat "$RUNNER_TEMP/hidpi.log"
+          system_profiler SPDisplaysDataType
+      - name: Windows, a larger screen
+        if: matrix.system == 'windows'
+        shell: pwsh
+        run: |
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force
+      - name: Linux, a virtual screen with a window manager
+        if: matrix.system == 'linux'
+        run: |
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends xvfb x11-utils xdotool imagemagick openbox dbus-x11 zenity fonts-ubuntu fonts-dejavu fonts-noto-color-emoji
+          bash scripts/linux-ci.sh unrestrict
+          Xvfb :99 -screen 0 3200x2000x24 >"$RUNNER_TEMP/xvfb.log" 2>&1 &
+          sleep 3
+          DISPLAY=:99 openbox >"$RUNNER_TEMP/openbox.log" 2>&1 &
+          echo "DISPLAY=:99" >> "$GITHUB_ENV"
+          echo "EXPORT_SCALE=2" >> "$GITHUB_ENV"
+      - name: Capture every screen
+        timeout-minutes: 150
+        env:
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
+        run: node scripts/designer-export/run.mjs
+      - name: Keep the pictures
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: designer-${{ matrix.system }}
+          path: out-designer/
+          if-no-files-found: warn
+          retention-days: 14

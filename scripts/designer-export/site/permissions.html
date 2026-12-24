@@ -1,0 +1,8 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Autorisations de démonstration</title></head>
+<body style="font-family:system-ui;margin:40px"><h1>Autorisations</h1>
+<p>Page locale de démonstration, sans donnée personnelle.</p>
+<button id="g" onclick="navigator.geolocation.getCurrentPosition(function(){},function(){})">Position</button>
+<button id="n" onclick="Notification.requestPermission()">Notifications</button>
+<button id="c" onclick="navigator.mediaDevices.getUserMedia({video:true}).catch(function(){})">Caméra</button>
+<button id="m" onclick="navigator.mediaDevices.getUserMedia({audio:true}).catch(function(){})">Micro</button>
+</body></html>
