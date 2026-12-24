@@ -282,11 +282,18 @@ export abstract class ElectronEnginePermissions extends ElectronEngineProfile {
       listSources: async () => (await desktopCapturer.getSources({ types: ['screen', 'window'], thumbnailSize: { width: 0, height: 0 }, fetchWindowIcons: false })).map(({ id, name, display_id }) => ({ id, name, displayId: display_id })),
       context: (request) => {
         const page = this.pageOfFrame(request)
+        // The tabs are offered by the sheet only: the menu of a page without it (and of Linux under Wayland) lists what the system lists.
+        const sheet = page?.hasSharePicker === true && sharePickerKind(process.platform, process.env['XDG_SESSION_TYPE']) === 'sheet'
         return {
+          ...(sheet ? page.shareableTabs() : {}),
           displays: screen.getAllDisplays().map((d) => ({ id: String(d.id), label: d.label, width: d.size.width, height: d.size.height })),
           excluded: this.shareExclusions(),
           ownId: page && !page.window.isDestroyed() ? page.window.getMediaSourceId() : null
         }
+      },
+      tabFrame: (tabId) => {
+        const page = this.pages.get(tabId)
+        return page && !page.webContents.isDestroyed() ? page.webContents.mainFrame : null
       },
       thumbnails: async (ids) => {
         const wanted = new Set(ids)
@@ -303,13 +310,14 @@ export abstract class ElectronEnginePermissions extends ElectronEngineProfile {
         // Linux under Wayland keeps the portal of the system and the menu: the sources are one stream there, and no sheet can show them (docs/architecture.md).
         const sheet = page?.hasSharePicker === true && sharePickerKind(process.platform, process.env['XDG_SESSION_TYPE']) === 'sheet'
         const answer = sheet
-          ? await page.askShare({ site: shareSiteOf(request.frame?.url ?? ''), choices, lastId: ask.lastId, audioRequested: request.audioRequested, platform: process.platform, thumbnails: ask.thumbnails })
+          ? await page.askShare({ site: shareSiteOf(request.frame?.url ?? ''), choices, lastId: ask.lastId, audioRequested: request.audioRequested, platform: process.platform, ...(ask.space !== undefined ? { space: ask.space } : {}), ...(ask.screenBlocked ? { screenBlocked: true as const } : {}), thumbnails: ask.thumbnails })
           : await this.chooseShare(request, choices.map((c) => ({ id: c.id, label: c.label }))).then((id): ShareAnswer | null => (id === null ? null : { id, audio: true }))
         const picked = answer?.id ?? null
         // A trace of every request, for the annotation of a window. The verdict (which window of Lucium it is, if any) is traced by the browser
         // that owns the window. The name is not traced: a window name is often the title of its page.
         console.info(`[annotate-share] choix: id=${picked ?? 'aucun'} fenetre-demandeuse=${own ?? 'inconnue'} page=${page ? 'oui' : 'non'}`)
-        if (picked !== null) {
+        if (picked?.startsWith('tab:')) page?.noteTabShare(picked.slice('tab:'.length), shareSiteOf(request.frame?.url ?? ''))
+        else if (picked !== null) {
           page?.noteScreenShare()
           page?.ownWindowShared(picked)
         }

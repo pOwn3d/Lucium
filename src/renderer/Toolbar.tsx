@@ -333,6 +333,7 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
         <>
           {/* An extension captures the sound of the page on screen: said here, and a click stops it. */}
           {current && tabInfo?.capturedBy !== undefined && <CaptureMark by={tabInfo.capturedBy} tabId={current.id} />}
+          {current && tabInfo?.sharedWith !== undefined && <ShareMark to={tabInfo.sharedWith} />}
           {after.slice(0, split).filter((id) => id !== 'extensions').map(slot)}
           {/* The pinned extension icons stand after the rule, before « Extensions » (design handoff § 6.1 and § 14). */}
           <BarEnd moreActions={moreActions} held={movable('extensions')} extensions={split < after.length} tail={after.slice(split + 1).map(slot)}>
@@ -362,6 +363,16 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
 export const Toolbar = memo(ToolbarView, sameToolbar)
 
 /** An extension is capturing the sound of this page: the ring of a recording, with the name of the extension in its tooltip. A click is « Arrêter la capture du son ». */
+/** This tab is shared with a call (tab sharing): the mark says with which site, and a click goes to the call, where the sharing is stopped. */
+export function ShareMark({ to }: { to: { site: string; tabId: string } }) {
+  const label = t('share-picker.onglet-partage-avec', { site: to.site })
+  return (
+    <button className="tb-button tb-capture" aria-label={label} {...tipProps(label)} onClick={() => void api().dispatch({ type: 'tab/select', id: to.tabId })}>
+      <UiIcon name="screen-share" />
+    </button>
+  )
+}
+
 export function CaptureMark({ by, tabId }: { by: string; tabId: string }) {
   return (
     <button className="tb-button tb-capture" aria-label={t('tab-capture.arreter-la-capture-du-son-par-name', { name: by })} aria-description={t('tab-capture.name-capte-le-son-de-cet-onglet', { name: by })} {...tipProps(t('tab-capture.arreter-la-capture-du-son-par-name', { name: by }))} onClick={() => api().stopTabCapture(tabId)}>

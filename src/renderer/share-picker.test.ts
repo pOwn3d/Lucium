@@ -20,36 +20,70 @@ const REQUEST: SharePickerRequest = {
   id: 'share-1',
   site: 'meet.example',
   choices: [
+    { id: 'tab:a', kind: 'tab', label: 'Atelier Lumière' },
+    { id: 'tab:meet', kind: 'tab', label: 'Salle — Meet', own: true },
     { id: 'screen:1:0', kind: 'screen', label: 'Écran intégré', detail: '1512 × 982' },
     { id: 'window:5:0', kind: 'window', label: 'Notes — Idées' },
     { id: 'window:9:0', kind: 'window', label: 'Réunion — Meet', own: true }
   ],
-  initialId: 'window:5:0',
-  lastId: 'window:5:0',
-  audioOffered: false
+  initialId: 'tab:a',
+  lastId: null,
+  audioKinds: [],
+  space: 'Perso'
 }
 const view = (patch: Partial<SharePickerRequest> = {}) => renderToStaticMarkup(createElement(SharePicker, { request: { ...REQUEST, ...patch } }))
+/** The sheet opens on the kind that shows the least among those offered: leaving a kind out opens it on the next one. */
+const without = (...kinds: string[]) => REQUEST.choices.filter((c) => !kinds.includes(c.kind))
+const windowsFirst = (patch: Partial<SharePickerRequest> = {}) => view({ choices: without('tab'), initialId: 'window:5:0', ...patch })
 
 describe('the picker of what to share', () => {
-  it('names the site, lists the displays, the windows and the window of the page apart, and lights the last choice', () => {
+  it('draws the card of a tab as a grid that centres the icon: the rule of a tab wins over the one of a picture', () => {
+    const css = readFileSync(new URL('./share-picker.css', import.meta.url), 'utf8')
+    // `.sp-thumb` alone says `display: block` further down the sheet: only a more specific selector keeps the grid.
+    expect(css).toMatch(/^\.sp-thumb\.sp-tab \{ display: grid; place-items: center; \}$/m)
+  })
+
+  it('puts the badges of a card on a line of their own, so the name of the tab keeps the whole width', () => {
+    const markup = view({ lastId: 'tab:meet' })
+    expect(markup).toMatch(/<div class="sp-meta">(?:(?!sp-badge).)*?Salle — Meet<\/span><\/div><div class="sp-badges"><span class="sp-badge sp-here">Réunion en cours<\/span><span class="sp-badge sp-last">Dernier choix<\/span><\/div>/)
+    // A card with nothing to say draws no empty line.
+    expect(markup.match(/sp-badges/g)).toHaveLength(1)
+  })
+
+  it('asks what to share, opens on the tabs of the space and shows nothing of the screen', () => {
     const markup = view()
-    expect(markup).toContain('Partager avec meet.example')
-    expect(markup.indexOf('Écrans')).toBeLessThan(markup.indexOf('Fenêtres'))
-    expect(markup.indexOf('Notes — Idées')).toBeLessThan(markup.indexOf('Cette fenêtre'))
-    expect(markup.indexOf('Cette fenêtre')).toBeLessThan(markup.indexOf('Réunion — Meet'))
-    expect(markup).toContain('1512 × 982')
+    expect(markup).toContain('Que partager avec meet.example')
+    expect(markup).toMatch(/aria-checked="true"[^>]*>Un onglet</)
+    expect(markup).toContain('Une fenêtre</button>')
+    expect(markup).toContain('L’écran entier</button>')
+    expect(markup).toContain('Un onglet montre seulement sa page')
+    expect(markup).toMatch(/aria-selected="true"[^>]*data-share-id="tab:a"/)
     expect(markup).toContain('Réunion en cours')
-    expect(markup.match(/Dernier choix/g)).toHaveLength(1)
-    expect(markup.match(/aria-selected="true"/g)).toHaveLength(1)
-    expect(markup).toMatch(/aria-selected="true"[^>]*data-share-id="window:5:0"/)
+    expect(markup).not.toContain('Notes — Idées')
+    expect(markup).not.toContain('Écran intégré')
+    expect(markup).toContain('Onglets ouverts de l’espace Perso')
+    expect(markup).toContain('Partager l’onglet</button>')
     expect(markup).toContain('role="dialog"')
     expect(markup).toContain('aria-modal="true"')
     expect(markup).toContain('aria-busy="true"')
   })
 
+  it('without a tab, opens on the windows, the window of the meeting apart and the last choice named', () => {
+    const markup = windowsFirst({ lastId: 'window:5:0' })
+    expect(markup).toMatch(/aria-checked="true"[^>]*>Une fenêtre</)
+    expect(markup.indexOf('Notes — Idées')).toBeLessThan(markup.indexOf('Cette fenêtre'))
+    expect(markup.indexOf('Cette fenêtre')).toBeLessThan(markup.indexOf('Réunion — Meet'))
+    expect(markup.match(/Dernier choix/g)).toHaveLength(1)
+    expect(markup.match(/aria-selected="true"/g)).toHaveLength(1)
+    expect(markup).toContain('Partager la fenêtre</button>')
+    const screen = view({ choices: without('tab', 'window'), initialId: 'screen:1:0' })
+    expect(screen).toContain('1512 × 982')
+    expect(screen).toContain('Partager l’écran</button>')
+  })
+
   it('draws no key in the sheet (design handoff § 14): the keyboard still works, its keys are not written', () => {
     const markup = view()
-    expect(markup).toMatch(/<button type="submit" class="lu lu-btn primary" aria-disabled="true" data-action="share">Partager<\/button>/)
+    expect(markup).toMatch(/<button type="submit" class="lu lu-btn primary" aria-disabled="true" data-action="share">Partager l’onglet<\/button>/)
     expect(markup).not.toContain('<kbd')
     expect(markup).not.toMatch(/[↑↓←→↵⌘]|Esc\b/)
   })
@@ -58,18 +92,27 @@ describe('the picker of what to share', () => {
     expect(view()).toContain('Les fenêtres privées de Lucium ne peuvent pas être partagées.')
   })
 
-  it('shows the box for the sound only when it is offered and a display is the one selected', () => {
-    expect(view({ audioOffered: false, initialId: 'screen:1:0' })).not.toContain('type="checkbox"')
-    expect(view({ audioOffered: true, initialId: 'window:5:0' })).not.toContain('type="checkbox"')
-    expect(view({ audioOffered: true, initialId: 'screen:1:0' })).toContain('Partager aussi le son du Mac')
+  it('offers the sound only for the kinds it can go with, and never ticks it for the person', () => {
+    expect(view({ audioKinds: [] })).not.toContain('type="checkbox"')
+    expect(windowsFirst({ audioKinds: ['tab', 'screen'] })).not.toContain('type="checkbox"')
+    const markup = view({ audioKinds: ['tab'] })
+    expect(markup).toContain('Partager aussi le son de l’onglet')
+    expect(markup).toContain('type="checkbox"')
+    expect(markup).not.toContain('checked=""')
+  })
+
+  it('says why the screen cannot be shared, under the choices of a window and of the screen only', () => {
+    expect(windowsFirst({ screenBlocked: true })).toContain('Enregistrement de l’écran')
+    expect(view({ screenBlocked: true })).not.toContain('Enregistrement de l’écran')
   })
 
   it('has the same sentences in English', () => {
     setLanguage('en')
-    const markup = view({ audioOffered: true, initialId: 'screen:1:0' })
-    expect(markup).toContain('Share with meet.example')
+    const markup = view({ audioKinds: ['tab'] })
+    expect(markup).toContain('What do you want to share with meet.example?')
     expect(markup).toContain('Current meeting')
-    expect(markup).toContain('Also share Mac audio')
+    expect(markup).toContain('Also share the sound of the tab')
+    expect(markup).toContain('Share the tab')
     expect(markup).toContain('Lucium’s private windows cannot be shared.')
   })
 

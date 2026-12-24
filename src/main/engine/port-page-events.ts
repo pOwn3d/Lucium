@@ -13,7 +13,7 @@ import type { PageTools, ToolMessage } from '@shared/page-tools'
 import type { ReaderThemeChange, ReaderThemeRef } from '@shared/reader-theme'
 import type { ReaderThemeState } from '@shared/reader-theme-panel'
 import type { Submission } from '@shared/passwords'
-import type { ShareChoice } from '@shared/display-media'
+import type { ShareChoice, ShareTab } from '@shared/display-media'
 import type { DrawnEntry } from '@shared/page-menu'
 
 /** What the user answered in the picker of what to share: the source picked, and whether the box for the sound of the computer was left ticked. */
@@ -29,6 +29,9 @@ export interface SharePageAsk {
   lastId: string | null
   audioRequested: boolean
   platform: string
+  /** The name of the space of the tabs offered, and whether the screen is closed to us (only the tabs are then offered). */
+  space?: string
+  screenBlocked?: true
   thumbnails(ids: string[]): Promise<Record<string, string>>
 }
 
@@ -213,6 +216,10 @@ export interface PageEvents {
    * resolves with what the user answered, or null when they gave up. Only wired for the pages of tabs: without it the engine shows its menu (engine/display-media.ts).
    */
   askShare?(ask: SharePageAsk): Promise<ShareAnswer | null>
+  /** The tabs this page may be offered to share, and the name of their space (`shareableTabs`). */
+  shareableTabs?(): { space: string; tabs: ShareTab[] }
+  /** The person picked a tab to share with this page: that tab is marked while it is captured. */
+  tabShared?(tabId: string, site: string): void
   /**
    * The user submitted a form with a password in the main frame of this page (the page bridge, only loaded while the password manager is on).
    * `frameUrl` is the address the browser holds for the frame: the page does not name its origin. Only wired for the pages of tabs.

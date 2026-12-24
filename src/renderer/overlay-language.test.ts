@@ -98,10 +98,10 @@ describe('the language of the layer of panels', () => {
   // The catalogue of a language is loaded when its first state arrives (api.ts, publish): the state is shown once it is, and a panel asked for in
   // the meantime used to be drawn at once, in the language the layer had before. The sheet of sharing was seen in English one time out of five.
   describe.each([
-    ['en', 'Share with meet.example'],
-    ['fr', 'Partager avec meet.example']
+    ['en', 'What do you want to share with meet.example?'],
+    ['fr', 'Que partager avec meet.example\u202f?']
   ] as const)('a panel asked for while the catalogue of its language is still loading (%s)', (language, title) => {
-    const SHARE = { panel: 'share', request: { id: 's1', site: 'meet.example', choices: [], initialId: null, lastId: null, audioOffered: false } } as unknown as OverlayRequest
+    const SHARE = { panel: 'share', request: { id: 's1', site: 'meet.example', choices: [], initialId: null, lastId: null, audioKinds: [] } } as unknown as OverlayRequest
 
     it('is never drawn in another language, from its first frame', async () => {
       const catalogues = CATALOGUES as Record<string, unknown>

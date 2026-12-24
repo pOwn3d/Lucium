@@ -24,7 +24,7 @@ import type { Engine, ExtensionReviewAsk } from '../engine/types'
 import { t } from '@shared/i18n'
 import { leaveRequestOf, type LeaveRequest } from '@shared/leave-sheet'
 import { askSheetAnswer, type AskSheetAnswer, type AskSheetContent, type AskSheetRequest } from '@shared/ask-sheet'
-import { canShareAudio, initialChoice } from '@shared/display-media'
+import { SHARE_KINDS, canShareAudio, initialChoice } from '@shared/display-media'
 import type { ShareAnswer, SharePageAsk } from '../engine/port-page-events'
 import { BrowserBase, type CertificateQuestion } from './browser-base'
 import { settingsPath } from '@shared/settings-path'
@@ -619,7 +619,15 @@ export abstract class BrowserDialogs extends BrowserBase {
     return new Promise((resolve) => {
       const request = this.shareQuestions.add(
         pageId,
-        { site: ask.site, choices: ask.choices, initialId: initialChoice(ask.choices, ask.lastId), lastId: ask.lastId, audioOffered: canShareAudio('screen', ask.audioRequested, ask.platform) },
+        {
+          site: ask.site,
+          choices: ask.choices,
+          initialId: initialChoice(ask.choices, ask.lastId),
+          lastId: ask.lastId,
+          audioKinds: SHARE_KINDS.filter((kind) => canShareAudio(kind, ask.audioRequested, ask.platform)),
+          ...(ask.space !== undefined ? { space: ask.space } : {}),
+          ...(ask.screenBlocked ? { screenBlocked: true as const } : {})
+        },
         { platform: ask.platform, audioRequested: ask.audioRequested, thumbnails: ask.thumbnails, resolve }
       )
       this.openOverlay({ panel: 'share', request })

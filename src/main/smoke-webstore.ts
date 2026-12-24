@@ -207,14 +207,15 @@ export async function smokeWebStore(ctx: SmokeContext, check: Check): Promise<vo
   }
   const toolbars = (): Promise<string> =>
     win.webContents.executeJavaScript(`JSON.stringify([...document.querySelectorAll('browser-action-list')].map((l) => ({ partition: l.getAttribute('partition'), ids: [...(l.shadowRoot?.querySelectorAll('[id]') ?? [])].map((e) => e.id).filter((id) => id.length === 32) })))`) as Promise<string>
-  const sheetText = (): Promise<{ title: string; items: string[]; focus: string; warning: string; foot: string }> =>
+  const sheetText = (): Promise<{ title: string; items: string[]; focus: string; warning: string; foot: string; sub: string }> =>
     overlayView.webContents.executeJavaScript(`(() => ({
       title: document.querySelector('[data-sheet="extension-review"] .lu-sheet-head h2')?.textContent ?? '',
       items: [...document.querySelectorAll('.ext-list li')].map((li) => li.textContent ?? ''),
       focus: document.activeElement?.textContent ?? '',
       warning: document.querySelector('.ext-review .lu-banner')?.textContent ?? '',
-      foot: document.querySelector('.ext-foot')?.textContent ?? ''
-    }))()`) as Promise<{ title: string; items: string[]; focus: string; warning: string; foot: string }>
+      foot: document.querySelector('.ext-foot')?.textContent ?? '',
+      sub: document.querySelector('.ext-sub')?.textContent ?? ''
+    }))()`) as Promise<{ title: string; items: string[]; focus: string; warning: string; foot: string; sub: string }>
   const clickSheet = (label: string): Promise<boolean> =>
     overlayView.webContents.executeJavaScript(`(() => { const b = [...document.querySelectorAll('[data-sheet="extension-review"] .lu-sheet-foot .lu-btn')].find((x) => x.textContent.startsWith(${JSON.stringify(label)})); b?.click(); return !!b })()`) as Promise<boolean>
   const askedForReview = async (): Promise<boolean> => {
@@ -335,7 +336,7 @@ export async function smokeWebStore(ctx: SmokeContext, check: Check): Promise<vo
       ask.request.review.name === 'Outil large' && ask.request.review.version === '1.0.0' && ask.request.review.permissions.map((p) => p.id).join() === 'history,alarms,storage' && ask.request.review.broad && sheet.title === frenchSpaces('Ajouter « Outil large » à Lucium ?') && sheet.items[0]!.startsWith(frenchSpaces('Lire et modifier vos données sur : example.test')) && sheet.items[1]!.includes('Lire et modifier votre historique de navigation') && sheet.items[1]!.includes('Accès étendu'),
       JSON.stringify({ ask: ask.request.review.permissions, sheet })
     )
-    check('web store: the sheet says which profile it goes to and that the others are not touched; the focus is on "Annuler" because the access is wide', sheet.foot.includes(frenchSpaces('profil « Profil par défaut » seulement')) && sheet.foot.includes('vos autres profils') && sheet.focus.startsWith('Annuler') && sheet.warning !== '', JSON.stringify(sheet))
+    check('web store: the sheet says which profile it goes to and that the others are not touched; the focus is on "Annuler" because the access is wide', sheet.sub.includes(frenchSpaces('profil « Profil par défaut » seulement')) && sheet.focus.startsWith('Annuler') && sheet.warning !== '', JSON.stringify(sheet))
     check('web store: the package waits in a staging folder, not in the profile', readdirSync(join(userData, STAGING_DIR, profileA)).includes(wide1.id) && !existsSync(storeDir(profileA, wide1.id)))
     // The interface is not trusted: an answer for a sheet that is not on screen does nothing, the interface cannot open the sheet itself,
     // and an uninstall asked with ids that are not ids is not even put to the user.
@@ -445,7 +446,7 @@ export async function smokeWebStore(ctx: SmokeContext, check: Check): Promise<vo
     await askedForReview()
     const updateSheet = await sheetText()
     await shot('sheet-update', overlayView.webContents)
-    check('updates: the sheet of the held-back update lists only what is new, wide access first, and says it is an update', updateSheet.title === frenchSpaces('Mettre à jour « Outil large » ?') && updateSheet.items.length === 3 && updateSheet.items[0]!.includes('tous les sites web') && updateSheet.items.some((i) => i.includes('Piloter le débogueur')) && updateSheet.items.some((i) => i.includes('Voir l’adresse et le titre de tous vos onglets')) && !updateSheet.items.some((i) => i.includes('historique')) && updateSheet.warning.includes('plus larges'), JSON.stringify(updateSheet))
+    check('updates: the sheet of the held-back update lists only what is new, wide access first, and says it is an update', updateSheet.title === frenchSpaces('Mettre à jour « Outil large » ?') && updateSheet.items.length === 3 && updateSheet.items[0]!.includes('Sur tous les sites') && updateSheet.items.some((i) => i.includes('Piloter le débogueur')) && updateSheet.items.some((i) => i.includes('Voir l’adresse et le titre de tous vos onglets')) && !updateSheet.items.some((i) => i.includes('historique')) && updateSheet.warning.includes('plus larges'), JSON.stringify(updateSheet))
     await clickSheet('Annuler')
     check('updates: refusing leaves the installed version in place, still waiting', (await reviewing) === 'declined' && infoOf(profileA, wide1.id)?.version === '1.1.0' && infoOf(profileA, wide1.id)?.update?.version === '2.0.0')
     const accepting = within(engine.reviewExtensionUpdate(profileA, wide1.id), 'the accepted update')

@@ -291,6 +291,8 @@ export interface PageLifecycle {
    * the sweep neither freezes nor frees it. Electron does not say when a capture ends, so the mark lasts until the page goes elsewhere.
    */
   usesCapture?(): boolean
+  /** Whether something captures this page right now: it is what tells that a shared tab is still being sent. */
+  isBeingCaptured?(): boolean
   /** Whether the user picked something to share with this page since its last navigation (it lasts as `usesCapture` does). */
   sharesScreen?(): boolean
   /**

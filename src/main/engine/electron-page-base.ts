@@ -2,6 +2,7 @@
 // says of itself, the frames it reaches, the style sheets it carries and where its view stands in the window. Cut out of electron-page.ts
 // as it was: a file per responsibility, one object at run time. The layers, in order: base, navigation, content, media, lifecycle, ElectronPage.
 
+import type { ShareTab } from '@shared/display-media'
 import type { CertificateVerdict, OfferedCertificate } from '@shared/client-certificate'
 import type { BannerState } from '@shared/cookie-refusal'
 import type { CallSession } from '@shared/call-window'
@@ -207,6 +208,22 @@ export abstract class ElectronPageBase {
   /** Whether the shell can show the picker of what to share for this page (a tab): else the engine shows its menu. */
   get hasSharePicker(): boolean {
     return this.events.askShare !== undefined
+  }
+
+  /** The tabs this page may be offered to share (see `PageEvents.shareableTabs`). */
+  shareableTabs(): { space: string; tabs: ShareTab[] } {
+    return this.events.shareableTabs?.() ?? { space: '', tabs: [] }
+  }
+
+  /** This page was given a tab to share: it may be in a call (it is not put to sleep), and the shell marks that tab. No screen or window left. */
+  noteTabShare(tabId: string, site: string): void {
+    this.noteCapture()
+    this.events.tabShared?.(tabId, site)
+  }
+
+  /** Whether something captures this page right now (a shared tab among them). */
+  isBeingCaptured(): boolean {
+    return !this.gone && !this.webContents.isDestroyed() && this.webContents.isBeingCaptured()
   }
 
   /** Asks the user what to share, in the picker of the window of this page; null when they gave up or when nothing is wired to ask. */

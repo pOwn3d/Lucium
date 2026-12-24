@@ -17,7 +17,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { app, BrowserWindow, ipcMain, screen, session, type Session, type WebContents } from 'electron'
+import { app, BrowserWindow, ipcMain, screen, session, type Session, type WebContents, type WebFrameMain } from 'electron'
 import { Channel } from '@shared/ipc'
 import { createDisplayMediaHandler } from './engine/display-media'
 import { displayGrants } from './engine/display-grant'
@@ -87,7 +87,7 @@ export async function smokeRuntime(ctx: SmokeContext, check: Check): Promise<voi
   const reached: Array<{ frameUrl: string | undefined; userGesture: boolean; audioRequested: boolean }> = []
   const offered: string[][] = []
   const blockedNotices: string[] = []
-  const stub = createDisplayMediaHandler({
+  const stub = createDisplayMediaHandler<WebFrameMain>({
     platform: process.platform,
     screenAccess: () => 'granted',
     listSources: async () => [

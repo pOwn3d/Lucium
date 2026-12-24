@@ -15,7 +15,7 @@ import { api } from './api'
 import { rectOf } from './anchor'
 import { AppMenuButton } from './AppMenuButton'
 import { TabMark } from './TabPicture'
-import { CaptureMark } from './Toolbar'
+import { CaptureMark, ShareMark } from './Toolbar'
 import { tipProps } from './tooltip'
 import { Icon } from './ui/Icon'
 import './ui/ui.css'
@@ -83,6 +83,7 @@ export function PaneBar({ tab, runtime, focused, style, leading = 0, menu = fals
         )}
       </span>
       {tab && info?.capturedBy !== undefined && <CaptureMark by={info.capturedBy} tabId={tab.id} />}
+      {tab && info?.sharedWith !== undefined && <ShareMark to={info.sharedWith} />}
       <span className="pb-actions">
         <button type="button" className="pb-button" data-action="pane-expand" aria-label={t('split-bar.agrandir-ce-volet')} {...tipProps(t('split-bar.agrandir-ce-volet'))} disabled={!tab} onClick={onExpand}>
           <Icon name="expand" />

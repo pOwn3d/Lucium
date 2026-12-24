@@ -197,7 +197,7 @@ const SHARE_ASK = {
   platform: 'win32',
   thumbnails: async () => ({})
 }
-const askShare = (self: ReturnType<typeof sharing>) => shellMethods['askShare']!.call(self, 'p1', SHARE_ASK) as Promise<{ id: string; audio: boolean } | null>
+const askShare = (self: ReturnType<typeof sharing>, more: object = {}) => shellMethods['askShare']!.call(self, 'p1', { ...SHARE_ASK, ...more }) as Promise<{ id: string; audio: boolean } | null>
 const shareIdOf = (self: ReturnType<typeof sharing>): string => (self.overlayRequest as Extract<OverlayRequest, { panel: 'share' }>).request.id
 
 describe('« Partager avec … »', () => {
@@ -210,12 +210,23 @@ describe('« Partager avec … »', () => {
     const self = sharing(true)
     const answer = askShare(self)
     const request = (self.overlayRequest as Extract<OverlayRequest, { panel: 'share' }>).request
-    expect(request).toMatchObject({ site: 'meet.example', initialId: 'window:5:0', lastId: 'window:5:0', audioOffered: true })
+    expect(request).toMatchObject({ site: 'meet.example', initialId: 'window:5:0', lastId: 'window:5:0', audioKinds: ['tab', 'screen'] })
     armed()
     shellMethods['answerShare']!.call(self, request.id, 'screen:1:0', true)
     shellMethods['answerShare']!.call(self, request.id, 'window:5:0', false)
     await expect(answer).resolves.toEqual({ id: 'screen:1:0', audio: true })
     expect(self.overlayRequest).toBeNull()
+  })
+
+  it('tells the sheet the space of the tabs and that macOS refuses the screen, and neither when there is nothing to say', () => {
+    const requestOf = (more: object) => {
+      const self = sharing(true)
+      void askShare(self, more)
+      return (self.overlayRequest as Extract<OverlayRequest, { panel: 'share' }>).request
+    }
+    expect(requestOf({ space: 'Perso', screenBlocked: true })).toMatchObject({ space: 'Perso', screenBlocked: true })
+    expect(requestOf({})).not.toHaveProperty('space')
+    expect(requestOf({})).not.toHaveProperty('screenBlocked')
   })
 
   it('refuses the share, so that the engine never waits for good, when no panel opens or another one is open', async () => {
