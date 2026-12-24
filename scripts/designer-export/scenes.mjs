@@ -159,7 +159,14 @@ export function windowScenes() {
   add('video-onglet-quitte', 'Vidéo quittée : lecteur dans la barre', 'Changer d’onglet pendant une vidéo', {
     async open(app) { await tab(app, 'composants.html', 1200); await app.main(({ webContents }, url) => webContents.getAllWebContents().find((c) => c.getURL().startsWith(url)).executeJavaScript('(async () => { const v = document.querySelector("video"); v.loop = true; v.muted = false; v.volume = 0.01; await v.play() })()', true), SITE + 'composants.html'); await sleep(1500); await tab(app, 'formulaire.html', 2000) },
     target: 'screen', covers: ['state:lecteur-media'] })
-  window('fenetre-invite', 'Fenêtre invité', 'Fichier › Plus de fenêtres › Nouvelle fenêtre invité', ['Fichier', 'Plus de fenêtres', 'Nouvelle fenêtre invité'], 'screen', 'index')
+  add('fenetre-invite', 'Fenêtre invité', 'Fichier › Plus de fenêtres › Nouvelle fenêtre invité', {
+    async open(app) {
+      await app.set({ guestProfile: true }, 1500)
+      const before = (await app.windows()).filter((w) => w.url === 'index.html').length
+      await app.menu(['Fichier', 'Plus de fenêtres', 'Nouvelle fenêtre invité'], 4000)
+      if ((await app.windows()).filter((w) => w.url === 'index.html').length <= before) throw new Error('no guest window')
+    },
+    async close(app) { await reset(app); await app.set({ guestProfile: false }, 600) }, target: 'screen', covers: ['surface:index', 'state:fenetre-invite'] })
   add('onglet-son-coupe', 'Onglet dont le son est coupé', 'Menu d’un onglet › Couper le son', {
     async open(app) {
       await tab(app, 'composants.html', 1200)
@@ -482,25 +489,79 @@ async function hover(app, at) {
   await app.ui(`document.elementFromPoint(${at.x}, ${at.y})?.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, relatedTarget: document.body, clientX: ${at.x}, clientY: ${at.y} }))`)
 }
 
-/** Hovers each control that has a tooltip of Lucium, in the main window. */
+async function leave(app, at) {
+  await app.pointer(null)
+  await app.ui(`document.elementFromPoint(${at.x}, ${at.y})?.dispatchEvent(new MouseEvent('mouseout', { bubbles: true, relatedTarget: document.body }))`)
+}
+
+/** The words of the capsule on screen, in its window of its own; '' when there is none. */
+const bubbleText = (app) => app.main(async ({ BrowserWindow }) => {
+  const window = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.isVisible() && w.webContents.getURL().startsWith('data:'))
+  return window ? window.webContents.executeJavaScript('document.body.innerText.trim()') : ''
+})
+
+/** :hover held by the developer protocol: a bubble drawn by the style sheet shows on nothing else. */
+const holdHover = (app, selector, on) => app.main(async ({ BrowserWindow }, { selector, on }) => {
+  const contents = BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().endsWith('/index.html')).webContents
+  if (!contents.debugger.isAttached()) contents.debugger.attach('1.3')
+  const send = (method, params) => contents.debugger.sendCommand(method, params)
+  await send('DOM.enable')
+  await send('CSS.enable')
+  const { root } = await send('DOM.getDocument')
+  const { nodeId } = await send('DOM.querySelector', { nodeId: root.nodeId, selector })
+  if (!nodeId) throw new Error('no control ' + selector)
+  await send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: on ? ['hover'] : [] })
+}, { selector, on })
+
+/** The controls of the main window that answer a pointer, numbered so that each can be found again. */
+const CONTROLS = `[...document.querySelectorAll('button, [role=button], a[href], input, [data-tip]')].map((e, index) => { e.dataset.export = index; const r = e.getBoundingClientRect(); return { index, tip: e.getAttribute('data-tip') ?? '', x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2), w: r.width, h: r.height } }).filter((t) => t.w > 0 && t.h > 0)`
+
+/** Hovers each control of the main window and keeps those that answer with a tooltip: drawn by the style sheet, or by Lucium in a window. */
 export async function tooltipScenes(app) {
   await reset(app)
   await tab(app, 'formulaire.html')
-  const tips = await app.ui(`[...document.querySelectorAll('[data-tip]')].map((e, index) => { const r = e.getBoundingClientRect(); return { index, tip: e.getAttribute('data-tip'), x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2), w: r.width } }).filter((t) => t.w > 0 && t.tip)`)
+  const controls = await app.ui(CONTROLS)
   const seen = new Set()
-  const scenes = tips.filter((t) => !seen.has(t.tip) && seen.add(t.tip)).map((t, rank) => ({
-    group: '12-infobulles', id: `infobulle-${String(rank + 1).padStart(2, '0')}`, title: `Infobulle « ${t.tip.split('\n')[0]} »`, path: 'Survol', tip: t.tip, covers: [`tooltip:${t.tip}`], target: 'screen',
-    async open(app) { await hover(app, t); await sleep(1300) },
-    async close(app) { await app.pointer(null); await reset(app) }
-  }))
-  const hovers = [['survol-onglet', '.tab-main', 'Carte au survol d’un onglet'], ['survol-favori', '.favorite', 'Survol d’un favori'], ['survol-dossier', '.folder-title', 'Aperçu d’un dossier']]
+  const scenes = []
+  const add = (tip, open, close) => {
+    if (seen.has(tip)) return
+    seen.add(tip)
+    scenes.push({ group: '12-infobulles', id: `infobulle-${String(scenes.length + 1).padStart(2, '0')}`, title: `Infobulle « ${tip.split('\n')[0]} »`, path: 'Survol', tip, covers: [`tooltip:${tip}`], target: 'screen', open, close })
+  }
+  for (const control of controls.filter((c) => c.tip)) {
+    const selector = `[data-export="${control.index}"]`
+    add(control.tip, async (app) => {
+      await app.ui(CONTROLS)
+      await holdHover(app, selector, true)
+      await sleep(900)
+      const opacity = await app.ui(`getComputedStyle(document.querySelector('${selector}'), '::after').opacity`)
+      if (Number(opacity) < 0.9) throw new Error('the bubble did not show')
+    }, async (app) => { await holdHover(app, selector, false); await reset(app) })
+  }
+  for (const control of controls.filter((c) => !c.tip)) {
+    await hover(app, control)
+    await sleep(800)
+    const text = await bubbleText(app)
+    await leave(app, control)
+    await sleep(200)
+    if (!text) continue
+    add(text, async (app) => { await hover(app, control); await sleep(1300); if (!(await bubbleText(app))) throw new Error('the bubble did not show') }, async (app) => { await leave(app, control); await reset(app) })
+  }
+  const shows = async (app) => (await bubbleText(app)) !== '' || app.main(({ BrowserWindow }) => BrowserWindow.getAllWindows().some((w) => w.contentView.children.some((view) => view.webContents?.getURL().includes('tab-card') && view.getVisible() && view.getBounds().width > 1)))
+  const hovers = [['survol-onglet', '.tab-main', 'Carte au survol d’un onglet'], ['survol-favori', '.favorite', 'Survol d’un favori'], ['survol-dossier', '.folder-title', 'Aperçu d’un dossier fermé']]
   for (const [id, selector, title] of hovers) {
-    scenes.push({ group: '12-infobulles', id, title, path: 'Survol', covers: [`state:${id}`, 'surface:tab-card'],
+    let at
+    const folder = id === 'survol-dossier'
+    const toggle = async (app) => { const state = await app.snapshot(); await app.dispatch({ type: 'folder/toggle', id: state.folders.find((f) => f.name === 'Inspirations').id }, 900) }
+    scenes.push({ group: '12-infobulles', id, title, path: 'Survol', covers: [`state:${id}`, 'surface:tab-card'], target: 'screen',
       async open(app) {
-        const at = await app.ui(`(() => { const e = [...document.querySelectorAll(${JSON.stringify(selector)})].at(-1); const r = e.getBoundingClientRect(); return { x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2) } })()`)
-        await hover(app, at); await sleep(2500)
+        if (folder) await toggle(app)
+        at = await app.ui(`(() => { const e = [...document.querySelectorAll(${JSON.stringify(selector)})].${folder ? 'at(0)' : 'at(-1)'}; const r = e.getBoundingClientRect(); return { x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2) } })()`)
+        await hover(app, at)
+        await sleep(3200)
+        if (!(await shows(app))) throw new Error('nothing shows on hover')
       },
-      target: 'screen', async close(app) { await app.pointer(null); await reset(app); await sleep(600) } })
+      async close(app) { await leave(app, at); await reset(app); if (folder) await toggle(app); await sleep(600) } })
   }
   return scenes
 }
