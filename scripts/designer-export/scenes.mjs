@@ -156,9 +156,6 @@ export function windowScenes() {
   add('video-flottante', 'Image dans l’image', 'Page › Image dans l’image', {
     async open(app) { await tab(app, 'composants.html', 1200); await app.main(({ webContents }, url) => webContents.getAllWebContents().find((c) => c.getURL().startsWith(url)).executeJavaScript('(async () => { const v = document.querySelector("video"); v.muted = true; v.loop = true; await v.play() })()', true), SITE + 'composants.html'); await app.menu(['Page', 'Image dans l’image'], 2800) },
     async close(app) { await app.menu(['Page', 'Image dans l’image'], 900) }, target: 'screen', covers: ['surface:floating-video', 'state:video-flottante'] })
-  add('video-onglet-quitte', 'Vidéo quittée : lecteur dans la barre', 'Changer d’onglet pendant une vidéo', {
-    async open(app) { await tab(app, 'composants.html', 1200); await app.main(({ webContents }, url) => webContents.getAllWebContents().find((c) => c.getURL().startsWith(url)).executeJavaScript('(async () => { const v = document.querySelector("video"); v.loop = true; v.muted = false; v.volume = 0.01; await v.play() })()', true), SITE + 'composants.html'); await sleep(1500); await tab(app, 'formulaire.html', 2000) },
-    target: 'screen', covers: ['state:lecteur-media'] })
   add('fenetre-invite', 'Fenêtre invité', 'Fichier › Plus de fenêtres › Nouvelle fenêtre invité', {
     async open(app) {
       await app.set({ guestProfile: true }, 1500)
@@ -220,7 +217,7 @@ export function pageScenes() {
   visit('page-video', 'Vidéo seule', SITE + 'demo.mp4')
   visit('page-image', 'Image seule', SITE + 'demo.png')
   add('erreur-details', 'Page d’erreur dépliée', 'Plus d’options, Détails', {
-    async open(app) { await go(app, 'http://127.0.0.1:8799/', 2000); await app.main(async ({ webContents, BrowserWindow }) => { for (const c of webContents.getAllWebContents()) await c.executeJavaScript('if (document.querySelector("details")) { document.querySelectorAll("details").forEach((d) => d.open = true) } [...document.querySelectorAll("button")].filter((b) => /options|détails/i.test(b.textContent)).forEach((b) => b.click()); 1').catch((error) => console.warn('details:', error.message)) }); await sleep(900) },
+    async open(app) { await go(app, 'http://127.0.0.1:8799/', 2000); await app.main(async ({ webContents }) => { for (const c of webContents.getAllWebContents()) await c.executeJavaScript('if (document.querySelector("details")) { document.querySelectorAll("details").forEach((d) => d.open = true) } [...document.querySelectorAll("button")].filter((b) => /options|détails/i.test(b.textContent)).forEach((b) => b.click()); 1').catch((error) => console.warn('details:', error.message)) }); await sleep(900) },
     covers: ['state:erreur-details'] })
   add('page-plantee', 'Page plantée', 'Processus de la page arrêté', { async open(app) { await go(app, SITE + 'article.html?plante', 1500); await app.main(({ webContents }) => webContents.getAllWebContents().find((c) => c.getURL().includes('?plante')).forcefullyCrashRenderer()); await sleep(2000) }, covers: ['state:page-plantee'] })
   return s
@@ -586,7 +583,7 @@ export function annotationScenes() {
     throw new Error('no control ' + name)
   }, name)
   return tools.map((names) => [names.join(' '), names]).map(([tool, names]) => ({
-    group: '13-annotation', id: tool.toLowerCase().replace(/ /g, '-'), title: `Annotation : ${tool}`, path: 'Page › Annoter cette page', target: 'screen', covers: ['surface:page-annotate-command', `state:annotation-${tool.toLowerCase()}`],
+    group: '13-annotation', id: tool.toLowerCase().replace(/ /g, '-'), title: `Annotation : ${tool}`, path: 'Page › Annoter cette page', target: 'screen', covers: ['surface:page-annotate-command', `state:annotation-${tool.toLowerCase().replace(/ /g, '-')}`],
     async open(app) { await tab(app, 'article.html', 1000); await app.menu(['Page', 'Annoter cette page'], 2000); for (const name of names) { await press(app, name); await sleep(700) } await sleep(500) },
     async close(app) { await press(app, 'Terminé').catch((error) => console.warn('annotation:', error.message)); await sleep(700); await reset(app) }
   }))

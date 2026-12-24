@@ -1,5 +1,15 @@
 [
 [
+"^state:lecteur-media$",
+"le lecteur de la barre n’est pas apparu avec la vidéo de démonstration",
+""
+],
+[
+"^panel:mediaplayer$",
+"le panneau demandé ne dessine rien : aucun lecteur ouvert dans le parcours",
+""
+],
+[
 "^state:annotation\\-texte$",
 "l’annotation d’une page n’a pas d’outil Texte : l’outil Texte est dans la feuille d’annotation d’une capture",
 ""
@@ -107,11 +117,6 @@
 [
 "^panel:proxy$",
 "n’apparaît que si une extension pilote le proxy du profil : aucune extension installée (réseau coupé)",
-""
-],
-[
-"^panel:mediaplayer$",
-"exige un lecteur de la barre replié ; non ouvert par le parcours",
 ""
 ],
 [

@@ -37,7 +37,7 @@ for (const [id, name] of SYSTEMS) {
   const target = join(out, id)
   mkdirSync(target, { recursive: true })
   cpSync(join(dir, 'captures'), join(target, 'captures'), { recursive: true })
-  for (const file of ['menus.md', 'application.log']) if (existsSync(join(dir, file))) cpSync(join(dir, file), join(target, file))
+  for (const file of ['menus.md']) if (existsSync(join(dir, file))) cpSync(join(dir, file), join(target, file))
   writeFileSync(join(target, 'manifest.tsv'), ['groupe\tidentifiant\ttitre\taccès\tthème\tfaçon\tfichier', ...taken.map((r) => [r.group, r.id, r.title, r.path, r.theme, r.kind, r.file].map((v) => String(v ?? '').replace(/[\t\n]+/g, ' ')).join('\t'))].join('\n') + '\n')
   const seenFile = join(dir, 'texts.json')
   const own = reasons.filter(([, , only]) => !only || only === id).map(([pattern, why]) => [new RegExp(pattern), why])
