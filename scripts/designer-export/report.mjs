@@ -89,7 +89,15 @@ for (const [id, name] of present) {
   const alone = [...ids[id]].filter((key) => present.every(([other]) => other === id || !ids[other].has(key))).sort()
   only.push(`## Capturé sur ${name} seulement : ${alone.length}`, '', ...alone.map((key) => `- ${key}`), '')
 }
-only.push('## Barre des menus', '', 'Le relevé complet de chaque système est dans `<système>/menus.md`.')
+only.push(
+  '## Ce qui change à l’œil', '',
+  '| | macOS | Windows | Linux |', '|---|---|---|---|',
+  '| Boutons de fenêtre | pastilles en haut à gauche, dans la barre latérale | réduire, agrandir, fermer en haut à droite | aucun sur les captures (gestionnaire de fenêtres du runner : openbox) |',
+  '| Menus de l’application | barre des menus du système, en haut de l’écran | bouton « ☰ Menu » en tête de la barre latérale | barre des menus dans la fenêtre, au-dessus de la barre d’outils |',
+  '| Police | San Francisco | Segoe UI | Ubuntu / DejaVu (celles du runner : varie d’une distribution à l’autre) |',
+  '| Boîtes et menus du système | style macOS | style Windows | style GTK |',
+  '| Densité des images | 2× | 1× | 2× |', '',
+  '## Barre des menus', '', 'Le relevé complet de chaque système est dans `<système>/menus.md` (mêmes douze menus sur les trois).')
 writeFileSync(join(out, 'DIFFERENCES.md'), only.join('\n'))
 
 // ---------- one PDF per system ----------
@@ -122,5 +130,10 @@ for (const [id, name] of present) {
   console.log(name, sorted.length, 'screens', results[id].rows.length, 'pictures', pdf)
 }
 
-writeFileSync(join(out, 'LISEZ-MOI.md'), ['# Export de l’interface de Lucium 1.1.28 pour le graphiste', '', 'Produit sur la CI GitHub à partir des sources, en mode démonstration (`--demo-state`, profil jetable, réseau coupé, données fictives, interface en français).', '', ...present.map(([id, n]) => `- \`${id}/\` : ${n}, avec \`manifest.tsv\` ; PDF \`Lucium-1.1.28-${id}.pdf\``), '- `COUVERTURE.md` : la liste complète tirée du code, cochée', '- `TEXTES-NON-VUS.md` : les textes qu’aucune capture ne montre', '- `DIFFERENCES.md` : ce qui change d’un système à l’autre', '', '## Couverture', '', 'Elle n’est **pas** de 100 %.', '', ...summary, '', '## Façon', '', '- « réel » : ouvert comme une personne l’ouvre ; « forcé » : la vraie feuille dessinée avec des données fictives (serveur, appareil ou réseau nécessaires) ; « système » : menu ou boîte du système.'].join('\n') + '\n')
+writeFileSync(join(out, 'LISEZ-MOI.md'), ['# Export de l’interface de Lucium 1.1.28 pour le graphiste', '', 'Produit sur la CI GitHub à partir des sources, en mode démonstration (`--demo-state`, profil jetable, réseau coupé, données fictives, interface en français).', '', ...present.map(([id, n]) => `- \`${id}/\` : ${n}, avec \`manifest.tsv\` ; PDF \`Lucium-1.1.28-${id}.pdf\``), '- `COUVERTURE.md` : la liste complète tirée du code, cochée', '- `TEXTES-NON-VUS.md` : les textes qu’aucune capture ne montre', '- `DIFFERENCES.md` : ce qui change d’un système à l’autre', '', '## Couverture', '', 'Elle n’est **pas** de 100 %.', '', ...summary, '', '## Limites des images', '',
+  '- Runners de la CI : pas de matériel réel (ni Touch ID, ni Windows Hello, ni caméra) ; fond d’écran et polices du runner.',
+  '- `splitdrop` (voile « Scinder ») est forcé : le pan sombre à gauche vient du rendu simulé, pas de l’interface.',
+  '- Windows est en 1× (écran virtuel 1920 × 1080).',
+  '- Les infobulles et cartes au survol sont provoquées par un survol simulé.', '',
+  '## Façon', '', '- « réel » : ouvert comme une personne l’ouvre ; « forcé » : la vraie feuille dessinée avec des données fictives (serveur, appareil ou réseau nécessaires) ; « système » : menu ou boîte du système.'].join('\n') + '\n')
 console.log(summary.join('\n'))

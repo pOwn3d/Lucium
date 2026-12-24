@@ -34,6 +34,9 @@ while ($null -ne ($line = [Console]::In.ReadLine())) {
     if ($p[0] -eq 'key') { [System.Windows.Forms.SendKeys]::SendWait($p[1]) }
     elseif ($p[0] -eq 'minimize') { (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep -Milliseconds 800 }
     else {
+      # A runner sometimes says it made a paging file, in a box over everything.
+      $box = Get-Process | Where-Object { $_.MainWindowTitle -eq 'System Properties' }
+      if ($box) { $box | Stop-Process -Force; Start-Sleep -Milliseconds 800 }
       $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
       if ([int]$p[3] -gt 0) { $x = [int]$p[1]; $y = [int]$p[2]; $w = [int]$p[3]; $h = [int]$p[4] } else { $x = $b.X; $y = $b.Y; $w = $b.Width; $h = $b.Height }
       $bmp = New-Object System.Drawing.Bitmap $w, $h

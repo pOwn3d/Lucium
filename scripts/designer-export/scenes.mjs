@@ -552,6 +552,17 @@ export async function tooltipScenes(app) {
     let at
     const folder = id === 'survol-dossier'
     const toggle = async (app) => { const state = await app.snapshot(); await app.dispatch({ type: 'folder/toggle', id: state.folders.find((f) => f.name === 'Inspirations').id }, 900) }
+    // The name of a favourite is a bubble of the style sheet.
+    if (id === 'survol-favori') {
+      scenes.push({ group: '12-infobulles', id, title, path: 'Survol', covers: [`state:${id}`], target: 'screen',
+        async open(app) {
+          await holdHover(app, '.favorite', true)
+          await sleep(900)
+          if (Number(await app.ui(`getComputedStyle(document.querySelector('.favorite-name')).opacity`)) < 0.9) throw new Error('the name did not show')
+        },
+        async close(app) { await holdHover(app, '.favorite', false); await reset(app) } })
+      continue
+    }
     scenes.push({ group: '12-infobulles', id, title, path: 'Survol', covers: [`state:${id}`, 'surface:tab-card'], target: 'screen',
       async open(app) {
         if (folder) await toggle(app)
