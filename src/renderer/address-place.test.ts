@@ -82,10 +82,11 @@ describe('the place of the address', () => {
     expect(source).not.toMatch(/hostOf\(state\.url\) \|\| state\.title/)
   })
 
-  it('starts the field with the mark of the connection (the padlock of https, the warning of a page that is not secure), and ends it with the zoom and the copy button', () => {
+  it('starts the field with the button of the site (the shield, or the warning of a page that is not secure), and ends it with the zoom and the copy button', () => {
     const https = bar(tabOn('https://exemple.fr/'), false, '125 %')
-    expect(https).toContain('<span class="tb-conn lock" aria-hidden="true">')
-    expect(https.indexOf('class="tb-conn lock"')).toBeLessThan(https.indexOf('class="tb-url"'))
+    expect(https).not.toContain('tb-conn')
+    expect(https.indexOf('class="tb-button tb-control"')).toBeGreaterThan(https.indexOf('tb-address-inner'))
+    expect(https.indexOf('class="tb-button tb-control"')).toBeLessThan(https.indexOf('class="tb-url"'))
     // The zoom is in the field, before the copy button, and no more in the group of the buttons after the field.
     expect(https.indexOf('class="tb-zoom"')).toBeGreaterThan(https.indexOf('class="tb-url"'))
     expect(https.indexOf('class="tb-zoom"')).toBeLessThan(https.indexOf('class="tb-link"'))

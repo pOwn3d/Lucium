@@ -209,6 +209,7 @@ export function ToolbarSheet() {
       <h3 className="tbs-head">{t('toolbar-layout.fixed')}</h3>
       <ul className="tbs-list">
         <li>{box('sidebar')}</li>
+        <li>{box('site')}</li>
         <li>{box('link')}</li>
       </ul>
       <p className="lu-sr" role="status">

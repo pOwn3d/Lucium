@@ -27,7 +27,7 @@ describe('a narrow toolbar', () => {
     expect(css).toContain('.page-toolbar { container: toolbar / inline-size; }')
     // A button moved to the other side of the address gives way at the same width.
     expect(under(css, 260)).toContain('.tb-right .tb-reload, .tb-right .tb-purge { display: none; }')
-    expect(under(css, 190)).toContain('.tb-left .tb-control { display: none; }')
+    expect(under(css, 190)).toContain('.tb-address-inner .tb-control:not([data-insecure]) { display: none; }')
     expect(under(css, 260)).toContain('.tb-left .tb-forward, .tb-left .tb-reload, .tb-left .tb-purge { display: none; }')
     expect(css).not.toMatch(/\.tb-(extensions|more)[^{]*\{ display: none/)
     const bar = sheet('./Toolbar.tsx')

@@ -109,10 +109,9 @@ describe('the search engine of the private windows', () => {
 describe('the size and the shape of the command bar', () => {
   it('write the word of the model for the entry chosen', async () => {
     const container = draw(createElement(CommandBarSettings, { snapshot: snapshotWith(), update }))
-    // The sizes are a row of letters (SPEC § 19.8): the segment of « XL » is pressed, and a screen reader hears « Très grande (XL) ».
+    // The sizes are a row of named steps: the segment of « Très grande » is pressed.
     const group = container.querySelector(`[role="radiogroup"][aria-label="${t('search-settings.taille-de-la-barre-de-commandes')}"]`)!
-    const segment = [...group.querySelectorAll<HTMLButtonElement>('[role="radio"]')].find((button) => button.textContent === 'XL')!
-    expect(segment.getAttribute('aria-label')).toBe(t('search-settings.tres-grande-xl'))
+    const segment = [...group.querySelectorAll<HTMLButtonElement>('[role="radio"]')].find((button) => button.textContent === t('search-settings.tres-grande-xl'))!
     segment.click()
     expect(update).toHaveBeenLastCalledWith({ commandBarSize: 'xl' })
     await choose(container, t('search-settings.forme-de-la-barre-de-commandes'), 'tall')

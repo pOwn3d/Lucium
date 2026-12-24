@@ -123,6 +123,8 @@ export interface ImportSourceInfo {
   found: boolean
   /** Categories whose file was not found where the browser keeps it: not ticked by default, and the user can point at the file. */
   missing?: ImportCategory[]
+  /** When its history file was last written (ms): which browser was used last. Read from the file's date, never from what it holds. */
+  lastUsed?: number
 }
 
 /** What the sheet sends. The renderer never names a file: `pick` asks the main process to show the file chooser. */

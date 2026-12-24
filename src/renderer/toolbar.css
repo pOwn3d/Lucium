@@ -64,6 +64,11 @@ html.private .shell {
 /* The buttons of board TB02: unavailable they keep their tooltip (not `disabled`), lit they take the soft accent. */
 .tb-button.tb-action[aria-disabled='true'] { color: var(--tb-icon-off); background: none; }
 .tb-button.tb-lit { color: var(--accent-text); background: var(--accent-soft); }
+/* The progress of the running downloads, under the icon of the indicator. */
+.tb-button.tb-do-downloads { position: relative; }
+.tb-dl-progress { position: absolute; left: 6px; right: 6px; bottom: 3px; height: 2px; border-radius: 1px; overflow: hidden; background: var(--tb-icon-off); }
+.tb-dl-progress::before { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: var(--done); background: var(--accent); }
+.tb-dl-progress[data-unknown]::before { opacity: 0.5; }
 /* The rule between the page's buttons and the extensions at the end of the bar. */
 .tb-rule { flex: none; width: 1px; height: 16px; margin: 0 var(--e-1); background: var(--tb-icon-off); }
 /* In a split pane the close button follows the others without the usual gap (x = 1602 then 1634). */
@@ -81,6 +86,13 @@ html.private .shell {
 /* The field of the address (design handoff § 6.2): 30 px, radius 8, the surface of the tokens with a line, aligned to the left, whatever the colour of the bar
    (a page's `theme-color` tints the bar around it, never the field). The host is 13 px semi-bold, the path 13 px regular in the tertiary text. */
 .tb-address-inner { display: flex; align-items: center; gap: var(--e-2); width: 100%; min-width: 0; height: 30px; padding: 0 var(--e-1) 0 var(--e-2); border: 1px solid var(--ligne); border-radius: var(--r-moyen); background: var(--surface); color: var(--texte); }
+/* « Infos et réglages du site » at the start of the field; for a page that is not safe, the warning and « Non sécurisé » on the same button, in the danger ink. */
+.tb-address-inner .tb-control { width: 24px; height: 22px; border-radius: 6px; background: var(--surface-2); color: var(--texte-2); }
+.tb-address-inner .tb-control:hover:not(:disabled) { background: var(--survol); color: var(--texte); }
+.tb-address-inner .tb-control[data-insecure] { display: inline-flex; align-items: center; gap: var(--e-1); width: auto; padding: 0 var(--e-1); background: var(--danger-doux); color: var(--danger); }
+.tb-address-inner .tb-control .tb-insecure { padding: 0; background: none; }
+/* The field keeps to the middle of its room on a wide window; with the whole address (« show the full URL ») it takes it all. */
+.tb-address-inner:not(:has(.tb-rest)) { max-width: 520px; }
 .tb-link { width: 24px; height: 24px; border-radius: 6px; display: inline-grid; place-items: center; flex: none; margin-left: auto; color: var(--texte-2); }
 .tb-link:hover:not(:disabled) { background: var(--survol); color: var(--texte); }
 .tb-link:disabled { color: var(--texte-3); }
@@ -170,8 +182,8 @@ html.private .tb-chip, .tb-chip.on { display: inline-flex; }
   .tb-right .tb-reload, .tb-right .tb-purge { display: none; }
 }
 @container toolbar (max-width: 190px) {
-  .tb-right .tb-control { display: none; }
-  .tb-left .tb-control { display: none; }
+  /* The mark of a page that is not safe never leaves. */
+  .tb-address-inner .tb-control:not([data-insecure]) { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .tb-progress::before { width: 50%; animation: none; }

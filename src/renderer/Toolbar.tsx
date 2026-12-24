@@ -1,7 +1,7 @@
 import './cookie-banner.css'
 import { Fragment, memo, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
 import { rectOf } from './anchor'
-import { isActionSlot, ToolbarAction } from './ToolbarAction'
+import { isActionSlot, ToolbarAction, TransientDownloads } from './ToolbarAction'
 import type { RuntimeState, Space, TabItem } from '@shared/model'
 import { connectionIcon, toolbarAddress } from '@shared/toolbar'
 import { sameToolbar } from '@shared/row-equality'
@@ -183,6 +183,12 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
   const refused = tabInfo?.certificateRefused === true
   const insecure = current ? saysNotSecure(current.url, tabInfo?.untrustedCertificate === true || refused) : false
   const connection = current ? connectionIcon(current.url, insecure) : null
+  // A page that came without encryption from another machine, or over a certificate that was refused, or let through although it was not valid (`saysNotSecure`): said in words.
+  const insecureWords = (
+    <span className="tb-insecure" title={refused ? t('toolbar.certificat-refuse') : tabInfo?.untrustedCertificate === true ? t('toolbar.certificat-non-valide-accepte') : t('toolbar.connexion-http-sans-chiffrement')}>
+      {t('toolbar.non-securise')}
+    </span>
+  )
   const editAddress = () => act.openOverlay({ panel: 'commandbar', mode: 'current', initial: current ? displayAddress(current.url) : '' })
   // The main process copies (it does not depend on this window having the focus) and says so in a toast; the glyph confirms it too.
   const copy = () => {
@@ -242,20 +248,8 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
         </Fragment>
       )
     }
-    if (id === 'site' && shown(id))
-      return (
-        <Fragment key={id}>
-          <button {...movable(id)} className="tb-button tb-control" aria-label={t('toolbar.infos-et-reglages-du-site')} aria-describedby={bannerMark ? 'tb-cookie-mark' : undefined} {...tip(t('toolbar.infos-et-reglages-du-site'), 'siteInfo')} disabled={!current} onClick={() => act.openOverlay({ panel: 'site' })}>
-            <UiIcon name="shield" />
-            {bannerMark && <span className={`tb-cookie-dot ${bannerMark}`} aria-hidden="true" />}
-          </button>
-          {bannerMark && (
-            <span id="tb-cookie-mark" className="tb-cookie-words">
-              {bannerMark === 'refused' ? t('cookie-banner.badge-refused') : t('cookie-banner.badge-hidden')}
-            </span>
-          )}
-        </Fragment>
-      )
+    // Not pinned, the download indicator is there while a download runs, and only then.
+    if (id === 'downloads' && !shown(id)) return <TransientDownloads key={id} current={current} keys={keys} suffixes={suffixes} />
     if (isActionSlot(id) && shown(id)) return <ToolbarAction key={id} id={id} current={current} held={movable(id)} keys={keys} suffixes={suffixes} />
     return null
   }
@@ -294,10 +288,34 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
             {t('toolbar.navigation-privee')}
           </span>
           {/* The padlock of a page that came over https, the warning of one that did not (`saysNotSecure`): the words « Non sécurisé » come after the address, the icon is never alone. */}
-          {connection && (
-            <span className={`tb-conn ${connection}`} aria-hidden="true">
-              <UiIcon name={connection} />
-            </span>
+          {/* « Infos et réglages du site » is part of the address: the shield, or for a page that is not safe the warning and « Non sécurisé » in words. Hidden by the person, the mark of the connection stands alone again. */}
+          {shown('site') ? (
+            <>
+              <button className="tb-button tb-control" data-insecure={insecure || undefined} aria-label={t('toolbar.infos-et-reglages-du-site')} aria-description={insecure ? t('toolbar.non-securise') : undefined} aria-describedby={bannerMark ? 'tb-cookie-mark' : undefined} {...tip(t('toolbar.infos-et-reglages-du-site'), 'siteInfo')} disabled={!current} onClick={() => act.openOverlay({ panel: 'site' })}>
+                {insecure ? (
+                  <>
+                    <span className="tb-conn warning" aria-hidden="true">
+                      <UiIcon name="warning" />
+                    </span>
+                    {insecureWords}
+                  </>
+                ) : (
+                  <UiIcon name="shield" />
+                )}
+                {bannerMark && <span className={`tb-cookie-dot ${bannerMark}`} aria-hidden="true" />}
+              </button>
+              {bannerMark && (
+                <span id="tb-cookie-mark" className="tb-cookie-words">
+                  {bannerMark === 'refused' ? t('cookie-banner.badge-refused') : t('cookie-banner.badge-hidden')}
+                </span>
+              )}
+            </>
+          ) : (
+            connection && (
+              <span className={`tb-conn ${connection}`} aria-hidden="true">
+                <UiIcon name={connection} />
+              </span>
+            )
           )}
           <button className="tb-url" aria-label={addressName ? t('toolbar.modify-address', { host: addressName }) : t('toolbar.saisir-une-adresse')}>
             {addressName ? (
@@ -309,12 +327,7 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
               <span className="tb-host tb-placeholder">{t('toolbar.rechercher-ou-saisir-une-adresse')}</span>
             )}
           </button>
-          {/* A page that came without encryption from another machine, or over a certificate that was let through although it was not valid (`saysNotSecure`): said in words, and by the warning at the start of the field. */}
-          {insecure && (
-            <span className="tb-insecure" title={refused ? t('toolbar.certificat-refuse') : tabInfo?.untrustedCertificate === true ? t('toolbar.certificat-non-valide-accepte') : t('toolbar.connexion-http-sans-chiffrement')}>
-              {t('toolbar.non-securise')}
-            </span>
-          )}
+          {!shown('site') && insecure && insecureWords}
           {/* The zoom of the page when it is not at 100 % (a button that puts it back), then the link glyph: « Copier l'adresse ». Both stay at the right of the field. */}
           {zoomMark && <ZoomMark mark={zoomMark} keys={keys.zoomReset} suffix={suffixes.zoomReset} />}
           {shown('link') && (

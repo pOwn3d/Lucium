@@ -294,6 +294,24 @@ export class ImportService {
     }
   }
 
+  /**
+   * When a browser was last used: the date of its history file, the newest of its profiles. The file is not opened. Nothing for a browser
+   * whose history is not found this way (Safari's folder is hidden without full disk access).
+   */
+  private lastUsed(def: ImportSourceDef, profiles: readonly ImportProfile[]): number | undefined {
+    const dir = def.kind === 'chromium' || def.kind === 'firefox' ? this.supportDir(def) : null
+    const files = def.kind === 'arc' ? this.arcFiles('history') : dir === null ? [] : profiles.map((profile) => join(dir, profile.id, def.kind === 'firefox' ? 'places.sqlite' : 'History'))
+    const dates = files.flatMap((file) => {
+      try {
+        return [statSync(file).mtimeMs]
+      } catch {
+        // A profile with bookmarks and no history yet: it says nothing about the last use.
+        return []
+      }
+    })
+    return dates.length > 0 ? Math.max(...dates) : undefined
+  }
+
   listSources(): ImportSourceInfo[] {
     this.release(true)
     const listed = IMPORT_SOURCES.filter((def) => importAvailable(def.id, this.deps.platform)).flatMap((def) => {
@@ -312,7 +330,8 @@ export class ImportService {
       seen.set(base, rank)
       const name = rank === 1 ? base : `${base} (${rank})`
       this.shown.set(def.id, name)
-      return { id: def.id, name, blurb: def.blurb(name), categories: [...def.categories], profiles, found: true, ...(missing.length > 0 ? { missing } : {}) }
+      const lastUsed = this.lastUsed(def, profiles)
+      return { id: def.id, name, blurb: def.blurb(name), categories: [...def.categories], profiles, found: true, ...(missing.length > 0 ? { missing } : {}), ...(lastUsed === undefined ? {} : { lastUsed }) }
     })
   }
 

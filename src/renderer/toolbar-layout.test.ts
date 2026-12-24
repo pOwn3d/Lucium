@@ -27,7 +27,7 @@ const runtime: RuntimeState = { tabs: {}, canGoBack: true, canGoForward: true }
 const props = { space, current: tab, runtime, sidebarVisible: false, fullUrl: false, draggable: false }
 
 /** What the eight buttons of board TB02 leave when all are taken off. */
-const OFF: ToolbarLayout['hidden'] = ['capture', 'downloads', 'split', 'reader', 'floating', 'translate', 'annotate', 'share']
+const OFF: ToolbarLayout['hidden'] = ['purge', 'capture', 'downloads', 'split', 'reader', 'floating', 'translate', 'annotate', 'share']
 
 let mounted: Mounted | null = null
 const bar = (layout?: ToolbarLayout): HTMLElement => (mounted = mount(createElement(Toolbar, { ...props, layout }))).container
@@ -48,10 +48,10 @@ afterEach(() => {
 })
 
 describe('the bar', () => {
-  it('is by default the bar as it was', () => {
+  it('is by default navigation, the address, « Extensions » and « Plus d’actions »', () => {
     const root = bar()
-    expect(classes(root, '.tb-left')).toEqual(['Afficher la barre latérale', 'Précédent', 'Suivant', 'Actualiser', 'Vider le cache et recharger'])
-    expect(classes(root, '.tb-right')).toEqual(['Infos et protection du site', 'Extensions', t('toolbar.capture-voix'), 'Téléchargements', 'Vue scindée', 'Plus d’actions'])
+    expect(classes(root, '.tb-left')).toEqual(['Afficher la barre latérale', 'Précédent', 'Suivant', 'Actualiser'])
+    expect(classes(root, '.tb-right')).toEqual(['Extensions', 'Plus d’actions'])
     expect(root.querySelector('.tb-link')).not.toBeNull()
   })
 
@@ -64,20 +64,20 @@ describe('the bar', () => {
   })
 
   it('draws a moved button on the other side of the address', () => {
-    const root = bar({ order: ['nav', 'site', 'extensions', 'address', 'reload', 'capture', 'downloads', 'split', 'reader', 'floating', 'translate', 'annotate', 'share'], hidden: OFF })
-    expect(classes(root, '.tb-left')).toEqual(['Afficher la barre latérale', 'Précédent', 'Suivant', 'Infos et protection du site', 'Extensions'])
+    const root = bar({ order: ['nav', 'downloads', 'extensions', 'address', 'reload', 'capture', 'split', 'reader', 'floating', 'translate', 'annotate', 'share'], hidden: OFF.filter((button) => button !== 'downloads') })
+    expect(classes(root, '.tb-left')).toEqual(['Afficher la barre latérale', 'Précédent', 'Suivant', 'Téléchargements', 'Extensions'])
     expect(classes(root, '.tb-right')).toEqual(['Actualiser', 'Plus d’actions'])
   })
 
   it('keeps a button moved after « Extensions » after it, before « Plus d’actions »', () => {
-    // The default bar after « Descendre Infos et protection du site ».
-    const root = bar(moveSlot({ ...defaultToolbarLayout(), hidden: OFF }, 'site', 1))
-    expect(classes(root, '.tb-right')).toEqual(['Extensions', 'Infos et protection du site', 'Plus d’actions'])
+    // The default bar after « Descendre Téléchargements ».
+    const root = bar(moveSlot({ ...defaultToolbarLayout(), hidden: OFF.filter((button) => button !== 'downloads') }, 'downloads', 1))
+    expect(classes(root, '.tb-right')).toEqual(['Extensions', 'Téléchargements', 'Plus d’actions'])
   })
 
   it('draws « Extensions » between the two buttons around it', () => {
-    const root = bar({ order: ['nav', 'address', 'site', 'extensions', 'reload', 'capture', 'downloads', 'split', 'reader', 'floating', 'translate', 'annotate', 'share'], hidden: OFF })
-    expect(classes(root, '.tb-right')).toEqual(['Infos et protection du site', 'Extensions', 'Actualiser', 'Plus d’actions'])
+    const root = bar({ order: ['nav', 'address', 'downloads', 'extensions', 'reload', 'capture', 'split', 'reader', 'floating', 'translate', 'annotate', 'share'], hidden: OFF.filter((button) => button !== 'downloads') })
+    expect(classes(root, '.tb-right')).toEqual(['Téléchargements', 'Extensions', 'Actualiser', 'Plus d’actions'])
   })
 
   it('is drawn again when the layout changes', () => {
@@ -89,9 +89,11 @@ describe('the bar', () => {
 
 describe('« Vider le cache et recharger » in the bar', () => {
   const purge = (root: HTMLElement) => root.querySelector<HTMLButtonElement>('.tb-purge')
+  // Hidden as the bar comes (it is in « ⋯ »): these tests are about the button the person added.
+  const PINNED: ToolbarLayout = { ...defaultToolbarLayout(), hidden: defaultToolbarLayout().hidden.filter((button) => button !== 'purge') }
 
   it('stands beside « Actualiser », is named, says what it keeps, and asks for the purge', () => {
-    const root = bar()
+    const root = bar(PINNED)
     const button = purge(root)!
     expect(button.previousElementSibling?.getAttribute('aria-label')).toBe('Actualiser')
     expect(button.getAttribute('aria-label')).toBe('Vider le cache et recharger')
@@ -102,7 +104,7 @@ describe('« Vider le cache et recharger » in the bar', () => {
   })
 
   it.each([['lucium://settings', 'Pas de cache pour les pages de Lucium'], ['file:///tmp/a.html', 'Pas de cache pour un fichier de ce Mac']])('is unavailable on %s, stays reachable and says why', (url, why) => {
-    const root = (mounted = mount(createElement(Toolbar, { ...props, current: { ...tab, url } }))).container
+    const root = (mounted = mount(createElement(Toolbar, { ...props, layout: PINNED, current: { ...tab, url } }))).container
     const button = purge(root)!
     expect(button.disabled).toBe(false)
     expect(button.getAttribute('aria-disabled')).toBe('true')
@@ -112,7 +114,7 @@ describe('« Vider le cache et recharger » in the bar', () => {
   })
 
   it('shows the work in progress, ignores a press meanwhile, then says the cache is emptied', () => {
-    const draw = (info: object) => createElement(Toolbar, { ...props, runtime: { ...runtime, tabs: { a: info as never } } })
+    const draw = (info: object) => createElement(Toolbar, { ...props, layout: PINNED, runtime: { ...runtime, tabs: { a: info as never } } })
     mounted = mount(draw({ cacheClearing: true }))
     const button = purge(mounted.container)!
     expect(button.classList.contains('clearing')).toBe(true)
@@ -201,9 +203,9 @@ describe('the sheet', () => {
   it('unchecks a button', () => {
     const root = sheet()
     const boxes = [...root.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')]
-    expect(boxes.map((box) => box.parentElement!.textContent)).toEqual(['Actualiser', 'Vider le cache et recharger', 'Infos et protection du site', 'Extensions', 'Capture', 'Téléchargements', 'Vue scindée', 'Lecture', 'Fenêtre flottante', 'Traduire', 'Partager', 'Barre latérale (quand elle est masquée)', 'Copier l’adresse'])
+    expect(boxes.map((box) => box.parentElement!.textContent)).toEqual(['Actualiser', 'Vider le cache et recharger', 'Téléchargements', 'Extensions', 'Capture', 'Vue scindée', 'Lecture', 'Fenêtre flottante', 'Traduire', 'Partager', 'Barre latérale (quand elle est masquée)', 'Infos et protection du site', 'Copier l’adresse'])
     click(boxes[0]!)
-    expect(sentLayout().hidden).toEqual(['reload', 'reader', 'floating', 'translate', 'annotate', 'share'])
+    expect(sentLayout().hidden).toEqual(['reload', ...defaultToolbarLayout().hidden])
   })
 
   it('moves a button with « Descendre », says where it went, and gives the focus back once the order is drawn', () => {
@@ -211,8 +213,8 @@ describe('the sheet', () => {
     const down = root.querySelector<HTMLButtonElement>('[aria-label="Descendre Actualiser"]')!
     down.focus()
     click(down)
-    expect(sentLayout().order).toEqual(['nav', 'purge', 'reload', 'address', 'site', 'extensions', 'capture', 'downloads', 'split', 'reader', 'floating', 'translate', 'annotate', 'share'])
-    expect(root.querySelector('[role="status"]')!.textContent).toMatch(/^Actualiser\s: position 3 sur 14$/)
+    expect(sentLayout().order).toEqual(['nav', 'purge', 'reload', 'address', 'downloads', 'extensions', 'capture', 'split', 'reader', 'floating', 'translate', 'annotate', 'share'])
+    expect(root.querySelector('[role="status"]')!.textContent).toMatch(/^Actualiser\s: position 3 sur 13$/)
     down.blur()
     holder.layout = sentLayout()
     mounted!.rerender(createElement(ToolbarSheet))
@@ -220,7 +222,7 @@ describe('the sheet', () => {
   })
 
   it('puts the default buttons back', () => {
-    holder.layout = { order: ['nav', 'address', 'reload', 'site', 'extensions', 'capture', 'downloads', 'split', 'reader', 'floating', 'translate', 'annotate', 'share'], hidden: ['link'] }
+    holder.layout = { order: ['nav', 'address', 'reload', 'downloads', 'extensions', 'capture', 'split', 'reader', 'floating', 'translate', 'annotate', 'share'], hidden: ['link'] }
     const root = sheet()
     click([...root.querySelectorAll('button')].find((b) => b.textContent === 'Remettre les boutons par défaut')!)
     expect(sentLayout()).toEqual(defaultToolbarLayout())

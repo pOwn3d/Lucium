@@ -493,7 +493,7 @@ export async function smokeSearch2(ctx: SmokeContext, check: Check): Promise<voi
     const swc = sw?.webContents
     if (swc) {
       await waitFor(() => evaluate<boolean>(swc, OPEN_MORE_SETTINGS), 6000)
-      const wanted = ['Pages de l’historique', 'Onglets ouverts', 'Onglets archivés', 'Pages à lire plus tard', 'Inclure les suggestions de recherche', frenchSpaces('Mots-clés avec « ! » (!w planète)'), 'Calculatrice (12*(3+4))', 'Proposer d’ajouter la recherche d’un site']
+      const wanted = ['Pages de l’historique', 'Onglets ouverts', 'Onglets archivés', 'Pages à lire plus tard', 'Suggestions du moteur pendant la frappe', frenchSpaces('Mots-clés avec « ! » (!w planète)'), 'Calculatrice (12*(3+4))', 'Proposer d’ajouter la recherche d’un site']
       const switches = () => evaluate<string[]>(swc, `[...document.querySelectorAll('.settings-content input[role="switch"]')].map((e) => e.getAttribute('aria-label') ?? '')`)
       await waitFor(async () => {
         const now = await switches()

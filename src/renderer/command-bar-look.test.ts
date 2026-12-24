@@ -6,7 +6,7 @@ import { createElement, isValidElement, type ReactElement, type ReactNode } from
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { BAR_WIDTH, barBoxFor, barLayout } from '@shared/command-bar'
-import { setLanguage } from '@shared/i18n'
+import { setLanguage, t } from '@shared/i18n'
 import { COMMAND_BAR_SHAPES, COMMAND_BAR_SIZES, type CommandBarShape, type CommandBarSize, type Settings } from '@shared/model'
 import { createInitialState } from '@shared/sidebar'
 import type { UiSnapshot } from '@shared/ipc'
@@ -193,11 +193,11 @@ describe('the size and the shape of the card', () => {
     expect(cardVariables(alone)).toMatchObject({ '--cb-width': `${box.width}px`, '--cb-list': `${box.list}px` })
   })
 
-  it('makes the text and the rows larger for XL than for S, and leaves the width to « Auto » (SPEC § 19.8)', () => {
+  it('makes the card, the text and the rows larger for XL than for S: one size says both (SPEC § 19.8)', () => {
     const small = cardVariables(bar({ commandBarSize: 's' }))!
     const large = cardVariables(bar({ commandBarSize: 'xl' }))!
     expect(Number(large['--cb-scale'])).toBeGreaterThan(Number(small['--cb-scale']))
-    expect(large['--cb-width']).toBe(small['--cb-width'])
+    expect(parseInt(large['--cb-width']!, 10)).toBeGreaterThan(parseInt(small['--cb-width']!, 10))
   })
 
   it('gives back the default card for a setting that is not one of the words', () => {
@@ -227,11 +227,11 @@ describe('the size and the shape of the card', () => {
       expect(cardVariables(bar({ commandBarSize: 's', commandBarWidthPercent: 50 }, { initial: ALONE }))).toMatchObject({ '--cb-scale': '0.875' })
     })
 
-    it('draws « Auto » (46 % of the window, 1030 px of 2240) while no share is chosen (a profile that never chose, or a damaged value), the size zooming the text only', () => {
+    it('draws « Auto » (46 % of the window, times the size: 902 px for S of 2240) while no share is chosen (a profile that never chose, or a damaged value)', () => {
       windowStub().innerWidth = 2240
       for (const none of [0, 33, 'x' as never]) {
-        const markup = bar({ commandBarSize: 'l', commandBarWidthPercent: none }, { initial: ALONE })
-        expect(cardVariables(markup)).toMatchObject({ '--cb-width': '1030px', '--cb-scale': '1.1875' })
+        const markup = bar({ commandBarSize: 's', commandBarWidthPercent: none }, { initial: ALONE })
+        expect(cardVariables(markup)).toMatchObject({ '--cb-width': '902px', '--cb-scale': '0.875' })
       }
     })
 
@@ -385,32 +385,32 @@ describe('Settings › Barre de commandes › Apparence de la barre de commandes
     expect(set).toContain('Rétablir')
   })
 
-  // The sizes are a segmented selector of letters (SPEC § 19.8): the group named `label`, its segments as « value:accessible name:letter », the chosen one starred.
+  // The sizes are a segmented selector of named steps: the group named `label`, its segments by their words, the chosen one starred.
   const segments = (markup: string, label: string): string[] => {
     const group = new RegExp(`role="radiogroup" aria-label="${label}"[^>]*>(.*?)</div>`).exec(markup)?.[1] ?? ''
-    return [...group.matchAll(/<button[^>]*aria-checked="(true|false)"[^>]*aria-label="([^"]*)"[^>]*>([^<]*)</g)].map((m) => `${m[3]}:${m[2]}${m[1] === 'true' ? '*' : ''}`)
+    return [...group.matchAll(/<button[^>]*aria-checked="(true|false)"[^>]*>([^<]*)</g)].map((m) => `${m[2]}${m[1] === 'true' ? '*' : ''}`)
   }
 
-  it('has a group of its own, with the five sizes as letters and a menu of the three shapes', () => {
+  it('has a group of its own, with the five named sizes and a menu of the three shapes', () => {
     const markup = draw()
     expect(markup).toContain('<span class="pref-title">Barre de commandes</span>')
     expect(markup).toContain('data-setting="commandBarSize"')
     expect(markup).toContain('data-setting="commandBarShape"')
-    expect(segments(markup, 'Taille de la barre de commandes').map((o) => o.replace('*', ''))).toEqual(['S:Petite (S)', 'M:Moyenne (M)', 'L:Grande (L)', 'XL:Très grande (XL)', 'XXL:Immense (XXL)'])
+    expect(segments(markup, 'Taille de la barre de commandes').map((o) => o.replace('*', ''))).toEqual(['Compacte', 'Normale', 'Grande', 'Très grande', 'Maximale'])
     expect(options(menu(markup, 'Forme de la barre de commandes')).map((o) => o.replace('*', ''))).toEqual(['balanced:Équilibrée', 'wide:Large', 'tall:Haute'])
   })
 
   it('lists the options in the order of the model, so that a size added there is added here', () => {
     const markup = draw()
-    expect(segments(markup, 'Taille de la barre de commandes').map((o) => o.split(':')[0])).toEqual(COMMAND_BAR_SIZES.map((size) => size.toUpperCase()))
+    expect(segments(markup, 'Taille de la barre de commandes')).toHaveLength(COMMAND_BAR_SIZES.length)
     expect(options(menu(markup, 'Forme de la barre de commandes')).map((o) => o.split(':')[0])).toEqual([...COMMAND_BAR_SHAPES])
   })
 
   it('shows M and balanced for a new profile, and the choice that was made otherwise', () => {
     const fresh = draw()
-    expect(segments(fresh, 'Taille de la barre de commandes').filter((o) => o.endsWith('*'))).toEqual(['M:Moyenne (M)*'])
+    expect(segments(fresh, 'Taille de la barre de commandes').filter((o) => o.endsWith('*'))).toEqual(['Normale*'])
     expect(options(menu(fresh, 'Forme de la barre de commandes')).filter((o) => o.endsWith('*'))).toEqual(['balanced:Équilibrée*'])
-    for (const size of COMMAND_BAR_SIZES) expect(segments(draw({ commandBarSize: size }), 'Taille de la barre de commandes').filter((o) => o.endsWith('*')).map((o) => o.split(':')[0])).toEqual([size.toUpperCase()])
+    for (const [index, size] of COMMAND_BAR_SIZES.entries()) expect(segments(draw({ commandBarSize: size }), 'Taille de la barre de commandes').findIndex((o) => o.endsWith('*'))).toBe(index)
     for (const shape of COMMAND_BAR_SHAPES) expect(options(menu(draw({ commandBarShape: shape }), 'Forme de la barre de commandes')).filter((o) => o.endsWith('*')).map((o) => o.split(':')[0])).toEqual([shape])
   })
 
@@ -424,7 +424,7 @@ describe('Settings › Barre de commandes › Apparence de la barre de commandes
     setLanguage('en')
     const markup = draw()
     expect(markup).toContain('<span class="pref-title">Command bar</span>')
-    expect(segments(markup, 'Size of the command bar').map((o) => o.replace('*', ''))).toEqual(['S:Small (S)', 'M:Medium (M)', 'L:Large (L)', 'XL:Extra large (XL)', 'XXL:Huge (XXL)'])
+    expect(segments(markup, 'Size of the command bar').map((o) => o.replace('*', ''))).toEqual([t('search-settings.petite-s'), t('search-settings.moyenne-m'), t('search-settings.grande-l'), t('search-settings.tres-grande-xl'), t('search-settings.immense-xxl')])
     expect(options(menu(markup, 'Shape of the command bar')).map((o) => o.replace('*', ''))).toEqual(['balanced:Balanced', 'wide:Wide', 'tall:Tall'])
   })
 

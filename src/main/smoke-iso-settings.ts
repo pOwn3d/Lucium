@@ -519,11 +519,11 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     const details = await evaluate<string[]>(wc, `[...document.querySelectorAll('.profile-details .pref-section h3 .pref-title')].map((t) => t.textContent.trim())`)
     check('the settings of the profile picked, then its data', JSON.stringify(details) === JSON.stringify([frenchSpaces('Réglages du profil « Profil par défaut »'), 'Données de ce profil']), details.join('|'))
     const labels = (await labelsOf(wc, '.profile-details')).join('|')
-    const order = ['Moteur de recherche', 'Inclure les suggestions de recherche', 'Archiver les onglets du jour inactifs', 'Dossier de téléchargement', 'Effacer les données de navigation', 'Effacer les données des profils inutilisés']
+    const order = ['Moteur de recherche', 'Suggestions du moteur pendant la frappe', 'Archiver les onglets du jour inactifs', 'Dossier de téléchargement', 'Effacer les données de navigation', 'Effacer les données des profils inutilisés']
     const where = order.map((t) => labels.indexOf(t))
     check('the rows are there in this order: search engine, suggestions, archiving, downloads, clearing', where.every((p, i) => p >= 0 && (i === 0 || p > where[i - 1]!)), labels.slice(0, 400))
 
-    check('“Inclure les suggestions de recherche” changes the setting', await flips(wc, 'Inclure les suggestions de recherche', 'searchSuggestions'))
+    check('“Suggestions du moteur pendant la frappe” changes the setting', await flips(wc, 'Suggestions du moteur pendant la frappe', 'searchSuggestions'))
     remember('searchUrlTemplate')
     await chooseIn(wc, '.profile-details [role="combobox"][aria-label="Moteur de recherche"]', 'Google')
     check('the search engine menu changes the engine of the default profile', await waitFor(() => settings().searchUrlTemplate.includes('google.'), 3000), settings().searchUrlTemplate)

@@ -239,8 +239,8 @@ export const GUIDE_QUESTIONS: readonly GuideQuestion[] = [
     when: engineSuggests,
     profileKeys: ['searchSuggestions'],
     answers: [
-      { id: 'oui', label: 'guide.suggestions-oui', effect: 'guide.suggestions-oui-effet', patch: { searchSuggestions: true }, recommended: true },
-      { id: 'non', label: 'guide.suggestions-non', effect: 'guide.suggestions-non-effet', patch: { searchSuggestions: false } }
+      { id: 'oui', label: 'guide.suggestions-oui', effect: 'guide.suggestions-oui-effet', patch: { searchSuggestions: true } },
+      { id: 'non', label: 'guide.suggestions-non', effect: 'guide.suggestions-non-effet', patch: { searchSuggestions: false }, recommended: true }
     ]
   },
   {
@@ -498,7 +498,7 @@ export const GUIDE_ROWS: Readonly<Record<string, GuideRow>> = {
   restoreWindows: flag('settings.rouvrir-les-fenetres-de-la-session-precedente', 'restoreWindows'),
   loadAllTabsAtLaunch: flag('settings.charger-tous-les-onglets-au-lancement', 'loadAllTabsAtLaunch'),
   searchUrlTemplate: { label: 'settings-profiles.moteur-de-recherche', keys: ['searchUrlTemplate'], show: (value) => known(String(value))?.name ?? t('settings.personnalise') },
-  searchSuggestions: flag('settings-profiles.inclure-les-suggestions-de-recherche', 'searchSuggestions'),
+  searchSuggestions: flag('settings-profiles.suggestions-pendant-la-frappe', 'searchSuggestions'),
   commandBarSize: {
     label: 'search-settings.taille-de-la-barre-de-commandes',
     keys: ['commandBarSize'],

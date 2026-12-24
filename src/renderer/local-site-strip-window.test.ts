@@ -23,7 +23,11 @@ afterEach(() => vi.unstubAllGlobals())
 
 let n = 0
 const ctx = { now: 1, newId: () => `id${++n}` }
-const at = (url: string): SidebarState => reduce(createInitialState(ctx), { type: 'tab/open', url, background: false }, ctx)
+// The strip is off by default: these tests are about a window where the person kept it.
+const at = (url: string): SidebarState => {
+  const state = reduce(createInitialState(ctx), { type: 'tab/open', url, background: false }, ctx)
+  return { ...state, settings: { ...state.settings, localSiteStrip: true } }
+}
 const shown = (state: SidebarState): string => state.activeTabBySpace[state.activeSpaceId]!
 
 const strips = (state: SidebarState, tabRuntime: Record<string, unknown> = {}, lockedSpaces: string[] = []): number => {

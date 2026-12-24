@@ -67,7 +67,7 @@ export const PREVIEW_SHARE = 0.4
 
 /**
  * The card of the bar for the width of its page area (what the sidebar leaves, or the window when the bar does not know it): « Auto » (no share chosen) is 46 % of it
- * between 560 and 1200 px; a share chosen in the settings is that share, never beyond 1200 px. Either way the card stays inside the area less its margins. The text and the rows are
+ * between 560 and 1200 px, times the factor of the size (never beyond 1200 px); a share chosen in the settings is that share, never beyond 1200 px. Either way the card stays inside the area less its margins. The text and the rows are
  * zoomed by the factor of the size S to XXL (`scale`), never by the width: resizing the window must not resize the text. `list` is the height the list grows to
  * (the shape changes it), `previewWidth` the column in the unscaled units of the style sheet (the zoom multiplies them), and `preview` whether that column
  * is on offer at all (a card of 900 px or more).
@@ -77,7 +77,9 @@ export function barBoxFor(size: CommandBarSize, shape: CommandBarShape, percent:
   const scale = SIZE_FACTOR[cleanBarSize(size)]
   const room = Number.isFinite(pageWidth) && pageWidth > 0 ? pageWidth : BAR_WIDTH.field + 2 * WINDOW_MARGIN
   const share = cleanBarWidthPercent(percent)
-  const wanted = share === null ? Math.min(Math.max((room * BAR_AUTO_PERCENT) / 100, BAR_WIDTH_MIN), BAR_WIDTH_MAX) : Math.min((room * share) / 100, BAR_WIDTH_MAX)
+  // « Auto » follows the size (one « Taille » for the width and the text); a share chosen by hand is the width, whatever the size.
+  const automatic = Math.min(Math.max((room * BAR_AUTO_PERCENT) / 100, BAR_WIDTH_MIN), BAR_WIDTH_MAX) * scale
+  const wanted = share === null ? Math.min(automatic, BAR_WIDTH_MAX) : Math.min((room * share) / 100, BAR_WIDTH_MAX)
   const width = Math.max(0, Math.round(Math.min(wanted, room - 2 * WINDOW_MARGIN)))
   return { width, list: Math.round(BAR_LIST_HEIGHT * height), previewWidth: Math.round((width * PREVIEW_SHARE) / scale), scale, preview: width >= PREVIEW_MIN_BOX }
 }

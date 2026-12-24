@@ -15,7 +15,6 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { AddressInfo } from 'node:net'
 import { app, BrowserWindow as ElectronWindow, Menu, nativeImage, screen, type WebContents, type WebContentsView } from 'electron'
-import { LOCAL_STRIP_GAP, LOCAL_STRIP_HEIGHT } from '@shared/local-site'
 import { FLOATING_INSET, PAGE_MARGIN, TRAFFIC_LIGHTS, WEB_PANEL_HEADER_HEIGHT } from '@shared/ipc'
 import { t } from '@shared/i18n'
 import { FLOAT_SHADOW, LIGHTS_CLEARANCE } from '@shared/frame-layout'
@@ -213,9 +212,8 @@ export async function smokeSpaces2(ctx: SmokeContext, check: Check): Promise<voi
     check('defaults: the window carries no mirror class', !(await evaluate<boolean>(chrome, `document.querySelector('.shell').classList.contains('sidebar-right')`)))
     const stageDom = await rectOf(chrome, 'main.stage')
     const card = tabViewOf(tab.id)!.getBounds()
-    check('defaults: the page card starts at the sidebar (x = 323), under the toolbar, 10 px from the right edge, and leaves at its foot the strip of a local site above the 10 px of the bottom edge', card.x === 323 && near(card.y, (stageDom?.y ?? 0), 1) && near(card.x + card.width, W - PAGE_MARGIN, 0) && near(card.y + card.height, H - PAGE_MARGIN - LOCAL_STRIP_HEIGHT - LOCAL_STRIP_GAP, 0), JSON.stringify(card))
-    const strip = await rectOf(chrome, '.local-strip')
-    check('defaults: the strip of the local site is drawn in that room, as wide as the page', !!strip && near(strip.y, card.y + card.height + LOCAL_STRIP_GAP, 1) && near(strip.height, LOCAL_STRIP_HEIGHT, 1) && near(strip.width, card.width, 1), show(strip))
+    check('defaults: the page card starts at the sidebar (x = 323), under the toolbar, 10 px from the right and the bottom edges (the strip of a local site is off by default)', card.x === 323 && near(card.y, (stageDom?.y ?? 0), 1) && near(card.x + card.width, W - PAGE_MARGIN, 0) && near(card.y + card.height, H - PAGE_MARGIN, 0), JSON.stringify(card))
+    check('defaults: no strip is drawn under the page of a local site', (await rectOf(chrome, '.local-strip')) === null)
     const toggle = await rectOf(chrome, '.sidebar .sidebar-toggle')
     // Where the system lays its buttons over the window there is no menu bar: the button ☰ starts this row while the sidebar is on screen (SPEC § 14), and the
     // toggle follows it. Nowhere else, and never in the pages' toolbar at the same time.

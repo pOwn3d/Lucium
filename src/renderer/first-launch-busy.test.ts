@@ -47,10 +47,6 @@ async function guide(): Promise<HTMLElement> {
   await settle()
   const { container } = mounted
   await click(container.querySelector<HTMLInputElement>('input[name="first-launch-source"]')!)
-  await click(button(container, t('first-launch.suivant')))
-  // The appearance is a segmented selector (§ 11): « Sombre » is one of its radios.
-  await click(button(container, t('menu.sombre')))
-  await click(button(container, t('first-launch.suivant')))
   return container
 }
 
@@ -83,12 +79,12 @@ describe('a panel that says a work is under way', () => {
 })
 
 describe('the guide while the import runs', () => {
-  it('cannot be closed: « Plus tard » is off, Escape and a press outside leave it open, and the answer is shown with its « Annuler l’import »', async () => {
+  it('cannot be closed: « Passer » is off, Escape and a press outside leave it open, and the answer comes with its « Annuler l’import » at the end', async () => {
     const container = await guide()
-    await click(button(container, t('first-launch.importer-et-commencer')))
+    await click(button(container, t('first-launch.importer-et-continuer')))
     expect(firstLaunchPreview).toHaveBeenCalledTimes(1)
     // Off but reachable: the button of the shared set answers nothing while it is `aria-disabled`.
-    expect(button(container, t('first-launch.plus-tard')).getAttribute('aria-disabled')).toBe('true')
+    expect(button(container, t('first-launch.passer')).getAttribute('aria-disabled')).toBe('true')
     // The dialog says that a work is under way, which the layer reads before it lets Escape or a press outside close the sheet.
     expect(container.querySelector('[role="dialog"]')!.getAttribute('aria-busy')).toBe('true')
     await settle(() => escape(container.querySelector('[role="dialog"]')!))
@@ -96,6 +92,9 @@ describe('the guide while the import runs', () => {
     expect(closeOverlay).not.toHaveBeenCalled()
 
     await settle(() => imported(DONE))
+    await settle()
+    // The import answered: the look, then the end, which says what came and offers to take it back.
+    await click(button(container, t('first-launch.passer')))
     expect(container.textContent).toContain(DONE.message)
     expect(button(container, t('import-sheet.annuler-l-import')).disabled).toBe(false)
     // The answer read, the sheet closes as any other (the sheet and the layer both hear Escape).
@@ -112,7 +111,7 @@ describe('the guide while the import runs', () => {
 
   it('runs one import for two presses that come together', async () => {
     const container = await guide()
-    const last = button(container, t('first-launch.importer-et-commencer'))
+    const last = button(container, t('first-launch.importer-et-continuer'))
     // Both presses in the same turn: the sheet has not been drawn again between them, so the button is not off yet.
     await settle(() => {
       last.dispatchEvent(new MouseEvent('click', { bubbles: true }))
@@ -123,41 +122,39 @@ describe('the guide while the import runs', () => {
 })
 
 describe('choices that could not be recorded', () => {
-  it('are said in the sheet and in the console, nothing is imported, and the button works again', async () => {
+  it('are said in the sheet and in the console, the guide stays on the step, and the button works again', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     dispatch.mockRejectedValueOnce(new Error('the store is closed'))
     const container = await guide()
-    await click(button(container, t('first-launch.importer-et-commencer')))
+    await click(button(container, t('first-launch.passer')))
+    await click(button(container, t('menu.sombre')))
+    await click(button(container, t('first-launch.suivant')))
     expect(container.querySelector('.fl-problem')?.textContent).toBe(t('first-launch.choix-non-enregistres'))
     expect(warn).toHaveBeenCalledWith('[first-launch] the choices could not be recorded:', expect.any(Error))
-    expect(firstLaunchPreview).not.toHaveBeenCalled()
+    expect(container.querySelector('.fl-lines')).toBeNull()
     expect(closeOverlay).not.toHaveBeenCalled()
 
-    await click(button(container, t('first-launch.importer-et-commencer')))
-    expect(firstLaunchPreview).toHaveBeenCalledTimes(1)
+    await click(button(container, t('first-launch.suivant')))
+    expect(container.querySelector('.fl-lines')).not.toBeNull()
     expect(container.querySelector('.fl-problem')).toBeNull()
   })
-})
 
-describe('choices that could not be recorded before « Choisir le fichier »', () => {
-  it('are said on the report too, where that button is', async () => {
+  it('are said at the end too, when a protection switch could not be applied', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     const container = await guide()
-    await click(button(container, t('first-launch.importer-et-commencer')))
-    await settle(() => imported({ ok: false, message: 'Le fichier est à choisir.', bookmarks: 0, folders: 0, history: 0, skipped: 0, canPick: true }))
-    expect(container.querySelector('.fl-problem')).toBeNull()
+    await click(button(container, t('first-launch.passer')))
+    await click(button(container, t('first-launch.passer')))
+    await click(container.querySelector<HTMLButtonElement>('[data-line="protection"] button')!)
     dispatch.mockRejectedValueOnce(new Error('the store is closed'))
-    await click(button(container, t('import-sheet.choisir-le-fichier')))
+    await click(container.querySelector<HTMLButtonElement>('[role="switch"]')!)
+    await settle()
     expect(container.querySelector('.fl-problem')?.textContent).toBe(t('first-launch.choix-non-enregistres'))
-    expect(firstLaunchPreview).toHaveBeenCalledTimes(1)
   })
 })
 
 describe('the list of the browsers', () => {
   it('is a group of radios whose items are not announced as a list inside it', async () => {
     const container = await guide()
-    await click(button(container, t('import-sheet.retour')))
-    await click(button(container, t('import-sheet.retour')))
     const items = [...container.querySelectorAll('[role="radiogroup"] > li')]
     expect(items.length).toBe(2)
     expect(items.every((item) => item.getAttribute('role') === 'presentation')).toBe(true)

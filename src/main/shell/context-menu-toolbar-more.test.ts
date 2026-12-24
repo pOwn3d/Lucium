@@ -51,7 +51,7 @@ describe('the menu « Plus d’actions » of the toolbar (SPEC § 19.9)', () => 
     expect(labels.indexOf('Rechercher dans la page')).toBeLessThan(labels.indexOf('Capturer'))
     expect(labels.indexOf('Retoucher ce site')).toBeGreaterThan(labels.indexOf('—'))
     // The arranging of the bar closes the menu, after a rule of its own.
-    expect(labels.slice(-4)).toEqual(['Ajouter une vue scindée', 'Autres actions', '—', 'Personnaliser la barre d’outils…'])
+    expect(labels.slice(-5)).toEqual(['Ajouter une vue scindée', 'Développement', 'Autres actions', '—', 'Personnaliser la barre d’outils…'])
   })
 
   it('gives each action the icon of its own, and the capture three ways', () => {
@@ -72,7 +72,7 @@ describe('the menu « Plus d’actions » of the toolbar (SPEC § 19.9)', () => 
   })
 
   it('adds the QR code last while its function is on, and leaves it out otherwise; the request cannot add an entry', () => {
-    expect(menu({ kind: 'toolbar', id: 'more' }, stateWith([tab()], { qrCode: true })).labels.at(-4)).toBe('Code QR de cette page')
+    expect(menu({ kind: 'toolbar', id: 'more' }, stateWith([tab()], { qrCode: true })).labels.at(-5)).toBe('Code QR de cette page')
     expect(menu({ kind: 'toolbar', id: 'more' }, stateWith([tab()])).labels).not.toContain('Code QR de cette page')
     expect(menu({ kind: 'toolbar', id: 'more', folded: true } as never, stateWith([tab()])).labels).toEqual(menu({ kind: 'toolbar', id: 'more' }, stateWith([tab()])).labels)
   })
@@ -181,5 +181,31 @@ describe('the request for that menu, at the door of the main process (ipc.ts)', 
     sendFrom(1, Channel.showMenu, { kind: 'toolbar', id: 'more' })
     sendFrom(1, Channel.showMenu, { kind: 'toolbar' })
     expect(shown).toEqual([{ kind: 'toolbar', id: 'more' }])
+  })
+})
+
+// The strip under local sites is off by default (UI proposals of 24 December): its four tools are here for every web page.
+describe('« Développement » in the menu', () => {
+  const entries = (items: { label?: unknown; submenu?: unknown }[]) => items.find((item) => item.label === 'Développement')!.submenu as { label: string; enabled?: boolean; click: () => void }[]
+
+  it('holds the developer tools, the source, the reload without cache, the erasing sheet and the copy of the address', () => {
+    const asked: unknown[] = []
+    const { items, opened } = menu({ kind: 'toolbar', id: 'more' }, stateWith([tab({ url: 'http://admin:hunter2@localhost:3000/a' })]), {
+      devTools: (request: unknown) => void asked.push(['devTools', request]),
+      hardReload: () => void asked.push(['hardReload']),
+      copyUrl: (format: string, address: string) => (asked.push(['copyUrl', format, address]), Promise.resolve()),
+      dispatch: (action: unknown) => void asked.push(['dispatch', action])
+    })
+    const development = entries(items)
+    expect(development.map((item) => item.label)).toEqual(['Outils de développement', 'Afficher la source', 'Actualiser sans le cache', 'Effacer les données du site…', 'Copier l’adresse'])
+    for (const item of development) item.click()
+    expect(asked).toEqual([['devTools', 'tools'], ['dispatch', { type: 'tab/open', url: 'view-source:http://admin:hunter2@localhost:3000/a' }], ['hardReload'], ['copyUrl', 'plain', 'http://localhost:3000/a']])
+    // Erasing cannot be undone: the menu opens the sheet that asks, it erases nothing itself.
+    expect(opened).toEqual([{ panel: 'sitedata' }])
+  })
+
+  it('is greyed on a page that is not on the web', () => {
+    const development = entries(menu({ kind: 'toolbar', id: 'more' }, stateWith([tab({ url: 'file:///tmp/a.html' })])).items)
+    expect(development.filter((item) => item.label !== 'Outils de développement').every((item) => item.enabled === false)).toBe(true)
   })
 })

@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, truncateSync, writeFileSync } from 'node:fs'
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, truncateSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
@@ -88,6 +88,14 @@ beforeEach(() => {
 })
 
 describe('listSources', () => {
+  it('says when each browser was last used, from the date of its history, and nothing for one with no date to read', () => {
+    const list = service().listSources()
+    const used = (id: string) => list.find((source) => source.id === id)!.lastUsed
+    expect(used('chrome')).toBe(statSync(join(root, `${SUPPORT}/Google/Chrome/Default/History`)).mtimeMs)
+    expect(used('firefox')).toBe(statSync(join(root, `${SUPPORT}/Firefox/Profiles/xyz.default-release/places.sqlite`)).mtimeMs)
+    expect(used('safari')).toBeUndefined()
+  })
+
   it('lists the browsers found, with their profiles named as the browser names them, Safari always', () => {
     const list = service().listSources()
     expect(list.map((s) => s.id)).toEqual(['chrome', 'safari', 'firefox', 'arc', 'html', 'other'])

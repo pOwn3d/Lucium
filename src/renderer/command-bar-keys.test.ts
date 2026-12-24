@@ -28,7 +28,7 @@ afterEach(() => setLanguage('fr'))
 function snapshotWith(patch: Partial<Settings> = {}): UiSnapshot {
   let state = createInitialState({ now: 1, newId: () => 'id' })
   const tabs = ['a', 'b', 'c', 'd'].map((letter) => ({ id: `t${letter}`, spaceId: state.activeSpaceId, url: `https://exemple.org/${letter}`, title: `Exemple ${letter}`, pinned: false, createdAt: 1, lastActiveAt: 1 }) as never)
-  state = { ...state, tabs, settings: { ...state.settings, ...patch }, activeTabBySpace: { ...state.activeTabBySpace, [state.activeSpaceId]: 'ta' } }
+  state = { ...state, tabs, settings: { ...state.settings, searchSuggestions: true, ...patch }, activeTabBySpace: { ...state.activeTabBySpace, [state.activeSpaceId]: 'ta' } }
   return { state, runtime: { tabs: {} }, extensions: [], downloads: [], windows: [] } as unknown as UiSnapshot
 }
 

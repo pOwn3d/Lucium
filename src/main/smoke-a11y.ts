@@ -16,7 +16,6 @@ import { writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { BrowserWindow as ElectronWindow, Menu, nativeTheme, systemPreferences, type MenuItem, type WebContents, type WebContentsView } from 'electron'
-import { LOCAL_STRIP_GAP, LOCAL_STRIP_HEIGHT } from '@shared/local-site'
 import { MIN_TARGET_PX, auditAxTree, composite, contrastRatio, parseColor, requiredContrast, type AxFinding, type AxNode, type Rgba } from '@shared/a11y-audit'
 import { PAGE_MARGIN, MENU_BAR_HEIGHT, TOOLBAR_BAR_HEIGHT } from '@shared/ipc'
 import type { OverlayRequest } from '@shared/ipc'
@@ -578,12 +577,10 @@ export async function smokeA11y(ctx: SmokeContext, check: Check): Promise<void> 
       const c = content()
       return r ? { top: r.y, left: r.x, right: c.width - (r.x + r.width), bottom: c.height - (r.y + r.height) } : null
     }
-    // The page of these checks is on a local site: it leaves the room of the strip at its foot (shared/local-site.ts).
-    const foot = LOCAL_STRIP_HEIGHT + LOCAL_STRIP_GAP
     const at = margins()
     // Linux draws its menu bar above the toolbar (shared/frame-layout.ts).
     const menuRow = FACTS.drawnMenuBar ? MENU_BAR_HEIGHT : 0
-    check('a11y window: by default the page is inset 10 px from the right and the bottom', !!at && at.right === PAGE_MARGIN && at.bottom === PAGE_MARGIN + foot, JSON.stringify(at))
+    check('a11y window: by default the page is inset 10 px from the right and the bottom', !!at && at.right === PAGE_MARGIN && at.bottom === PAGE_MARGIN, JSON.stringify(at))
     const barHeight = at ? at.top - PAGE_MARGIN - menuRow : 0
     check('a11y window: …and the bar above it starts 10 px from the top', barHeight === TOOLBAR_BAR_HEIGHT || barHeight === TOOLBAR_BAR_HEIGHT + 1, String(barHeight))
     const sidebarLeft = at?.left ?? 0
@@ -591,7 +588,7 @@ export async function smokeA11y(ctx: SmokeContext, check: Check): Promise<void> 
       patch({ windowBorder: border })
       await sleep(350)
       const m = margins()
-      check(`a11y window: a border of ${border} px puts the page ${border} px from the right, the bottom and (under the bar) the top`, !!m && m.right === border && m.bottom === border + foot && m.top === border + menuRow + barHeight && m.left === sidebarLeft, JSON.stringify(m))
+      check(`a11y window: a border of ${border} px puts the page ${border} px from the right, the bottom and (under the bar) the top`, !!m && m.right === border && m.bottom === border && m.top === border + menuRow + barHeight && m.left === sidebarLeft, JSON.stringify(m))
       const css = await evaluate<{ stageTop: number; stageRight: number; var: string }>(chrome, `(() => { const s = document.querySelector('.stage'); const r = s.getBoundingClientRect(); return { stageTop: r.top, stageRight: innerWidth - r.right, var: document.querySelector('.shell').style.getPropertyValue('--window-border') } })()`)
       check(`a11y window: …and the interface agrees (the stage is at the same place)`, css.stageTop === border + menuRow + TOOLBAR_BAR_HEIGHT && css.stageRight === border && css.var === (border === PAGE_MARGIN ? '' : `${border}px`), JSON.stringify(css))
     }
@@ -603,7 +600,7 @@ export async function smokeA11y(ctx: SmokeContext, check: Check): Promise<void> 
     patch({ sidebarVisible: true, windowBorder: PAGE_MARGIN })
     await sleep(350)
     const back = margins()
-    check('a11y window: back to 10 px, the page is where it was', !!back && back.right === PAGE_MARGIN && back.bottom === PAGE_MARGIN + foot && back.top === PAGE_MARGIN + menuRow + barHeight, JSON.stringify(back))
+    check('a11y window: back to 10 px, the page is where it was', !!back && back.right === PAGE_MARGIN && back.bottom === PAGE_MARGIN && back.top === PAGE_MARGIN + menuRow + barHeight, JSON.stringify(back))
     check('a11y window: …and the interface carries no variable or class of the look (its markup is the one of before)', await evaluate<boolean>(chrome, `(() => { const s = document.querySelector('.shell'); return !s.classList.contains('translucent') && !s.classList.contains('outlined') && s.style.getPropertyValue('--window-border') === '' && s.style.getPropertyValue('--window-alpha') === '' })()`))
 
     check('a11y window: the window starts with the default look (no material, opaque)', browser.currentWindowLook() === 'none|opaque', browser.currentWindowLook())

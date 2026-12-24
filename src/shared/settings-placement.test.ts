@@ -30,7 +30,7 @@ describe('the rows at the top of their page', () => {
       home: ['language', 'interfaceTranslated'],
       appearance: ['uiScale', 'density', 'shape', 'interfaceAppearance', 'accentColor', 'sidebarRight', 'compactMode', 'appIcon', 'websiteAppearance', 'readableMode'],
       tabs: ['sleepAfterMinutes', 'autoArchiveHours', 'miniWindowSites', 'restoreWindows', 'warnBeforeClosingWindow', 'warnBeforeQuitting'],
-      navigation: ['searchUrlTemplate', 'searchSuggestions', 'commandBarSize', 'commandBarWidthPercent', 'externalLinksInLittleArc', 'modifiedClickBackground'],
+      navigation: ['searchUrlTemplate', 'searchSuggestions', 'commandBarSize', 'externalLinksInLittleArc', 'modifiedClickBackground'],
       protection: ['blockAds', 'blockCookieBanners', 'refuseCookieBanners', 'stripTrackingParams', 'reduceFingerprint', 'historyOff', 'autoplayPolicy', 'lockEnabled', 'passwordManager'],
       files: ['downloadAskWhere', 'offerRecentFiles', 'autoBackup'],
       tools: ['boostsEnabled', 'translateLocal', 'translateTarget'],

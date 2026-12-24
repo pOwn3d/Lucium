@@ -164,11 +164,11 @@ export function CommandBarSettings({ snapshot, update }: PaneProps) {
       {/* The card of the bar, at the size and in the shape one wants: the bar reads them when it opens (shared/command-bar.ts, `barBox`) and never goes beyond the window. */}
       <Group title={t('search-settings.apparence-de-la-barre-de-commandes')}>
         <Row settingKey="commandBarSize" label={t('search-settings.taille')} hint={t('search-settings.agrandit-ou-reduit-la-barre-de-commandes')} more={t('search-settings.hint-taille')}>
-          {/* The letters alone are drawn; a screen reader says « Petite », « Moyenne »… (SPEC § 19.8). */}
+          {/* Named steps, from « Compacte » to « Maximale »: the width in « Auto » and the text follow together. */}
           <Segmented<CommandBarSize>
             label={t('search-settings.taille-de-la-barre-de-commandes')}
             value={settings.commandBarSize}
-            options={COMMAND_BAR_SIZES.map((size) => ({ value: size, label: size.toUpperCase(), name: BAR_SIZE_NAME[size]() }))}
+            options={COMMAND_BAR_SIZES.map((size) => ({ value: size, label: BAR_SIZE_NAME[size]() }))}
             onChange={(commandBarSize) => update({ commandBarSize })}
           />
         </Row>

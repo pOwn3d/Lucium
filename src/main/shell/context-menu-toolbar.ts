@@ -11,6 +11,7 @@ import { annotateToolbarFlag } from '@shared/page-annotate'
 import { PLATFORM_FACTS, platformOf } from '@shared/platform'
 import { isPdfViewerUrl } from '@shared/pdf-viewer'
 import { canRead } from '@shared/reader'
+import { localStripAddress } from '@shared/local-site'
 import { hasSiteCache } from '@shared/toolbar-layout'
 import { siteActions, type SiteActionId } from '@shared/site-actions'
 import { textWindow } from './text-translate-window'
@@ -19,7 +20,7 @@ import type { Browser } from './browser'
 import { captureActivePage } from './capture'
 import { showCapturesFolder } from './context-menu-parts'
 import { notifyAnnotateRequest } from './page-annotate'
-import { sharePage } from './page-commands'
+import { sharePage, viewSource } from './page-commands'
 import { hasShareMenu } from './share-menu'
 
 /** An entry with the icon of the family the drawn menu puts before its label (page-menu.ts `MENU_GLYPHS`); the system's menu ignores it. */
@@ -120,6 +121,17 @@ export function moreMenuItems(target: Extract<MenuTarget, { kind: 'toolbar' }>, 
     { label: t('menu.mode-lecture'), glyph: 'reader', accelerator: acc('readerMode'), enabled: canRead(tab.url), click: () => void browser.toggleReader().catch(report('reader mode')) },
     { label: t('toolbar.ouvrir-en-fenetre-flottante'), glyph: 'mini-window', enabled: browser.callEntry(tab.id) !== null, click: () => browser.nav('float') }
   ]
+  // The tools of the strip under local sites, which is off by default: here for every page of the web.
+  const onWeb = { enabled: page !== null }
+  const development: Item[] = [
+    { label: t('local-site.outils-de-developpement'), glyph: 'code', accelerator: acc('devTools'), click: () => browser.devTools('tools') },
+    { label: t('menu.afficher-la-source'), accelerator: acc('viewSource'), ...onWeb, click: () => viewSource(browser, store) },
+    { label: t('local-site.recharger-sans-le-cache'), glyph: 'reload', accelerator: acc('hardReload'), ...onWeb, click: () => browser.hardReload() },
+    // Erasing cannot be undone: the sheet asks what to erase, the menu erases nothing itself.
+    { label: t('menu.effacer-les-donnees-du-site'), glyph: 'trash', ...onWeb, click: () => browser.openOverlay({ panel: 'sitedata' }) },
+    { label: t('local-site.copier-l-adresse'), glyph: 'copy', ...onWeb, click: () => void browser.copyUrl('plain', localStripAddress(tab.url)).catch(report('copy the address')) }
+  ]
+  items.push({ label: t('toolbar.developpement'), glyph: 'code', submenu: development })
   items.push({ label: t('toolbar.autres-actions'), submenu: givenUp })
   // A private window writes no setting of its own: the bar is arranged from a normal one.
   if (browser.isPrivate()) return items

@@ -4,7 +4,7 @@
 import { cleanReaderThemeByProfile, cleanReaderThemes } from './reader-theme'
 import { cleanDensity, cleanShape } from './density'
 import { cleanThemeStyles } from './theme-styles'
-import { cleanToolbarLayout } from './toolbar-layout'
+import { cleanToolbarLayout, isEarlierToolbarLayout } from './toolbar-layout'
 import { cleanAccent } from './accent'
 import { cleanSavedLook } from './appearance'
 import { cleanOllamaConfig } from './ollama'
@@ -369,7 +369,9 @@ function migrateSettings(settings: Settings, revision: number): Settings {
   // A file with none of the three has nothing to carry over: its readable mode is the default, or what the file says.
   const readable = revision < 2 && [forceDarkSites, forceDarkOnlyWhenSystemDark, forceDarkExceptions].some((value) => value !== undefined) ? readableFromForcedDark({ forceDarkSites, forceDarkOnlyWhenSystemDark, forceDarkExceptions }) : {}
   // The old default width gives way to 323 px; any other width was the user's own, and so is any width saved since the files have a revision.
-  const rest = { ...(revision < 1 && older.sidebarWidth === SIDEBAR_WIDTH_LEGACY ? { ...older, sidebarWidth: defaultSettings().sidebarWidth } : older), ...readable }
+  // The strip under local sites went off by default (UI proposals of 24 December): a file of an earlier version, told by its bar, loses it once.
+  const strip = isEarlierToolbarLayout(older.toolbarLayout) ? { localSiteStrip: false } : {}
+  const rest = { ...(revision < 1 && older.sidebarWidth === SIDEBAR_WIDTH_LEGACY ? { ...older, sidebarWidth: defaultSettings().sidebarWidth } : older), ...readable, ...strip }
   if (!isRecord(autoArchiveHoursByProfile)) return rest as Settings
   const profiles: Record<string, unknown> = isRecord(rest.profiles) ? { ...rest.profiles } : {}
   for (const [id, hours] of Object.entries(autoArchiveHoursByProfile)) {

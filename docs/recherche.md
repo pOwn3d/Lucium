@@ -4,7 +4,7 @@ Tout se règle dans *Réglages › Navigation* (groupes Moteur de recherche, Pro
 
 ## Sources des propositions
 
-Historique, onglets ouverts, onglets archivés, pages à lire plus tard : activés par défaut (clés `suggestHistory`, `suggestTabs`, `suggestArchive`, `suggestReadLater`). Une source désactivée n'est pas proposée, y compris dans la liste affichée avant toute saisie, et l'historique n'est même plus interrogé. Les suggestions du moteur de recherche gardent leur réglage par profil (`searchSuggestions`, « Inclure les suggestions de recherche »), repris dans la même fenêtre.
+Historique, onglets ouverts, onglets archivés, pages à lire plus tard : activés par défaut (clés `suggestHistory`, `suggestTabs`, `suggestArchive`, `suggestReadLater`). Une source désactivée n'est pas proposée, y compris dans la liste affichée avant toute saisie, et l'historique n'est même plus interrogé. Les suggestions du moteur de recherche gardent leur réglage par profil (`searchSuggestions`, « Suggestions du moteur pendant la frappe », coupé pour un nouveau profil), repris dans la même fenêtre.
 
 ## Mots-clés « ! »
 

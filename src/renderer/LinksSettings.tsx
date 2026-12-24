@@ -14,6 +14,7 @@ import { LinksPresetRow } from './CategoryRows'
 import { LittleArcSettings } from './LittleArcSettings'
 import { Check, Choice, Group, Place, Row, Subpage, SubpageEntry, type DrawsRows } from './settings-parts'
 import { Select } from './ui/Select'
+import { Segmented } from './ui/controls'
 import { t } from '@shared/i18n'
 import { isMailHandlerTemplate } from '@shared/mail-handler'
 
@@ -197,13 +198,18 @@ export function LinksSettings({ snapshot, update }: PaneProps) {
           open a new tab, the other setting it writes, is the first option of the mini window, which the note of that group names). */}
       <Group title={t('settings.section-liens')}>
         <LinksPresetRow snapshot={snapshot} update={update} />
-        <Check
+        <Row
           settingKey="modifiedClickBackground"
           label={t('settings.ouvrir-en-arriere-plan-les-liens-ouverts')}
           hint={t(settings.modifiedClickBackground ? 'settings.active-nouvel-onglet-arriere-plan' : 'settings.desactive-l-onglet-s-ouvre-au-premier-plan')}
-          checked={settings.modifiedClickBackground}
-          onChange={(modifiedClickBackground) => update({ modifiedClickBackground })}
-        />
+        >
+          <Segmented<'behind' | 'front'>
+            label={t('settings.ouvrir-en-arriere-plan-les-liens-ouverts')}
+            value={settings.modifiedClickBackground ? 'behind' : 'front'}
+            options={[{ value: 'behind', label: t('settings.en-arriere-plan') }, { value: 'front', label: t('settings.au-premier-plan') }]}
+            onChange={(where) => update({ modifiedClickBackground: where === 'behind' })}
+          />
+        </Row>
         {/* The switch alone: the preset row stands for its setting, so this row leaves it the key and keeps its dot and its « Rétablir ». */}
         <Check
           placement="more"
