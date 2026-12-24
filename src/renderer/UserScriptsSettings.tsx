@@ -6,7 +6,8 @@ import { useEffect, useState } from 'react'
 import type { UiSnapshot } from '@shared/ipc'
 import { USER_SCRIPT_MAX_BYTES, parseUserScript, type UserScriptView } from '@shared/userscript'
 import { api } from './api'
-import { Group, Row, Subpage, SubpageEntry } from './settings-parts'
+import { Group, Row, Subpage, SubpageEmpty, SubpageEntry } from './settings-parts'
+import { Button } from './ui/controls'
 import { scriptsSummary } from '@shared/settings-subpages'
 import { t } from '@shared/i18n'
 
@@ -173,7 +174,12 @@ export function UserScriptsSettings({ snapshot }: { snapshot: UiSnapshot }) {
     else setMessage(reply?.message ?? '')
   }
 
-  if (!on) return null
+  if (!on) {
+    return (
+      <SubpageEmpty id="userscripts" icon="code" title={t('settings.empty-userscripts-title')} text={t('settings.empty-userscripts-text')}
+        action={<Button onClick={() => void api().dispatch({ type: 'settings/update', patch: { userScripts: true } })}>{t('settings.empty-userscripts-action')}</Button>} />
+    )
+  }
   return (
     <Subpage id="userscripts">
     <Group title={t('settings.sub-userscripts')} footnote={t('user-scripts-settings.un-script-arrive-desactive-et-n-a-que-les')} more={t('user-scripts-settings.un-script-s-execute-dans-les-pages-qu-il')}>

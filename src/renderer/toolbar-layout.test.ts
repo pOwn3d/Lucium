@@ -6,7 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { RuntimeState, TabItem } from '@shared/model'
 import { setLanguage, t } from '@shared/i18n'
 import { defaultTheme } from '@shared/theme'
-import { defaultToolbarLayout, moveSlot, type ToolbarLayout } from '@shared/toolbar-layout'
+import { defaultToolbarLayout, type ToolbarLayout } from '@shared/toolbar-layout'
+import { stepSlot } from '@shared/toolbar-drag'
 import { sameToolbar } from '@shared/row-equality'
 import { mount, type Mounted } from './dom.test-support'
 
@@ -70,8 +71,8 @@ describe('the bar', () => {
   })
 
   it('keeps a button moved after « Extensions » after it, before « Plus d’actions »', () => {
-    // The default bar after « Descendre Téléchargements ».
-    const root = bar(moveSlot({ ...defaultToolbarLayout(), hidden: OFF.filter((button) => button !== 'downloads') }, 'downloads', 1))
+    // The default bar after one step of « Téléchargements ».
+    const root = bar(stepSlot({ ...defaultToolbarLayout(), hidden: OFF.filter((button) => button !== 'downloads') }, 'downloads', 1))
     expect(classes(root, '.tb-right')).toEqual(['Extensions', 'Téléchargements', 'Plus d’actions'])
   })
 
@@ -200,25 +201,59 @@ describe('the sheet', () => {
   const click = (element: Element) => act(() => void element.dispatchEvent(new MouseEvent('click', { bubbles: true })))
   const sentLayout = () => (holder.sent.at(-1) as { patch: { toolbarLayout: ToolbarLayout } }).patch.toolbarLayout
 
-  it('unchecks a button', () => {
+  const chips = (root: HTMLElement, label: string) => [...root.querySelectorAll<HTMLElement>(`[aria-labelledby="${label}"] .tbs-chip`)]
+  const chip = (root: HTMLElement, slot: string) => root.querySelector<HTMLButtonElement>(`[aria-labelledby="tbs-bar"] button[data-slot="${slot}"]`)!
+  const press = (element: Element, key: string, altKey = false) => act(() => void element.dispatchEvent(new KeyboardEvent('keydown', { key, altKey, bubbles: true, cancelable: true })))
+  const said = (root: HTMLElement) => root.querySelector('[role="status"]')!.textContent
+
+  it('draws each button once: in the bar, or in what can be added', () => {
     const root = sheet()
-    const boxes = [...root.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')]
-    expect(boxes.map((box) => box.parentElement!.textContent)).toEqual(['Actualiser', 'Vider le cache et recharger', 'Téléchargements', 'Extensions', 'Capture', 'Vue scindée', 'Lecture', 'Fenêtre flottante', 'Traduire', 'Partager', 'Barre latérale (quand elle est masquée)', 'Infos et protection du site', 'Copier l’adresse'])
-    click(boxes[0]!)
-    expect(sentLayout().hidden).toEqual(['reload', ...defaultToolbarLayout().hidden])
+    const bar = chips(root, 'tbs-bar').map((c) => c.textContent)
+    const offered = chips(root, 'tbs-palette').map((c) => c.textContent)
+    expect(bar).toContain('Actualiser')
+    expect(offered).toContain('Lecture')
+    expect(offered.filter((name) => bar.includes(name))).toEqual([])
+    expect(root.querySelector('ol')).toBeNull()
+    expect(root.textContent).not.toContain('(dans la barre)')
   })
 
-  it('moves a button with « Descendre », says where it went, and gives the focus back once the order is drawn', () => {
+  it('keeps the buttons of a fixed place as boxes', () => {
+    const boxes = [...sheet().querySelectorAll<HTMLInputElement>('input[type="checkbox"]')]
+    expect(boxes.map((box) => box.parentElement!.textContent)).toEqual(['Barre latérale (quand elle est masquée)', 'Infos et protection du site', 'Copier l’adresse'])
+  })
+
+  it('moves the chosen button with ⌥↓ and ⌥↑, says where it went, and keeps the focus on it', () => {
     const root = sheet()
-    const down = root.querySelector<HTMLButtonElement>('[aria-label="Descendre Actualiser"]')!
-    down.focus()
-    click(down)
-    expect(sentLayout().order).toEqual(['nav', 'purge', 'reload', 'address', 'downloads', 'extensions', 'capture', 'split', 'reader', 'floating', 'translate', 'annotate', 'share'])
-    expect(root.querySelector('[role="status"]')!.textContent).toMatch(/^Actualiser\s: position 3 sur 13$/)
-    down.blur()
+    chip(root, 'reload').focus()
+    press(chip(root, 'reload'), 'ArrowDown', true)
+    expect(sentLayout().order.indexOf('reload')).toBe(4)
+    expect(said(root)).toContain('Position')
     holder.layout = sentLayout()
     mounted!.rerender(createElement(ToolbarSheet))
-    expect(document.activeElement?.getAttribute('aria-label')).toBe('Descendre Actualiser')
+    expect(document.activeElement).toBe(chip(root, 'reload'))
+    press(chip(root, 'reload'), 'ArrowUp', true)
+    expect(sentLayout().order.indexOf('reload')).toBe(2)
+    holder.layout = sentLayout()
+    // The focus is lost on purpose: only the sheet can give it back.
+    chip(root, 'reload').blur()
+    mounted!.rerender(createElement(ToolbarSheet))
+    expect(document.activeElement).toBe(chip(root, 'reload'))
+  })
+
+  it('removes the chosen button with Backspace, says so, and gives the focus to its neighbour', () => {
+    const root = sheet()
+    press(chip(root, 'reload'), 'Backspace')
+    expect(sentLayout().hidden).toContain('reload')
+    expect(said(root)).toContain('retiré de la barre')
+    holder.layout = sentLayout()
+    mounted!.rerender(createElement(ToolbarSheet))
+    expect(document.activeElement).toBe(chip(root, 'extensions'))
+  })
+
+  it('tells the keys to whoever reaches a button', () => {
+    const root = sheet()
+    const id = chip(root, 'reload').getAttribute('aria-describedby')!
+    expect(root.querySelector(`#${id}`)!.textContent).toBe(t('toolbar-layout.keys'))
   })
 
   it('puts the default buttons back', () => {

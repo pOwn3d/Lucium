@@ -68,18 +68,6 @@ export function cleanToolbarLayout(raw: unknown): ToolbarLayout {
   return { order, hidden: HIDEABLE_BUTTONS.filter((button) => hidden.includes(button) || added(button)) }
 }
 
-/** One step towards the start (-1) or the end (1) of the bar; the layout itself when the slot cannot go there. */
-export function moveSlot(layout: ToolbarLayout, slot: ToolbarSlot, step: -1 | 1): ToolbarLayout {
-  const from = layout.order.indexOf(slot)
-  const to = from + step
-  const other = layout.order[to]
-  if (!isMovable(slot) || from < 0 || other === undefined) return layout
-  const order = [...layout.order]
-  order[from] = other
-  order[to] = slot
-  return { ...layout, order }
-}
-
 export function showButton(layout: ToolbarLayout, button: ToolbarButton, shown: boolean): ToolbarLayout {
   return cleanToolbarLayout({ order: layout.order, hidden: shown ? layout.hidden.filter((other) => other !== button) : [...layout.hidden, button] })
 }

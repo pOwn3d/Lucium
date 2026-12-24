@@ -19,7 +19,7 @@ import { FoldPassContext, GroupContext, MirrorsContext, PaneContext, ResetContex
 import { Tag } from './ui/controls'
 import { Icon } from './ui/Icon'
 import { Select } from './ui/Select'
-import { Popover } from './ui/surfaces'
+import { EmptyState, Popover } from './ui/surfaces'
 import { SizedIcon } from './ui/SizedIcon'
 
 /** The settings whose change a row shows and puts back: the ones it says (`changeKeys`), else its own. */
@@ -289,6 +289,21 @@ export function Subpage({ id, children }: { id: SettingsSubpage; children: React
         </div>
       </SubpageContext.Provider>
     </FoldPassContext.Provider>
+  )
+}
+
+/**
+ * The one empty state of a subpage whose function is off: what is missing and the way to start, where there used to be a title and nothing else. Drawn
+ * only when the window shows that subpage, never in a search or in « Réglages modifiés ».
+ */
+export function SubpageEmpty({ id, icon, title, text, action }: { id: SettingsSubpage; icon: string; title: string; text: string; action: ReactNode }) {
+  if (subpageOfPass(useContext(FoldPassContext)) !== id) return null
+  return (
+    <Subpage id={id}>
+      <EmptyState icon={icon} title={title} action={action}>
+        {text}
+      </EmptyState>
+    </Subpage>
   )
 }
 

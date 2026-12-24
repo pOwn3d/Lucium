@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { blockedLabel, listStatusLine, validateFilterList, type FilterListState } from './filter-lists'
+import { blockedLabel, listFailure, listStatusLine, validateFilterList, type FilterListState } from './filter-lists'
 import { setLanguage } from './i18n'
 
 // What the settings and the site panel say about the lists follows the language of the interface: a failed update is the message the user most needs to read.
@@ -11,10 +11,10 @@ const state = (patch: Partial<FilterListState> = {}): FilterListState => ({ id: 
 describe('the lines about the filter lists, in English', () => {
   it('say when the copy was updated, how many rules it holds, and that a failed update keeps the previous copy', () => {
     setLanguage('en')
-    const line = listStatusLine(state({ error: { message: 'Timed out.', at } }), true, true)
-    expect(line.text).toMatch(/^Checked .*2026.* · 85,268 rules$/)
-    expect(line.error).toMatch(/^Last update failed \(.*2026.*\): Timed out\. The previous copy is still in use\.$/)
-    expect(listStatusLine(state({ rules: 1 }), true, true).text).toMatch(/ · 1 rule$/)
+    const failed = state({ error: { message: 'Timed out.', at } })
+    expect(listStatusLine(failed, true, true)).toMatch(/^Checked .*2026.* · 85,268 rules$/)
+    expect(listFailure([{ title: 'EasyList', state: failed }], true)).toMatch(/^Update failed on .*2026.*\. Timed out\. The previous copy is still in use\.$/)
+    expect(listStatusLine(state({ rules: 1 }), true, true)).toMatch(/ · 1 rule$/)
   })
 
   it('count the requests blocked on a page in singular and plural', () => {
@@ -33,7 +33,7 @@ describe('the lines about the filter lists, in English', () => {
 
 describe('the same lines, in French (the language of origin)', () => {
   it('keep their wording, with the singular where there is one', () => {
-    expect(listStatusLine(state({ rules: 1 }), true, true).text).toMatch(/ · 1 règle$/)
+    expect(listStatusLine(state({ rules: 1 }), true, true)).toMatch(/ · 1 règle$/)
     expect(blockedLabel(1)).toBe('1 requête bloquée')
   })
 })

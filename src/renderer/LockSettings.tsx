@@ -9,7 +9,7 @@ import { PRIVATE_IDLE_CHOICES } from '@shared/private-lock'
 import { minutesLabel } from '@shared/backup-settings'
 import { PASSPHRASE_MAX_LENGTH, type UiSnapshot } from '@shared/ipc'
 import { api } from './api'
-import { Check, Choice, Group, Row, Subpage, SubpageEntry } from './settings-parts'
+import { Check, Choice, Group, Row, Subpage, SubpageEmpty, SubpageEntry } from './settings-parts'
 import { SubpageContext } from './settings-context'
 import { Button, Field, PassphraseFields } from './ui/controls'
 import { Banner, Sheet } from './ui/surfaces'
@@ -157,6 +157,11 @@ export function LockSettings({ snapshot }: { snapshot: UiSnapshot }) {
       {on && <SubpageEntry id="lockoptions" snapshot={snapshot} />}
       {!on && error}
     </Group>
+    {/* Not while the state of the lock is still unknown: a lock that is set must not be told as missing. */}
+    {!settings.lockEnabled && (
+      <SubpageEmpty id="lockoptions" icon="lock" title={t('settings.empty-lock-title')} text={t('settings.empty-lock-text')}
+        action={<Button onClick={() => { location.hash = 'protection/lock' }}>{t('lock-settings.choisir-une-phrase')}</Button>} />
+    )}
     {on && (
       <Subpage id="lockoptions">
       <Group title={t('lock-settings.verrouillage')} footnote={t('lock-settings.un-verrou-de-l-interface-vos-fichiers-ne')} more={t('lock-settings.c-est-un-verrou-de-l-interface-lucium')}>

@@ -35,6 +35,7 @@ describe('the order after a drop or an arrow', () => {
     expect(placeSlot({ ...layout, hidden: ['downloads', ...layout.hidden] }, 'downloads', 'address')).toEqual({ order: ['nav', 'reload', 'purge', 'downloads', 'address', 'extensions', 'capture', 'split', 'reader', 'floating', 'translate', 'annotate', 'share'], hidden: ['capture', 'split', 'reader', 'floating', 'translate', 'annotate', 'share'] })
     expect(placeSlot(layout, 'reload', null).order).toEqual(['nav', 'purge', 'address', 'downloads', 'extensions', 'capture', 'split', 'reader', 'floating', 'translate', 'annotate', 'share', 'reload'])
     expect(placeSlot(layout, 'address', 'nav')).toBe(layout)
+    expect(stepSlot(layout, 'nav', 1)).toBe(layout)
   })
 
   it('steps over a hidden button, so that every arrow shows', () => {

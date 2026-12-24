@@ -117,6 +117,8 @@ describe('the texts of the interface', () => {
     'settings.annoter-depuis-toute-application-aide', 'settings.touches-d-une-lettre-pour-annoter-aide', 'littlearc.ouvrir-dans-la-fenetre-principale-o', 'littlearc.ouvrir-dans-name-o',
     // The keys of a list of the Settings, not commands of the table.
     'tab-card.clavier',
+    // The fixed keys of a chip of « Personnaliser la barre d’outils », not commands of the table.
+    'toolbar-layout.keys',
     // The paste key of the system, said after the report was copied.
     'problem-report.collez',
     'guide.quitter', 'guide.quitter-sujet', 'features.demande-une-confirmation-avant-q',

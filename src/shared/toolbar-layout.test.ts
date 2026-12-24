@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { cleanToolbarLayout, defaultToolbarLayout, isDefaultToolbarLayout, moveSlot, showButton } from './toolbar-layout'
+import { cleanToolbarLayout, defaultToolbarLayout, isDefaultToolbarLayout, showButton } from './toolbar-layout'
+import { placeSlot } from './toolbar-drag'
 import { createInitialState, restoredState } from './sidebar-state'
 import { reduce } from './sidebar'
 import type { Settings } from './model-settings'
@@ -26,19 +27,6 @@ describe('the layout of the toolbar', () => {
     expect(cleanToolbarLayout(JSON.parse(JSON.stringify(added)))).toEqual(added)
   })
 
-  it('moves a button one step, past the address too, and stays put at an end', () => {
-    const once = moveSlot(defaultToolbarLayout(), 'downloads', -1)
-    expect(once.order).toEqual(['nav', 'reload', 'purge', 'downloads', 'address', 'extensions', 'capture', 'split', 'reader', 'floating', 'translate', 'annotate', 'share'])
-    const end = defaultToolbarLayout()
-    expect(moveSlot(end, 'share', 1)).toBe(end)
-  })
-
-  it('never moves the arrows or the address', () => {
-    const layout = defaultToolbarLayout()
-    expect(moveSlot(layout, 'address', -1)).toBe(layout)
-    expect(moveSlot(layout, 'nav', 1)).toBe(layout)
-  })
-
   it('hides and shows a button, and knows when it is back to the default', () => {
     const hidden = showButton(defaultToolbarLayout(), 'link', false)
     expect(hidden.hidden).toEqual(['purge', 'link', 'capture', 'downloads', 'split', 'reader', 'floating', 'translate', 'annotate', 'share'])
@@ -56,7 +44,7 @@ describe('the layout of the toolbar', () => {
 
   it('is kept by the reducer, survives the file and leaves the other settings', () => {
     const before = createInitialState(ctx)
-    const changed = reduce(before, { type: 'settings/update', patch: { toolbarLayout: moveSlot(before.settings.toolbarLayout, 'reload', 1), fullUrlInToolbar: true } }, ctx)
+    const changed = reduce(before, { type: 'settings/update', patch: { toolbarLayout: placeSlot(before.settings.toolbarLayout, 'reload', 'address'), fullUrlInToolbar: true } }, ctx)
     const read = restoredState(JSON.parse(JSON.stringify(changed)))!
     expect(read.settings.toolbarLayout.order).toEqual(['nav', 'purge', 'reload', 'address', 'downloads', 'extensions', 'capture', 'split', 'reader', 'floating', 'translate', 'annotate', 'share'])
     expect(read.settings.fullUrlInToolbar).toBe(true)

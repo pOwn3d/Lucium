@@ -7,7 +7,8 @@ import { CONTAINERS_MAX, CONTAINER_COLORS, CONTAINER_NAME_MAX, containerHex, con
 import type { UiSnapshot } from '@shared/ipc'
 import { api } from './api'
 import { ArcDialog } from './ArcDialog'
-import { Group, Row, Subpage } from './settings-parts'
+import { Group, Row, Subpage, SubpageEmpty } from './settings-parts'
+import { Button } from './ui/controls'
 import { Select } from './ui/Select'
 import { t, tp } from '@shared/i18n'
 
@@ -66,7 +67,12 @@ export function ContainersSettings({ snapshot }: Props) {
   const [site, setSite] = useState('')
   const [target, setTarget] = useState('')
   const [deleting, setDeleting] = useState<Container | null>(null)
-  if (!settings.tabContainers && settings.containers.length === 0) return null
+  if (!settings.tabContainers && settings.containers.length === 0) {
+    return (
+      <SubpageEmpty id="containers" icon="container" title={t('settings.empty-containers-title')} text={t('settings.empty-containers-text')}
+        action={<Button onClick={() => void act.dispatch({ type: 'settings/update', patch: { tabContainers: true } })}>{t('settings.empty-containers-action')}</Button>} />
+    )
+  }
 
   const names = settings.containers.map((c) => c.name)
   const problem = name.trim() === '' ? null : validateContainerName(name, names)

@@ -286,18 +286,27 @@ export function blockedLabel(count: number): string {
   return tp('filter-lists.requetes-bloquees', count, { count: count.toLocaleString(locale()) })
 }
 
-/** What the line under a list in the settings says: the date of the last update, the failure that followed, or why there is no copy. */
-export function listStatusLine(state: FilterListState | undefined, categoryOn: boolean, enabled: boolean): { text: string; error?: string } {
-  if (!categoryOn) return { text: t('filter-lists.l-option-correspondante-est-desactivee') }
-  if (!enabled) return { text: t('filter-lists.desactivee') }
-  if (!state) return { text: t('filter-lists.pas-encore-telechargee') }
-  const error = state.error
-    ? `${t('filter-lists.echec-de-la-derniere-mise-a-jour-date-message', { date: formatDate(state.error.at), message: state.error.message })}${state.installed ? ` ${t('filter-lists.la-copie-precedente-reste-utilisee')}` : ''}`
-    : undefined
-  const failure = error ? { error } : {}
-  if (state.updating) return { text: t('filter-lists.telechargement-en-cours'), ...failure }
+/** What the line under a list in the settings says: the date of the last update, or why there is no copy. A failure is said once, by `listFailure`. */
+export function listStatusLine(state: FilterListState | undefined, categoryOn: boolean, enabled: boolean): string {
+  if (!categoryOn) return t('filter-lists.l-option-correspondante-est-desactivee')
+  if (!enabled) return t('filter-lists.desactivee')
+  if (!state) return t('filter-lists.pas-encore-telechargee')
+  if (state.updating) return t('filter-lists.telechargement-en-cours')
   if (state.installed && state.updatedAt !== null) {
-    return { text: `${t('filter-lists.verifiee-le-date', { date: formatDate(state.updatedAt) })}${state.rules !== null ? ` · ${tp('filter-lists.regles', state.rules, { count: state.rules.toLocaleString(locale()) })}` : ''}`, ...failure }
+    return `${t('filter-lists.verifiee-le-date', { date: formatDate(state.updatedAt) })}${state.rules !== null ? ` · ${tp('filter-lists.regles', state.rules, { count: state.rules.toLocaleString(locale()) })}` : ''}`
   }
-  return { text: t('filter-lists.pas-encore-telechargee'), ...failure }
+  return t('filter-lists.pas-encore-telechargee')
+}
+
+/**
+ * The one sentence of the lists whose last update failed, for the lists in use: when, why (each cause once, with its lists when there are several) and
+ * what protects meanwhile. Null when nothing failed.
+ */
+export function listFailure(lists: ReadonlyArray<{ title: string; state: FilterListState | undefined }>, engineReady: boolean): string | null {
+  const failed = lists.flatMap(({ title, state }) => (state?.error ? [{ title, installed: state.installed, ...state.error }] : []))
+  if (failed.length === 0) return null
+  const causes = [...new Set(failed.map((one) => one.message))]
+  const cause = causes.length === 1 ? causes[0]! : causes.map((message) => t('filter-lists.update-failed-lists', { lists: failed.filter((one) => one.message === message).map((one) => one.title).join(', '), cause: message })).join(' ')
+  const meanwhile = !engineReady ? t('filter-lists.update-failed-builtin') : failed.some((one) => one.installed) ? t('filter-lists.la-copie-precedente-reste-utilisee') : ''
+  return [t('filter-lists.update-failed', { date: formatDate(Math.max(...failed.map((one) => one.at))), cause }), meanwhile].filter(Boolean).join(' ')
 }

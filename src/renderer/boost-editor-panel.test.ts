@@ -119,3 +119,12 @@ describe('the size and the faces of the Tweak editor (planche A04)', () => {
     expect(html).toContain('title="Baskerville" aria-label="Baskerville, Réale"')
   })
 })
+
+describe('the panel is legible (design proposal 8)', () => {
+  it('gives the names of the fonts three columns, and keeps « Réinitialiser » readable while there is nothing to reset', () => {
+    expect(css.match(/\.bx-fonts \{[^}]*grid-template-columns: repeat\(3,/)).not.toBeNull()
+    const disabled = css.match(/\.bx-reset:disabled \{([^}]*)\}/)![1]!
+    expect(disabled).toContain('color: var(--text-2)')
+    expect(disabled).not.toContain('opacity: 0')
+  })
+})

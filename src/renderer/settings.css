@@ -388,7 +388,7 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 
 /* ---- Shortcuts ---- */
 .shortcuts-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 15px; }
-.shortcuts-box { display: flex; flex-direction: column; height: 380px; margin: 0 -1px; border: 2px solid var(--line-strong); border-radius: 10px; background: var(--surface-2); overflow: hidden; }
+.shortcuts-box { display: flex; flex-direction: column; height: 380px; border: 1px solid var(--s-line); border-radius: var(--r-m); background: var(--s-card); overflow: hidden; }
 .shortcuts-search { position: relative; flex: none; height: 39px; background: var(--tile-hover); display: flex; align-items: center; padding: 0 16px; gap: 8px; color: var(--text-2); }
 .shortcuts-search svg { flex: none; width: 15px; height: 15px; color: var(--text-2); }
 .shortcuts-search input { flex: 1; min-width: 0; height: 24px; border: 0; background: transparent; color: var(--text); font-size: 13px; outline: none; padding: 0; user-select: text; }
