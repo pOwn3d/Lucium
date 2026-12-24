@@ -30,6 +30,8 @@ for (const [id, name] of SYSTEMS) {
   const dir = existsSync(join(from, id)) ? join(from, id) : from
   if (!existsSync(join(dir, 'pictures.jsonl'))) { console.warn(`${name}: no artefact in ${from}`); continue }
   inventory = JSON.parse(readFileSync(join(dir, 'inventory.json'), 'utf8'))
+  // An artefact taken on Windows before the identifiers were normalised.
+  for (const item of inventory.items) item.id = item.id.replaceAll('\\', '/')
   const rows = readFileSync(join(dir, 'pictures.jsonl'), 'utf8').trim().split('\n').map((line) => JSON.parse(line))
   const taken = [...new Map(rows.filter((r) => r.file && existsSync(join(dir, r.file))).map((r) => [r.file, r])).values()]
   const target = join(out, id)

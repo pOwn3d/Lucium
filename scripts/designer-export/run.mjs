@@ -239,6 +239,8 @@ await drop()
 await group('annotation', 'seeded', S.annotationScenes())
 await drop()
 const settings = (variant) => S.settingsScenes(found.settingsPages, found.subpages, variant, (anchor) => PANE_OF[anchor])
+await group('langues', 'seeded', S.languageScenes())
+await drop()
 await group('reglages', 'seeded', settings(''))
 await group('reglages-fonctions', 'seeded', async (app) => { await app.set(S.FEATURES_ON, 1500); return settings('-fonctions') })
 await group('panneaux-fonctions', 'seeded', async (app) => { await app.set(S.FEATURES_ON, 1500); return S.panelScenes().filter((s) => /^(notes|bookmarks|tabgrid|json|passwords|capture|qr|translatepop|workview|workviews|findreplace|boost)$/.test(s.id)).map((s) => ({ ...s, id: `${s.id}-fonctions` })) })
@@ -248,7 +250,7 @@ if (!only || only.includes('demo')) {
   for (const [zone, title, target] of S.DEMO_ZONES) {
     const id = zone.replace(':', '-')
     for (const [theme, appearance] of THEMES) {
-      const scene = { group: '14-mode-demo', id, title, path: `Mode démo : ${zone}`, target, covers: [`demo:${zone}`] }
+      const scene = { group: '14-mode-demo', id, title, path: `Mode démo : ${zone}`, target, covers: [`demo:${zone}`, ...(zone.startsWith('sync-conflict') ? ['panel:syncconflict', 'surface:overlay'] : [])] }
       try {
         // A first launch writes the language in the profile: what the demonstration offers at its start is then in French.
         const prepared = await Lucium.start()

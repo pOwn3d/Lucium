@@ -71,7 +71,7 @@ export async function inventory() {
       // States known to need more than the script does: they stay on the list so that the report says why.
       'glisser-deposer', 'redimensionner-la-barre', 'survol-appui-desactive-focus', 'animations', 'anglais-espagnol', 'onglet-son-coupe', 'verrou-de-lucium', 'espace-verrouille', 'fenetre-invite', 'hors-ligne', 'navigation-bloquee-securite', 'appel-video', 'partage-fenetre-annotee', 'touch-id-ou-windows-hello', 'appairage-iphone', 'synchronisation-active', 'extension-installee', 'notification-systeme', 'menu-dock-ou-barre-des-taches', 'icone-application', 'installeur'].map((p) => ({ id: `state:${p}`, family: 'États', label: p })),
     ...['vault:unlocked', 'update:offered', 'import:done', 'security:to-review', 'sync-conflict:settled'].map((p) => ({ id: `demo:${p}`, family: 'Écrans du mode démo', label: p })),
-    ...boxes.map((b) => ({ id: `box:${relative('src/main', b.file)}:${b.line}`, family: 'Boîtes du système (appels du code)', label: `${b.call} ${b.text || b.key}`.trim(), text: b.text })),
+    ...boxes.map((b) => ({ id: `box:${relative('src/main', b.file).replaceAll('\\', '/')}:${b.line}`, family: 'Boîtes du système (appels du code)', label: `${b.call} ${b.text || b.key}`.trim(), text: b.text })),
     ...[...tips].filter((k) => fr[k]).map((k) => ({ id: `tipkey:${k}`, family: 'Infobulles (textes du code)', label: fr[k], text: fr[k] }))
   ]
   return { items, panels, settingsPages, subpages, strings: fr }

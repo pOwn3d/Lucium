@@ -159,6 +159,39 @@ export function windowScenes() {
   add('video-onglet-quitte', 'Vidéo quittée : lecteur dans la barre', 'Changer d’onglet pendant une vidéo', {
     async open(app) { await tab(app, 'composants.html', 1200); await app.main(({ webContents }, url) => webContents.getAllWebContents().find((c) => c.getURL().startsWith(url)).executeJavaScript('(async () => { const v = document.querySelector("video"); v.loop = true; v.muted = false; v.volume = 0.01; await v.play() })()', true), SITE + 'composants.html'); await sleep(1500); await tab(app, 'formulaire.html', 2000) },
     target: 'screen', covers: ['state:lecteur-media'] })
+  window('fenetre-invite', 'Fenêtre invité', 'Fichier › Plus de fenêtres › Nouvelle fenêtre invité', ['Fichier', 'Plus de fenêtres', 'Nouvelle fenêtre invité'], 'screen', 'index')
+  add('onglet-son-coupe', 'Onglet dont le son est coupé', 'Menu d’un onglet › Couper le son', {
+    async open(app) {
+      await tab(app, 'composants.html', 1200)
+      await app.main(({ webContents }, url) => webContents.getAllWebContents().find((c) => c.getURL().startsWith(url)).executeJavaScript('(async () => { const v = document.querySelector("video"); v.loop = true; v.muted = false; v.volume = 0.01; await v.play() })()', true), SITE + 'composants.html')
+      await sleep(1000)
+      const playing = await tab(app, 'composants.html', 300)
+      await app.ui(`window.lucium.toggleMute(${JSON.stringify(playing.id)})`)
+      await tab(app, 'formulaire.html', 1500)
+    },
+    async close(app) { const state = await app.snapshot(); await app.ui(`window.lucium.toggleMute(${JSON.stringify(state.tabs.find((t) => t.url.includes('composants.html')).id)})`) }, covers: ['state:onglet-son-coupe'] })
+  for (const [id, title, width] of [['barre-etroite', 'Barre latérale au plus étroit', 100], ['barre-large', 'Barre latérale au plus large', 900]]) {
+    let before
+    add(id, title, 'Glisser le bord de la barre', {
+      async open(app) { before = (await app.snapshot()).settings.sidebarWidth; await app.set({ sidebarWidth: width }, 1200) },
+      async close(app) { await app.set({ sidebarWidth: before }, 900) }, covers: ['state:redimensionner-la-barre'] })
+  }
+  return s
+}
+
+/** The same screens in the two other languages of the interface. */
+export function languageScenes() {
+  const s = []
+  for (const [language, name] of [['en', 'anglais'], ['es', 'espagnol']]) {
+    const add = (id, title, open, extra = {}) => s.push({ group: '15-langues', id: `${language}-${id}`, title: `${title} (${name})`, path: 'Réglages › Langue', covers: ['state:anglais-espagnol'],
+      async open(app) { await app.set({ interfaceTranslated: true, language }, 2000); await open(app) },
+      async close(app) { await systemEscape(); await reset(app); await app.set({ interfaceTranslated: false, language: 'fr' }, 1200) }, ...extra })
+    add('fenetre', 'Fenêtre', async (app) => { await tab(app, 'formulaire.html') })
+    add('commandes', 'Barre de commandes', async (app) => { await app.open({ panel: 'commandbar', mode: 'new', initial: '' }, 1500) })
+    add('raccourcis', 'Aide des raccourcis', async (app) => { await app.open({ panel: 'shortcuts' }, 1500) })
+    add('menu-onglet', 'Menu d’un onglet', async (app) => { const st = await app.snapshot(); await app.pointer({ x: 220, y: 320 }); await app.ui(`window.lucium.showMenu(${JSON.stringify({ kind: 'tab', id: st.tabs.find((t) => t.url.includes('formulaire')).id })})`); await sleep(1000) }, { target: 'screen' })
+    add('reglages', 'Réglages', async (app) => { await app.open({ panel: 'settings', pane: 'appearance' }, 1800) }, { target: 'settings.html' })
+  }
   return s
 }
 
@@ -224,7 +257,7 @@ export function commandScenes() {
 
 export function panelScenes() {
   const s = []
-  const add = (id, title, path, request, extra = {}) => s.push({ group: '05-panneaux-et-feuilles', id, title, path, ...panel(request, extra), covers: [`panel:${id.split('~')[0]}`] })
+  const add = (id, title, path, request, extra = {}) => s.push({ group: '05-panneaux-et-feuilles', id, title, path, ...panel(request, extra), covers: [`panel:${id.split('~')[0]}`, 'surface:overlay'] })
   const simple = { site: 'Bouclier', certificate: 'Certificat', translate: 'Traduire la page', notes: 'Notes', history: 'Historique', archive: 'Archive', downloads: 'Téléchargements', cookies: 'Cookies par site', sessions: 'Sessions', spacecreate: 'Nouvel espace', spaces: 'Gérer les espaces', shortcuts: 'Aide des raccourcis', find: 'Rechercher dans la page', findreplace: 'Trouver et remplacer', json: 'Formateur JSON', bookmarks: 'Signets', tabgrid: 'Vue d’ensemble des onglets', sitedata: 'Effacer les données du site', windowname: 'Nommer la fenêtre', livefolder: 'Dossier en direct', readlater: 'Liste de lecture', filelibrary: 'Bibliothèque de fichiers', toolbarlayout: 'Disposition de la barre d’outils', passwords: 'Mots de passe', capture: 'Capturer', workviews: 'Vues de travail', workview: 'Créer une vue de travail', import: 'Importer', discover: 'Découvrir Lucium', problemreport: 'Signaler un problème', notices: 'Notifications récentes', welcome: 'Bienvenue', firstlaunch: 'Premier lancement' }
   for (const [name, title] of Object.entries(simple)) add(name, title, 'Menus, barre d’outils ou barre latérale', { panel: name }, { wait: 1500 })
   add('qr', 'Code QR', 'Page › Code QR de cette page', { panel: 'qr', text: SITE + 'formulaire.html' })
@@ -251,6 +284,7 @@ export function panelScenes() {
   })
   add('proxy', 'Proxy d’extension', 'Repère du proxy', { panel: 'proxy', anchor: ANCHOR, profileId: 'default' })
   add('extmenu', 'Menu des extensions', 'Bouton Extensions', { panel: 'extmenu', anchor: { x: 1100, y: 40, width: 28, height: 28 } })
+  add('extensions', 'Page des extensions', 'Bouton Extensions › Gérer', { panel: 'extensions' }, { wait: 2000 })
   add('splitratios', 'Proportions d’une vue scindée', 'Barre d’un volet', async (app) => {
     const first = await tab(app, 'formulaire.html')
     const second = (await app.snapshot()).tabs.find((t) => t.url.includes('composants.html'))
@@ -258,6 +292,15 @@ export function panelScenes() {
     return { panel: 'splitratios', splitId: (await app.snapshot()).splits[0].id, anchor: ANCHOR }
   })
   add('translatepop', 'Bulle de traduction', 'Bouton Traduction', { panel: 'translatepop', anchor: { x: 1200, y: 40, width: 28, height: 28 } })
+  // The sheet that annotates a capture: a region is dragged in the capture layer, then « Annoter ».
+  s.push({ group: '05-panneaux-et-feuilles', id: 'annotate', title: 'Annoter une capture', path: 'Capturer › une zone › Annoter', covers: ['panel:annotate', 'surface:overlay'],
+    async open(app) {
+      await app.open({ panel: 'capture' }, 1500)
+      await app.input('/overlay.html', [{ type: 'mouseMove', x: 300, y: 200 }, { type: 'mouseDown', button: 'left', clickCount: 1, x: 300, y: 200 }, { type: 'mouseMove', button: 'left', x: 700, y: 500, modifiers: ['leftButtonDown'] }, { type: 'mouseUp', button: 'left', clickCount: 1, x: 700, y: 500 }])
+      await sleep(900)
+      await app.page('overlay.html', `(() => { const e = [...document.querySelectorAll('button')].find((b) => (b.getAttribute('aria-label') || b.textContent).trim().startsWith('Annoter')); if (!e) throw new Error('no button'); e.click() })()`)
+      await sleep(2000)
+    } })
   return s
 }
 
@@ -311,7 +354,7 @@ export function settingsScenes(pages, subpages, variant, anchorsOf) {
       await app.page('settings.html', `[...document.querySelectorAll('button[aria-expanded=false], summary')].filter((e) => /Plus de réglages/.test(e.textContent)).forEach((e) => e.click())`)
       await sleep(500)
     },
-    covers: [anchor ? `settings:${pane}/${anchor}` : `settings:${pane}`, `settings:*/${anchor ?? ''}`, 'surface:settings']
+    covers: [anchor ? `settings:${pane}/${anchor}` : `settings:${pane}`, `settings:*/${anchor ?? ''}`, 'surface:settings', 'panel:settings']
   }))
 }
 
