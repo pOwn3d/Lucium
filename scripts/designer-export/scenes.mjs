@@ -470,7 +470,7 @@ export async function menuActionScenes(app) {
     if (why) { skipped.push({ id: `action:${name}`, why }); continue }
     scenes.push({
       group: '11-actions-des-menus', id: path.join('-').replace(/[^\p{L}\p{N}]+/gu, '-').toLowerCase(), title: name, path: `Barre des menus › ${name}`, target: 'screen', covers: [`action:${name}`], escape: true,
-      async open(app) { await tab(app, 'formulaire.html', 500); await app.menu(path, 1500) },
+      async open(app) { await tab(app, 'formulaire.html', 500); await app.windows(); await app.menu(path, 1500) },
       async close(app) { await systemEscape(); await reset(app); await restore(app) },
       restartOnFailedClose: true
     })

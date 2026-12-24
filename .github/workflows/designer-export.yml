@@ -75,8 +75,8 @@ jobs:
           TEMP: ${{ runner.temp }}
           TMP: ${{ runner.temp }}
           # Only what the earlier runs could not photograph; empty takes everything.
-          EXPORT_ONLY: actions,etats
-          EXPORT_SCENES: effacer-l-historique|partage-annote|installeur|notification
+          EXPORT_ONLY: actions
+          EXPORT_SCENES: effacer-l-historique
         run: node scripts/designer-export/run.mjs
       - name: Keep the pictures
         if: always()
