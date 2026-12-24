@@ -747,7 +747,7 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
             </button>
             {current && (
               <button className="icon" title={tip(t('toolbar.infos-et-reglages-du-site'), key('siteInfo'))} aria-label={t('toolbar.infos-et-reglages-du-site')} onClick={() => act.openOverlay({ panel: 'site' })}>
-                {CONNECTION_MARKS[connectionState(current.url, runtime.tabs[current.id]?.untrustedCertificate === true)]}
+                {CONNECTION_MARKS[connectionState(current.url, runtime.tabs[current.id]?.untrustedCertificate === true || runtime.tabs[current.id]?.certificateRefused === true)]}
               </button>
             )}
             {current && (

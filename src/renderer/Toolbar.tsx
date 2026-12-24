@@ -180,7 +180,8 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
   const address = current ? toolbarAddress(current.url, fullUrl) : { host: '', rest: '' }
   // What stands where the host is read is taken from the address alone, never from the title, which the page writes (`addressLabel`).
   const addressName = current ? address.host || addressLabel(current.url) : ''
-  const insecure = current ? saysNotSecure(current.url, tabInfo?.untrustedCertificate === true) : false
+  const refused = tabInfo?.certificateRefused === true
+  const insecure = current ? saysNotSecure(current.url, tabInfo?.untrustedCertificate === true || refused) : false
   const connection = current ? connectionIcon(current.url, insecure) : null
   const editAddress = () => act.openOverlay({ panel: 'commandbar', mode: 'current', initial: current ? displayAddress(current.url) : '' })
   // The main process copies (it does not depend on this window having the focus) and says so in a toast; the glyph confirms it too.
@@ -310,7 +311,7 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
           </button>
           {/* A page that came without encryption from another machine, or over a certificate that was let through although it was not valid (`saysNotSecure`): said in words, and by the warning at the start of the field. */}
           {insecure && (
-            <span className="tb-insecure" title={tabInfo?.untrustedCertificate === true ? t('toolbar.certificat-non-valide-accepte') : t('toolbar.connexion-http-sans-chiffrement')}>
+            <span className="tb-insecure" title={refused ? t('toolbar.certificat-refuse') : tabInfo?.untrustedCertificate === true ? t('toolbar.certificat-non-valide-accepte') : t('toolbar.connexion-http-sans-chiffrement')}>
               {t('toolbar.non-securise')}
             </span>
           )}

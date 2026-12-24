@@ -112,3 +112,32 @@ describe('the mark of the connection', () => {
     })
   })
 })
+
+// A certificate that was refused leaves our page under the https address: no padlock over it.
+describe('the address of a page whose certificate was refused', () => {
+  const refusedTab: RuntimeState['tabs'][string] = { loading: false, audible: false, muted: false, awake: true, certificateRefused: true }
+
+  it('is the warning sign beside the pill of the address, the toolbar away', () => {
+    const state = stateOn('https://exemple.fr/', { showToolbar: false })
+    const snapshot = { state, runtime: { ...runtime, tabs: { [state.tabs.at(-1)!.id]: refusedTab } }, engine: {}, extensions: [], downloads: [], find: null, peek: null, sidePanel: null, toast: null, platform: 'darwin', private: false } as unknown as UiSnapshot
+    const buttons = elementsOf(createElement(Sidebar, { snapshot, space: state.spaces[0]! }), undefined, underUi).filter((element) => element.type === 'button' && element.props['title'] === `${t('toolbar.infos-et-reglages-du-site')} · ⇧⌘I`)
+    expect(buttons).toHaveLength(1)
+    expect(text(buttons[0])).toBe('⚠')
+  })
+
+  it('says « Non sécurisé » in the footer of the site panel', () => {
+    const state = stateOn('https://exemple.fr/')
+    holder.snapshot = { state, extensions: [], runtime: { tabs: { [state.tabs.at(-1)!.id]: refusedTab } }, private: false }
+    const footer = balancedSpan(renderToStaticMarkup(createElement(SitePanel)), /<span class="scc-secure[^"]*">/)
+    expect(footer).toMatch(new RegExp(`^<span class="scc-secure warning">[\\s\\S]*${t('site-panel.non-securise')}[\\s\\S]*</span>$`))
+  })
+
+  it('says « Non sécurisé » in the toolbar, never a padlock', () => {
+    const state = stateOn('https://exemple.fr/')
+    const tab = state.tabs.at(-1)!
+    holder.snapshot = { state, extensions: [], runtime: { tabs: {} }, private: false }
+    const refused: RuntimeState = { ...runtime, tabs: { [tab.id]: { loading: false, audible: false, muted: false, awake: true, certificateRefused: true } } }
+    const markup = renderToStaticMarkup(createElement(Toolbar, { space: { profileId: 'default' } as never, current: tab, runtime: refused, sidebarVisible: true, fullUrl: false, draggable: false }))
+    expect(markup).toContain(`<span class="tb-insecure" title="${t('toolbar.certificat-refuse').replace(/"/g, '&quot;')}">${t('toolbar.non-securise')}</span>`)
+  })
+})

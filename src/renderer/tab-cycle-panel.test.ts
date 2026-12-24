@@ -23,13 +23,13 @@ describe('the panel of ⌃Tab', () => {
   it('draws a preview per tab, the title, site and space of the selected one, and the keys', () => {
     setLanguage('fr')
     const html = renderToStaticMarkup(createElement(TabCycle, { cards, index: 0 }))
-    expect(html).toContain('<b>Tableau de bord</b><span>tableau.exemple.fr · Maison</span>')
+    expect(html).toContain('<b>Tableau de bord</b><span>Maison · tableau.exemple.fr</span>')
     expect(html).toContain('⌃⇥')
     expect(html).toContain('⌃⇧⇥')
     expect(html).toContain('relâchez ⌃ pour ouvrir')
     // Each option is named for a screen reader, the selected one or not; a split view says both titles and « Vue scindée ».
-    expect(html).toContain('aria-label="Galerie photo · galerie.exemple.fr · Maison"')
-    expect(html).toContain('aria-label="Documentation du projet · Notes de réunion · Vue scindée · Maison"')
+    expect(html).toContain('aria-label="Galerie photo · Maison · galerie.exemple.fr"')
+    expect(html).toContain('aria-label="Documentation du projet · Notes de réunion · Maison · Vue scindée"')
     expect(html.match(/role="option"/g)).toHaveLength(3)
     expect(html.match(/aria-selected="true"/g)).toHaveLength(1)
   })
@@ -37,9 +37,15 @@ describe('the panel of ⌃Tab', () => {
   it('names each card under its preview, and shows the icon of the site where there is no picture', () => {
     setLanguage('fr')
     const html = renderToStaticMarkup(createElement(TabCycle, { cards: [{ id: 'a', members: [{ ...member('a', 'Tableau de bord', 'tableau.exemple.fr'), icon: '📊' }] }, cards[2]!], index: 0 }))
-    expect(html).toContain('<span>Tableau de bord</span></div><div class="tc-host" aria-hidden="true">tableau.exemple.fr</div>')
-    expect(html).toContain('<span>Galerie photo</span></div><div class="tc-host" aria-hidden="true">galerie.exemple.fr</div>')
+    expect(html).toContain('<span>Tableau de bord</span></div><div class="tc-host" aria-hidden="true">Maison · tableau.exemple.fr</div>')
+    expect(html).toContain('<span>Galerie photo</span></div><div class="tc-host" aria-hidden="true">Maison · galerie.exemple.fr</div>')
     expect(html).toContain('<span class="tc-big tc-big-emoji">📊</span>')
+  })
+
+  // The large icon already stands where the picture would: the small one beside the title is for a picture only.
+  it('shows the small icon beside the title over a picture only', () => {
+    const shot = renderToStaticMarkup(createElement(TabCycle, { cards: [{ id: 'a', members: [{ ...member('a', 'Tableau', 'a.fr'), thumb: 'data:image/png;base64,AA' }] }, cards[2]!], index: 0 }))
+    expect(shot.match(/class="tc-icon /g)).toHaveLength(1)
   })
 
   it('writes the reminder of the keys for the first three openings, and no more after them', () => {
@@ -55,10 +61,11 @@ describe('the panel of ⌃Tab', () => {
   })
 
   it('has a stylesheet that adds up to the size the shell gives the layer', () => {
-    const { head, foot, padding, gap, card, height } = CYCLE_PANEL
-    expect(css).toContain(`grid-template-rows: ${head}px minmax(0, 1fr) 40px ${foot - 40}px`)
+    const { foot, padding, gap, card, height } = CYCLE_PANEL
+    expect(css).toContain(`grid-template-rows: minmax(0, 1fr) auto`)
     expect(css).toContain(`.tc-card { flex: none; width: ${card.width}px; height: ${card.height}px;`)
     expect(css).toContain(`gap: ${gap}px; padding: ${padding}px; overflow-x: auto`)
-    expect(head + card.height + padding * 2 + foot).toBe(height)
+    expect(css).toContain(`height: ${foot}px; box-sizing: border-box`)
+    expect(card.height + padding * 2 + foot).toBe(height)
   })
 })

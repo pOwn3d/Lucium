@@ -61,3 +61,65 @@ describe('the page of a crashed tab: « Signaler un problème… »', () => {
     expect(open).toHaveBeenCalledOnce()
   })
 })
+
+describe('the page of a crashed tab: « Ouvrir le gestionnaire de tâches »', () => {
+  it('opens the task manager on a click, and is not drawn where the window has none', async () => {
+    const open = vi.fn()
+    const cover = crashed({ ...fakeHost(), taskManager: () => open } as never)
+    await settle()
+    cover.click('tasks')
+    expect(open).toHaveBeenCalledOnce()
+    const without = crashed({ ...fakeHost(), taskManager: () => undefined } as never)
+    await settle()
+    expect(without.loaded.at(-1)).not.toContain(`${ERROR_SCHEME}tasks`)
+  })
+
+  it('is wired from the engine to the opener the shell gave it, under the id of the page', async () => {
+    const world = await engineForPages({ ready: null })
+    const { view } = world.create('t1')
+    const open = vi.fn()
+    const opener = vi.fn(() => open)
+    ;(ElectronEngine.prototype as unknown as Record<string, (this: unknown, r: (pageId: string) => (() => void) | undefined) => void>)['setTaskManagerOpener']!.call(world.engine, opener)
+    view.webContents.emit('render-process-gone', {}, { reason: 'crashed' })
+    await settle()
+    FakeCover.made.at(-1)!.click('tasks')
+    expect(opener).toHaveBeenCalledWith('t1')
+    expect(open).toHaveBeenCalledOnce()
+  })
+})
+
+describe('the address of a refused certificate', () => {
+  it('is announced once the refusal can be read, so that the address bar never shows a padlock over it', () => {
+    const wc = new FakeContents()
+    const host = fakeHost()
+    const errors = new PageErrors(wc as never, host as never)
+    const seen: Array<[boolean, string | undefined]> = []
+    host.announceUrl.mockImplementation(() => void seen.push([errors.showsErrorPage(), errors.loadFailure()?.kind]))
+    wc.fail('https://bad.example/', -202, 'ERR_CERT_AUTHORITY_INVALID')
+    expect(seen).toEqual([[true, 'certificate']])
+  })
+})
+
+describe('the certificate page: « Revenir en lieu sûr »', () => {
+  const failOn = (canGoBack: boolean) => {
+    const wc = new FakeContents()
+    wc.canGoBack = canGoBack
+    const host = fakeHost()
+    new PageErrors(wc as never, host as never)
+    wc.fail('https://bad.example/', -202, 'ERR_CERT_AUTHORITY_INVALID')
+    wc.click('back')
+    return { wc, host }
+  }
+
+  it('goes back to the page before, where there is one', () => {
+    const { wc, host } = failOn(true)
+    expect(host.goBack).toHaveBeenCalledOnce()
+    expect(wc.loadURL).not.toHaveBeenCalled()
+  })
+
+  it('leaves for an empty page where there is none', () => {
+    const { wc, host } = failOn(false)
+    expect(host.goBack).not.toHaveBeenCalled()
+    expect(wc.loadURL).toHaveBeenCalledWith('about:blank')
+  })
+})

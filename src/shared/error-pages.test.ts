@@ -211,40 +211,51 @@ describe('the failure page', () => {
 describe('the certificate page', () => {
   const base = { kind: 'certificate' as const, url: 'https://auto-signe.test/', name: 'ERR_CERT_AUTHORITY_INVALID', nonce: 'c3rt', canGoBack: true, certificate: facts }
 
-  it('says the certificate is not valid, offers the safe way first, and « Continuer quand même… » as red words that ask once more (mockup T04c)', () => {
-    const page = renderErrorPage(base).body
-    expect(page).toContain('<span>Certificat non valide</span>')
-    expect(page).toContain('<h1>Le certificat de auto-signe.test n’est pas valable</h1>')
-    expect(page).toContain(`<a class="button" href="${errorActionUrl('back', 'c3rt')}" autofocus>Retour en lieu sûr</a>`)
-    // The way on is not a link until it is unfolded: the words only open the question, which holds the one link that goes.
-    const actions = page.slice(page.indexOf('class="actions"'), page.indexOf('class="folds"'))
-    expect(actions).toContain('<details class="confirm"><summary class="proceed">Continuer quand même…</summary><div><p>')
-    expect(actions).toContain(`<a class="proceed" href="${errorActionUrl('proceed', 'c3rt')}">Continuer vers le site</a></div></details>`)
-    expect(page.split(errorActionUrl('proceed', 'c3rt'))).toHaveLength(2)
-    // « Détails du certificat » unfolds the certificate that was refused, above the technical name.
-    expect(page).toMatch(/<span>Détails du certificat<\/span>.*sha256\/AAAA.*<span>Détails techniques<\/span>/s)
-    expect(page).toContain('Autorité &lt;test&gt;')
-    expect(page).not.toContain('class="more"')
+  /** What is folded under « Avancé » (the end of the page), and what is read without unfolding anything. */
+  const parts = (body: string): { open: string; advanced: string } => {
+    const at = body.indexOf('<details class="advanced">')
+    expect(at).toBeGreaterThan(0)
+    return { open: body.slice(0, at), advanced: body.slice(at) }
+  }
+
+  it('says in plain words that the site did not prove its identity, and leads with « Revenir en lieu sûr », then « Réessayer » (planche erreur-certificat)', () => {
+    const { open } = parts(renderErrorPage(base).body)
+    expect(open).toContain('<h1>Ce site n’a pas pu prouver son identité</h1>')
+    expect(open).toContain('La connexion avec <strong>auto-signe.test</strong> pourrait être lue ou modifiée en chemin.')
+    expect(open).toContain('Vérifiez l’adresse si vous l’avez tapée')
+    expect(open).toMatch(new RegExp(`<a class="button" href="lucium-error:back\\?n=c3rt" autofocus>Revenir en lieu sûr</a><a class="quiet" href="lucium-error:retry\\?n=c3rt">Réessayer</a>`))
+    expect(open).toContain('class="ep-tile danger"')
+    // No technical word before « Avancé ».
+    expect(open).not.toMatch(/certificat|ERR_/i)
   })
 
-  it('keeps « Plus d’options » for the http address only, when HTTPS was tried first', () => {
-    expect(renderErrorPage({ ...base, name: 'ERR_CERT_REVOKED' }).body).not.toContain('class="more"')
-    const http = renderErrorPage({ ...base, name: 'ERR_CERT_REVOKED', http: 'http://auto-signe.test/' }).body
-    expect(http).toContain('<span>Plus d’options</span>')
-    expect(http).toContain(errorActionUrl('http', 'c3rt'))
+  it('keeps the way on, the certificate, the technical name and the reason under « Avancé », folded', () => {
+    const { open, advanced } = parts(renderErrorPage(base).body)
+    expect(advanced).toContain('<span>Avancé</span>')
+    expect(advanced).toContain(`<a class="proceed" href="${errorActionUrl('proceed', 'c3rt')}">Continuer vers auto-signe.test (non sécurisé)</a>`)
+    expect(open).not.toContain(errorActionUrl('proceed', 'c3rt'))
+    expect(advanced).toMatch(/autorité reconnue.*<span>Détails du certificat<\/span>.*sha256\/AAAA.*<span>Détails techniques<\/span>.*ERR_CERT_AUTHORITY_INVALID/s)
+    expect(advanced).toContain('Autorité &lt;test&gt;')
+  })
+
+  it('puts the http address, when HTTPS was tried first, under « Avancé » too', () => {
+    const { open, advanced } = parts(renderErrorPage({ ...base, name: 'ERR_CERT_REVOKED', http: 'http://auto-signe.test/' }).body)
+    expect(advanced).toContain(errorActionUrl('http', 'c3rt'))
+    expect(open).not.toContain(errorActionUrl('http', 'c3rt'))
+    expect(renderErrorPage({ ...base, name: 'ERR_CERT_REVOKED' }).body).not.toContain(errorActionUrl('http', 'c3rt'))
   })
 
   it('offers no way on when the error cannot be bypassed', () => {
     for (const name of ['ERR_CERT_REVOKED', 'ERR_SSL_PINNED_KEY_NOT_IN_CERT_CHAIN', 'ERR_CERTIFICATE_TRANSPARENCY_REQUIRED']) {
       expect(canBypassCertificateError(name)).toBe(false)
-      expect(renderErrorPage({ ...base, name }).body).not.toContain('Continuer quand même')
+      expect(renderErrorPage({ ...base, name }).body).not.toContain('lucium-error:proceed')
     }
     expect(canBypassCertificateError('ERR_CERT_AUTHORITY_INVALID')).toBe(true)
     expect(canBypassCertificateError('ERR_CONNECTION_REFUSED')).toBe(false)
   })
 
   it('offers no way on when the certificate was not seen: there is nothing to trust', () => {
-    expect(renderErrorPage({ ...base, certificate: null }).body).not.toContain('Continuer quand même')
+    expect(renderErrorPage({ ...base, certificate: null }).body).not.toContain('lucium-error:proceed')
   })
 
   // The developer who opens a preproduction on .local, localhost or a private address learns how to open it without this page; a site of the internet
@@ -264,31 +275,49 @@ describe('the certificate page', () => {
     expect(renderErrorPage({ ...base, url: 'https://app.local/', name: 'ERR_CERT_REVOKED' }).body).not.toContain(hint)
   })
 
-  it('goes back when there is somewhere to go back to, otherwise retries', () => {
-    expect(renderErrorPage(base).body).toContain(errorActionUrl('back', 'c3rt'))
+  it('offers the safe way and « Réessayer » even with no page to go back to: the safe way then leads to an empty page', () => {
     const alone = renderErrorPage({ ...base, canGoBack: false }).body
-    expect(alone).not.toContain(errorActionUrl('back', 'c3rt'))
+    expect(alone).toContain(errorActionUrl('back', 'c3rt'))
     expect(alone).toContain(errorActionUrl('retry', 'c3rt'))
   })
 })
 
 describe('the crash page', () => {
-  it('offers « Signaler un problème… » beside « Actualiser » where the window has that sheet, and nowhere else (mock-up W06)', () => {
-    const model = { kind: 'crash', url: 'https://exemple.fr/', reason: 'oom', nonce: 'cr4sh' } as const
+  const model = { kind: 'crash', url: 'https://exemple.fr/', reason: 'oom', nonce: 'cr4sh' } as const
+
+  it('offers « Signaler un problème… » under the details where the window has that sheet, and nowhere else', () => {
     const offered = renderErrorPage({ ...model, canReport: true }).body
-    expect(offered).toMatch(/href="lucium-error:reload\?n=cr4sh"[^>]*>Actualiser<\/a><a class="quiet" href="lucium-error:report\?n=cr4sh">Signaler un problème…</)
+    expect(offered).toMatch(/Détails techniques.*Cela se répète\s\?.*<a class="link" href="lucium-error:report\?n=cr4sh">Signaler un problème…<\/a>/s)
     expect(parseErrorAction('lucium-error:report?n=cr4sh')).toEqual({ action: 'report', nonce: 'cr4sh' })
     expect(renderErrorPage(model).body).not.toContain('lucium-error:report')
+    expect(renderErrorPage(model).body).not.toContain('Cela se répète')
   })
 
-  it('says the tab crashed and offers to reload it', () => {
-    const page = renderErrorPage({ kind: 'crash', url: 'https://exemple.fr/', reason: 'oom', nonce: 'cr4sh' })
+  it('offers « Ouvrir le gestionnaire de tâches » beside « Actualiser la page » where the window has one', () => {
+    expect(renderErrorPage({ ...model, canOpenTasks: true }).body).toMatch(/href="lucium-error:reload\?n=cr4sh"[^>]*>Actualiser la page<\/a><a class="quiet" href="lucium-error:tasks\?n=cr4sh">Ouvrir le gestionnaire de tâches</)
+    expect(renderErrorPage(model).body).not.toContain('lucium-error:tasks')
+    expect(parseErrorAction('lucium-error:tasks?n=cr4sh')).toEqual({ action: 'tasks', nonce: 'cr4sh' })
+  })
+
+  it('says the tab stopped, what it costs in a banner, and offers to reload it', () => {
+    const page = renderErrorPage(model)
     expect(page.body).toContain('Cette page s’est arrêtée')
     expect(page.body).toContain('manqué de mémoire')
+    expect(page.body).toContain('Les onglets des autres sites ne sont pas touchés.')
+    expect(page.body).toContain('<div class="ep-note">')
+    expect(page.body).toContain('Ce qui était saisi et non envoyé dans un formulaire est perdu.')
     // The word of the engine is only under « Détails techniques ».
     expect(page.body).toMatch(/Détails techniques<\/span><\/summary><div><p class="code">oom<\/p>/)
     expect(page.body.match(/>oom</g)).toHaveLength(1)
     expect(page.body).toContain(`href="${errorActionUrl('reload', 'cr4sh')}"`)
+  })
+
+  // « killed » says the process was ended from outside: often the system short of memory, never for certain.
+  it('names the likely cause of a process ended from outside, without saying it for certain', () => {
+    const body = renderErrorPage({ ...model, reason: 'killed' }).body
+    expect(body).toContain('L’onglet de <strong>exemple.fr</strong> a été arrêté de l’extérieur, souvent par ')
+    expect(body).toContain('quand la mémoire manque.')
+    expect(body.match(/>killed</g)).toHaveLength(1)
   })
 
   it('does not call a clean exit a crash', () => {

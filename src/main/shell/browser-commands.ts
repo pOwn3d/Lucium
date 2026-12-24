@@ -692,6 +692,12 @@ export abstract class BrowserCommands extends BrowserOverlay {
     return !owner || owner.isPrivate() ? undefined : () => owner.openOverlay(PROBLEM_REPORT_REQUEST)
   }
 
+  /** Whether the window that holds this page has the task manager: a guest window has not. */
+  hasTaskManager(pageId: string): boolean {
+    const owner = this.ownerOf(pageId)
+    return owner !== undefined && owner !== null && !owner.isGuest()
+  }
+
   /** The page history of the current tab on one side of the current page, nearest first: what the back or forward long press lists. */
   navigationHistory(direction: 'back' | 'forward'): Array<{ index: number; title: string; url: string }> {
     const { entries, index } = this.activePage()?.navigationEntries() ?? { entries: [], index: -1 }

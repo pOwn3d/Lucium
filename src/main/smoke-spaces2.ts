@@ -835,7 +835,7 @@ export async function smokeSpaces2(ctx: SmokeContext, check: Check): Promise<voi
       browser.openWebPanel('tls')
       await sleep(1500)
       const tlsView = panelViewsOf()[0]
-      const body = tlsView ? await waitFor(async () => (await evaluate<string>(tlsView.webContents, `document.body?.innerText ?? ''`).catch(() => '')).includes('Certificat non valide'), 8000) : false
+      const body = tlsView ? await waitFor(async () => (await evaluate<string>(tlsView.webContents, `document.body?.innerText ?? ''`).catch(() => '')).includes('Ce site n’a pas pu prouver son identité'), 8000) : false
       const tlsText = tlsView ? await evaluate<string>(tlsView.webContents, `document.body?.innerText ?? ''`).catch(() => '') : ''
       check('panels: a site with an untrusted certificate shows the application\'s warning page, and nothing of the site', body && !tlsText.includes('contenu du site non vérifié'), tlsText.slice(0, 200))
       browser.dispatch({ type: 'space/panel-remove', id: mirrorSpace, panelId: 'tls' })

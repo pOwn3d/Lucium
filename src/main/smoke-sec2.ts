@@ -377,7 +377,7 @@ export async function smokeSec2({ browser, store, engine, little, win }: SmokeCo
   // A certificate error page carries the key that lets the certificate through for every tab.
   if (tlsBase) {
     const bad = await openTab(`${tlsBase}/`)
-    const showsError = async (wc: WebContents) => String(await wc.executeJavaScript('document.body ? document.body.innerText : ""')).includes('Certificat non valide')
+    const showsError = async (wc: WebContents) => String(await wc.executeJavaScript('document.body ? document.body.innerText : ""')).includes('Ce site n’a pas pu prouver son identité')
     await waitFor(() => showsError(bad.wc), 10_000)
     check('sec2 B9: the page of a refused certificate is shown', await showsError(bad.wc))
     // The certificate sheet listens to the verifications (engine/certificate-recorder.ts): on a real engine it heard this one, read its certificate, and the

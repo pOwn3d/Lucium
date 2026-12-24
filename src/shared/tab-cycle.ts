@@ -35,19 +35,17 @@ export interface CycleCard {
 }
 
 /**
- * The panel (refonte A06): a row of previews of 150 x 125 (a picture of 92 high and the icons of the tabs), and under it the title and the site of the
- * selected one and the reminder of the keys. The three parts add up to `height`; renderer/tab-cycle.css carries the same numbers (tab-cycle-panel.test.ts
- * keeps them in step).
+ * The panel (refonte A06): a row of cards of 164 x 142 (a picture of 92 high, the title, the space and site), and under it the reminder of the keys.
+ * The parts add up to `height`; renderer/tab-cycle.css carries the same numbers (tab-cycle-panel.test.ts keeps them in step).
  */
 export const CYCLE_PANEL = {
-  head: 2,
-  foot: 74,
+  foot: 34,
   /** Between the cards and the edges of their row. */
-  padding: 12,
-  gap: 10,
-  card: { width: 150, height: 142 },
-  /** Head + (card + padding on both sides) + foot. */
-  height: 242,
+  padding: 20,
+  gap: 14,
+  card: { width: 164, height: 142 },
+  /** (Card + padding on both sides) + foot. */
+  height: 216,
   /** Narrowest the panel gets: the reminder of the keys has to fit even with two cards. */
   minWidth: 480,
   /** As many cards at once; with more, the row scrolls. */
@@ -60,7 +58,7 @@ export const CYCLE_PANEL = {
   shadow: 60
 } as const
 
-/** Width of the panel for `count` entries, five at most on screen, kept inside a window of `windowWidth` px (494 for three entries). */
+/** Width of the panel for `count` entries, five at most on screen, kept inside a window of `windowWidth` px (560 for three entries). */
 export function cyclePanelWidth(count: number, windowWidth: number): number {
   const { padding, gap, card, minWidth, visible, windowMargin } = CYCLE_PANEL
   const n = Math.min(visible, Math.max(1, count))

@@ -222,6 +222,7 @@ export abstract class ElectronEngineBase {
   protected readonly blockExceptionHandlers = new Map<string, (url: string) => void>()
   protected miniOpener: ((url: string, pageId: string) => void) | undefined
   protected problemReporter: ((pageId: string) => (() => void) | undefined) | undefined
+  protected taskManagerOpener: ((pageId: string) => (() => void) | undefined) | undefined
   protected popupPolicy: ((url: string) => boolean) | undefined
   /** The address of the user's web mail service for `mailto:` links, asked at each click; null: the system's mail application. */
   protected mailHandler: () => string | null = () => null

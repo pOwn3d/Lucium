@@ -33,6 +33,16 @@ const context = (name: string, log: string[]) => ({
   clearCache: async (profileId: string) => void log.push(`cache:${name}:${profileId}`)
 })
 
+describe('the task manager of the window that holds a page', () => {
+  const has = (owner: { isGuest(): boolean } | undefined): unknown => shell['hasTaskManager']!.call(fakeBrowser({ ownerOf: () => owner }).self, 'tab-3')
+
+  it('is there in an ordinary window, not in a guest window, and not for a page no window holds', () => {
+    expect(has({ isGuest: () => false })).toBe(true)
+    expect(has({ isGuest: () => true })).toBe(false)
+    expect(has(undefined)).toBe(false)
+  })
+})
+
 describe('the preview of a link (Glance)', () => {
   function previewing(fromTab: (w: ReturnType<typeof privateBehind>) => string | undefined) {
     const w = privateBehind()

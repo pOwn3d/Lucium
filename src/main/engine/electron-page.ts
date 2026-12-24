@@ -97,7 +97,9 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
     /** How « Signaler un problème… » is opened for a page, once the shell has registered it. */
     private readonly getProblemReporter: () => ((pageId: string) => (() => void) | undefined) | undefined = () => undefined,
     /** The address of the web mail service the user chose for `mailto:` links (shared/mail-handler.ts), or null: they go to the system. */
-    private readonly getMailHandler: () => string | null = () => null
+    private readonly getMailHandler: () => string | null = () => null,
+    /** How the task manager is opened from the page of a crashed tab, once the shell has registered it. */
+    private readonly getTaskManager: () => ((pageId: string) => (() => void) | undefined) | undefined = () => undefined
   ) {
     super(id, view, win, events, relocate, networkSettled, lendHost)
     const wc = view.webContents
@@ -316,6 +318,7 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
         if (!events.keptPrivate?.(url)) this.getMiniOpener()?.(url, this.id)
       },
       problemReporter: () => this.getProblemReporter()?.(this.id),
+      taskManager: () => this.getTaskManager()?.(this.id),
       // A click in our page over a crashed tab is a click in the tab, for its pane; so is one in the reader.
       focused: () => events.focused(),
       clicked: () => events.pressed?.(),

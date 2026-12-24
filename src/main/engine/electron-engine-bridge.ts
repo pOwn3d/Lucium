@@ -227,6 +227,11 @@ export abstract class ElectronEngineBridge extends ElectronEngineBase {
     this.problemReporter = reporter
   }
 
+  /** Registers how the task manager is opened from the page of a crashed tab; set once by the shell. */
+  setTaskManagerOpener(opener: (pageId: string) => (() => void) | undefined): void {
+    this.taskManagerOpener = opener
+  }
+
   /** Register a handler for toggling block exceptions for a page. */
   setBlockExceptionHandler(pageId: string, handler: (url: string) => void): void {
     this.blockExceptionHandlers.set(pageId, handler)

@@ -27,6 +27,16 @@ describe('the page of a crashed tab', () => {
   })
 })
 
+describe('the task manager from the page of a crashed tab', () => {
+  it('is offered only where the browser says the window of the page has it (not in a guest window)', async () => {
+    const { engine, browser } = await ownWindows({ browserOwn: { hasTaskManager: vi.fn((pageId: string) => pageId !== 'guest-tab') } })
+    const opener = engine.calls.find((call) => call.name === 'setTaskManagerOpener')!.args[0] as (pageId: string) => (() => void) | undefined
+    expect(opener('guest-tab')).toBeUndefined()
+    expect(opener('tab-3')).toBeTypeOf('function')
+    expect(browser.self['hasTaskManager']).toHaveBeenLastCalledWith('tab-3')
+  })
+})
+
 describe('the windows of their own, and the size of the panels', () => {
   const ULTRAWIDE = displayOf('LG UltraWide', 3440, 1440)
   const sizes = withPanelSize({}, screenOf(ULTRAWIDE)!, 140, 1)

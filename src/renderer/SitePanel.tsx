@@ -163,7 +163,7 @@ export function SitePanel({ closing = false }: { closing?: boolean }) {
   const url = new URL(tab.url)
   const host = hostnameOf(tab.url)
   const untrusted = snapshot.runtime.tabs[tab.id]?.untrustedCertificate === true
-  const connection = connectionState(tab.url, untrusted)
+  const connection = connectionState(tab.url, untrusted || snapshot.runtime.tabs[tab.id]?.certificateRefused === true)
   // The answers remembered for a page of a container are the container's own: the panel shows those, and forgets those.
   const container = tab.container !== undefined && tab.private !== true ? state.settings.containers.find((c) => c.id === tab.container) : undefined
   const answers = (container ? container.permissions?.[url.origin] : state.sitePermissions[url.origin]) ?? {}

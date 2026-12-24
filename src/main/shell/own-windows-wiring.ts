@@ -269,6 +269,8 @@ export function createOwnWindows({ engine, store, sharedStore, browser, history,
   })
   // « Gestionnaire complet… » of the resource panel of the sidebar opens the same window as the menu.
   setTaskManagerOpener(() => taskManager.open())
+  // So does the page of a crashed tab, in every window but a guest's.
+  engine.setTaskManagerOpener((pageId) => (browser.hasTaskManager(pageId) ? () => taskManager.open() : undefined))
 
   // Lucium › À propos de Lucium: a small window in the theme, one at a time, trusted only while it exists (the same holder as the task manager's).
   const aboutWindow = new TaskManager({

@@ -746,7 +746,7 @@ export abstract class BrowserPages extends BrowserTools {
     }
     // A frozen page cannot start loading by itself: someone navigated it, which gives it a live document again.
     if (loading === true && this.frozen.delete(id)) this.setAwake(id, true)
-    const { failed: wasFailed, unread: _wasUnread, unreadMark: _wasMark, changedIcon: wasIcon, untrustedCertificate: wasUntrusted, pageLanguage: wasLanguage, translation: wasTranslation, cookieBanner: wasBanner, reader: wasReader, noArticle: wasNoArticle, ...current } =
+    const { failed: wasFailed, unread: _wasUnread, unreadMark: _wasMark, changedIcon: wasIcon, untrustedCertificate: wasUntrusted, certificateRefused: wasRefused, pageLanguage: wasLanguage, translation: wasTranslation, cookieBanner: wasBanner, reader: wasReader, noArticle: wasNoArticle, ...current } =
       this.runtime.tabs[id] ?? { loading: false, audible: false, muted: false, awake: true }
     // A new document: the language and the translation of the one before are over. The language a page tells is another one than the target (or '').
     const fresh = patch.newDocument === true
@@ -763,6 +763,14 @@ export abstract class BrowserPages extends BrowserTools {
         : false
     // A load that ended on one of our error pages marks the tab as failed (the row's red dot); the next load clears it.
     const failed = failedAfter(wasFailed === true, loading, loading === false && this.pages.get(id)?.showsError() === true)
+    // Our page about a refused certificate is on screen, or on its way: it stays so while the address loads again over it, until another document is
+    // there. A new document is told while our page still counts as shown, hence the first case.
+    const refused =
+      fresh && url !== undefined
+        ? false
+        : url !== undefined || loading !== undefined
+          ? this.pages.get(id)?.showsError() === true && this.pages.get(id)?.loadFailure()?.kind === 'certificate'
+          : wasRefused === true
     // The unread messages are read from the title the page sent, not from the tab's title: a pinned tab keeps a tidied title that has no count (tidy.ts). A page
     // that blinks its title does not make the badge blink: what a title said is held for a moment (shell/unread-watch.ts).
     const known = this.runtime.tabs[id]
@@ -779,6 +787,7 @@ export abstract class BrowserPages extends BrowserTools {
           ...current,
           ...(failed ? { failed: true as const } : {}),
           ...(untrusted ? { untrustedCertificate: true as const } : {}),
+          ...(refused ? { certificateRefused: true as const } : {}),
           ...(unread?.count !== undefined ? { unread: unread.count } : {}),
           ...(unread?.mark !== undefined ? { unreadMark: unread.mark } : {}),
           ...(iconMarked ? { changedIcon: true as const } : {}),

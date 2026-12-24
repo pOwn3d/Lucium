@@ -1,6 +1,6 @@
 // The panel of ⌃Tab (refonte A06): a row of previews of the tabs in the order they were used (the selected one ringed with the accent), each with its
-// site icon, title and domain; the title, the site and the space of the selected one under the row, and the reminder of the keys. The order and the
-// keys are not drawn here: the shell has them.
+// title, space and domain, with the icon of the site large where there is no picture; then the reminder of the keys. The title, space and site of the
+// selected one are also said to a screen reader. The order and the keys are not drawn here: the shell has them.
 // The shell moves the selection (`onCycleIndex`) as Tab is pressed and ends the panel when ⌃ is released; this only draws it.
 
 import { useEffect, useRef, useState } from 'react'
@@ -85,7 +85,7 @@ export function TabCycle({ cards, index: first }: { cards: CycleCard[]; index: n
   }, [ordinary, uses])
   const chosen = cards[index]
   const titles = (card: CycleCard): string => card.members.map((m) => m.title).join(' · ')
-  const where = (card: CycleCard): string => [card.members.length > 1 ? t('tab-cycle.vue-scindee') : card.members[0]!.host, space].filter(Boolean).join(' · ')
+  const where = (card: CycleCard): string => [space, card.members.length > 1 ? t('tab-cycle.vue-scindee') : card.members[0]!.host].filter(Boolean).join(' · ')
   return (
     <div className="tc-panel" role="group" aria-label={t('tab-cycle.onglets-recents')}>
       <div className="tc-cards" role="listbox" aria-label={t('tab-cycle.onglets-recents')}>
@@ -98,18 +98,16 @@ export function TabCycle({ cards, index: first }: { cards: CycleCard[]; index: n
             </div>
             {/* The option is named by its label: these two lines are for the eyes. */}
             <div className="tc-name" aria-hidden="true">
-              {card.members.map((m) => (
-                <Icon key={m.id} member={m} />
-              ))}
+              {card.members.map((m) => (m.thumb ? <Icon key={m.id} member={m} /> : null))}
               <span>{titles(card)}</span>
             </div>
             <div className="tc-host" aria-hidden="true">
-              {card.members.length > 1 ? t('tab-cycle.vue-scindee') : card.members[0]!.host}
+              {where(card)}
             </div>
           </div>
         ))}
       </div>
-      {/* Said by a screen reader at each step. */}
+      {/* Said by a screen reader at each step; each card shows the same words, so this is not drawn. */}
       <div className="tc-chosen" aria-live="polite" aria-atomic="true">
         <b>{chosen ? titles(chosen) : ''}</b>
         <span>{chosen ? where(chosen) : ''}</span>

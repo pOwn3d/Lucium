@@ -86,6 +86,8 @@ export interface PageErrorsHost {
   openMini?(url: string): void
   /** What opens « Signaler un problème… » for this page; undefined where there is no such sheet (a private window), and absent for a popup. */
   problemReporter?(): (() => void) | undefined
+  /** What opens the task manager from this page; undefined where the window has none (a guest window), and absent for a popup. */
+  taskManager?(): (() => void) | undefined
   /** The user clicked or typed in our page laid over the tab's (a crash): a press in the page, for its pane (`PageEvents.focused`); absent for a popup. */
   focused?(): void
   /** A mouse button went down in that page (`PageEvents.pressed`). */
@@ -243,7 +245,6 @@ export class PageErrors {
     const name = errorName(code, description)
     const upgrade = this.host.upgradeFailed(url, code, isCertificateError(name))
     if (upgrade.kind === 'fell-back') return
-    if (isNavigableUrl(url)) this.host.announceUrl(url)
     const nonce = randomUUID()
     // A navigation the focus mode refused (the request filter cancels it): our page says why and offers the pause, not the ad blocker's page.
     const focus = name === 'ERR_BLOCKED_BY_CLIENT' && isMainFrame ? (focusGate.get()?.block(url) ?? null) : null
@@ -274,6 +275,8 @@ export class PageErrors {
       const proxyExtension = routedBy.get(this.wc.session)
       this.pending = { kind: 'load', url, name, nonce, ...(proxyExtension !== undefined ? { proxyExtension } : {}) }
     }
+    // Told once the failure can be read: the shell marks the address of a refused certificate from its first display.
+    if (isNavigableUrl(url)) this.host.announceUrl(url)
   }
 
   private injectPending(): void {
@@ -340,6 +343,8 @@ export class PageErrors {
     } else if (action === 'report' && shown.kind === 'crash' && shown.canReport) {
       // The page stays under the sheet: the tab is still the crashed one when it closes.
       this.host.problemReporter?.()?.()
+    } else if (action === 'tasks' && shown.kind === 'crash' && shown.canOpenTasks) {
+      this.host.taskManager?.()?.()
     } else if (action === 'wait' && shown.kind === 'hung') {
       this.dismissCover()
     } else if (action === 'end-focus' && shown.kind === 'focus') {
@@ -356,6 +361,9 @@ export class PageErrors {
       this.host.reload()
     } else if (action === 'retry' && shown.kind !== 'crash') {
       this.host.reload()
+    } else if (action === 'back' && shown.kind === 'certificate' && !shown.canGoBack) {
+      // « Revenir en lieu sûr » with nothing to go back to (an address typed in a new tab): an empty page.
+      this.wc.loadURL('about:blank').catch((error: unknown) => console.warn('[engine] cannot leave the page of the refused certificate:', (error as Error).message))
     } else if (action === 'back' && (shown.kind === 'certificate' || shown.kind === 'status' || shown.kind === 'focus' || shown.kind === 'unsafe' || shown.kind === 'https-only' || shown.kind === 'typo' || (shown.kind === 'load' && shown.canGoBack === true))) {
       this.host.goBack()
     } else if (action === 'home' && shown.kind === 'status') {
@@ -408,7 +416,8 @@ export class PageErrors {
   private showCrash(reason: string): void {
     this.dismissCover()
     const report = this.host.problemReporter?.() ? { canReport: true as const } : {}
-    const model: ErrorPageModel = { kind: 'crash', url: this.wc.getURL(), reason, nonce: randomUUID(), ...report }
+    const tasks = this.host.taskManager?.() ? { canOpenTasks: true as const } : {}
+    const model: ErrorPageModel = { kind: 'crash', url: this.wc.getURL(), reason, nonce: randomUUID(), ...report, ...tasks }
     this.shown = model
     this.coverWith(model)
   }

@@ -572,6 +572,8 @@ export interface TabRuntime {
    * site in Developer Mode). The address says « Non sécurisé », never a padlock (`connectionState`). Absent otherwise.
    */
   untrustedCertificate?: true
+  /** Our page about a refused certificate is on screen under the https address: the address says « Non sécurisé », never a padlock. Absent otherwise. */
+  certificateRefused?: true
   /** The unread count the page shows in its own title, read before any tidying (a pinned tab shows a shorter title). Absent when the title shows none; held for a few seconds when a title stops showing it (shared/tab-messages.ts). */
   unread?: number
   /** Unread messages the title says without a number, by a mark in front of it (Slack: `!` a mention or a direct message, `*` any unread message). Absent with a count: the count says more. */

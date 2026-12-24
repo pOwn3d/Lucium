@@ -157,7 +157,7 @@ describe('the marks, as the shell writes them where the row reads them', () => {
   /** A window with the tab `a` in the background, its page showing an error page when `error.on` says so. */
   function shell(badges = true) {
     const error = { on: false }
-    const page = { showsError: () => error.on, freeze: async () => true, thaw: async () => undefined }
+    const page = { showsError: () => error.on, loadFailure: (): { kind: string; name: string } | null => null, freeze: async () => true, thaw: async () => undefined }
     const state = { settings: { tabStateBadges: badges, siteUnreadOff: [] as string[] }, tabs: [{ ...tab }] }
     const target: Record<string, unknown> = {
       runtime: { tabs: { a: { ...awake } }, canGoBack: false, canGoForward: false },
@@ -188,6 +188,37 @@ describe('the marks, as the shell writes them where the row reads them', () => {
     window.error.on = false
     window.update({ loading: false })
     expect(window.marks().failed).toBeUndefined()
+  })
+
+  // The order of a refused certificate: the address is announced, the load ends, and « Réessayer » or ⌘R loads again over our page, which stays on screen.
+  it('marks the page of a refused certificate from the announce of its address until another document is there: the address then says « Non sécurisé »', () => {
+    const window = shell()
+    window.error.on = true
+    window.page.loadFailure = () => ({ kind: 'certificate', name: 'ERR_CERT_DATE_INVALID' })
+    window.update({ url: 'https://bad.example/' })
+    expect(window.marks().certificateRefused).toBe(true)
+    window.update({ loading: false })
+    expect(window.marks().certificateRefused).toBe(true)
+    window.update({ title: 'Autre titre' })
+    expect(window.marks().certificateRefused).toBe(true)
+    window.update({ loading: true })
+    expect(window.marks().certificateRefused).toBe(true)
+    // The retry came to a page: the engine tells its document while our page still counts as shown.
+    window.update({ url: 'https://bad.example/', newDocument: true })
+    expect(window.marks().certificateRefused).toBeUndefined()
+    window.error.on = false
+    window.update({ loading: false })
+    expect(window.marks().certificateRefused).toBeUndefined()
+  })
+
+  it('drops the mark of a refused certificate when the next address fails for another reason', () => {
+    const window = shell()
+    window.error.on = true
+    window.page.loadFailure = () => ({ kind: 'certificate', name: 'ERR_CERT_DATE_INVALID' })
+    window.update({ loading: false })
+    window.page.loadFailure = () => ({ kind: 'network', name: 'ERR_NAME_NOT_RESOLVED' })
+    window.update({ url: 'https://absent.example/' })
+    expect(window.marks().certificateRefused).toBeUndefined()
   })
 
   it('marks a frozen page as frozen and asleep, and clears the mark when it runs again', async () => {

@@ -19,8 +19,10 @@ export const ERROR_TONES: readonly ErrorTone[] = ['danger', 'warn', 'neutral', '
 export interface ErrorFrame {
   /** The family of the failure, as a colour: red for what protects (an unsafe connection), amber for an address or a site, grey for the network, accent for what was blocked on purpose. */
   tone: ErrorTone
-  /** The words of the pill: the family of the failure, so that the colour is never the only sign. Plain text. */
-  label: string
+  /** The words of the pill: the family of the failure, so that the colour is never the only sign. Plain text. Not used with `tile`. */
+  label?: string
+  /** A large icon in a tinted square in place of the pill (certificate, crash): the title says what happened. */
+  tile?: boolean
   /** The status the site answered, written before the label. */
   code?: number
   /** An SVG (`errorIcon`, `currentColor`), decorative: the label says what happened. */
@@ -35,6 +37,8 @@ export interface ErrorFrame {
   content: string
   /** HTML that the caller built: the buttons (see `errorButton`). */
   actions: string
+  /** HTML that the caller built, right under the actions, before the line. */
+  below?: string
   /** HTML that the caller built, under a line: what is folded (see `errorMore`, `errorDetails`). */
   after?: string
 }
@@ -62,15 +66,15 @@ export function errorDetails(label: string, inner: string): string {
   return `<details>${summary(label)}<div>${inner}</div></details>`
 }
 
-/** A risky way on in two clicks: its red words unfold what it costs and the link that goes (a `<details>`: the page has no script). */
-export function errorConfirm(label: string, inner: string): string {
-  return `<details class="confirm"><summary class="proceed">${escapeText(label)}</summary><div>${inner}</div></details>`
+/** « Avancé »: a framed fold for what leads off the safe path and what is technical. */
+export function errorAdvanced(label: string, inner: string): string {
+  return `<details class="advanced">${summary(label)}<div>${inner}</div></details>`
 }
 
-export function errorFrame({ tone, label, code, icon, title, address, favicon, content, actions, after = '' }: ErrorFrame): string {
-  const pill = `<div class="ep-pill ${tone}">${icon}<span>${code === undefined ? '' : `<b>${code}</b> · `}${escapeText(label)}</span></div>`
+export function errorFrame({ tone, label = '', code, tile = false, icon, title, address, favicon, content, actions, below = '', after = '' }: ErrorFrame): string {
+  const head = tile ? `<div class="ep-tile ${tone}">${icon}</div>` : `<div class="ep-pill ${tone}">${icon}<span>${code === undefined ? '' : `<b>${code}</b> · `}${escapeText(label)}</span></div>`
   const line = address === undefined ? '' : `<p class="ep-addr">${favicon ?? errorIcon('globe', 16)}<span>${escapeText(address)}</span></p>`
-  return `${pill}<h1>${escapeText(title)}</h1>${line}${content}<div class="actions">${actions}</div>${after ? `<div class="folds">${after}</div>` : ''}`
+  return `${head}<h1>${escapeText(title)}</h1>${line}${content}<div class="actions">${actions}</div>${below}${after ? `<div class="folds">${after}</div>` : ''}`
 }
 
 const FRAME_STYLE = `
@@ -92,20 +96,25 @@ ul{margin:var(--sp-2) 0 0;padding-left:var(--sp-5);line-height:1.6;color:var(--t
 .code{font:var(--t-s)/1.4 var(--mono);color:var(--texte-3);user-select:text}
 .actions{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);margin-top:var(--sp-4)}
 a{color:var(--accent)}
-a.button,a.quiet,a.proceed,summary.proceed{display:inline-flex;align-items:center;min-height:28px;padding:0 var(--sp-3);border-radius:var(--r-s);text-decoration:none;font-weight:500}
+a.button,a.quiet,a.proceed{display:inline-flex;align-items:center;min-height:28px;padding:0 var(--sp-3);border-radius:var(--r-s);text-decoration:none;font-weight:500}
 a.button{background:var(--accent);color:var(--sur-accent);font-weight:var(--w-semibold)}
 a.quiet{background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--ligne);color:var(--texte)}
-a.button:hover,a.quiet:hover,a.proceed:hover,summary.proceed:hover{background-image:linear-gradient(var(--survol),var(--survol))}
-a.proceed,summary.proceed{padding:0 var(--sp-2);color:var(--danger)}
+a.button:hover,a.quiet:hover,a.proceed:hover{background-image:linear-gradient(var(--survol),var(--survol))}
+a.proceed{padding:0 var(--sp-2);margin-left:calc(-1 * var(--sp-2));color:var(--danger)}
 a:focus-visible,summary:focus-visible{outline:var(--focus-width) solid var(--accent);outline-offset:2px}
 details{color:var(--texte-2)}summary{display:flex;align-items:center;gap:var(--sp-2);list-style:none;cursor:default}
 summary::-webkit-details-marker{display:none}
 summary svg{flex:none;width:16px;height:16px}
 details[open]>summary svg{transform:rotate(90deg)}
-details.confirm[open]{flex-basis:100%}
-details.confirm>summary{display:inline-flex;width:max-content}
-details.confirm>div{margin-top:var(--sp-2);padding:var(--sp-3);border-radius:var(--r-s);background:var(--danger-doux);color:var(--texte)}
-details.confirm>div p{margin:0 0 var(--sp-2)}
+.ep-tile{display:inline-grid;place-items:center;width:44px;height:44px;margin:0 0 var(--sp-3);border-radius:12px}
+.ep-tile.danger{background:var(--danger-doux);color:var(--danger)}
+.ep-tile.neutral{background:var(--surface-2);color:var(--texte-2)}
+.ep-note{display:flex;align-items:center;gap:var(--sp-2);margin-top:var(--sp-3);padding:var(--sp-2) var(--sp-3);border-radius:var(--r-s);background:var(--danger-doux);color:var(--danger)}
+.ep-note svg{flex:none}
+.ep-advice{color:var(--texte-2)}
+details.advanced{margin-top:var(--sp-5);padding:0 var(--sp-3);border-radius:var(--r-s);box-shadow:inset 0 0 0 1px var(--ligne)}
+details.advanced>summary{min-height:36px;color:var(--texte);font-weight:var(--w-semibold)}
+details.advanced>div>p{margin:0}
 .folds{margin-top:var(--sp-4);padding-top:var(--sp-2);border-top:1px solid var(--ligne)}
 .folds summary{min-height:30px;color:var(--texte);font-weight:500}
 details>div{display:flex;flex-direction:column;align-items:flex-start;gap:var(--sp-2);padding:var(--sp-1) 0 var(--sp-2) var(--sp-5)}
