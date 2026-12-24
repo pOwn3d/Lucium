@@ -97,6 +97,8 @@ writeFileSync(join(out, 'LISEZ-MOI.md'), ['# Export de l’interface de Lucium 1
   '- Runners de la CI : pas de matériel réel (ni Touch ID, ni Windows Hello, ni caméra) ; fond d’écran et polices du runner.',
   '- `splitdrop` (voile « Scinder ») est forcé : le pan sombre à gauche vient du rendu simulé, pas de l’interface.',
   '- Windows est en 1× (écran virtuel 1920 × 1080).',
+  '- `ANIMATIONS.md` : les mouvements, en mots. Les textes du catalogue ne sont pas tous à l’écran (`TEXTES-NON-VUS.md`) : la couverture compte les écrans, menus, feuilles, boîtes et états, pas chaque phrase.',
+  '- « Appuyé » et « survolé » des contrôles sont forcés par l’outil du moteur ; les images peuvent se ressembler quand le style ne change pas.',
   '- Les données sont fictives. Une image « forcé » est la vraie interface dessinée avec un état inventé ; « système (reproduite) » est une vraie boîte du système rouverte avec les textes et les boutons du code, sans que la panne ait eu lieu ; « reproduction dessinée » n’est **pas** une capture (bandeau rouge sur l’image).',
   '- Les sélecteurs de fichiers s’ouvrent sur un dossier de démonstration.',
   '- Les infobulles et cartes au survol sont provoquées par un survol simulé.', '',

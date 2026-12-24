@@ -1,5 +1,10 @@
 [
  [
+  "^state:animations$",
+  "une image fixe ne montre pas un mouvement (ralenti essayé : instants identiques) ; durées et transitions relevées dans ANIMATIONS.md",
+  ""
+ ],
+ [
   "^state:annotation\\-texte$",
   "sans objet : l’annotation d’une page n’a pas d’outil Texte (il est dans la feuille d’annotation d’une capture)",
   ""

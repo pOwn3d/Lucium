@@ -243,13 +243,20 @@ export function stateScenes(dir) {
   add('hors-ligne', 'Hors ligne', 'Ouvrir une page sans réseau', null, {
     async open(app) {
       await tab(app, 'formulaire.html')
-      await app.main(({ webContents }) => webContents.getAllWebContents().find((c) => c.getURL().includes('formulaire.html')).session.enableNetworkEmulation({ offline: true }))
-      await app.ui(`window.lucium.submitUrl('http://atelier.example/hors-ligne', 'current')`)
-      await sleep(2500)
+      await app.main(async ({ webContents }, url) => {
+        const page = webContents.getAllWebContents().find((c) => c.getURL().includes('formulaire.html'))
+        if (!page.debugger.isAttached()) page.debugger.attach('1.3')
+        await page.debugger.sendCommand('Network.enable')
+        await page.debugger.sendCommand('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 })
+      })
+      await app.ui(`window.lucium.submitUrl(${JSON.stringify(SITE + 'article.html?hors-ligne')}, 'current')`)
+      await sleep(3000)
       return 'réel'
     },
     async close(app) {
-      await app.main(({ session, webContents }) => { for (const c of webContents.getAllWebContents()) c.session.disableNetworkEmulation(); session.defaultSession.disableNetworkEmulation() })
+      await app.main(async ({ webContents }) => {
+        for (const c of webContents.getAllWebContents()) if (c.debugger.isAttached() && /^(https?|chrome-error|lucium)/.test(c.getURL())) await c.debugger.sendCommand('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 })
+      })
       const state = await app.snapshot()
       await app.dispatch({ type: 'tab/close', id: state.activeTabBySpace[state.activeSpaceId] }, 500)
     }
@@ -289,7 +296,7 @@ export function stateScenes(dir) {
   add('glisser-deposer', 'Glisser un onglet dans la barre latérale', 'Glisser-déposer', null, {
     async open(app) {
       await tab(app, 'formulaire.html')
-      await app.ui(`(() => { const rows = [...document.querySelectorAll('.tab-main')]; if (rows.length < 3) throw new Error('not enough tabs'); const data = new DataTransfer(); const from = rows.at(-1); const to = rows.at(-3); const at = (e) => { const r = e.getBoundingClientRect(); return { clientX: r.x + r.width / 2, clientY: r.y + 4 } }; const fire = (e, type) => e.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: data, ...at(e) })); window.__drag = () => fire(from, 'dragend'); fire(from, 'dragstart'); fire(to, 'dragenter'); fire(to, 'dragover'); setTimeout(() => fire(to, 'dragover'), 150) })()`)
+      await app.ui(`(() => { const rows = [...document.querySelectorAll('.tab-main')]; if (rows.length < 3) throw new Error('not enough tabs'); const data = new DataTransfer(); const from = rows.at(-1); const to = rows.at(-3); const at = (e) => { const r = e.getBoundingClientRect(); return { clientX: r.x + r.width / 2, clientY: r.y + 4 } }; const fire = (e, type) => e.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: data, ...at(e) })); fire(from, 'dragstart'); fire(to, 'dragenter'); const over = setInterval(() => fire(to, 'dragover'), 100); window.__drag = () => { clearInterval(over); fire(from, 'dragend') } })()`)
       await sleep(900)
       return FORCED
     },

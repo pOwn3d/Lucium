@@ -3,7 +3,7 @@
 // <runs folder> holds one folder per run, named in the order of runs.json. Runs on a CI runner: it prints with a headless browser.
 
 import { execFileSync } from 'node:child_process'
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { chromium } from '@playwright/test'
@@ -13,6 +13,10 @@ const [source, out] = process.argv.slice(2)
 if (!source || !out) throw new Error('usage: node assemble.mjs <runs> <output>')
 const runs = JSON.parse(readFileSync(join(HERE, 'runs.json'), 'utf8'))
 const merged = join(source, 'merged')
+// Scenes of a first run that a later script replaced by others: left out.
+const STALE = new Set(['01-fenetre/video-onglet-quitte', '13-annotation/forme'])
+// A movement is not told by a still picture: the four moments taken of it came out alike.
+const STILL = /^animation-/
 const lines = (file) => readFileSync(file, 'utf8').trim().split('\n').map((line) => JSON.parse(line))
 
 for (const system of ['macos', 'windows', 'linux']) {
@@ -25,8 +29,12 @@ for (const system of ['macos', 'windows', 'linux']) {
     const from = existsSync(join(base, system)) ? join(base, system) : base
     if (!existsSync(join(from, 'pictures.jsonl'))) continue
     for (const row of lines(join(from, 'pictures.jsonl'))) {
-      const file = row.file && join(from, row.file)
-      if (row.file && !existsSync(file)) continue
+      if (STALE.has(`${row.group}/${row.id}`) || (row.group === '16-etats' && STILL.test(row.id))) continue
+      // macOS writes the accents of a file name apart from their letter (NFD): the runner of this job tells the two spellings apart.
+      const file = row.file && [row.file, row.file.normalize('NFD'), row.file.normalize('NFC')].map((name) => join(from, name)).find((path) => existsSync(path))
+      if (row.file && !file) { console.warn(`${system}, run ${run}: no file ${row.file}`); continue }
+      // The first runs wrote one identifier with a space.
+      if (row.covers) row.covers = row.covers.map((id) => id.replace(/^(state:annotation-.*?) /, '$1-'))
       // A picture is kept by its file; a failure or a skip never hides a picture of the same scene and theme.
       const key = `${row.group}/${row.id}/${row.theme ?? ''}`
       if (!row.file && rows.get(key)?.file) continue
@@ -45,6 +53,15 @@ for (const system of ['macos', 'windows', 'linux']) {
 }
 
 mkdirSync(out, { recursive: true })
+// The movements, told in words: every animation and transition of the style sheets.
+const sheets = readdirSync(join(HERE, '../../src/renderer'), { recursive: true }).filter((name) => name.endsWith('.css')).sort()
+const moves = sheets.flatMap((name) => {
+  const css = readFileSync(join(HERE, '../../src/renderer', name), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+  const found = [...css.matchAll(/(@keyframes\s+[\w-]+)|((?:^|[;{\s])(?:transition|animation)\s*:\s*[^;}]+)/g)].map((m) => (m[1] ?? m[2]).replace(/^[;{\s]+/, '').replace(/\s+/g, ' ').trim())
+  return found.length > 0 ? [`## ${name}`, '', ...[...new Set(found)].map((line) => `- \`${line}\``), ''] : []
+})
+writeFileSync(join(out, 'ANIMATIONS.md'), ['# Animations et transitions, relevées dans les feuilles de style', '', 'Une image fixe ne montre pas un mouvement : voici ce que le code en dit. Les durées écrites par variable (`var(--…)`) sont définies dans `tokens.css`.', '', ...moves].join('\n'))
+
 execFileSync('node', [join(HERE, 'report.mjs'), merged, out, join(HERE, 'reasons.json')], { stdio: 'inherit' })
 
 // ---------- the document ----------
