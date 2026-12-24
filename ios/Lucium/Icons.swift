@@ -11,6 +11,8 @@ enum Icon: String {
     case plus = "IconPlus", person = "IconPerson", check = "IconCheck"
     case commands = "icon-commands", pin = "icon-pin", archive = "icon-archive", star = "icon-star", restore = "icon-restore"
     case trash = "icon-trash", rename = "icon-rename", folderPlus = "icon-folder-plus", more = "icon-more", sidebar = "icon-sidebar", download = "icon-download"
+    // The five pictures of the error screen (board ER01), chosen by `LoadFailure.iconName`.
+    case errorAddress = "icon-err-address", errorCertificate = "icon-err-cert", errorLocal = "icon-err-local", errorOffline = "icon-err-offline", errorRedirect = "icon-err-redirect"
     case settings = "icon-settings", bookmark = "icon-bookmark", later = "icon-later", history = "icon-history"
 
     var image: Image { Image(rawValue) }

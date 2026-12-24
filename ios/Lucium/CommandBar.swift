@@ -9,7 +9,6 @@ struct CommandBar: View {
     @State private var text: String
     @State private var filter: Filter?
     @FocusState private var focused: Bool
-    @State private var forgetting = HistoryForgetting()
     @Environment(\.locale) private var locale
     @ScaledMetric(relativeTo: .body) private var bodyLine = 22.0
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -152,9 +151,9 @@ struct CommandBar: View {
                 Section {
                     ForEach(day.entries) { entry in
                         historyRow(entry)
-                            // No destructive role: the system would take the row away before the person said yes.
-                            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                                Button("command.history.forget") { forgetting.ask(entry) }.tint(.danger)
+                            // One button, and a full swipe deletes at once (board HI01).
+                            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                                Button("history.delete", role: .destructive) { model.forgetHistoryEntry(entry) }.tint(.danger)
                             }
                             .listRowInsets(EdgeInsets(top: 0, leading: Gap.s, bottom: 0, trailing: Gap.s))
                             .listRowSeparator(.hidden)
@@ -166,26 +165,9 @@ struct CommandBar: View {
         }
         .listStyle(.plain)
         .scrollDismissesKeyboard(.interactively)
-        .confirmationDialog("history.forget.title", isPresented: Binding(get: { forgetting.pending != nil }, set: { if !$0 { forgetting.cancel() } }),
-                            titleVisibility: .visible, presenting: forgetting.pending) { entry in
-            // The entry presented, not `forgetting.confirm()` alone: the dialog may clear its binding before the button runs.
-            Button("command.history.forget", role: .destructive) {
-                forgetting.ask(entry)
-                if let confirmed = forgetting.confirm() { model.forgetHistoryEntry(confirmed) }
-            }
-            Button("spaces.cancel", role: .cancel) { forgetting.cancel() }
-        } message: { entry in
-            Text(verbatim: entry.title.isEmpty ? AddressResolver.host(of: entry.url) : entry.title)
-        }
     }
 
-    private func dayTitle(_ day: HistoryDay) -> Text {
-        switch day.label {
-        case .today: Text("history.day.today")
-        case .yesterday: Text("history.day.yesterday")
-        case .date: Text(verbatim: day.start.formatted(Date.FormatStyle(date: .long, time: .omitted).locale(locale)))
-        }
-    }
+    private func dayTitle(_ day: HistoryDay) -> Text { HistoryScreen.dayTitle(day, locale: locale) }
 
     /// The line the Go key runs, first in the list and drawn as the one that is chosen (the tint of a chosen row), as the Mac's bar does.
     @ViewBuilder private func enterRow(_ resolved: ResolvedInput, query: String) -> some View {

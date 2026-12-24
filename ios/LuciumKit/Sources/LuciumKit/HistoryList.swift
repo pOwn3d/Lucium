@@ -1,8 +1,10 @@
 import Foundation
 
-/// The history list of the command bar: its pages by day, the address cut only where it can be, and the deletion that asks first.
+/// The history list of the command bar: its pages by day, the address cut only where it can be. A swipe deletes one page at once; only « Clear… » asks
+/// first (HistoryScreen.swift).
 public struct HistoryDay: Equatable, Identifiable, Sendable {
-    public enum Label: Equatable, Sendable { case today, yesterday, date }
+    /// `weekday` is a day of the last week, told with its name; `date` an older one, told by its date alone.
+    public enum Label: Equatable, Sendable { case today, yesterday, weekday, date }
 
     /// Midnight of the day, in the calendar of the phone.
     public let start: Date
@@ -15,8 +17,9 @@ public struct HistoryDay: Equatable, Identifiable, Sendable {
         let today = calendar.startOfDay(for: Date(timeIntervalSince1970: now / 1000))
         let yesterday = calendar.date(byAdding: .day, value: -1, to: today)
         let days = Dictionary(grouping: entries) { calendar.startOfDay(for: Date(timeIntervalSince1970: $0.lastVisitAt / 1000)) }
+        let weekAgo = calendar.date(byAdding: .day, value: -6, to: today) ?? today
         return days.keys.sorted(by: >).map { start in
-            HistoryDay(start: start, label: start == today ? .today : start == yesterday ? .yesterday : .date, entries: days[start] ?? [])
+            HistoryDay(start: start, label: start == today ? .today : start == yesterday ? .yesterday : start >= weekAgo ? .weekday : .date, entries: days[start] ?? [])
         }
     }
 }
@@ -36,16 +39,16 @@ public enum HostLines {
     }
 }
 
-/// The deletion by swipe waits here for a yes: nothing goes until `confirm`.
-public struct HistoryForgetting: Equatable, Sendable {
-    public private(set) var pending: HistoryEntry?
+/// What « Clear… » of the history screen offers: the last hour, the day under way, or all of it.
+public enum HistoryClearSpan: CaseIterable, Sendable {
+    case lastHour, today, all
 
-    public init() {}
-
-    public mutating func ask(_ entry: HistoryEntry) { pending = entry }
-    public mutating func cancel() { pending = nil }
-    public mutating func confirm() -> HistoryEntry? {
-        defer { pending = nil }
-        return pending
+    /// The first moment, in milliseconds, of what is cleared.
+    public func start(calendar: Calendar, now: Double) -> Double {
+        switch self {
+        case .lastHour: now - 3_600_000
+        case .today: calendar.startOfDay(for: Date(timeIntervalSince1970: now / 1000)).timeIntervalSince1970 * 1000
+        case .all: 0
+        }
     }
 }

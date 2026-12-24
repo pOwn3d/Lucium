@@ -64,6 +64,7 @@ enum SyncConflictTexts {
         "sync-conflict.setting-auto-archive-hours": "conflict.setting.auto-archive-hours",
         "sync-conflict.setting-search-url-template": "conflict.setting.search-url-template",
         "sync-conflict.setting-profile-names": "conflict.setting.profile-names",
+        "sync-conflict.setting-reader-themes": "conflict.setting.reader-themes",
         "sync-conflict.row-set": "conflict.row.set",
         "sync-conflict.row-moved": "conflict.row.moved",
         "sync-conflict.row-on": "conflict.row.on",

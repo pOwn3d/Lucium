@@ -16,6 +16,26 @@ struct SidebarContent {
 }
 
 extension BrowserModel {
+    /// The choice kept in the data folder; the one of a first launch when there is none or it cannot be read (said, never silent).
+    static func sidebarPreference(in file: URL?) -> SidebarPreference {
+        guard let file, FileManager.default.fileExists(atPath: file.path) else { return SidebarPreference() }
+        do {
+            return try JSONDecoder().decode(SidebarPreference.self, from: Data(contentsOf: file))
+        } catch {
+            print("[sidebar] the choice of the sidebar cannot be read, the default one is used: \(error)")
+            return SidebarPreference()
+        }
+    }
+
+    func saveSidebarPreference() {
+        guard let sidebarFile else { return }
+        do {
+            try JSONEncoder().encode(sidebarPreference).write(to: sidebarFile, options: .atomic)
+        } catch {
+            print("[sidebar] the choice of the sidebar was not written: \(error)")
+        }
+    }
+
     func sidebarContent(expanded: Set<String>) -> SidebarContent {
         SidebarContent(favorites: favorites,
                        outline: SidebarOutline.rows(children: { pinnedRows(inside: $0) }, expanded: expanded),

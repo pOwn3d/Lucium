@@ -8,7 +8,6 @@ import SwiftUI
 struct SettingsScreen: View {
     @Bindable var model: BrowserModel
     @State private var path: [SettingsRow]
-    @State private var confirmingReset = false
     @Environment(\.locale) private var locale
 
     init(model: BrowserModel) {
@@ -32,7 +31,7 @@ struct SettingsScreen: View {
             .navigationTitle("settings.title")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("tabs.done") { model.settingsShown = false } } }
-            .navigationDestination(for: SettingsRow.self) { row in page(row) }
+            .navigationDestination(for: SettingsRow.self) { row in SettingsPage(model: model, row: row) }
         }
         .onDisappear { model.settingsStart = nil }
     }
@@ -96,17 +95,7 @@ struct SettingsScreen: View {
             link(row, "sync.title") { Text(model.sync?.settings.enabled == true ? "settings.lock.on" : "settings.lock.off") }
         case .about:
             link(row, "settings.about.title") { EmptyView() }
-        case .reset:
-            // Destructive and one tap away from the list: it asks first, and says what it leaves alone.
-            Button("settings.reset.button", role: .destructive) { confirmingReset = true }
-                .frame(minHeight: 44)
-                .disabled(model.changedSettingsRows.isEmpty)
-                .confirmationDialog("settings.reset.confirm.title", isPresented: $confirmingReset, titleVisibility: .visible) {
-                    Button("settings.reset.confirm.action", role: .destructive) { model.resetSettings() }
-                    Button("tabs.cancel", role: .cancel) {}
-                } message: {
-                    Text("settings.reset.confirm.message \(model.profileTitle)")
-                }
+        case .reset: ResetSettingsButton(model: model)
         }
     }
 
@@ -124,6 +113,15 @@ struct SettingsScreen: View {
                 .frame(minHeight: 44)
         }
     }
+}
+
+/// The page a row opens: pushed by the list of the phone, shown on the right of the iPad's two columns.
+struct SettingsPage: View {
+    @Bindable var model: BrowserModel
+    let row: SettingsRow
+    @Environment(\.locale) private var locale
+
+    var body: some View { page(row) }
 
     @ViewBuilder private func page(_ row: SettingsRow) -> some View {
         switch row {
@@ -143,6 +141,24 @@ struct SettingsScreen: View {
         case .about: AboutScreen(languageCode: locale.language.languageCode?.identifier)
         case .reset: EmptyView()
         }
+    }
+}
+
+/// « Reset the settings »: destructive and one tap away from the list, so it asks first and says what it leaves alone.
+struct ResetSettingsButton: View {
+    @Bindable var model: BrowserModel
+    @State private var confirmingReset = false
+
+    var body: some View {
+        Button("settings.reset.button", role: .destructive) { confirmingReset = true }
+            .frame(minHeight: 44)
+            .disabled(model.changedSettingsRows.isEmpty)
+            .confirmationDialog("settings.reset.confirm.title", isPresented: $confirmingReset, titleVisibility: .visible) {
+                Button("settings.reset.confirm.action", role: .destructive) { model.resetSettings() }
+                Button("tabs.cancel", role: .cancel) {}
+            } message: {
+                Text("settings.reset.confirm.message \(model.profileTitle)")
+            }
     }
 }
 
@@ -236,6 +252,16 @@ struct TabsSettingsScreen: View {
                 Text("settings.tabs.awake.header").foregroundStyle(.secondaryText)
             } footer: {
                 Text("settings.tabs.awake.footer").foregroundStyle(.secondaryText)
+            }
+            if !model.isPhone {
+                Section {
+                    Toggle("settings.sidebar.landscape", isOn: $model.sidebarPreference.landscape).frame(minHeight: 44)
+                    Toggle("settings.sidebar.portrait", isOn: $model.sidebarPreference.portrait).frame(minHeight: 44)
+                } header: {
+                    Text("sidebar.title").foregroundStyle(.secondaryText)
+                } footer: {
+                    Text("settings.sidebar.footer").foregroundStyle(.secondaryText)
+                }
             }
         }
         .navigationTitle("settings.tabs.title")

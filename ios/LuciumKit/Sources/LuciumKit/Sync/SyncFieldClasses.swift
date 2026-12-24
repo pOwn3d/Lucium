@@ -31,7 +31,7 @@ public enum SyncFieldClasses {
     ]
 
     /// The closed list of settings (§10.3): nothing is "every setting but these".
-    public static let settingKeys = ["httpsUpgrade", "sendGpc", "stripTrackingParams", "stripCopiedLinks", "protectionBaseline", "autoArchiveHours", "searchUrlTemplate", "profileNames"]
+    public static let settingKeys = ["httpsUpgrade", "sendGpc", "stripTrackingParams", "stripCopiedLinks", "protectionBaseline", "autoArchiveHours", "searchUrlTemplate", "profileNames", "readerThemes"]
 
     /// The kinds that are code or secrets: never sent, never taken, whatever a device says (§10.5).
     public static let neverKinds = ["boost", "userScript", "extension", "password", "vault", "lock", "history", "cookie", "session"]

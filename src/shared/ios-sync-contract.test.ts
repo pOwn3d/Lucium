@@ -10,6 +10,7 @@ import { isIPv4, isIPv6, BlockList } from 'node:net'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { cleanReaderThemes } from './reader-theme'
 import { defaultSettings } from './model'
 import { LOCK_SETTING_KEYS } from './lock'
 
@@ -706,6 +707,7 @@ function settingValueProblem(key: string, value: unknown): boolean {
     case 'autoArchiveHours': return typeof value !== 'number' || !Number.isFinite(value) || value < 0
     case 'searchUrlTemplate': return typeof value !== 'string' || !messageVectors.searchEngines.includes(value)
     case 'profileNames': return !isObject(value) || !Object.values(value).every((v) => typeof v === 'string')
+    case 'readerThemes': return !Array.isArray(value) || cleanReaderThemes(value).length !== value.length
     default: return true
   }
 }

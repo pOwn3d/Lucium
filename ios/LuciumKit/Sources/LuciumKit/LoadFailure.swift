@@ -36,6 +36,21 @@ public struct LoadFailure: Equatable, Sendable {
     /// screen, and nil when the failure was not made from an error (the tests, a screen built by hand).
     public let detail: String?
 
+    /// A device of the person's own network that did not answer: its own title, sentence and picture (board ER01).
+    public var isUnreachableLocalDevice: Bool { isLocalNetwork && Self.notAnswering.contains(kind) }
+
+    /// The picture of the screen (board ER01): five of them, the name of an image of the asset catalogue. Everything that is not one of the four
+    /// particular cases shares the crossed-out cloud.
+    public var iconName: String {
+        if isUnreachableLocalDevice { return "icon-err-local" }
+        return switch kind {
+        case .badAddress: "icon-err-address"
+        case .certificate, .secureConnection: "icon-err-cert"
+        case .tooManyRedirects: "icon-err-redirect"
+        case .offline, .hostNotFound, .timedOut, .cannotConnect, .connectionLost, .other: "icon-err-offline"
+        }
+    }
+
     /// The one main button of the screen: what can actually get the person out of this kind of failure.
     public enum Action: Equatable, Sendable { case retry, editAddress, goBack, eraseSiteData, search }
 

@@ -32,8 +32,8 @@ public enum SpaceAccent {
     /// ground of a form (a blue hue), so the tint is the text accent there; the dark ink of `onAccent` holds on it too.
     public static func tint(hue: Double, dark: Bool) -> HexColor { dark ? text(hue: hue, dark: true) : accent(hue: hue, dark: false) }
 
-    /// `--on-accent`: the ink on an accent fill, white in the light scheme and a near-black blue in the dark one.
-    public static func onAccent(dark: Bool) -> HexColor { dark ? HexColor(red: 0x0c, green: 0x0f, blue: 0x1a) : HexColor(red: 255, green: 255, blue: 255) }
+    /// The ink on an accent fill, white in the light scheme and near-black in the dark one (#16141F, the rule common to the iOS boards of 24 December 2026).
+    public static func onAccent(dark: Bool) -> HexColor { dark ? HexColor(red: 0x16, green: 0x14, blue: 0x1f) : HexColor(red: 255, green: 255, blue: 255) }
 
     private static func normalized(_ hue: Double) -> Double { ((hue.rounded().truncatingRemainder(dividingBy: 360)) + 360).truncatingRemainder(dividingBy: 360) }
 }

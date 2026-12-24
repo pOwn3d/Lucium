@@ -46,8 +46,13 @@ struct BrowserScreen: View {
                 SpacesSheet(model: model)
                     .preferredColorScheme(model.forcedColorScheme)
             }
-            .sheet(isPresented: $model.settingsShown) {
+            // A sheet on the phone; the whole screen, in two columns, where there is the room for the sidebar (board IP03).
+            .sheet(isPresented: Binding(get: { model.settingsShown && !model.usesSidebar }, set: { model.settingsShown = $0 })) {
                 SettingsScreen(model: model)
+                    .preferredColorScheme(model.forcedColorScheme)
+            }
+            .fullScreenCover(isPresented: Binding(get: { model.settingsShown && model.usesSidebar }, set: { model.settingsShown = $0 })) {
+                SettingsSplitScreen(model: model)
                     .preferredColorScheme(model.forcedColorScheme)
             }
             .sheet(isPresented: $model.keptShown) {
@@ -55,7 +60,7 @@ struct BrowserScreen: View {
                     .preferredColorScheme(model.forcedColorScheme)
             }
             .modifier(SiteDataFlow(model: model))
-            .sheet(isPresented: Binding(get: { model.downloads.sheetShown }, set: { model.downloads.sheetShown = $0 })) {
+            .sheet(isPresented: Binding(get: { model.downloads.sheetShown && !model.usesSidebar }, set: { model.downloads.sheetShown = $0 })) {
                 DownloadsSheet(downloads: model.downloads)
                     .preferredColorScheme(model.forcedColorScheme)
             }
@@ -81,11 +86,19 @@ struct BrowserScreen: View {
         } else {
             // The room the window has decides: the sidebar of the iPad in landscape, the bar at the bottom everywhere else (`NavigationLayout`).
             GeometryReader { geometry in
-                switch NavigationLayout.choose(width: geometry.size.width, height: geometry.size.height,
-                                               regularWidth: horizontalSizeClass == .regular, regularHeight: verticalSizeClass == .regular,
-                                               largeText: typeSize.isAccessibilitySize) {
+                let navigation = NavigationLayout.choose(width: geometry.size.width, height: geometry.size.height,
+                                                         regularWidth: horizontalSizeClass == .regular, regularHeight: verticalSizeClass == .regular,
+                                                         largeText: typeSize.isAccessibilitySize)
+                // What the layout drawn and the orientation are, told to the model (the keyboard, the popovers and the settings read them).
+                Color.clear
+                    .accessibilityHidden(true)
+                    .allowsHitTesting(false)
+                    .onChange(of: navigation == .sidebar, initial: true) { _, sidebar in model.usesSidebar = sidebar }
+                    .onChange(of: geometry.size.height > geometry.size.width, initial: true) { _, portrait in model.padPortrait = portrait }
+                switch navigation {
                 case .sidebar:
-                    SidebarLayout(model: model, sidebarShown: $model.padSidebarShown, expandedFolders: $expandedFolders)
+                    SidebarLayout(model: model, sidebarShown: $model.padSidebarShown, expandedFolders: $expandedFolders,
+                                  overlays: geometry.size.height > geometry.size.width, width: geometry.size.width)
                 case .bottomBar:
                     // On an iPhone the sidebar slides out from the left edge, above the page and the bar (decision of the project lead, 18 November 2026).
                     if EdgeDrawer.isAvailable(layout: .bottomBar, isPhone: model.isPhone) {

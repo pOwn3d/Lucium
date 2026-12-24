@@ -5,6 +5,7 @@ import SwiftUI
 enum SheetRoute: Hashable {
     case folder(String)
     case archive
+    case history
 }
 
 /// A tab as a row of the sheet (mockup `C2`): its tile, its title, its site (and "on screen" for the one that is), a check for the one on screen,

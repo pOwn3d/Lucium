@@ -118,6 +118,16 @@ public struct HistoryBook: Codable, Equatable, Sendable {
         profiles.removeValue(forKey: profileId) != nil
     }
 
+    /// Forgets the pages of `profileId` last visited at `start` (milliseconds) or later. A page visited before and again since goes too: its one line
+    /// holds its last visit.
+    public mutating func clear(profileId: String, since start: Double) -> Bool {
+        guard let entries = profiles[profileId] else { return false }
+        let kept = entries.filter { $0.lastVisitAt < start }
+        guard kept.count != entries.count else { return false }
+        profiles[profileId] = kept.isEmpty ? nil : kept
+        return true
+    }
+
     /// Forgets the history of every profile.
     @discardableResult
     public mutating func clearAll() -> Bool {

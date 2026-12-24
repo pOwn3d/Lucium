@@ -23,15 +23,18 @@ struct LoadFailureView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 16) {
-                Image("icon-reload")
-                    .resizable().scaledToFit().frame(width: 44, height: 44)
+                Image(failure.iconName)
+                    .renderingMode(.template)
+                    .resizable().scaledToFit().frame(width: 40, height: 40)
                     .foregroundStyle(.secondaryText)
+                    .frame(width: 72, height: 72)
+                    .background(.fill.tertiary, in: Circle())
                     .accessibilityHidden(true)
-                Text(Self.title(failure.kind))
+                Text(failure.isUnreachableLocalDevice ? "loadfailure.local-device.title" : Self.title(failure.kind))
                     .font(.title2.bold())
                     .multilineTextAlignment(.center)
                     .accessibilityAddTraits(.isHeader)
-                Text(Self.text(failure.kind, site: failure.site))
+                Text(failure.isUnreachableLocalDevice ? "loadfailure.local-device.text \(failure.site)" : Self.text(failure.kind, site: failure.site))
                     .font(.body)
                     .foregroundStyle(.secondaryText)
                     .multilineTextAlignment(.center)

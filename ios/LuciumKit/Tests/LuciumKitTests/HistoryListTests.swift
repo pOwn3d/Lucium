@@ -22,7 +22,7 @@ final class HistoryListTests: XCTestCase {
         let entries = [entry("old", milliseconds(20, 9)), entry("late", milliseconds(25, 23, 59)), entry("night", milliseconds(26, 0, 5)),
                        entry("early", milliseconds(25, 0, 1))]
         let days = HistoryDay.group(entries, calendar: calendar, now: milliseconds(26, 12))
-        XCTAssertEqual(days.map(\.label), [.today, .yesterday, .date])
+        XCTAssertEqual(days.map(\.label), [.today, .yesterday, .weekday])
         XCTAssertEqual(days.map { $0.entries.map(\.title) }, [["night"], ["late", "early"], ["old"]])
     }
 
@@ -39,17 +39,6 @@ final class HistoryListTests: XCTestCase {
         XCTAssertEqual(HostLines.candidates("localhost"), ["localhost"])
     }
 
-    func testASwipeForgetsNothingBeforeTheYes() {
-        var forgetting = HistoryForgetting()
-        XCTAssertNil(forgetting.confirm())
-        forgetting.ask(entry("a", 0))
-        XCTAssertEqual(forgetting.pending?.title, "a")
-        forgetting.cancel()
-        XCTAssertNil(forgetting.confirm())
-        forgetting.ask(entry("b", 0))
-        XCTAssertEqual(forgetting.confirm()?.title, "b")
-        XCTAssertNil(forgetting.pending)
-    }
 
     /// Reads the colour the application draws with, in the asset catalogue, and lays it on the ground of the list.
     func testTheSecondaryInkIsReadableInBothSchemes() throws {

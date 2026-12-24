@@ -43,7 +43,11 @@ extension ShapeStyle where Self == Color {
 
 extension Color {
     /// An error or a destructive action.
-    static let danger = Color(.systemRed)
+    static let danger = Color("Danger")
+    /// The veil over the page while the sidebar lies on it, on an iPad held in portrait (board IP02).
+    static let sidebarVeil = Color("SidebarVeil")
+    /// The paper of a QR code: white in both schemes, a camera reads dark on light.
+    static let qrPaper = Color("QrPaper")
     /// A success (a conflict settled, a step done).
     static let success = Color(.systemGreen)
     /// A pinned tab.

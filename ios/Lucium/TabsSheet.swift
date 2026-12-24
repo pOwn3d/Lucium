@@ -32,6 +32,9 @@ struct TabsSheet: View {
                 switch route {
                 case .folder(let id): FolderPage(model: model, folderId: id, path: $path)
                 case .archive: ArchiveScreen(model: model)
+                case .history:
+                    HistoryScreen(model: model) { model.tabsSheetShown = false }
+                        .toolbar { ToolbarItem(placement: .confirmationAction) { Button("tabs.done") { model.tabsSheetShown = false } } }
                 }
             }
         }
@@ -46,22 +49,17 @@ struct TabsSheet: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: Gap.s) {
-            // At the largest sizes of text a row of pills cuts a name at the edge of the screen: the menu of the sideways bar shows the one in use
-            // whole, and lists the others.
-            if typeSize.isAccessibilitySize {
-                spaceMenu
-            } else {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: Gap.xs) {
-                        ForEach(model.spaces) { space in spacePill(space) }
-                        Button {
-                            // The spaces sheet takes this one's place, as it did before this screen was drawn.
-                            model.tabsSheetShown = false
-                            model.spacesSheetShown = true
-                        } label: { IconView(.more).frame(width: 44, height: 44).contentShape(Rectangle()) }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel(Text("spaces.title"))
-                    }
+            // The names stay whole and the row scrolls sideways, at every size of text (board AX01).
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: Gap.xs) {
+                    ForEach(model.spaces) { space in spacePill(space) }
+                    Button {
+                        // The spaces sheet takes this one's place, as it did before this screen was drawn.
+                        model.tabsSheetShown = false
+                        model.spacesSheetShown = true
+                    } label: { IconView(.more).frame(width: 44, height: 44).contentShape(Rectangle()) }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(Text("spaces.title"))
                 }
             }
             if layout.showsProfile {
@@ -330,17 +328,35 @@ struct TabsSheet: View {
     }
 
     @ViewBuilder private var keptAndArchive: some View {
-        Section { keptRow }
+        Section {
+            keptRow
+            if model.historyAvailable { historyRow }
+        }
         if model.archiveCount > 0 { Section { archiveRow } }
     }
 
     private var otherSection: some View {
         Section {
             keptRow
+            if model.historyAvailable { historyRow }
             if model.archiveCount > 0 { archiveRow }
         } header: {
             sectionTitle(Text("tabs.others"))
         }
+    }
+
+    private var historyRow: some View {
+        Button { path.append(.history) } label: {
+            HStack(spacing: Gap.m) {
+                IconView(.history, size: 22).foregroundStyle(.secondaryText)
+                Text("settings.history.title").font(.subheadline)
+                Spacer(minLength: 8)
+                IconView(.chevron, size: 16).foregroundStyle(.secondaryText)
+            }
+            .frame(minHeight: 48)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 
     private var keptRow: some View {

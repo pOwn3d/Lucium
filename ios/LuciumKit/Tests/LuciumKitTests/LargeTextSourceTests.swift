@@ -62,11 +62,12 @@ final class LargeTextSourceTests: XCTestCase {
         XCTAssertFalse(try source("TabRows.swift").contains("tab.title.isEmpty ? AddressResolver.host"))
     }
 
-    /// A row of pills that scrolls sideways cuts the name at the edge of the screen.
-    func testTheSpacesOfTheSheetAreAMenuAtTheLargestSizes() throws {
+    /// Board AX01: the pills of the spaces keep their whole names and scroll sideways, at every size.
+    func testTheSpacesOfTheSheetStayWholePillsAtTheLargestSizes() throws {
         let header = try part("TabsSheet.swift", from: "private var header", to: "private var topBar")
-        XCTAssertTrue(header.contains("if typeSize.isAccessibilitySize {\n                spaceMenu\n            } else {"))
-        XCTAssertFalse(try part("TabsSheet.swift", from: "private var spaceMenu", to: "private var headerGround").contains(".lineLimit(1)"))
+        XCTAssertFalse(header.contains("isAccessibilitySize"))
+        XCTAssertTrue(header.contains("ScrollView(.horizontal"))
+        XCTAssertTrue(try part("TabsSheet.swift", from: "private func spacePill", to: "private var searchField").contains(".fixedSize(horizontal: true"))
     }
 
     /// An overlay ignores the height of the list under it: at the largest sizes the two sentences were drawn across each other.

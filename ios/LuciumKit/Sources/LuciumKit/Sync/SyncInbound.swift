@@ -126,9 +126,42 @@ public enum SyncInbound {
                 guard isProfileKey(id), case .string(let text) = name else { return false }
                 return text.utf16.count <= profileNameMax
             }
+        case "readerThemes":
+            guard case .array(let themes)? = value, themes.count <= 12 else { return true }
+            var ids = Set<String>()
+            return !themes.allSatisfy { isReaderTheme($0) && ids.insert(readerText($0, "id") ?? "").inserted }
         default:
             return true
         }
+    }
+
+    private static func readerText(_ theme: JSONValue, _ key: String) -> String? {
+        guard case .object(let fields) = theme, case .string(let text)? = fields[key] else { return nil }
+        return text
+    }
+
+    /// A theme of the reader mode as the Mac keeps it (`cleanReaderTheme`, reader-theme.ts): its bounds, and colours that can be read.
+    private static func isReaderTheme(_ theme: JSONValue) -> Bool {
+        guard case .object(let fields) = theme, let id = readerText(theme, "id"), id.utf8.count <= 32, isProfileKey(id),
+              let name = readerText(theme, "name"), !name.trimmingCharacters(in: .whitespaces).isEmpty, name.utf16.count <= 40,
+              let font = readerText(theme, "font"), ["serif", "sans", "mono"].contains(font),
+              let width = readerText(theme, "width"), ["narrow", "normal", "wide"].contains(width),
+              case .number(let size)? = fields["size"], size >= 12, size <= 32,
+              case .number(let line)? = fields["lineHeight"], line >= 1.2, line <= 2,
+              let bg = luminance(readerText(theme, "bg")), let fg = luminance(readerText(theme, "fg")), let link = luminance(readerText(theme, "link"))
+        else { return false }
+        func ratio(_ a: Double, _ b: Double) -> Double { (max(a, b) + 0.05) / (min(a, b) + 0.05) }
+        return ratio(fg, bg) >= 4.5 && ratio(link, bg) >= 3
+    }
+
+    /// The relative luminance of a `#RRGGBB` colour (WCAG), nil for anything else.
+    private static func luminance(_ hex: String?) -> Double? {
+        guard let hex, hex.utf8.count == 7, hex.hasPrefix("#"), let value = UInt32(hex.dropFirst(), radix: 16), !hex.dropFirst().hasPrefix("+") else { return nil }
+        let channel = { (shift: UInt32) -> Double in
+            let c = Double((value >> shift) & 0xFF) / 255
+            return c <= 0.03928 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4)
+        }
+        return 0.2126 * channel(16) + 0.7152 * channel(8) + 0.0722 * channel(0)
     }
 
     /// `/^[A-Za-z0-9_-]{1,64}$/`.
