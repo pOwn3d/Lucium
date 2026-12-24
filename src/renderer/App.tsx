@@ -163,7 +163,12 @@ export function SplitDividers({ split, tabs, activeId, runtime, draggable, stage
             // Each bar sits right above its own page; one of the top row, at the foot of the row the window keeps above the stage.
             style={{ left: pane.x, width: pane.width, top: pane.y - PANE_BAR_HEIGHT }}
             onSelect={() => tab && void act.dispatch({ type: 'tab/select', id: tab.id })}
-            onClose={() => tab && void act.dispatch({ type: 'split/remove', tabId: tab.id })}
+            onClose={() => {
+              if (!tab) return
+              // Closing the pane of a PDF being read stops the reading.
+              if (runtime.tabs[tab.id]?.pdfOcr?.step === 'reading') act.pdfOcrAction(tab.id, 'stop')
+              void act.dispatch({ type: 'split/remove', tabId: tab.id })
+            }}
             onExpand={() => {
               const action = tab ? expandPaneAction(split, tab.id) : null
               if (action) void act.dispatch(action)
@@ -187,6 +192,18 @@ export function SplitDividers({ split, tabs, activeId, runtime, draggable, stage
         return (
           <div key={`phone-${id}`} className="phone-slot" style={{ left: page.x, top: page.y, width: page.width, height: page.height }}>
             <PhoneNote zoom={phoneZoom} size={phoneSize(runtime.tabs[id]!.phonePreview)} uiScale={uiScale} onLeave={() => act.togglePhonePreview(id)} />
+          </div>
+        )
+      })}
+      {/* A scanned PDF stays inside its pane: the box is the one the shell takes the room from. */}
+      {panes.map((pane, i) => {
+        const id = split.tabIds[i]!
+        const pdfOcr = runtime.tabs[id]?.pdfOcr
+        if (!pdfOcr || spaceLocked) return null
+        const page = paneContent(pane, id === activeId)
+        return (
+          <div key={`pdf-ocr:${id} ${tabs.find((t) => t.id === id)?.url}`} className="pdf-ocr-slot" style={{ left: page.x, top: page.y, width: page.width, height: page.height }}>
+            <PdfOcrRoom tabId={id} state={pdfOcr} width={page.width} split />
           </div>
         )
       })}

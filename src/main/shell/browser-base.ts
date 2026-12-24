@@ -939,6 +939,7 @@ export abstract class BrowserBase {
   protected abstract splitPanes(stage: Bounds, split: SplitView): Bounds[]
   protected abstract stageRect(): Bounds
   protected abstract pageStage(stage?: Bounds): Bounds
+  protected abstract paneRoom(tabId: string, pane: Bounds): Bounds
   protected abstract phoneRoom(tabId: string, pane: Bounds, bar?: boolean): Bounds
   abstract start(): void
   protected abstract startCycle(direction: 1 | -1, accelerator: string): boolean

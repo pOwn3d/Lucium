@@ -154,6 +154,10 @@ export interface PageScripts {
   runScript(js: string): void
   /** The visible text of the page (what the summary reads), at most maxChars; empty when the page is gone. */
   readText?(maxChars: number): Promise<string>
+  /** Whether this page shows a PDF; nothing of the document is read. */
+  showsPdf?(): Promise<boolean>
+  /** The bytes of the PDF this page shows, from the cache and without a request; null when it is not a PDF (engine/cached-pdf.ts). */
+  cachedPdf?(maxBytes: number): Promise<import('./cached-pdf').CachedPdf | null>
   /** The fields of the form around a point of the page (the form of the field under it, else the page): what the fake data may fill. */
   readFormFields?(x: number, y: number): Promise<FormFieldHint[]>
   /** Writes the values of the fields the plan names; returns how many were written. */

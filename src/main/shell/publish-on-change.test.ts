@@ -209,7 +209,7 @@ describe('the floating sidebar exists only while the sidebar is hidden', () => {
       const base = createInitialState({ now: 0, newId: () => 'x' })
       const state = { ...base, settings: { ...base.settings, sidebarVisible } }
       const { calls, floating } = holder()
-      const fake = fakeBrowser({ store: { get: () => state }, k: () => 1, toCss: (rect: unknown) => rect, fromCss: (rect: unknown) => rect, frame: () => ({ stage, panel: null }), fullscreenTab: null, pages: new Map(), sidePanel: null, webPanel: null, floatVisible: false, overlayRequest: null, peek: null, floating })
+      const fake = fakeBrowser({ store: { get: () => state }, k: () => 1, toCss: (rect: unknown) => rect, fromCss: (rect: unknown) => rect, frame: () => ({ stage, panel: null }), pageStage: () => ({ x: 0, y: 0, width: 800, height: 600 }), fullscreenTab: null, pages: new Map(), sidePanel: null, webPanel: null, floatVisible: false, overlayRequest: null, peek: null, floating })
       shell['layout']!.call(fake.self)
       return calls
     }

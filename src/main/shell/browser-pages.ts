@@ -312,7 +312,7 @@ export abstract class BrowserPages extends BrowserTools {
         this.applyThemeToPage(tab.id, true)
         this.appliedDark.delete(tab.id)
         this.applyDarkToPage(tab.id)
-        // A local PDF without text gets the banner that proposes to read it (nothing is recognized until it is asked).
+        // A PDF without text gets the banner that proposes to read it (nothing is recognized until it is asked).
         void this.scannedPdfs()?.look(tab.id, this.tabNow(tab).url)
         this.blockerCss.fresh(tab.id)
         this.applyBlockerCss(tab.id)
@@ -397,7 +397,11 @@ export abstract class BrowserPages extends BrowserTools {
 
   /** The scanned PDFs of this window's tabs (shell/pdf-ocr-actions.ts); null where the system cannot read them. */
   scannedPdfs(): PdfOcr | null {
-    return (this.scanned ??= createPdfOcr((tabId, state) => this.showPdfOcr(tabId, state)))
+    return (this.scanned ??= createPdfOcr(
+      (tabId, state) => this.showPdfOcr(tabId, state),
+      (tabId) => this.pages.get(tabId),
+      (tabId) => this.store.get().tabs.find((tab) => tab.id === tabId)?.private === true
+    ))
   }
 
   private showPdfOcr(id: string, state: PdfOcrState | undefined): void {
@@ -507,7 +511,9 @@ export abstract class BrowserPages extends BrowserTools {
     if (owner.autoFrozen.has(id)) this.autoFrozen.add(id)
     if (owner.colorUnread.has(id)) this.colorUnread.add(id)
     this.idleSince.set(id, Date.now())
-    this.runtime = { ...this.runtime, tabs: { ...this.runtime.tabs, [id]: owner.runtime.tabs[id] ?? { loading: false, audible: false, muted: false, awake: true } } }
+    // Not what the other window knew of a scanned PDF: its buttons would answer to nothing here. This window looks at the document itself, below.
+    const { pdfOcr: _there, ...moved } = owner.runtime.tabs[id] ?? { loading: false, audible: false, muted: false, awake: true }
+    this.runtime = { ...this.runtime, tabs: { ...this.runtime.tabs, [id]: moved } }
     // The player the other window opened for it as it left its screen has nothing to show there: the page is on screen here.
     if (owner.mediaPlayers.includes(id)) {
       owner.mediaPlayers = owner.mediaPlayers.filter((player) => player !== id)
@@ -520,6 +526,7 @@ export abstract class BrowserPages extends BrowserTools {
     page.watchKeys(this.cycleWatching ? this.cycleKey : null)
     this.guardPage(id)
     this.internalPages.reconcile()
+    void this.scannedPdfs()?.look(id, tab.url)
     return true
   }
 

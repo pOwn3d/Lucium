@@ -1,8 +1,9 @@
-// The bytes of a local PDF, for main/ocr/pdf-ocr.ts: a `file:` address, a file that starts like a PDF, within the bound.
+// The bytes of a PDF, for main/ocr/pdf-ocr.ts: a `file:` address or the document a tab holds, one that starts like a PDF, within the bound.
 
 import { open } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { PDF_OCR_LIMITS, type PdfOcrRefusal } from '@shared/pdf-ocr'
+import type { CachedPdf } from '../engine/cached-pdf'
 
 /** A PDF that cannot be read at all: the person is told why. */
 export class PdfRefused extends Error {
@@ -28,4 +29,14 @@ export async function readLocalPdf(url: string): Promise<Buffer | null> {
   } finally {
     await file.close()
   }
+}
+
+/** The PDF a tab shows, from what its page took from the cache; null when the page is not a PDF. */
+export async function readWebPdf(page: { cachedPdf?(maxBytes: number): Promise<CachedPdf | null> } | undefined): Promise<Buffer | null> {
+  const answer = await page?.cachedPdf?.(PDF_OCR_LIMITS.bytes)
+  if (!answer) return null
+  if (answer.kind !== 'bytes') throw new PdfRefused(answer.kind)
+  if (answer.bytes.subarray(0, 5).toString('latin1') !== '%PDF-') return null
+  if (answer.bytes.length > PDF_OCR_LIMITS.bytes) throw new PdfRefused('too-large')
+  return answer.bytes
 }

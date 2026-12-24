@@ -72,7 +72,7 @@ function twoTabs() {
   own['leader'] = fake.self
   own['group'] = new Set([fake.self])
   // The methods under test are the real ones; the stand-in records any other.
-  for (const name of ['layout', 'pageStage', 'stageRect', 'phoneRoom', 'togglePhonePreview', 'setPhonePreview', 'phoneRadius', 'splitPanes', 'toCss', 'fromCss', 'withPhoneMarks', 'regionUnder']) own[name] = shell[name]
+  for (const name of ['layout', 'pageStage', 'stageRect', 'phoneRoom', 'paneRoom', 'togglePhonePreview', 'setPhonePreview', 'phoneRadius', 'splitPanes', 'toCss', 'fromCss', 'withPhoneMarks', 'regionUnder']) own[name] = shell[name]
   const call = <T = unknown>(name: string, ...args: unknown[]): T => shell[name]!.call(fake.self, ...args) as T
   const shownAt = (id: string) => pages.get(id)!.show.mock.lastCall?.[0]
   const select = (id: string) => run({ type: 'tab/select', id })

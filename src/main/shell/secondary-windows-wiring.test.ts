@@ -48,6 +48,8 @@ function laidOut(state: SidebarState, own: Record<string, unknown> = {}) {
     overlayRequest: null,
     peek: null,
     phoneRoom: (_tabId: string, room: unknown) => room,
+    paneRoom: (_tabId: string, room: unknown) => room,
+    pageStage: () => ({ x: 0, y: 0, width: 800, height: 600 }),
     ...own
   })
   return { fake, shown, page }
@@ -117,6 +119,7 @@ describe('Glance: its header and its controls', () => {
       store: { get: () => base },
       pageId: (id: string) => id,
       containerKeyOf: () => '',
+      pageStage: () => ({ x: 0, y: 0, width: 800, height: 600 }),
       engine: { createPage: (_options: unknown, given: PageEvents) => ((events = given), page) }
     }
     const fake = fakeBrowser(own)

@@ -1,13 +1,15 @@
+import { spawn } from 'node:child_process'
 import { link, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const electron = vi.hoisted(() => ({ write: vi.fn(async () => undefined), box: vi.fn() }))
-vi.mock('electron', () => ({ app: {}, clipboard: { writeText: electron.write }, dialog: { showSaveDialog: electron.box } }))
+const electron = vi.hoisted(() => ({ write: vi.fn(async () => undefined), box: vi.fn(), downloads: '', menu: vi.fn() }))
+vi.mock('electron', () => ({ app: { getPath: () => electron.downloads, getAppPath: () => '/app' }, clipboard: { writeText: electron.write }, dialog: { showSaveDialog: electron.box }, Menu: { buildFromTemplate: (items: unknown) => ({ popup: () => electron.menu(items) }) } }))
 
 import { t } from '@shared/i18n'
+import type { SpawnOcr } from '../ocr/engines'
 import { createPdfOcr, pdfOcrText, runPdfOcrAction, searchableCopyName, type PdfOcrHost } from './pdf-ocr-actions'
 
 const TEXT = { pages: ['un', 'deux'], unclear: [], language: 'fr' }
@@ -16,10 +18,10 @@ const ORIGINAL = join(tmpdir(), 'a.pdf')
 const COPY = join(tmpdir(), 'b.pdf')
 
 function host(locked = false, url = pathToFileURL(ORIGINAL).href) {
-  const ocr = { text: vi.fn(() => TEXT), start: vi.fn(async () => undefined), stop: vi.fn(), dismiss: vi.fn(), copy: vi.fn(async () => Buffer.from('%PDF-')) }
+  const ocr = { canCopy: true, text: vi.fn(() => TEXT), start: vi.fn(async () => undefined), stop: vi.fn(), dismiss: vi.fn(), copy: vi.fn(async () => Buffer.from('%PDF-')) }
   const toast = vi.fn()
   const browser = {
-    snapshot: () => ({ state: { activeSpaceId: 's', activeTabBySpace: { s: 't' }, tabs: [{ id: 't', spaceId: 's', url }] }, runtime: { tabs: {} } }),
+    snapshot: () => ({ state: { activeSpaceId: 's', activeTabBySpace: { s: 't' }, tabs: [{ id: 't', spaceId: 's', url }], splits: [] }, runtime: { tabs: {} } }),
     isTabLocked: () => locked,
     scannedPdfs: () => ocr,
     showToast: toast
@@ -114,14 +116,136 @@ describe('the door of the scanned PDFs', () => {
   })
 })
 
-describe('a system that cannot read them', () => {
-  it('gets no scanned PDFs at all', () => {
+describe('the scanned PDFs of each system', () => {
+  it('exist on the three of them', () => {
     const platform = Object.getOwnPropertyDescriptor(process, 'platform')!
-    Object.defineProperty(process, 'platform', { value: 'linux' })
     try {
-      expect(createPdfOcr(() => undefined)).toBeNull()
+      for (const value of ['win32', 'linux']) {
+        Object.defineProperty(process, 'platform', { value })
+        expect(createPdfOcr(() => undefined, () => undefined), value).not.toBeNull()
+      }
     } finally {
       Object.defineProperty(process, 'platform', platform)
     }
+  })
+
+  it('reads a PDF of a site from the page of its tab, and checks what it gets', async () => {
+    const platform = Object.getOwnPropertyDescriptor(process, 'platform')!
+    Object.defineProperty(process, 'platform', { value: 'win32' })
+    try {
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+      const answers = [{ kind: 'not-kept' }, { kind: 'bytes', bytes: Buffer.from('<html>') }, { kind: 'bytes', bytes: Buffer.from('%PDF-1.7 /Type /Font') }] as const
+      const seen: unknown[] = []
+      for (const answer of answers) {
+        const states: unknown[] = []
+        const cachedPdf = vi.fn(async () => answer)
+        const ocr = createPdfOcr((_id, state) => states.push(state), (id) => (id === 't' ? { cachedPdf, showsPdf: async () => true } : undefined))!
+        await ocr.look('t', 'https://example.com/a.pdf')
+        expect(states).toEqual([{ step: 'offer', pages: 0 }])
+        expect(cachedPdf).not.toHaveBeenCalled()
+        await ocr.start('t', 'fr')
+        expect(cachedPdf).toHaveBeenCalledWith(64 * 1024 * 1024)
+        seen.push(states.at(-1))
+      }
+      expect(seen).toEqual([{ step: 'impossible', pages: 0, reason: 'not-kept' }, { step: 'failed', pages: 0, reason: 'failed' }, { step: 'impossible', pages: 0, reason: 'has-text' }])
+    } finally {
+      Object.defineProperty(process, 'platform', platform)
+    }
+  })
+
+  it('reads a PDF under Linux when Tesseract is there, and says it is missing when it is not', async () => {
+    const platform = Object.getOwnPropertyDescriptor(process, 'platform')!
+    Object.defineProperty(process, 'platform', { value: 'linux' })
+    try {
+      const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13]), Buffer.from('IHDR'), Buffer.from([0, 0, 0, 2, 0, 0, 0, 2, 0xff, 0x80])])
+      // Poppler stood in for by this very Node: pdfinfo answers a page, pdftoppm a picture.
+      const spawnEngine: SpawnOcr = (file, _args, options) =>
+        spawn(process.execPath, ['-e', file.endsWith('pdfinfo') ? "process.stdin.resume().on('end',()=>console.log('Pages: 1'))" : `process.stdin.resume().on('end',()=>process.stdout.write(Buffer.from('${png.toString('base64')}','base64')))`], { stdio: options.stdio })
+      const page = { showsPdf: async () => true, cachedPdf: async () => ({ kind: 'bytes' as const, bytes: Buffer.from('%PDF-1.7 /Subtype /Image') }) }
+      for (const [text, last, read] of [
+        [async () => 'Bonjour', { step: 'done', pages: 1, noCopy: true }, ['Bonjour']],
+        [null, { step: 'impossible', pages: 0, reason: 'no-engine' }, undefined]
+      ] as const) {
+        const states: unknown[] = []
+        const ocr = createPdfOcr((_id, state) => states.push(state), () => page, undefined, { text, find: (name) => `/usr/bin/${name}`, spawnEngine })!
+        await ocr.look('t', 'https://example.com/a.pdf')
+        await ocr.start('t', 'fr')
+        expect(states.at(-1)).toEqual(last)
+        expect(ocr.text('t')?.pages).toEqual(read)
+      }
+    } finally {
+      Object.defineProperty(process, 'platform', platform)
+    }
+  })
+
+  it('proposes for a copy of a PDF of a site a name in the downloads, never a path the address chose', () => {
+    electron.downloads = join(tmpdir(), 'downloads')
+    for (const [url, name] of [['https://example.com/docs/facture%20mai.pdf?x=1', 'facture mai'], ['https://example.com/a%2F..%2F..%2Fsecret.pdf', 'secret'], ['https://example.com/%E0%A4%A', 'document'], ['https://example.com/a%2F.cache.pdf', 'cache']] as const) {
+      const proposed = searchableCopyName(url)
+      expect(dirname(proposed), url).toBe(electron.downloads)
+      expect(basename(proposed).startsWith(`${name} (`), proposed).toBe(true)
+    }
+  })
+
+  it('says that no copy is made here instead of opening the box', () => {
+    const { browser, ocr, toast } = host()
+    Object.assign(ocr, { canCopy: false })
+    runPdfOcrAction(browser, 't', 'save', undefined)
+    expect(toast).toHaveBeenCalledWith(t('pdf-ocr.copie-absente'))
+    expect(electron.box).not.toHaveBeenCalled()
+  })
+})
+
+describe('the door of a scanned PDF in a split view', () => {
+  function split(url = 'https://example.com/a.pdf', step: 'offer' | 'done' = 'offer') {
+    const ocr = { canCopy: true, step: vi.fn(() => step), start: vi.fn(async () => undefined), room: vi.fn(), view: vi.fn(), dismiss: vi.fn(), dismissSite: vi.fn(), text: vi.fn(() => TEXT) }
+    const tabs = ['t', 'u', 'v'].map((id) => ({ id, spaceId: 's', url }))
+    const browser = {
+      snapshot: () => ({ state: { activeSpaceId: 's', activeTabBySpace: { s: 't' }, tabs, splits: [{ id: 'x', spaceId: 's', tabIds: ['t', 'u'] }] }, runtime: { tabs: {} } }),
+      isTabLocked: () => false,
+      scannedPdfs: () => ocr,
+      showToast: vi.fn()
+    } as unknown as PdfOcrHost
+    return { browser, ocr }
+  }
+  const labels = (): string[] => (electron.menu.mock.calls.at(-1)![0] as { label: string }[]).map((item) => item.label)
+  const click = (label: string): void => (electron.menu.mock.calls.at(-1)![0] as { label: string; click(): void }[]).find((item) => item.label === label)!.click()
+
+  it('acts for every pane on screen, and for no other tab', () => {
+    const { browser, ocr } = split()
+    for (const id of ['u', 'v']) runPdfOcrAction(browser, id, 'start', 'fr')
+    expect(ocr.start.mock.calls).toEqual([['u', 'fr']])
+    expect(pdfOcrText(browser, 'u')).toBe(TEXT)
+  })
+
+  it('passes on the measured height and the view, and nothing else', () => {
+    const { browser, ocr } = split()
+    runPdfOcrAction(browser, 'u', 'room', 110)
+    runPdfOcrAction(browser, 'u', 'room', 'tall')
+    runPdfOcrAction(browser, 'u', 'view', 'pdf')
+    runPdfOcrAction(browser, 'u', 'view', 'other')
+    expect(ocr.room.mock.calls).toEqual([['u', 110]])
+    expect(ocr.view.mock.calls).toEqual([['u', 'pdf']])
+  })
+
+  it('offers in its menu to stop proposing, for this site or this document', () => {
+    const { browser, ocr } = split()
+    runPdfOcrAction(browser, 'u', 'menu', undefined)
+    expect(labels()).toEqual([t('pdf-ocr.ne-plus-proposer-site'), t('pdf-ocr.ne-plus-proposer')])
+    click(t('pdf-ocr.ne-plus-proposer-site'))
+    click(t('pdf-ocr.ne-plus-proposer'))
+    expect(ocr.dismissSite).toHaveBeenCalledWith('u')
+    expect(ocr.dismiss).toHaveBeenCalledWith('u')
+  })
+
+  it('has no site entry for a file, and holds the save of a narrow pane once read', () => {
+    runPdfOcrAction(split('file:///tmp/a.pdf').browser, 't', 'menu', undefined)
+    expect(labels()).toEqual([t('pdf-ocr.ne-plus-proposer')])
+    electron.menu.mockClear()
+    runPdfOcrAction(split(undefined, 'done').browser, 't', 'menu', 'narrow')
+    expect(labels()).toEqual([t('pdf-ocr.enregistrer')])
+    electron.menu.mockClear()
+    runPdfOcrAction(split(undefined, 'done').browser, 't', 'menu', undefined)
+    expect(electron.menu).not.toHaveBeenCalled()
   })
 })

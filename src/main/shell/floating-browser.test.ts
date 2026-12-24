@@ -356,3 +356,31 @@ describe('a tab left while its video floats in Lucium’s window', () => {
     expect(chosen.closed).toHaveBeenCalledWith('twitch.tv')
   })
 })
+
+// What a window knew of a scanned PDF stays in it: the other one does not know the document, so its banner would answer to nothing.
+describe('a scanned PDF taken to another window', () => {
+  it('leaves its banner behind, and is looked at again by the window it lands in', async () => {
+    const { pageRelays } = await import('./browser-base')
+    const page = { moveToWindow: () => true, watchKeys: () => undefined }
+    pageRelays.set(page as never, () => undefined)
+    const look = vi.fn(async () => undefined)
+    const url = 'https://example.com/a.pdf'
+    const mine = fakeBrowser({
+      store: { root: () => ({ get: () => ({ tabs: [{ id: 'tab', spaceId: 's', url }] }) }) },
+      pages: new Map(),
+      creating: new Set(),
+      engine: 'the engine',
+      isPrivate: () => false,
+      sessionKeyOf: () => 'profile:default',
+      scannedPdfs: () => ({ look }),
+      leader: {},
+      options: { windowId: 2 },
+      runtime: { tabs: {} }
+    })
+    const there = { loading: false, audible: false, muted: false, awake: true, pdfOcr: { step: 'done', pages: 2, view: 'text' } }
+    const owner = fakeBrowser({ pages: new Map([['tab', page]]), creating: new Set(), fullscreenTab: null, engine: 'the engine', isPrivate: () => false, pageSession: new Map([['tab', 'profile:default']]), runtime: { tabs: { tab: there } } })
+    expect(shell['adoptPage']!.call(mine.self, owner.self, 'tab')).toBe(true)
+    expect((mine.self['runtime'] as { tabs: Record<string, object> }).tabs['tab']).not.toHaveProperty('pdfOcr')
+    expect(look).toHaveBeenCalledWith('tab', url)
+  })
+})

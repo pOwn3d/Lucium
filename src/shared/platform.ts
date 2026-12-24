@@ -51,7 +51,7 @@ export interface PlatformFacts {
   imageText: boolean
   /** The system keeps an index an application may write to, searched from everywhere (Spotlight). */
   spotlight: boolean
-  /** The text of a scanned PDF can be recognized (main/ocr/pdf-ocr.ts): macOS only for now. */
+  /** The text of a scanned PDF can be recognized (main/ocr/pdf-ocr.ts). What is missing on a machine (Tesseract, Poppler) is said there. */
   pdfText: boolean
   /** The clicks on the annotated view of a shared window can be sent to that window (main/shell/window-share-native.ts, the Accessibility of macOS). */
   sharePassThrough: boolean
@@ -127,7 +127,7 @@ export const PLATFORM_FACTS: Readonly<Record<PlatformId, PlatformFacts>> = {
     systemTranslation: false,
     imageText: true,
     spotlight: false,
-    pdfText: false,
+    pdfText: true,
     sharePassThrough: false,
     settingsLinks: false,
     shareSheet: false,
@@ -156,7 +156,7 @@ export const PLATFORM_FACTS: Readonly<Record<PlatformId, PlatformFacts>> = {
     systemTranslation: false,
     imageText: false,
     spotlight: false,
-    pdfText: false,
+    pdfText: true,
     sharePassThrough: false,
     settingsLinks: false,
     shareSheet: false,

@@ -210,6 +210,10 @@ Le détail (sources, tailles, intégrité) est dans `docs/traduction-locale.md`.
 | Modèles de traduction (`firefox-translations-models`) | MPL-2.0 (fichier `LICENSE` du dépôt) | **téléchargés sur le clic de l'utilisateur**, jamais embarqués ni redistribués par Lucium ; la licence des données d'entraînement n'est pas établie |
 | Code d'exécution d'Emscripten contenu dans la colle JavaScript | MIT ou University of Illinois/NCSA, au choix (licence du projet Emscripten ; non relue dans le fichier, qui ne la cite pas) | **embarqué** avec la colle, dont il fait partie (fichier généré par `build-wasm.py` du dépôt `mozilla/translations`). Le fichier ne porte que l'en-tête MPL-2.0 : aucun avis propre à Emscripten n'y figurait, donc aucun n'a été retiré |
 
+## Programmes du système appelés sous Linux, non livrés
+
+La reconnaissance du texte d'un PDF numérisé lance `pdfinfo` et `pdftoppm` (Poppler, GPL) quand ils sont déjà installés (dans `/usr/bin` ou `/usr/local/bin`), comme programmes séparés : aucun n'est empaqueté, téléchargé ni lié à Lucium, et aucune dépendance npm n'est ajoutée. La licence exacte est celle du paquet de la distribution.
+
 ## Médias de Lucium : origine et licence
 
 Ce que le dépôt permet d'établir, média par média. Ce qui ne l'est pas est dit tel quel.

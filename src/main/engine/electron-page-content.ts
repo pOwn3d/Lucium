@@ -3,6 +3,7 @@
 // electron-page.ts as it was.
 
 import { webRtcGate } from './webrtc-gate'
+import { PDF_WORLD, SHOWS_PDF_SCRIPT, cachedPdfOfAnswer, cachedPdfScript, type CachedPdf } from './cached-pdf'
 import { FILL_MARK, fakeFillScript, readFormFieldHints, type FormFieldHint } from '@shared/fake-fill'
 import type { IpcMainEvent } from 'electron'
 import { answerReplyOf, judgeDialog, refusalReplyOf, withoutBoxReplyOf, type DialogReply, type PageDialogKind } from '@shared/page-dialog'
@@ -41,6 +42,26 @@ export abstract class ElectronPageContent extends ElectronPageNavigation {
       return await this.webContents.executeJavaScript(js)
     } catch (error) {
       if (this.gone || /disposed|destroyed/i.test(String(error))) return undefined
+      throw error
+    }
+  }
+  /** Whether this page shows a PDF, without reading it (cached-pdf.ts). */
+  async showsPdf(): Promise<boolean> {
+    if (this.gone) return false
+    try {
+      return (await this.webContents.executeJavaScriptInIsolatedWorld(PDF_WORLD, [{ code: SHOWS_PDF_SCRIPT }])) === true
+    } catch (error) {
+      if (this.gone || /disposed|destroyed/i.test(String(error))) return false
+      throw error
+    }
+  }
+  /** The bytes of the PDF this page shows, from the cache, without a request (cached-pdf.ts); null when it is not a PDF. */
+  async cachedPdf(maxBytes: number): Promise<CachedPdf | null> {
+    if (this.gone) return null
+    try {
+      return cachedPdfOfAnswer(await this.webContents.executeJavaScriptInIsolatedWorld(PDF_WORLD, [{ code: cachedPdfScript(maxBytes) }]))
+    } catch (error) {
+      if (this.gone || /disposed|destroyed/i.test(String(error))) return null
       throw error
     }
   }

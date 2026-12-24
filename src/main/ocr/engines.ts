@@ -61,14 +61,14 @@ export function textOfAnswer(output: string): string {
   throw new OcrError('failed')
 }
 
-interface Program {
+export interface Program {
   file: string
   args: readonly string[]
   env: readonly string[]
 }
 
 /** One run of a program of this module: `input` on its standard input, what it wrote when it ends well; killed past its time or its bounds. */
-export function runProgram(program: Program, input: string, spawnEngine: SpawnOcr, timeoutMs: number, outputLimit: number, signal?: AbortSignal): Promise<string> {
+export function runProgram(program: Program, input: string | Buffer, spawnEngine: SpawnOcr, timeoutMs: number, outputLimit: number, signal?: AbortSignal): Promise<string> {
   return new Promise((resolve, reject) => {
     if (signal?.aborted) return reject(new OcrError('failed'))
     let child: ReturnType<SpawnOcr>
@@ -159,8 +159,8 @@ export function windowsOcrLineEngine(spawnEngine: SpawnOcr = startEngine, system
   return processEngine(windowsProgram(systemRoot), spawnEngine, timeoutMs, linesOfOutput, ' boxes')
 }
 
-function windowsProgram(systemRoot: string): Program {
+export function windowsProgram(systemRoot: string, script = WINDOWS_OCR_SCRIPT): Program {
   const file = win32.join(systemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')
-  const args = ['-NoLogo', '-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(WINDOWS_OCR_SCRIPT, 'utf16le').toString('base64')]
+  const args = ['-NoLogo', '-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')]
   return { file, args, env: ['SystemRoot', 'windir', 'SystemDrive', 'TEMP', 'TMP', 'USERPROFILE', 'LOCALAPPDATA'] }
 }

@@ -1,3 +1,3 @@
 ### Ajouts
 
-- **Texte d’un PDF numérisé** (macOS) : un bandeau au-dessus d’un PDF local sans texte sélectionnable propose de le reconnaître sur l’ordinateur ; copier le texte, ou enregistrer une copie où il se sélectionne.
+- **Texte d’un PDF numérisé** (macOS, Windows) : un bandeau au-dessus d’un PDF sans texte sélectionnable, sur l’ordinateur ou envoyé par un site, propose de le reconnaître sur l’ordinateur ; copier le texte. En vue scindée, tout reste dans le volet du PDF. La copie où il se sélectionne ne s’enregistre que sur macOS.

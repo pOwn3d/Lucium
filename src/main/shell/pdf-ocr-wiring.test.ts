@@ -63,3 +63,52 @@ describe('the pages of a window', () => {
     expect(fake.names()).toEqual(['layout', 'publish', 'layout', 'publish'])
   })
 })
+
+describe('the pages of a split view', () => {
+  it('leave their own pane the banner of their PDF, or the whole of it to the text', () => {
+    const { state, tab } = windowWith(true)
+    const fake = fakeBrowser({ runtime: { tabs: { [tab.id]: { pdfOcr: { step: 'offer', pages: 0, height: 100 } } } }, k: () => 1, phoneRoom: (_id: string, pane: object) => pane })
+    const room = { x: 0, y: 0, width: 314, height: 500 }
+    expect(shell['paneRoom']!.call(fake.self, tab.id, room)).toEqual({ x: 0, y: 106, width: 314, height: 394 })
+    fake.self['runtime'] = { tabs: { [tab.id]: { pdfOcr: { step: 'done', pages: 1 } } } }
+    expect(shell['paneRoom']!.call(fake.self, tab.id, room)).toMatchObject({ height: 0 })
+    expect(shell['paneRoom']!.call(fake.self, 'other', room)).toEqual(room)
+    expect(state.splits).toHaveLength(1)
+  })
+})
+
+describe('a layout of a split view', () => {
+  it('puts each page under the banner of its own pane, and away when the text has the pane', () => {
+    const { state, tab } = windowWith(true)
+    const other = state.splits[0]!.tabIds.find((id) => id !== tab.id)!
+    const page = () => ({ show: vi.fn(), hide: vi.fn(), raise: vi.fn() })
+    const pages = new Map([[tab.id, page()], [other, page()]])
+    const fake = fakeBrowser({
+      win: { isDestroyed: () => false, contentView: { children: [] }, getContentBounds: () => ({ x: 0, y: 0, width: 700, height: 600 }) },
+      store: { get: () => state },
+      runtime: { tabs: { [tab.id]: { pdfOcr: { step: 'offer', pages: 0, height: 100 } }, [other]: { pdfOcr: { step: 'done', pages: 1 } } } },
+      pages,
+      k: () => 1,
+      frame: () => ({ stage, panel: null }),
+      toCss: (bounds: object) => bounds,
+      fromCss: (bounds: object) => bounds,
+      phoneRoom: (_id: string, pane: object) => pane,
+      phoneRadius: () => undefined,
+      paneRoom: shell['paneRoom'],
+      leader: {},
+      group: new Set(),
+      floating: { want: () => undefined, current: () => null },
+      fullscreenNotice: { follow: () => null },
+      fullscreenTab: null,
+      overlayRequest: null,
+      sidePanel: null,
+      webPanel: null,
+      floatVisible: false,
+      peek: null
+    })
+    shell['layout']!.call(fake.self)
+    expect(pages.get(other)!.hide).toHaveBeenCalled()
+    expect(pages.get(other)!.show).not.toHaveBeenCalled()
+    expect(pages.get(tab.id)!.show.mock.calls[0]![0]).toMatchObject({ y: 106 })
+  })
+})

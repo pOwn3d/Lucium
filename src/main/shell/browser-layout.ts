@@ -316,6 +316,11 @@ export abstract class BrowserLayout extends BrowserPages {
     }
   }
 
+  /** The room of the page of a pane of a split view: less what the banner or the text of its scanned PDF takes. */
+  protected paneRoom(tabId: string, pane: Bounds): Bounds {
+    return this.phoneRoom(tabId, pdfOcrRoom(pane, this.runtime.tabs[tabId]?.pdfOcr, this.k(), true))
+  }
+
   /** The room of the page of a tab on its own: the stage, less the strip under it when there is one (shared/local-site.ts, `localStripPresent`). */
   protected pageStage(stage: Bounds = this.stageRect()): Bounds {
     const state = this.store.get()
@@ -673,8 +678,10 @@ export abstract class BrowserLayout extends BrowserPages {
       split.tabIds.forEach((id, i) => {
         // The focused pane's page leaves room for its ring (drawn by the UI, under the page view, on the pane's own edge).
         const page = this.fromCss(paneContent(panes[i]!, id === active?.id))
-        const room = this.phoneRoom(id, { x: stage.x + page.x, y: stage.y + page.y, width: page.width, height: page.height })
-        this.pages.get(id)?.show(room, this.phoneRadius(id) ?? scaled(cardRadius(this.store.get().settings.shape, id === active?.id), k))
+        const room = this.paneRoom(id, { x: stage.x + page.x, y: stage.y + page.y, width: page.width, height: page.height })
+        // No room at all: the recognized text of a PDF has the whole pane.
+        if (room.height === 0) this.pages.get(id)?.hide()
+        else this.pages.get(id)?.show(room, this.phoneRadius(id) ?? scaled(cardRadius(this.store.get().settings.shape, id === active?.id), k))
         shown.set(id, room)
       })
     } else if (this.overlayRequest?.panel === 'splitdrop') {
@@ -682,7 +689,8 @@ export abstract class BrowserLayout extends BrowserPages {
       this.activePage()?.hide()
     } else {
       const room = this.pageStage(stage)
-      this.activePage()?.show(room, (active ? this.phoneRadius(active.id) : undefined) ?? sharp)
+      if (room.height === 0) this.activePage()?.hide()
+      else this.activePage()?.show(room, (active ? this.phoneRadius(active.id) : undefined) ?? sharp)
       if (active) shown.set(active.id, room)
     }
 

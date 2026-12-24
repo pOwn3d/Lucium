@@ -1,21 +1,43 @@
 /* A scanned PDF (shared/pdf-ocr.ts): the banner above the viewer and the panel of the text at its right, in the room the shell leaves free. */
+.pdf-ocr-slot { position: absolute; overflow: hidden; }
+/* The room lets the clicks through: only what it draws takes them. */
+.pdf-ocr-room { position: absolute; inset: 0; pointer-events: none; }
+.pdf-ocr-top, .pdf-ocr-panel { pointer-events: auto; }
+.pdf-ocr-top { position: absolute; left: 0; right: 0; top: 0; max-height: 100%; overflow-y: auto; }
+/* Its height is measured and the page starts under it: a sentence wraps, it is never cut. */
 .pdf-ocr-banner {
-  position: absolute; left: 0; right: 0; top: 0; height: 44px; box-sizing: border-box; display: flex; align-items: center; gap: var(--e-2);
-  padding: 0 var(--e-2) 0 var(--e-3); border-radius: var(--r-petit); background: var(--surface-2); color: var(--texte); font-size: var(--t-aide);
+  min-height: 44px; box-sizing: border-box; display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; column-gap: var(--e-2);
+  grid-template-areas: 'icon title go actions' 'icon detail go actions'; align-content: center; align-items: center;
+  padding: var(--e-2) var(--e-2) var(--e-2) var(--e-3); border-radius: var(--r-petit); background: var(--surface-2); color: var(--texte); font-size: var(--t-aide);
 }
-.pdf-ocr-banner > p { flex: 1; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pdf-ocr-banner > svg { grid-area: icon; }
+.pdf-ocr-banner p { margin: 0; }
+.pdf-ocr-title { grid-area: title; font-weight: 600; }
+.pdf-ocr-detail { grid-area: detail; color: var(--texte-2); }
+.pdf-ocr-detail progress { width: 100%; height: 6px; accent-color: var(--accent); }
+.pdf-ocr-go { grid-area: go; }
+.pdf-ocr-actions { grid-area: actions; display: flex; align-items: center; }
+.pdf-ocr-banner.narrow { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: 'icon title actions' 'detail detail detail' 'go go go'; row-gap: var(--e-2); }
+.pdf-ocr-banner.narrow .pdf-ocr-go > button { width: 100%; justify-content: center; }
+.pdf-ocr-banner.done { display: flex; flex-direction: column; align-items: stretch; gap: var(--e-2); }
+.pdf-ocr-switch { display: flex; align-items: center; justify-content: space-between; gap: var(--e-2); }
+.pdf-ocr-unclear { max-height: 96px; overflow-y: auto; padding: var(--e-2); border: 1px solid var(--ligne); border-radius: var(--r-petit); }
 .pdf-ocr-panel {
-  position: absolute; top: 0; right: 0; bottom: 0; width: 300px; box-sizing: border-box; display: flex; flex-direction: column; gap: var(--e-2);
+  position: absolute; right: 0; bottom: 0; width: 300px; box-sizing: border-box; display: flex; flex-direction: column; gap: var(--e-2);
   padding: var(--e-3); border-radius: var(--r-petit); background: var(--surface-2); color: var(--texte); font-size: var(--t-aide); overflow-y: auto;
 }
+.pdf-ocr-panel.split { width: 280px; }
+.pdf-ocr-panel.narrow { left: 0; width: auto; }
 .pdf-ocr-panel header { display: flex; align-items: center; justify-content: space-between; }
-.pdf-ocr-panel h2, .pdf-ocr-panel p { margin: 0; }
+.pdf-ocr-panel h2, .pdf-ocr-panel h3, .pdf-ocr-panel p { margin: 0; }
+.pdf-ocr-panel h3 { font-size: inherit; color: var(--texte-2); }
+.pdf-ocr-pages { position: relative; flex: 1; min-height: 120px; overflow: auto; display: flex; flex-direction: column; gap: var(--e-3); }
+.pdf-ocr-pages section { flex: none; display: flex; flex-direction: column; gap: var(--e-2); }
 .pdf-ocr-panel pre {
-  flex: 1; min-height: 120px; margin: 0; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; user-select: text;
+  margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; user-select: text;
   padding: var(--e-2); border: 1px solid var(--ligne); border-radius: var(--r-petit);
 }
-.pdf-ocr-unclear { display: flex; flex-direction: column; gap: var(--e-2); padding: var(--e-2); border: 1px solid var(--ligne); border-radius: var(--r-petit); }
-.pdf-ocr-unclear h3 { margin: 0; font-size: inherit; }
+.pdf-ocr-panel > pre { flex: 1; min-height: 120px; overflow: auto; }
 .pdf-ocr-muted { color: var(--texte-2); }
 @media (prefers-contrast: more) {
   .pdf-ocr-banner, .pdf-ocr-panel { border: 1px solid var(--texte); }

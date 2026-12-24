@@ -94,7 +94,7 @@ export abstract class BrowserCapture extends BrowserReload {
           // In « Aperçu mobile » the page is centred in what the layout gives it, inside the ring of the focused pane: measured from there.
           const room = this.leader.phoneTabs.has(id) ? this.fromCss(paneContent(this.toCss(r), id === active.id)) : r
           const bounds = { x: stage.x + room.x, y: stage.y + room.y, width: room.width, height: room.height }
-          return { id, bounds: this.phoneRoom(id, bounds) }
+          return { id, bounds: this.paneRoom(id, bounds) }
         })
       : [{ id: active.id, bounds: this.pageStage(stage) }]
     const cx = rect.x + rect.width / 2

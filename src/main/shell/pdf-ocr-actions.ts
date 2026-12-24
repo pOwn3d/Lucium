@@ -4,23 +4,53 @@
 import { stat, writeFile } from 'node:fs/promises'
 import { basename, extname, join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { app, clipboard, dialog } from 'electron'
+import { app, clipboard, dialog, Menu, type MenuItemConstructorOptions } from 'electron'
 import { getLanguage, t } from '@shared/i18n'
-import { activeTab } from '@shared/sidebar'
+import { activeTab, splitFor } from '@shared/sidebar'
 import type { RuntimeState, SidebarState, TabItem } from '@shared/model'
 import { PLATFORM_FACTS, platformOf } from '@shared/platform'
 import { isPdfOcrAction, isPdfOcrLanguage, joinedPages, type PdfOcrState, type PdfOcrText } from '@shared/pdf-ocr'
 import { isBuiltApp } from '../runtime'
-import { ocrHelperPath } from '../ocr/engines'
-import { macPdfEngine } from '../ocr/pdf-engine'
-import { readLocalPdf } from '../ocr/pdf-file'
+import type { CachedPdf } from '../engine/cached-pdf'
+import { ocrHelperPath, type SpawnOcr } from '../ocr/engines'
+import { linuxPdfEngine, macPdfEngine, windowsPdfEngine, type PdfEngine } from '../ocr/pdf-engine'
+import { readLocalPdf, readWebPdf } from '../ocr/pdf-file'
+import type { OcrEngine } from '../ocr/recognize'
 import { PdfOcr } from '../ocr/pdf-ocr'
 
-/** Null where the system cannot do it (only macOS for now). */
-export function createPdfOcr(changed: (tabId: string, state: PdfOcrState | undefined) => void): PdfOcr | null {
-  if (!PLATFORM_FACTS[platformOf(process.platform)].pdfText) return null
-  const executable = ocrHelperPath({ built: isBuiltApp(), resourcesPath: process.resourcesPath, appPath: app.getAppPath() })
-  return new PdfOcr({ engine: macPdfEngine(executable), read: readLocalPdf, changed })
+/** The reading of an image under Linux, where Tesseract is plugged in (card 2132). Null until then: the banner says it cannot be done. */
+const linuxTextEngine = (): OcrEngine | null => null
+
+/** What the reading under Linux is made of: the text engine, and how Poppler is found and started (the engine's own when left out). */
+export interface LinuxPdfTools {
+  text: OcrEngine | null
+  find?: (name: string) => string | null
+  spawnEngine?: SpawnOcr
+}
+
+function engineOf(platform: ReturnType<typeof platformOf>, linux: LinuxPdfTools): PdfEngine {
+  if (platform === 'win32') return windowsPdfEngine()
+  if (platform === 'linux') return linuxPdfEngine(linux.text, linux.find, linux.spawnEngine)
+  return macPdfEngine(ocrHelperPath({ built: isBuiltApp(), resourcesPath: process.resourcesPath, appPath: app.getAppPath() }))
+}
+
+export interface PdfOcrTab {
+  showsPdf?(): Promise<boolean>
+  cachedPdf?(maxBytes: number): Promise<CachedPdf | null>
+}
+
+/** Null where the system cannot do it. `pageOf`: the page of a tab, which holds the document a site sent. */
+export function createPdfOcr(
+  changed: (tabId: string, state: PdfOcrState | undefined) => void,
+  pageOf: (tabId: string) => PdfOcrTab | undefined,
+  ephemeral?: (tabId: string) => boolean,
+  linux: LinuxPdfTools = { text: linuxTextEngine() }
+): PdfOcr | null {
+  const platform = platformOf(process.platform)
+  if (!PLATFORM_FACTS[platform].pdfText) return null
+  const read = (url: string, tabId: string): Promise<Buffer | null> => (url.startsWith('file:') ? readLocalPdf(url) : readWebPdf(pageOf(tabId)))
+  const shows = async (_url: string, tabId: string): Promise<boolean> => (await pageOf(tabId)?.showsPdf?.()) ?? false
+  return new PdfOcr({ engine: engineOf(platform, linux), read, shows, changed, ephemeral })
 }
 
 export interface PdfOcrHost {
@@ -30,10 +60,14 @@ export interface PdfOcrHost {
   showToast(message: string): void
 }
 
-/** The tab on screen, when it is the one named and it is not locked. */
+/** The named tab when it is on screen, alone or in a pane of the split view, and not locked. */
 function shown(browser: PdfOcrHost, tabId: unknown): TabItem | null {
-  const tab = activeTab(browser.snapshot().state)
-  return tab && tab.id === tabId && !browser.isTabLocked(tab) ? tab : null
+  const { state } = browser.snapshot()
+  const active = activeTab(state)
+  if (!active || typeof tabId !== 'string') return null
+  const onScreen = splitFor(state, active.id)?.tabIds ?? [active.id]
+  const tab = onScreen.includes(tabId) ? state.tabs.find((known) => known.id === tabId) : undefined
+  return tab && !browser.isTabLocked(tab) ? tab : null
 }
 
 export function pdfOcrText(browser: PdfOcrHost, tabId: unknown): PdfOcrText | null {
@@ -41,10 +75,22 @@ export function pdfOcrText(browser: PdfOcrHost, tabId: unknown): PdfOcrText | nu
   return tab ? browser.scannedPdfs()?.text(tab.id) ?? null : null
 }
 
-/** The name proposed for the copy: the file's, with a word that tells it from the original. */
+/** The last part of a site's address as a file name: never a path. */
+function nameOfAddress(url: string): string {
+  const last = URL.canParse(url) ? new URL(url).pathname.split('/').pop() ?? '' : ''
+  try {
+    return basename(decodeURIComponent(last).replaceAll('\\', '/')).replace(/^\.+/, '')
+  } catch (error) {
+    console.warn('[pdf-ocr] the name of a PDF could not be read from its address:', error instanceof Error ? error.name : typeof error)
+    return ''
+  }
+}
+
+/** The name proposed for the copy: the file's, with a word that tells it from the original; in the downloads for a PDF of a site. */
 export function searchableCopyName(url: string): string {
-  const path = fileURLToPath(url.split(/[?#]/)[0]!)
-  return join(dirname(path), t('pdf-ocr.nom-de-la-copie', { name: basename(path, extname(path)) }) + '.pdf')
+  const local = url.startsWith('file:')
+  const path = local ? fileURLToPath(url.split(/[?#]/)[0]!) : nameOfAddress(url) || 'document'
+  return join(local ? dirname(path) : app.getPath('downloads'), t('pdf-ocr.nom-de-la-copie', { name: basename(path, extname(path)) }) + '.pdf')
 }
 
 /** Whether two paths lead to one file: another case on a disk that ignores it, a link. */
@@ -61,10 +107,11 @@ async function sameFile(a: string, b: string): Promise<boolean> {
 }
 
 async function save(browser: PdfOcrHost, ocr: PdfOcr, tab: TabItem): Promise<void> {
+  if (!ocr.canCopy) return browser.showToast(t('pdf-ocr.copie-absente'))
   const { canceled, filePath } = await dialog.showSaveDialog({ defaultPath: searchableCopyName(tab.url), filters: [{ name: 'PDF', extensions: ['pdf'] }] })
   if (canceled || !filePath) return
   // The original is never written over, whatever the box answered.
-  if (await sameFile(filePath, fileURLToPath(tab.url.split(/[?#]/)[0]!))) return browser.showToast(t('pdf-ocr.pas-sur-l-original'))
+  if (tab.url.startsWith('file:') && (await sameFile(filePath, fileURLToPath(tab.url.split(/[?#]/)[0]!)))) return browser.showToast(t('pdf-ocr.pas-sur-l-original'))
   browser.showToast(t('pdf-ocr.copie-en-cours'))
   const copy = await ocr.copy(tab.id)
   // The tab was closed, left or read again while the box was open.
@@ -76,6 +123,19 @@ async function save(browser: PdfOcrHost, ocr: PdfOcr, tab: TabItem): Promise<voi
   browser.showToast(t('browser.enregistre-name', { name: basename(filePath) }))
 }
 
+/** The « ⋯ » of the banner: a menu of the system, which is drawn over the page (a list of the interface would be under it). */
+function showMenu(browser: PdfOcrHost, ocr: PdfOcr, tab: TabItem, narrow: boolean): void {
+  const items: MenuItemConstructorOptions[] = []
+  if (ocr.step(tab.id) === 'done') {
+    // A narrow pane has no panel to hold the button.
+    if (narrow && ocr.canCopy) items.push({ label: t('pdf-ocr.enregistrer'), click: () => runPdfOcrAction(browser, tab.id, 'save', undefined) })
+  } else {
+    if (/^https?:/.test(tab.url)) items.push({ label: t('pdf-ocr.ne-plus-proposer-site'), click: () => ocr.dismissSite(tab.id) })
+    items.push({ label: t('pdf-ocr.ne-plus-proposer'), click: () => ocr.dismiss(tab.id) })
+  }
+  if (items.length) Menu.buildFromTemplate(items).popup()
+}
+
 export function runPdfOcrAction(browser: PdfOcrHost, tabId: unknown, action: unknown, argument: unknown): void {
   if (!isPdfOcrAction(action)) return
   const tab = shown(browser, tabId)
@@ -84,9 +144,14 @@ export function runPdfOcrAction(browser: PdfOcrHost, tabId: unknown, action: unk
   if (action === 'start') void ocr.start(tab.id, isPdfOcrLanguage(argument) ? argument : getLanguage())
   else if (action === 'stop') ocr.stop(tab.id)
   else if (action === 'dismiss') ocr.dismiss(tab.id)
+  else if (action === 'room') {
+    if (typeof argument === 'number') ocr.room(tab.id, argument)
+  } else if (action === 'view') {
+    if (argument === 'pdf' || argument === 'text') ocr.view(tab.id, argument)
+  } else if (action === 'menu') showMenu(browser, ocr, tab, argument === 'narrow')
   else if (action === 'save')
     void save(browser, ocr, tab).catch((error: unknown) => {
-      console.error('[pdf-ocr] the copy with text was not saved:', error instanceof Error ? error.message : typeof error)
+      console.error('[pdf-ocr] the copy with text was not saved:', error instanceof Error ? (error as NodeJS.ErrnoException).code ?? error.name : typeof error)
       browser.showToast(t('browser.enregistrement-impossible'))
     })
   else {

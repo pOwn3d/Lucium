@@ -20,8 +20,9 @@ function playing(pages: PdfPage[], hasText = false) {
     copy: vi.fn(async () => Buffer.from('%PDF-copy'))
   }
   const read = vi.fn(async (): Promise<Buffer | null> => Buffer.from('%PDF-1'))
-  const ocr = new PdfOcr({ engine, read, changed: (_id, state) => states.push(state) })
-  return { ocr, engine, read, states }
+  const shows = vi.fn(async () => true)
+  const ocr = new PdfOcr({ engine, read, shows, changed: (_id, state) => states.push(state) })
+  return { ocr, engine, read, shows, states }
 }
 const last = (states: Array<PdfOcrState | undefined>) => states.at(-1)
 
@@ -35,13 +36,152 @@ describe('a scanned PDF in a tab', () => {
     expect(engine.page).not.toHaveBeenCalled()
   })
 
-  it('is left alone when it has text, or when it is not a local file', async () => {
+  it('is left alone when it has text, or when its address is neither a file nor a site', async () => {
     const withText = playing([page('a')], true)
     await withText.ocr.look('t', URL_A)
-    const remote = playing([page('a')])
-    await remote.ocr.look('t', 'https://example.com/a.pdf')
-    expect([withText.states, remote.states]).toEqual([[], []])
-    expect(remote.read).not.toHaveBeenCalled()
+    const internal = playing([page('a')])
+    await internal.ocr.look('t', 'data:application/pdf;base64,JVBERi0=')
+    expect([withText.states, internal.states]).toEqual([[], []])
+    expect(internal.read).not.toHaveBeenCalled()
+  })
+
+  const SITE = 'https://example.com/a.pdf'
+
+  it('of a site is offered without a byte of it being read', async () => {
+    const { ocr, engine, read, shows, states } = playing([page('a')])
+    await ocr.look('t', SITE)
+    expect(last(states)).toEqual({ step: 'offer', pages: 0 })
+    expect(shows).toHaveBeenCalledWith(SITE, 't')
+    expect(read).not.toHaveBeenCalled()
+    expect(engine.check).not.toHaveBeenCalled()
+  })
+
+  it('offers nothing on a web page, and looks again when the address answers with a PDF', async () => {
+    const { ocr, shows, states } = playing([page('a')])
+    shows.mockResolvedValueOnce(false)
+    await ocr.look('t', SITE)
+    expect(states).toEqual([])
+    await ocr.look('t', SITE)
+    expect(last(states)).toEqual({ step: 'offer', pages: 0 })
+  })
+
+  it('of a site is read at the click: its bytes, what it is, then its pages', async () => {
+    const { ocr, engine, read, states } = playing([page('un'), page('deux')])
+    await ocr.look('t', SITE)
+    await ocr.start('t', 'fr')
+    expect(read).toHaveBeenCalledWith(SITE, 't')
+    expect(engine.check).toHaveBeenCalledTimes(1)
+    // Asked by the person: the engine must not keep quiet about a document it cannot judge.
+    expect(engine.check).toHaveBeenCalledWith(expect.any(Buffer), expect.any(AbortSignal), true)
+    expect(states.slice(1)).toEqual([{ step: 'reading', pages: 0 }, { step: 'reading', pages: 2, page: 1 }, { step: 'reading', pages: 2, page: 1 }, { step: 'reading', pages: 2, page: 2 }, { step: 'done', pages: 2 }])
+  })
+
+  it('says at the click why a PDF of a site is not read', async () => {
+    const clicked = async (prepare: (played: ReturnType<typeof playing>) => void, pages = [page('a')], hasText = false) => {
+      const played = playing(pages, hasText)
+      prepare(played)
+      await played.ocr.look('t', SITE)
+      await played.ocr.start('t', 'fr')
+      expect(played.engine.page).not.toHaveBeenCalled()
+      return last(played.states)
+    }
+    expect(await clicked(({ read }) => read.mockRejectedValueOnce(new PdfRefused('not-kept')))).toEqual({ step: 'impossible', pages: 0, reason: 'not-kept' })
+    expect(await clicked(() => undefined, [page('a')], true)).toEqual({ step: 'impossible', pages: 0, reason: 'has-text' })
+    expect(await clicked(() => undefined, Array.from({ length: PDF_OCR_LIMITS.pages + 1 }, () => page('a')))).toEqual({ step: 'impossible', pages: 0, reason: 'too-large' })
+    expect(await clicked(() => undefined, Array.from({ length: 51 }, () => page('a')))).toEqual({ step: 'confirm', pages: 51 })
+  })
+
+  it('stopped while a PDF of a site is being looked at goes back to the offer', async () => {
+    const { ocr, engine, states } = playing([page('a')])
+    let release!: (value: { pages: number; hasText: boolean }) => void
+    vi.mocked(engine.check).mockImplementationOnce(() => new Promise((resolve) => (release = resolve)))
+    await ocr.look('t', SITE)
+    const run = ocr.start('t', 'fr')
+    await vi.waitFor(() => expect(engine.check).toHaveBeenCalled())
+    ocr.stop('t')
+    release({ pages: 1, hasText: false })
+    await run
+    expect(engine.page).not.toHaveBeenCalled()
+    expect(last(states)).toEqual({ step: 'offer', pages: 0 })
+  })
+
+  it('of a site offers again on a reload, and gives a document already read back without reading its pages', async () => {
+    const { ocr, engine, read, states } = playing([page('un')])
+    await ocr.look('t', SITE)
+    await ocr.start('t', 'fr')
+    ocr.dismiss('t')
+    read.mockClear()
+    await ocr.look('t', SITE)
+    expect(last(states)).toEqual({ step: 'offer', pages: 0 })
+    expect(read).not.toHaveBeenCalled()
+    await ocr.start('t', 'fr')
+    expect(last(states)).toEqual({ step: 'done', pages: 1 })
+    expect(engine.page).toHaveBeenCalledTimes(1)
+  })
+
+  it('takes the offer away when a reload of a site no longer shows a PDF', async () => {
+    const { ocr, shows, states } = playing([page('a')])
+    await ocr.look('t', SITE)
+    shows.mockResolvedValueOnce(false)
+    await ocr.look('t', SITE)
+    expect(last(states)).toBeUndefined()
+  })
+
+  it('of a site comes back to the offer on a reload, whatever was shown: the address may answer with another document', async () => {
+    const { ocr, engine, read, states } = playing([page('un')])
+    await ocr.look('t', SITE)
+    await ocr.start('t', 'fr')
+    await ocr.look('t', SITE)
+    expect(last(states)).toEqual({ step: 'offer', pages: 0 })
+    expect(ocr.text('t')).toBeNull()
+    read.mockResolvedValue(Buffer.from('%PDF-other'))
+    vi.mocked(engine.page).mockResolvedValueOnce(page('nouveau'))
+    await ocr.start('t', 'fr')
+    expect(ocr.text('t')?.pages).toEqual(['nouveau'])
+
+    const long = playing(Array.from({ length: 51 }, () => page('a')))
+    await long.ocr.look('t', SITE)
+    await long.ocr.start('t', 'fr')
+    await long.ocr.look('t', SITE)
+    expect(last(long.states)).toEqual({ step: 'offer', pages: 0 })
+  })
+
+  it('makes no copy of a document that is no longer the one that was read', async () => {
+    const { ocr, engine, read } = playing([page('un')])
+    await ocr.look('t', URL_A)
+    await ocr.start('t', 'fr')
+    read.mockResolvedValueOnce(Buffer.from('%PDF-other'))
+    await expect(ocr.copy('t')).resolves.toBeNull()
+    expect(engine.copy).not.toHaveBeenCalled()
+  })
+
+  it('says when no recognition language is installed', async () => {
+    const mute = playing([page('a')])
+    vi.mocked(mute.engine.page).mockRejectedValueOnce(new OcrError('no-language'))
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    await mute.ocr.look('t', URL_A)
+    await mute.ocr.start('t', 'fr')
+    expect(last(mute.states)).toEqual({ step: 'failed', pages: 1, reason: 'no-language' })
+  })
+
+  it('says that no copy can be made where the system makes none', async () => {
+    const { ocr, engine, states } = playing([page('un')])
+    delete engine.copy
+    await ocr.look('t', URL_A)
+    await ocr.start('t', 'fr')
+    expect(last(states)).toEqual({ step: 'done', pages: 1, noCopy: true })
+    await expect(ocr.copy('t')).resolves.toBeNull()
+  })
+
+  it('keeps nothing of the text of a private tab once the tab is left', async () => {
+    const states: Array<PdfOcrState | undefined> = []
+    const engine = playing([page('un')]).engine
+    const ocr = new PdfOcr({ engine, read: async () => Buffer.from('%PDF-1'), shows: async () => true, changed: (_id, state) => states.push(state), ephemeral: () => true })
+    await ocr.look('t', URL_A)
+    await ocr.start('t', 'fr')
+    ocr.forget('t')
+    await ocr.look('u', URL_A)
+    expect(last(states)).toEqual({ step: 'offer', pages: 1 })
   })
 
   it('reads page by page, names the unclear ones and keeps the text for the tab only', async () => {
@@ -220,5 +360,49 @@ describe('the local file of a PDF', () => {
     } finally {
       await rm(folder, { recursive: true })
     }
+  })
+})
+
+describe('what the banner of a pane says of itself', () => {
+  it('keeps the measured height and the view from one page to the next, and refuses a silly one', async () => {
+    const { ocr, states } = playing([page('a'), page('b')])
+    await ocr.look('t', URL_A)
+    ocr.room('t', 110)
+    expect(last(states)).toEqual({ step: 'offer', pages: 2, height: 110 })
+    for (const height of [-1, 1.5, PDF_OCR_LIMITS.bannerHeight + 1, Number.NaN]) ocr.room('t', height)
+    ocr.view('t', 'pdf')
+    expect(last(states)).toEqual({ step: 'offer', pages: 2, height: 110 })
+    await ocr.start('t', 'fr')
+    ocr.view('t', 'pdf')
+    ocr.room('t', 46)
+    expect(last(states)).toEqual({ step: 'done', pages: 2, view: 'pdf', height: 46 })
+    ocr.view('t', 'text')
+    expect(last(states)).toEqual({ step: 'done', pages: 2, height: 46 })
+  })
+
+  it('does not propose a site again, for any of its addresses, once told so', async () => {
+    const { ocr, states } = playing([page('a')])
+    await ocr.look('t', 'https://example.com/a.pdf')
+    ocr.dismissSite('t')
+    expect(last(states)).toBeUndefined()
+    const count = states.length
+    await ocr.look('u', 'https://example.com/b.pdf')
+    expect(states).toHaveLength(count)
+    await ocr.look('u', 'https://example.org/b.pdf')
+    expect(last(states)).toEqual({ step: 'offer', pages: 0 })
+  })
+})
+
+describe('what the log says of a failure', () => {
+  it('never holds the path of the document', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const { ocr, read } = playing([page('a')])
+    read.mockRejectedValueOnce(Object.assign(new Error("EACCES: permission denied, open '/Users/someone/secret.pdf'"), { code: 'EACCES' }))
+    await ocr.look('t', URL_A)
+    expect(warn).toHaveBeenCalledWith('[pdf-ocr] a PDF could not be looked at:', 'EACCES')
+    await ocr.look('u', URL_A)
+    read.mockRejectedValueOnce(new Error('/Users/someone/secret.pdf is gone'))
+    await ocr.start('u', 'fr')
+    expect(warn).toHaveBeenLastCalledWith('[pdf-ocr] the text of a PDF was not read:', 'Error')
   })
 })
