@@ -7,7 +7,7 @@ import { app, BrowserWindow, clipboard, dialog, Menu, shell, type MenuItemConstr
 import { savePageFilters } from '@shared/save-page'
 import type { SidebarState } from '@shared/model'
 import { activeProfileId } from '@shared/profiles'
-import { applyLanguage, t } from '@shared/i18n'
+import { applyLanguage, t, type Language } from '@shared/i18n'
 import { closedWindowLabel } from '@shared/closed-windows'
 import { menuKey } from '@shared/menu-state'
 import { dockWorkViews } from '@shared/work-views'
@@ -18,6 +18,7 @@ import { askAndClear, setClearEverythingStarter } from './clear-everything'
 import { askSheetOf } from '@shared/ask-sheet'
 import { defaultBrowserNotice, isDefaultBrowserNow, makeDefaultBrowser } from './default-browser'
 import { systemDefaultBrowserPorts } from './default-browser-ports'
+import { currentPlatform } from '../platform'
 import { loadExtensionFromDialog } from './ipc'
 import { buildMenu } from './menu'
 import { applyAboutPanel } from './about'
@@ -125,15 +126,26 @@ export function installAppMenus(deps: AppMenuDeps): { refreshMenu: () => void } 
     })
   }
   setClearArchiveStarter(clearArchive)
+  // The language of the words the menu bar shows; none before the first menu.
+  let shownLanguage: Language | null = null
   const installMenu = (): void => {
     // The labels of every menu are read in the language of the settings (shared/i18n.ts); menuKey rebuilds the menu when they change it.
-    applyLanguage(windowManager.focused().store.get().settings, app.getLocale())
+    const language = applyLanguage(windowManager.focused().store.get().settings, app.getLocale())
+    const relabelled = shownLanguage !== null && shownLanguage !== language
+    shownLanguage = language
+    const show = (menu: Menu): void => {
+      if (!relabelled) return Menu.setApplicationMenu(menu)
+      currentPlatform().replaceMenuBar(
+        () => BrowserWindow.getAllWindows(),
+        () => Menu.setApplicationMenu(menu)
+      )
+    }
     // Lucium › À propos de Lucium shows the version, the copyright and the licence (its entry is the system's own, see menu.ts), in the same language.
     applyAboutPanel()
     // Locked, the menu has nothing that could show or change what is hidden.
-    if (lock.isAppLocked()) return Menu.setApplicationMenu(lockedMenu())
+    if (lock.isAppLocked()) return show(lockedMenu())
     const target = windowManager.focused()
-    Menu.setApplicationMenu(
+    show(
       // Built from the state the interface is given: a locked space's tab on screen is not in the menu's reach either (lock-state.ts).
       buildMenu(target.browser, lockedView(target.store, () => lock.view()), {
         importDialog: () => target.browser.openOverlay({ panel: 'import' }),
