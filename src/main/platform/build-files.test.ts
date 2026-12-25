@@ -63,6 +63,8 @@ describe('.github/workflows/build.yml', () => {
     expect(files).toContain('.github/actions/setup/action.yml')
     for (const file of files) {
       expect(code(read(file)), file).not.toMatch(/(?:ELECTRON(?:_BUILDER)?_(?:BINARIES_)?(?:CUSTOM_DIR|MIRROR|NIGHTLY_MIRROR))|electron_(?:builder_binaries_)?mirror/i)
+      // Nor moves a tool download elsewhere, nor tells the electron package to drop the sums the lockfile pins (install.js).
+      expect(code(read(file)), file).not.toMatch(/ELECTRON_BUILDER_BINARIES_DOWNLOAD_OVERRIDE_URL|electron_use_remote_checksums/i)
     }
   })
 
