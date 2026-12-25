@@ -104,12 +104,11 @@ describe('.github/workflows/windows.yml', () => {
   })
 
   it('is not said by the documents to have proved what only the x64 leg did', () => {
-    // Change this test the day the ARM64 job has run on GitHub, with what it showed.
+    // The ARM64 job ran on GitHub on 25 December 2026 and was green: the row says that, and that no person's machine has tried the installer.
     const rows = read('docs/plateformes.md').split('\n').filter((line) => line.startsWith('| `Installer (Windows'))
     expect(rows).toHaveLength(2)
     expect(rows[0]).not.toContain('arm64')
-    expect(rows[1]).toMatch(/^\| `Installer \(Windows arm64, unsigned\)` \|.*\| \*\*jamais exécuté\*\*.*\|$/)
-    expect(rows[1]).not.toContain('vert')
+    expect(rows[1]).toMatch(/^\| `Installer \(Windows arm64, unsigned\)` \|.*\| \*\*vert au premier passage\*\* \(25 décembre 2026.*jamais essayé sur une machine.*\|$/)
   })
 
   it('is followed in the READMEs: the only Windows feed of the test channel they name is the x64 one', () => {
