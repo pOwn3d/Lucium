@@ -107,17 +107,21 @@ describe('the engines of text recognition', () => {
     expect(WINDOWS_OCR_SCRIPT).toContain('AsRandomAccessStream($flat)')
   })
 
+  // These two read with the real engine, and guard what it reads, not how fast: the cold start of the first one took 77 to 82 s on the runner of
+  // windows.yml, and once passed the 90 s the product gives (25 December 2026). The limit of the product is held by the test with fake timers above.
+  const REAL_ENGINE_MS = 180_000
+
   it.runIf(process.platform === 'win32')('reads black letters on a transparent ground', async () => {
     const clear = readFileSync(new URL('../../../tests/fixtures/ocr/transparent.png', import.meta.url))
-    expect(await windowsOcrEngine()(clear, 'en')).toContain('2048')
-  }, 120_000)
+    expect(await windowsOcrEngine(undefined, undefined, REAL_ENGINE_MS)(clear, 'en')).toContain('2048')
+  }, REAL_ENGINE_MS + 30_000)
 
   // The real engine of Windows: runs only there (the "Unit tests (Windows)" job of windows.yml).
   it.runIf(process.platform === 'win32')('reads the French fixture with Windows.Media.Ocr', async () => {
-    const text = await windowsOcrEngine()(png, 'fr')
+    const text = await windowsOcrEngine(undefined, undefined, REAL_ENGINE_MS)(png, 'fr')
     expect(text).toContain('42')
     expect(text.toLowerCase()).toContain('gar')
-  }, 120_000)
+  }, REAL_ENGINE_MS + 30_000)
 })
 
 /** `tesseract` played by Node: the languages it lists, and what it answers for an image (its own arguments and the bytes it was given). */
