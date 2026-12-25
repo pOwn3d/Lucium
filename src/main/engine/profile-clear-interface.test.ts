@@ -54,6 +54,12 @@ describe('the copies of the icons of sites', () => {
     })
   }
 
+  it('are told which profile was deleted, so that nothing is asked through its session again', async () => {
+    iconCopies.clear.mockClear()
+    await methods['deleteProfileData']!.call(engine(), 'travail')
+    expect(iconCopies.clear).toHaveBeenCalledWith('travail')
+  })
+
   it('are forgotten when the data of a site are erased', async () => {
     iconCopies.clear.mockClear()
     const ses = recorder('persist:profile-travail')

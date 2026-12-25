@@ -4,9 +4,11 @@ import Foundation
 public struct SyncDeviceInfo: Equatable, Sendable {
     public enum Platform: String, Sendable {
         case mac, ios
-        /// A PC that listens like a Mac (carte 1955); `linux` is not a value of the contract and is refused when read.
+        /// A PC that listens like a Mac (carte 1955).
         case windows
-        /// Whether it is a computer that listens (a Mac or a Windows PC), the side an iPhone pairs with.
+        /// Read ahead of the desktop: a Linux computer still says `mac` until this application is out (card 2158).
+        case linux
+        /// Whether it is a computer that listens (not the iPhone), the side an iPhone pairs with.
         public var listens: Bool { self != .ios }
     }
 

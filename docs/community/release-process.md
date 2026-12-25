@@ -500,7 +500,7 @@ What it does, in order:
 2. **Reads [the conditions of a publication](#the-conditions-of-a-publication)** (local, also in a dry run): the archive holds the built app, the build record names its commit, the changelogs carry the date, the engine suites passed on that commit, and, for `stable`, the version waited on the test channel and is attested.
 3. **Writes `dist-drm/feed.json`** with `scripts/make-update-feed.mjs`, given the https folder of the channel being published (not the other channel's: a build seals both addresses, the release file names only the archive of the channel it is published to), and checks that it names the archive, at that address, with its SHA-256 and its size.
    Then it **reads the feed in place** on the server (through `sudo -n`: a refusal stops the publication here, it is not a channel without a feed), before anything is sent, writes in `dist-drm/feed.json` [the versions withdrawn from the channel](#what-a-copy-on-the-withdrawn-version-is-told) (those the feed in place lists and those the journal shows as withdrawn and not published again; the journal is read here on every channel), and stops when the channel already offers this version with another archive (the archive of a version has one name: installing this one would replace the file the feed in place names, and every copy that installs the update would refuse it until the new feed is there; build under a new number, or `--withdraw` the version first), or when it offers a higher version (a publication never goes back: that is what `--withdraw` does). A version before 1.0.0, the first these channels serve, is refused at step 1.
-   Last, it **signs the feed** ([The key of the update feed](#the-key-of-the-update-feed)): the private key is read at this step and at no other, and `dist-drm/feed.json` is written again with its signature. A key that is missing, that other accounts can read, or whose public half is not in `src/main/update-feed-keys.ts` stops the publication here, before anything is sent. A dry run signs too (it shows that the key is there and is the right one) and writes nothing.
+   Last, it **signs the feed** ([The key of the update feed](#the-key-of-the-update-feed)): the private key is read at this step and at no other, and `dist-drm/feed.json` is written again with its signature. A key that is missing, that was left in a plain file, or whose public half is not in `src/main/update-feed-keys.ts` stops the publication here, before anything is sent. A dry run signs too (it shows that the key is there and is the right one) and writes nothing.
 4. **Sends** the archive and the feed to a private folder of the server (`scp`), and compares the SHA-256 computed there (`sha256sum`) with the local one. The folder is made first, by `mktemp -d /tmp/lucium-publish.XXXXXXXXXX`, mode `0700`: no other account of the server can read a copy, or put its own file under the name the next steps install, between the check and the installation. The path the server prints is used only when it is such a folder (`/tmp/lucium-publish.` and ten letters or digits, nothing else); anything else stops the publication before anything is sent. The disk image and its sum go to the same folder.
 5. **Publishes the archive**: first the folder of the channel is made if it does not exist (`sudo -n install -d -o root -g root -m 755`, which is idempotent: a new channel needs no manual step), then the archive is written under a temporary name and renamed, `root:root` `0644`. It is downloaded back from its address and its SHA-256 and size are compared.
 6. **Publishes the disk image and its sum**, when [`scripts/make-dmg.mjs`](#the-disk-image) left `Lucium-<version>-arm64.dmg` and its `.sha256` beside the archive: after the archive, in the same folder, written under a temporary name and renamed the same way. Before anything is sent it checks that the image has its ticket stapled, that the sum is the image's (one line, its name, its SHA-256), and that the image holds the app of the archive: `Lucium-<version>-arm64.dmg.json`, the record `make-dmg.mjs` writes with the image, must name this image and the executable the archive holds (an image left from an earlier build of the same version is refused; so is an image without its record); the copy on the server is hashed, the image is downloaded back from its address and its SHA-256 and size are compared, and the sum read back must be the local one. An image without its sum, or a sum without its image, stops everything before anything is sent. No file, or `--no-dmg`: this step is skipped.
@@ -672,43 +672,105 @@ A signed feed stays valid for ever, so someone who controls the network or the s
 | | Where | Who reads it |
 |---|---|---|
 | The public key(s) | `src/main/update-feed-keys.ts`, in the repository; compiled into `app.asar`, which the integrity fuse and the Developer ID signature seal | Every copy. Not a secret |
-| The private key | `~/Library/Application Support/lucium-secrets/feed-key.pem` on the Mac that publishes, mode 600, outside the repository | `scripts/publish-update.mjs` only, at the moment it signs. Never printed, never copied by a script, never read by a coding assistant |
+| The private key | The login keychain of the Mac that publishes (service `lucium-update-feed-key`, account `feed-key`), never a plain file | `scripts/publish-update.mjs` only, at the moment it signs. Never printed, never read by a coding assistant |
+
+The keychain encrypts the key at rest, so a copy of the files or a backup of the disk does not give it away. A program that runs as the maintainer while the keychain is unlocked can still ask `security` for it: that is the price of a publication with no passphrase to type. The publication **refuses to sign while a private key is left in a plain file** of `~/Library/Application Support/lucium-secrets/` (or of the folder `LUCIUM_FEED_KEY_DIR` names).
+
+**A key made as a file** (every key made before 24 December 2026): `node scripts/feed-key.mjs --import` keeps it in the keychain and prints its public key. Check that this is the public key of the list, check your offline backup, then delete the file.
 
 While `src/main/update-feed-keys.ts` holds no key, `scripts/build-drm-release.sh` stops before the build when it is given `--update-feed` or `--notarize`, `pnpm verify:app` fails its check "update feed keys", and `scripts/publish-update.mjs` refuses to sign. After the build, the script and `pnpm verify:app` both look for each key in `app.asar`.
 
 ### Making the key (once)
 
-1. On the Mac that publishes: `node scripts/feed-key.mjs`. It makes the pair, writes the private key (mode 600, in a folder of mode 700), and prints the public key only. It never replaces a key that is there.
-2. Put the public key it prints in the list `UPDATE_FEED_PUBLIC_KEYS` of `src/main/update-feed-keys.ts`, and commit. `node scripts/feed-key.mjs --check` checks the list (it reads no private key); `node scripts/feed-key.mjs --show` prints again the public key of the private key that is there.
+1. On the Mac that publishes: `node scripts/feed-key.mjs`. It makes the pair, keeps the private key in the login keychain, writes no file, and prints the public key only. It never replaces a key that is there.
+2. Put the public key it prints in the list `UPDATE_FEED_PUBLIC_KEYS` of `src/main/update-feed-keys.ts`, and commit. `node scripts/feed-key.mjs --check` checks the list (it reads no private key); `node scripts/feed-key.mjs --show` prints again the public key of each private key of the keychain.
 3. Back the private key up (below) **before** the first publication.
 
 ### Backing it up
 
-A lost private key cannot be made again, and every installed copy then refuses every feed: people would have to download a build with a new key by hand. So keep one copy of `feed-key.pem` away from this Mac: on an encrypted disk kept offline, or printed and locked away. Not in the repository, not in a cloud folder, not in a message, not in a password manager that syncs through a server you do not control. Bring it back with `cp`, then `chmod 600`: the publication refuses a key that other accounts can read. After a change of key, back up the new one and destroy the copies of the one that is gone.
+A lost private key cannot be made again, and every installed copy then refuses every feed: people would have to download a build with a new key by hand. So keep one copy away from this Mac: on an encrypted disk kept offline, or printed and locked away. Not in the repository, not in a cloud folder, not in a message, not in a password manager that syncs through a server you do not control. With the encrypted disk mounted:
+
+```sh
+(
+  set -eu
+  set -o pipefail
+  umask 077
+  out="/Volumes/<encrypted disk>/feed-key.pem"
+  security find-generic-password -s lucium-update-feed-key -a feed-key -w | base64 -D > "$out.new"
+  test -s "$out.new"
+  mv "$out.new" "$out"
+)
+```
+
+To bring it back, copy the file into the folder of the keys, run `node scripts/feed-key.mjs --import`, then delete the copy. After a change of key, back up the new one and destroy the copies of the one that is gone.
 
 ### Changing the key
 
-Planned, with no hurry (a new Mac is not a reason: move the file). A copy carries one key, or two during the change; a feed carries one signature for each private key of the folder (`feed-key.pem`, `feed-key-next.pem`, `feed-key-previous.pem`), and a copy takes it when one of them is by a key it carries.
+Planned, with no hurry (a new Mac is not a reason: bring the key back from its backup). A copy carries one key, or two during the change; a feed carries one signature for each private key of the keychain (`feed-key`, `feed-key-next`, `feed-key-previous`), and a copy takes it when one of them is by a key it carries.
 
-1. `node scripts/feed-key.mjs --next` makes `feed-key-next.pem` and prints its public key. Back it up.
+1. `node scripts/feed-key.mjs --next` makes `feed-key-next` and prints its public key. Back it up.
 2. Add that public key **after** the current one in `UPDATE_FEED_PUBLIC_KEYS` (two keys), commit, build and publish a version, say N. Its feed is signed with both keys. Every copy from N on carries both.
-3. At a later version, once N has had the time to reach the copies: in the folder of the keys, `mv feed-key.pem feed-key-previous.pem` then `mv feed-key-next.pem feed-key.pem`; remove the old public key from the list (one key again), commit, build and publish. The feeds are now signed with the new key and with the previous one, so the copies older than N, which only carry the old key, still take them and update.
-4. When the copies older than N are no longer to be served (a few months), delete `feed-key-previous.pem` and its backups. From then on a copy older than N believes no feed: it must be updated by hand.
+3. At a later version, once N has had the time to reach the copies, the next key becomes the current one. The keys pass through files that are deleted at once. The block stops at the first command that fails: it deletes nothing from the keychain while an earlier `feed-key-previous` is still there (do step 4 of the last change first), and no file before the import went through.
+
+   ```sh
+   (
+     set -eu
+     set -o pipefail
+     dir="${LUCIUM_FEED_KEY_DIR:-$HOME/Library/Application Support/lucium-secrets}"
+     umask 077
+     mkdir -p "$dir"
+     for name in feed-key feed-key-next feed-key-previous; do
+       if [ -e "$dir/$name.pem" ] || [ -L "$dir/$name.pem" ]; then echo "Stopped: $dir/$name.pem is there already"; exit 1; fi
+     done
+     if security find-generic-password -s lucium-update-feed-key -a feed-key-previous > /dev/null 2>&1; then echo "Stopped: the keychain still holds feed-key-previous"; exit 1; fi
+     security find-generic-password -s lucium-update-feed-key -a feed-key -w | base64 -D > "$dir/feed-key-previous.pem"
+     security find-generic-password -s lucium-update-feed-key -a feed-key-next -w | base64 -D > "$dir/feed-key.pem"
+     test -s "$dir/feed-key-previous.pem"
+     test -s "$dir/feed-key.pem"
+     security delete-generic-password -s lucium-update-feed-key -a feed-key > /dev/null
+     security delete-generic-password -s lucium-update-feed-key -a feed-key-next > /dev/null
+     node scripts/feed-key.mjs --import
+     rm "$dir/feed-key.pem" "$dir/feed-key-previous.pem"
+   )
+   ```
+
+   If it stops after writing the files, **do not delete them**: they may be the only copy. When the keychain no longer holds `feed-key`, run `node scripts/feed-key.mjs --import` again, then delete them; when it still holds `feed-key` and `feed-key-next`, delete the files and run the block again. Then remove the old public key from the list (one key again), commit, build and publish. The feeds are now signed with the new key and with the previous one, so the copies older than N, which only carry the old key, still take them and update.
+4. When the copies older than N are no longer to be served (a few months), `security delete-generic-password -s lucium-update-feed-key -a feed-key-previous` and destroy its backups. From then on a copy older than N believes no feed: it must be updated by hand.
 
 Never remove a public key from the list while the feeds are signed by its private key alone: every copy built after that would refuse them. The publication checks this before it sends anything.
 
 ### If the private key is lost
 
-Nothing can be signed, and no installed copy believes a feed any more. Make a new key (`node scripts/feed-key.mjs`, after moving the unusable file away if there is one), put its public key in the list in place of the old one, build, publish, and say on the download page that the copies installed before must be replaced by hand. This is the one case where an update cannot reach the installed copies: it is why the backup exists.
+Nothing can be signed, and no installed copy believes a feed any more. Make a new key (`node scripts/feed-key.mjs`, after `security delete-generic-password -s lucium-update-feed-key -a feed-key` if an unusable one is there), put its public key in the list in place of the old one, build, publish, and say on the download page that the copies installed before must be replaced by hand. This is the one case where an update cannot reach the installed copies: it is why the backup exists.
 
 ### If the private key may have leaked
 
 Alone, the key gives nothing: a signed feed must still reach a copy, from the address sealed into it, over https. With the server as well (or its place on the network), its holder can make the copies believe a feed: offer a version, name a download page of their own, say that a version was withdrawn. They still cannot make "Install" install anything that the team did not sign.
 
 1. **Stop publishing**, and check the server as in [If a signing key or a session is compromised](#if-a-signing-key-or-a-session-is-compromised) (step 2): the feed of each channel must be the one that was published.
-2. In the folder of the keys: `mv feed-key.pem feed-key-previous.pem`, then `node scripts/feed-key.mjs` makes a new `feed-key.pem`. Back the new one up.
+2. Move the leaked key to the name `feed-key-previous`, then make a new `feed-key`. An earlier `feed-key-previous` must be gone first (step 4 of [Changing the key](#changing-the-key)): the block stops otherwise. Back the new key up.
+
+   ```sh
+   (
+     set -eu
+     set -o pipefail
+     dir="${LUCIUM_FEED_KEY_DIR:-$HOME/Library/Application Support/lucium-secrets}"
+     umask 077
+     mkdir -p "$dir"
+     for name in feed-key feed-key-previous; do
+       if [ -e "$dir/$name.pem" ] || [ -L "$dir/$name.pem" ]; then echo "Stopped: $dir/$name.pem is there already"; exit 1; fi
+     done
+     if security find-generic-password -s lucium-update-feed-key -a feed-key-previous > /dev/null 2>&1; then echo "Stopped: the keychain still holds feed-key-previous"; exit 1; fi
+     security find-generic-password -s lucium-update-feed-key -a feed-key -w | base64 -D > "$dir/feed-key-previous.pem"
+     test -s "$dir/feed-key-previous.pem"
+     security delete-generic-password -s lucium-update-feed-key -a feed-key > /dev/null
+     node scripts/feed-key.mjs --import
+     rm "$dir/feed-key-previous.pem"
+     node scripts/feed-key.mjs
+   )
+   ```
 3. Put the new public key in `UPDATE_FEED_PUBLIC_KEYS` **in place of** the leaked one, commit, build and publish a version higher than every published one. Its feed is signed with the new key and with the leaked one: the copies already installed only carry the leaked one, and this is the only way an update reaches them. The new build no longer believes the leaked key.
-4. Keep `feed-key-previous.pem` only for as long as the installed copies need to move to that version; it gives its thief nothing they do not have. Then delete it and its backups.
+4. Keep `feed-key-previous` only for as long as the installed copies need to move to that version; it gives its thief nothing they do not have. Then delete it and its backups.
 5. **Tell people**: a copy that stays on a version built before the change still believes the leaked key. The advisory names the first version that does not.
 
 ## The build Mac and the dependencies
@@ -740,7 +802,7 @@ Squirrel.Mac installs any build signed by the same team (`src/main/shell/update-
 4. **A new certificate, same team.** Make a new Developer ID Application certificate in the same developer account and set `LUCIUM_SIGN_IDENTITY` to it. The team identifier does not change, so the copies already installed accept the next update. If the developer account itself is lost and a new team must sign, they do not: the update fails for everyone, and people must download the new build by hand from lucium.app. Say so on the download page and in the notes.
 5. **The notary credentials.** Revoke the app-specific password (account.apple.com) or the App Store Connect key that the keychain profile holds, make a new one, and store it again with `xcrun notarytool store-credentials <name>` ([docs/drm.md](../drm.md), section 8). Read the history of the notary service (`xcrun notarytool history`) for submissions that are not yours.
 6. **The EVS session.** Change the password of the EVS account and sign in again (`evs-account`, [docs/drm.md](../drm.md), section 3). A leaked session lets someone get a build of their own signed for Widevine; it does not let them sign as Lucium.
-7. **The key of the update feed.** A stolen Mac or a backup that got out takes `feed-key.pem` with it: follow [If the private key may have leaked](#if-the-private-key-may-have-leaked).
+7. **The key of the update feed.** A stolen Mac or a backup that got out takes the key of the feed with it: follow [If the private key may have leaked](#if-the-private-key-may-have-leaked).
 8. **The key of the tags.** Revoke the key that signs the tags and publish the new one where the old one was published. The sums of a release are trusted because the tag that carries them is signed.
 9. **Publish a version signed with the new certificate**, higher than every version published so far, by the usual steps, and withdraw every version built or published while the key was exposed.
 10. **Tell people.** A security advisory on the repository and a line on the site: what leaked, since when, which versions are safe, what to do (update, or download again). Without an account of what happened, a revoked certificate looks like a broken application.

@@ -79,9 +79,9 @@
 //                          Default: the environment variable LUCIUM_PUBLISH_CONFIG, else
 //                          ~/Library/Application Support/lucium-secrets/publish-channels.json. It is only read, never written; a missing file or
 //                          channel is refused (nothing is guessed).
-//   The private key of the feed: feed-key.pem (and feed-key-next.pem, feed-key-previous.pem during a change of key) in
-//                          ~/Library/Application Support/lucium-secrets/, or in the folder the environment variable LUCIUM_FEED_KEY_DIR
-//                          names. Made by `node scripts/feed-key.mjs`, mode 600. Read to sign, never printed, never written.
+//   The private key of the feed: in the login keychain of this Mac (and the next and previous ones during a change of key). Made by
+//                          `node scripts/feed-key.mjs`. Read to sign, never printed. The publication refuses while one is left in a plain
+//                          file of ~/Library/Application Support/lucium-secrets/, or of the folder LUCIUM_FEED_KEY_DIR names.
 //   --ssh-key <path>       the key for ssh and scp (default: the environment variable LUCIUM_PUBLISH_SSH_KEY, else
 //                          ~/.ssh/id_ed25519). Passed by path to ssh; this script never opens it.
 //   --installed-app <app>  the app whose fuses the new build must equal (default /Applications/Lucium.app). It is only read.

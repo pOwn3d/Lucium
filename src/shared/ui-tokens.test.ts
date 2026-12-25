@@ -23,7 +23,7 @@ const ROLE_PAIRS: readonly TokenPair[] = [
   ...text('accent', 'surface', 'fenetre', 'accent-doux'),
   ...text('sur-accent', 'accent'),
   ...control('focus', 'surface', 'fenetre'),
-  ...control('ligne-forte', 'surface'),
+  ...control('ligne-forte', 'surface', 'surface-2'),
   ...text('danger', 'surface', 'danger-doux'),
   ...text('sur-danger', 'danger'),
   ...text('attention', 'surface', 'attention-doux'),
@@ -53,7 +53,7 @@ describe('the tokens of the new interface', () => {
   })
 
   it('cover every pair of the handoff', () => {
-    expect((ROLE_PAIRS.length + SPACE_PAIRS.length * SPACES.length) * SCHEMES.length).toBe(138)
+    expect((ROLE_PAIRS.length + SPACE_PAIRS.length * SPACES.length) * SCHEMES.length).toBe(140)
   })
 
   it('measure the new values, not the old ones of the same name', () => {

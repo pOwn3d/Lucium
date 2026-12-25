@@ -1,6 +1,6 @@
 // The icon of a site as the interface draws it. The state names an icon by the address the page declared (`faviconUrl`); the interface never
 // asks that address itself. It asks the main process, under a scheme only its own session serves, for the copy the main process downloaded
-// once in the profile of the tab: with the cookies of that profile and behind its blocker, as the page itself would have loaded it. A private
+// once in the profile of the tab: behind its blocker, and with its cookies once a page of this run has shown the icon (site-icons.ts). A private
 // tab and a tab of a container never come here: their icon is handed over as data by their own session (engine/ephemeral-scope.ts).
 //
 // Pure: the addresses, who an icon is downloaded for, and what is served. The downloads are in main/engine/site-icons.ts.

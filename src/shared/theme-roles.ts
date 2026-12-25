@@ -29,7 +29,7 @@ export type ThemeRoles = Record<RoleName, string>
 /** The roles of the default theme, as ui-tokens.css has them (theme-roles.test.ts keeps both equal). `voile`, `survol` and `presse` are translucent. */
 export const DEFAULT_ROLES: Record<Scheme, ThemeRoles> = {
   light: {
-    'fenetre': '#F5F4F8', 'surface': '#FFFFFF', 'surface-2': '#EFEEF4', 'ligne': '#E4E2EA', 'ligne-forte': '#8E8A9C',
+    'fenetre': '#F5F4F8', 'surface': '#FFFFFF', 'surface-2': '#EFEEF4', 'ligne': '#E4E2EA', 'ligne-forte': '#8A8698',
     'voile': 'rgba(20,18,40,.32)', 'survol': 'rgba(30,28,60,.07)', 'presse': 'rgba(30,28,60,.12)',
     'texte': '#1B1A24', 'texte-2': '#4A4757', 'texte-3': '#68657A', 'texte-inverse': '#F2F2F6', 'inverse': '#1F1E27',
     'accent': '#3D2BD0', 'sur-accent': '#FFFFFF', 'accent-doux': '#ECE9FB', 'focus': '#3D2BD0',
@@ -37,7 +37,7 @@ export const DEFAULT_ROLES: Record<Scheme, ThemeRoles> = {
     'attention': '#8A5300', 'attention-doux': '#FCEBD2', 'succes': '#17703A', 'succes-doux': '#DDF3E4', 'info': '#1F5E9E', 'info-doux': '#DCEAFB'
   },
   dark: {
-    'fenetre': '#1E1E25', 'surface': '#2A2A33', 'surface-2': '#34343E', 'ligne': '#3A3A44', 'ligne-forte': '#7C7A8C',
+    'fenetre': '#1E1E25', 'surface': '#2A2A33', 'surface-2': '#34343E', 'ligne': '#3A3A44', 'ligne-forte': '#807E90',
     'voile': 'rgba(0,0,0,.50)', 'survol': 'rgba(255,255,255,.08)', 'presse': 'rgba(255,255,255,.14)',
     'texte': '#F2F2F6', 'texte-2': '#CFCDDA', 'texte-3': '#A9A7B7', 'texte-inverse': '#1B1A24', 'inverse': '#F2F2F6',
     'accent': '#A193F8', 'sur-accent': '#16141F', 'accent-doux': '#2F2B50', 'focus': '#A193F8',

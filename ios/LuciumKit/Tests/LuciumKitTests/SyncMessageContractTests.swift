@@ -201,7 +201,7 @@ struct SyncMessageContractTests {
         #expect(throws: SyncFailure.self) { try SyncMessageCodec.encode(.pairNonce(nonce: nonce), number: 1) }
     }
 
-    @Test func aWindowsPCIsAListeningDeviceAndLinuxIsNotAPlatform() throws {
+    @Test func aWindowsOrLinuxPCIsAListeningDevice() throws {
         // Written for card 1955, not compiled where it was written: the first run is on a Mac with Xcode.
         func hello(platform: String) throws -> Data {
             let device = ["id": "pc-0001", "name": "PC", "platform": platform]
@@ -214,7 +214,14 @@ struct SyncMessageContractTests {
         #expect(device.platform == .windows)
         #expect(device.platform.listens)
         #expect(!SyncDeviceInfo.Platform.ios.listens)
-        if case .success = SyncMessageCodec.decode(try hello(platform: "linux")) { Issue.record("a linux device was read") }
+        // Read ahead of the desktop, which still says `mac` on Linux.
+        guard case .success(let linux) = SyncMessageCodec.decode(try hello(platform: "linux")), case .pairAccept(let box, _, _, _) = linux.message else {
+            Issue.record("a linux accept was refused")
+            return
+        }
+        #expect(box.platform.rawValue == "linux")
+        #expect(box.platform.listens)
+        if case .success = SyncMessageCodec.decode(try hello(platform: "freebsd")) { Issue.record("an unknown device was read") }
     }
 
     @Test func aNonceOrAProofThatIsAnotherWritingOfTheSameBytesIsRefused() throws {

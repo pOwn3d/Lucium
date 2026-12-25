@@ -150,6 +150,13 @@ export function followSnapshots(): () => void {
   }
 }
 
+const currentIconRetries = (): number => current?.iconRetries ?? 0
+
+/** `UiSnapshot.iconRetries` alone: an icon of a row is drawn again only when this number changes, not at every snapshot. */
+export function useIconRetries(): number {
+  return useSyncExternalStore(subscribe, currentIconRetries, currentIconRetries)
+}
+
 /** Latest snapshot pushed by the main process: the one this document keeps, else `null` until the first one arrives. */
 export function useSnapshot(): UiSnapshot | null {
   // A view rendered to markup alone (the tests of the interface) draws what the document keeps, as on its first frame.

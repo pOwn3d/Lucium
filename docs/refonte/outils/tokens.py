@@ -68,7 +68,7 @@ ROLES = {
     "surface":         ("#FFFFFF", "#2A2A33", "Feuilles, popovers, menus, champs, cartes"),
     "surface-2":       ("#EFEEF4", "#34343E", "Rail des sélecteurs segmentés, boutons secondaires"),
     "ligne":           ("#E4E2EA", "#3A3A44", "Séparateurs, contour des surfaces (décor)"),
-    "ligne-forte":     ("#8E8A9C", "#7C7A8C", "Contour des champs, interrupteur éteint (≥ 3:1)"),
+    "ligne-forte":     ("#8A8698", "#807E90", "Contour des champs, interrupteur éteint (≥ 3:1)"),
     "voile":           ("rgba(20,18,40,.32)", "rgba(0,0,0,.50)", "Fond derrière une feuille ou un dialogue"),
     "survol":          ("rgba(30,28,60,.07)", "rgba(255,255,255,.08)", "Survol d'une ligne ou d'un bouton"),
     "presse":          ("rgba(30,28,60,.12)", "rgba(255,255,255,.14)", "Bouton enfoncé, ligne cliquée"),

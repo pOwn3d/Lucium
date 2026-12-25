@@ -108,6 +108,20 @@ describe('what the copies are given of the engine', () => {
     expect(deps.owner(ICON)).toBeNull()
   })
 
+  it('tells every window that listens, with the number of times so far, and none that stopped', () => {
+    const engine = standIn('engine', { siteIconRetries: 0, siteIconListeners: new Set() })
+    const deps = methods['siteIconDeps']!.call(engine) as { askAgain(): void }
+    const first: number[] = []
+    const second: number[] = []
+    const stop = methods['onSiteIconsAgain']!.call(engine, (count: number) => void first.push(count)) as () => void
+    methods['onSiteIconsAgain']!.call(engine, (count: number) => void second.push(count))
+    deps.askAgain()
+    stop()
+    deps.askAgain()
+    expect(first).toEqual([1])
+    expect(second).toEqual([1, 2])
+  })
+
   it('takes the bytes a lookup already read as the copy of the icon', () => {
     const kept: unknown[][] = []
     const engine = standIn('engine', { siteIcons: { keep: (...args: unknown[]) => (kept.push(args), true) } })

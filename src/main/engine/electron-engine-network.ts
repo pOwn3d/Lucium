@@ -186,6 +186,9 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
    * with no page behind it, and judges it as its own.
    */
   protected readonly siteIcons = new SiteIconCopies(this.siteIconDeps())
+  /** How many times an icon refused without cookies became askable again (`onSiteIconsAgain`). */
+  private siteIconRetries = 0
+  private readonly siteIconListeners = new Set<(count: number) => void>()
 
   /** What the copies are given of the engine: the session of a profile, the blocker of the pages, and what the shell says of the state. */
   protected siteIconDeps(): SiteIconDeps {
@@ -193,8 +196,17 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
       fetch: (profileId, url, signal, credentials) => this.fetchSiteIcon(profileId, url, signal, credentials),
       blocked: (iconUrl, pageUrl) => this.siteIconBlocked(iconUrl, pageUrl),
       owner: (iconUrl) => this.siteIconOwners?.(iconUrl) ?? null,
-      warn: (line) => console.warn(line)
+      warn: (line) => console.warn(line),
+      askAgain: () => {
+        this.siteIconRetries += 1
+        for (const listener of this.siteIconListeners) listener(this.siteIconRetries)
+      }
     }
+  }
+
+  onSiteIconsAgain(listener: (count: number) => void): () => void {
+    this.siteIconListeners.add(listener)
+    return () => void this.siteIconListeners.delete(listener)
   }
 
   /** The request of an icon: a GET of the session of the profile, with its cookies only for the host of the page (the copies say so), never following a redirection (each hop is judged by the copies), and without a Referer (the page that shows the icon is nobody's business but the user's). */
@@ -417,7 +429,7 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
     await ses.clearAuthCache()
     await ses.closeAllConnections()
     sessionDecisions.forget(ses)
-    this.siteIcons.clear()
+    this.siteIcons.clear(profileId)
     this.resume?.forgetProfile(profileId)
     await clearInterfaceTraces(session.defaultSession)
     await this.eraseContainerSessionsOf(profileId)

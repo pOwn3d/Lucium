@@ -1,13 +1,12 @@
 import { createPrivateKey } from 'node:crypto'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it, vi } from 'vitest'
 import { commandLine, publish, resolveChannel, withdraw, type Channel, type ChannelFile, type Command, type CommandResult, type PublishDeps, type PublishInput, type WithdrawInput } from './publish-update'
 import * as gate from './release-gate'
 import { releaseFile } from './update-feed-file'
 import { FEED_KEY_FILE, feedKeysIn, publicKeyOfPrivate, signFeedText } from './update-feed-signature'
-import { writtenFeed } from './update-feed-keys.test-support'
+import { NO_KEY_FOLDER, memoryKeyStore, writtenFeed } from './update-feed-keys.test-support'
 import { posix } from './windows.test-support'
 
 // The publication of the Mac runs on the maintainer's Mac and its reference is recorded there, with POSIX paths ("/repo/dist-drm/…"). The paths of this test are
@@ -25,10 +24,7 @@ vi.mock('node:path', async (importOriginal) => {
 // A fixed key (Ed25519 signs the same bytes the same way): the recorded feeds hold their signatures, and they must not change from one run to the next.
 const PKCS8_ED25519_PREFIX = Buffer.from('302e020100300506032b657004220420', 'hex')
 const PRIVATE_PEM = createPrivateKey({ key: Buffer.concat([PKCS8_ED25519_PREFIX, Buffer.alloc(32, 7)]), format: 'der', type: 'pkcs8' }).export({ format: 'pem', type: 'pkcs8' }).toString()
-const keyFolder = mkdtempSync(`${tmpdir()}/lucium-mac-reference-key-`)
-writeFileSync(`${keyFolder}/${FEED_KEY_FILE}`, PRIVATE_PEM, { mode: 0o600 })
-process.on('exit', () => rmSync(keyFolder, { recursive: true, force: true }))
-const FEED_KEYS = feedKeysIn(keyFolder, [publicKeyOfPrivate(PRIVATE_PEM)])
+const FEED_KEYS = feedKeysIn(NO_KEY_FOLDER, [publicKeyOfPrivate(PRIVATE_PEM)], memoryKeyStore({ [FEED_KEY_FILE]: PRIVATE_PEM }))
 const signedFeed = (unsigned: string): string => signFeedText(unsigned, [PRIVATE_PEM])
 const GOLDEN = fileURLToPath(new URL('./publish-update-mac-reference.golden.json', import.meta.url))
 

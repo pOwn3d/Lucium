@@ -1,6 +1,7 @@
 // The systems a synchronisation device can be (docs/synchronisation.md §3, §8.1): the `platform` a `hello` and a `pair.accept` carry. A computer that LISTENS is a
 // Mac or, since the PC is paired to the iPhone too, a Windows machine; the one that connects is an iPhone. Any other value (`linux` included) is refused by the
-// readers of the messages. The same list is in the Swift contract (ios/LuciumKit/Sources/LuciumKit/Sync/SyncMessage.swift).
+// readers of the messages. The Swift contract (ios/LuciumKit/Sources/LuciumKit/Sync/SyncMessage.swift)
+// has the same list plus `linux`, read ahead: a computer may send it only once the iPhone application that reads it is out.
 //
 // Nothing here reads the real system: the caller hands the platform in, so a test plays Windows on a Mac.
 

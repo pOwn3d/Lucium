@@ -588,6 +588,8 @@ export interface TabCardSnapshot {
 }
 
 export interface UiSnapshot {
+  /** How many times an icon refused without cookies became askable again (engine/site-icons.ts): the pictures given up on are asked again. Absent while none did. */
+  iconRetries?: number
   /** How many times the proxy of an extension failed a page, by profile: the mark of the sidebar blinks at each. */
   proxyFailures?: Record<string, number>
   tabCard?: TabCardSnapshot

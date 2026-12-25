@@ -680,6 +680,9 @@ export abstract class BrowserBase {
   protected unsubscribeEnergy: (() => void) | null = null
   protected unsubscribeScrollBars: (() => void) | null = null
   protected unsubscribeDifferentiate: (() => void) | null = null
+  protected unsubscribeSiteIcons: (() => void) | null = null
+  /** The last count the engine gave (`onSiteIconsAgain`): the interface asks again for the icons it drew a letter for. */
+  protected siteIconRetries = 0
   /** Looks at the watched pages now and then (only the main window runs it, and nothing runs while no page is watched). */
   protected pageWatcher: PageWatcher | null = null
   protected pageWatchGapMs = PAGE_WATCH_GAP_MS

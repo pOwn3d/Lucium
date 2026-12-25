@@ -38,7 +38,7 @@ interface Asked {
   url: string
 }
 
-function world(options: { answers?: (url: string) => Response | Promise<Response>; blocked?: (iconUrl: string, pageUrl: string) => boolean; owner?: (iconUrl: string) => SiteIconOwner | null; limits?: Partial<SiteIconLimits> } = {}) {
+function world(options: { askAgain?: () => void; answers?: (url: string) => Response | Promise<Response>; blocked?: (iconUrl: string, pageUrl: string) => boolean; owner?: (iconUrl: string) => SiteIconOwner | null; limits?: Partial<SiteIconLimits> } = {}) {
   const asked: Asked[] = []
   const warnings: string[] = []
   const credentials: string[] = []
@@ -52,6 +52,7 @@ function world(options: { answers?: (url: string) => Response | Promise<Response
     blocked: options.blocked ?? (() => false),
     owner: options.owner ?? (() => null),
     warn: (line) => void warnings.push(line),
+    ...(options.askAgain ? { askAgain: options.askAgain } : {}),
     now: () => now,
     ...(options.limits ? { limits: options.limits } : {})
   })
@@ -164,6 +165,59 @@ describe('the address an icon is asked at', () => {
 })
 
 describe('the cookies of an icon request', () => {
+  it('are not sent for a tab no page of this launch has shown: only the state names its icon', async () => {
+    const { get, credentials } = world({ owner: () => OWNER })
+    await get(ICON)
+    expect(credentials).toEqual(['omit'])
+  })
+
+  it('are sent once the page has shown it, and a refusal met without them is not held against the icon', async () => {
+    const { copies, get, credentials } = world({ owner: () => OWNER, answers: () => answer(PNG, 'image/png', 401) })
+    await get(ICON)
+    copies.declare(ICON, OWNER)
+    await get(ICON)
+    expect(credentials).toEqual(['omit', 'include'])
+  })
+
+  it('a page that shows the icon while the request without them runs gets it in that same answer, asked again with them', async () => {
+    let declare = (): void => {}
+    let refusals = 1
+    const { copies, get, credentials } = world({
+      owner: () => OWNER,
+      answers: () => {
+        declare()
+        return refusals-- > 0 ? answer(PNG, 'image/png', 401) : answer(PNG)
+      }
+    })
+    declare = () => copies.declare(ICON, OWNER)
+    expect((await get(ICON)).status).toBe(200)
+    expect(credentials).toEqual(['omit', 'include'])
+  })
+
+  it('the interface is told to ask again once, and only when it was refused without them', async () => {
+    let told = 0
+    const { copies, get } = world({ owner: () => OWNER, askAgain: () => void told++, answers: () => answer(PNG, 'image/png', 401) })
+    copies.declare('https://journal.example/autre.png', OWNER)
+    await get(ICON)
+    expect(told).toBe(0)
+    copies.declare(ICON, OWNER)
+    copies.declare(ICON, OWNER)
+    expect(told).toBe(1)
+    // A refusal met with the cookies is the site's answer: declaring the icon again asks nothing of the interface.
+    await get(ICON)
+    copies.declare(ICON, OWNER)
+    expect(told).toBe(1)
+  })
+
+  it('the interface is still told after data were erased between the refusal and the page', async () => {
+    let told = 0
+    const { copies, get } = world({ owner: () => OWNER, askAgain: () => void told++, answers: () => answer(PNG, 'image/png', 401) })
+    await get(ICON)
+    copies.clear()
+    copies.declare(ICON, OWNER)
+    expect(told).toBe(1)
+  })
+
   it('go to the host of the page and to no other host, a sub-domain or another port included', async () => {
     for (const [icon, expected] of [
       [ICON, 'include'],
@@ -383,15 +437,25 @@ describe('the copies kept', () => {
     expect(copies.stats()).toMatchObject({ copies: 2, bytes: 2000 })
   })
 
-  it('are all forgotten when the data of a profile are erased, with what was remembered of the pages', async () => {
-    const { copies, asked, get } = world()
+  it('are all forgotten when data are erased, and a page still on screen asks for its own again with its cookies', async () => {
+    const { copies, asked, credentials, get } = world()
     copies.declare(ICON, OWNER)
     await get(ICON)
     copies.clear()
-    expect(copies.stats()).toMatchObject({ copies: 0, bytes: 0, declared: 0, failed: 0 })
-    // The page that declared it is forgotten too: the copy is not made again until a page or the state names the icon.
+    expect(copies.stats()).toMatchObject({ copies: 0, bytes: 0, declared: 1, failed: 0 })
+    expect((await get(ICON)).status).toBe(200)
+    expect(asked).toHaveLength(2)
+    expect(credentials).toEqual(['include', 'include'])
+  })
+
+  it('a deleted profile is asked nothing more, for a page that had declared an icon either', async () => {
+    const { copies, asked, get } = world()
+    copies.declare(ICON, OWNER)
+    copies.declare('https://journal.example/perso.png', { profileId: 'perso', pageUrl: PAGE })
+    copies.clear('travail')
     expect((await get(ICON)).status).toBe(404)
-    expect(asked).toHaveLength(1)
+    expect((await get('https://journal.example/perso.png')).status).toBe(200)
+    expect(asked.map((entry) => entry.profileId)).toEqual(['perso'])
   })
 
   it('take the bytes a lookup of the application already read, and ask the site nothing more', async () => {

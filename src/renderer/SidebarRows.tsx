@@ -18,6 +18,7 @@ import { opensMenu } from '@shared/menu-key'
 import { Icon } from './ui/Icon'
 import { isPickerSymbol } from '@shared/space-icon'
 import { api } from './api'
+import { IconRetriesContext } from './icon-retries'
 import { rectOf } from './anchor'
 import { BackToPinGlyph, CapturedGlyph, ChevronGlyph, CloseGlyph, ContainerBadge, DeveloperBadge, FloatingVideoGlyph, FolderIcon, FrozenGlyph, LoadingRing, MoonGlyph, PrivateBadge, ProxyBadge, ReloadedGlyph, SpeakerGlyph, ThawGlyph } from './sidebar-icons'
 import { AutoReloadMark, AutoReloadRing } from './AutoReloadMark'
@@ -124,9 +125,11 @@ export const markClass = (mark: Located | null, key: string): string => (mark?.a
 export function Favicon({ tab }: { tab: Pick<TabItem, 'faviconUrl' | 'url' | 'title'> }) {
   // An icon that cannot be loaded (gone, blocked, not an image) shows the globe icon, not the browser's broken-image mark.
   const [failed, setFailed] = useState<string | null>(null)
+  // A picture given up on is asked again when the main process says it may have it now (a tab just loaded, shared/ipc.ts `iconRetries`).
+  const attempt = `${useContext(IconRetriesContext)} ${tab.faviconUrl}`
   // The picture is the copy the main process keeps of the icon, never the site's address (shared/site-icon.ts).
   const source = iconSource(tab.faviconUrl)
-  if (source && failed !== tab.faviconUrl) return <img className="favicon" src={source} alt="" draggable={false} onError={() => setFailed(tab.faviconUrl ?? null)} />
+  if (source && failed !== attempt) return <img className="favicon" src={source} alt="" draggable={false} onError={() => setFailed(attempt)} />
   // The Extensions page has no site, so no letter to stand for it: a puzzle piece.
   if (isInternalPageUrl(tab.url)) return <ExtensionsFaviconIcon className="favicon favicon-icon-fallback" />
   // No icon of its own: the first letter of its domain on a colour of its own; the globe only for a page without an address.

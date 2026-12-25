@@ -13,7 +13,7 @@ light texte           sur accent-doux     14.44:1 (min 4.5) OK
 light accent          sur accent-doux      7.18:1 (min 4.5) OK
 light focus           sur surface          8.55:1 (min 3.0) OK
 light focus           sur fenetre          7.81:1 (min 3.0) OK
-light ligne-forte     sur surface          3.35:1 (min 3.0) OK
+light ligne-forte     sur surface          3.53:1 (min 3.0) OK
 light danger          sur surface          6.54:1 (min 4.5) OK
 light danger          sur danger-doux      5.38:1 (min 4.5) OK
 light sur-danger      sur danger           6.54:1 (min 4.5) OK
@@ -42,7 +42,7 @@ dark  texte           sur accent-doux     11.89:1 (min 4.5) OK
 dark  accent          sur accent-doux      5.08:1 (min 4.5) OK
 dark  focus           sur surface          5.44:1 (min 3.0) OK
 dark  focus           sur fenetre          6.35:1 (min 3.0) OK
-dark  ligne-forte     sur surface          3.40:1 (min 3.0) OK
+dark  ligne-forte     sur surface          3.59:1 (min 3.0) OK
 dark  danger          sur surface          6.45:1 (min 4.5) OK
 dark  danger          sur danger-doux      5.74:1 (min 4.5) OK
 dark  sur-danger      sur danger           8.17:1 (min 4.5) OK

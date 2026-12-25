@@ -355,6 +355,10 @@ export class EphemeralScope implements EphemeralEngine {
   /** A private context keeps no copy of an icon outside its own session (`withInlineFavicons`): nothing of the state is asked for it. */
   setSiteIconOwners(): void {}
 
+  onSiteIconsAgain(): () => void {
+    return () => undefined
+  }
+
   keepSiteIcon(): boolean {
     return false
   }

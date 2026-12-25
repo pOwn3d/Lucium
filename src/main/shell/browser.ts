@@ -218,6 +218,12 @@ export class Browser extends BrowserLayout {
     this.unsubscribeEnergy = energyWatch().subscribe(() => this.publish())
     this.unsubscribeScrollBars = systemScrollBars().onChange(() => this.publish())
     this.unsubscribeDifferentiate = systemDifferentiate().onChange(() => this.publish())
+    if (!this.isPrivate()) {
+      this.unsubscribeSiteIcons = this.engine.onSiteIconsAgain((count) => {
+        this.siteIconRetries = count
+        this.publish()
+      })
+    }
     if (!this.isPrivate() && !this.isSecondary()) {
       // The interface draws the icon of a site from the copy the engine keeps of it (engine/site-icons.ts). For an icon no page of this run declared (a tab
       // restored and not loaded yet, a favourite, a bookmark), the engine asks here which profile shows it: this window first, then the others of the group.
@@ -491,6 +497,7 @@ export class Browser extends BrowserLayout {
     this.unsubscribeEnergy?.()
     this.unsubscribeScrollBars?.()
     this.unsubscribeDifferentiate?.()
+    this.unsubscribeSiteIcons?.()
     this.pageWatcher?.stop()
     this.stopWatchingScreen()
     this.unsubscribeBlocking?.()
@@ -576,6 +583,7 @@ export class Browser extends BrowserLayout {
       // The system always shows the scroll bars: the lists that hide theirs draw them (shared/scroll-bars.ts).
       ...scrollBarsOfSnapshot(),
       ...differentiateOfSnapshot(),
+      ...(this.siteIconRetries > 0 ? { iconRetries: this.siteIconRetries } : {}),
       // The build carries a test update channel (a second sealed address): the Settings offer the choice only then.
       ...testChannelOfSnapshot(),
       ...updatesByHandOfSnapshot(),
