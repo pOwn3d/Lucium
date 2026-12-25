@@ -1,0 +1,80 @@
+name: Linux (Wayland)
+
+# What linux.yml cannot see: its virtual screen is Xvfb, which is X11. Here Lucium is started on Wayland, under weston with its headless backend and
+# with no X server, and the engine suite `wayland` (src/main/smoke-wayland.ts) reads what differs there. It does not try a real desktop (GNOME, KDE),
+# the portals, the delivery of a shortcut or the graphics acceleration.
+#
+# MANUAL (Actions tab > Linux (Wayland) > Run workflow) and WEEKLY, the night from Sunday to Monday. It is not a required check of `main`
+# (maintainers.md). The sandbox of Chromium stays on (scripts/linux-ci.sh sandbox-profile).
+#
+# Security: no `pull_request` of any kind, a read-only token, no secret, no signature, nothing published.
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 2 * * 1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: linux-wayland-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  wayland:
+    name: Wayland checks (headless weston)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Compositor and libraries
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            weston libwayland-client0 libwayland-cursor0 libwayland-egl1 openssl libgtk-3-0t64 libnotify4 libnss3 libxss1 libxtst6 xdg-utils \
+            libatspi2.0-0t64 libuuid1 libsecret-1-0 libgbm1 libasound2t64 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 \
+            libcups2t64 libatk1.0-0t64 libatk-bridge2.0-0t64 libpango-1.0-0 libcairo2 fonts-liberation
+      # A safety net when the install script of the electron package did not fetch its binary (allowBuilds in pnpm-workspace.yaml).
+      - run: node node_modules/electron/install.js
+      - name: Build
+        env:
+          LUCIUM_KEEP_NAMES: '1'
+        run: pnpm build
+      - name: Sandbox
+        run: bash scripts/linux-ci.sh sandbox-profile "$(node -p "require('electron')")"
+      - name: Headless compositor
+        run: bash scripts/wayland-ci.sh start "$RUNNER_TEMP/weston.log"
+      # `pipefail` keeps the exit code of the application behind `tee`; the last line fails a run that ended without the report of the suite.
+      - name: Wayland checks
+        env:
+          LUCIUM_SMOKE_ONLY: wayland
+        run: |
+          set -euo pipefail
+          bash scripts/wayland-ci.sh check
+          mkdir -p out-wayland
+          profile="$(mktemp -d)"
+          timeout 600 pnpm exec electron . --smoke --ozone-platform=wayland --user-data-dir="$profile" 2>&1 | tee out-wayland/smoke.log
+          grep -q '^LUCIUM_SMOKE_WAYLAND ' out-wayland/smoke.log
+      - name: Keep the logs
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p out-wayland
+          cp "$RUNNER_TEMP/weston.log" out-wayland/ 2>/dev/null || echo "no log of weston"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: linux-wayland-logs
+          path: out-wayland/
+          overwrite: true
+          if-no-files-found: warn
+          retention-days: 7

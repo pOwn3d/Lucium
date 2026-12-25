@@ -169,6 +169,13 @@ export const SUITES: readonly SuiteEntry[] = [
     run: async (context) => (await import('./smoke-callwindow')).runCallWindowSmoke(context)
   },
   {
+    name: 'wayland',
+    chain: false,
+    what: 'The checks of what differs on Linux under Wayland (the caution on system-wide shortcuts, the mini window that cannot stay above, the screen share picker).',
+    order: 'Needs a Wayland compositor and no X server, so it fails anywhere else: .github/workflows/linux-wayland.yml runs it with LUCIUM_SMOKE_ONLY=wayland.',
+    run: async (context) => (await import('./smoke-wayland')).runWaylandSmoke(context)
+  },
+  {
     name: 'sessionsplus',
     chain: true,
     what: 'The checks of the spaces put aside and of the automatic copies of the session (copy, rotation, restore, undo, damaged copy, restart, private window).',
