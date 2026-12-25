@@ -11,21 +11,34 @@ struct DownloadStrip: View {
     var body: some View {
         if let strip = downloads.strip {
             let failed = if case .failed = strip { true } else { false }
-            HStack(spacing: Gap.s) {
+            // At the largest sizes the name has a line of its own, what happened to it goes under, and « Retry » takes none of their width.
+            let large = typeSize.isAccessibilitySize
+            let layout = large ? AnyLayout(VStackLayout(alignment: .leading, spacing: Gap.xs)) : AnyLayout(HStackLayout(spacing: Gap.s))
+            layout {
                 Button { downloads.sheetShown = true } label: {
                     VStack(alignment: .leading, spacing: Gap.xs) {
                         HStack(spacing: Gap.s) {
                             // A failure does not look like a success: its picture and the red.
                             if failed { IconView(.alert, size: 16).foregroundStyle(Color.danger) }
-                            text(of: strip).font(.footnote).foregroundStyle(failed ? Color.danger : Color.primary)
-                                .lineLimit(typeSize.isAccessibilitySize ? 4 : 1).truncationMode(.middle)
+                            if large {
+                                // The name of a file is data, not a text of the interface.
+                                Text(verbatim: strip.name).font(.footnote).lineLimit(2).truncationMode(.middle)
+                            } else {
+                                text(of: strip).font(.footnote).foregroundStyle(failed ? Color.danger : Color.primary)
+                                    .lineLimit(1).truncationMode(.middle)
+                            }
                             Spacer(minLength: 0)
-                            if case .running(_, _, let more) = strip, more > 0 { Text(verbatim: "+\(more)").font(.footnote).foregroundStyle(.fieldHint) }
+                            if !large { others(of: strip) }
+                        }
+                        if large {
+                            status(of: strip).font(.footnote).foregroundStyle(failed ? Color.danger : Color.primary)
+                            others(of: strip)
                         }
                         if case .running(_, let fraction, _) = strip {
                             if let fraction { ProgressView(value: fraction) } else { ProgressView().progressViewStyle(.linear) }
                         }
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     .frame(minHeight: 44)
                     .contentShape(Rectangle())
                 }
@@ -50,6 +63,20 @@ struct DownloadStrip: View {
         case .saved(let name): Text("strip.saved \(name)")
         case .failed(let name): Text("strip.failed \(name)")
         }
+    }
+
+    /// The same without the name, for the line under it.
+    @ViewBuilder private func status(of strip: DownloadsModel.Strip) -> some View {
+        switch strip {
+        case .running: Text("strip.status.running")
+        case .saved: Text("strip.status.saved")
+        case .failed: Text("strip.status.failed")
+        }
+    }
+
+    /// How many other files are coming in.
+    @ViewBuilder private func others(of strip: DownloadsModel.Strip) -> some View {
+        if case .running(_, _, let more) = strip, more > 0 { Text(verbatim: "+\(more)").font(.footnote).foregroundStyle(.fieldHint) }
     }
 }
 

@@ -45,7 +45,8 @@ struct LicensesScreen: View {
             } header: {
                 Text("licenses.lists.header").foregroundStyle(.secondaryText)
             } footer: {
-                Text("licenses.lists.footer").foregroundStyle(.secondaryText)
+                // It speaks of the lists shown above: a copy without them, or whose registry cannot be read, must not say they are built in.
+                if registry != nil { Text("licenses.lists.footer").foregroundStyle(.secondaryText) }
             }
         }
         .navigationTitle("licenses.title")

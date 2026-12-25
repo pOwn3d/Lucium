@@ -11,8 +11,8 @@ struct PrivacyForm: View {
     var body: some View {
         Form {
             Section {
-                // Three names do not fit side by side at the largest text sizes: a menu then.
-                if typeSize.isAccessibilitySize {
+                // Three names do not fit side by side at the largest text sizes, nor four at any size on a phone: a menu then.
+                if ProtectionLevel.pickerIsMenu(current: model.privacySettings.level, largeText: typeSize.isAccessibilitySize) {
                     Picker("privacy.level.title", selection: level) { levelTags }.pickerStyle(.menu)
                 } else {
                     Picker("privacy.level.title", selection: level) { levelTags }.pickerStyle(.segmented)
@@ -82,7 +82,7 @@ struct PrivacyForm: View {
         Text("privacy.level.standard").tag(ProtectionLevel?.some(.standard))
         Text("privacy.level.enhanced").tag(ProtectionLevel?.some(.enhanced))
         Text("privacy.level.strict").tag(ProtectionLevel?.some(.strict))
-        // Settings that match no level still have a name in the menu and on the picker.
+        // Settings that match no level still have a name in the menu.
         if model.privacySettings.level == nil { Text("settings.privacy.custom").tag(ProtectionLevel?.none) }
     }
 

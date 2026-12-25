@@ -15,6 +15,13 @@ final class DownloadsModel: NSObject, WKDownloadDelegate {
         case running(name: String, fraction: Double?, more: Int)
         case saved(name: String)
         case failed(name: String)
+
+        /// The file the strip speaks of.
+        var name: String {
+            switch self {
+            case .running(let name, _, _), .saved(let name), .failed(let name): name
+            }
+        }
     }
 
     private(set) var list = DownloadList()

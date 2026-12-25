@@ -123,6 +123,34 @@ final class IOSAudit1129Tests: XCTestCase {
         let rows = try source("TabRows.swift")
         let menu = String(rows[try XCTUnwrap(rows.range(of: ".contextMenu {")).lowerBound..<(try XCTUnwrap(rows.range(of: "struct FolderRowView")).lowerBound)])
         XCTAssertFalse(menu.contains("role: .destructive"))
+        XCTAssertFalse(menu.contains("Color.deleting"), "the red of a deletion")
+    }
+
+    func testTheLevelPickerIsAMenuAsSoonAsItsNamesDoNotFit() throws {
+        for level in ProtectionLevel.allCases {
+            XCTAssertFalse(ProtectionLevel.pickerIsMenu(current: level, largeText: false), "\(level)")
+            XCTAssertTrue(ProtectionLevel.pickerIsMenu(current: level, largeText: true), "\(level)")
+        }
+        XCTAssertTrue(ProtectionLevel.pickerIsMenu(current: nil, largeText: false), "a fourth segment cuts « Custom »")
+        XCTAssertTrue(try source("PrivacyScreen.swift")
+            .contains("if ProtectionLevel.pickerIsMenu(current: model.privacySettings.level, largeText: typeSize.isAccessibilitySize) {"))
+    }
+
+    /// At the largest text the name of the file was left « …).zip »: a line of its own, the status under it, « Retry » out of their row.
+    func testAtTheLargestTextTheStripGivesTheNameOfTheFileItsOwnLine() throws {
+        let sheet = try source("DownloadsSheet.swift")
+        let strip = String(sheet[..<(try XCTUnwrap(sheet.range(of: "struct DownloadsSheet")).lowerBound)])
+        XCTAssertTrue(strip.contains("let layout = large ? AnyLayout(VStackLayout("))
+        let name = try XCTUnwrap(strip.range(of: "Text(verbatim: strip.name).font(.footnote).lineLimit(2).truncationMode(.middle)"))
+        let status = try XCTUnwrap(strip.range(of: "status(of: strip)"))
+        XCTAssertLessThan(name.lowerBound, status.lowerBound)
+    }
+
+    /// « These lists are built into the application » was said right under « No filter list is built into this copy ».
+    func testTheLicencesSayTheListsAreBuiltInOnlyWhenTheyAre() throws {
+        let screen = try source("LicensesScreen.swift")
+        XCTAssertTrue(screen.contains("if registry != nil { Text(\"licenses.lists.footer\")"))
+        XCTAssertEqual(screen.components(separatedBy: "\"licenses.lists.footer\"").count, 2)
     }
 
     /// The words of the catalogue the audit changed: one name for the level on every system, and a closing quote that never goes to the next line alone.

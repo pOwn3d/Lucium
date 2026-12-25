@@ -124,7 +124,7 @@ private struct TabActions: ViewModifier {
                     Button { model.archive(tab) } label: { Label { Text("tabs.archive") } icon: { IconView(.archive) } }
                 }
                 // Closing is undone from the archive or the history: it is not drawn as a destruction.
-                Button { model.close(tab) } label: { Label { Text("tabs.close") } icon: { IconView(.close) } }.tint(Color.deleting)
+                Button { model.close(tab) } label: { Label { Text("tabs.close") } icon: { IconView(.close) } }
             }
     }
 }
