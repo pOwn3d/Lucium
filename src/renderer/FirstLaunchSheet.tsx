@@ -126,13 +126,23 @@ export function FirstLaunchSheet() {
         if (live) setSources([])
       }
     )
-    act.defaultBrowser().then(
-      (value) => live && setIsDefault(value),
-      // The answer stays unknown and « Définir » is not drawn: the log says why.
-      (error: unknown) => console.warn('[first-launch] whether Lucium is the default browser could not be read:', error)
-    )
+    const ask = (): void =>
+      void act.defaultBrowser().then(
+        (value) => {
+          if (!live) return
+          setIsDefault(value)
+          // Chosen in the Settings of the system: what was said about going there no longer holds.
+          if (value) setDefaultNote('')
+        },
+        // The answer stays what it was (unknown at first, and « Définir » is not drawn): the log says why.
+        (error: unknown) => console.warn('[first-launch] whether Lucium is the default browser could not be read:', error)
+      )
+    ask()
+    // Windows leaves the choice to its own Settings: ask again when the user comes back from there.
+    window.addEventListener('focus', ask)
     return () => {
       live = false
+      window.removeEventListener('focus', ask)
     }
   }, [act])
 
@@ -240,7 +250,11 @@ export function FirstLaunchSheet() {
       async (outcome) => {
         if (outcome === 'failed') setDefaultNote(t('general-settings.navigateur-par-defaut-echec'))
         else if (outcome === 'system-settings') setDefaultNote(t('general-settings.navigateur-par-defaut-parametres'))
-        setIsDefault(await act.defaultBrowser())
+        try {
+          setIsDefault(await act.defaultBrowser())
+        } catch (error) {
+          console.warn('[first-launch] whether Lucium is the default browser could not be read:', error)
+        }
       },
       (error: unknown) => {
         console.error('[first-launch] Lucium could not be made the default browser:', error)
