@@ -21,6 +21,9 @@ import type { Browser } from './browser'
 import type { ScopedIpc } from './ipc-scope'
 import { registerTextTranslateIpc } from './text-translate-ipc'
 
+// Mozilla's attachment server answers 406 to a browser's user agent. This one names no system, no version and nothing of this installation.
+const DOWNLOAD_USER_AGENT = 'model-download'
+
 /**
  * What the engine test replaces: the network, the folder box, the default folder of the models, the folder of the engine's binary and the helper of
  * the system's translation. The real ones are Chromium's network stack, the system's box, userData/translation-models, userData/translation-engine
@@ -35,7 +38,7 @@ export const translateEnvironment: {
   bundledDir: (() => string | null) | null
   systemHelper: (() => string | null) | null
 } = {
-  fetch: (url, init) => net.fetch(url, init),
+  fetch: (url, init) => net.fetch(url, { ...init, headers: { ...init.headers, 'user-agent': DOWNLOAD_USER_AGENT } }),
   chooseFolder: null,
   defaultDir: null,
   engineDir: null,
