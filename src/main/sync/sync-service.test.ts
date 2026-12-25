@@ -1111,6 +1111,13 @@ describe('SyncService on a Windows PC (the platform is handed in, so a Mac plays
     expect(rig({ platform: 'darwin' }).door.deps).toBeNull()
   })
 
+  it('says it is a Linux computer on Linux', async () => {
+    const r = rig({ platform: 'linux' })
+    r.store.addPeer(iphone(1))
+    await r.service.setEnabled(true)
+    expect(r.door.deps?.hostPlatform).toBe('linux')
+  })
+
   it('keeps the Mac saying mac', async () => {
     const r = rig({ platform: 'darwin' })
     r.store.addPeer(iphone(1))
