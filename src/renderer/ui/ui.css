@@ -201,6 +201,9 @@
 /* Its head never shrinks: the help was painted over the address that asks. The body scrolls alone. */
 .lu-popover.wide .lu-popover-head { flex-shrink: 0; }
 .lu-popover.narrow { width: 240px; }
+/* Segments share the narrow card (the four proportions of a split view): at their usual padding a wider font cut the last one. */
+.lu-popover.narrow .lu-segmented { display: flex; }
+.lu-popover.narrow .lu-segmented button { flex: 1 1 auto; min-width: 0; padding: 0 var(--e-1); }
 .lu-popover-head { display: flex; align-items: center; gap: var(--e-2); min-height: 44px; padding: 0 var(--e-3); }
 .lu-popover-head h2 { flex: 1; min-width: 0; font-size: var(--t-texte); font-weight: var(--g-fort); overflow-wrap: anywhere; }
 /* The icon of a request (§ 10): 18 px, the stroke of the family kept. */

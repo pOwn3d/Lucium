@@ -117,6 +117,28 @@ describe('the sentences read away from macOS', () => {
   })
 })
 
+// « Aperçu » is the image viewer of macOS: elsewhere the capture opens with whatever the system gives a picture (shell.openPath).
+describe('the capture opened from « Annoter la capture »', () => {
+  afterEach(() => setLanguage('fr'))
+
+  const PREVIEW = { fr: /Aperçu/, en: /Preview/, es: /Vista Previa/ } as const
+
+  it.each(['linux', 'win32'] as const)('is not said to open in Preview on %s, in the three languages', (platform) => {
+    setKeyPlatform(platform)
+    for (const language of ['fr', 'en', 'es'] as const) {
+      setLanguage(language)
+      const read = createTranslator(language)
+      for (const key of ['annotate-sheet.ouvrir-avec-apercu', 'annotate-sheet.ouvre-la-capture-avec-apercu'] as const)
+        expect(read(key), `${language} ${key}`).not.toMatch(PREVIEW[language])
+    }
+  })
+
+  it('is still said to open in Preview on macOS', () => {
+    setKeyPlatform('darwin')
+    for (const language of ['fr', 'en', 'es'] as const) expect(createTranslator(language)('annotate-sheet.ouvrir-avec-apercu'), language).toMatch(PREVIEW[language])
+  })
+})
+
 // Windows calls its trash the Recycle Bin, and neither Windows nor Linux has a keychain the person knows by that name. Linux keeps « Trash » (freedesktop).
 const FOREIGN_WORDS = { linux: /keychain|trousseau|llavero/i, win32: /\bTrash\b|keychain|trousseau|llavero/i } as const
 
