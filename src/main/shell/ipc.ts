@@ -732,8 +732,8 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
     if (isId(id)) browser.answerLeave(id, leave === true)
   })
   // A question of Lucium: the button and the tick are checked against the question it waits for (shared/ask-sheet.ts).
-  on<[string, unknown, unknown]>(Channel.answerAsk, (id, response, checked) => {
-    if (isId(id)) browser.answerAsk(id, response, checked)
+  on<[string, unknown, unknown, unknown]>(Channel.answerAsk, (id, response, checked, choice) => {
+    if (isId(id)) browser.answerAsk(id, response, checked, false, choice)
   })
   on<[]>(Channel.whatsNewDismiss, () => browser.dismissWhatsNew())
 

@@ -25,7 +25,8 @@ import { readerUnavailableNotice } from '@shared/reader'
 import { applyWithDeveloperTools } from './devtools-command'
 import { eraseProfile, eraseProfiles } from './profile-erase'
 import { WHOLE_STATE_ACTIONS } from '@shared/site-clear'
-import { identityActions, profilesToClear, type ClearAllScope } from '@shared/clear-all'
+import { CLEAR_EVERYTHING, CLEAR_PERIODS, identityActions, profilesToClear, type ClearAllScope, type ClearCounts, type ClearRequest, type ClearWhat } from '@shared/clear-all'
+import { historyRangeBounds } from '@shared/history-range'
 import { changesSession } from '@shared/tab-transfer'
 import { windowsAreIndependent } from '@shared/window-tabs'
 import { bookmarkNotice, bookmarkOutcome } from '@shared/bookmarks'
@@ -454,17 +455,21 @@ export abstract class BrowserActions extends BrowserNetwork {
   }
 
   /** Erases a profile's cookies, storage, cache, container sessions and visit history; its open tabs reload so they do not keep showing a signed-in page (see `eraseProfile`). */
-  async clearProfile(profileId: string, keepHosts: readonly string[] = [], erased: readonly string[] = [profileId], onUnreadableKept?: () => void): Promise<void> {
+  async clearProfile(profileId: string, keepHosts: readonly string[] = [], erased: readonly string[] = [profileId], onUnreadableKept?: () => void, what: ClearWhat = CLEAR_EVERYTHING): Promise<void> {
     if (!PROFILE_ID.test(profileId)) throw new Error(`Invalid profile id: ${JSON.stringify(String(profileId)).slice(0, 40)}`)
     await eraseProfile(
       {
         // The pages read in this profile's session and kept for later go whole, the spared sites too, like the history.
-        eraseOfflineCopies: (id) => getOfflineCopies()?.removeProfile(id) ?? true,
-        clearEngine: (id) => this.engine.clearProfileData(id, keepHosts, this.takesSharedContainers(erased)),
+        // The kept pages were read with the sites' sessions: they go with the site data.
+        eraseOfflineCopies: (id) => (what.siteData ? (getOfflineCopies()?.removeProfile(id) ?? true) : true),
+        clearEngine: async (id) => {
+          if (what.siteData || what.cache) await this.engine.clearProfileData(id, keepHosts, this.takesSharedContainers(erased), { siteData: what.siteData, cache: what.cache })
+        },
         // Through `eraseHistory`, so that the “Récents” list and the sites offered their search (hosts of visited pages) go with the history.
-        eraseHistory: (id) => this.eraseHistory(id, onUnreadableKept),
+        eraseHistory: (id) => (what.history ? this.eraseHistory(id, onUnreadableKept) : true),
         // In every window of the group: a window that shows a space of the profile would keep a signed-in page on screen.
         reloadTabs: (id) => {
+          if (!what.siteData && !what.cache) return
           // The windows of a group share one state; each holds the pages it shows, so a tab of the profile may have its page in another window.
           const spaceIds = new Set(this.store.get().spaces.filter((s) => s.profileId === id).map((s) => s.id))
           for (const tab of this.store.get().tabs.filter((t) => spaceIds.has(t.spaceId))) for (const browser of this.group) browser.pages.get(tab.id)?.reload()
@@ -479,25 +484,52 @@ export abstract class BrowserActions extends BrowserNetwork {
    * the history goes whole). A private window has no profile data (its session is thrown away with it): refused. A profile that cannot be erased does not
    * stop the others; the ones that kept something are named in the error.
    */
-  async clearEverything(scope: ClearAllScope, onUnreadableKept?: () => void): Promise<number> {
+  async clearEverything(scope: ClearAllScope, onUnreadableKept?: () => void, request?: ClearRequest, announced?: readonly string[]): Promise<number> {
     if (this.isPrivate()) throw new Error(t('clear-all.indisponible-dans-une-fenetre-privee'))
     const state = this.store.get()
     const keep = state.settings.clearAllKeepHosts
-    const erased = profilesToClear(state, activeProfileId(state), scope)
-    return eraseProfiles((id) => this.clearProfile(id, keep, erased, onUnreadableKept), erased)
+    const erased = announced ?? profilesToClear(state, activeProfileId(state), scope)
+    // A period only forgets pages of the history: cleanClearChoice refuses the boxes the engine cannot bound in time.
+    if (request && request.period !== 'all') {
+      for (const id of erased) this.forgetHistoryRange(request.period, id, request.now)
+      return erased.length
+    }
+    const what = request ? { history: request.history, siteData: request.siteData, cache: request.cache } : CLEAR_EVERYTHING
+    return eraseProfiles((id) => this.clearProfile(id, keep, erased, onUnreadableKept, what), erased)
+  }
+
+  /** What the sheet of « Tout effacer » shows for the profiles of a scope. The pages of a period are counted as `forgetHistoryRange` forgets them. */
+  async clearCounts(erased: readonly string[], now: number): Promise<ClearCounts> {
+    const state = this.store.get()
+    const pages = { hour: 0, today: 0, week: 0, all: 0 }
+    const sites = new Set<string>()
+    let cacheBytes = 0
+    const shared = this.takesSharedContainers(erased)
+    for (const [index, id] of erased.entries()) {
+      const log = this.history.of(id)
+      for (const period of CLEAR_PERIODS) {
+        const { from, to } = historyRangeBounds(period, now)
+        pages[period] += period === 'all' ? log.size() : log.between(from, to).length
+      }
+      // The containers the profiles share are counted once.
+      const data = await this.engine.countProfileData(id, state.settings.clearAllKeepHosts, shared && index === 0)
+      for (const site of data.cookieSites) sites.add(site)
+      cacheBytes += data.cacheBytes
+    }
+    return { pages, cookieSites: sites.size, cacheBytes }
   }
 
   /**
    * « Nouvelle identité »: « Tout effacer », then the tabs of the erased profiles are closed and their archive emptied (rules: `identityActions`). When
    * something could not be erased the error goes up and no tab is closed: the identity is not new, and the user keeps what they had to try again.
    */
-  async newIdentity(scope: ClearAllScope, onUnreadableKept?: () => void): Promise<void> {
+  async newIdentity(scope: ClearAllScope, onUnreadableKept?: () => void, announced?: readonly string[]): Promise<void> {
     const before = this.store.get()
-    const profiles = profilesToClear(before, activeProfileId(before), scope)
+    const profiles = announced ?? profilesToClear(before, activeProfileId(before), scope)
     // The unreadable copy goes with whole profiles just below: it is only said when the erasure stops before reaching it.
     let unreadable = false
     try {
-      await this.clearEverything(scope, () => (unreadable = true))
+      await this.clearEverything(scope, () => (unreadable = true), undefined, profiles)
     } catch (error) {
       if (unreadable) onUnreadableKept?.()
       throw error

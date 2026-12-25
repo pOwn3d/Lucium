@@ -464,6 +464,11 @@ export class EphemeralScope implements EphemeralEngine {
     await this.scope.session.clearCache()
   }
 
+  /** A private context has no profile to count. */
+  async countProfileData(): Promise<{ cookieSites: string[]; cacheBytes: number }> {
+    return { cookieSites: [], cacheBytes: 0 }
+  }
+
   async clearProfileData(): Promise<void> {
     await this.wipe()
   }

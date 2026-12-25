@@ -80,7 +80,9 @@ const keyOf = (page: TranslatePage): string => page.id ?? ''
 /** The most characters « Traduire la sélection » takes: more is the page's translation. */
 export const SELECTION_MAX_CHARS = 5000
 
-export type SelectionTranslation = { ok: true; text: string; from: string; to: string } | { ok: false; message: string }
+import type { SelectionFailure } from '@shared/translate-local'
+
+export type SelectionTranslation = { ok: true; text: string; from: string; to: string } | { ok: false; message: string; cause: SelectionFailure }
 
 type Route = { ok: true; bySystem: boolean; steps: InstalledPack[] }
 type RouteRefusal = { ok: false; state: 'error' | 'idle'; message: string; missing?: Array<[string, string]> }
@@ -298,7 +300,7 @@ export class TranslateController {
       return this.view()
     }
     // « selection-again » belongs to the window, which holds the selection (shell/translate-ipc.ts): here there is nothing to do for it.
-    if (request.action === 'packs' || request.action === 'selection-again') return this.view(false)
+    if (request.action === 'packs' || request.action === 'selection-again' || request.action === 'selection-window') return this.view(false)
     if (request.action === 'system-settings') return this.openSystemSettings()
     if (request.action === 'quick') return this.quick(this.deps.page(), request.to)
     if (request.action === 'always') return this.setAlways(request.language, request.on)
@@ -617,9 +619,9 @@ export class TranslateController {
    */
   async translateSelection(page: TranslatePage, text: string): Promise<SelectionTranslation> {
     this.sayInLanguage()
-    const fail = (message: string): SelectionTranslation => ({ ok: false, message })
+    const fail = (message: string, cause: SelectionFailure = 'other'): SelectionTranslation => ({ ok: false, message, cause })
     if (!this.deps.settings().translateLocal) return fail(t('translate.msg-off', { settingsPath: settingsPath('translate') }))
-    if (text.length > SELECTION_MAX_CHARS) return fail(t('translate.selection-too-long', { max: SELECTION_MAX_CHARS }))
+    if (text.length > SELECTION_MAX_CHARS) return fail(t('translate.selection-too-long', { max: SELECTION_MAX_CHARS }), 'long')
     const lines = text.split(/\r?\n/)
     const texts = lines.map((line) => line.trim()).filter(Boolean)
     if (texts.length === 0) return fail(t('translate.msg-nothing'))
@@ -633,9 +635,10 @@ export class TranslateController {
         if (detection.source !== 'text' && sample) detection = detectLanguage(sample.text, declared)
         const proposed = proposedPair(detection, targetLanguage(this.deps.settings(), getLanguage()), getLanguage())
         const { from, to } = proposed
-        if (from === '' || from === to) return fail(t('translate.msg-no-language'))
+        if (from === '') return fail(t('translate.selection-no-language'), 'language')
+        if (from === to) return fail(t('translate.msg-same-language'), 'language')
         const route = await this.findRoute(from, to)
-        if (!route.ok) return fail(route.message)
+        if (!route.ok) return fail(route.message, route.state === 'error' ? 'install' : 'language')
         const loaded = await this.loadRoute(from, to, route, models, abort.signal)
         if (!loaded.ok) return fail(loaded.message)
         const translated = [...texts]

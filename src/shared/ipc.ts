@@ -1,4 +1,5 @@
 import type { SettledConflict } from './sync-conflicts'
+import type { SelectionFailure } from './translate-local'
 import type { ClientCertRequest } from './client-certificate'
 import type { FileOfferRow } from './file-offer'
 import type { TabCardCommand } from './tab-card'
@@ -347,7 +348,7 @@ type OverlayPanelRequest =
   /** « Traduire le texte de l'image » and « Traduire une zone… »: the panel of what was read and its translation, kept by the main process (only while the function is on). */
   | { panel: 'translateimage'; step: number }
   /** « Traduire la sélection » (page menu): the bubble at the place of the click. Main-only: it carries the translated text; no `text` and no `error`: under way. */
-  | { panel: 'translateselection'; anchor: PlusAnchor; text?: string; error?: string; from?: string; to?: string }
+  | { panel: 'translateselection'; anchor: PlusAnchor; text?: string; error?: string; cause?: SelectionFailure; from?: string; to?: string }
   /**
    * The popover of the toolbar button « Traduction de la page » (only while the function is on), hung from the button (`anchor`, window coordinates): translate
    * the page on screen or show its original, « Toujours traduire… », « Ne jamais traduire ce site », another language, the full panel.

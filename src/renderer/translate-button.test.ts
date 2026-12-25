@@ -62,10 +62,17 @@ describe('what the popover offers', () => {
   it('for a translated page: « Traduit de l’anglais vers le français », « Afficher l’original », and other languages than those two', () => {
     const model = popoverModel(snapshotWith({ runtime: { translation: { state: 'translated', from: 'en', to: 'fr' } } }))
     expect(model.sentence).toBe('Traduit de l’anglais vers le français')
-    expect(model.primary).toEqual({ label: 'Afficher l’original', request: { action: 'restore' } })
+    expect(model.primary).toEqual({ label: 'Voir l’original', request: { action: 'restore' } })
     expect(model.others).not.toContain('en')
     expect(model.others).not.toContain('fr')
     expect(popoverModel(snapshotWith({ runtime: { translation: { state: 'working', from: 'en', to: 'fr' } } })).primary).toEqual({ label: 'Arrêter', request: { action: 'restore' } })
+  })
+
+  it('heads a translated page with its state: « Traduit en français », from which language and where', () => {
+    const translated = popoverModel(snapshotWith({ runtime: { translation: { state: 'translated', from: 'en', to: 'fr' } } }))
+    expect(translated.heading).toEqual({ title: 'Traduit en français', detail: 'depuis l’anglais · sur ce Mac' })
+    expect(translated.primary?.label).toBe('Voir l’original')
+    expect(popoverModel(snapshotWith()).heading).toBeUndefined()
   })
 
   it('has no switch in a private window, nor on a private tab: nothing of them is written down', () => {

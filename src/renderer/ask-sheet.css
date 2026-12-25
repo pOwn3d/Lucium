@@ -18,3 +18,12 @@
 .passphrase-prompt .passphrase-field:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; }
 .passphrase-prompt .passphrase-count { font-size: var(--t-aide); color: var(--texte-3); }
 .passphrase-prompt .passphrase-problem { color: var(--danger); }
+/* « Effacer les données de navigation »: the period, then the three boxes in a framed list. */
+.ask .ask-clear { display: flex; flex-direction: column; gap: var(--e-3); }
+.ask .ask-clear-field { display: flex; align-items: center; justify-content: space-between; gap: var(--e-3); }
+.ask .lu-dialog-text ul.ask-clear-boxes { list-style: none; padding: 0; border: 1px solid var(--ligne-forte); border-radius: var(--r-moyen); }
+.ask .lu-dialog-text ul.ask-clear-boxes li { margin: 0; padding: var(--e-2) var(--e-3); }
+.ask .lu-dialog-text ul.ask-clear-boxes li + li { border-top: 1px solid var(--ligne-forte); }
+.ask .ask-clear-boxes span { display: flex; flex-direction: column; }
+.ask .ask-clear-boxes strong { font-weight: var(--g-fort); color: var(--texte); }
+.ask .ask-clear-boxes small { font-size: var(--t-aide); color: var(--texte-3); }

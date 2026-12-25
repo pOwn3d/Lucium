@@ -6,8 +6,6 @@
 .tr-message { min-height: 1.2em; }
 .tr-message:empty { display: none; }
 /* The other engine and the models, folded: the summary is a line of the sheet, the content keeps the small type of the help. */
-.tr-more > summary { cursor: pointer; color: var(--texte-2); font-weight: var(--g-fort); }
-.tr-more[open] > summary { margin-bottom: var(--e-2); }
 .tr-body h3 { margin: var(--e-2) 0 var(--e-1); font-size: var(--t-texte); font-weight: var(--g-fort); }
 .tr-body .translate-packs, .tr-body .translate-files { margin: var(--e-1) 0; padding: 0; list-style: none; font-size: var(--t-aide); }
 .tr-body .translate-packs li { display: flex; flex-wrap: wrap; gap: var(--e-2); align-items: center; justify-content: space-between; padding: 3px 0; }
@@ -24,6 +22,7 @@
 .translate-pop .tp-pair { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
 .translate-pop .tp-lang { padding: 4px 10px; border-radius: var(--r-s); background: var(--tile); font-size: var(--t-s); }
 .translate-pop .tp-main { margin-left: auto; }
+.translate-pop .tp-main.tp-plain { margin-left: 0; }
 .translate-pop .tp-progress { width: 100%; height: 4px; accent-color: var(--accent); }
 .translate-pop .tp-private { margin: 0; font-size: var(--t-xs); color: var(--text-2); }
 .translate-pop .tp-problem { margin: 0; font-size: var(--t-s); color: var(--text-2); }
@@ -73,3 +72,6 @@
 .tt-image h3 { margin: 0; font-size: var(--t-texte); font-weight: var(--g-fort); }
 .tt-pair { display: flex; align-items: center; gap: var(--e-2); }
 .tt-read { margin: 0; max-height: 18vh; overflow-y: auto; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
+.translate-pop .tp-head h2 small { display: block; color: var(--text-3); font-size: var(--t-xs); font-weight: var(--w-regular, 400); }
+/* « De » and « Vers » on one line, the state of the engine under them. */
+.tr-pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--e-2); align-items: start; }

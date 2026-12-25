@@ -9,11 +9,12 @@
 import { useEffect, useState } from 'react'
 import { t } from '@shared/i18n'
 import { formatSize, packFolder, type InstalledPack, type TranslateRequest, type TranslateView } from '@shared/translate-local'
-import { OTHER_LANGUAGES, languageName } from '@shared/translate-quick'
+import { OTHER_LANGUAGES, languageName, languagePhrase, neverTranslated, translateSiteOf } from '@shared/translate-quick'
+import { activeTab } from '@shared/sidebar'
 import { api, useSnapshot } from './api'
 import './translate.css'
 import { settingsPath } from '@shared/settings-path'
-import { Button } from './ui/controls'
+import { Button, Checkbox, IconButton } from './ui/controls'
 import { Select } from './ui/Select'
 import { Banner, Sheet } from './ui/surfaces'
 
@@ -97,7 +98,9 @@ function around(sentence: (mark: string) => string): [string, string] {
 
 export function TranslatePanel() {
   // Drawing a snapshot sets the language of the texts below.
-  useSnapshot()
+  const snapshot = useSnapshot()
+  // The models are behind the settings button of the header; a download on offer shows them.
+  const [models, setModels] = useState(false)
   const { view, busy, failed, ask } = useTranslate()
   const [from, setFrom] = useState('')
   const [to, setTo] = useState('')
@@ -119,9 +122,18 @@ export function TranslatePanel() {
   const readOnly = view?.readOnly === true
   const hasGlossary = view?.packs.some((pack) => pack.engine === 'glossary') === true
   const needsBergamot = view?.packs.some((pack) => pack.engine === 'bergamot' && !view.ready.includes('bergamot')) === true
-  const system = view ? systemNote(view) : null
+  // A banner only when nothing can translate the pair: another engine doing the work leaves the person nothing to do.
+  const system = view && view.using.length === 0 ? systemNote(view) : null
+  const tab = snapshot ? activeTab(snapshot.state) : undefined
+  // Nothing of a private window or tab is written down: no list to add to.
+  const writes = tab !== undefined && snapshot?.private !== true && tab.private !== true && !readOnly
+  const host = writes ? translateSiteOf(tab.url) : null
+  const never =
+    host !== null && snapshot ? (
+      <Checkbox label={t('translate.quick-never-site')} checked={neverTranslated(snapshot.state.settings.translateNeverSites, tab!.url)} onChange={(on) => void ask({ action: 'never-site', on })} />
+    ) : undefined
   // The system has the pair to install: its settings pane is the way forward, and the button that opens it is the main one (§ 13).
-  const openSettings = view?.system?.status === 'supported' && view.system.settingsLink
+  const openSettings = view?.using.length === 0 && view.system?.status === 'supported' && view.system.settingsLink
   const cannotRun = !source || !target || source === target || (busy && !translated)
   const run = () => {
     // The pair stays what it was when the button was pressed: the page's text is in the other language afterwards, and the proposal would follow it.
@@ -142,21 +154,28 @@ export function TranslatePanel() {
 
   return (
     <Sheet
-      width={300}
+      width={340}
       name="translate"
       icon="translate"
       title={t('translate.title')}
       onCancel={() => api().closeOverlay()}
+      tools={
+        <>
+          {view && <IconButton icon="settings" label={t('translate.autre-moteur')} expanded={models || view.offer !== null} onClick={() => setModels(!models)} />}
+          <IconButton icon="close" label={t('translate.close')} onClick={() => api().closeOverlay()} />
+        </>
+      }
       footStart={
         view?.page && (translated || busy) ? (
           <Button variant="text" onClick={() => void ask({ action: 'restore' })}>
             {busy ? t('translate.stop') : t('translate.show-original')}
           </Button>
-        ) : undefined
+        ) : (
+          never
+        )
       }
       actions={
         <>
-          <Button onClick={() => api().closeOverlay()}>{translated ? t('translate.close') : t('confirm-box.annuler')}</Button>
           {view?.page && translateButton}
           {view?.page && openSettings && (
             <Button autoFocus variant="primary" disabled={busy} onClick={() => void ask({ action: 'system-settings' })}>
@@ -176,23 +195,33 @@ export function TranslatePanel() {
         {view && !view.page && <Banner gravity="attention">{t('translate.msg-not-web')}</Banner>}
         {view?.page && (
           <>
-            <div className="tr-field">
-              <label htmlFor="translate-from" id="translate-from-label">
-                {t('translate.page-language')}
-              </label>
-              {/* No language yet: the value is empty and no row is chosen, rather than a blank row in the list. */}
-              <Select id="translate-from" labelledBy="translate-from-label" value={source} onChange={setFrom} disabled={busy} options={known.map((code) => ({ value: code, label: languageName(code) }))} />
-              <p className="lu-help">{detected ? t('translate.detected', { language: languageName(detected) }) : t('translate.not-detected')}</p>
+            <div className="tr-pair">
+              <div className="tr-field">
+                <label htmlFor="translate-from" id="translate-from-label">
+                  {t('translate.de')}
+                </label>
+                {/* No language yet: the value is empty and no row is chosen, rather than a blank row in the list. */}
+                <Select id="translate-from" labelledBy="translate-from-label" value={source} onChange={setFrom} disabled={busy} options={known.map((code) => ({ value: code, label: code === detected ? t('translate.reconnue', { language: languageName(code) }) : languageName(code) }))} />
+              </div>
+              <div className="tr-field">
+                <label htmlFor="translate-to" id="translate-to-label">
+                  {t('translate.vers')}
+                </label>
+                <Select id="translate-to" labelledBy="translate-to-label" value={target} onChange={setTo} disabled={busy} options={known.map((code) => ({ value: code, label: languageName(code) }))} />
+              </div>
             </div>
-            <div className="tr-field">
-              <label htmlFor="translate-to" id="translate-to-label">
-                {t('translate.target')}
-              </label>
-              <Select id="translate-to" labelledBy="translate-to-label" value={target} onChange={setTo} disabled={busy} options={known.map((code) => ({ value: code, label: languageName(code) }))} />
-              {note && <p className="lu-help">{note}</p>}
-            </div>
-            {/* One sentence on where the work is done. The system's translation keeps its own: what Apple may count has to be said. */}
-            <p className="lu-help">{view.using.includes('system') ? t('translate.system-usage-note', { settingsPath: settingsPath('translateSystem') }) : t('translate.image-footer')}</p>
+            {!detected && <p className="lu-help">{t('translate.not-detected')}</p>}
+            {note && <p className="lu-help">{note}</p>}
+            {writes && source !== '' && (
+              <Checkbox
+                label={t('translate.quick-always', { language: languagePhrase(source, 'the') })}
+                checked={snapshot!.state.settings.translateAlways.includes(source)}
+                onChange={(on) => void ask({ action: 'always', language: source, on })}
+              />
+            )}
+            {(translated || busy) && never}
+            {/* Where the work is done, and by which engine. The system's translation keeps its own sentence: what Apple may count has to be said. */}
+            <p className="lu-help">{view.using.includes('system') ? t('translate.system-usage-note', { settingsPath: settingsPath('translateSystem') }) : view.using.includes('bergamot') ? t('translate.statut-bergamot') : t('translate.image-footer')}</p>
             {system && <Banner gravity="attention">{system}</Banner>}
           </>
         )}
@@ -201,8 +230,7 @@ export function TranslatePanel() {
         </p>
 
         {view && (
-          <details className="tr-more" open={view.offer ? true : undefined}>
-            <summary>{t('translate.autre-moteur')}</summary>
+          <div className="tr-more" hidden={!models && view.offer === null}>
             <h3>{t('translate.models')}</h3>
             {view.system?.kind === 'macos' && <p className="lu-help">{t('translate.models-other-engine')}</p>}
             {view.packs.length === 0 && <p className="lu-help">{t('translate.none-installed')}</p>}
@@ -292,7 +320,7 @@ export function TranslatePanel() {
                 )}
               </div>
             )}
-          </details>
+          </div>
         )}
         <p className="lu-help">{t('translate.footnote')}</p>
       </div>

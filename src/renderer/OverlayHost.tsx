@@ -388,7 +388,7 @@ export function OverlayHost() {
       case 'translateimage':
         return <TranslateImagePanel key={request.step} />
       case 'translateselection':
-        return <TranslateSelection key={version} anchor={request.anchor} text={request.text} error={request.error} from={request.from} to={request.to} />
+        return <TranslateSelection key={version} anchor={request.anchor} text={request.text} error={request.error} cause={request.cause} from={request.from} to={request.to} />
       case 'passwords':
         return <PasswordsPanel key={version} />
       case 'notes':

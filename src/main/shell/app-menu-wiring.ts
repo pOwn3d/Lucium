@@ -105,11 +105,18 @@ export function installAppMenus(deps: AppMenuDeps): { refreshMenu: () => void } 
       // A private window and a guest window keep nothing of a profile: there is nothing to erase.
       isPrivate: () => target.browser.isPrivate() || target.guest === true,
       // Drawn by Lucium in the window in front; the box of the system when it cannot be shown there.
-      ask: async (options) => {
-        const drawn = target.browser.askSheet(askSheetOf(options, { name: 'clear-all', tone: 'destroy', icon: 'trash', bullets: true }))
-        return (await (drawn ?? dialog.showMessageBox(target.win, options))).response
+      ask: async (options, sheet) => {
+        const asked = askSheetOf(options, { name: 'clear-all', tone: 'destroy', icon: 'trash', bullets: true })
+        // With quantities, the sheet of the period and the boxes; the box of the system keeps the words and the buttons of « Tout effacer ».
+        const drawn = target.browser.askSheet(
+          sheet ? { ...asked, title: t('clear-all.effacer-donnees-titre'), lines: [], bullets: false, buttons: [t('clear-all.effacer'), t('confirm-box.annuler')], cancelId: 1, defaultId: 1, clear: sheet } : asked
+        )
+        if (!drawn) return (await dialog.showMessageBox(target.win, options)).response
+        const answer = await drawn
+        return sheet ? { choice: answer.choice ?? null } : answer.response
       },
-      run: (what, scope, kept) => (what === 'identity' ? target.browser.newIdentity(scope, kept) : target.browser.clearEverything(scope, kept)),
+      counts: (profiles, now) => target.browser.clearCounts(profiles, now),
+      run: (what, scope, kept, request, profiles) => (what === 'identity' ? target.browser.newIdentity(scope, kept, profiles) : target.browser.clearEverything(scope, kept, request, profiles)),
       openWindow: () => void windowManager.newWindow({ commandBar: true }),
       notify: (message, detail) => target.browser.showToast(message, undefined, undefined, detail ? { detail, whole: true } : {})
     }).catch((error: unknown) => console.error('[clear] cannot ask to clear everything:', error))

@@ -9,8 +9,8 @@ import { setLanguage, t } from '@shared/i18n'
 import type { TranslateRequest, TranslateView } from '@shared/translate-local'
 import { button, click, mount, settle, type Mounted } from './dom.test-support'
 
-const bridge = vi.hoisted(() => ({ translate: null as unknown as (request: unknown) => Promise<unknown>, closeOverlay: null as unknown as () => void }))
-vi.mock('./api', () => ({ api: () => bridge, useSnapshot: () => null }))
+const bridge = vi.hoisted(() => ({ translate: null as unknown as (request: unknown) => Promise<unknown>, closeOverlay: null as unknown as () => void, snapshot: null as unknown, tooltip: () => undefined }))
+vi.mock('./api', () => ({ api: () => bridge, useSnapshot: () => bridge.snapshot }))
 
 import { TranslatePanel } from './TranslatePanel'
 
@@ -51,6 +51,7 @@ beforeEach(() => {
   setLanguage('fr')
   asked = []
   closed = 0
+  bridge.snapshot = null
   bridge.closeOverlay = () => void closed++
 })
 afterEach(() => {
@@ -59,9 +60,9 @@ afterEach(() => {
 })
 
 describe('the sheet « Traduire cette page »', () => {
-  it('is a sheet of 300 px with two menus, the language recognised, « Annuler » and « Traduire » as the main button', async () => {
+  it('is a sheet of 340 px with « De » and « Vers » on one line, the language recognised marked, and « Traduire » as the main button', async () => {
     const container = await panel(VIEW)
-    expect(container.querySelector('[role="dialog"][aria-modal="true"][data-width="300"]')).not.toBeNull()
+    expect(container.querySelector('[role="dialog"][aria-modal="true"][data-width="340"]')).not.toBeNull()
     expect(container.querySelector('h2')?.textContent).toBe(t('translate.title'))
     // The two menus are drop-downs (ui/Select.tsx): each button keeps the id its label points to, and is named by that label.
     for (const [id, language] of [['translate-from', 'fr'], ['translate-to', 'en']] as const) {
@@ -69,18 +70,18 @@ describe('the sheet « Traduire cette page »', () => {
       expect(menu.getAttribute('data-value')).toBe(language)
       expect(container.querySelector(`#${menu.getAttribute('aria-labelledby')}`)?.getAttribute('for')).toBe(id)
     }
-    expect(container.textContent).toContain(t('translate.detected', { language: 'français' }))
+    expect(container.querySelector('#translate-from')!.textContent).toContain(t('translate.reconnue', { language: 'français' }))
+    expect(container.querySelector('.tr-pair')!.querySelectorAll('[role="combobox"]')).toHaveLength(2)
     expect(button(container, t('translate.translate')).className).toContain('primary')
-    expect(button(container, t('confirm-box.annuler')).className).not.toContain('primary')
     expect(container.querySelector('.lu-banner')).toBeNull()
     expect(container.querySelectorAll('.lu-btn.primary')).toHaveLength(1)
   })
 
-  it('asks the main process to translate the pair shown, and « Annuler » closes it', async () => {
+  it('asks the main process to translate the pair shown, and the cross closes it', async () => {
     const container = await panel(VIEW)
     await click(button(container, t('translate.translate')))
     expect(asked).toContainEqual({ action: 'run', from: 'fr', to: 'en' })
-    await click(button(container, t('confirm-box.annuler')))
+    await click(container.querySelector(`[aria-label="${t('translate.close')}"]`)!)
     expect(closed).toBe(1)
   })
 
@@ -105,28 +106,40 @@ describe('the sheet « Traduire cette page »', () => {
     expect(asked).toContainEqual({ action: 'system-settings' })
   })
 
-  it('folds the language models, and keeps every one of their actions', async () => {
+  it('keeps the language models behind the settings button, with every one of their actions', async () => {
     const container = await panel({ ...VIEW, route: { ok: false, missing: [['fr', 'en']] }, using: [] })
-    const more = container.querySelector('details.tr-more')!
-    expect(more.hasAttribute('open')).toBe(false)
-    expect(more.querySelector('summary')?.textContent).toBe(t('translate.autre-moteur'))
+    expect(container.querySelector<HTMLElement>('.tr-more')!.hidden).toBe(true)
+    await click(container.querySelector(`[aria-label="${t('translate.autre-moteur')}"]`)!)
+    const more = container.querySelector<HTMLElement>('.tr-more')!
+    expect(more.hidden).toBe(false)
     expect(more.textContent).toContain(t('translate.lookup', { from: 'français', to: 'anglais' }))
     expect(more.textContent).toContain(t('translate.folder-choose'))
   })
 
-  it('says in one sentence where the page is translated, names no engine, and gives the focus to « Traduire »', async () => {
-    const container = await panel({ ...VIEW, using: ['bergamot'], system: { kind: 'macos', status: 'unavailable', settingsLink: false } })
-    expect(container.textContent).toContain(t('translate.image-footer'))
-    expect(container.textContent).not.toMatch(/macOS 26|Bergamot|glossaire/i)
+  it('names the engine and says nothing is sent, with no banner when an engine can do it, and gives the focus to « Traduire »', async () => {
+    const container = await panel({ ...VIEW, using: ['bergamot'], system: { kind: 'macos', status: 'supported', settingsLink: true } })
+    expect(container.textContent).toContain(t('translate.statut-bergamot'))
     expect(container.querySelector('.lu-banner')).toBeNull()
     expect(document.activeElement).toBe(button(container, t('translate.translate')))
+  })
+
+  it('offers « Toujours traduire <langue> » and « Ne jamais traduire ce site », asked of the main process', async () => {
+    bridge.snapshot = { state: { settings: { translateAlways: [], translateNeverSites: [] }, spaces: [{ id: 's' }], activeSpaceId: 's', tabs: [{ id: 't', spaceId: 's', url: 'https://exemple.org/a' }], activeTabBySpace: { s: 't' } } }
+    const container = await panel(VIEW)
+    // Read again after each click: the footer is redrawn while a request is under way.
+    const box = (index: number): HTMLInputElement => container.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')[index]!
+    await click(box(0))
+    await settle()
+    await click(box(1))
+    expect(asked).toContainEqual({ action: 'always', language: 'fr', on: true })
+    expect(asked).toContainEqual({ action: 'never-site', on: true })
   })
 
   it('is written in the language of the interface', async () => {
     setLanguage('en')
     const container = await panel(VIEW)
     expect(container.textContent).toContain('Translate')
-    expect(container.textContent).toContain('Language models')
+    expect(container.querySelector('[aria-label="Language models"]')).not.toBeNull()
     expect(container.textContent).not.toMatch(/Traduire|Annuler|Modèles de langue/)
   })
 })
@@ -135,10 +148,12 @@ describe('a model that came with the application', () => {
   it('is said as such and cannot be removed; one of the person can', async () => {
     const pack = { from: 'fr', to: 'en', engine: 'bergamot' as const, version: '3.0', bytes: 1000, verified: false }
     const shipped = await panel({ ...VIEW, ready: ['bergamot'], packs: [{ ...pack, folder: 'bundled/fr-en', bundled: true }] })
+    await click(shipped.querySelector(`[aria-label="${t('translate.autre-moteur')}"]`)!)
     expect(shipped.querySelector('.translate-packs')?.textContent).toContain(t('translate.bundled'))
     expect(shipped.querySelector('[data-action="remove"]')).toBeNull()
     mounted!.unmount()
     const own = await panel({ ...VIEW, ready: ['bergamot'], packs: [{ ...pack, folder: 'fr-en' }] })
+    await click(own.querySelector(`[aria-label="${t('translate.autre-moteur')}"]`)!)
     expect(own.querySelector('[data-action="remove"]')).not.toBeNull()
   })
 })

@@ -6,6 +6,7 @@ import type { OverlayRequest } from '@shared/ipc'
 import { BrowserDownloads } from './browser-downloads'
 import { BrowserTranslate } from './browser-translate'
 import { fakeBrowser } from './browser-fake.test-support'
+import { setTextWindow } from './text-translate-window'
 
 vi.mock('electron', async () => (await import('../engine/electron-page.test-support')).electronStub())
 
@@ -37,11 +38,66 @@ describe('the bubble of « Traduire la sélection »', () => {
   })
 
   it('shows why there is no translation', async () => {
-    expect((await run({ ok: false, message: 'pas de modèle' })).at(-1)).toEqual({ panel: 'translateselection', anchor, error: 'pas de modèle' })
+    expect((await run({ ok: false, message: 'pas de modèle', cause: 'install' })).at(-1)).toEqual({ panel: 'translateselection', anchor, error: 'pas de modèle', cause: 'install' })
   })
 
   it('is not opened again once closed', async () => {
     expect(await run({ ok: true, text: 'le chat' }, true)).toHaveLength(1)
+  })
+})
+
+describe('« Choisir la langue… » and « Installer… » of the bubble', () => {
+  const press = async (over: { panel?: string; window?: boolean; selected?: boolean } = {}) => {
+    const { panel = 'translateselection', window = true, selected = true } = over
+    const opened: unknown[][] = []
+    setTextWindow(window ? ({ open: (...args: unknown[]) => void opened.push(args) } as never) : null)
+    const closed = vi.fn()
+    const said = vi.fn()
+    let shown = 'translateselection'
+    const fake = fakeBrowser({
+      lastSelection: null,
+      translatorAccess: { get: () => ({ translateSelection: async () => ({ ok: false, message: 'pas de modèle', cause: 'install' }) }) },
+      translatePageOf: () => ({ id: 'tab-1' }),
+      toCss: (bounds: unknown) => bounds,
+      openOverlay: () => undefined,
+      currentOverlay: () => ({ panel: shown }),
+      closeOverlay: closed,
+      showToast: said,
+      isPrivate: () => true,
+      store: { get: () => ({ activeSpaceId: 'space-1' }) }
+    })
+    const self = fake.self as unknown as BrowserDownloads
+    if (selected) {
+      // The bubble that keeps the selection, as « Traduire la sélection » leaves it.
+      fake.self['currentOverlay'] = () => null
+      await BrowserDownloads.prototype.translateSelection.call(self, 'tab-1', 'the cat', { x: 1, y: 2 })
+      fake.self['currentOverlay'] = () => ({ panel: shown })
+    }
+    shown = panel
+    BrowserDownloads.prototype.openSelectionWindow.call(self)
+    setTextWindow(null)
+    return { opened, closed, said }
+  }
+
+  it('closes the bubble and opens the window of the text with the selection, private like this window, in its space', async () => {
+    const { opened, closed } = await press()
+    expect(opened).toEqual([['the cat', null, true, 'space-1']])
+    expect(closed).toHaveBeenCalledTimes(1)
+  })
+
+  it('does nothing without a selection, or once the bubble is gone', async () => {
+    for (const over of [{ selected: false }, { panel: 'downloads' }]) {
+      const { opened, closed, said } = await press(over)
+      expect(opened).toEqual([])
+      expect(closed).not.toHaveBeenCalled()
+      expect(said).not.toHaveBeenCalled()
+    }
+  })
+
+  it('says it when there is no window to open, and keeps the bubble', async () => {
+    const { closed, said } = await press({ window: false })
+    expect(said).toHaveBeenCalledWith(t('translate.unavailable'))
+    expect(closed).not.toHaveBeenCalled()
   })
 })
 

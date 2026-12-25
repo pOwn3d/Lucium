@@ -1,6 +1,7 @@
 // `window.lucium`: everything the interface can ask of the main process, as the preload exposes it. Moved out of ipc.ts as it was;
 // ipc.ts still exports it.
 
+import type { ClearChoice } from './clear-all'
 import type { TextTranslateReply, TextTranslateRequest } from './translate-text'
 import type { StoreViewRect } from './store-view'
 import type { FileOfferAnswer, FileOfferReply } from './file-offer'
@@ -149,7 +150,7 @@ export interface LuciumApi {
   /** The answer of "Quitter ce site ?": true leaves the page, false stays. Only the question of the window is answered, once. */
   answerLeave(id: string, leave: boolean): void
   /** The answer to a question of Lucium (⌘Q, « Tout effacer »): the index of the button and the box ticked. Only the question of the window is answered, once. */
-  answerAsk(id: string, response: number, checked: boolean): void
+  answerAsk(id: string, response: number, checked: boolean, choice?: ClearChoice): void
   /** The answer of the picker of what to share: the source picked and whether the box for the sound was ticked. Only the question of the window is answered, once, for a source that was offered. Closing the sheet without answering refuses the share. */
   answerShare(id: string, picked: string, audio: boolean): void
   /** The pictures (small `data:` JPEGs, by source id) of the sources the picker asked for, drawn once after its list is shown; `{}` when the system cannot draw them. */

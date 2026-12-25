@@ -123,6 +123,10 @@ export function registerTranslateIpc(ipcMain: ScopedIpc, guard: (sender: WebCont
       await browser.retrySelection()
       return null
     }
+    if (request.action === 'selection-window') {
+      browser.openSelectionWindow()
+      return null
+    }
     controller ??= make()
     return controller.handle(request)
   })

@@ -21,7 +21,7 @@ describe('the « Translate » capture of the site', () => {
     for (const selector of selectors) {
       const named = /^\[data-sheet="([\w-]+)"\]$/.exec(selector ?? '')
       expect(named, `${selector} must be the data-sheet of the panel`).not.toBeNull()
-      expect(panel, selector).toContain(`<Sheet\n      width={300}\n      name="${named![1]}"`)
+      expect(panel, selector).toContain(`<Sheet\n      width={340}\n      name="${named![1]}"`)
     }
   })
 })

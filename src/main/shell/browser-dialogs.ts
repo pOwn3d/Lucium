@@ -585,10 +585,10 @@ export abstract class BrowserDialogs extends BrowserBase {
   }
 
   /** The dialog's answer. The interface is not trusted: only the question this window waits for, with a button it offers. */
-  answerAsk(id: string, response: unknown, checked: unknown, fromClose = false): void {
+  answerAsk(id: string, response: unknown, checked: unknown, fromClose = false, choice?: unknown): void {
     const pending = this.askPending
     if (!pending || pending.request.id !== id) return
-    const answer = askSheetAnswer(pending.request, response, checked)
+    const answer = askSheetAnswer(pending.request, response, checked, choice)
     if (!answer) return
     this.askPending = null
     pending.release()

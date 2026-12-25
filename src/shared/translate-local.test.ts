@@ -497,7 +497,7 @@ describe('the requests of the panel', () => {
   it('accepts exactly the shapes it defines', () => {
     expect(parseTranslateRequest({ action: 'run', from: 'fr', to: 'en' })).toEqual({ action: 'run', from: 'fr', to: 'en' })
     expect(parseTranslateRequest({ action: 'lookup', from: 'fr', to: 'en' })).toEqual({ action: 'lookup', from: 'fr', to: 'en' })
-    for (const action of ['restore', 'folder', 'folder-default', 'refresh', 'packs', 'system-settings', 'selection-again']) expect(parseTranslateRequest({ action })).toEqual({ action })
+    for (const action of ['restore', 'folder', 'folder-default', 'refresh', 'packs', 'system-settings', 'selection-again', 'selection-window']) expect(parseTranslateRequest({ action })).toEqual({ action })
     // The selection stays in the main process: a request that carries a text of its own is refused.
     expect(parseTranslateRequest({ action: 'selection-again', text: 'x' })).toBeNull()
     // The pane of the system's settings is the main process' address: the panel cannot name one.

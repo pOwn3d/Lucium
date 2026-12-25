@@ -1,3 +1,4 @@
+import { keptOrigins } from '@shared/clear-all'
 import { describe, expect, it, vi } from 'vitest'
 import { clearProfileSession, type ClearableSession } from './clear-profile'
 import type { JarCookie } from './cookie-book'
@@ -52,5 +53,43 @@ describe('erasing a profile session', () => {
     } finally {
       error.mockRestore()
     }
+  })
+})
+
+describe('erasing only what was ticked', () => {
+  it('spares the extensions and the listed sites when only the cache goes', async () => {
+    const { session, clearData } = fakeSession([])
+    await clearProfileSession(session, { extensionOrigins: ['chrome-extension://ext'], keepHosts: ['exemple.org'], only: 'cache' })
+    expect(clearData.mock.calls).toEqual([[{ excludeOrigins: ['chrome-extension://ext', ...keptOrigins(['exemple.org'])], dataTypes: ['cache'] }]])
+  })
+
+  it('leaves the cache when only the site data goes and sites are spared', async () => {
+    const { session, clearData } = fakeSession([])
+    await clearProfileSession(session, { extensionOrigins: [], keepHosts: ['exemple.org'], only: 'siteData' })
+    expect((clearData.mock.calls[0]![0] as { dataTypes: string[] }).dataTypes).not.toContain('cache')
+  })
+
+  it('empties the cache and nothing else', async () => {
+    const { session, clearData, remove } = fakeSession([jarCookie('exemple.org')])
+    await clearProfileSession(session, { extensionOrigins: [], keepHosts: [], only: 'cache' })
+    expect(clearData.mock.calls).toEqual([[{ dataTypes: ['cache'] }]])
+    expect(remove).not.toHaveBeenCalled()
+  })
+
+  it('takes the cookies and the storage of the sites, and leaves the cache', async () => {
+    const { session, clearData } = fakeSession([])
+    await clearProfileSession(session, { extensionOrigins: [], keepHosts: [], only: 'siteData' })
+    const types = (clearData.mock.calls[0]![0] as { dataTypes: string[] }).dataTypes
+    expect(types).toContain('cookies')
+    expect(types).toContain('localStorage')
+    expect(types).not.toContain('cache')
+    expect(types).not.toContain('downloads')
+  })
+
+  it('still spares the listed sites when only the site data goes', async () => {
+    const { session, clearData, remove } = fakeSession([jarCookie('.exemple.org'), jarCookie('.autre.net', 'b')])
+    await clearProfileSession(session, { extensionOrigins: [], keepHosts: ['exemple.org'], only: 'siteData' })
+    expect((clearData.mock.calls[0]![0] as { dataTypes: string[] }).dataTypes).not.toContain('cookies')
+    expect(remove.mock.calls.map((call) => call[1])).toEqual(['b'])
   })
 })

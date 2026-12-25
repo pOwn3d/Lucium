@@ -299,8 +299,8 @@ export abstract class BrowserCapture extends BrowserReload {
    * « Effacer l'historique » over a span (the last hour, today, 7 days, 4 weeks, everything) in `profileId`. The interface names the span by a
    * word; its bounds are worked out here, so that a message cannot ask for another span. Answers how many pages went.
    */
-  forgetHistoryRange(range: HistoryRange, profileId: string): number {
-    const { from, to } = historyRangeBounds(range, Date.now())
+  forgetHistoryRange(range: HistoryRange, profileId: string, now = Date.now()): number {
+    const { from, to } = historyRangeBounds(range, now)
     // A span, « everything » included, leaves the copies of the profile: they are whole copies, and nothing here asks before deleting them.
     return forgetSpan(this, from, to, profileId, 'a span')
   }

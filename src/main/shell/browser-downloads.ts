@@ -319,7 +319,7 @@ export abstract class BrowserDownloads extends BrowserPanels {
     this.openOverlay(working)
     const result = await translator.translateSelection(page, text)
     if (this.currentOverlay() !== working) return
-    this.openOverlay(result.ok ? { panel: 'translateselection', anchor, text: result.text, from: result.from, to: result.to } : { panel: 'translateselection', anchor, error: result.message })
+    this.openOverlay(result.ok ? { panel: 'translateselection', anchor, text: result.text, from: result.from, to: result.to } : { panel: 'translateselection', anchor, error: result.message, cause: result.cause })
   }
 
   /** The selection of the last bubble, for its « Réessayer »; in memory only. */
@@ -329,6 +329,16 @@ export abstract class BrowserDownloads extends BrowserPanels {
   async retrySelection(): Promise<void> {
     const last = this.lastSelection
     if (last && this.currentOverlay()?.panel === 'translateselection') await this.translateSelection(last.tabId, last.text, last.at)
+  }
+
+  /** « Choisir la langue… » and « Installer… » of that bubble: the same selection in « Traduire du texte… », where the languages are chosen and installed. */
+  openSelectionWindow(): void {
+    const last = this.lastSelection
+    if (!last || this.currentOverlay()?.panel !== 'translateselection') return
+    const window = textWindow()
+    if (!window) return this.showToast(t('translate.unavailable'))
+    this.closeOverlay()
+    window.open(last.text, null, this.isPrivate(), this.store.get().activeSpaceId)
   }
 
   /** The image or the zone being translated in this window; made at its first use. */

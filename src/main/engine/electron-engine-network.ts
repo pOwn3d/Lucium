@@ -34,6 +34,8 @@ import type { SignedSession } from './own-requests'
 import { SiteIconCopies, type SiteIconDeps } from './site-icons'
 import type { SiteIconOwner } from '@shared/site-icon'
 import { clearProfileSession } from './clear-profile'
+import { spareKept } from '@shared/clear-all'
+import { groupCookieSites } from '@shared/cookies'
 import { listCookies as listJarCookies, removeCookies as removeJarCookies } from './cookie-book'
 import { appliedFor, type ProxyPlan, appliedForRoute } from '@shared/proxy'
 import type { HostResolverConfig } from '@shared/dns'
@@ -93,6 +95,20 @@ export function isOwnRequest(details: RequestDetails): boolean {
   if (details.webContents || details.frame) return false
   if (details.resourceType === 'mainFrame' || details.resourceType === 'subFrame') return false
   return details.initiatorOrigin === undefined || details.initiatorOrigin === ''
+}
+
+/** The container sessions of a profile, open or left on disk; `shared`: the ones the profiles share too. */
+function containerKeysOf(open: Iterable<string>, profileId: string, shared: boolean): string[] {
+  const wanted = profileId.toLowerCase()
+  const mine = (key: string): boolean => {
+    const parsed = containerSessionOf(key)
+    return parsed !== null && (parsed.profileId === null ? shared : parsed.profileId.toLowerCase() === wanted)
+  }
+  const partitions = join(app.getPath('userData'), 'Partitions')
+  const stored = existsSync(partitions) ? readdirSync(partitions).filter((name) => name.startsWith(CONTAINER_DIR_PREFIX)).map((name) => name.slice(CONTAINER_DIR_PREFIX.length)) : []
+  // One session per folder, under the name it is open with when it is (a folder's name is in lower case).
+  const keys = new Map([...stored, ...open].filter(mine).map((key) => [key.toLowerCase(), key] as const))
+  return [...keys.values()]
 }
 
 export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
@@ -334,10 +350,18 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
     await clearInterfaceIcons(session.defaultSession)
   }
 
-  async clearProfileData(profileId: string, keepHosts: readonly string[] = [], sharedContainers = false): Promise<void> {
+  async clearProfileData(profileId: string, keepHosts: readonly string[] = [], sharedContainers = false, what = { siteData: true, cache: true }): Promise<void> {
     const ses = session.fromPartition(profilePartition(profileId, 'clearing a profile'))
+    const only = what.siteData && what.cache ? undefined : what.siteData ? ('siteData' as const) : ('cache' as const)
     // Extensions keep their storage and service workers in the same session: wiping them would break every extension of the profile.
-    await clearProfileSession(ses, { extensionOrigins: profileExtensionOrigins(this.loaded, profileId), keepHosts })
+    await clearProfileSession(ses, { extensionOrigins: profileExtensionOrigins(this.loaded, profileId), keepHosts, only })
+    // The cache alone signs nobody out: the connections, the decisions of the session and its sign-ins stay.
+    if (only === 'cache') {
+      this.siteIcons.clear()
+      await clearInterfaceIcons(session.defaultSession)
+      await this.clearContainerSessionsOf(profileId, keepHosts, sharedContainers, only)
+      return
+    }
     // HTTP authentication (the box a 401 opens) is cached outside the data `clearData` covers: a cleared profile must not stay signed in.
     await ses.clearAuthCache()
     // The hosts held to strict transport security tell which sites were visited (by a digest of their name), and the invalid certificates let
@@ -348,25 +372,29 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
     this.resume?.forgetProfile(profileId)
     this.siteIcons.clear()
     await clearInterfaceTraces(session.defaultSession)
-    await this.clearContainerSessionsOf(profileId, keepHosts, sharedContainers)
+    await this.clearContainerSessionsOf(profileId, keepHosts, sharedContainers, only)
+  }
+
+  async countProfileData(profileId: string, keepHosts: readonly string[], sharedContainers: boolean): Promise<{ cookieSites: string[]; cacheBytes: number }> {
+    const partitions = [profilePartition(profileId, 'counting a profile'), ...containerKeysOf(this.containerScopes.keys(), profileId, sharedContainers).map(containerPartition)]
+    const sites = new Set<string>()
+    let cacheBytes = 0
+    for (const partition of partitions) {
+      const ses = session.fromPartition(partition)
+      for (const site of groupCookieSites(spareKept(await listJarCookies(ses), keepHosts))) sites.add(site.host)
+      cacheBytes += await ses.getCacheSize()
+    }
+    return { cookieSites: [...sites], cacheBytes }
   }
 
   /** The container sessions of a profile whose data are erased, open or left on disk; the spared sites are spared there too. */
-  private async clearContainerSessionsOf(profileId: string, keepHosts: readonly string[], shared: boolean): Promise<void> {
-    const wanted = profileId.toLowerCase()
-    const mine = (key: string): boolean => {
-      const parsed = containerSessionOf(key)
-      return parsed !== null && (parsed.profileId === null ? shared : parsed.profileId.toLowerCase() === wanted)
-    }
-    const partitions = join(app.getPath('userData'), 'Partitions')
-    const stored = existsSync(partitions) ? readdirSync(partitions).filter((name) => name.startsWith(CONTAINER_DIR_PREFIX)).map((name) => name.slice(CONTAINER_DIR_PREFIX.length)) : []
-    // One session per folder, under the name it is open with when it is (a folder's name is in lower case).
-    const keys = new Map([...stored, ...this.containerScopes.keys()].filter(mine).map((key) => [key.toLowerCase(), key] as const))
+  private async clearContainerSessionsOf(profileId: string, keepHosts: readonly string[], shared: boolean, only?: 'cache' | 'siteData'): Promise<void> {
     // Every one is tried; the first failure is the one said.
     const results = await Promise.allSettled(
-      [...keys.values()].map(async (key) => {
+      containerKeysOf(this.containerScopes.keys(), profileId, shared).map(async (key) => {
         const ses = session.fromPartition(containerPartition(key))
-        await clearProfileSession(ses, { extensionOrigins: [], keepHosts })
+        await clearProfileSession(ses, { extensionOrigins: [], keepHosts, only })
+        if (only === 'cache') return
         await ses.clearAuthCache()
         await ses.closeAllConnections()
         sessionDecisions.forget(ses)
