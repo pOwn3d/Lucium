@@ -6650,6 +6650,7 @@ export const fr = {
   'web-store.count-mises-a-jour-attendent-votre-accord-names.other': '{count} mises à jour attendent votre accord (nouvelles autorisations) : {names}',
   'web-store.l-installation-a-echoue-message': 'L’installation a échoué : {message}',
   'web-store.la-mise-a-jour-n-a-pas-pu-etre-chargee-la-version': 'La mise à jour n’a pas pu être chargée : la version installée est conservée.',
+  'web-store.les-scripts-ne-peuvent-pas-etre-ecartes-de-la-boutique': 'Ses scripts ne peuvent pas être écartés des pages de la boutique : l’extension n’est pas chargée.',
   'web-store.le-chrome-web-store-est-desactive-dans-les-reglages': 'le Chrome Web Store est désactivé dans les Réglages',
   'web-store.le-chrome-web-store-n-a-pas-pu-etre-active-pour': 'Le Chrome Web Store n’a pas pu être activé pour ce profil (voir le journal).',
   'web-store.le-chrome-web-store-n-a-pas-pu-etre-active-voir': 'Le Chrome Web Store n’a pas pu être activé (voir le journal).',

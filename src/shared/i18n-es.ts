@@ -6640,6 +6640,7 @@ export const es: Record<MessageKey, string> = {
   'web-store.count-mises-a-jour-attendent-votre-accord-names.other': '{count} actualizaciones esperan tu aprobación (permisos nuevos): {names}',
   'web-store.l-installation-a-echoue-message': 'Error de instalación: {message}',
   'web-store.la-mise-a-jour-n-a-pas-pu-etre-chargee-la-version': 'No se pudo cargar la actualización: se conserva la versión instalada.',
+  'web-store.les-scripts-ne-peuvent-pas-etre-ecartes-de-la-boutique': 'No se pueden mantener sus scripts fuera de las páginas de la tienda: la extensión no se carga.',
   'web-store.le-chrome-web-store-est-desactive-dans-les-reglages': 'Chrome Web Store está desactivado en Ajustes',
   'web-store.le-chrome-web-store-n-a-pas-pu-etre-active-pour': 'No se pudo activar Chrome Web Store para este perfil (consulta el registro).',
   'web-store.le-chrome-web-store-n-a-pas-pu-etre-active-voir': 'No se pudo activar Chrome Web Store (consulta el registro).',

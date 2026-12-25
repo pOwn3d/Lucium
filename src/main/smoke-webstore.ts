@@ -66,7 +66,7 @@ export async function smokeWebStore(ctx: SmokeContext, check: Check): Promise<vo
   const originalSpace = store.get().activeSpaceId
 
   // ---- the local store: the update service, the package host, a picture ----
-  const keys = { wide: newTestKey(), calm: newTestKey(), hostile: newTestKey(), old: newTestKey(), traversal: newTestKey(), altered: newTestKey() }
+  const keys = { wide: newTestKey(), calm: newTestKey(), hostile: newTestKey(), old: newTestKey(), traversal: newTestKey(), altered: newTestKey(), probe: newTestKey() }
   const manifestOf = (name: string, version: string, extra: Record<string, unknown> = {}): Record<string, unknown> => ({
     manifest_version: 3,
     name,
@@ -96,6 +96,9 @@ export async function smokeWebStore(ctx: SmokeContext, check: Check): Promise<vo
   const altered = { id: alteredSource.id, crx: Buffer.from(alteredSource.crx) }
   altered.crx[altered.crx.indexOf(filler) + 10] = altered.crx[altered.crx.indexOf(filler) + 10]! ^ 1
   served.set(altered.id, { crx: altered.crx, version: '1.0.0' })
+  // A content script that asks for the store and for a look-alike: it must run on the second only.
+  const probe = packageOf({ key: keys.probe, manifest: manifestOf('Sonde de page', '1.0.0', { content_scripts: [{ matches: [`${STORE}/*`, `${LOOKALIKE}/*`], js: ['probe.js'], run_at: 'document_start' }] }), files: [worker, { name: 'probe.js', data: "document.documentElement.dataset.probe = 'ran'" }] })
+  served.set(probe.id, { crx: probe.crx, version: '1.0.0' })
 
   const seen: string[] = []
   /** The user agent of every request the local server got: the installer's own requests must carry the application's, Chromium's stack, not Node's. */
@@ -608,6 +611,21 @@ export async function smokeWebStore(ctx: SmokeContext, check: Check): Promise<vo
       if (spaceC) browser.dispatch({ type: 'space/delete', id: spaceC })
       browser.dispatch({ type: 'space/select', id: originalSpace })
     }
+
+    // ---- 15c. a content script of a store extension does not run on the pages of the store ----
+    const probePage = await openAt(`${STORE}/detail/outil/${probe.id}`)
+    const probing = installFrom(probePage.wc, probe.id)
+    await askedForReview()
+    await clickSheet('Ajouter')
+    await probing
+    const probeOn = async (url: string): Promise<string> => {
+      const { wc } = await openAt(url)
+      // The script runs at document_start: a page that has loaded has had it, or never will.
+      return (await wc.executeJavaScript("document.documentElement.dataset.probe ?? 'absent'")) as string
+    }
+    const onLookalike = await probeOn(`${LOOKALIKE}/detail/sonde`)
+    const onStore = await probeOn(`${STORE}/detail/sonde`)
+    check('web store: a content script of a store extension runs on a page it asks for, and not on the pages of the store even when its manifest asks for them', onLookalike === 'ran' && onStore === 'absent', JSON.stringify({ onLookalike, onStore }))
 
     // ---- 16. the audit: everything that went out went through the guard, to Google's hosts, as the user's own actions ----
     const hosts = new Set(engine.webStore.requests.map((r) => r.host))

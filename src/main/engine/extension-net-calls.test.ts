@@ -4,7 +4,7 @@
 // optional-grants.test.ts; the same in a real Electron: `smokeProbesExt`.
 
 import { EventEmitter } from 'node:events'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { runInNewContext } from 'node:vm'
@@ -931,6 +931,47 @@ describe('chrome.permissions of a profile', () => {
     } finally {
       rmSync(wide, { recursive: true, force: true })
       rmSync(narrow, { recursive: true, force: true })
+    }
+  })
+
+  it('keeps the content scripts of a Web Store folder off the store, and leaves a folder the person loaded as it is', async () => {
+    const { STORE_DIR } = await import('./web-store-files')
+    const loadExtension = vi.fn(async () => ({ id: EXT, name: 'Scripted', version: '1.0', path: folder, manifest: { manifest_version: 3 } }))
+    const failed = vi.fn()
+    const engine = Object.assign(Object.create(ElectronEngine.prototype) as object, {
+      profiles: new Map([['p', { runtime: { activate: vi.fn() } }]]),
+      extensionTools: { failed, loaded: vi.fn() },
+      extensionLedger: () => ({ idOfPath: () => undefined }),
+      registerLoaded: (_profile: string, extension: unknown) => extension
+    })
+    const load = (path: string): unknown => methods['loadInto']!.call(engine, 'p', { extensions: { loadExtension } }, path)
+    const original = JSON.stringify({ manifest_version: 3, name: 'Scripted', version: '1.0', content_scripts: [{ matches: ['<all_urls>'], js: ['c.js'] }] })
+    const root = join('/tmp/lucium-test-userData', STORE_DIR)
+    mkdirSync(root, { recursive: true })
+    const stored = mkdtempSync(join(root, 'p-'))
+    const byHand = mkdtempSync(join(tmpdir(), 'lucium-by-hand-'))
+    try {
+      for (const dir of [stored, byHand]) writeFileSync(join(dir, 'manifest.json'), original)
+      await load(byHand)
+      expect(readFileSync(join(byHand, 'manifest.json'), 'utf8')).toBe(original)
+      expect(readdirSync(byHand)).toEqual(['manifest.json'])
+      // A package that brought a folder under the name of the copy: it cannot be prepared, so it does not load.
+      const trapped = mkdtempSync(join(root, 'p-'))
+      writeFileSync(join(trapped, 'manifest.json'), original)
+      mkdirSync(join(trapped, 'manifest.json.lucium-original'))
+      writeFileSync(join(trapped, 'manifest.json.lucium-original', 'x'), 'x')
+      const errors = vi.spyOn(console, 'error').mockImplementation(() => {})
+      loadExtension.mockClear()
+      await expect(load(trapped)).rejects.toThrow()
+      errors.mockRestore()
+      expect(loadExtension).not.toHaveBeenCalled()
+      expect(failed).toHaveBeenCalledWith('p', trapped, undefined, expect.any(Error))
+      rmSync(trapped, { recursive: true, force: true })
+      await load(stored)
+      expect(JSON.parse(readFileSync(join(stored, 'manifest.json'), 'utf8')).content_scripts[0].exclude_matches).toEqual(['https://chromewebstore.google.com/*'])
+    } finally {
+      rmSync(stored, { recursive: true, force: true })
+      rmSync(byHand, { recursive: true, force: true })
     }
   })
 })
