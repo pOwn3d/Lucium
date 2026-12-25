@@ -7,6 +7,7 @@ import { DEFAULT_SITE_SEARCHES, SEARCH_ENGINES, tabName, type HistoryEntry, type
 import { activeProfileId, activeSearch } from './profiles'
 import { allBangs, bangSearchFor, bangSite } from './bangs'
 import { calculatorRow } from './calc'
+import { conversionRow } from './unit-conversion'
 import { USAGE_KEY_PREFIX, activeTab } from './sidebar'
 import { usageOnScreen } from './command-bar-usage'
 import { splitOmniboxInput, type OmniboxAnswer } from './omnibox'
@@ -350,6 +351,9 @@ export function rankCandidates(
   // A calculation leads the list, ahead of the strongest tab or the search itself. A switched-off calculator never reads the text.
   const calc = state.settings.commandBarCalc ? calculatorRow(q) : null
   if (calc) result.unshift({ kind: 'calc', id: 'calc', label: `= ${calc.display}`, detail: calc.expression, copy: calc.copy })
+  // A unit conversion follows the same switch and takes the same place: no text is both.
+  const converted = state.settings.commandBarCalc ? conversionRow(q) : null
+  if (converted) result.unshift({ kind: 'convert', id: 'convert', label: `= ${converted.display}`, detail: converted.expression, copy: converted.copy })
   return result
 }
 

@@ -663,8 +663,10 @@ describe('importing from Zen', () => {
     expect(readFileSync(session).equals(before)).toBe(true)
     // The guide for people coming from Arc is not for this import.
     expect(svc.takeArcGuide()).toBeNull()
-    // One "Annuler" takes the whole import back.
-    expect(svc.undo(report.undoToken!).ok).toBe(true)
+    // One "Annuler" takes the whole import back, and speaks of pinned tabs: that is what a sidebar brought.
+    const undone = svc.undo(report.undoToken!)
+    expect(undone.ok).toBe(true)
+    expect(undone.message).toContain('6 onglets épinglés')
     expect([box.state.favorites, box.state.folders]).toEqual([[], []])
   })
 

@@ -43,6 +43,12 @@ extension BrowserState {
         return cut.isEmpty ? nil : cut
     }
 
+    /// Whether the form of a space may be saved: its name, and the name of the profile made with it (nil when an existing one is chosen), must say something.
+    public static func canSaveSpace(name: String, newProfileName: String?) -> Bool {
+        guard cleanName(name, max: spaceNameMax) != nil else { return false }
+        return newProfileName.map { cleanName($0, max: profileNameMax) != nil } ?? true
+    }
+
     /// A space is worn by one emoji (a flag, a keycap, a sequence joined by zero-width joiners are one character): a line of text does not fit
     /// the box drawn for one glyph.
     public static func isOneEmoji(_ text: String) -> Bool {

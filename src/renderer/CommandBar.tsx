@@ -462,6 +462,7 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
         acceptSiteSearch(c)
         return
       case 'calc':
+      case 'convert':
         // The answer goes to the clipboard (the main process checks that it is a number) and the bar closes.
         act.copyCalcResult(c.copy)
         break

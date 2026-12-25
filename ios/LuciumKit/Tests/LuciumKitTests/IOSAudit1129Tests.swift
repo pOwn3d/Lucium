@@ -94,6 +94,27 @@ final class IOSAudit1129Tests: XCTestCase {
         XCTAssertFalse(footer.contains(".opacity(model.activeSpaceCovered"))
     }
 
+    func testSaveIsOffWhileTheFormOfASpaceHasNoName() throws {
+        let sheet = try source("SpacesSheet.swift")
+        XCTAssertTrue(sheet.contains("Button(\"spaces.save\", action: save).disabled(!canSave)"))
+        XCTAssertTrue(sheet.contains("BrowserState.canSaveSpace(name: name, newProfileName:"))
+    }
+
+    func testTheSwitchesOfTheLockFollowTheControllerAndTheReasonIsShown() throws {
+        let form = try source("LockSettingsForm.swift")
+        XCTAssertTrue(form.contains(".disabled(!lock.offersSwitch(isOn: lock.lockApp))"))
+        XCTAssertTrue(form.contains(".disabled(!lock.offersSwitch(isOn: lock.isGuarded(space.id)))"))
+        XCTAssertTrue(form.contains("if let notice = lock.settingsNotice"))
+    }
+
+    /// Reported as missing by the designer, present in the code: held here so that it stays.
+    func testAListOfSitesAddsThePageOnScreenAndRemovesASite() throws {
+        let editor = try source("PrivacySites.swift")
+        XCTAssertTrue(editor.contains("if let currentSite, !sites.contains(currentSite) {"))
+        XCTAssertTrue(editor.contains("Button(role: .destructive) { remove(site) }"))
+        XCTAssertTrue(editor.contains(".accessibilityAction(named: Text(removeTitle)) { remove(site) }"))
+    }
+
     func testThePairingSheetHasOneCancel() throws {
         XCTAssertFalse(try source("SyncPairingSheet.swift").contains("sync.pairing.compare.cancel"))
     }

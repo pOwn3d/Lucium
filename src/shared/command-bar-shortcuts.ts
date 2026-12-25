@@ -18,6 +18,7 @@ export function candidateHint(candidate: Candidate): string {
     case 'bookmark':
       return t('cmd.ouvrir-la-page')
     case 'calc':
+    case 'convert':
       return t('cmd.copier-le-resultat')
     case 'site-search':
       return 'Tab'

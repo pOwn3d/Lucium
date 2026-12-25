@@ -188,8 +188,10 @@ export const counted = (key: PluralBase, n: number, vars?: Vars): string => tp(k
 /** The sentence after a successful import. */
 export function importSummary(source: string, report: Pick<ImportReport, 'bookmarks' | 'folders' | 'history' | 'skipped' | 'overLimit'>, categories: readonly ImportCategory[]): string {
   const parts: string[] = []
+  // A sidebar of spaces brings pinned tabs; bookmarks are counted as bookmarks, even if they land as pinned tabs (the preview says where).
   if (categories.includes('sidebar') || categories.includes('bookmarks')) {
-    parts.push(t('import-summary.pinned-and-folders', { pinned: counted('import-summary.pinned', report.bookmarks), folders: counted('import-summary.folder', report.folders) }))
+    const links = counted(categories.includes('sidebar') ? 'import-summary.pinned' : 'preview-summary.bookmark', report.bookmarks)
+    parts.push(t('import-summary.pinned-and-folders', { pinned: links, folders: counted('import-summary.folder', report.folders) }))
   }
   if (categories.includes('history')) parts.push(counted('import-summary.history', report.history))
   const skipped = report.skipped > 0 ? ` ${counted('import-summary.skipped', report.skipped)}` : ''

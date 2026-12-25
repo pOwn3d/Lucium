@@ -540,7 +540,9 @@ export function webPanelCandidates(q: string, state: SidebarState, inPrivateWind
  * lock, the extensions…: the old categories that became groups). "réglages" alone is the plain Settings command's business.
  */
 export function paneCandidates(q: string): Candidate[] {
-  const panes = SETTINGS_PAGES.filter((pane) => nameScore(settingsPaneLabel(pane), q) > 0).map(
+  // The page of the appearance has a name of its own, which says neither « thème » nor « apparence »: these words name it too.
+  const appearance = nameScore(t('cmd.reglages-apparence-synonymes'), q) > 0
+  const panes = SETTINGS_PAGES.filter((pane) => nameScore(settingsPaneLabel(pane), q) > 0 || (appearance && pane === 'appearance')).map(
     (pane): Candidate => ({ kind: 'pane', id: `pane:${pane}`, label: t('cmd.settings-pane', { pane: settingsPaneLabel(pane) }), detail: '', pane })
   )
   const anchors = SETTINGS_ANCHORS.filter((anchor) => nameScore(settingsAnchorLabel(anchor), q) > 0).map(

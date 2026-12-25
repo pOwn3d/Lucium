@@ -266,8 +266,12 @@ struct SpaceForm: View {
         }
         .navigationTitle(mode == .add ? LocalizedStringKey("spaces.new.space") : LocalizedStringKey("spaces.edit"))
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { ToolbarItem(placement: .confirmationAction) { Button("spaces.save", action: save) } }
+        .toolbar { ToolbarItem(placement: .confirmationAction) { Button("spaces.save", action: save).disabled(!canSave) } }
         .onAppear(perform: load)
+    }
+
+    private var canSave: Bool {
+        BrowserState.canSaveSpace(name: name, newProfileName: mode == .add && profileTag == Self.newProfileTag ? newProfileName : nil)
     }
 
     /// The emojis to pick from, and the one the space wears already when it is not one of them.

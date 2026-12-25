@@ -148,6 +148,8 @@ interface Brought {
   favorites: string[]
   splits: string[]
   history: Array<() => number>
+  /** The links are bookmarks, not the pinned tabs of a sidebar of spaces: taking them back says so. */
+  asBookmarks?: boolean
 }
 
 const nothingBrought = (): Brought => ({ spaces: [], tabs: [], folders: [], favorites: [], splits: [], history: [] })
@@ -466,7 +468,7 @@ export class ImportService {
     let history = 0
     for (const take of last.history) history += take()
     const parts: string[] = []
-    if (tabs > 0 || folders > 0) parts.push(t('import.tabs-et-dossiers', { tabs: counted('import.tabs-epingles', tabs), folders: counted('import.dossiers-annules', folders) }))
+    if (tabs > 0 || folders > 0) parts.push(t('import.tabs-et-dossiers', { tabs: counted(last.asBookmarks ? 'preview-summary.bookmark' : 'import.tabs-epingles', tabs), folders: counted('import.dossiers-annules', folders) }))
     if (history > 0) parts.push(counted('import.pages-historique', history))
     return { ...noReport(''), ok: true, message: parts.length > 0 ? t('import.import-annule-retires', { parts: parts.join(', ') }) : t('import.import-annule-rien'), bookmarks: tabs, folders, history }
   }
@@ -649,7 +651,7 @@ export class ImportService {
     const preview: ImportReport = { ...noReport(''), ...extra, ok: true, bookmarks: links, folders, history: gain, details, message: previewSummary(def.name, { bookmarks: links, folders, history: gain, ...extra }, shown) }
 
     const apply = (): ImportReport => {
-      const brought = nothingBrought()
+      const brought: Brought = { ...nothingBrought(), asBookmarks: true }
       const done = noReport('')
       for (const set of news) {
         this.bring(brought, { spaces: set.spaces, tabs: set.tabs, folders: set.folders, favorites: set.favorites })

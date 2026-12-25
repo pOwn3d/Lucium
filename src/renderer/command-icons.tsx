@@ -32,6 +32,7 @@ export const ICONS: Record<Candidate['kind'], ReactNode> = {
   webpanel: glyph('sidebar-right'),
   container: glyph('container'),
   calc: glyph('calculator'),
+  convert: glyph('calculator'),
   // The emoji of the space is drawn in a tile (see `lead`), these two have no line icon.
   space: null,
   move: null
