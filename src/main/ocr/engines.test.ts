@@ -1,5 +1,7 @@
 import { spawn } from 'node:child_process'
+import { EventEmitter } from 'node:events'
 import { readFileSync } from 'node:fs'
+import { PassThrough } from 'node:stream'
 import { describe, expect, it, vi } from 'vitest'
 import { linesOfOutput, linuxOcrEngine, linuxOcrLineEngine, macOcrEngine, macOcrLineEngine, ocrHelperPath, OCR_HELPER_BUNDLE, OCR_HELPER_EXECUTABLE, OCR_HELPER_IDENTIFIER, OCR_TIMEOUT_MS, OCR_WINDOWS_START_MS, textOfAnswer, windowsOcrEngine, type SpawnOcr } from './engines'
 import { OCR_LIMITS } from './recognize'
@@ -90,6 +92,26 @@ describe('the engines of text recognition', () => {
     }
   })
 
+  // A child that answers when the fake clock says so: a real process could not be held to 100 s of it.
+  it('reads the answer of a Windows PowerShell that needed 100 s from a cold start', async () => {
+    vi.useFakeTimers()
+    try {
+      const late: SpawnOcr = () => {
+        const child = Object.assign(new EventEmitter(), { stdin: new PassThrough(), stdout: new PassThrough(), kill: () => true })
+        setTimeout(() => {
+          child.stdout.emit('data', Buffer.from(`text ${b64('lu')}\n`))
+          child.emit('close', 0)
+        }, 100_000)
+        return child as unknown as ReturnType<SpawnOcr>
+      }
+      const read = expect(windowsOcrEngine(late)(png, 'fr')).resolves.toBe('lu')
+      await vi.advanceTimersByTimeAsync(100_000)
+      await read
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('keep the names the native helper and the packaging use', () => {
     const native = (name: string): string => readFileSync(new URL(`../../../native/ocr-vision/${name}`, import.meta.url), 'utf8')
     expect(native('Info.plist')).toContain(`<string>${OCR_HELPER_IDENTIFIER}</string>`)
@@ -108,7 +130,7 @@ describe('the engines of text recognition', () => {
   })
 
   // These two read with the real engine, and guard what it reads, not how fast: the cold start of the first one took 77 to 82 s on the runner of
-  // windows.yml, and once passed the 90 s the product gives (25 December 2026). The limit of the product is held by the test with fake timers above.
+  // windows.yml, and once passed the 90 s the product gave then (25 December 2026). The limit of the product is held by the test with fake timers above.
   const REAL_ENGINE_MS = 180_000
 
   it.runIf(process.platform === 'win32')('reads black letters on a transparent ground', async () => {

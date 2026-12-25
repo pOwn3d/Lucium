@@ -17,8 +17,8 @@ export const OCR_HELPER_EXECUTABLE = 'lucium-ocr'
 export const OCR_HELPER_IDENTIFIER = 'app.lucium.browser.ocr'
 /** The time to read one image; the helper of macOS starts within it. */
 export const OCR_TIMEOUT_MS = 30_000
-/** What Windows PowerShell gets on top, to start and load the classes of Windows: more than 30 s on a cold GitHub runner, 19.6 s the next time. */
-export const OCR_WINDOWS_START_MS = 60_000
+/** What Windows PowerShell gets on top, to start and load the classes of Windows: a first read from cold took 77 to 82 s on a GitHub runner, and once more than 90 s in all (19.6 s for the next one). */
+export const OCR_WINDOWS_START_MS = 120_000
 /** The line of the answer: the text in base64, after a word. */
 const OUTPUT_LIMIT = Math.ceil(OCR_LIMITS.textBytes / 3) * 4 + 64
 
