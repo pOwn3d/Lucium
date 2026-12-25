@@ -58,7 +58,7 @@ describe('the verdict of a verification is Chromium’s own', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     madeSessions.clear()
     // The three methods of the engine that make a session for pages, over an engine that does nothing else.
-    const engine = Object.assign(Object.create(ElectronEngine.prototype) as object, inertEngine({ activeTabs: new ActiveTabGrants(), scopes: new Map(), containerScopes: new Map(), scopeCounter: 0, routeScope: () => undefined })) as unknown as {
+    const engine = Object.assign(Object.create(ElectronEngine.prototype) as object, inertEngine({ activeTabs: new ActiveTabGrants(), scopes: new Map(), containerScopes: new Map(), scopeCounter: 0, privateMedia: { install: () => undefined }, routeScope: () => undefined })) as unknown as {
       ensureProfile(id: string): unknown
       openEphemeral(windowId: string): unknown
       openContainer(containerId: string, windowId: string): unknown

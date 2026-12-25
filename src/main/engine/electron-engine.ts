@@ -20,6 +20,7 @@ import { ElectronPage } from './electron-page'
 import { ElectronOpenedWindow } from './popup-windows'
 import { recordCertificates } from './certificate-recorder'
 import { installInternalPages } from './internal-pages'
+import { PrivateMedia } from './private-media'
 import type { DocumentPipWindows } from './document-pip-windows'
 import { ColorSchemePages, type PageColorScheme } from './color-scheme'
 import { EphemeralScope } from './ephemeral-scope'
@@ -33,6 +34,7 @@ export { type Scope } from './electron-engine-base'
 export class ElectronEngine extends ElectronEngineDownloads implements Engine {
   /** The web pages (not an extension's panel) and the colour scheme they are asked to read (engine/color-scheme.ts). */
   private readonly colorSchemes = new ColorSchemePages<ElectronPage>()
+  private readonly privateMedia = new PrivateMedia(() => app)
 
   setPageColorScheme(scheme: PageColorScheme | null): void {
     this.colorSchemes.set(scheme)
@@ -205,6 +207,8 @@ export class ElectronEngine extends ElectronEngineDownloads implements Engine {
     // The Extensions page never opens in a private window: whatever asks for it in this session is refused (engine/internal-pages.ts).
     installInternalPages(ses, 'refuse')
     recordCertificates(ses)
+    // Before its first page: what it plays is not named in the media controls of the system.
+    this.privateMedia.install(ses)
     const key = `ephemeral:${n}`
     const scope: Scope = { key, routeProfile, prefix: `${key}/`, windowId, session: ses, policy: null, blocker: null, responsePolicy: null, guard: null, innerGuard: null, genericLocale: null, privacy: null, namer: null, dirResolver: null, downloadPolicy: NO_DOWNLOAD_POLICY, downloadListeners: [] }
     this.routeScope(scope)

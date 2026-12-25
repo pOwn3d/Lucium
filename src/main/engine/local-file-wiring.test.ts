@@ -71,7 +71,7 @@ function idleEngine(): Record<string, unknown> {
     pageByContents: new Map(),
     scopes: new Map(),
     containerScopes: new Map(),
-    scopeCounter: 0,
+    scopeCounter: 0, privateMedia: { install: () => undefined },
     proxyPlan: null,
     localPageSessions: new WeakSet(),
     headerHooks: new WeakMap(),
