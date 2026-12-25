@@ -4,9 +4,10 @@ import { INSTALLER_KINDS, SHA256_HEX, readFeedIdentity, runningTarget, type Feed
 const MAC: FeedTarget = { platform: 'darwin', arch: 'arm64' }
 const MAC_INTEL: FeedTarget = { platform: 'darwin', arch: 'x64' }
 const WINDOWS: FeedTarget = { platform: 'win32', arch: 'x64' }
+const WINDOWS_ARM: FeedTarget = { platform: 'win32', arch: 'arm64' }
 const LINUX_X64: FeedTarget = { platform: 'linux', arch: 'x64' }
 const LINUX_ARM: FeedTarget = { platform: 'linux', arch: 'arm64' }
-const SYSTEMS = [MAC, MAC_INTEL, WINDOWS, LINUX_X64, LINUX_ARM]
+const SYSTEMS = [MAC, MAC_INTEL, WINDOWS, WINDOWS_ARM, LINUX_X64, LINUX_ARM]
 const idOf = (target: FeedTarget): string => `${target.platform}-${target.arch}`
 const says = (target: FeedTarget, kind?: string): Record<string, unknown> => ({ platform: target.platform, arch: target.arch, ...(kind === undefined ? {} : { kind }) })
 
@@ -32,7 +33,7 @@ describe('readFeedIdentity: a file is read only by the system it is for', () => 
     expect(readFeedIdentity(says(LINUX_ARM, 'deb'), LINUX_ARM)).toEqual({ ok: true, kind: 'deb', legacy: false })
   })
 
-  it('refuses a file for another system, every pair of the four: only a system reads its own', () => {
+  it('refuses a file for another system, every pair of them: only a system reads its own', () => {
     for (const file of SYSTEMS) {
       const kind = INSTALLER_KINDS[idOf(file)]![0]
       for (const reader of SYSTEMS) {
@@ -44,7 +45,7 @@ describe('readFeedIdentity: a file is read only by the system it is for', () => 
   it('refuses a file for the same system of another architecture, and a file for a system no build exists for, even on that system', () => {
     expect(readFeedIdentity(says(LINUX_X64, 'appimage'), LINUX_ARM).ok).toBe(false)
     expect(readFeedIdentity(says({ platform: 'darwin', arch: 'ia32' }, 'zip'), { platform: 'darwin', arch: 'ia32' }).ok).toBe(false)
-    expect(readFeedIdentity(says({ platform: 'win32', arch: 'arm64' }, 'nsis'), { platform: 'win32', arch: 'arm64' }).ok).toBe(false)
+    expect(readFeedIdentity(says({ platform: 'win32', arch: 'ia32' }, 'nsis'), { platform: 'win32', arch: 'ia32' }).ok).toBe(false)
   })
 
   it('takes no word of Object.prototype for a system', () => {
@@ -78,7 +79,7 @@ describe('readFeedIdentity: a file is read only by the system it is for', () => 
 
   it('reads the files written before the keys existed as the files of macOS on Apple silicon, for that Mac only', () => {
     expect(readFeedIdentity({}, MAC)).toEqual({ ok: true, kind: 'zip', legacy: true })
-    for (const reader of [MAC_INTEL, WINDOWS, LINUX_X64, LINUX_ARM]) expect(readFeedIdentity({}, reader).ok, idOf(reader)).toBe(false)
+    for (const reader of [MAC_INTEL, WINDOWS, WINDOWS_ARM, LINUX_X64, LINUX_ARM]) expect(readFeedIdentity({}, reader).ok, idOf(reader)).toBe(false)
   })
 })
 

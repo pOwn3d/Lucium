@@ -186,7 +186,7 @@ mkdir beta-X.Y.Z && cd beta-X.Y.Z                 # a new folder, outside the re
 gh run download <linux run> -n lucium-linux-x64-UNSIGNED-check-build -n lucium-linux-arm64-UNSIGNED-check-build
 ```
 
-With two artifacts named, `gh run download` puts each in a folder of its own, named after the artifact: take the five files out of them before anything else, so that they sit beside the Windows installer:
+With two artifacts named, `gh run download` puts each in a folder of its own, named after the artifact: take the five files out of them before anything else, so that they sit beside the Windows installers:
 
 ```sh
 mv lucium-linux-*-UNSIGNED-check-build/* .
@@ -200,6 +200,7 @@ The artifacts are **kept 7 days**: copy them at once. `build.yml`, which the tag
   ```sh
   gh api repos/pOwn3d/Lucium/actions/runs/<windows run>/artifacts --jq '.artifacts[] | "\(.id) \(.name) \(.digest)"'
   gh api repos/pOwn3d/Lucium/actions/artifacts/<id of lucium-win-UNSIGNED-check-build>/zip > win.zip
+  # ARM64: the same three lines with lucium-win-arm64-UNSIGNED-check-build, into win-arm64.zip
   shasum -a 256 win.zip                           # must be the digest above
   unzip win.zip && shasum -a 256 Lucium-Setup-*.exe
   ```
@@ -214,14 +215,14 @@ for file in *-UNSIGNED-check-build.*; do
   mv -n "$file" "$name"
 done
 shasum -a 256 *-beta-unsigned.* > SHA256SUMS.txt
-wc -l SHA256SUMS.txt                              # 6
+wc -l SHA256SUMS.txt                              # 7
 ```
 
-There are six files: the Windows installer, a `.deb` and an AppImage for x64 and for arm64, and an `.rpm` for x64.
+There are seven files: the two Windows installers (x64 and arm64), a `.deb` and an AppImage for x64 and for arm64, and an `.rpm` for x64.
 
 ### Provenance attestation
 
-Decided by the maintainer on 25 December 2026. On a **tag**, `windows.yml` and `linux.yml` each end their build with the job `attest` (`Attestation (Windows)`, `Attestation (Linux)`): GitHub records, for the SHA-256 of each of the six files, the workflow, the commit and the tag that built it. It is **not code signing**: SmartScreen warns as before, and no secret and no certificate is involved. On a pull request, a nightly run or a branch the job is skipped. Two sorts of files have **no attestation**, and none is asked of them (their sums are checked as above):
+Decided by the maintainer on 25 December 2026. On a **tag**, `windows.yml` and `linux.yml` each end their build with the job `attest` (`Attestation (Windows)`, `Attestation (Linux)`): GitHub records, for the SHA-256 of each of the seven files, the workflow, the commit and the tag that built it. It is **not code signing**: SmartScreen warns as before, and no secret and no certificate is involved. On a pull request, a nightly run or a branch the job is skipped. Two sorts of files have **no attestation**, and none is asked of them (their sums are checked as above):
 
 - the files of a tag made before the job was added, which holds the older workflows: `git show <tag>:.github/workflows/linux.yml | grep -c actions/attest` prints `0` (it does for `v1.1.28`);
 - the packages taken from the runs of the version pull request ([plateformes.md](../plateformes.md), section 8.3, « Pour refaire une bêta », in French), where the job is skipped.
@@ -238,12 +239,12 @@ Such a file that does not pass is not attached to the Release. If only the attes
 ### Checks before anything is offered
 
 - Both runs are on the commit of the tag. In `windows.yml` the installer job (silent install, registry, uninstall) is green; in `linux.yml` both package jobs are (the `.deb` installed and started, the AppImage started) and so is `Fedora (x64)` (the `.rpm` installed and started). The E2E jobs are read.
-- Six files, each with the version in its name, each with a checked sum and, unless it is one that [has none](#provenance-attestation), a verified attestation.
+- Seven files, each with the version in its name, each with a checked sum and, unless it is one that [has none](#provenance-attestation), a verified attestation.
 - On a machine or a virtual machine, for each file: install over the previous version, check the About window, tabs and settings kept ([docs/plateformes.md](../plateformes.md), section 8.5, in French). Write what was **not** tried.
 
 ### Update feeds
 
-From a checkout of the tag, with the engine record of that commit, one command per file ([Publishing the installers of Windows and Linux](#publishing-the-installers-of-windows-and-linux)): the six systems are `win32-x64`, `linux-x64-rpm`, `linux-x64-deb`, `linux-x64-appimage`, `linux-arm64-deb`, `linux-arm64-appimage`.
+From a checkout of the tag, with the engine record of that commit, one command per file ([Publishing the installers of Windows and Linux](#publishing-the-installers-of-windows-and-linux)): the seven systems are `win32-x64`, `win32-arm64`, `linux-x64-rpm`, `linux-x64-deb`, `linux-x64-appimage`, `linux-arm64-deb`, `linux-arm64-appimage`.
 
 ```sh
 node scripts/publish-update.mjs <folder>/<file> --platform <system> --sha256 <checked sum> --dry-run
@@ -252,17 +253,17 @@ node scripts/publish-update.mjs <folder>/<file> --platform <system> --sha256 <ch
 node scripts/publish-update.mjs <folder>/<file> --platform <system> --sha256 <checked sum> --channel stable
 ```
 
-**Windows has no stable feed**: there is no real x64 PC to try it on (the maintainer's decision of 7 December 2026, and a virtual machine does not replace it), so Windows is updated by hand from the download page.
+**Windows has no stable feed**: there is no real x64 PC to try it on (the maintainer's decision of 7 December 2026, and a virtual machine does not replace it), so Windows is updated by hand from the download page. The same holds for Windows on ARM (`win32-arm64`), whose installer has not been tried on any machine.
 
 The attestation of a publication (not the [provenance attestation](#provenance-attestation)) says that the file installs on a real machine and that the update from the previous version works. **Never attest what was not tried**: a system without its trial gets no stable feed, its people update by hand from the download page, and the notes say so. No Windows or Linux feed has been published on the stable channel yet: the first one is a decision to take, not a step to slip in.
 
 ### GitHub Release and download pages
 
 1. Publish the draft (step 19), after the stable feeds and after the site serves the disk image.
-2. Right after: `gh release upload vX.Y.Z <the six files> SHA256SUMS.txt`.
+2. Right after: `gh release upload vX.Y.Z <the seven files> SHA256SUMS.txt`.
 3. Edit the notes: add the section "Windows and Linux: beta, unsigned" required by [the conditions](#the-one-exception-the-unsigned-beta-of-windows-and-linux), without removing anything the workflow wrote. Its sentence "This Release holds no application" stays: the new section says that the attached files are an exception to it, and that it is about the Mac download. Compare the digest GitHub shows for each upload with `SHA256SUMS.txt`.
-4. In the repository of the site, in one change: `/telecharger/` and `/en/download/`, the disk image with its size and sum, and the six beta files (`data/site.json`, key `betaPlatforms`) with theirs, the SmartScreen warning and how each system is updated. Try it on the test site, then deploy.
-5. Check every link of both pages, and the feeds: `curl -s https://lucium.app/updates/<folder>/feed.json` names `X.Y.Z` (folders: `darwin-arm64`, `win32-x64`, `linux-x64/appimage`, `linux-x64/deb`, `linux-x64/rpm`, `linux-arm64/appimage`, `linux-arm64/deb`; only those published).
+4. In the repository of the site, in one change: `/telecharger/` and `/en/download/`, the disk image with its size and sum, and the seven beta files (`data/site.json`, key `betaPlatforms`) with theirs, the SmartScreen warning and how each system is updated. Try it on the test site, then deploy.
+5. Check every link of both pages, and the feeds: `curl -s https://lucium.app/updates/<folder>/feed.json` names `X.Y.Z` (folders: `darwin-arm64`, `win32-x64`, `win32-arm64`, `linux-x64/appimage`, `linux-x64/deb`, `linux-x64/rpm`, `linux-arm64/appimage`, `linux-arm64/deb`; only those published).
 
 ### What stays manual, and what is missing
 
@@ -272,7 +273,7 @@ The attestation of a publication (not the [provenance attestation](#provenance-a
 
 - `windows.yml` prints no SHA-256 of the installer, although `publish-update.mjs --sha256` expects the sum the run logged.
 - The two workflows do not start on a tag by themselves, keep their artifacts 7 days only, and name the files `UNSIGNED-check-build`: the renaming and `SHA256SUMS.txt` are made by hand.
-- No script gathers and checks the six files, and none checks that the three systems, the feeds, the Release and the download pages name the same version.
+- No script gathers and checks the seven files, and none checks that the three systems, the feeds, the Release and the download pages name the same version.
 - The sums of Windows and Linux are not in the signed annotation of the tag: the files are built after it. `release.yml` reads the Mac's sums only, and its notes say the Release holds no application.
 - Each system takes its own command, trial and attestation. No real x64 Linux machine and no real Windows PC has been used for a trial.
 - Stable feeds of Windows and Linux: none (404). Test feeds: Windows and the AppImage answer, the `.deb` ones do not. The web server of lucium.app has not been shown to serve `.exe`, `.AppImage` and `.deb`.
@@ -542,7 +543,7 @@ The script does not refuse to replace an archive of the same name that is alread
 Lot 1 of the automatic updates of Windows and Linux (card 851, after the study of card 819). **Nothing is published by it yet**; the copies of Windows (lot 2) and of Linux (lot 3) read these feeds once published: it is the chain that will write them, on the maintainer's Mac, with the same script, the same key and the same journal as the Mac's.
 
 ```
-node scripts/publish-update.mjs <installer> --platform win32-x64|linux-x64-appimage|linux-x64-deb|linux-x64-rpm|linux-arm64-appimage|linux-arm64-deb --sha256 <sum of the CI run> [--channel test|stable] [--dry-run]
+node scripts/publish-update.mjs <installer> --platform win32-x64|win32-arm64|linux-x64-appimage|linux-x64-deb|linux-x64-rpm|linux-arm64-appimage|linux-arm64-deb --sha256 <sum of the CI run> [--channel test|stable] [--dry-run]
 node scripts/publish-update.mjs --withdraw <version> --platform <system> [--to <version>|none] [--dry-run]
 ```
 
@@ -550,7 +551,7 @@ node scripts/publish-update.mjs --withdraw <version> --platform <system> [--to <
 - **The sum.** `--sha256` is the SHA-256 the CI run logged. The file at hand must have exactly that sum; without the option, or with a sum that is not 64 lowercase hexadecimal digits, nothing is published.
 - **The sources.** There is no build record for a CI build: **a tag is what ties the installer to the sources**: `winlinux-<version>` when it exists ([a second tag](#a-second-tag-for-windows-and-linux)), else `v<version>`. `v<version>` must exist in both cases, and the second tag must descend from it. The tag read names the commit that goes into the journal (a missing tag is refused, not noted as it is for the Mac). The changelogs and the record of the engine run of that commit are read as for the Mac (`--no-engine-run "<reason>"`). What is the Mac's alone is not asked: the notarization ticket, the fuses of the installed app, the disk image.
 - **The feed** is written by `scripts/make-update-feed.mjs --target <system> --kind <kind>`, with `"platform"`, `"arch"` and `"kind"` at its head ([Which system a feed is for](#the-key-of-the-update-feed)), signed with the same key, and checked online for those three words as well as for the installer, its sum and its size. The Mac's feed is written without them, byte for byte as before (`src/main/publish-update-mac-reference.test.ts` keeps what the Mac's publication says, runs, writes and journals).
-- **The folders.** Each system has its own https folder (`updates/win32-x64/`, on `test.lucium.app` and `lucium.app`), and **Linux has one per kind of installer** (`updates/linux-x64/appimage/`, `updates/linux-x64/deb/`, `updates/linux-x64/rpm/`, `updates/linux-arm64/appimage/`, `updates/linux-arm64/deb/`: the decision of 23 November 2026, one kind per feed, so that an AppImage and a .deb never replace each other's feed). The id given to `--platform` is the system and, on Linux, the kind (`linux-x64-appimage`); its folder on the server is in the file of the servers, under `"folders"`: `{ "test": { "host": "…", "folder": "…", "folders": { "win32-x64": "/absolute/folder", "linux-x64-appimage": "/absolute/folder/appimage", "linux-x64-deb": "/absolute/folder/deb" } } }`. `"folder"` stays the Mac's. A system without its entry is refused: its folder is not guessed from the Mac's. The web server of the site must serve `.exe`, `.AppImage` and `.deb` there (the site is another repository, not read here).
+- **The folders.** Each system has its own https folder (`updates/win32-x64/`, `updates/win32-arm64/`, on `test.lucium.app` and `lucium.app`), and **Linux has one per kind of installer** (`updates/linux-x64/appimage/`, `updates/linux-x64/deb/`, `updates/linux-x64/rpm/`, `updates/linux-arm64/appimage/`, `updates/linux-arm64/deb/`: the decision of 23 November 2026, one kind per feed, so that an AppImage and a .deb never replace each other's feed). The id given to `--platform` is the system and, on Linux, the kind (`linux-x64-appimage`); its folder on the server is in the file of the servers, under `"folders"`: `{ "test": { "host": "…", "folder": "…", "folders": { "win32-x64": "/absolute/folder", "linux-x64-appimage": "/absolute/folder/appimage", "linux-x64-deb": "/absolute/folder/deb" } } }`. `"folder"` stays the Mac's. A system without its entry is refused: its folder is not guessed from the Mac's. The web server of the site must serve `.exe`, `.AppImage` and `.deb` there (the site is another repository, not read here).
 - **The journal** is the Mac's, with `"platform"` and `"kind"` on the lines of these systems (a line without them is the Mac's). The lock of the stable channel, the versions listed as withdrawn and the withdrawals are read **per system**: what the test channel shows, or what was withdrawn, for one system says nothing of another.
 - **The attestation** of the stable channel is its own, `Lucium-<version>-<system>.attestation.json` beside the installer (the refusal shows the file to fill in): `"platform"`, then `installsOnARealMachine` and `updateFromPreviousVersion`. Netflix and Touch ID are the Mac's.
 - **The withdrawal** with `--platform` takes the installer of that version out of that system's folder (the folder is listed, and only the files named for that version and system are renamed `*.withdrawn`), goes back to the kept feed only if it names the installer of the earlier version for that system, and adds a line with `"platform"`.
@@ -671,7 +672,7 @@ The server that holds `feed.json` is not the party an installed copy believes. A
 
 It is defined on bytes, not on what a JSON reader makes of them (`src/main/update-feed-signature.ts`): a signed feed ends with `,\n  "signatures": ["…"(, "…")*]\n}\n`, one to four signatures; what was signed is everything before that, followed by `\n}\n`, which is the feed as it was before it was signed. Each signature is the Ed25519 signature (`node:crypto`, no dependency) of exactly those bytes. A copy checks the signatures, then reads **only** the signed bytes.
 
-**Which system a feed is for.** One key signs the feeds of every system, so a signed feed of one system served at the address of another is a valid feed. What keeps a copy from taking it is written in the signed bytes: `"platform"` (`darwin`, `win32`, `linux`), `"arch"` (`arm64`, `x64`) and `"kind"` (the installer the feed names: `zip` for macOS, `nsis` for Windows, `appimage`, `deb` or `rpm` for Linux), as in `{ "currentRelease": "1.2.0", "platform": "win32", "arch": "x64", "kind": "nsis", … }`. A copy refuses a feed that is for another system, that gives part of the three, that names an installer its system does not take, or that gives none of them while the copy is not a Mac; the feeds of macOS written before these keys existed carry none of them and are read as before, by a Mac only. A feed for Windows or Linux must also give the `sha256` (64 lowercase hexadecimal digits) and the `size` of its installer, read by the copy; on every system a `sha256` of another shape makes the feed unreadable. The folders are `updates/darwin-arm64/`, `updates/win32-x64/`, `updates/linux-x64/` and `updates/linux-arm64/`, on `lucium.app` (stable) and `test.lucium.app` (test). The Windows and Linux builds of CI carry the addresses of their own folder (`MAIN_VITE_UPDATE_FEED`, `MAIN_VITE_UPDATE_FEED_TEST`, given by the Build step of `windows.yml` and `linux.yml`, never by a `.env` file), and the client of Windows (lot 2) and of Linux (lot 3) reads them: a Linux copy adds the folder of its own packaging to the address of its system (`…/linux-x64/feed.json` becomes `…/linux-x64/appimage/feed.json` or `…/deb/feed.json`; `src/shared/linux-install.ts`), and takes only a feed of that kind. The publication that writes these feeds exists on the maintainer's Mac only ([Publishing the installers of Windows and Linux](#publishing-the-installers-of-windows-and-linux); `src/shared/update-target.ts` holds the format; cards 850 and 851, lots 0 and 1 of the automatic updates of Windows and Linux). Nothing of it has been published yet.
+**Which system a feed is for.** One key signs the feeds of every system, so a signed feed of one system served at the address of another is a valid feed. What keeps a copy from taking it is written in the signed bytes: `"platform"` (`darwin`, `win32`, `linux`), `"arch"` (`arm64`, `x64`) and `"kind"` (the installer the feed names: `zip` for macOS, `nsis` for Windows, `appimage`, `deb` or `rpm` for Linux), as in `{ "currentRelease": "1.2.0", "platform": "win32", "arch": "x64", "kind": "nsis", … }`. A copy refuses a feed that is for another system, that gives part of the three, that names an installer its system does not take, or that gives none of them while the copy is not a Mac; the feeds of macOS written before these keys existed carry none of them and are read as before, by a Mac only. A feed for Windows or Linux must also give the `sha256` (64 lowercase hexadecimal digits) and the `size` of its installer, read by the copy; on every system a `sha256` of another shape makes the feed unreadable. The folders are `updates/darwin-arm64/`, `updates/win32-x64/`, `updates/win32-arm64/`, `updates/linux-x64/` and `updates/linux-arm64/`, on `lucium.app` (stable) and `test.lucium.app` (test). The Windows and Linux builds of CI carry the addresses of their own folder (`MAIN_VITE_UPDATE_FEED`, `MAIN_VITE_UPDATE_FEED_TEST`, given by the Build step of `windows.yml` and `linux.yml`, never by a `.env` file), and the client of Windows (lot 2) and of Linux (lot 3) reads them: a Linux copy adds the folder of its own packaging to the address of its system (`…/linux-x64/feed.json` becomes `…/linux-x64/appimage/feed.json` or `…/deb/feed.json`; `src/shared/linux-install.ts`), and takes only a feed of that kind. The publication that writes these feeds exists on the maintainer's Mac only ([Publishing the installers of Windows and Linux](#publishing-the-installers-of-windows-and-linux); `src/shared/update-target.ts` holds the format; cards 850 and 851, lots 0 and 1 of the automatic updates of Windows and Linux). Nothing of it has been published yet.
 
 ### The date of a feed, and the replay of an older one
 

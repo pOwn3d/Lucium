@@ -19,7 +19,7 @@ function koffiPackageProblems(resources, arch, platform = 'darwin') {
   const problems = []
   // The layout of the package itself: its index.js requires ./<platform>_<arch>/koffi.node.
   if (!existsSync(join(modules, `koffi-${platform}-${arch}`, `${platform}_${arch}`, 'koffi.node'))) {
-    // Missing on a plain install: the processor the machine does not have. A Mac builds on arm64, a Windows runner is x64.
+    // Missing on a plain install: the processor the machine does not have. A Mac builds on arm64; on Windows the hint is for the cross build of build.yml, from x64.
     const foreign = arch === (platform === 'win32' ? 'arm64' : 'x64')
     const install = foreign ? ' (install it first: `pnpm install --frozen-lockfile --ignore-scripts --cpu=arm64,x64`)' : ''
     problems.push(`@koromix/koffi-${platform}-${arch} is not in the package: the application would lack koffi${install}`)

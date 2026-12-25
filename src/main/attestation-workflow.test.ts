@@ -1,6 +1,7 @@
 // The one job that may mint a token and write an attestation, in windows.yml and linux.yml. Its rights must not spread to a job that installs or
 // runs code, it must stay on tags, and it must attest the artifact of its own run without building, signing or publishing anything.
 import { readdirSync, readFileSync } from 'node:fs'
+import { matchesGlob } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
@@ -16,7 +17,7 @@ const code = (file: string): string =>
 const job = (file: string, id: string): string => new RegExp(`^ {2}${id}:\\n([\\s\\S]*?)(?=^ {2}[a-z][a-z0-9-]*:\\n|(?![\\s\\S]))`, 'm').exec(code(file))?.[1]?.trimEnd() ?? ''
 
 const WORKFLOWS = [
-  { file: 'windows.yml', suffix: 'Windows', needs: 'installer', source: ['name: lucium-win-UNSIGNED-check-build'] },
+  { file: 'windows.yml', suffix: 'Windows', needs: 'installer', source: ['pattern: lucium-win-*UNSIGNED-check-build', 'merge-multiple: true'] },
   { file: 'linux.yml', suffix: 'Linux', needs: 'packages', source: ['pattern: lucium-linux-*-UNSIGNED-check-build', 'merge-multiple: true'] }
 ]
 
@@ -44,6 +45,13 @@ describe('the provenance attestation of the Windows and Linux files', () => {
         '          subject-path: attested/*-UNSIGNED-check-build.*'
       ].join('\n')
     )
+  })
+
+  it('windows.yml: downloads the installer of every leg of the matrix, so that no .exe is left without its attestation', () => {
+    const artifacts = [...job('windows.yml', 'installer').matchAll(/^ {12}artifact: (\S+)$/gm)].map((match) => match[1] ?? '')
+    const pattern = /pattern: (\S+)/.exec(job('windows.yml', 'attest'))?.[1] ?? ''
+    expect(artifacts).toHaveLength(2)
+    for (const artifact of artifacts) expect(matchesGlob(artifact, pattern), artifact).toBe(true)
   })
 
   it('is the only place of these two workflows with those rights, and no other workflow writes an attestation', () => {
