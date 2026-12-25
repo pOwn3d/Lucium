@@ -47,12 +47,6 @@ export interface MenuWindow {
 export interface HiddenMenuWindow {
   setMenuBarVisibility(visible: boolean): void
 }
-
-/** A window whose menu bar can be read and taken off. */
-export interface BarWindow extends MenuWindow {
-  isMenuBarVisible(): boolean
-  isMenuBarAutoHide(): boolean
-}
 export interface ControlsWindow {
   setTitleBarOverlay(options: Partial<ControlsOverlay>): void
 }
@@ -132,11 +126,6 @@ export interface Platform {
    * shortcuts answer. False on macOS, where there is nothing to hide.
    */
   hideWindowMenu(win: HiddenMenuWindow): boolean
-  /**
-   * Takes the application menu off before one with other words goes in, where the menu bar is drawn in the window (Linux): the bar kept the words of
-   * both languages one over the other. `install` puts the new menu. A window that hid its bar for good keeps it. False elsewhere: only `install` ran.
-   */
-  replaceMenuBar(windows: () => BarWindow[], install: () => void): boolean
   /**
    * Gives the process the identifier of the installer's shortcuts, by which Windows ties a notification to Lucium. To call before `ready`.
    * False on the other systems, which have no such thing (nothing was called).
@@ -221,17 +210,6 @@ export function createPlatform(id: PlatformId, seams: PlatformSeams = {}): Platf
     hideWindowMenu: (win) => {
       if (facts.globalMenuBar) return false
       win.setMenuBarVisibility(false)
-      return true
-    },
-    replaceMenuBar: (windows, install) => {
-      if (id !== 'linux') {
-        install()
-        return false
-      }
-      // Only the bars that can be seen. Electron makes a window sized by its content (Settings, About), and its smallest size, taller by one bar
-      // each time it is given a bar anew unless the bar hides itself: a hidden one is left in place, `install` only changes its words.
-      for (const win of windows()) if (win.isMenuBarVisible() || win.isMenuBarAutoHide()) win.removeMenu()
-      install()
       return true
     },
     declareAppUserModelId: (application) => {

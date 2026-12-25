@@ -1,12 +1,13 @@
-// Linux draws the menu bar inside the window, and a bar that was given a menu in another language kept both sets of words painted one over the
-// other: the bar is taken off before the new menu goes in. The real `installAppMenus`, over a fake Electron that records what it is asked.
+// Under Linux, taking a window's menu bar off (removeMenu) before the menu in another language went in ended Lucium with a segmentation fault at
+// the next press of Alt (Electron 45.5.0, seen in a virtual machine): the new menu goes in over the old one. The real `installAppMenus`, over a
+// fake Electron that records what it is asked.
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createInitialState } from '@shared/sidebar'
 import { selectionOf } from '@shared/window-selection'
 import type { PlatformId } from '@shared/platform'
 
-const fake = vi.hoisted(() => ({ platform: 'linux', calls: [] as string[], windows: [] as { name: string; autoHide: boolean; visible: boolean }[] }))
+const fake = vi.hoisted(() => ({ platform: 'linux', calls: [] as string[], windows: [{ name: 'main', autoHide: true, visible: true }] }))
 
 vi.mock('electron', async () => {
   const base = (await import('./ipc-fake.test-support')).fakeElectron() as Record<string, unknown>
@@ -53,43 +54,15 @@ function application() {
   }
   view.dispatch({ type: 'settings/update', patch: { interfaceTranslated: true, language: 'en' } })
   refreshMenu()
-  return { view, facts, refreshMenu, toFrench }
+  return { toFrench }
 }
 
 beforeEach(() => {
-  fake.platform = 'linux'
   fake.calls = []
-  fake.windows = [{ name: 'main', autoHide: true, visible: false }]
 })
 
 describe('the menu bar when the language changes while Lucium runs', () => {
-  it('is taken off before the menu in the new language goes in, on Linux', () => {
-    application().toFrench()
-    expect(fake.calls).toEqual(['remove:main', 'install'])
-  })
-
-  it('is taken off a window that shows it', () => {
-    fake.windows = [{ name: 'shown', autoHide: false, visible: true }]
-    application().toFrench()
-    expect(fake.calls).toEqual(['remove:shown', 'install'])
-  })
-
-  // A new bar on a window sized by its content (Settings, About) makes the window and its smallest size taller by one bar, at every change.
-  it('is left alone in a window that hid it for good', () => {
-    fake.windows.push({ name: 'settings', autoHide: false, visible: false })
-    application().toFrench()
-    expect(fake.calls).toEqual(['remove:main', 'install'])
-  })
-
-  it('is left in place when the menu changes and the language does not', () => {
-    const app = application()
-    fake.calls = []
-    app.facts.loading = true
-    app.refreshMenu()
-    expect(fake.calls).toEqual(['install'])
-  })
-
-  it.each(['darwin', 'win32'])('is left in place on %s', (platform) => {
+  it.each(['linux', 'darwin', 'win32'])('is never taken off a window on %s: only the new menu goes in', (platform) => {
     fake.platform = platform
     application().toFrench()
     expect(fake.calls).toEqual(['install'])
