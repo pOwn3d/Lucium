@@ -21,7 +21,7 @@ import { TranslatePanel, shownHost } from './TranslatePanel'
 const state = createInitialState({ now: 1, newId: () => 'id' })
 let mounted: Mounted | null = null
 async function shown(node: ReturnType<typeof createElement>, bridge: Record<string, (...args: unknown[]) => unknown>): Promise<HTMLElement> {
-  holder.bridge = bridge
+  holder.bridge = { tooltip: () => undefined, ...bridge }
   holder.snapshot = { state, runtime: { tabs: {} }, extensions: [], platform: 'darwin' }
   mounted = mount(node)
   await act(async () => {})
