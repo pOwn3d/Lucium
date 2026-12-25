@@ -55,5 +55,6 @@ describe('the stand-in native host of the engine checks', () => {
     } finally {
       rmSync(root, { recursive: true, force: true })
     }
-  })
+    // Starts three programs (where, the batch file, Node): on a loaded Windows runner this went past the 5 s of the default.
+  }, 30_000)
 })

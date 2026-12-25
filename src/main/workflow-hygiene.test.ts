@@ -813,7 +813,8 @@ describe('.github/workflows/ci.yml, the quality checks of a pull request', () =>
     const step = intel.slice(intel.indexOf('- name: Package the Intel application as a folder'))
     expect(step).toContain('pnpm install --frozen-lockfile --ignore-scripts --cpu=arm64,x64\n          pnpm exec electron-builder --mac --dir --x64')
     // The lockfile holds the x64 binary: --cpu=arm64,x64 only makes pnpm fetch it.
-    expect(read('pnpm-lock.yaml')).toContain("'@koromix/koffi-darwin-x64@3.5.0':")
+    const koffi = (JSON.parse(read('package.json')) as { dependencies: Record<string, string> }).dependencies['koffi']
+    expect(read('pnpm-lock.yaml')).toContain(`'@koromix/koffi-darwin-x64@${koffi}':`)
     // No other job installs for another processor.
     expect(ci.match(/--cpu=/g)).toHaveLength(1)
   })
