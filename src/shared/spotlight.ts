@@ -2,10 +2,10 @@
 // the native addon (native/spotlight/) and keeps it up to date.
 //
 // The index is read by whoever uses the Mac session, without opening Lucium. So the rule is to leave out rather than to guess: a title, the
-// name of the site and an opaque identifier, never an address (paths and queries carry tokens); no private tab, nothing of a space set to be
-// locked (unlocked now or not), and nothing at all while the application itself is set to be locked.
+// name of the site and an opaque identifier, never an address (paths and queries carry tokens); no private tab and no tab opened from a favourite,
+// nothing of a space set to be locked (unlocked now or not), and nothing at all while the application itself is set to be locked.
 
-import { tabName, type HistoryEntry, type SidebarState } from './model'
+import { isListedTab, tabName, type HistoryEntry, type SidebarState } from './model'
 import { PRIVATE_PROFILE_ID } from './profiles'
 import { hostOf } from './url'
 
@@ -100,7 +100,7 @@ function statePages(state: SidebarState): StatePage[] {
   const out: StatePage[] = []
 
   for (const tab of state.tabs) {
-    if (tab.private === true || locked.has(tab.spaceId) || !spaces.has(tab.spaceId) || !isWeb(tab.url)) continue
+    if (tab.private === true || !isListedTab(tab) || locked.has(tab.spaceId) || !spaces.has(tab.spaceId) || !isWeb(tab.url)) continue
     out.push({ id: `tab:${tab.id}`, title: tabName(tab), url: tab.url, target: { kind: 'tab', tabId: tab.id } })
   }
 
