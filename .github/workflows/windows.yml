@@ -1,7 +1,7 @@
 name: Windows
 
 # The Windows checks of Lucium, on a GitHub runner (windows-latest). Lucium is written and measured on macOS; this is the only place the code runs on
-# Windows (docs/plateformes.md). Three jobs, none of them a REQUIRED check of main (the seven of ci.yml and pr-conventions.yml are untouched; docs/community/
+# Windows (docs/plateformes.md). Four jobs, none of them a REQUIRED check of main (the seven of ci.yml and pr-conventions.yml are untouched; docs/community/
 # maintainers.md holds the table), and none of them hides a failure: no `continue-on-error`, no retry. What cannot pass on Windows for a reason of substance
 # (a macOS feature) is skipped in the test itself, per platform, with the reason written there; a failing test is a defect to fix or a line to explain.
 #
@@ -9,6 +9,7 @@ name: Windows
 #   Installer (Windows, unsigned)  `pnpm build`, then the NSIS installer (x64) of electron-builder.yml, unsigned, kept as an artifact (name below). The installer
 #                                  is then run silently for the current user and removed, to read the registry keys of build/installer.nsh (default browser
 #                                  entries, the lucium:// scheme) after the install and after the uninstall: the one place that script is ever run.
+#   Attestation (Windows)          on a tag only: the provenance of the installer.
 #   E2E (Windows)                  tests/e2e (Playwright driving the real Electron, the same run as `pnpm test:e2e` and e2e.yml) against the application built
 #                                  from the sources, on the runner's desktop. Windows runners are free on a public repository, so no cost rule here (ci.yml, e2e.yml).
 #
@@ -18,8 +19,9 @@ name: Windows
 #
 # When it runs: on every pull request that touches more than documents, by hand, and every night (E2E only: the other two jobs are what a pull request needs).
 #
-# Security: `pull_request` (never `pull_request_target`), a read-only token, no secret, nothing written back to the repository, no signing step anywhere
-# (AGENTS.md section 7). The setup is the local action of ci.yml. electron-builder fetches its Windows tools (NSIS, winCodeSign) from the releases of
+# Security: `pull_request` (never `pull_request_target`), no secret, nothing written back to the repository, no code-signing step anywhere (AGENTS.md
+# section 7). The token is read-only, except in the job `attest` (on a tag only), which may write a provenance attestation: it signs no code. The setup is
+# the local action of ci.yml. electron-builder fetches its Windows tools (NSIS, winCodeSign) from the releases of
 # electron-userland/electron-builder-binaries; the address stays the default one (a test of build-files.test.ts refuses a mirror).
 
 on:
@@ -176,6 +178,29 @@ jobs:
           path: dist/*-UNSIGNED-check-build.exe
           if-no-files-found: error
           retention-days: 7
+
+  # The provenance of the files people may download: GitHub records, for the digest of each file, the workflow, the commit and the tag that built it
+  # (`gh attestation verify`, docs/community/release-process.md). On a tag only. It builds, signs and publishes nothing: it reads the artifact of this
+  # run, so the rights to mint an attestation stay out of every job that installs or runs code. The entry in the public Sigstore log stays for good.
+  # The same job is in windows.yml and linux.yml (each run attests what it built): change both.
+  attest:
+    name: Attestation (Windows)
+    needs: installer
+    if: ${{ github.ref_type == 'tag' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: lucium-win-UNSIGNED-check-build
+          path: attested/
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: attested/*-UNSIGNED-check-build.*
 
   e2e:
     name: E2E (Windows)

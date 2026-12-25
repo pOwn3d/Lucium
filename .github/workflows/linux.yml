@@ -1,12 +1,14 @@
 name: Linux
 
 # The Linux test suite, on GitHub's Ubuntu 24.04 runners: nothing of it opens a window on anybody's machine (a virtual screen, Xvfb), and nothing of it
-# is published, signed, or given a secret. Four jobs:
+# is published, code-signed, or given a secret (on a tag, the provenance of
+# the packages is attested: the job `attest`). Five jobs:
 #
 #   Linux packages (x64)     `electron-builder --linux AppImage deb` (and `rpm` on x64), unsigned, then the packages as a user gets them: the .deb is
 #   Linux packages (arm64)   installed with apt (on Ubuntu 24.04 that is where its AppArmor profile is loaded) and started, the AppImage is started, and
 #                            a start that would need `--no-sandbox` is shown to be refused. The arm64 leg is the architecture of a Linux virtual machine
 #                            on a Mac, and makes no .rpm.
+#   Attestation (Linux)      on a tag only: the provenance of the packages of both legs.
 #   Fedora (x64)             the .rpm of the x64 leg is installed with dnf in a Fedora container pinned by digest and started there
 #                            (scripts/linux-rpm-check.sh).
 #   E2E (Linux, xvfb)        the Playwright suite of tests/e2e (the same run as `pnpm test:e2e`) against Electron's Linux binary and the built
@@ -48,7 +50,8 @@ name: Linux
 #
 # These jobs download outside pnpm-lock.yaml what electron-builder fetches to package for Linux (fpm, the AppImage runtime) from the releases of
 # electron-userland/electron-builder-binaries, and Electron's own binaries: the address of both must stay the default one (no mirror variable: a test
-# in src/main/platform/build-files.test.ts checks every workflow). The runner has a read-only token and no secret.
+# in src/main/platform/build-files.test.ts checks every workflow). The runner has a read-only token and no secret (the job
+# `attest`, on a tag only, may also write a provenance attestation).
 #
 # Security: `pull_request`, never `pull_request_target`: code from a fork runs with a read-only token and no secret, and a first-time contributor's
 # run waits for the maintainer's approval. The steps that use `sudo` run on a virtual machine that is thrown away after the job.
@@ -252,6 +255,30 @@ jobs:
           path: out-linux/
           if-no-files-found: ignore
           retention-days: 7
+
+  # The provenance of the files people may download: GitHub records, for the digest of each file, the workflow, the commit and the tag that built it
+  # (`gh attestation verify`, docs/community/release-process.md). On a tag only. It builds, signs and publishes nothing: it reads the artifact of this
+  # run, so the rights to mint an attestation stay out of every job that installs or runs code. The entry in the public Sigstore log stays for good.
+  # The same job is in windows.yml and linux.yml (each run attests what it built): change both.
+  attest:
+    name: Attestation (Linux)
+    needs: packages
+    if: ${{ github.ref_type == 'tag' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: lucium-linux-*-UNSIGNED-check-build
+          merge-multiple: true
+          path: attested/
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: attested/*-UNSIGNED-check-build.*
 
   fedora:
     name: Fedora (x64)

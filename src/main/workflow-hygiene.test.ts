@@ -102,17 +102,19 @@ describe('every workflow of .github/workflows', () => {
     expect(jobs).toBeGreaterThan(15)
   })
 
-  it('writes only where a job needs it: an issue, the code scanning results, a draft release', () => {
+  it('writes only where a job needs it: an issue, the code scanning results, a draft release, an attestation', () => {
     const writes: Record<string, string[]> = {}
     for (const { file, text } of workflows) {
-      const scopes = [...text.matchAll(/^\s+([a-z-]+): write$/gm)].map((match) => match[1] ?? '').sort()
+      const scopes = [...text.matchAll(/^\s+([a-z-]+): write(?:[ \t]+#.*)?$/gm)].map((match) => match[1] ?? '').sort()
       if (scopes.length > 0) writes[file] = scopes
     }
     expect(writes).toEqual({
       'chromium-watch.yml': ['issues'],
       'codeql.yml': ['security-events'],
+      'linux.yml': ['attestations', 'id-token'],
       'release.yml': ['contents'],
-      'scorecard.yml': ['id-token', 'security-events']
+      'scorecard.yml': ['id-token', 'security-events'],
+      'windows.yml': ['attestations', 'id-token']
     })
   })
 

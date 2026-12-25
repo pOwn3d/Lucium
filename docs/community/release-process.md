@@ -48,7 +48,7 @@ The rule above has **one exception, and only this one**: the Windows installer a
 
 **Conditions.** All of them, each time:
 
-- The files are built by the CI workflows `windows.yml` and `linux.yml`, started by hand on the **tag** of the version (never on `main`; or on [its second tag](#a-second-tag-for-windows-and-linux)), with no secret and no signing step, and each file is **copied, not rebuilt**. `release.yml` still attaches nothing, and `build.yml` still keeps its check builds as artifacts of the run: a test keeps it so (`src/main/release-chain-files.test.ts`). A person (or the maintainer's assistant, [after a go for that version](#the-maintainers-assistant-and-the-go-for-a-version)) attaches the files, with `gh release upload`, after the Release is published.
+- The files are built by the CI workflows `windows.yml` and `linux.yml`, started by hand on the **tag** of the version (never on `main`; or on [its second tag](#a-second-tag-for-windows-and-linux)), with no secret and no code-signing step (the only signature is the [provenance attestation](#provenance-attestation)), and each file is **copied, not rebuilt**. `release.yml` still attaches nothing, and `build.yml` still keeps its check builds as artifacts of the run: a test keeps it so (`src/main/release-chain-files.test.ts`). A person (or the maintainer's assistant, [after a go for that version](#the-maintainers-assistant-and-the-go-for-a-version)) attaches the files, with `gh release upload`, after the Release is published.
 - Each file is named `…-beta-unsigned.<ext>`, and a sums file lists them (`SHA256SUMS` for 1.1.4, `SHA256SUMS.txt` since 1.1.10). Each sum is checked against the log of the CI run that built the file and against the digest GitHub computes for the upload.
 - The Release notes say, in a section of their own and without removing anything the workflow wrote, that Windows and Linux are a beta and unsigned.
 - The download page of the site shows the same sums, the warning of SmartScreen and the fact that updates are done by hand ([docs/plateformes.md](../plateformes.md), section 8.3, « Pour refaire une bêta »).
@@ -219,10 +219,26 @@ wc -l SHA256SUMS.txt                              # 6
 
 There are six files: the Windows installer, a `.deb` and an AppImage for x64 and for arm64, and an `.rpm` for x64.
 
+### Provenance attestation
+
+Decided by the maintainer on 25 December 2026. On a **tag**, `windows.yml` and `linux.yml` each end their build with the job `attest` (`Attestation (Windows)`, `Attestation (Linux)`): GitHub records, for the SHA-256 of each of the six files, the workflow, the commit and the tag that built it. It is **not code signing**: SmartScreen warns as before, and no secret and no certificate is involved. On a pull request, a nightly run or a branch the job is skipped. Two sorts of files have **no attestation**, and none is asked of them (their sums are checked as above):
+
+- the files of a tag made before the job was added, which holds the older workflows: `git show <tag>:.github/workflows/linux.yml | grep -c actions/attest` prints `0` (it does for `v1.1.28`);
+- the packages taken from the runs of the version pull request ([plateformes.md](../plateformes.md), section 8.3, « Pour refaire une bêta », in French), where the job is skipped.
+
+Every other file is checked, once renamed (the attestation is bound to the content, not to the name):
+
+```sh
+gh attestation verify <file> --repo pOwn3d/Lucium --source-ref refs/tags/vX.Y.Z \
+  --signer-workflow pOwn3d/Lucium/.github/workflows/linux.yml      # windows.yml for the .exe
+```
+
+Such a file that does not pass is not attached to the Release. If only the attestation job failed, run it again (`gh run rerun <run> --failed`) while the artifacts are still there (7 days). Each attestation is also written in the public log of Sigstore and cannot be erased from it, including that of a build that is never published.
+
 ### Checks before anything is offered
 
 - Both runs are on the commit of the tag. In `windows.yml` the installer job (silent install, registry, uninstall) is green; in `linux.yml` both package jobs are (the `.deb` installed and started, the AppImage started) and so is `Fedora (x64)` (the `.rpm` installed and started). The E2E jobs are read.
-- Six files, each with the version in its name, each with a checked sum.
+- Six files, each with the version in its name, each with a checked sum and, unless it is one that [has none](#provenance-attestation), a verified attestation.
 - On a machine or a virtual machine, for each file: install over the previous version, check the About window, tabs and settings kept ([docs/plateformes.md](../plateformes.md), section 8.5, in French). Write what was **not** tried.
 
 ### Update feeds
@@ -238,7 +254,7 @@ node scripts/publish-update.mjs <folder>/<file> --platform <system> --sha256 <ch
 
 **Windows has no stable feed**: there is no real x64 PC to try it on (the maintainer's decision of 7 December 2026, and a virtual machine does not replace it), so Windows is updated by hand from the download page.
 
-The attestation says that the file installs on a real machine and that the update from the previous version works. **Never attest what was not tried**: a system without its trial gets no stable feed, its people update by hand from the download page, and the notes say so. No Windows or Linux feed has been published on the stable channel yet: the first one is a decision to take, not a step to slip in.
+The attestation of a publication (not the [provenance attestation](#provenance-attestation)) says that the file installs on a real machine and that the update from the previous version works. **Never attest what was not tried**: a system without its trial gets no stable feed, its people update by hand from the download page, and the notes say so. No Windows or Linux feed has been published on the stable channel yet: the first one is a decision to take, not a step to slip in.
 
 ### GitHub Release and download pages
 
@@ -250,7 +266,7 @@ The attestation says that the file installs on a real machine and that the updat
 
 ### What stays manual, and what is missing
 
-**Manual on purpose** (no workflow signs, publishes or holds a secret): the Mac build, signature and notarization; starting the two workflows on the tag; copying, checking and renaming the files; every feed publication and attestation; the Release upload and notes; the site; the cask.
+**Manual on purpose** (no workflow signs code, publishes or holds a secret): the Mac build, signature and notarization; starting the two workflows on the tag; copying, checking and renaming the files; every feed publication and attestation; the Release upload and notes; the site; the cask.
 
 **Missing**, as read on 5 December 2026. None of it is done by this document:
 

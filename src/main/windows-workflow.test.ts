@@ -14,9 +14,9 @@ const workflow = code(read('.github/workflows/windows.yml'))
 const job = (id: string): string => new RegExp(`^ {2}${id}:\\n([\\s\\S]*?)(?=^ {2}[a-z][a-z-]*:\\n|(?![\\s\\S]))`, 'm').exec(workflow)?.[1] ?? ''
 
 describe('.github/workflows/windows.yml', () => {
-  it('has three jobs, on a Windows runner, named so that none of them is a required check of main', () => {
+  it('has three jobs on a Windows runner and the attestation, named so that none of them is a required check of main', () => {
     const names = [...workflow.matchAll(/^ {4}name: (.+)$/gm)].map((match) => match[1])
-    expect(names).toEqual(['Unit tests (Windows)', 'Installer (Windows, unsigned)', 'E2E (Windows)'])
+    expect(names).toEqual(['Unit tests (Windows)', 'Installer (Windows, unsigned)', 'Attestation (Windows)', 'E2E (Windows)'])
     // The seven required checks (docs/community/maintainers.md): none of their names is taken, so nothing here can stand for one of them.
     for (const required of ['Type check', 'Lint', 'Unit tests (Linux)', 'Unit tests (macOS)', 'Build (macOS, unsigned)', 'DCO', 'PR title']) expect(names).not.toContain(required)
     expect(workflow.match(/^ {4}runs-on: windows-latest$/gm)).toHaveLength(3)
