@@ -89,7 +89,7 @@ describe('the question before the cache of a site is cleared', () => {
     const { entries, cleared, reload, sheets } = open(1)
     entries[way]()
     await settled()
-    expect(sheets).toEqual([expect.objectContaining({ name: 'clear-cache', title: t('browser.vider-le-cache-question', { host: 'site.example' }), buttons: ['Vider et recharger', 'Annuler'], defaultId: 1, cancelId: 1 })])
+    expect(sheets).toEqual([expect.objectContaining({ name: 'clear-cache', icon: 'cache-clear', title: t('browser.vider-le-cache-question', { host: 'site.example' }), buttons: ['Vider et recharger', 'Annuler'], defaultId: 1, cancelId: 1 })])
     // Designer's choice 2: no « Ne plus demander » box, the question is asked every time.
     expect(sheets[0]).not.toHaveProperty('check')
     expect(cleared).not.toHaveBeenCalled()

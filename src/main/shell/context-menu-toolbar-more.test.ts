@@ -114,8 +114,12 @@ describe('the menu « Plus d’actions » of the toolbar (SPEC § 19.9)', () => 
 describe('what the toolbar can give up stays in « ⋯ »', () => {
   const inside = (own: Record<string, unknown> = {}) => {
     const { items } = menu({ kind: 'toolbar', id: 'more' }, stateWith([tab()]), own)
-    return items.find((item) => item.label === 'Autres actions')!.submenu as { label: string; click: () => void }[]
+    return items.find((item) => item.label === 'Autres actions')!.submenu as { label: string; glyph?: string; click: () => void }[]
   }
+
+  it('draws the broom before « Vider le cache et recharger », not the bin', () => {
+    expect(inside().find((entry) => entry.label === 'Vider le cache et recharger')!.glyph).toBe('cache-clear')
+  })
 
   it('offers the cache, the downloads, the reader and the floating window, each with the command of its button', () => {
     const asked: unknown[] = []

@@ -10,6 +10,7 @@ import { defaultToolbarLayout, type ToolbarLayout } from '@shared/toolbar-layout
 import { stepSlot } from '@shared/toolbar-drag'
 import { sameToolbar } from '@shared/row-equality'
 import { mount, type Mounted } from './dom.test-support'
+import { iconShapes } from './ui/Icon'
 
 const holder = vi.hoisted(() => ({ layout: undefined as unknown, sent: [] as unknown[], extra: {} as Record<string, unknown> }))
 vi.mock('./api', () => ({
@@ -100,6 +101,8 @@ describe('« Vider le cache et recharger » in the bar', () => {
     expect(button.getAttribute('aria-label')).toBe('Vider le cache et recharger')
     expect(root.querySelector(`#${button.getAttribute('aria-describedby')}`)!.textContent).toBe('Garde vos cookies et vos identifiants')
     expect(button.dataset['tip']).toBe('Vider le cache et recharger|Garde vos cookies et vos identifiants')
+    const paths = [...button.querySelectorAll('path')].map((path) => path.getAttribute('d'))
+    expect(paths).toEqual(iconShapes('cache-clear').map(({ props }) => props.d))
     act(() => void button.click())
     expect(holder.sent).toEqual([{ nav: 'purge' }])
   })
