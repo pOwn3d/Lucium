@@ -8,6 +8,125 @@ How to keep it: every pull request that a user would notice adds its lines in [c
 
 The “Nouveautés” sheet of the application shows the section of its version, from [CHANGELOG.fr.md](CHANGELOG.fr.md) when the interface is in French: every line has its French counterpart, with a bold title then a colon.
 
+## [1.1.29] - 2026-12-25
+
+Client certificates, reading themes, text from scanned PDFs, translation of a typed text or of an image, Spotlight and Shortcuts actions, and redrawn settings pages. Lucium now blocks 114 known malicious extensions, and what you erase no longer stays in kept copies.
+
+### Added
+
+- **Share an annotated page**: the annotation bar has a “Share…” button; a sheet shows the picture of the page with your drawings, to copy, save or share.
+- **Client certificates**: when a site asks for a certificate, a sheet lets you choose one or send none; « without asking again » is kept per site and can be forgotten in Settings › Privacy and security › Certificates.
+- **Unit conversions in the command bar**: “5 km in m” gives the answer for length, mass, volume and temperature, computed on your machine; Enter copies it.
+- **Differentiate without colour**: when this macOS setting is on, states that were told by a colour alone also get a shape or a sign.
+- **Extension buttons in mini windows and web applications**: tick them for each extension in Settings; nothing is shown until you do, and unticking does not limit what an extension can already read.
+- **Essential shortcuts**: “Help › Essential Keyboard Shortcuts” opens six cards, which light up when their keys are pressed.
+- **Quitting with unsent input**: when several pages hold input that was not sent, one sheet lists them before Lucium quits.
+- **“Share the page” menu**: copy the address, copy it as Markdown and the QR code (when that tool is on) come first, before the services of macOS.
+- **QR code picture**: it can be copied or saved.
+- **Page font**: choose a font of your system to replace the fonts of websites, with exceptions per site.
+- **Share one tab in a meeting**: the sheet offers a tab (by default), a window or the entire screen. Sound is no longer ticked in advance, and a shared tab is marked in the sidebar.
+- **Add an extension**: the sheet says which sites it will act on, in plain sentences, and that Lucium cannot limit them; technical names are folded.
+- **Text of a scanned PDF** (macOS, Windows, and Linux with Tesseract and Poppler installed): a banner above a PDF without selectable text, on this computer or sent by a site, offers to recognize it on this computer; copy the text. In a split view, all of it stays in the pane of the PDF. A copy whose text can be selected is saved on macOS only.
+- **Reading themes**: in reader mode, “Theme” offers Light, Sepia, Gray, Dark, Night and up to twelve of your own (background, text, links, font, size, line spacing, width), kept and chosen per profile; a theme that cannot be read (under 4.5:1) is not saved, and a nearby colour is proposed.
+- **Reading themes on your devices**: with the settings ticked in Synchronization, the themes you created, and their names, can be synchronized with your iPhone.
+- **Reopen a closed window**: File now lists the recently closed windows, so you can bring back the one you want.
+- **Shortcuts actions (macOS 13+)**: open an address, new tab, read the open tabs. They follow the “Commands by lucium:// address” setting, off by default.
+- **Reading tabs from a shortcut** asks in Lucium every time, without private tabs or locked spaces.
+- **Spotlight (macOS)**: an option, off by default, finds your tabs and bookmarks from Spotlight, and on a second switch your recent history. Only titles and site names are written, never a private tab or a locked space; turning it off empties the index.
+- **Translate a text**: a small window translates on your computer what you type, paste or drop; from a text field, it can put the translation back in place of your selection.
+- **Translate an image or a region** (macOS and Windows): right-click an image, or drag over part of a page; the text is read and translated on your computer, and the translation is shown over the original.
+- **Translation out of the box**: French to English and English to French work right after installation, with no download. The files add about 79 MB on disk.
+- **Text of an image on Linux**: it can be copied and translated, with the Tesseract installed on the computer.
+- **Updates of Lucium for Windows on ARM**: an ARM64 copy now has its own update address and its own installer. No update is published for it yet.
+
+### Changed
+
+- **First launch**: a single welcome; “See what Lucium can do” is at its last step.
+- **⌃Tab**: each tab shows its title, icon and domain.
+- **Command bar**: typing “close” or “quit” offers “Archive Tab”.
+- **Clear everything**: the confirmation names the profile and the period.
+- **Contrast**: buttons that are off, the red of the light theme, the hint of the cookie field and, on Windows at 100 %, the secondary text in the light theme are easier to read.
+- **Font on Linux**: the interface font ships with Lucium.
+- **Readability**: translation, translation of a selection (with “Try Again”), work views, the page of a crashed tab, buttons, field hints, and About on Windows.
+- **Contour of fields**: the outline of fields and the track of a switch that is off are a little stronger, so that they stay visible on every ground.
+- **Invalid certificate**: a plain page leads with **Back to safety**, then **Try again**; continuing, the certificate and the technical details are under **Advanced**, and the address says *Not secure*.
+- **Crashed tab**: the page says the likely cause, warns that unsent form input is lost, and offers **Open the task manager**.
+- **⌃Tab**: the panel is compact, and each card shows the title, the space and the site.
+- **Clear browsing data**: “Clear everything” opens a sheet with a period and three boxes (history, cookies and site data, cache), each with its quantity. Over a period, only history is cleared: the engine cannot date cookies or the cache.
+- **Translation**: “From” and “To” on one line, the engine and “nothing is sent” in one sentence, “Always translate” and “Never translate this site” in the panel. The bubble says “Translated into …” and a selection that fails offers a way out.
+- One welcome at first launch: import, then the look, then what is set.
+- **iPhone and iPad, legibility**: screens follow the largest text sizes better, confirmations become scrolling sheets there, and the state of the synchronisation reads under the name of the Mac.
+- **iPhone held sideways**: a single row; the spaces and Settings are in the “···” menu.
+- **iPad**: held upright, the tools are at the top with the current space; Settings open in two columns with their headings.
+- **Contrast on iPhone and iPad**: texts, icons, rings, tile letters and swipe actions read better, in light, dark and with “Increase Contrast”.
+- **iPhone and iPad**: the iPad sidebar works in portrait too, with popovers and two-column Settings.
+- **iPhone and iPad**: a history screen by day, with swipe to delete and clearing by period.
+- **iPhone and iPad**: error screens with an icon and words of their own for each kind of failure.
+- **Web application window**: the bar keeps back, reload and a ⋯ menu (copy address, open in Lucium, reload, text size, permissions); off the site, the host is shown with “Open in Lucium”; ⌘L shows the address, read only.
+- **Report a Problem**: a “What happened” field, the size of the report, “Copy Report” and “Save…” buttons; “Open the Community Page” copies the report first and says so.
+- **Set up in a few questions**: eight questions instead of the whole series, then a summary of the eight answers before “Apply”.
+- **Space theme**: the background of the sidebar (none, colour, picture or video) is chosen in the panel, with the videos by name, their framing and their playback.
+- **Discover Lucium**: the path says where to find each feature and shows how far you are; the tip moves to the next one without disappearing.
+- **Shortcut help**: the search says it also finds keys, and the Settings open the shortcuts on their search field; an empty shortcut reads “None”.
+- **“Leave this page?”**: the question and its buttons say what will happen, with the host of the site in bold.
+- **Recent files**: each row gives the folder and the age, the type of file, and a file that is gone stays listed, greyed.
+- **Toolbar**: the sheet shows each button once; ⌥↑ and ⌥↓ move it, Backspace removes it.
+- Search engine suggestions while typing are off for a new profile.
+- The command bar has one named size, and ⌘-click is a choice.
+- **Settings pages redrawn**: Navigation, Downloads, Extensions and tools, Keyboard and mouse, Profiles and Optional features follow the new layouts, with shortcuts drawn as keys, a list of profiles with named buttons and feature counts in the filter.
+- **Deleting a profile in use**: Lucium now asks where its spaces go, then deletes it.
+- A shorter toolbar; capture, split view and developer tools are in “⋯”.
+- Downloads show in the bar while one runs.
+- The strip under local sites is off unless you keep it in Settings.
+- “Clear Cache and Reload” is no longer in the bar by default; it is in “⋯”.
+- **Protected videos (DRM variant)**: the request that updates the Widevine module no longer carries the name or the version of Lucium.
+
+### Fixed
+
+- **Menu bar on Linux**: after a change of language, a single bar stays on screen.
+- **Secondary windows on Windows and Linux**: Settings, About, the mini window and the task manager no longer show a menu bar.
+- **Sharing a window on Windows and Linux**: the pass-through mode, which only works on a Mac, is no longer offered there.
+- **macOS permission requests**: camera, microphone and location are now asked with a sentence of Lucium, in the language of the Mac.
+- **Readability of hovered rows**: the small text of a row under the pointer keeps enough contrast in the sharing window, the media player and the Features page.
+- **“theme” in the command bar**: it now offers the appearance page of the Settings.
+- **Bookmark import**: the report and its undo now count bookmarks, not pinned tabs.
+- **New space on iPhone and iPad**: Save stays off while the name is empty.
+- **Lock on iPhone and iPad without a passcode**: the switches are off and the screen says why.
+- **Menus of the foot of the sidebar**: each one now stands above its button, also when it is opened from the keyboard.
+- **Permission question of a container tab**: it now names the container the answer is for.
+- **Permission question**: a very long address is no longer covered by the text below it.
+- **Clear this site’s data on iPhone and iPad**: a cache entry that was still being written when the data were erased is now erased too.
+- **iPhone and iPad**: links that open a new window and the dialogs of pages now respond.
+- **iPhone and iPad**: pictures and history of tabs stay out of the device backup, and the web inspector is off in released versions.
+- **Downloads with a very long name**: on Linux and macOS, a file whose name is too long for the disk is now saved under a shorter name, with its extension, instead of failing.
+- **Show in Folder**: the menu of a download follows the language of the interface.
+- **Default browser on Linux**: the button now also tells the desktop, which Xfce needs to take Lucium as its browser.
+- **Menu bar on Linux after a change of language**: the bar is now drawn again from empty, so that the words of the two languages are no longer painted one over the other.
+- **Linux and Windows**: the annotation sheet no longer offers to open the capture in Preview, a macOS app, and the four pane proportions all fit in their menu.
+- Mini window and web apps: the buttons of the header answer to clicks again (“Open in Window”, copy address, reload, pin).
+- Mini window: “Open in Window” no longer closes a page that cannot become a tab. The window stays open and says so.
+- **Text from an image on Windows**: a first reading that is slow to start now gets 150 seconds instead of 90 before it is given up.
+- **Recent files offer**: its setting now says that pages already open must be reloaded.
+- **Filter lists**: a failed update is said once, with “Try again”.
+- **Empty Settings pages**: a subpage whose function is off says so and offers to turn it on.
+- **Sites without gestures or Vim keys**: an empty list says how to fill it.
+- **Tweaks**: the names of the fonts are no longer cut.
+- **Customize Toolbar**: the sheet no longer says that every removed command stays in the ⋯ menu.
+- **Translation models**: installing a language no longer fails with "http 406".
+
+### Security
+
+- **Icons of sleeping tabs**: the icon of a tab not loaded since the launch is now asked without cookies; a site behind a sign-in shows a letter until its tab is opened.
+- **What you erase no longer stays in kept copies**: clearing a profile's history, "Clear everything", "New identity" and deleting a profile now remove the copies of the profile made before updates and clean the copies of the session and of the state. When a copy cannot be cleaned, Lucium says so.
+- **Proxy**: a proxy set in Settings now holds WebRTC too.
+- **Local files**: an extension you click can no longer capture them, and a web page can no longer send its tab to one.
+- **Updates**: on macOS, a staged update that is not the version offered is dropped.
+- **Launch**: the application refuses more command-line switches.
+- **Malicious extensions are now blocked**: Lucium refuses, and turns off, 114 extensions that steal identities or sessions or add a backdoor, as listed by [Socket on 13 April 2026](https://socket.dev/blog/108-chrome-ext-linked-to-data-exfil-session-theft-shared-c2) and [on 23 December 2026](https://socket.dev/blog/rust-steam-chrome-extensions). The list ships with the application; nothing is downloaded or sent.
+- **Extensions on the Chrome Web Store**: the content scripts of an extension installed from the store no longer run on the store’s own pages. An extension for which this cannot be ensured is not loaded, and an update of it is not applied.
+- **Graphics card hidden from WebGPU too**: with strict fingerprint protection, WebGPU no longer names your graphics card, as was already the case for WebGL.
+- **Provenance of the Windows and Linux files**: those built from now on can be checked with `gh attestation verify`, which names the sources and the run that built them. They remain unsigned.
+
 ## [1.1.28] - 2026-12-24
 
 Capture, downloads and split view join the toolbar, the Extensions page gets a Store tab and better tools to debug an extension, and iPhone and iPad offer clearer error screens and history. Many fixes to passwords, extension proxies and large text.

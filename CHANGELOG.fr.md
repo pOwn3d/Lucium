@@ -2,6 +2,125 @@
 
 Les changements visibles de Lucium, en français. C'est ce texte que la feuille « Nouveautés » de l'application montre quand l'interface est en français ; la référence est [CHANGELOG.md](CHANGELOG.md), en anglais, publié avec chaque version. Chaque ligne a son équivalent anglais, avec un titre en gras suivi de deux-points. Une pull request n’écrit pas ici : elle ajoute ses lignes dans [changelog.d/](changelog.d/README.md), un fichier par changement, assemblés à la sortie.
 
+## [1.1.29] - 2026-12-25
+
+Certificats clients, thèmes de lecture, texte des PDF numérisés, traduction d’un texte saisi ou d’une image, Spotlight et actions de Raccourcis, et pages des Réglages redessinées. Lucium bloque désormais 114 extensions malveillantes connues, et ce que vous effacez ne reste plus dans des copies gardées.
+
+### Ajouts
+
+- **Partager une page annotée** : la barre d’annotation a un bouton « Partager… » ; une feuille montre l’image de la page avec vos dessins, à copier, enregistrer ou partager.
+- **Certificats clients** : quand un site demande un certificat, une feuille permet d’en choisir un ou de n’en envoyer aucun ; « sans redemander » est gardé par site et s’oublie dans Réglages › Vie privée et sécurité › Certificats.
+- **Conversions d’unités dans la barre de commandes** : « 5 km en m » donne le résultat pour les longueurs, masses, volumes et températures, calculé sur votre machine ; Entrée le copie.
+- **Différencier sans la couleur** : quand ce réglage de macOS est actif, les états signalés par la seule couleur gagnent une forme ou un signe.
+- **Boutons d’extension en mini-fenêtre et en application web** : cochez-les pour chaque extension dans les Réglages ; rien ne s’affiche avant, et décocher ne limite pas ce qu’une extension peut déjà lire.
+- **Raccourcis essentiels** : « Aide › Raccourcis clavier essentiels » ouvre six cartes, qui s’allument quand on presse leur combinaison.
+- **Quitter avec des saisies en cours** : quand plusieurs pages ont des saisies non enregistrées, une seule feuille les liste avant de quitter Lucium.
+- **Menu « Partager la page »** : copier l’adresse, la copier en Markdown et le code QR (quand l’outil est activé) sont en tête, avant les services de macOS.
+- **Image du code QR** : elle peut être copiée ou enregistrée.
+- **Police des pages** : choisissez une police du système qui remplace celles des sites, avec des exceptions par site.
+- **Partager un onglet dans une réunion** : la feuille propose un onglet (par défaut), une fenêtre ou l’écran entier. Le son n’est plus coché d’avance, et un onglet partagé porte une marque dans la barre latérale.
+- **Ajouter une extension** : la feuille dit sur quels sites elle agira, en phrases simples, et que Lucium ne sait pas les limiter ; les noms techniques sont repliés.
+- **Texte d’un PDF numérisé** (macOS, Windows, et Linux avec Tesseract et Poppler installés) : un bandeau au-dessus d’un PDF sans texte sélectionnable, sur l’ordinateur ou envoyé par un site, propose de le reconnaître sur l’ordinateur ; copier le texte. En vue scindée, tout reste dans le volet du PDF. La copie où il se sélectionne ne s’enregistre que sur macOS.
+- **Thèmes de lecture** : en mode lisible, « Thème » propose Clair, Sépia, Gris, Sombre, Nuit et jusqu’à douze thèmes à vous (fond, texte, liens, police, taille, interligne, largeur), gardés et choisis par profil ; un thème illisible (sous 4,5:1) n’est pas enregistré, et une couleur proche est proposée.
+- **Thèmes de lecture sur vos appareils** : avec les réglages cochés dans la synchronisation, les thèmes créés par vous, avec leurs noms, peuvent se synchroniser avec votre iPhone.
+- **Rouvrir une fenêtre fermée** : Fichier liste les fenêtres fermées récemment, pour rouvrir celle que vous voulez.
+- **Actions de Raccourcis (macOS 13+)** : ouvrir une adresse, nouvel onglet, lire les onglets. Réglage « Commandes par adresse lucium:// », désactivé par défaut.
+- **Lecture des onglets par un raccourci** : Lucium demande votre accord à chaque fois, sans les onglets privés ni les espaces verrouillés.
+- **Spotlight (macOS)** : une option, désactivée par défaut, retrouve vos onglets et vos signets depuis Spotlight, et sur un second interrupteur votre historique récent. Seuls les titres et les noms des sites sont écrits, jamais un onglet privé ni un espace verrouillé ; la couper vide l’index.
+- **Traduire un texte** : une petite fenêtre traduit sur votre ordinateur ce que vous saisissez, collez ou glissez ; depuis un champ, elle peut remettre la traduction à la place de votre sélection.
+- **Traduire une image ou une zone** (macOS et Windows) : clic droit sur une image, ou glissez sur une partie de la page ; le texte est lu et traduit sur votre ordinateur, et la traduction est posée sur l'original.
+- **Traduction dès l’installation** : le français vers l’anglais et l’anglais vers le français marchent sans rien télécharger. Les fichiers ajoutent environ 79 Mo sur le disque.
+- **Texte d’une image sous Linux** : il se copie et se traduit, avec le Tesseract installé sur l’ordinateur.
+- **Mises à jour de Lucium pour Windows sur ARM** : une copie ARM64 a désormais sa propre adresse de mise à jour et son propre installeur. Aucune mise à jour n’est encore publiée pour elle.
+
+### Changements
+
+- **Premier lancement** : un seul accueil ; « Voir ce que Lucium sait faire » est à sa dernière étape.
+- **⌃Tab** : chaque onglet montre son titre, son icône et son domaine.
+- **Barre de commandes** : taper « fermer » ou « quitter » propose « Archiver l’onglet ».
+- **Tout effacer** : la confirmation nomme le profil et la période.
+- **Contrastes** : boutons désactivés, rouge du thème clair, indication du champ des cookies et, sous Windows à 100 %, texte secondaire en thème clair sont plus lisibles.
+- **Police sous Linux** : la police de l’interface est livrée avec Lucium.
+- **Lisibilité** : traduction, traduction d’une sélection (avec « Réessayer »), vues de travail, page d’un onglet planté, boutons, textes indicatifs, et À propos sous Windows.
+- **Contour des champs** : le contour des champs et la piste d’un interrupteur éteint sont un peu plus marqués, pour rester visibles sur tous les fonds.
+- **Certificat non valide** : une page claire met en avant **Revenir en lieu sûr**, puis **Réessayer** ; continuer, le certificat et les détails techniques sont sous **Avancé**, et l’adresse dit *Non sécurisé*.
+- **Onglet planté** : la page dit la cause probable, prévient que la saisie non envoyée est perdue et propose d’**ouvrir le gestionnaire de tâches**.
+- **⌃Tab** : le panneau est compact, et chaque vignette affiche le titre, l’espace et le site.
+- **Effacer les données de navigation** : « Tout effacer » ouvre une feuille avec une période et trois cases (historique, cookies et données des sites, cache), chacune avec sa quantité. Sur une période, seul l’historique s’efface : le moteur ne sait pas dater les cookies ni le cache.
+- **Traduction** : « De » et « Vers » sur une ligne, le moteur et « rien n’est envoyé » en une phrase, « Toujours traduire » et « Ne jamais traduire ce site » dans le panneau. La bulle dit « Traduit en … » et l’échec d’une sélection propose une issue.
+- Un seul accueil au premier lancement : import, apparence, puis récapitulatif.
+- **iPhone et iPad, lisibilité** : les écrans suivent mieux les très grandes tailles de texte, les confirmations y deviennent des feuilles qui défilent, et l’état de la synchronisation se lit sous le nom du Mac.
+- **iPhone en paysage** : une seule rangée ; les espaces et les Réglages sont dans le menu « ··· ».
+- **iPad** : tenu droit, les outils sont en haut avec l’espace actif ; les Réglages s’ouvrent en deux colonnes avec leurs rubriques.
+- **Contraste sur iPhone et iPad** : textes, icônes, anneaux, lettres des tuiles et actions de balayage se lisent mieux, en clair, en sombre et avec « Augmenter le contraste ».
+- **iPhone et iPad** : barre latérale de l’iPad aussi en portrait, avec popovers et Réglages en deux colonnes.
+- **iPhone et iPad** : écran d’historique par jour, avec suppression d’un balayage et effacement par période.
+- **iPhone et iPad** : écrans d’erreur avec une icône et un texte propres à chaque sorte de panne.
+- **Fenêtre d’une application web** : la barre garde retour, actualiser et un menu ⋯ (copier l’adresse, ouvrir dans Lucium, actualiser, taille du texte, autorisations) ; hors du site, le domaine est affiché avec « Ouvrir dans Lucium » ; ⌘L montre l’adresse en lecture seule.
+- **Signaler un problème** : un champ « Ce qui s’est passé », la taille du rapport, des boutons « Copier le rapport » et « Enregistrer… » ; « Ouvrir la page Communauté » copie le rapport puis le dit.
+- **Régler en quelques questions** : huit questions au lieu de la série complète, puis un résumé des huit réponses avant « Appliquer ».
+- **Thème de l’espace** : le fond de la barre latérale (aucun, couleur, image ou vidéo) se choisit dans le panneau, avec les vidéos nommées, le cadrage et la lecture.
+- **Découvrir Lucium** : le parcours dit où trouver chaque fonction et montre l’avancement ; l’astuce passe à la suivante sans disparaître.
+- **Aide des raccourcis** : la recherche annonce qu’elle trouve aussi les touches, et les Réglages l’ouvrent sur leur champ de recherche ; un raccourci vide se lit « Aucun ».
+- **« Quitter cette page ? »** : la question et ses boutons disent ce qui va se passer, avec le domaine du site en gras.
+- **Fichiers récents** : chaque ligne donne le dossier et l’âge, le type de fichier, et un fichier disparu reste affiché en grisé.
+- **Barre d’outils** : la feuille montre chaque bouton une seule fois ; ⌥↑ et ⌥↓ le déplacent, Retour arrière le retire.
+- Les suggestions du moteur sont coupées pour un nouveau profil.
+- Une seule taille nommée pour la barre de commandes, et le ⌘-clic est un choix.
+- **Pages des Réglages redessinées** : Navigation, Téléchargements, Extensions et outils, Clavier et souris, Profils et Fonctions en option suivent les nouvelles planches, avec les raccourcis dessinés en touches, une liste des profils aux boutons nommés et les comptes dans le filtre des fonctions.
+- **Suppression d’un profil utilisé** : Lucium demande où ranger ses espaces, puis le supprime.
+- Barre d’outils plus courte : capture, vue scindée et développement sont dans « ⋯ ».
+- Les téléchargements s’affichent dans la barre pendant qu’il y en a un.
+- La bande sous les sites locaux est coupée, sauf à la garder dans les Réglages.
+- « Vider le cache et recharger » n’est plus dans la barre par défaut ; il est dans « ⋯ ».
+- **Vidéos protégées (variante DRM)** : la requête qui met à jour le module Widevine ne porte plus le nom ni la version de Lucium.
+
+### Corrections
+
+- **Barre de menus sous Linux** : après un changement de langue, une seule barre reste à l’écran.
+- **Fenêtres secondaires sous Windows et Linux** : Réglages, À propos, mini-fenêtre et gestionnaire de tâches n’affichent plus de barre de menus.
+- **Partage de fenêtre sous Windows et Linux** : le mode passage, qui ne fonctionne que sur un Mac, n’y est plus proposé.
+- **Demandes d’autorisation de macOS** : la caméra, le micro et la position sont demandés avec une phrase de Lucium, dans la langue du Mac.
+- **Lisibilité des lignes survolées** : le petit texte d’une ligne sous le pointeur garde un contraste suffisant dans le partage de fenêtre, le lecteur multimédia et la page Fonctions.
+- **« thème » dans la barre de commandes** : la page d’apparence des Réglages est maintenant proposée.
+- **Import de signets** : le compte rendu et son annulation comptent des signets, plus des onglets épinglés.
+- **Nouvel espace sur iPhone et iPad** : « Enregistrer » reste inactif tant que le nom est vide.
+- **Verrouillage sur iPhone et iPad sans code** : les interrupteurs sont inactifs et l’écran dit pourquoi.
+- **Menus du bas de la barre latérale** : chacun se place au-dessus de son bouton, même ouvert au clavier.
+- **Demande d’autorisation d’un onglet de conteneur** : elle nomme le conteneur auquel la réponse s’applique.
+- **Demande d’autorisation** : le texte ne recouvre plus une très longue adresse.
+- **Effacer les données d’un site sur iPhone et iPad** : une entrée de cache encore en cours d’écriture au moment de l’effacement est maintenant effacée aussi.
+- **iPhone et iPad** : les liens qui ouvrent une nouvelle fenêtre et les boîtes de dialogue des pages répondent enfin.
+- **iPhone et iPad** : les images et l’historique des onglets restent hors de la sauvegarde de l’appareil, et l’inspecteur web est coupé dans les versions diffusées.
+- **Téléchargements au nom très long** : sous Linux et macOS, un fichier dont le nom est trop long pour le disque est désormais enregistré sous un nom plus court, avec son extension, au lieu d’échouer.
+- **Afficher dans le dossier** : le menu d’un téléchargement suit la langue de l’interface.
+- **Navigateur par défaut sous Linux** : le bouton le dit aussi au bureau, ce dont Xfce a besoin pour prendre Lucium comme navigateur.
+- **Barre des menus sous Linux après un changement de langue** : la barre est maintenant redessinée à partir de zéro, pour que les mots des deux langues ne soient plus peints les uns sur les autres.
+- **Linux et Windows** : la feuille d’annotation ne propose plus d’ouvrir la capture avec Aperçu, une application de macOS, et les quatre proportions des volets tiennent dans leur menu.
+- Mini-fenêtre et applications web : les boutons de l’en-tête répondent de nouveau au clic (« Ouvrir dans la fenêtre », copier l’adresse, recharger, punaise).
+- Mini-fenêtre : « Ouvrir dans la fenêtre » ne ferme plus une page qui ne peut pas devenir un onglet. La fenêtre reste ouverte et le dit.
+- **Texte d’une image sous Windows** : une première lecture lente à démarrer a désormais 150 secondes au lieu de 90 avant d’être abandonnée.
+- **Proposition des derniers fichiers** : son réglage dit désormais que les pages déjà ouvertes doivent être actualisées.
+- **Listes de filtres** : un échec de mise à jour se dit une seule fois, avec « Réessayer ».
+- **Pages de Réglages vides** : une sous-page dont la fonction est coupée le dit et propose de l’activer.
+- **Sites sans gestes ni touches Vim** : une liste vide dit comment la remplir.
+- **Retouches** : les noms des polices tiennent en entier.
+- **Personnaliser la barre d’outils** : la feuille ne dit plus que toute commande retirée reste dans le menu ⋯.
+- **Modèles de traduction** : installer une langue n’échoue plus avec « http 406 ».
+
+### Sécurité
+
+- **Icônes des onglets en veille** : l’icône d’un onglet pas encore chargé depuis le lancement est demandée sans cookie ; un site derrière une connexion montre une lettre jusqu’à l’ouverture de l’onglet.
+- **Ce que vous effacez ne reste plus dans des copies gardées** : effacer l’historique d’un profil, « Tout effacer », « Nouvelle identité » et la suppression d’un profil suppriment désormais les copies du profil faites avant les mises à jour et nettoient les copies de la session et de l’état. Quand une copie ne peut pas être nettoyée, Lucium le dit.
+- **Proxy** : un proxy saisi dans les Réglages retient aussi WebRTC.
+- **Fichiers locaux** : une extension sur laquelle vous cliquez ne peut plus les capturer, et une page web ne peut plus y envoyer son onglet.
+- **Mises à jour** : sur macOS, une mise à jour préparée qui n’est pas la version offerte est jetée.
+- **Lancement** : l’application refuse davantage de commutateurs de la ligne de commande.
+- **Des extensions malveillantes sont désormais bloquées** : Lucium refuse, et désactive, 114 extensions qui volent des identités ou des sessions, ou ajoutent une porte dérobée, d’après la liste publiée par [Socket le 13 avril 2026](https://socket.dev/blog/108-chrome-ext-linked-to-data-exfil-session-theft-shared-c2) et [le 23 décembre 2026](https://socket.dev/blog/rust-steam-chrome-extensions). La liste voyage avec l’application ; rien n’est téléchargé ni envoyé.
+- **Extensions sur le Chrome Web Store** : les scripts de contenu d’une extension installée depuis la boutique ne s’exécutent plus sur les pages de la boutique. Une extension pour laquelle ce ne peut pas être assuré n’est pas chargée, et sa mise à jour n’est pas appliquée.
+- **Carte graphique masquée aussi pour WebGPU** : en protection stricte contre l’empreinte, WebGPU ne nomme plus votre carte graphique, comme c’était déjà le cas pour WebGL.
+- **Provenance des fichiers Windows et Linux** : ceux construits désormais se vérifient avec `gh attestation verify`, qui nomme les sources et l’exécution qui les a construits. Ils restent non signés.
+
 ## [1.1.28] - 2026-12-24
 
 Capture, Téléchargements et Vue scindée rejoignent la barre d’outils, la page Extensions gagne un onglet Boutique et de meilleurs outils pour déboguer une extension, et l’iPhone et l’iPad ont des écrans d’erreur et un historique plus clairs. Nombreuses corrections sur les mots de passe, les proxys d’extension et le très grand texte.
