@@ -300,7 +300,7 @@ export async function smokeSpaces2(ctx: SmokeContext, check: Check): Promise<voi
       check(`settings: the page ${pane} is shown`, await showPage(pane))
       // Opening the fold of the line redraws the page (the heading over the folded sections goes): it is measured again once that is done.
       await switchRect(label)
-      await sleep(400)
+      await waitFor(() => evaluate<boolean>(sw, `!document.querySelector('.settings-content .features-others')`), 3000)
       const rect = await switchRect(label)
       check(`settings: "${label}…" is there, off`, !!rect && settings()[key] === false, show(rect))
       if (!rect) continue
