@@ -3,7 +3,7 @@
 // again, what the bar reads, and what a command does (never a jump in a live stream or a protected video).
 
 import { describe, expect, it, vi } from 'vitest'
-import { FLOAT_FACTS, FLOAT_FIND, FLOAT_STAGE, FLOAT_UNSTAGE, STAGE_SLACK, floatCommandScript } from './floating-video-scripts'
+import { FLOAT_FACTS, FLOAT_FIND, FLOAT_HOLD_SITE, FLOAT_RELEASE_SITE, FLOAT_SITE_ENTER, FLOAT_STAGE, FLOAT_UNSTAGE, STAGE_SLACK, floatCommandScript } from './floating-video-scripts'
 import type { VideoCommand } from '@shared/floating-video'
 
 /** The inline style of an element, as the CSSOM keeps it: a value and a priority by property. */
@@ -729,5 +729,73 @@ describe('the commands', () => {
   it('do nothing when no video floats', () => {
     const { world } = page(new FakeVideo())
     expect(run(floatCommandScript({ kind: 'toggle' }), world)).toBe(false)
+  })
+})
+
+describe('the video the site’s own Picture in Picture button chose', () => {
+  /** The video the site chose (paused) beside a larger one that plays, the system's window holding the first. */
+  function twoVideos() {
+    const chosen = new FakeVideo(640, 360, { width: 640, height: 360 })
+    chosen.paused = true
+    const preview = new FakeVideo(1920, 1080)
+    const { world } = page(preview, chosen)
+    const holds = (element: unknown) => Object.assign(fakeDocument, { pictureInPictureElement: element })
+    holds(chosen)
+    return { chosen, preview, world, holds }
+  }
+
+  it('floats in Lucium’s window once the system’s is closed, and the choice is the usual one again once let go', () => {
+    const { chosen, preview, world, holds } = twoVideos()
+    expect(run(FLOAT_HOLD_SITE, world)).toBe(true)
+    holds(null)
+    expect(run(FLOAT_STAGE, world)).toMatchObject({ staged: true, width: 640 })
+    expect(chosen.open).toBe(true)
+    expect(preview.open).toBe(false)
+    expect(run(FLOAT_RELEASE_SITE, world)).toBe(true)
+    run(FLOAT_UNSTAGE, world)
+    expect(run(FLOAT_STAGE, world)).toMatchObject({ staged: true, width: 1920 })
+  })
+
+  it('is found through the shadow roots, the document naming only the host', () => {
+    const { chosen, world, holds } = twoVideos()
+    holds({ shadowRoot: { pictureInPictureElement: { shadowRoot: { pictureInPictureElement: chosen } } } })
+    expect(run(FLOAT_HOLD_SITE, world)).toBe(true)
+    expect(run(FLOAT_STAGE, world)).toMatchObject({ width: 640 })
+  })
+
+  it('is not kept when the page itself has none (a video of a frame, a closed shadow tree)', () => {
+    const { world, holds } = twoVideos()
+    for (const element of [null, { shadowRoot: null }]) {
+      holds(element)
+      expect(run(FLOAT_HOLD_SITE, world)).toBe(false)
+    }
+    expect(run(FLOAT_STAGE, world)).toMatchObject({ width: 1920 })
+  })
+
+  it('leaves the usual choice when it left the page, which letting it go says', () => {
+    const { chosen, world, holds } = twoVideos()
+    run(FLOAT_HOLD_SITE, world)
+    holds(null)
+    chosen.remove()
+    expect(run(FLOAT_SITE_ENTER, world)).toEqual({ entered: false, reason: 'no-video' })
+    expect(run(FLOAT_STAGE, world)).toMatchObject({ width: 1920 })
+    expect(run(FLOAT_RELEASE_SITE, world)).toBe(false)
+  })
+
+  it('is given back to the system’s window, and a refusal is answered', async () => {
+    const { chosen, preview, world, holds } = twoVideos()
+    run(FLOAT_HOLD_SITE, world)
+    holds(null)
+    const request = vi.fn(() => Promise.resolve({}))
+    const previewRequest = vi.fn(() => Promise.resolve({}))
+    Object.assign(chosen, { requestPictureInPicture: request })
+    Object.assign(preview, { requestPictureInPicture: previewRequest })
+    await expect(run(FLOAT_SITE_ENTER, world)).resolves.toEqual({ entered: true })
+    expect(request).toHaveBeenCalledTimes(1)
+    expect(previewRequest).not.toHaveBeenCalled()
+    request.mockImplementationOnce(() => Promise.reject(new Error('no window')))
+    await expect(run(FLOAT_SITE_ENTER, world)).resolves.toEqual({ entered: false, reason: 'refused', detail: 'no window' })
+    holds(chosen)
+    expect(run(FLOAT_SITE_ENTER, world)).toEqual({ entered: false, reason: 'already' })
   })
 })

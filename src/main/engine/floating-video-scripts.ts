@@ -14,7 +14,7 @@
 // is (a button, a slider, a link) and not by a class of one site, which the site changes; subtitles and the text a page draws stay.
 
 import type { VideoCommand } from '@shared/floating-video'
-import { FLOATING_LIVE_LAG_SECONDS } from '@shared/floating-video'
+import { chooseFloatingVideo, FLOATING_LIVE_LAG_SECONDS } from '@shared/floating-video'
 import { LIVE_MAX_DURATION_SECONDS, MEDIA_WALK, VIDEO_CAN_FLOAT } from './media-scripts'
 
 /** The isolated world of these scripts (the other worlds of Lucium: 4_200_017 to 4_200_097, see `*_WORLD`). */
@@ -28,6 +28,9 @@ export const LIVE_EDGE_MARGIN_SECONDS = 2
 
 /** Where the controller of the floating video is kept, in the script's world. */
 const KEY = `Symbol.for('lucium.floating-video')`
+
+/** Where the video the site's own button opened is kept while Lucium takes it over (in the script's world: the page sees no mark). */
+const SITE_KEY = `Symbol.for('lucium.site-video')`
 
 /**
  * Whether the video is a live stream. Most players report an infinite duration; others (Twitch) report a finite one that keeps growing and play a
@@ -79,9 +82,11 @@ const PLAY = `const play = (v) => new Promise((resolve) => {
     })
   })`
 
-/** The video that floats: the one PIP_ENTER would float (one that plays before a paused one, the largest first). */
+/** The video that floats (shared/floating-video.ts, `chooseFloatingVideo`). */
 const CHOOSE = `const choose = () => { ${MEDIA_WALK}
-    return all.filter((v) => ${VIDEO_CAN_FLOAT('v')}).sort((a, b) => Number(a.paused) - Number(b.paused) || b.videoWidth * b.videoHeight - a.videoWidth * a.videoHeight)[0] }`
+    const rule = ${chooseFloatingVideo.toString()}
+    const site = self[${SITE_KEY}]
+    return rule(all.filter((v) => v instanceof HTMLVideoElement).map((v) => ({ video: v, canFloat: ${VIDEO_CAN_FLOAT('v')}, paused: v.paused, area: v.videoWidth * v.videoHeight, siteChose: v === site })))?.video }`
 
 /**
  * The video that takes the place of one the page replaced: one that can float as above, or else the largest video of the page, still loading (a
@@ -90,6 +95,34 @@ const CHOOSE = `const choose = () => { ${MEDIA_WALK}
 const SUCCESSOR = `const successor = () => { const ready = choose(); if (ready) return ready; ${MEDIA_WALK}
     const area = (v) => { const box = v.getBoundingClientRect(); return box.width * box.height }
     return all.filter((v) => v instanceof HTMLVideoElement && v.isConnected).sort((a, b) => area(b) - area(a))[0] }`
+
+/** Keeps the video the system's Picture in Picture window holds, to be asked before that window is closed: true when the page itself has it. */
+export const FLOAT_HOLD_SITE = `(() => {
+  let element = document.pictureInPictureElement
+  // In a shadow tree the document names the host: each root is asked on the way down.
+  while (element && !(element instanceof HTMLVideoElement)) element = element.shadowRoot ? element.shadowRoot.pictureInPictureElement : null
+  if (!element) return false
+  self[${SITE_KEY}] = element
+  return true
+})()`
+
+/** Forgets the video kept by FLOAT_HOLD_SITE, so that a later request chooses as usual: true when it was still in the page. */
+export const FLOAT_RELEASE_SITE = `(() => { ${MEDIA_WALK}
+  const site = self[${SITE_KEY}]
+  delete self[${SITE_KEY}]
+  return all.includes(site)
+})()`
+
+/**
+ * Gives the kept video back to the system's window (with a user gesture), when Lucium's window could not take it. `no-video` when it left the
+ * page. The page's wish is not set aside as PIP_ENTER does: the site's own button opened this very video.
+ */
+export const FLOAT_SITE_ENTER = `(() => { ${MEDIA_WALK}
+  const site = self[${SITE_KEY}]
+  if (!all.includes(site)) return { entered: false, reason: 'no-video' }
+  if (document.pictureInPictureElement) return { entered: false, reason: 'already' }
+  return site.requestPictureInPicture().then(() => ({ entered: true }), (error) => ({ entered: false, reason: 'refused', detail: String(error && error.message) }))
+})()`
 
 /** Whether the page itself (its document and its open shadow trees, not its frames) has a video to float. Asked without a user gesture. */
 export const FLOAT_FIND = `(() => { ${CHOOSE}

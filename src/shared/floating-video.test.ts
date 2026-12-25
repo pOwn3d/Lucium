@@ -19,6 +19,7 @@ import {  BarVisibility,
   parseFloatingCommand,
   soundCut,
   takesSitePip,
+  chooseFloatingVideo,
   type FloatingVideoFacts, playedShare, remainingText } from './floating-video'
 
 const recorded = (over: Partial<FloatingVideoFacts> = {}): FloatingVideoFacts => ({
@@ -299,5 +300,25 @@ describe('the site’s own Picture in Picture button', () => {
     expect(takesSitePip({ ...asked, privateWindow: true })).toBe(false)
     expect(takesSitePip({ ...asked, floatingTab: 'tab' })).toBe(false)
     expect(takesSitePip({ ...asked, floatingTab: 'other' })).toBe(true)
+  })
+})
+
+describe('the video that floats in Lucium’s window', () => {
+  const video = (name: string, facts: Partial<{ canFloat: boolean; paused: boolean; area: number; siteChose: boolean }> = {}) => ({ name, canFloat: true, paused: false, area: 100, siteChose: false, ...facts })
+
+  it('is the one the site’s button chose, even paused while a larger one plays', () => {
+    const chosen = video('chosen', { paused: true, area: 100, siteChose: true })
+    expect(chooseFloatingVideo([video('preview', { area: 900 }), chosen])?.name).toBe('chosen')
+  })
+
+  it('is the one the site’s button chose, even while it cannot float for a moment (a live stream that buffers)', () => {
+    expect(chooseFloatingVideo([video('preview'), video('chosen', { canFloat: false, siteChose: true })])?.name).toBe('chosen')
+  })
+
+  it('is, with no choice of the site, one that plays before a paused one, the largest first', () => {
+    const videos = [video('paused', { paused: true, area: 900 }), video('small', { area: 100 }), video('large', { area: 400 }), video('broken', { canFloat: false, area: 1000 })]
+    expect(chooseFloatingVideo(videos)?.name).toBe('large')
+    expect(chooseFloatingVideo([videos[0]!, videos[3]!])?.name).toBe('paused')
+    expect(chooseFloatingVideo([videos[3]!])).toBeUndefined()
   })
 })

@@ -9,7 +9,7 @@ import { COPY_UNBLOCK_CSS } from '@shared/copy-unblock'
 import { MEDIA_BRIDGE, MEDIA_SEEK_SECONDS, mergeProbes, parseSessionActions, type MediaProbe } from '@shared/media-player'
 import { MEDIA_PAUSE, MEDIA_PLAY, MEDIA_PROBE, PIP_AUTO_CAN_ENTER, PIP_AUTO_ENTER, PIP_CAN_ENTER, PIP_ENTER, PIP_EXIT, frameRateScript, frameVolumeScript, mediaSeekScript, type PictureInPictureResult } from './media-scripts'
 import type { FloatingStage, PictureInPictureAsker, PictureInPictureOutcome } from './types'
-import { FLOATING_WORLD, FLOAT_FACTS, FLOAT_FIND, FLOAT_STAGE, FLOAT_UNSTAGE, floatCommandScript } from './floating-video-scripts'
+import { FLOATING_WORLD, FLOAT_FACTS, FLOAT_FIND, FLOAT_HOLD_SITE, FLOAT_RELEASE_SITE, FLOAT_SITE_ENTER, FLOAT_STAGE, FLOAT_UNSTAGE, floatCommandScript } from './floating-video-scripts'
 import { parseFacts, type FloatingVideoFacts, type VideoCommand } from '@shared/floating-video'
 import { FLOAT_FRAMES_MAX } from './sleep-probe'
 import { scrollSyncApplyScript } from '@shared/scroll-sync'
@@ -26,6 +26,8 @@ const OWN_PIP_GRACE_MS = 1500
 export abstract class ElectronPageMedia extends ElectronPageContent {
   /** Requests of the system's Picture in Picture made by Lucium itself that are not over yet: the site's button is told apart from them. */
   private ownPip = 0
+  /** A video the site's own Picture in Picture button chose is kept in the page while Lucium takes it over. */
+  private siteVideoHeld = false
 
   /** Runs a request of Lucium for the system's Picture in Picture: the event it causes is not the site's button, and is not taken into Lucium's window. */
   private async ownPictureInPicture<T>(request: () => Promise<T>): Promise<T> {
@@ -191,13 +193,45 @@ export abstract class ElectronPageMedia extends ElectronPageContent {
       throw error
     }
   }
+  /** The system's window for the video the site chose; the usual choice (PIP_ENTER) when that video left the page, which the journal says. */
+  private async enterWithSiteVideo(): Promise<unknown> {
+    const result = (await this.webContents.executeJavaScriptInIsolatedWorld(FLOATING_WORLD, [{ code: FLOAT_SITE_ENTER }], true)) as PictureInPictureResult
+    if (result.entered || result.reason !== 'no-video') return result
+    console.warn(`[pip] page ${this.id}: the video the site opened left the page: the usual choice floats`)
+    return this.webContents.executeJavaScript(PIP_ENTER, true)
+  }
+
+  async holdSiteVideo(): Promise<boolean> {
+    if (this.gone) return false
+    try {
+      this.siteVideoHeld = (await this.webContents.executeJavaScriptInIsolatedWorld(FLOATING_WORLD, [{ code: FLOAT_HOLD_SITE }])) === true
+    } catch (error) {
+      this.siteVideoHeld = false
+      if (!this.gone) console.warn(`[pip] page ${this.id}: the video the site opened could not be kept:`, error instanceof Error ? error.message : String(error))
+    }
+    return this.siteVideoHeld
+  }
+
+  async releaseSiteVideo(): Promise<boolean> {
+    this.siteVideoHeld = false
+    if (this.gone) return true
+    try {
+      return (await this.webContents.executeJavaScriptInIsolatedWorld(FLOATING_WORLD, [{ code: FLOAT_RELEASE_SITE }])) === true
+    } catch (error) {
+      // Nothing is known of the video then: the failure is what is said, not that it left.
+      if (!this.gone) console.warn(`[pip] page ${this.id}: the video the site opened could not be let go:`, error instanceof Error ? error.message : String(error))
+      return true
+    }
+  }
+
   /** "Image dans l'image" asked by the user (the menu): the video that floats is the page's main one, and what keeps it from floating is said. */
   async floatMainVideo(): Promise<PictureInPictureOutcome> {
     if (this.gone) return { ok: false, reason: 'gone' }
     try {
       // The user asked for it (a click in the menu): the script runs with a gesture, which requestPictureInPicture() needs.
       // The page can leave the request pending (a stream that never settles): a limit turns the wait into a reason, so the user is told.
-      const result = (await this.ownPictureInPicture(() => withTimeout(this.webContents.executeJavaScript(PIP_ENTER, true), PIP_TIMEOUT_MS))) as PictureInPictureResult | 'timeout'
+      const enter = (): Promise<unknown> => (this.siteVideoHeld ? this.enterWithSiteVideo() : this.webContents.executeJavaScript(PIP_ENTER, true))
+      const result = (await this.ownPictureInPicture(() => withTimeout(enter(), PIP_TIMEOUT_MS))) as PictureInPictureResult | 'timeout'
       if (result === 'timeout') return { ok: false, reason: 'refused', detail: t('engine.la-page-n-a-pas-repondu-a-temps') }
       if (result.entered) return { ok: true }
       if (result.reason !== 'already') console.warn(`[pip] page ${this.id}: nothing floated (${result.reason}): ${result.detail ?? ''}`)
