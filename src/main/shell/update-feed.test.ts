@@ -40,6 +40,7 @@ const { currentUpdateSources } = await import('./update-source')
 const { createAutoUpdater, withdrawnInFeed } = await import('./auto-update')
 const { checkForUpdates } = await import('./menu-actions')
 const { UpdateInstaller, setUpdateInstaller } = await import('./app-update')
+const { forgetUpdateLooks, updateState } = await import('./update-look')
 
 const FEED = 'https://feed.example/releases/latest'
 const BUILT_IN = 'https://test.lucium.app/updates/darwin-arm64/feed.json'
@@ -491,5 +492,98 @@ describe('an update downloaded in this run, then withdrawn from the signed feed'
     expect(logged).toHaveBeenCalledWith(expect.stringContaining(`[update] the feed ${BUILT_IN} could not be read: `))
     logged.mockRestore()
     expect(await withdrawnInFeed(null)).toBeNull()
+  })
+})
+
+describe('a feed that is out of date (`expires`)', () => {
+  const RELEASES = 'https://github.com/pOwn3d/Lucium/releases/latest'
+  const old = { ...release, expires: '2020-01-01T00:00:00Z' }
+
+  it('is not said « up to date » by the menu: the box says the information is old and opens the released versions', async () => {
+    electron.fetch.mockImplementation(answering(old))
+    electron.showMessageBox.mockResolvedValue({ response: 0 })
+    await checkForUpdates(target(), settings)
+    expect(shown().message).toBe(t('menu-actions.impossible-de-confirmer-que-lucium-est-a-jour'))
+    expect(shown().detail).toContain('2020')
+    expect(electron.openExternal).toHaveBeenCalledWith(RELEASES)
+  })
+
+  it('does not let the About window say « up to date » after a look of the menu', async () => {
+    forgetUpdateLooks()
+    electron.fetch.mockImplementation(answering(old))
+    await checkForUpdates(target(), settings)
+    expect(updateState(null)).toBeNull()
+  })
+
+  it('says a dropped update and the old feed in one notice, so that neither takes the place of the other', async () => {
+    setUpdateInstaller({ dropWithdrawn: async () => ({ kind: 'dropped', version: '0.1.1' }), canInstall: () => false, isReady: () => false, isDownloading: () => false, readyVersion: () => '' } as never)
+    electron.fetch.mockImplementation(answering({ ...old, tag_name: 'v0.2.0' }))
+    const showToast = vi.fn()
+    await checkForUpdates(target(showToast), settings, { searching: false })
+    expect(showToast).toHaveBeenCalledOnce()
+    const [message, , , more] = showToast.mock.calls[0] as [string, undefined, number, object]
+    expect(message).toContain(t('auto-update.la-version-version-a-ete-retiree-elle-n-est-pas-installee', { version: '0.1.1' }))
+    expect(message).toContain('2020')
+    expect(more).toEqual({ whole: true })
+  })
+
+  it('says a dropped update and the old feed in one notice of the background look, with nothing else to install', async () => {
+    setUpdateInstaller({ dropWithdrawn: async () => ({ kind: 'dropped', version: '0.1.1' }), canInstall: () => false, isReady: () => false, isDownloading: () => false, readyVersion: () => '' } as never)
+    electron.fetch.mockImplementation(answering(old))
+    const look = background()
+    await look.updater.check()
+    expect(look.showToast).toHaveBeenCalledOnce()
+    const [message, , , more] = look.showToast.mock.calls[0] as [string, undefined, number, object]
+    expect(message).toContain(t('auto-update.la-version-version-a-ete-retiree-elle-n-est-pas-installee', { version: '0.1.1' }))
+    expect(message).toContain('2020')
+    expect(more).toEqual({ whole: true })
+  })
+
+  it('goes whole in the notice of the offer of the background look', async () => {
+    electron.fetch.mockImplementation(answering({ ...old, tag_name: 'v0.2.0' }))
+    const look = background()
+    await look.updater.check()
+    expect(look.showToast).toHaveBeenCalledOnce()
+    const [message, , , more] = look.showToast.mock.calls[0] as [string, object, number, object]
+    expect(message).toContain('0.2.0')
+    expect(message).toContain('2020')
+    expect(more).toEqual({ whole: true })
+  })
+
+  it('opens nothing when the box is closed', async () => {
+    electron.fetch.mockImplementation(answering(old))
+    await checkForUpdates(target(), settings)
+    expect(electron.openExternal).not.toHaveBeenCalled()
+  })
+
+  it('still offers its newer version, with the warning in the sidebar beside it', async () => {
+    electron.fetch.mockImplementation(answering({ ...old, tag_name: 'v0.2.0' }))
+    const showToast = vi.fn()
+    await checkForUpdates(target(showToast), settings, { searching: false })
+    expect(shown().message).toBe(t('app-update.la-version-version-est-disponible', { version: '0.2.0' }))
+    expect(showToast).toHaveBeenCalledWith(expect.stringContaining('2020'), undefined, UPDATE_NOTICE_MS, { whole: true })
+  })
+
+  it('a feed in date says « up to date » as before', async () => {
+    electron.fetch.mockImplementation(answering({ ...release, expires: '2999-01-01T00:00:00Z' }))
+    const showToast = vi.fn()
+    await checkForUpdates(target(showToast), settings, { searching: false })
+    expect(shown().message).toBe(t('menu-actions.lucium-est-a-jour'))
+    expect(showToast).not.toHaveBeenCalled()
+  })
+
+  it('is told in the sidebar by the background look, with a button that opens the released versions and nothing from the feed', async () => {
+    electron.fetch.mockImplementation(answering(old))
+    const showToast = vi.fn()
+    const updater = createAutoUpdater({ settings: () => settings, update: vi.fn(), noticeWindow: () => ({ win: {} as never, browser: { showToast } }) })
+    await updater.check()
+    expect(showToast).toHaveBeenCalledOnce()
+    const [message, action, ms, more] = showToast.mock.calls[0] as [string, { label: string; run: () => void }, number, object]
+    expect(message).toContain('2020')
+    expect(ms).toBe(UPDATE_NOTICE_MS)
+    expect(more).toEqual({ whole: true })
+    action.run()
+    expect(electron.openExternal).toHaveBeenCalledWith(RELEASES)
+    expect(electron.showMessageBox).not.toHaveBeenCalled()
   })
 })

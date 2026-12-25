@@ -1,7 +1,7 @@
 // The anti-replay rule of the update feed (update-feed-date.ts): what a copy does with the date of publication of a feed, with no clock, no disk and no network.
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { t } from './i18n'
-import { FEED_MEMORY_MAX, cleanFeedDates, feedMemoryKey, judgeFeedDate, parsePubDate, readFeedDate, type FeedDates } from './update-feed-date'
+import { FEED_MEMORY_MAX, cleanFeedDates, expiredSince, feedMemoryKey, judgeFeedDate, parsePubDate, readFeedDate, type FeedDates } from './update-feed-date'
 import { updateOutcome, withdrawnVersions, type FeedAnswer } from './update-check'
 import type { FeedTarget } from './update-target'
 
@@ -275,5 +275,37 @@ describe('what the rule leaves as it was', () => {
     const judged = judgeFeedDate(answer(macFile('1.2.0', '2026-11-25T09:00:00Z')), address, MAC, { [address]: at('2026-11-24T09:00:00Z') })
     expect(updateOutcome('1.2.0', address, judged.answer, MAC)).toEqual({ kind: 'up-to-date', current: '1.2.0' })
     expect(updateOutcome('1.3.0', address, judged.answer, MAC)).toEqual({ kind: 'up-to-date', current: '1.3.0' })
+  })
+})
+
+describe('a feed that is out of date (`expires`)', () => {
+  const EXPIRES = '2027-02-21T09:00:00Z'
+  const file = windowsFile('1.2.0', '2026-11-23T09:00:00Z', { expires: EXPIRES })
+
+  it('is still accepted, offered and remembered, and is said old once the date is past', () => {
+    const judged = judgeFeedDate(answer(file), STABLE, WINDOWS, {})
+    expect(judged.answer.ok).toBe(true)
+    expect(judged.memory).toEqual({ [STABLE]: at('2026-11-23T09:00:00Z') })
+    expect(updateOutcome('1.1.0', STABLE, judged.answer, WINDOWS)).toMatchObject({ kind: 'available', offer: { version: '1.2.0' } })
+    expect(expiredSince(file, at(EXPIRES) + 1000)).toBe(at(EXPIRES))
+  })
+
+  it('is not said old up to the date itself', () => {
+    expect(expiredSince(file, at(EXPIRES))).toBeNull()
+    expect(expiredSince(file, at('2026-11-24T00:00:00Z'))).toBeNull()
+  })
+
+  it('a feed written before the key is read as before, and never said old', () => {
+    const old = windowsFile('1.2.0', '2026-11-23T09:00:00Z')
+    expect(judgeFeedDate(answer(old), STABLE, WINDOWS, {}).answer).toEqual(answer(old))
+    expect(expiredSince(old, at('2099-01-01T00:00:00Z'))).toBeNull()
+  })
+
+  it.each([['not a date', 'soon'], ['a number', 1], ['an impossible day', '2026-02-31T00:00:00Z']])('says nothing of an `expires` that is %s', (_what, expires) => {
+    expect(expiredSince({ expires }, at('2099-01-01T00:00:00Z'))).toBeNull()
+  })
+
+  it('says nothing of what is not a feed', () => {
+    for (const feed of [null, 'text', 3, [], undefined]) expect(expiredSince(feed, at('2099-01-01T00:00:00Z'))).toBeNull()
   })
 })

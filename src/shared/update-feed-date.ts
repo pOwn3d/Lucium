@@ -7,15 +7,20 @@
 // accepted for each address, and refuses a feed that is older. Equal is accepted (the same file read again, or two publications in the same second).
 //
 // Three properties are kept on purpose:
-// - the clock of the machine is never read. Only two dates of the signed feeds are compared, so a clock that is fast or slow changes nothing: it can neither
-//   refuse a good feed nor accept an old one;
+// - the clock of the machine never refuses or accepts a feed. Only two dates of the signed feeds are compared, so a clock that is fast or slow changes nothing
+//   here: it can neither refuse a good feed nor accept an old one;
 // - nothing is asked of the network and nothing leaves the machine: the memory is a date per address, kept by the main process in its own small file
 //   (main/update-feed-memory.ts), outside the profile's state, and never given to a page;
 // - the memory is kept per address of feed (`feedMemoryKey`), so that the test channel and the stable one, each with its own address, never meet.
 //
+// A copy with no memory (new, or never updated) has nothing to compare with. For it, the signed feed carries `expires` (update-feed-file.ts): past that instant
+// the person is told that the information is old (`expiredSince`, the one place the time of the machine counts, given by the caller). It only warns: the feed is
+// read, offered and remembered as before, so a clock that is wrong, or a long time without a publication, blocks nothing. A feed written before the key never
+// warns.
+//
 // What it does not do: the version offered is not compared with the one of the last feed (a rollback is a lower version under a later date, which the
 // withdrawal writes: main/publish-update.ts, `feedWithWithdrawn`). And a date that is wrongly far ahead in a signed feed would hold every later feed back: the
-// publication is where it is refused (`futureProblem`, which knows the clock of the maintainer's machine), not the copy, which never reads its clock.
+// publication is where it is refused (`futureProblem`, which knows the clock of the maintainer's machine), not the copy, which refuses nothing by its clock.
 
 import { t } from './i18n'
 import type { FeedAnswer } from './update-check'
@@ -57,6 +62,16 @@ export function readFeedDate(feed: Record<string, unknown>): FeedDate {
   if (written === undefined) return { kind: 'none' }
   const at = parsePubDate(written)
   return at === null ? { kind: 'invalid' } : { kind: 'date', at }
+}
+
+/**
+ * The `expires` of a signed feed when it is past at `now`, else null. A feed without the key, or with a value that is not a date, is not said old.
+ * It is a warning only: nothing here, or in `judgeFeedDate`, refuses a feed for it.
+ */
+export function expiredSince(feed: unknown, now: number): number | null {
+  if (typeof feed !== 'object' || feed === null || Array.isArray(feed)) return null
+  const at = parsePubDate((feed as Record<string, unknown>)['expires'])
+  return at !== null && now > at ? at : null
 }
 
 /**

@@ -6,9 +6,9 @@ import type { UpdateOutcome } from '@shared/update-check'
 
 let upToDate = false
 
-/** The outcome of a look, the menu's or the background one. A failed look keeps what was known. */
-export function rememberUpdateLook(kind: UpdateOutcome['kind']): void {
-  if (kind === 'up-to-date') upToDate = true
+/** The outcome of a look, the menu's or the background one. A failed look keeps what was known. A feed that is out of date (`expired`) cannot say « up to date ». */
+export function rememberUpdateLook(kind: UpdateOutcome['kind'], expired = false): void {
+  if (kind === 'up-to-date') upToDate = !expired
   else if (kind === 'available' || kind === 'withdrawn') upToDate = false
 }
 

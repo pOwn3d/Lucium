@@ -466,3 +466,133 @@ describe('an update that fixes a flaw the feed says is urgent', () => {
     expect(run.shown[0]!.urgent).toBeUndefined()
   })
 })
+
+// A server that is compromised can serve an old feed, rightly signed: past its `expires`, the person is told (update-feed-date.ts, `expiredSince`).
+describe('a feed that is out of date', () => {
+  const EXPIRES = '2027-02-21T09:00:00Z'
+  const PAST = Date.parse(EXPIRES) + HOUR
+  const dated = (version: string): FeedAnswer => ({ ok: true, json: { ...(releaseFile(version) as { json: object }).json, expires: EXPIRES } })
+  const run = (p: ReturnType<typeof profile>, answer: () => FeedAnswer, window: () => boolean = () => true, installed: InstallerState | null = null) => {
+    const told: number[] = []
+    const shown: UpdateNotice[] = []
+    const updater = new AutoUpdater({
+      settings: p.settings,
+      version: '0.2.1',
+      target: { platform: 'darwin', arch: 'arm64' },
+      platform: 'darwin',
+      feed: () => FEED,
+      fetchFeed: async () => answer(),
+      notify: (notice) => (window() ? (shown.push(notice), true) : false),
+      notifyExpired: (notice) => (window() ? (told.push(notice.since), true) : false),
+      remember: (updateNotices) => p.set({ updateNotices }),
+      installer: () => installed,
+      now: () => p.clock.now
+    })
+    return { updater, told, shown }
+  }
+
+  it('is told once a run when it offers nothing newer, and no longer says « up to date » to the About window', async () => {
+    forgetUpdateLooks()
+    const p = profile()
+    p.clock.now = PAST
+    const { updater, told } = run(p, () => dated('0.2.1'))
+    expect((await updater.check())?.kind).toBe('up-to-date')
+    await updater.check()
+    expect(told).toEqual([Date.parse(EXPIRES)])
+    expect(updateState(null)).toBeNull()
+  })
+
+  it('is not told while the feed is still in date', async () => {
+    forgetUpdateLooks()
+    const p = profile()
+    p.clock.now = Date.parse(EXPIRES) - HOUR
+    const { updater, told } = run(p, () => dated('0.2.1'))
+    await updater.check()
+    expect(told).toEqual([])
+    expect(updateState(null)).toEqual({ kind: 'current' })
+  })
+
+  it('goes with the offer it makes, in the same notice, shown at the first look and said once', async () => {
+    const p = profile()
+    p.clock.now = PAST
+    const { updater, told, shown } = run(p, () => dated('0.2.2'))
+    await updater.check()
+    expect(shown.map((n) => [n.version, n.expired])).toEqual([['0.2.2', Date.parse(EXPIRES)]])
+    expect(updater.offer()).toBe(false)
+    expect(told).toEqual([])
+  })
+
+  it('leaves first place to the fix of an exploited flaw', async () => {
+    const p = profile()
+    p.clock.now = PAST
+    const urgent: FeedAnswer = { ok: true, json: { ...(dated('0.2.2') as { json: object }).json, security: '0.2.2' } }
+    const { updater, told, shown } = run(p, () => urgent)
+    await updater.check()
+    expect(shown.map((n) => [n.urgent, n.expired])).toEqual([[true, Date.parse(EXPIRES)]])
+    expect(told).toEqual([])
+  })
+
+  it('is told alone when the notice of the offer was given up', async () => {
+    const p = profile({ updateNotices: { version: '0.2.2', shown: 3 } })
+    p.clock.now = PAST
+    const { updater, told, shown } = run(p, () => dated('0.2.2'))
+    await updater.check()
+    expect(shown).toEqual([])
+    expect(told).toEqual([Date.parse(EXPIRES)])
+  })
+
+  it('is not said over a download the person started', async () => {
+    const p = profile()
+    p.clock.now = PAST
+    const { updater, told, shown } = run(p, () => dated('0.2.2'), () => true, installer({ isDownloading: true }))
+    await updater.check()
+    expect([told, shown]).toEqual([[], []])
+  })
+
+  it('waits for a window that may show it', async () => {
+    const p = profile()
+    p.clock.now = PAST
+    let open = false
+    const { updater, told } = run(p, () => dated('0.2.1'), () => open)
+    await updater.check()
+    expect(told).toEqual([])
+    open = true
+    expect(updater.offer()).toBe(true)
+    expect(told).toHaveLength(1)
+  })
+
+  it('stays known through a look that fails, and is forgotten once a feed in date is read', async () => {
+    const p = profile()
+    p.clock.now = PAST
+    let next: FeedAnswer = dated('0.2.1')
+    let open = false
+    const { updater, told } = run(p, () => next, () => open)
+    await updater.check()
+    next = { ok: false, reason: 'offline' }
+    await updater.check()
+    open = true
+    expect(updater.offer()).toBe(true)
+    const again = run(p, () => next, () => open)
+    open = false
+    next = dated('0.2.1')
+    await again.updater.check()
+    next = releaseFile('0.2.1')
+    await again.updater.check()
+    open = true
+    expect(again.updater.offer()).toBe(false)
+    expect(told).toHaveLength(1)
+    expect(again.told).toEqual([])
+  })
+
+  it('is not told once the switch of the look is off', async () => {
+    const p = profile()
+    p.clock.now = PAST
+    let open = false
+    const { updater, told } = run(p, () => dated('0.2.1'), () => open)
+    await updater.check()
+    p.set({ autoUpdate: false })
+    open = true
+    expect(updater.offer()).toBe(false)
+    expect(told).toEqual([])
+  })
+})

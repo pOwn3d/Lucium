@@ -843,6 +843,9 @@ describe('the date of the feed a withdrawal writes', () => {
     const plain = JSON.parse(unsignedFeedOf('1.0.1')) as { releases: Array<{ updateTo: Record<string, unknown> }> }
     const back = JSON.parse(redated) as typeof plain & { withdrawn?: string[] }
     delete back.withdrawn
+    // The validity is counted again from the run, as for a feed published today.
+    expect((back as { expires?: string }).expires).toBe('2027-02-19T08:00:00Z')
+    delete (back as { expires?: string }).expires
     back.releases[0]!.updateTo['pub_date'] = plain.releases[0]!.updateTo['pub_date']
     expect(back).toEqual(plain)
     // Without a date to give, the feed keeps its own, as it always did.

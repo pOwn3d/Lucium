@@ -12,6 +12,7 @@ import {
   withoutDrop,
   type DroppedNotice,
   type DroppedUpdate,
+  type ExpiredNotice,
   type InstallerState,
   type UpdateNotice,
   type UpdateNoticeMemory
@@ -20,6 +21,7 @@ import type { Settings } from '@shared/model'
 import { autoUpdateKey, autoUpdateOn } from '@shared/platform'
 import type { FeatureGates } from './feature-gate'
 import { feedAnswer, feedFetchInit, updateOutcome, urgentSecurityFix, withdrawnVersions, type FeedAnswer, type UpdateOffer, type UpdateOutcome } from '@shared/update-check'
+import { expiredSince } from '@shared/update-feed-date'
 import type { FeedTarget } from '@shared/update-target'
 import { currentFeedTarget } from './update-target'
 import { currentBackgroundFeed } from './update-source'
@@ -44,6 +46,8 @@ export interface AutoUpdateDeps {
   notify: (notice: UpdateNotice) => boolean
   /** The same, for a dropped update told alone (the feed offers nothing else to install); absent, it is not told. */
   notifyDropped?: (notice: DroppedNotice) => boolean
+  /** The same, for a feed that is out of date (`expires`); absent, it is not told. */
+  notifyExpired?: (notice: ExpiredNotice) => boolean
   /** Keeps the memory of the notices in the profile (`Settings.updateNotices`). */
   remember: (memory: UpdateNoticeMemory) => void
   /** The installer of this run (app-update.ts), or null: this run installs nothing, and the notice opens the download page. */
@@ -60,7 +64,8 @@ export interface AutoUpdateDeps {
  * launch, then every AUTO_UPDATE_PERIOD_MS) and offers it in a notice of the sidebar (shared/auto-update.ts says when); a running version the feed
  * lists as withdrawn is told so in the same notice. Quiet otherwise: up to date,
  * no feed, or a failed look (written to the log, tried again at the next look); the menu's check is the one that reports those. It downloads nothing:
- * « Installer » in the notice does (app-update.ts).
+ * « Installer » in the notice does (app-update.ts). A feed past its `expires` is told too, once a run: in the notice of the offer when there is one, else
+ * alone. A copy that was served an old feed would otherwise hear nothing.
  */
 export class AutoUpdater {
   /**
@@ -71,6 +76,9 @@ export class AutoUpdater {
   private waiting: { offer: UpdateOffer | null; withdrawn: boolean; installable: boolean; urgent?: true; dropped?: DroppedUpdate } | null = null
   /** The last notice shown in this run: the same version waits UPDATE_NOTICE_PAUSE_MS before it is shown again. */
   private lastShown: { version: string; at: number } | null = null
+  /** The `expires` of the last feed read, when it is past; and whether this run already said so. */
+  private expiredAt: number | null = null
+  private expiredTold = false
   private timers: Array<ReturnType<typeof setTimeout> | ReturnType<typeof setInterval>> = []
   private unwatch: (() => void) | null = null
 
@@ -84,7 +92,9 @@ export class AutoUpdater {
     const dropped = await this.dropWithdrawn(answer)
     const told = dropped ? { dropped } : {}
     const outcome = updateOutcome(this.deps.version, feed, answer, this.deps.target ?? currentFeedTarget())
-    rememberUpdateLook(outcome.kind)
+    // A feed that could not be read says nothing about the age of the one before.
+    if (answer.ok && outcome.kind !== 'failed') this.expiredAt = expiredSince(answer.json, this.deps.now?.() ?? Date.now())
+    rememberUpdateLook(outcome.kind, this.expiredAt !== null)
     if (outcome.kind === 'available') {
       // The feed says the flaw is exploited and this version fixes it (shared/update-check.ts): the notice is not held back by the cap.
       const urgent = urgentSecurityFix(answer.ok ? answer.json : null, this.deps.version, outcome.offer.version)
@@ -96,7 +106,10 @@ export class AutoUpdater {
     } else if (dropped) {
       this.waiting = { offer: null, withdrawn: false, installable: false, dropped }
       this.offer()
-    } else if (outcome.kind === 'up-to-date') this.waiting = null
+    } else if (outcome.kind === 'up-to-date') {
+      this.waiting = null
+      this.tellExpired()
+    }
     // A failed look shows nothing: an offer found before still waits, and the next look tries again.
     return outcome
   }
@@ -117,6 +130,11 @@ export class AutoUpdater {
 
   /** Shows the notice of the offer that waits, when its rules and a window allow it; true when it was shown. Asks nothing of the network. */
   offer(): boolean {
+    // The offer goes first, a flaw or a withdrawal above all; the old feed is told alone only when no notice of an offer comes.
+    return this.showWaiting() || this.tellExpired()
+  }
+
+  private showWaiting(): boolean {
     const waiting = this.waiting
     if (!waiting) return false
     const settings = this.deps.settings()
@@ -128,7 +146,8 @@ export class AutoUpdater {
     const { offer, dropped } = waiting
     if (offer === null) {
       // Nothing else to install: the drop alone is told, once.
-      if (!dropped || this.deps.notifyDropped?.({ kind: 'dropped', dropped }) !== true) return false
+      if (!dropped || this.deps.notifyDropped?.({ kind: 'dropped', dropped, ...this.expiredToSay() }) !== true) return false
+      this.expiredSaid()
       this.waiting = null
       this.deps.remember(withoutDrop(memory))
       return true
@@ -148,12 +167,31 @@ export class AutoUpdater {
       return false
     }
     const version = kind === 'restart' ? installer?.readyVersion() || offer.version : offer.version
-    const shown = this.deps.notify({ kind, version, offer, current: this.deps.version, ...(waiting.withdrawn ? { withdrawn: true } : {}), ...(waiting.urgent ? { urgent: true as const } : {}), ...(dropped ? { dropped } : {}), accepted: () => this.accepted(offer.version) })
+    const shown = this.deps.notify({ kind, version, offer, current: this.deps.version, ...(waiting.withdrawn ? { withdrawn: true } : {}), ...(waiting.urgent ? { urgent: true as const } : {}), ...(dropped ? { dropped } : {}), ...this.expiredToSay(), accepted: () => this.accepted(offer.version) })
     if (!shown) return false
+    this.expiredSaid()
     this.waiting = null
     this.lastShown = { version: offer.version, at: now }
     // The showings of an urgent notice are not counted: the cap is the ordinary notice's, and takes up where it was.
     if (!waiting.urgent) this.deps.remember(afterNoticeShown(memory, offer.version))
+    return true
+  }
+
+  /** What the notice of an offer says of the age of the feed: nothing once this run has said it. */
+  private expiredToSay(): { expired?: number } {
+    return this.expiredAt === null || this.expiredTold ? {} : { expired: this.expiredAt }
+  }
+
+  private expiredSaid(): void {
+    if (this.expiredAt !== null) this.expiredTold = true
+  }
+
+  private tellExpired(): boolean {
+    // Not over a download the person started: its notice is the one on screen.
+    if (this.deps.installer?.()?.isDownloading()) return false
+    if (this.expiredAt === null || this.expiredTold || !autoUpdateOn(this.deps.settings(), this.deps.platform ?? process.platform)) return false
+    if (this.deps.notifyExpired?.({ kind: 'expired', since: this.expiredAt }) !== true) return false
+    this.expiredTold = true
     return true
   }
 
@@ -177,6 +215,7 @@ export class AutoUpdater {
     this.unwatch?.()
     this.unwatch = null
     this.waiting = null
+    this.expiredAt = null
   }
 }
 
@@ -239,6 +278,12 @@ export function createAutoUpdater(host: AutoUpdateHost): AutoUpdater {
       return true
     },
     notifyDropped: (notice) => {
+      const target = host.noticeWindow()
+      if (!target) return false
+      showUpdateNotice(target, notice, updateInstaller())
+      return true
+    },
+    notifyExpired: (notice) => {
       const target = host.noticeWindow()
       if (!target) return false
       showUpdateNotice(target, notice, updateInstaller())
