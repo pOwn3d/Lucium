@@ -4,6 +4,7 @@
 
 import { execFileSync } from 'node:child_process'
 import { existsSync, statSync } from 'node:fs'
+import { rm } from 'node:fs/promises'
 import { win32 } from 'node:path'
 import type { SidebarState } from '@shared/model'
 import { spacedWindowTitle } from '@shared/window-names'
@@ -851,4 +852,16 @@ export const inPlus = <T extends { label?: string; submenu?: unknown }>(items: r
 export function cookiePartitionOf(relativePath: string): string | null {
   const found = /^(?:Partitions[\\/]([^\\/]+)[\\/])?Network[\\/]Cookies(?:-journal)?$/.exec(relativePath)
   return found ? decodeURIComponent(found[1] ?? '') : null
+}
+
+/**
+ * Removes a scratch folder of a suite. On Windows a file that was just read can keep its folder for a moment (ENOTEMPTY): tried again, without
+ * blocking the loop that lets this process close it. A folder that stays is logged and does not throw, so that it never hides the failure of a check.
+ */
+export async function removeScratchDir(path: string, remove: (path: string) => Promise<void> = (dir) => rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })): Promise<void> {
+  try {
+    await remove(path)
+  } catch (error) {
+    console.warn(`[smoke] cannot remove the scratch folder ${path}:`, error)
+  }
 }

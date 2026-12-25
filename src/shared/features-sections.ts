@@ -3,8 +3,13 @@
 // it, opens every section that has one and leaves the others out; a line says its cost with tags (« Mémoire », « Réseau »…), not with a sentence.
 // Pure: the page (renderer/FeaturesPage.tsx) draws it and the window keeps the state.
 
-import type { Feature, FeatureCost } from './features'
+import { featureById, type Feature, type FeatureCost, type FeatureId } from './features'
+import { CATALOGUE_FEATURES } from './settings-catalog'
+import { settingShown } from './settings-platform'
 import { matchesWords, queryWords } from './settings-search'
+
+/** The features the page lists on this system, in its order: one whose setting does nothing here has no line and is not counted. */
+export const listedFeatures = (platform: unknown): FeatureId[] => CATALOGUE_FEATURES.filter((id) => settingShown(featureById(id).key, platform))
 
 /** The key under which the renderer keeps which sections a person opened or closed. */
 export const FEATURES_FOLD_KEY = 'lucium.features-fold'

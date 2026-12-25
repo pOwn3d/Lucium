@@ -16,13 +16,13 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { BrowserWindow, ipcMain, net, session, type WebContents } from 'electron'
 import { adsBlockingPatch } from '@shared/blocker'
-import { costTagsOf } from '@shared/features-sections'
+import { costTagsOf, listedFeatures } from '@shared/features-sections'
 import { t } from '@shared/i18n'
 import { defaultFeaturesPatch, featureById, featurePatch, FEATURES, isFeatureOn, isFeatureShownOn, type FeatureId } from '@shared/features'
 import { SETTINGS_PAGES, type SettingsPage } from '@shared/ipc'
 import { MEDIA_BRIDGE } from '@shared/media-player'
 import { defaultSettings, type Settings } from '@shared/model'
-import { CATALOGUE_FEATURES, categoryResetPlan, FEATURE_ONLY_SWITCHES, isResettable, SETTINGS_KEYS, settingsPaneLabel, type SettingKey } from '@shared/settings-catalog'
+import { categoryResetPlan, FEATURE_ONLY_SWITCHES, isResettable, SETTINGS_KEYS, settingsPaneLabel, type SettingKey } from '@shared/settings-catalog'
 import { BackupFiles } from './backup-store'
 import type { SmokeContext } from './smoke'
 import { AutoUpdater, gateAutoUpdate } from './shell/auto-update'
@@ -468,7 +468,7 @@ export async function smokeFeatures(ctx: SmokeContext, check: Check): Promise<vo
 const settingsWindows = () => BrowserWindow.getAllWindows().filter((w) => w.getTitle() === 'Réglages')
 
 /**
- * The features in the Settings window, driven the way a user does. The features to add are the lines of « Fonctions en option » (CATALOGUE_FEATURES),
+ * The features in the Settings window, driven the way a user does. The features to add are the lines of « Fonctions en option » (listedFeatures),
  * each with its cost said in a sentence; the others are switched in the category of their setting, and the ones with no row of their own by a switch of
  * their own there (FEATURE_ONLY_SWITCHES), with no mark of their cost.
  */
@@ -515,13 +515,13 @@ async function smokePane(ctx: SmokeContext, check: Check, set: (patch: Partial<S
     check(`${name}: …and says nothing of its cost (only « Fonctions en option » says it)`, rows.every((row) => row !== null && !row.mark), JSON.stringify(ids.map((id, n) => [id, rows[n]?.mark])))
   }
 
-  // « Fonctions en option »: the 29 features to add, one line each, with the state of its setting and its cost said in a sentence.
+  // « Fonctions en option »: the features to add that this system offers, one line each, with the state of its setting and its cost said in a sentence.
   check('Fonctions en option is shown', await show('features'), JSON.stringify(await current()))
   const lines = await run<Array<{ key: string; checked: boolean; label: string; cost: string }>>(
     wc,
     `[...document.querySelectorAll('.settings-content .pref-feature')].map((row) => ({ key: row.dataset.setting, checked: row.querySelector('input[role=switch]').checked, label: row.querySelector('input[role=switch]').getAttribute('aria-label'), cost: [...row.querySelectorAll('.pref-cost li')].map((tag) => tag.textContent).join('|') }))`
   )
-  const expected = CATALOGUE_FEATURES.map((id) => ({ key: featureById(id).key, checked: isFeatureShownOn(settings(), id), label: labelOf(id), cost: costTagsOf(featureById(id)).map((tag) => t(`settings.fonctions-cout-${tag}`)).join('|') }))
+  const expected = listedFeatures(process.platform).map((id) => ({ key: featureById(id).key, checked: isFeatureShownOn(settings(), id), label: labelOf(id), cost: costTagsOf(featureById(id)).map((tag) => t(`settings.fonctions-cout-${tag}`)).join('|') }))
   check('…one line for each feature to add, in its order, with its name, the state of its setting and its cost in a sentence', JSON.stringify(lines) === JSON.stringify(expected), JSON.stringify(lines.filter((line, n) => JSON.stringify(line) !== JSON.stringify(expected[n]))))
 
   // The lock changes only through its own handler (the interface is refused a patch that names it): Vie privée et sécurité shows it with a button that

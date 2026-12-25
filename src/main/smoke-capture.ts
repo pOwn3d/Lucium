@@ -11,7 +11,7 @@
 // replaced by a recorder. Called from the engine smoke test: `await smokeCapture(ctx, check)`. `runCaptureSmoke` is the same with its own
 // report, for LUCIUM_SMOKE_ONLY=capture (quick loop).
 
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
@@ -26,7 +26,7 @@ import type { SmokeContext } from './smoke'
 import { captureActivePage, captureActivePagePortrait } from './shell/capture'
 import { getAutomation } from './shell/automation'
 import { getWindowManager } from './shell/windows'
-import { noteCheck, recorderOf, sleep, waiterOf, skippedBecause, FACTS } from './smoke-kit'
+import { noteCheck, recorderOf, removeScratchDir, sleep, waiterOf, skippedBecause, FACTS } from './smoke-kit'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
 
@@ -213,6 +213,8 @@ export async function smokeCapture(ctx: SmokeContext, check: Check): Promise<voi
   // The settings a run changes, put back at the end.
   const savedAutomation = { urlAutomation: saved.urlAutomation, annotateCapture: saved.annotateCapture, searchUrlTemplate: saved.searchUrlTemplate, linkRoutes: saved.linkRoutes, externalLinksInLittleArc: saved.externalLinksInLittleArc }
   let extraSpace: string | null = null
+  // Removed at the end: on Windows it cannot go while the tab that shows its page is open.
+  let finderDir: string | null = null
 
   try {
     // The suites of the chain share one process: nothing a previous one left open is in the way.
@@ -565,7 +567,7 @@ export async function smokeCapture(ctx: SmokeContext, check: Check): Promise<voi
 
     // A file the Finder opens with Lucium ('open-file'): a tab of the main window with its file address, even when the links of other applications go to
     // a mini window; a type a tab would download opens nothing. (Written to be run by the engine pass: not run when it was added.)
-    const finderDir = mkdtempSync(join(tmpdir(), 'lucium-open-file-'))
+    finderDir = mkdtempSync(join(tmpdir(), 'lucium-open-file-'))
     const finderPage = join(finderDir, 'ma page.html')
     writeFileSync(finderPage, '<title>from the finder</title><p>hello</p>')
     writeFileSync(join(finderDir, 'setup.dmg'), 'not a page')
@@ -584,7 +586,6 @@ export async function smokeCapture(ctx: SmokeContext, check: Check): Promise<voi
     // No wait: the entry decides and acts before it returns (index.ts): a tab it opens is there at once.
     check('open-file: a type a tab would download, and a path that is not absolute, open nothing', tabCount() === tabsFinder, String(tabCount() - tabsFinder))
     patch({ externalLinksInLittleArc: false })
-    rmSync(finderDir, { recursive: true, force: true })
 
     // Hostile and malformed addresses: nothing opens.
     const warn = console.warn
@@ -656,9 +657,11 @@ export async function smokeCapture(ctx: SmokeContext, check: Check): Promise<voi
     if (extraSpace) browser.dispatch({ type: 'space/delete', id: extraSpace })
     await clipboard.writeText(clipboardBefore)
     app.setPath('pictures', picturesBefore)
-    rmSync(pictures, { recursive: true, force: true })
     server.close()
     server.closeAllConnections()
+    // Last, once the tabs that showed their files are closed.
+    if (finderDir) await removeScratchDir(finderDir)
+    await removeScratchDir(pictures)
   }
 }
 
