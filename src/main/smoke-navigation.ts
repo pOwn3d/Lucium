@@ -367,7 +367,7 @@ export async function smokeNavigation(ctx: SmokeContext, check: Check): Promise<
       // A fixed wait, for want of a witness: the release goes to the panel, which takes it and sends nothing back.
       await sleep(120)
       check('tab-cycle: the panel stays after Tab is released, as long as ⌃ is held', browser.currentPanel() === 'tabcycle' && activeId() === t1)
-      // Geometry of the panel: 632 x 265 for three tabs, centred in the window, cards of 200 x 176, the selected one on the accent.
+      // Geometry of the panel: 560 x 216 for three tabs, centred in the window, cards of 164 x 142, the selected one on the accent.
       await sleep(150)
       const tcDiag = await evaluate<string>(ui, `document.visibilityState + ' focus=' + document.hasFocus() + ' | ' + (document.getElementById('root')?.innerHTML ?? 'no root').slice(0, 120)`)
       check('tab-cycle: (diagnostic) what the overlay shows while the panel is up', tcDiag.includes('tc-panel'), tcDiag)
@@ -376,9 +376,9 @@ export async function smokeNavigation(ctx: SmokeContext, check: Check): Promise<
       const box = await evaluate<Rect | null>(ui, `(() => { const el = document.querySelector('.tc-panel'); if (!el) return null; const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height } })()`)
       const absolute = box ? { x: layer.x + box.x, y: layer.y + box.y, width: box.width, height: box.height } : null
       const expectedWidth = cyclePanelWidth(3, win1.width)
-      check('tab-cycle: the panel is 494 x 242 for three tabs, centred in the window', expectedWidth === 494 && sameRect(absolute, { x: (win1.width - 494) / 2, y: (win1.height - CYCLE_PANEL.height) / 2, width: 494, height: CYCLE_PANEL.height }, 1.5), `${show(absolute)} window ${win1.width}x${win1.height}`)
+      check('tab-cycle: the panel is 560 x 216 for three tabs, centred in the window', expectedWidth === 560 && sameRect(absolute, { x: (win1.width - 560) / 2, y: (win1.height - CYCLE_PANEL.height) / 2, width: 560, height: CYCLE_PANEL.height }, 1.5), `${show(absolute)} window ${win1.width}x${win1.height}`)
       const cards = await evaluate<Array<Rect & { selected: boolean; title: string; hasImage: boolean }>>(ui, `[...document.querySelectorAll('.tc-card')].map((el) => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height, selected: el.classList.contains('selected'), title: (el.getAttribute('aria-label') ?? '').split(' · ')[0], hasImage: !!el.querySelector('img.tc-img') } })`)
-      check('tab-cycle: one card of 150 x 142 per tab, in the order of use: Un (on screen), Trois, Deux; the second is selected', cards.length === 3 && cards.map((c) => c.title).join() === 'Un,Trois,Deux' && cards.every((c) => near(c.width, CYCLE_PANEL.card.width, 0.6) && near(c.height, CYCLE_PANEL.card.height, 0.6)) && cards.map((c) => c.selected).join() === 'false,true,false', JSON.stringify(cards))
+      check('tab-cycle: one card of 164 x 142 per tab, in the order of use: Un (on screen), Trois, Deux; the second is selected', cards.length === 3 && cards.map((c) => c.title).join() === 'Un,Trois,Deux' && cards.every((c) => near(c.width, CYCLE_PANEL.card.width, 0.6) && near(c.height, CYCLE_PANEL.card.height, 0.6)) && cards.map((c) => c.selected).join() === 'false,true,false', JSON.stringify(cards))
       check('tab-cycle: Un was on screen long enough to have a picture; Trois and Deux were never shown: no picture (the crossed eye)', cards[0]?.hasImage === true && cards[1]?.hasImage === false && cards[2]?.hasImage === false, JSON.stringify({ pictureOfT1, hasImage: cards.map((c) => c.hasImage) }))
       const shot = await ui.capturePage()
       const scale = shot.getSize().width / layer.width
@@ -520,8 +520,8 @@ export async function smokeNavigation(ctx: SmokeContext, check: Check): Promise<
       await waitFor(() => browser.currentPanel() === 'tabcycle')
       await sleep(250)
       const pairShows = await overlayShows()
-      const pairCards = await evaluate<Array<{ members: number }>>(ui, `[...document.querySelectorAll('.tc-card')].map((el) => ({ members: el.querySelectorAll('.tc-icon').length || 1 }))`)
-      check('tab-cycle: the two panes of a split view are one entry, with two pastilles under its picture', pairCards.length === 2 && pairCards.map((c) => c.members).join() === '1,2', JSON.stringify({ pairCards, panel: browser.currentPanel(), shows: pairShows, events: uiEvents.slice(-6) }))
+      const pairCards = await evaluate<Array<{ members: number }>>(ui, `[...document.querySelectorAll('.tc-card')].map((el) => ({ members: el.querySelector('.tc-thumb')?.childElementCount ?? 0 }))`)
+      check('tab-cycle: the two panes of a split view are one entry, with the two panes side by side in its picture', pairCards.length === 2 && pairCards.map((c) => c.members).join() === '1,2', JSON.stringify({ pairCards, panel: browser.currentPanel(), shows: pairShows, events: uiEvents.slice(-6) }))
       releaseTab()
       releaseControl()
       await waitFor(() => browser.currentPanel() === null)

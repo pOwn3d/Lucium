@@ -232,7 +232,9 @@ export async function smokeIsoMenus({ browser, store, engine, history, win, over
     const featuresBefore = Object.fromEntries(Object.keys(withFeatures).map((key) => [key, (state().settings as unknown as Record<string, boolean>)[key]]))
     browser.dispatch({ type: 'settings/update', patch: { keyBindings: Object.fromEntries(unique), ...withFeatures } })
     const shown = new Set(walk(menu().items).map((i) => String(i.accelerator ?? '')))
-    const unhosted = unique.filter(([id, accelerator]) => !NO_MENU_ENTRY.has(id) && !(id === 'share' && !FACTS.shareSheet) && !shown.has(accelerator)).map(([id]) => id)
+    // With no closed window to bring back, the entry is greyed out and has no submenu to hold the shortcut.
+    const noClosedWindow = walk(menu().items).some((i) => i.label === 'Rouvrir une fenêtre fermée' && !i.enabled)
+    const unhosted = unique.filter(([id, accelerator]) => !NO_MENU_ENTRY.has(id) && !(id === 'share' && !FACTS.shareSheet) && !(id === 'reopenWindow' && noClosedWindow) && !shown.has(accelerator)).map(([id]) => id)
     check('every command of the shortcut list is the shortcut of a menu entry (Settings › Shortcuts changes the menu)', unhosted.length === 0, unhosted.join(', '))
     browser.dispatch({ type: 'settings/update', patch: { keyBindings: {}, ...featuresBefore } })
     // The shortcuts of extensions come from their manifests, two of the probes may suggest the same one.

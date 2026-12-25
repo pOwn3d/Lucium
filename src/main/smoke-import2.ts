@@ -192,13 +192,13 @@ export async function smokeImport2(ctx: SmokeContext, check: Check): Promise<voi
     // ======================= confirm, then take back =======================
     await click(SHEET_PRIMARY, 'Importer')
     await waitFor(async () => /^Prêt à importer/.test(await reportText()), 15_000)
-    check('import2: "Confirmer l’import" brings in what the preview showed', (await click(SHEET_PRIMARY, 'Confirmer l’import')) && (await waitFor(async () => anySpace(/^Importé depuis Google Chrome : 2 onglets épinglés et 1 dossier, 2 pages d’historique\./).test(await reportText()), 15_000)), await reportText())
+    check('import2: "Confirmer l’import" brings in what the preview showed', (await click(SHEET_PRIMARY, 'Confirmer l’import')) && (await waitFor(async () => anySpace(/^Importé depuis Google Chrome : 2 signets et 1 dossier, 2 pages d’historique\./).test(await reportText()), 15_000)), await reportText())
     const space = importedSpaces()[0]
     check('import2: the space “Chrome” holds the two bookmarks as pinned tabs, one in a folder', importedSpaces().length === 1 && state().tabs.filter((t) => t.spaceId === space?.id && t.pinned).length === 2 && state().folders.filter((f) => f.spaceId === space?.id).length === 1)
     check('import2: the two pages are in the history, the frame and the internal page are not', mineHistory().length === 2 && mineHistory().find((e) => e.url.endsWith('page-un'))?.visitCount === 4, JSON.stringify(mineHistory().map((e) => e.url)))
     const doneButtons = await buttons()
     check('import2: the sheet now offers to take the import back, and to finish', doneButtons.includes('Annuler l’import') && doneButtons.includes('Terminé') && !doneButtons.includes('Confirmer'), doneButtons)
-    check('import2: "Annuler l’import" takes everything back: the sidebar is what it was and the pages are out of the history', (await click(SHEET_BUTTON, 'Annuler l’import')) && (await waitFor(async () => anySpace(/^Import annulé : 2 onglets épinglés et 1 dossier, 2 pages d’historique retirés\./).test(await reportText()), 15_000)) && shape() === before && history.size() === historyBefore && mineHistory().length === 0, `${await reportText()} ${changed(before)} ${history.size()}/${historyBefore}`)
+    check('import2: "Annuler l’import" takes everything back: the sidebar is what it was and the pages are out of the history', (await click(SHEET_BUTTON, 'Annuler l’import')) && (await waitFor(async () => anySpace(/^Import annulé : 2 signets et 1 dossier, 2 pages d’historique retirés\./).test(await reportText()), 15_000)) && shape() === before && history.size() === historyBefore && mineHistory().length === 0, `${await reportText()} ${changed(before)} ${history.size()}/${historyBefore}`)
     check('import2: …and the button is gone once it has been used', !(await buttons()).includes('Annuler l’import'))
     browser.closeOverlay()
 

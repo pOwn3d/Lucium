@@ -298,6 +298,9 @@ export async function smokeSpaces2(ctx: SmokeContext, check: Check): Promise<voi
     const switchRect = (label: string) => evaluate<Rect | null>(sw, `(() => { const row = ${rowScript(label)}; const el = row?.querySelector('input[role=switch]'); if (!el) return null; const fold = el.closest('details'); if (fold && !fold.open) fold.open = true; el.scrollIntoView({ block: 'center' }); const b = el.getBoundingClientRect(); return { x: b.x, y: b.y, width: b.width, height: b.height } })()`)
     for (const [label, key, pane] of SWITCHES) {
       check(`settings: the page ${pane} is shown`, await showPage(pane))
+      // Opening the fold of the line redraws the page (the heading over the folded sections goes): it is measured again once that is done.
+      await switchRect(label)
+      await sleep(400)
       const rect = await switchRect(label)
       check(`settings: "${label}…" is there, off`, !!rect && settings()[key] === false, show(rect))
       if (!rect) continue

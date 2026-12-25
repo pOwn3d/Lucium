@@ -351,10 +351,12 @@ export async function smokeSettings(ctx: SmokeContext, check: Check): Promise<vo
     await waitFor(async () => (await textOf(wc, '.dialog h2')) === frenchSpaces('Appliquer à tous les profils ?'))
     await clickText(wc, 'Seulement ce profil')
     check('“Seulement ce profil” changes the default and keeps the others at their delay', await waitFor(() => settings().autoArchiveHours === 24 && settings().profiles['projet-test']?.autoArchiveHours === 12 && settings().profiles['smoke-work']?.autoArchiveHours === 12), JSON.stringify({ top: settings().autoArchiveHours, profiles: settings().profiles }))
-    check('and says what will happen', (await waitFor(async () => (await textOf(wc, '.pref-message')).includes('après 1 jour'))) && (await textOf(wc, '.pref-message')).includes(frenchSpaces('les onglets du profil « Profil par défaut »')), await textOf(wc, '.pref-message'))
+    // The notice of the delay, not the line that says the values hold for this profile only (both are `.pref-message`).
+    const notice = '.profile-details .pref-message[role="status"]'
+    check('and says what will happen', (await waitFor(async () => (await textOf(wc, notice)).includes('après 1 jour'))) && (await textOf(wc, notice)).includes(frenchSpaces('les onglets du profil « Profil par défaut »')), await textOf(wc, notice))
 
     await setArchive(wc, 0)
-    check('with no profile left that follows it, the change applies without a question, and “never” is worded as such', (await waitFor(() => settings().autoArchiveHours === 0)) && (await evaluate<number>(wc, `document.querySelectorAll('.dialog').length`)) === 0 && (await waitFor(async () => (await textOf(wc, '.pref-message')) === 'Lucium n’archivera jamais vos onglets automatiquement.')), await textOf(wc, '.pref-message'))
+    check('with no profile left that follows it, the change applies without a question, and “never” is worded as such', (await waitFor(() => settings().autoArchiveHours === 0)) && (await evaluate<number>(wc, `document.querySelectorAll('.dialog').length`)) === 0 && (await waitFor(async () => (await textOf(wc, notice)) === 'Lucium n’archivera jamais vos onglets automatiquement.')), await textOf(wc, notice))
 
     browser.dispatch({ type: 'settings/update', patch: { profiles: {} } })
     await sleep(300)
@@ -366,7 +368,7 @@ export async function smokeSettings(ctx: SmokeContext, check: Check): Promise<vo
     // Renaming to a name that exists is refused with the message, and the name stays.
     await clickText(wc, 'Projet Test', '.profile-pick')
     await waitFor(async () => (await textOf(wc, '.profile-pick.current')).includes('Projet Test'))
-    await evaluate(wc, `document.querySelector('[aria-label="Renommer : Projet Test"]').click()`)
+    await evaluate(wc, `document.querySelector(${JSON.stringify(`[aria-label="${frenchSpaces('Renommer : Projet Test')}"]`)}).click()`)
     // The field of the box is named by its label, “Nom du profil”: a name of its own carried the identifier of the profile, which a screen reader read.
     const renameField = '.dialog input'
     const fieldShown = await waitFor(async () => (await textOf(wc, '.dialog h2')) === 'Renommer votre profil' && (await evaluate<number>(wc, `document.querySelectorAll('.dialog input').length`)) === 1)

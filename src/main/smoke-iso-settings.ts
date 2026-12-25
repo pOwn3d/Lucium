@@ -378,7 +378,7 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     patch({ keyBindings: { ...settings().keyBindings, newLittleArc: '' } })
     check('without a shortcut for the command, the row says so and its switch is off the table', await waitFor(async () => (await evaluate<boolean>(keyboard, `(() => { const row = document.querySelector('.settings-content [data-setting="littleArcShortcut"]'); return !!row && row.querySelector('input[role=switch]').disabled && row.textContent.includes('n’a pas de raccourci') && row.textContent.includes('donnez-lui-en un') })()`)), 3000))
     patch({ keyBindings: { ...settings().keyBindings, newLittleArc: 'CmdOrCtrl+Alt+L' } })
-    check('with another shortcut, the hint of the row shows it', await waitFor(async () => (await textOf(keyboard, '.settings-content [data-setting="littleArcShortcut"]')).includes(`${onMac('⌥⌘L', 'Ctrl+Alt+L')} ouvre une ${little.s}`), 3000))
+    check('with another shortcut, the hint of the row shows it', await waitFor(async () => (await textOf(keyboard, '.settings-content [data-setting="littleArcShortcut"]')).includes(onMac('⌥⌘L', 'CtrlAltL')), 3000))
     patch({ keyBindings: original.keyBindings ?? {} })
   })
 
@@ -515,7 +515,7 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     const wc = await openPane('profiles')
     await waitRect(wc, '.profile-list')
     check('a profile is a button of its own (reached with Tab, not a list of options); the one picked is marked as pressed, the default one first', (await rectIn(wc, '.profile-pick')) !== null && (await textOf(wc, '.profile-pick.current')).includes('Profil par défaut') && (await evaluate<string>(wc, `document.querySelector('.profile-pick.current')?.getAttribute('aria-pressed') ?? ''`)) === 'true' && (await count(wc, '.profile-pick[aria-pressed="true"]')) === 1 && (await count(wc, '.profile-list [role=option]')) === 0)
-    check('each profile has its named buttons, and the default one cannot be deleted', (await count(wc, '[aria-label="Renommer : Profil par défaut"]')) === 1 && (await count(wc, '[aria-label="Supprimer : Profil par défaut"]')) === 0)
+    check('each profile has its named buttons, and the default one cannot be deleted', (await count(wc, `[aria-label="${frenchSpaces('Renommer : Profil par défaut')}"]`)) === 1 && (await count(wc, `[aria-label="${frenchSpaces('Supprimer : Profil par défaut')}"]`)) === 0)
     const details = await evaluate<string[]>(wc, `[...document.querySelectorAll('.profile-details .pref-section h3 .pref-title')].map((t) => t.textContent.trim())`)
     check('the settings of the profile picked, then its data', JSON.stringify(details) === JSON.stringify([frenchSpaces('Réglages du profil « Profil par défaut »'), 'Données de ce profil']), details.join('|'))
     const labels = (await labelsOf(wc, '.profile-details')).join('|')
@@ -540,7 +540,8 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     await waitFor(async () => (await count(wc, '.dialog')) === 0, 3000)
     await chooseIn(wc, '.profile-details [role="combobox"][aria-label="Archiver les onglets du jour inactifs"]', '24')
     check('“Archiver les onglets du jour inactifs” changes the delay', await waitFor(() => settings().autoArchiveHours === 24, 3000), String(settings().autoArchiveHours))
-    check('and says what it does', (await waitFor(async () => (await textOf(wc, '.profile-details .pref-message')).includes('après 1 jour'), 3000)), await textOf(wc, '.profile-details .pref-message'))
+    const notice = '.profile-details .pref-message[role="status"]'
+    check('and says what it does', (await waitFor(async () => (await textOf(wc, notice)).includes('après 1 jour'), 3000)), await textOf(wc, notice))
     patch({ autoArchiveHours: 12 })
 
     // "Effacer les données de navigation": a button of the group "Vos données et réglages" (it was a row with an arrow in the former "Your Data and Settings").

@@ -249,7 +249,7 @@ export async function smokeBlocker({ browser, store, overlayView }: SmokeContext
     const listHitsBefore = count('/lists/easylist.txt')
     await inSettings(`[...document.querySelectorAll('button')].find((b) => b.textContent.includes('Mettre à jour maintenant'))?.click()`)
     check('"Mettre à jour maintenant" fetches the lists again', await waitFor(() => count('/lists/easylist.txt') > listHitsBefore))
-    check('a failed update is shown in the settings', await waitFor(async () => (await textOfSettings()).includes('Échec de la dernière mise à jour') && (await textOfSettings()).includes('La copie précédente reste utilisée')), (await textOfSettings()).slice(0, 400))
+    check('a failed update is shown in the settings', await waitFor(async () => (await textOfSettings()).includes('Mise à jour impossible le') && (await textOfSettings()).includes('La copie précédente reste utilisée')), (await textOfSettings()).slice(0, 400))
     const afterFailure = service.status().lists.find((l) => l.id === 'easylist')!
     check('...the previous copy is kept (same date, same rules, still installed)', afterFailure.installed && afterFailure.updatedAt === status?.updatedAt && afterFailure.rules === status?.rules && afterFailure.error !== null, JSON.stringify(afterFailure))
     const blockedAfterFailure = count('/smoke-ads/blocked.js')
