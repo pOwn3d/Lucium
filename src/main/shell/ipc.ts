@@ -1,3 +1,4 @@
+import { NO_BLOCKED_REPORT } from '@shared/blocked-hosts'
 import { parsePhonePreview } from '@shared/phone-preview'
 import { TaskSnapshot } from './task-snapshot'
 import { totalmem } from 'node:os'
@@ -547,7 +548,7 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
   ipcMain.handle(Channel.tabThumbnail, (e, tabId: unknown) => (guard(e.sender, Channel.tabThumbnail) && isId(tabId) ? (thumbnails.current()?.get(tabId) ?? null) : null))
 
   ipcMain.handle(Channel.blockedCount, (e, tabId: unknown) => (guard(e.sender, Channel.blockedCount) && shownTab(tabId) ? browser.blockedCount(tabId) : 0))
-  ipcMain.handle(Channel.blockedHosts, (e, tabId: unknown) => (guard(e.sender, Channel.blockedHosts) && shownTab(tabId) ? browser.blockedHosts(tabId) : []))
+  ipcMain.handle(Channel.blockedHosts, (e, tabId: unknown) => (guard(e.sender, Channel.blockedHosts) && shownTab(tabId) ? browser.blockedHosts(tabId) : NO_BLOCKED_REPORT))
   ipcMain.handle(Channel.sessionBlockedCount, (e) => (guard(e.sender, Channel.sessionBlockedCount) ? browser.sessionBlockedCount() : 0))
   // The address is checked first: the request is made here, by the main process, and only to an address of this Mac or to a private one of the
   // local network (the rule of the summary, isOllamaAddress). Any other host is asked nothing, not even its list of models.

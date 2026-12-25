@@ -5,8 +5,8 @@
 // Opt-in: nothing is read, compiled or downloaded until a blocking option is switched on, and nothing is kept in memory
 // once both are off. The only network traffic is a GET of each active list from its own host.
 
-import { BLOCKED_HOSTS_PER_PAGE_MAX, type BlockedHost } from '@shared/blocked-hosts'
-import { adsBlockingOn, blockModeFor, blockedByHosts, consentWallCss, cookieBannerCss, hostIn, isBlockingExempt, isConsentPage, shouldBlock, toRequestKind, type RequestVerdict } from '@shared/blocker'
+import { SITE_REPORT_SITES_MAX, listBlockedHosts, noteBlockedHost, type BlockedHost, type BlockedTally } from '@shared/blocked-hosts'
+import { adsBlockingOn, blockModeFor, blockedByHosts, consentWallCss, cookieBannerCss, hostIn, isBlockingExempt, isConsentPage, normalizeBlockHost, shouldBlock, toRequestKind, type RequestVerdict } from '@shared/blocker'
 import { cookieChoiceFor, type CookieChoice } from '@shared/cookie-choice'
 import { REFUSABLE_CMP_HOSTS, type BannerTask } from '@shared/cookie-refusal'
 import { cleanReviewSummary, isCustomListId, reviewCustomList, type CustomListVerdict, type CustomFilterList, type ReviewSummary } from '@shared/custom-filter-lists'
@@ -52,6 +52,8 @@ export interface BlockedRequest {
   documentUrl?: string | null
   /** The HTTP method, when the session says it: an address is only rewritten for a request that can be repeated (GET, HEAD). */
   method?: string
+  /** The profile whose site report this request's block goes in. Absent or null: in none (private, or a space a lock protects). */
+  reportScope?: string | null
 }
 
 export type BlockingEvent = 'status' | 'engine'
@@ -90,7 +92,9 @@ export class BlockingService {
   private backend: FilterEngineBackend | null = null
   private readonly counts = new Map<string, number>()
   /** The hosts behind those counts, page by page: in memory only, emptied when the page navigates, never written anywhere. */
-  private readonly hosts = new Map<string, Map<string, number>>()
+  private readonly hosts: BlockedTally = new Map()
+  /** The same, added up by profile and site of the page since Lucium started. In memory only. */
+  private readonly siteHosts: BlockedTally = new Map()
   private sessionTotal = 0
   /** The pages where the user asked to see the banner again: the site left alone while the page stays on it, the recorded answer forgotten once. In memory only. */
   private readonly shownBanners = new Map<string, { site: string; forget: boolean }>()
@@ -440,7 +444,7 @@ export class BlockingService {
     }
     if (request.pageId) {
       this.count(request.pageId)
-      this.noteHost(request.pageId, request.url)
+      this.noteHost(request.pageId, request)
       this.sessionTotal++
       if (kind !== null && answer.action === 'block') this.sessionByKind[kind]++
     }
@@ -573,23 +577,27 @@ export class BlockingService {
     this.counts.delete(pageId)
   }
 
-  /** The host of a cancelled request goes in the page's list, unless the list is full (the request is counted all the same). */
-  private noteHost(pageId: string, url: string): void {
-    if (!URL.canParse(url)) return
-    const { hostname } = new URL(url)
+  /** The host of a cancelled request goes in the page's list and in its site's, unless a list is full (the request is counted all the same). */
+  private noteHost(pageId: string, request: BlockedRequest): void {
+    if (!URL.canParse(request.url)) return
+    const { hostname } = new URL(request.url)
     if (hostname === '') return
-    const listed = this.hosts.get(pageId) ?? new Map<string, number>()
-    if (!listed.has(hostname) && listed.size >= BLOCKED_HOSTS_PER_PAGE_MAX) return
-    listed.set(hostname, (listed.get(hostname) ?? 0) + 1)
-    this.hosts.delete(pageId)
-    this.hosts.set(pageId, listed)
-    // Closed pages are never told to us: forget the oldest rather than grow without bound.
-    if (this.hosts.size > COUNTERS_MAX) this.hosts.delete(this.hosts.keys().next().value!)
+    // Closed pages are never told to us: the oldest is forgotten rather than grow without bound.
+    noteBlockedHost(this.hosts, pageId, hostname, COUNTERS_MAX)
+    // A navigation's address cleaned by a rule is no tracker of the site the page is leaving.
+    const site = request.resourceType === 'mainFrame' ? null : normalizeBlockHost(request.pageUrl)
+    if (site !== null && request.reportScope) noteBlockedHost(this.siteHosts, `${request.reportScope}\n${site}`, hostname, SITE_REPORT_SITES_MAX)
   }
 
-  /** The hosts blocked on a page since it last navigated, the most blocked first (a copy: the caller may keep it or cut it). */
+  /** The hosts blocked on a page since it last navigated, the most blocked first. */
   blockedHosts(pageId: string): BlockedHost[] {
-    return [...(this.hosts.get(pageId) ?? [])].map(([host, count]) => ({ host, count })).sort((a, b) => b.count - a.count || a.host.localeCompare(b.host))
+    return listBlockedHosts(this.hosts, pageId)
+  }
+
+  /** The hosts blocked on a site since Lucium started (or since the counters were reset), in the pages of one profile. */
+  siteBlockedHosts(reportScope: string, pageUrl: string): BlockedHost[] {
+    const site = normalizeBlockHost(pageUrl)
+    return site === null ? [] : listBlockedHosts(this.siteHosts, `${reportScope}\n${site}`)
   }
 
   /** Requests blocked on a page since it last navigated. */
@@ -611,6 +619,7 @@ export class BlockingService {
   resetSessionBlockedCount(): void {
     this.sessionTotal = 0
     this.sessionByKind = { ads: 0, banners: 0 }
+    this.siteHosts.clear()
   }
 
   // ---------- what the settings show ----------

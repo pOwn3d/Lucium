@@ -2,7 +2,7 @@
 // tab, and the reload that makes a change reach the page. Kept out of Panels.tsx; the toolbar carries nothing of it.
 
 import { useEffect, useState } from 'react'
-import type { BlockedHost } from '@shared/blocked-hosts'
+import { NO_BLOCKED_REPORT, type BlockedHost, type BlockedReport } from '@shared/blocked-hosts'
 import { blockerIsOn, isBlockingExempt, normalizeBlockHost, siteBlockModeOf } from '@shared/blocker'
 import { blockedLabel } from '@shared/filter-lists'
 import type { BlockMode } from '@shared/model'
@@ -16,9 +16,9 @@ const COUNT_REFRESH_MS = 1000
 export function Shields({ url, tabId }: { url: string; tabId: string }) {
   const snapshot = useSnapshot()
   const [count, setCount] = useState(0)
-  // The detail (which hosts were blocked) is asked only while the list is open: nothing is read for it otherwise.
+  // Which hosts were blocked: the list is shown once asked for. It is read with the counter, as a page that blocked nothing may still have a report of its site.
   const [detailOpen, setDetailOpen] = useState(false)
-  const [hosts, setHosts] = useState<BlockedHost[]>([])
+  const [report, setReport] = useState<BlockedReport>(NO_BLOCKED_REPORT)
   // The page only follows after a reload: remember that the switch was used while this panel was open.
   const [changed, setChanged] = useState(false)
   const act = api()
@@ -32,7 +32,7 @@ export function Shields({ url, tabId }: { url: string; tabId: string }) {
     let live = true
     const refresh = () => {
       void act.blockedCount(tabId).then((n) => live && setCount(n))
-      if (detailOpen) void act.blockedHosts(tabId).then((list) => live && setHosts(list))
+      void act.blockedHosts(tabId).then((next) => live && setReport((last) => (JSON.stringify(last) === JSON.stringify(next) ? last : next)))
     }
     refresh()
     const timer = setInterval(refresh, COUNT_REFRESH_MS)
@@ -40,7 +40,7 @@ export function Shields({ url, tabId }: { url: string; tabId: string }) {
       live = false
       clearInterval(timer)
     }
-  }, [on, tabId, act, detailOpen])
+  }, [on, tabId, act])
 
   const host = /^https?:/.test(url) ? normalizeBlockHost(url) : null
   if (!settings || !host) return null
@@ -103,13 +103,14 @@ export function Shields({ url, tabId }: { url: string; tabId: string }) {
           </span>
         </button>
       )}
-      {/* Which hosts were blocked on this page, from its last load: in memory in the main process, never in a private tab. */}
-      {blocking && active && count > 0 && (
+      {/* Which hosts were blocked, on this page and on its site: in memory in the main process, never in a private tab. */}
+      {blocking && active && (count > 0 || report.site.length > 0) && (
         <div className="shields-detail">
           <button className="link-button" aria-expanded={detailOpen} onClick={() => setDetailOpen(!detailOpen)}>
             {detailOpen ? t('shields.masquer-le-detail') : t('shields.detail-des-traqueurs')}
           </button>
-          {detailOpen && <BlockedHostsList hosts={hosts} />}
+          {detailOpen && <BlockedHostsList hosts={report.page} />}
+          {detailOpen && <SiteBlockedHosts hosts={report.site} />}
         </div>
       )}
       {/* The mode only judges the requests of a site that is blocked: it is offered only then. */}
@@ -165,6 +166,17 @@ export function BlockedHostsList({ hosts }: { hosts: readonly BlockedHost[] }) {
         </li>
       ))}
     </ul>
+  )
+}
+
+/** The report of the site since Lucium started; nothing while it has none. */
+export function SiteBlockedHosts({ hosts }: { hosts: readonly BlockedHost[] }) {
+  if (hosts.length === 0) return null
+  return (
+    <>
+      <p className="muted">{t('shields.depuis-l-ouverture-sur-ce-site')}</p>
+      <BlockedHostsList hosts={hosts} />
+    </>
   )
 }
 
