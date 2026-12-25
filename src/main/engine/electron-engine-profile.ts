@@ -342,6 +342,28 @@ export abstract class ElectronEngineProfile extends ElectronEngineExtensions {
   }
 
   /**
+   * What the engine asks for on its own, the Widevine update of the DRM build among it, must not name Lucium or its version (docs/drm.md §7). The component updater of the
+   * castLabs build asks through the system network context, which belongs to no session and reads the application-wide fallback once, as the network service starts: so this
+   * is called before `app.ready`, `presentPagesAsChrome` being too late for it. The application's own identity is kept first, for the default session.
+   */
+  static presentSystemRequestsAsChrome(): void {
+    const agent = chromeUserAgent(process.versions.chrome, process.platform)
+    // No agent to give: `presentPagesAsChrome` writes the warning.
+    if (!agent) return
+    APPLICATION_AGENT ??= app.userAgentFallback
+    app.userAgentFallback = agent
+  }
+
+  /**
+   * Right after `app.ready`, before the first window: Electron fixes the user agent of a web contents as it is made, and the main window is made before the engine is. Without
+   * this its page, and only its page, would take the plain Chrome that `presentSystemRequestsAsChrome` left in the application-wide fallback.
+   */
+  static keepApplicationAgentInDefaultSession(): void {
+    // Undefined when nothing was changed (no readable Chromium version): the fallback is still the application's own.
+    if (APPLICATION_AGENT) session.defaultSession.setUserAgent(APPLICATION_AGENT)
+  }
+
+  /**
    * The pages of every session present the standard user agent of Chromium's own major version (see shared/user-agent.ts), not Electron and
    * not Lucium: sign-in pages refuse or warn about what they take for an embedded browser. This is done with the application-wide
    * fallback and not with `Session.setUserAgent`: the window a page opens with `window.open` is made by Chromium, which reads the fallback

@@ -1,7 +1,7 @@
 // What the pages of the browser say they are. Electron's own user agent carries the name of the application and an `Electron/x` token:
 // Google, among others, takes that for an embedded browser and refuses or warns at sign-in. The pages of Lucium present themselves as a
 // plain Chrome of the same major version as the Chromium inside (it is Chromium that answers, so the same major keeps every feature test
-// of a site true). The pages of the interface and the requests the application makes for itself (filter lists, updates) keep their own, and so do the sign-in pages of
+// of a site true). The pages of the interface and the requests the application makes for itself (filter lists, updates) keep their own (those of the engine itself, the Widevine update, do not: docs/drm.md §7), and so do the sign-in pages of
 // Google, in the tabs that are on them (shared/google-sign-in.ts): Google refused some accounts a browser that says it is Chrome while its other signals are Electron's.
 
 /** The major version of a Chromium version string (`156.0.8078.48` gives `156`), or null when it is not one. */

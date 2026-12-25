@@ -30,6 +30,8 @@ export interface MainWorld {
   locks: number
   /** Whether the stand-in application is a packaged one (the built application). */
   packaged: boolean
+  /** `app.userAgentFallback` as it was when main() first waited for the application to be ready. */
+  agentAtReady: string | undefined
   userData: string
   /** The lines main() wrote to the console, with their level. */
   logged: string[]
@@ -48,7 +50,7 @@ export interface MainWorld {
 const KEY = '__luciumMainWorld'
 const world = (): MainWorld => {
   const holder = globalThis as unknown as Record<string, MainWorld | undefined>
-  return (holder[KEY] ??= { appEvents: [], origins: [], maxListeners: 0, exits: [], locks: 0, packaged: false, userData: '', logged: [], themeSources: [], quits: 0, boxes: [], shortcuts: [], taken: [] })
+  return (holder[KEY] ??= { appEvents: [], origins: [], maxListeners: 0, exits: [], locks: 0, packaged: false, agentAtReady: undefined, userData: '', logged: [], themeSources: [], quits: 0, boxes: [], shortcuts: [], taken: [] })
 }
 
 /** An object that does nothing, whatever is done to it: called, built, read, iterated, turned into a number. */
@@ -75,7 +77,7 @@ export async function mainElectron(): Promise<Record<string, unknown>> {
   const display = windows.windowsElectron()
   const current = world()
   const app = withInert({
-    whenReady: () => Promise.resolve(),
+    whenReady: () => ((current.agentAtReady ??= (app as { userAgentFallback: string }).userAgentFallback), Promise.resolve()),
     requestSingleInstanceLock: () => (current.locks++, true),
     exit: (code: number) => void current.exits.push(code),
     quit: () => void current.quits++,
@@ -155,7 +157,7 @@ export async function runMain(options: { argv?: string[]; env?: Record<string, s
   // A data folder given is kept after the run (a second run reads what the first one left in it); otherwise it is made for the run and removed with it.
   const folder = options.dataFolder ?? mkdtempSync(join(tmpdir(), 'lucium-main-run-'))
   mkdirSync(join(folder, 'userData'), { recursive: true })
-  Object.assign(current, { appEvents: [], origins: [], maxListeners: 0, exits: [], locks: 0, packaged: options.packaged ?? false, userData: join(folder, 'userData'), logged: [], themeSources: [], quits: 0, boxes: [], shortcuts: [], taken: options.taken ?? [] })
+  Object.assign(current, { appEvents: [], origins: [], maxListeners: 0, exits: [], locks: 0, packaged: options.packaged ?? false, agentAtReady: undefined, userData: join(folder, 'userData'), logged: [], themeSources: [], quits: 0, boxes: [], shortcuts: [], taken: options.taken ?? [] })
   const windows = await import('./shell/own-windows.test-support')
   windows.windowsWorld.reset()
   const engineWorld = (await import('./engine/engine-constructed.test-support')).world

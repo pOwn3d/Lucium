@@ -315,7 +315,11 @@ async function main(): Promise<void> {
     showMessageBox: (window, options) => dialog.showMessageBox(window as BrowserWindow, options),
     log: (message, detail) => console.error(message, detail)
   })
+  // Before `ready`: the network service starts with it, and takes the name its own requests (Widevine's update on the DRM build) go by.
+  ElectronEngine.presentSystemRequestsAsChrome()
   await app.whenReady()
+  // Before the first window is made: its page keeps the application's own name.
+  ElectronEngine.keepApplicationAgentInDefaultSession()
   // On the castLabs build of Electron (docs/drm.md) the Widevine module is installed from here, without holding the start back; on the Electron of the project there is no
   // such module and nothing happens. A test run contacts nobody.
   if (!smoke && !demo) void installWidevine(componentsOf(electronModule), { log: (line) => console.log(line), notify: (notice) => void (showSystemNotice(notice) || console.error(`[widevine] could not tell the user: ${notice.body}`)) })
