@@ -198,9 +198,9 @@ export async function subpagesOf(settings: Page): Promise<string[]> {
   return settings.locator('main.settings-content [data-subpage-entry]').evaluateAll((rows) => rows.map((row) => row.getAttribute('data-subpage-entry') ?? '').filter(Boolean))
 }
 
-/** Opens a subpage of the page shown by its row, as the user does, and waits for what it holds. */
+/** Opens a subpage of the page shown by its row, as the user does, and waits for what it holds. On a Mac two rows lead to « sync »: either one does. */
 export async function openSubpage(settings: Page, id: string): Promise<void> {
-  await settings.locator(`main.settings-content [data-subpage-entry="${id}"] button`).click()
+  await settings.locator(`main.settings-content [data-subpage-entry="${id}"] button`).first().click()
   await settings.locator(`main.settings-content [data-subpage="${id}"]`).first().waitFor()
 }
 
