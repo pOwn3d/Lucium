@@ -41,4 +41,14 @@ const SOCKET_2026_04: readonly string[] = [
   'peflgkmfmoijonfgcjdlpnnfdegnlaji', 'phfkdailnomcbcknpdmokejhellbecjb', 'pkghgkfjhjghinikeanecbgjehojfhdg', 'pllkanemicadpcmkfodglahcocfdgkhj'
 ]
 
-export const BLOCKED_EXTENSIONS: readonly BlockedExtension[] = SOCKET_2026_04.map((id) => ({ id, reason: 'malware' }))
+/**
+ * Socket Threat Research, Kush Pandya, 23 December 2026: 6 extensions that pose as companions of the game Rust and steal Steam sessions, copied from its
+ * indicators of compromise on 25 December 2026.
+ * https://socket.dev/blog/rust-steam-chrome-extensions
+ */
+const SOCKET_2026_12: readonly string[] = [
+  'cheeofhhlmmbgcelmhkfagmaiglkajhi', 'delnfaddfehffgbdgbhkikddflbnnfen', 'dlhcgfbkaihoilahhakondhppbofkgip', 'mhedjnlenajlhadpohabpomicppncjjl',
+  'ogcpbhbjncimifeddnganmnenhmigkhe', 'opdgebcofolhljbpplokmaomdjeiinne'
+]
+
+export const BLOCKED_EXTENSIONS: readonly BlockedExtension[] = [...SOCKET_2026_04, ...SOCKET_2026_12].map((id) => ({ id, reason: 'malware' }))
