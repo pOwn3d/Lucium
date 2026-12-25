@@ -35,4 +35,41 @@ struct SiteDataTests {
         #expect(!SiteData.recordMatches("example.com", host: ""))
         #expect(!SiteData.recordMatches(".", host: "example.com"))
     }
+
+    /// What WebKit does with its disk cache: `late` entries are written after the removal that should have taken them.
+    @MainActor private final class Store {
+        var records = ["cookie", "cache"]
+        var late: Int
+        var removals = 0
+        init(late: Int) { self.late = late }
+        func erase(passes: Int = 3) async -> Int {
+            await SiteData.eraseUntilGone(passes: passes, find: { self.records }, remove: { _ in
+                self.removals += 1
+                self.records = []
+                if self.late > 0 { self.late -= 1; self.records = ["cache"] }
+            })
+        }
+    }
+
+    @Test @MainActor func aRecordWrittenWhileTheRemovalRanIsRemovedToo() async {
+        let store = Store(late: 1)
+        let found = await store.erase()
+        #expect(found == 2, "the count is what the person had, not what WebKit wrote back")
+        #expect(store.records == [])
+        #expect(store.removals == 2)
+    }
+
+    @Test @MainActor func theRemovalStopsWhenNothingIsLeftAndAfterAFewPassesWhenASiteKeepsWriting() async {
+        let quiet = Store(late: 0)
+        _ = await quiet.erase()
+        #expect(quiet.removals == 1)
+        let busy = Store(late: 100)
+        _ = await busy.erase()
+        #expect(busy.removals == 3)
+        let empty = Store(late: 0)
+        empty.records = []
+        let none = await empty.erase()
+        #expect(none == 0)
+        #expect(empty.removals == 0)
+    }
 }

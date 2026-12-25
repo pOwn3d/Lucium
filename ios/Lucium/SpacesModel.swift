@@ -221,13 +221,14 @@ extension BrowserModel {
     func eraseSiteData(host: String, profileId: String) async -> Int {
         let store = dataStore(forProfile: profileId)
         let types = WKWebsiteDataStore.allWebsiteDataTypes()
-        let matching = await store.dataRecords(ofTypes: types).filter { SiteData.recordMatches($0.displayName, host: host) }
-        await store.removeData(ofTypes: types, for: matching)
+        let erased = await SiteData.eraseUntilGone(
+            find: { await store.dataRecords(ofTypes: types).filter { SiteData.recordMatches($0.displayName, host: host) } },
+            remove: { await store.removeData(ofTypes: types, for: $0) })
         for (id, view) in webViews {
             guard let tab = state.tabs.first(where: { $0.id == id }), !tab.isPrivate, state.spaces.first(where: { $0.id == tab.spaceId })?.profileId == profileId,
                   let site = SiteData.host(of: tab.url), SiteData.recordMatches(site, host: host) else { continue }
             view.reload()
         }
-        return matching.count
+        return erased
     }
 }

@@ -20,6 +20,20 @@ public enum SiteData {
         return record == site || site.hasSuffix("." + record) || record.hasSuffix("." + site)
     }
 
+    /// Erases every record `find` names, then asks again: WebKit writes the disk cache in the background, and an entry still being written when the
+    /// removal ran was there again just after it (seen on CI). At most `passes` removals, so that a site that keeps writing does not hold the caller.
+    /// Answers how many records the first pass found.
+    @MainActor
+    public static func eraseUntilGone<Record>(passes: Int = 3, find: @MainActor () async -> [Record], remove: @MainActor ([Record]) async -> Void) async -> Int {
+        var left = await find()
+        let found = left.count
+        for _ in 0..<passes where !left.isEmpty {
+            await remove(left)
+            left = await find()
+        }
+        return found
+    }
+
     /// Lower case, without the trailing dot of a fully qualified name.
     private static func normalize(_ host: String) -> String {
         var text = host.lowercased()
