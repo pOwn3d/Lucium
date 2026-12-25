@@ -19,6 +19,9 @@ vi.mock('node:fs', async (importOriginal) => {
   const actual = await importOriginal<typeof import('node:fs')>()
   return {
     ...actual,
+    // No flush to the disk here: these tests are about the text of the copies, and a busy CI disk once held a flush for over 5 s, which timed the
+    // first test out. The durable write has its own tests (durable-write.test.ts).
+    fsyncSync: () => {},
     renameSync: (from: string, to: string) => {
       if (renaming.fail) throw new Error('forced: the rename failed')
       return actual.renameSync(from, to)
