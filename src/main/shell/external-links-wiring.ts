@@ -6,24 +6,29 @@
 import { app } from 'electron'
 import { routeFor } from '@shared/routing'
 import { automationSearchUrl } from '@shared/profiles'
-import { isAutomationUrl } from '@shared/automation-url'
+import { AutomationLimiter, isAutomationUrl } from '@shared/automation-url'
+import { isShortcutUrl, shortcutTabs } from '@shared/shortcuts'
 import { communityFileFromArgv } from '@shared/boost-share'
 import type { LaunchWindow } from '@shared/launch-flags'
 import { isNavigableUrl } from '@shared/url'
 import { tp } from '@shared/i18n'
 import { WAITING_LINKS_MAX, WaitingLinks } from '@shared/waiting-links'
 import type { LockService } from '../lock-service'
-import type { WindowView } from '../store'
+import type { StateStore, WindowView } from '../store'
 import { Automation, getAutomation, setAutomation } from './automation'
 import type { Browser } from './browser'
 import { openedCommunityFile } from './community-open'
 import type { LittleArc } from './little'
+import { Shortcuts } from './shortcuts'
+import { loadShortcutsAddon, shortcutsPorts } from './shortcuts-wiring'
 import { handleFirstLaunchSwitches, handleSecondLaunch } from './single-instance'
 import type { WindowManager } from './windows'
 
 export interface ExternalLinksDeps {
   browser: Browser
   store: WindowView
+  /** The whole state, every window's tabs: what an action of Shortcuts may read is chosen in it (shared/shortcuts.ts). */
+  sharedStore: Pick<StateStore, 'get'>
   lock: LockService
   little: LittleArc
   windowManager: WindowManager
@@ -41,7 +46,7 @@ export interface ExternalLinks {
   listen: () => void
 }
 
-export function installExternalLinks({ browser, store, lock, little, windowManager, focusMain, pendingExternalUrls }: ExternalLinksDeps): ExternalLinks {
+export function installExternalLinks({ browser, store, sharedStore, lock, little, windowManager, focusMain, pendingExternalUrls }: ExternalLinksDeps): ExternalLinks {
   let openExternalUrl: ((url: string) => void) | null = null
   // A link another application sends while Lucium is locked waits for the unlocking.
   const deferredLinks = new WaitingLinks()
@@ -62,20 +67,33 @@ export function installExternalLinks({ browser, store, lock, little, windowManag
   }
   // Commands by address (`lucium://open?url=…`, shared/automation-url.ts) reach the application the way a link from another app does, and open
   // their pages through the same placement. Off by default; a locked application drops them instead of keeping them for later.
-  setAutomation(
-    new Automation({
-      enabled: () => store.get().settings.urlAutomation,
-      locked: () => lock.isAppLocked(),
-      openTab: (url) => openInTab(url, routeFor(url, store.get().settings.linkRoutes, store.get().spaces)),
-      newTab: () => {
-        focusMain()
-        browser.openOverlay({ panel: 'commandbar', mode: 'new', initial: '' })
-      },
-      searchTemplate: () => automationSearchUrl(store.get()),
-      now: () => Date.now()
-    })
-  )
+  // What the commands by address and the actions of Shortcuts share.
+  const commands = {
+    enabled: () => store.get().settings.urlAutomation,
+    locked: () => lock.isAppLocked(),
+    openTab: (url: string) => openInTab(url, routeFor(url, store.get().settings.linkRoutes, store.get().spaces)),
+    newTab: () => {
+      focusMain()
+      browser.openOverlay({ panel: 'commandbar', mode: 'new', initial: '' })
+    },
+    now: () => Date.now()
+  }
+  // One limit for the two hosts: alternating between them does not double what may be opened.
+  const limiter = new AutomationLimiter()
+  setAutomation(new Automation({ ...commands, searchTemplate: () => automationSearchUrl(store.get()) }, limiter))
+  // The actions of the Shortcuts app come by the same road, on a host of their own, and are answered (shell/shortcuts.ts). macOS, packaged only.
+  const addon = loadShortcutsAddon()
+  const reveal = () => {
+    focusMain()
+    return windowManager.list().find((record) => record.id === 'main')?.win
+  }
+  const shortcuts = addon ? new Shortcuts({ ...commands, tabs: () => shortcutTabs(sharedStore.get()), ...shortcutsPorts(addon, reveal) }, limiter) : null
+  if (shortcuts) app.on('will-quit', () => shortcuts.dispose())
   openExternalUrl = (url) => {
+    if (shortcuts && isShortcutUrl(url)) {
+      void shortcuts.handle(url)
+      return
+    }
     if (isAutomationUrl(url)) {
       getAutomation()?.handle(url)
       return

@@ -10,7 +10,7 @@ import { app, BrowserWindow, dialog, type WebContents } from 'electron'
 import { getLanguage, t } from '@shared/i18n'
 import { Channel, type ExtensionInfo } from '@shared/ipc'
 import type { Settings } from '@shared/model'
-import { buildProblemReport, PROBLEM_SITE_URLS, reportFileName, type ProblemReportSave } from '@shared/problem-report'
+import { buildProblemReport, PROBLEM_SITE_URLS, problemWords, reportFileName, reportWithWords, type ProblemReportSave } from '@shared/problem-report'
 import type { Browser } from './browser'
 import type { ScopedIpc } from './ipc-scope'
 import type { StateStore } from '../store'
@@ -103,9 +103,10 @@ export function registerProblemReportIpc(ipcMain: ScopedIpc, guard: (sender: Web
     }
   })
 
-  ipcMain.handle(Channel.saveProblemReport, async (e): Promise<ProblemReportSave> => {
-    if (!guard(e.sender, Channel.saveProblemReport) || shown === null) return { status: 'failed', message: t('problem-report.le-rapport-n-a-pas-pu-etre-prepare') }
-    return saveProblemReport(env.owner(e.sender), shown)
+  ipcMain.handle(Channel.saveProblemReport, async (e, raw: unknown): Promise<ProblemReportSave> => {
+    const words = problemWords(raw)
+    if (!guard(e.sender, Channel.saveProblemReport) || shown === null || words === null) return { status: 'failed', message: t('problem-report.le-rapport-n-a-pas-pu-etre-prepare') }
+    return saveProblemReport(env.owner(e.sender), { ...shown, text: reportWithWords(shown.text, words) })
   })
 
   ipcMain.on(Channel.openProblemSite, (e) => {

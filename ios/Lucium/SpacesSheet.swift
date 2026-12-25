@@ -23,6 +23,7 @@ struct SpacesList: View {
     let close: () -> Void
     @Environment(\.spaceHue) private var spaceHue
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var adding = false
     @State private var editing: String?  // the id of the space being changed
     @State private var askingProfileName = false
@@ -48,33 +49,26 @@ struct SpacesList: View {
         .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(isPresented: $adding) { SpaceForm(model: model, mode: .add) }
         .navigationDestination(item: $editing) { id in SpaceForm(model: model, mode: .edit(id)) }
-        .alert("spaces.new.profile", isPresented: $askingProfileName) {
-            TextField("spaces.profile.placeholder", text: $profileName, prompt: Text("spaces.profile.placeholder").foregroundStyle(.secondaryText))
-            Button("spaces.create") { if case .failure(let error) = model.addProfile(named: profileName) { failure = error } }
-            Button("spaces.cancel", role: .cancel) {}
-        } message: {
-            Text("spaces.profile.explain")
+        .namePrompt("spaces.new.profile", isPresented: $askingProfileName, text: $profileName, placeholder: "spaces.profile.placeholder",
+                    confirm: "spaces.create", message: "spaces.profile.explain", cancel: "spaces.cancel") {
+            if case .failure(let error) = model.addProfile(named: profileName) { failure = error }
         }
-        .confirmationDialog("spaces.delete.title", isPresented: Binding(get: { deletion != nil }, set: { if !$0 { deletion = nil } }), titleVisibility: .visible, presenting: deletion) { space in
-            Button("spaces.delete.confirm \(space.name)", role: .destructive) { if case .failure(let error) = model.deleteSpace(space.id) { failure = error } }
-            Button("spaces.cancel", role: .cancel) {}
+        .adaptiveConfirmation(Text("spaces.delete.title"), presenting: $deletion, cancel: "spaces.cancel") { space in
+            [DialogChoice(Text("spaces.delete.confirm \(space.name)"), role: .destructive) {
+                if case .failure(let error) = model.deleteSpace(space.id) { failure = error }
+            }]
         } message: { _ in
             Text("spaces.delete.message")
         }
-        .confirmationDialog("spaces.profile.remove.title", isPresented: Binding(get: { profileRemoval != nil }, set: { if !$0 { profileRemoval = nil } }), titleVisibility: .visible, presenting: profileRemoval) { id in
+        .adaptiveConfirmation(Text("spaces.profile.remove.title"), presenting: $profileRemoval, cancel: "spaces.cancel") { id in
             let label = model.label(ofProfile: id)
-            Button("spaces.profile.remove.confirm \(label)", role: .destructive) {
+            return [DialogChoice(Text("spaces.profile.remove.confirm \(label)"), role: .destructive) {
                 Task { if case .failure(let error) = await model.removeProfile(id) { failure = error } }
-            }
-            Button("spaces.cancel", role: .cancel) {}
+            }]
         } message: { _ in
             Text("spaces.profile.remove.message")
         }
-        .alert("spaces.error.title", isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } })) {
-            Button("spaces.ok") {}
-        } message: {
-            Text(Self.message(of: failure))
-        }
+        .adaptiveAlert(Text("spaces.error.title"), presenting: $failure, close: "spaces.ok", message: { Text(Self.message(of: $0)) })
     }
 
     // MARK: Parts
@@ -86,7 +80,7 @@ struct SpacesList: View {
             ForEach(spaces) { space in spaceRow(space) }
             if spaces.isEmpty {
                 Text("spaces.profile.empty").foregroundStyle(Color.secondaryText)
-                Button("spaces.profile.remove", role: .destructive) { profileRemoval = profileId }
+                Button("spaces.profile.remove", role: .destructive) { profileRemoval = profileId }.destructiveInk()
             }
         } header: {
             Text("spaces.profile.of \(label)").foregroundStyle(.secondaryText)
@@ -113,9 +107,18 @@ struct SpacesList: View {
         }
         .accessibilityAddTraits(selected ? .isSelected : [])
         .swipeActions(edge: .trailing) {
-            if model.spaces.count > 1, !model.isCovered(space) { Button("spaces.delete", role: .destructive) { deletion = space } }
-            Button("spaces.edit") { editing = space.id }.tint(Color(SpaceAccent.accent(hue: spaceHue, dark: scheme == .dark)))
+            // At the largest sizes two worded buttons take the whole row: icons then, so that the space stays named beside them.
+            if model.spaces.count > 1, !model.isCovered(space) {
+                Button(role: .destructive) { deletion = space } label: { swipeLabel("spaces.delete", icon: .trash) }.tint(Color.deleting)
+            }
+            Button { editing = space.id } label: { swipeLabel("spaces.edit", icon: .rename) }
+                // White is drawn on it: the light accent in both schemes (the dark one is 1.2:1 at a yellow hue).
+                .tint(Color(SpaceAccent.accent(hue: spaceHue, dark: false)))
         }
+    }
+
+    @ViewBuilder private func swipeLabel(_ title: LocalizedStringKey, icon: Icon) -> some View {
+        if typeSize.isAccessibilitySize { IconView(icon).accessibilityLabel(Text(title)) } else { Text(title) }
     }
 
     private var privateSection: some View {
@@ -134,7 +137,7 @@ struct SpacesList: View {
                 .frame(minHeight: 44)
             }
             if !model.visiblePrivateTabs.isEmpty {
-                Button("spaces.private.close", role: .destructive) { model.closePrivateTabs() }
+                Button("spaces.private.close", role: .destructive) { model.closePrivateTabs() }.destructiveInk()
             }
         }
     }
@@ -221,7 +224,7 @@ struct SpaceForm: View {
                             ready = nil
                         } label: {
                             Circle().fill(swatch(forHue: candidate)).frame(width: 30, height: 30)
-                                .overlay { if hue == candidate { Circle().strokeBorder(.accentFill, lineWidth: Stroke.ring).padding(-3) } }
+                                .overlay { if hue == candidate { Circle().strokeBorder(.accentText, lineWidth: Stroke.ring).padding(-3) } }
                                 .frame(maxWidth: .infinity, minHeight: 44)
                         }
                         .buttonStyle(.plain)
@@ -263,8 +266,12 @@ struct SpaceForm: View {
         }
         .navigationTitle(mode == .add ? LocalizedStringKey("spaces.new.space") : LocalizedStringKey("spaces.edit"))
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { ToolbarItem(placement: .confirmationAction) { Button("spaces.save", action: save) } }
+        .toolbar { ToolbarItem(placement: .confirmationAction) { Button("spaces.save", action: save).disabled(!canSave) } }
         .onAppear(perform: load)
+    }
+
+    private var canSave: Bool {
+        BrowserState.canSaveSpace(name: name, newProfileName: mode == .add && profileTag == Self.newProfileTag ? newProfileName : nil)
     }
 
     /// The emojis to pick from, and the one the space wears already when it is not one of them.
@@ -319,17 +326,12 @@ struct SiteDataFlow: ViewModifier {
     func body(content: Content) -> some View {
         let profile = model.label(ofProfile: model.activeSpace.profileId)
         return content
-            .confirmationDialog("sitedata.title", isPresented: Binding(get: { model.siteDataAsked != nil }, set: { if !$0 { model.siteDataAsked = nil } }),
-                                titleVisibility: .visible, presenting: model.siteDataAsked) { host in
-                Button("sitedata.erase \(host)", role: .destructive) { Task { erased = await model.clearSiteDataAndRetry(host: host) } }
-                Button("spaces.cancel", role: .cancel) {}
+            .adaptiveConfirmation(Text("sitedata.title"), presenting: $model.siteDataAsked, cancel: "spaces.cancel") { host in
+                [DialogChoice(Text("sitedata.erase \(host)"), role: .destructive) { Task { erased = await model.clearSiteDataAndRetry(host: host) } }]
             } message: { host in
                 Text("sitedata.message \(host) \(profile)")
             }
-            .alert("sitedata.done.title", isPresented: Binding(get: { erased != nil }, set: { if !$0 { erased = nil } })) {
-                Button("spaces.ok") {}
-            } message: {
-                Text(erased == 0 ? LocalizedStringKey("sitedata.done.none") : LocalizedStringKey("sitedata.done"))
-            }
+            .adaptiveAlert(Text("sitedata.done.title"), presenting: $erased, close: "spaces.ok",
+                           message: { Text($0 == 0 ? LocalizedStringKey("sitedata.done.none") : LocalizedStringKey("sitedata.done")) })
     }
 }

@@ -15,7 +15,7 @@ export interface FingerprintConfig {
   roundScreen: boolean
   /** `queryLocalFonts()` answers an empty list instead of asking for the installed fonts. */
   hideLocalFonts: boolean
-  /** The graphics card WebGL names (`WEBGL_debug_renderer_info`) is replaced by a generic one. */
+  /** The graphics card WebGL names (`WEBGL_debug_renderer_info`) is replaced by a generic one, and WebGPU (`GPUAdapterInfo`) names none. */
   genericGpu: boolean
   /** Canvases and audio buffers are noised up to this size (pixels, samples); a larger one is read as it is. */
   canvasMaxPixels: number

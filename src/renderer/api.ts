@@ -4,6 +4,7 @@ import './accent.css'
 import type { LuciumApi, UiSnapshot } from '@shared/ipc'
 import { applyAccessibility, applyIconSize } from '@shared/accessibility'
 import { applyDensityShape } from '@shared/density'
+import { applyDifferentiate } from '@shared/differentiate'
 import { applyScrollBars } from '@shared/scroll-bars'
 import { applyAccent } from '@shared/accent'
 import { followLanguage, loadDefaultLanguage, loadLanguageOf } from './document-language'
@@ -149,6 +150,13 @@ export function followSnapshots(): () => void {
   }
 }
 
+const currentIconRetries = (): number => current?.iconRetries ?? 0
+
+/** `UiSnapshot.iconRetries` alone: an icon of a row is drawn again only when this number changes, not at every snapshot. */
+export function useIconRetries(): number {
+  return useSyncExternalStore(subscribe, currentIconRetries, currentIconRetries)
+}
+
 /** Latest snapshot pushed by the main process: the one this document keeps, else `null` until the first one arrives. */
 export function useSnapshot(): UiSnapshot | null {
   // A view rendered to markup alone (the tests of the interface) draws what the document keeps, as on its first frame.
@@ -171,6 +179,8 @@ export function useSnapshot(): UiSnapshot | null {
     applyDensityShape(document.documentElement, snapshot.state.settings)
     // « Toujours afficher les barres de défilement » (macOS): the lists that hide their bar draw it (the stylesheets read `:root[data-scrollbars]`).
     applyScrollBars(document.documentElement, snapshot.scrollBarsAlways === true)
+    // macOS « Différencier sans la couleur » (`data-differentiate`, read by the sheets of the states told by a colour).
+    applyDifferentiate(document.documentElement, snapshot.differentiate === true)
   }
   return snapshot
 }

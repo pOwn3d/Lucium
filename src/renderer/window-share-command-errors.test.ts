@@ -202,3 +202,26 @@ describe('closing the palette (it has no title bar)', () => {
     expect(logged).toHaveBeenCalledWith('[ui] the command window of the share: the close failed:', expect.stringContaining('the main process did not answer'))
   })
 })
+
+describe('the passage mode, in the command window as its address says the system', () => {
+  const controls = (): Array<boolean | 'until-found'> =>
+    [
+      document.getElementById('window-share-cap-mode')!,
+      document.getElementById('window-share-mode-draw')!.parentElement!,
+      document.getElementById('window-share-shortcut')!.parentElement!,
+      document.getElementById('window-share-shortcut-hint')!
+    ].map((control) => control.hidden)
+  const on = async (search: string): Promise<ReturnType<typeof controls>> => {
+    ;(window as unknown as { happyDOM: { setURL(url: string): void } }).happyDOM.setURL(`http://localhost/window-share-command.html${search}`)
+    await page()
+    return controls()
+  }
+
+  it.each(['win32', 'linux'])('has none of its controls on %s', async (platform) => {
+    expect(await on(`?platform=${platform}`)).toEqual([true, true, true, true])
+  })
+
+  it('has them on macOS', async () => {
+    expect(await on('?platform=darwin')).toEqual([false, false, false, false])
+  })
+})

@@ -374,11 +374,11 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     // ⌥⌘N, the mini window from any application, is a shortcut valid outside Lucium: it is set in Clavier et souris. Its row follows the shortcut of the
     // command, and cannot be switched while there is none.
     const keyboard = await openPane('keyboard')
-    check('the mini-window shortcut switch (Clavier et souris) changes the setting', await flips(keyboard, `Raccourci de la ${little.s} dans toutes les applications`, 'littleArcShortcut'))
+    check('the mini-window shortcut switch (Clavier et souris) changes the setting', await flips(keyboard, `Ouvrir une ${little.s}`, 'littleArcShortcut'))
     patch({ keyBindings: { ...settings().keyBindings, newLittleArc: '' } })
     check('without a shortcut for the command, the row says so and its switch is off the table', await waitFor(async () => (await evaluate<boolean>(keyboard, `(() => { const row = document.querySelector('.settings-content [data-setting="littleArcShortcut"]'); return !!row && row.querySelector('input[role=switch]').disabled && row.textContent.includes('n’a pas de raccourci') && row.textContent.includes('donnez-lui-en un') })()`)), 3000))
     patch({ keyBindings: { ...settings().keyBindings, newLittleArc: 'CmdOrCtrl+Alt+L' } })
-    check('with another shortcut, the hint of the row shows it', await waitFor(async () => (await textOf(keyboard, '.settings-content [data-setting="littleArcShortcut"]')).includes(`${onMac('⌥⌘L', 'Ctrl+Alt+L')} ouvre une ${little.s}`), 3000))
+    check('with another shortcut, the hint of the row shows it', await waitFor(async () => (await textOf(keyboard, '.settings-content [data-setting="littleArcShortcut"]')).includes(onMac('⌥⌘L', 'CtrlAltL')), 3000))
     patch({ keyBindings: original.keyBindings ?? {} })
   })
 
@@ -411,17 +411,14 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     const wc = await openPane('keyboard', 'shortcuts')
     await waitRect(wc, '.shortcut-row')
     check('opened at “shortcuts”, the window shows the subpage of the editor', await waitFor(() => nearTopOfContent(wc, '#shortcuts'), 3000))
-    const callout = await rectIn(wc, '.shortcuts-callout')
-    const calloutButton = await rectIn(wc, '.shortcuts-callout .button')
-    check('the “start with the basics” banner is shown, its button inside it', !!callout && callout.height > 0 && inside(calloutButton, callout), JSON.stringify({ callout, calloutButton }))
     const box = await rectIn(wc, '.shortcuts-box')
     const searchBox = await rectIn(wc, '.shortcuts-search')
     check('the list is a box with its search field shown', !!box && box.height > 0 && !!searchBox && searchBox.height > 0, JSON.stringify({ box, searchBox }))
     const row = await rectIn(wc, '.shortcut-row')
     const pill = await rectIn(wc, '.shortcut-row .shortcut-key')
     check('a row shows its shortcut in a pill that stays inside the row', !!row && !!pill && pill.width > 0 && inside(pill, row), JSON.stringify({ row, pill }))
-    check('an unset shortcut reads “---”', await evaluate<boolean>(wc, `[...document.querySelectorAll('.shortcut-key')].some((k) => k.textContent === '---')`))
-    check('the column beside it has the two keys, “Raccourcis personnalisés” and the reset button', (await textOf(wc, '.shortcuts-aside h2')) === 'Raccourcis personnalisés' && (await count(wc, '.shortcuts-aside .keycap')) === 2 && (await textOf(wc, '.shortcuts-aside-foot .button')) === 'Tout réinitialiser')
+    check('an unset shortcut reads “Aucun”', await evaluate<boolean>(wc, `[...document.querySelectorAll('.shortcut-key')].some((k) => k.textContent === 'Aucun')`))
+    check('the column beside it has “Raccourcis personnalisés”, the essentials and the reset button', (await textOf(wc, '.shortcuts-aside h2')) === 'Raccourcis personnalisés' && (await count(wc, '.shortcuts-aside .shortcuts-essentials')) === 1 && (await textOf(wc, '.shortcuts-aside-foot .button')) === 'Tout réinitialiser')
 
     // Recording a shortcut with the real keys. The search field of the list, not the one of the window.
     const search = '.shortcuts-search input[type=search]'
@@ -444,7 +441,7 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     check('“Réinitialiser” gives the command its shortcut back', await waitFor(() => settings().keyBindings['pin'] === undefined, 3000))
     await clickOn(wc, '.shortcut-key')
     await pressKey(wc, 'Backspace')
-    check('Backspace turns the shortcut off', await waitFor(() => settings().keyBindings['pin'] === '', 3000) && (await labelOf('Épingler / désépingler l’onglet')) === '---', await labelOf('Épingler / désépingler l’onglet'))
+    check('Backspace turns the shortcut off', await waitFor(() => settings().keyBindings['pin'] === '', 3000) && (await labelOf('Épingler / désépingler l’onglet')) === 'Aucun', await labelOf('Épingler / désépingler l’onglet'))
 
     // Conflicts, the basics and the resets.
     await setValue(wc, search, '')
@@ -501,7 +498,7 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     check('“Afficher les aperçus au survol des onglets” (Mon Lucium › Interface) is the hover cards of the sidebar', await flips(wc, 'Afficher les aperçus au survol des onglets', 'hoverCards'))
 
     wc = await openPane('tools')
-    check('“Activer les Retouches…” (Extensions et outils) changes the setting', await flips(wc, 'Activer les Retouches sur les sites web', 'boostsEnabled'))
+    check('“Activer les Retouches…” (Extensions et outils) changes the setting', await flips(wc, 'Activer les Retouches sur les sites', 'boostsEnabled'))
     check('the extensions have a group of their own in Extensions et outils', (await groupTitles(wc)).includes('Extensions'), (await groupTitles(wc)).join('|'))
 
     // What Lucium added to the former Advanced pane is in Vie privée et sécurité, each group titled; the remembered permissions on their subpage.
@@ -516,19 +513,17 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
   await section('the Profiles category', async () => {
     patch({ profileNames: {}, profiles: {}, searchSuggestions: true, autoArchiveHours: 12 })
     const wc = await openPane('profiles')
-    await waitRect(wc, '.profile-box')
-    check('the introduction comes first', (await textOf(wc, '.pref-intro')).includes('Les profils séparent vos données entre les espaces'))
-    check('the list of profiles is a box whose title band says “Vos profils”', (await rectIn(wc, '.profile-box')) !== null && (await textOf(wc, '.profile-box-head')) === 'Vos profils')
-    check('a profile is a button of its own (reached with Tab, not a list of options); the one picked is marked as pressed, the default one first', (await rectIn(wc, '.profile-list button')) !== null && (await textOf(wc, '.profile-list button.current')).includes('Profil par défaut') && (await evaluate<string>(wc, `document.querySelector('.profile-list button.current')?.getAttribute('aria-pressed') ?? ''`)) === 'true' && (await count(wc, '.profile-list button[aria-pressed="true"]')) === 1 && (await count(wc, '.profile-list [role=option]')) === 0)
-    check('its foot has + − and the rename pictogram', (await count(wc, '.profile-box-foot button')) === 3)
+    await waitRect(wc, '.profile-list')
+    check('a profile is a button of its own (reached with Tab, not a list of options); the one picked is marked as pressed, the default one first', (await rectIn(wc, '.profile-pick')) !== null && (await textOf(wc, '.profile-pick.current')).includes('Profil par défaut') && (await evaluate<string>(wc, `document.querySelector('.profile-pick.current')?.getAttribute('aria-pressed') ?? ''`)) === 'true' && (await count(wc, '.profile-pick[aria-pressed="true"]')) === 1 && (await count(wc, '.profile-list [role=option]')) === 0)
+    check('each profile has its named buttons, and the default one cannot be deleted', (await count(wc, `[aria-label="${frenchSpaces('Renommer : Profil par défaut')}"]`)) === 1 && (await count(wc, `[aria-label="${frenchSpaces('Supprimer : Profil par défaut')}"]`)) === 0)
     const details = await evaluate<string[]>(wc, `[...document.querySelectorAll('.profile-details .pref-section h3 .pref-title')].map((t) => t.textContent.trim())`)
-    check('the settings of the profile picked: its own rows, its history and network, its data', JSON.stringify(details) === JSON.stringify([frenchSpaces('Profil « Profil par défaut »'), 'Historique et réseau', 'Vos données et réglages']), details.join('|'))
+    check('the settings of the profile picked, then its data', JSON.stringify(details) === JSON.stringify([frenchSpaces('Réglages du profil « Profil par défaut »'), 'Données de ce profil']), details.join('|'))
     const labels = (await labelsOf(wc, '.profile-details')).join('|')
-    const order = ['Moteur de recherche', 'Inclure les suggestions de recherche', 'Archiver les onglets du jour inactifs', 'Dossier de téléchargement', 'Effacer les données de navigation', 'Effacer les données des profils inutilisés']
+    const order = ['Moteur de recherche', 'Suggestions du moteur pendant la frappe', 'Archiver les onglets du jour inactifs', 'Dossier de téléchargement', 'Effacer les données de navigation', 'Effacer les données des profils inutilisés']
     const where = order.map((t) => labels.indexOf(t))
     check('the rows are there in this order: search engine, suggestions, archiving, downloads, clearing', where.every((p, i) => p >= 0 && (i === 0 || p > where[i - 1]!)), labels.slice(0, 400))
 
-    check('“Inclure les suggestions de recherche” changes the setting', await flips(wc, 'Inclure les suggestions de recherche', 'searchSuggestions'))
+    check('“Suggestions du moteur pendant la frappe” changes the setting', await flips(wc, 'Suggestions du moteur pendant la frappe', 'searchSuggestions'))
     remember('searchUrlTemplate')
     await chooseIn(wc, '.profile-details [role="combobox"][aria-label="Moteur de recherche"]', 'Google')
     check('the search engine menu changes the engine of the default profile', await waitFor(() => settings().searchUrlTemplate.includes('google.'), 3000), settings().searchUrlTemplate)
@@ -545,7 +540,8 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     await waitFor(async () => (await count(wc, '.dialog')) === 0, 3000)
     await chooseIn(wc, '.profile-details [role="combobox"][aria-label="Archiver les onglets du jour inactifs"]', '24')
     check('“Archiver les onglets du jour inactifs” changes the delay', await waitFor(() => settings().autoArchiveHours === 24, 3000), String(settings().autoArchiveHours))
-    check('and says what it does', (await waitFor(async () => (await textOf(wc, '.profile-details .pref-message')).includes('après 1 jour'), 3000)), await textOf(wc, '.profile-details .pref-message'))
+    const notice = '.profile-details .pref-message[role="status"]'
+    check('and says what it does', (await waitFor(async () => (await textOf(wc, notice)).includes('après 1 jour'), 3000)), await textOf(wc, notice))
     patch({ autoArchiveHours: 12 })
 
     // "Effacer les données de navigation": a button of the group "Vos données et réglages" (it was a row with an arrow in the former "Your Data and Settings").
@@ -573,19 +569,16 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     // The standard box, on the deletion of a profile nobody uses.
     patch({ profileNames: { 'smoke-del': 'À supprimer' } })
     await waitFor(async () => (await textOf(wc, '.profile-list')).includes('À supprimer'), 3000)
-    await clickOn(wc, '.profile-list button', 'À supprimer')
-    check('a profile no space uses can be deleted: the “−” button is on', await waitFor(async () => !(await evaluate<boolean>(wc, `[...document.querySelectorAll('.profile-box-foot button')][1].disabled`)), 3000))
-    await clickOn(wc, '.profile-box-foot button', 'Supprimer le profil')
+    await evaluate(wc, `document.querySelector(${JSON.stringify(`[aria-label="${frenchSpaces('Supprimer : À supprimer')}"]`)}).click()`)
     const dialog = await waitRect(wc, '[data-dialog=confirm]')
     check('the box names the profile to delete', !!dialog && (await textOf(wc, '[data-dialog=confirm] h2')) === frenchSpaces('Supprimer le profil « À supprimer » ?'))
     check('the dialog has its two buttons, Cancel and the red confirmation, and no key drawn on them', !!dialog && (await count(wc, '[data-dialog=confirm] [data-action=cancel]')) === 1 && (await count(wc, '[data-dialog=confirm] [data-action=confirm]')) === 1 && (await count(wc, '[data-dialog=confirm] kbd')) === 0)
     await pressKey(wc, 'Escape')
     check('Escape leaves the profile alone', (await waitFor(async () => (await count(wc, '[data-dialog=confirm]')) === 0, 3000)) && settings().profileNames['smoke-del'] === 'À supprimer')
-    await clickOn(wc, '.profile-box-foot button', 'Supprimer le profil')
+    await evaluate(wc, `document.querySelector(${JSON.stringify(`[aria-label="${frenchSpaces('Supprimer : À supprimer')}"]`)}).click()`)
     await waitRect(wc, '[data-dialog=confirm]')
     await clickOn(wc, '[data-dialog=confirm] [data-action=confirm]')
     check('the red button deletes it', await waitFor(() => settings().profileNames['smoke-del'] === undefined, 6000), JSON.stringify(settings().profileNames))
-    check('the default profile cannot be deleted: its “−” is off and says why', (await waitFor(async () => (await textOf(wc, '.profile-list button.current')).includes('Profil par défaut'), 3000)) && (await evaluate<boolean>(wc, `[...document.querySelectorAll('.profile-box-foot button')][1].disabled && [...document.querySelectorAll('.profile-box-foot button')][1].title.includes('ne peut pas être supprimé')`)))
     patch({ profileNames: original.profileNames ?? {}, profiles: original.profiles ?? {} })
   })
 
@@ -602,9 +595,9 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     browser.dispatch({ type: 'space/update', id: space.id, patch: { theme: { ...originalTheme, baseColors: ['#4f6bd6', '#d6a74f'], harmony: 'complementary', appearance: 'auto', overlay: 'grain', noise: 0.5, intensity: 0.5, angle: 135 } } })
     browser.openOverlay({ panel: 'theme', spaceId: space.id })
     await waitRect(ui, '.theme-pop')
-    // The panel is read once its row of themes is there; the whole list is behind « Tous les thèmes ».
-    await waitFor(async () => (await count(ui, '.tp-theme')) >= 7)
-    await evaluate(ui, `document.querySelector('.tp-all').click()`)
+    // The whole list is behind « Tous les thèmes ».
+    await waitRect(ui, '.tp-ready')
+    await evaluate(ui, `document.querySelector('.tp-ready').click()`)
     await waitFor(async () => (await count(ui, '.tp-theme')) >= 20)
     check('nothing overflows sideways: no horizontal scroll bar', await evaluate<boolean>(ui, `(() => { const p = document.querySelector('.theme-pop'); return p.scrollWidth <= p.clientWidth })()`))
     check('the list holds the ready themes by name, no page and no arrow', (await count(ui, '.tp-theme')) >= 20 && (await count(ui, '.preset-arrow')) === 0 && (await count(ui, '.ready-arrow')) === 0)
@@ -642,12 +635,13 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     check('a colour code typed in the field is the first colour', await waitFor(() => themeOf().baseColors[0] === '#336699', 3000), themeOf().baseColors[0])
     const advancedText = await textOf(ui, '.theme-advanced')
     check('the amount of texture and the two other options are there, the gradient settings are not', advancedText.includes('Quantité de texture') && advancedText.includes('Couleurs vives') && advancedText.includes('Translucidité') && !advancedText.includes('Direction du dégradé') && (await count(ui, '.pad-count, .theme-pop .swatches')) === 0)
-    const siteColourClicked = await clickOn(ui, '.tp-foot .tk-btn', 'Couleur du site')
+    const siteColourClicked = (await clickOn(ui, '.tp-menu > button')) && (await clickOn(ui, '.tp-menu [role="menuitem"]', 'Couleur du site'))
     // The colour typed above may have its own warning (its contrast): every warning of the panel is read, not the first one.
     const warnings = () => evaluate<string>(ui, `[...document.querySelectorAll('.tp-note.warning')].map((n) => n.textContent).join(' | ')`)
     const siteColourSaid = await waitFor(async () => (await warnings()).includes('ne déclare pas de couleur'), 3000)
     check('there is no site colour to take on this page: the panel says so', siteColourClicked && siteColourSaid, JSON.stringify({ clicked: siteColourClicked, note: await warnings(), tab: store.get().tabs.find((t) => t.id === store.get().activeTabBySpace[store.get().activeSpaceId])?.url, colours: themeOf().baseColors }))
-    await clickOn(ui, '.tp-foot .tk-btn', 'Réinitialiser')
+    await clickOn(ui, '.tp-menu > button')
+    await clickOn(ui, '.tp-menu [role="menuitem"]', 'Réinitialiser')
     check('“Réinitialiser” brings back the colours the panel opened with', await waitFor(() => themeOf().baseColors[0] === '#4f6bd6' && themeOf().baseColors.length === 2, 3000), JSON.stringify(themeOf().baseColors))
     // Escape goes back to the theme the panel opened with, and closes it; “Terminé” keeps what was done.
     await clickOn(ui, '.tp-swatch[aria-label="Vert"]')

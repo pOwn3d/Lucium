@@ -1,7 +1,7 @@
 // The update of Lucium on Windows: « Installer » in the box (menu-actions.ts) or in the notice (auto-update.ts), then « Installer et relancer ». It does what
 // Squirrel.Mac does on macOS (app-update.ts), with the installer the signed feed names in place of Squirrel:
 //
-// 1. The feed was read, was signed by a key of the application, is for win32-x64, is not older than the last one accepted and offers a version above the running
+// 1. The feed was read, was signed by a key of the application, is for the Windows of this copy (win32-x64 or win32-arm64), is not older than the last one accepted and offers a version above the running
 //    one (update-check.ts, update-target.ts, update-feed-date.ts): the offer given here has already been through all of that, and `download` asks again of the
 //    offer what only the installer needs (an NSIS installer, an https address, a SHA-256 and a size: update-installer-file.ts).
 // 2. `download` (only after the click) fetches the installer into a folder of its own and keeps the file only if its size and its SHA-256 are the signed ones.

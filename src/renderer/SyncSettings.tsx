@@ -16,7 +16,7 @@ import { NEEDS_STRUCTURE, SYNC_CATEGORIES, type FolderView, type SyncCategory, t
 import { api } from './api'
 import { MacFolderSettings } from './MacFolderSettings'
 import { Dialog } from './ui/surfaces'
-import { Check, Group, Row, Subpage, SubpageEntry } from './settings-parts'
+import { Check, Group, Place, Row, Subpage, SubpageEntry } from './settings-parts'
 import './sync-settings.css'
 
 const POLL_MS = 1000
@@ -118,9 +118,25 @@ function QrDrawing({ text }: { text: string }) {
 
 /** The row of the page « Fichiers » that opens the subpage: its state, read once when the page is drawn (no polling, no window is opened for it). */
 export function SyncEntry({ snapshot }: { snapshot: UiSnapshot }) {
+  // Drawn at the top of the page only, so that the state is read once and not once per part of the page.
+  return (
+    <Place at="page">
+      <SyncRows snapshot={snapshot} />
+    </Place>
+  )
+}
+
+function SyncRows({ snapshot }: { snapshot: UiSnapshot }) {
   const { status, folder } = useSync(false)
-  const summary = status === null ? '' : syncSummary({ enabled: status.enabled, devices: status.devices.length, listening: status.listening, folder: folder?.enabled === true })
-  return <SubpageEntry id="sync" snapshot={snapshot} summary={summary} />
+  // Two ways to synchronise, each with its own state; both open the same subpage.
+  const iphone = status === null ? '' : syncSummary({ enabled: status.enabled, devices: status.devices.length, listening: status.listening })
+  const mac = folder === null ? '' : t(folder.enabled ? 'settings.sync-activee' : 'sync.state-off')
+  return (
+    <Group title={t('settings.sub-sync-section')}>
+      <SubpageEntry id="sync" snapshot={snapshot} label={t('settings.sync-iphone')} summary={iphone} />
+      {snapshot.platform === 'darwin' && <SubpageEntry id="sync" snapshot={snapshot} label={t('settings.sync-folder')} summary={mac} />}
+    </Group>
+  )
 }
 
 function Panel() {

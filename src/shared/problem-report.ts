@@ -131,6 +131,31 @@ export function buildProblemReport(input: ProblemReportInput): string {
   return [head, ...logLines(input.log, PROBLEM_REPORT_MAX - head.length - 1)].join('\n')
 }
 
+/** The longest text a person adds under « Ce qui s’est passé »: with the report (`PROBLEM_REPORT_MAX`), it still fits the 20 000 of the form. */
+export const PROBLEM_WORDS_MAX = 3000
+
+/** The words as they came from the field, or null when they are no text or too long to have come from it. */
+export function problemWords(raw: unknown): string | null {
+  return typeof raw === 'string' && raw.length <= PROBLEM_WORDS_MAX ? raw.replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/g, '').trim() : null
+}
+
+/**
+ * The report with what the person wrote, under its two first lines (the title and « nothing was sent »). What is read on screen, copied and saved is
+ * this one text. Their words are theirs: they are not redacted.
+ */
+export function reportWithWords(report: string, words: string): string {
+  const own = problemWords(words) ?? ''
+  if (own === '') return report
+  const gap = report.indexOf('\n\n')
+  const at = gap < 0 ? report.length : gap
+  return `${report.slice(0, at)}\n\n${t('problem-report.ce-qui-s-est-passe')}\n${own}${report.slice(at)}`
+}
+
+/** The size the sheet says beside the report. */
+export function reportSize(text: string): { lines: number; bytes: number } {
+  return { lines: text === '' ? 0 : text.split('\n').length, bytes: new TextEncoder().encode(text).length }
+}
+
 /** The sheet, as Aide › Signaler un problème… asks for it. The interface cannot ask for it (main/shell/ipc.ts `validOverlay`), and a private window does not open it. */
 export const PROBLEM_REPORT_REQUEST: OverlayRequest = { panel: 'problemreport' }
 

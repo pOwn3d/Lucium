@@ -10,6 +10,7 @@ import { releasePreviews, type ReleasePreview, type ResourceTab } from '@shared/
 import { planReleaseLevels, type SweepEntry } from '@shared/sleep'
 import { reloadWakeLimit } from '@shared/reload-all'
 import { tabCloseAction } from '@shared/tab-close'
+import { UNSENT_PAGES_MIN } from '@shared/quit-decision'
 import { tabName } from '@shared/model'
 import { t } from '@shared/i18n'
 import { BrowserCommands } from './browser-commands'
@@ -55,6 +56,31 @@ export abstract class BrowserResources extends BrowserCommands {
       )
     )
     return probes.some((probe) => probe?.unsentInput === true)
+  }
+
+  /**
+   * The hosts of the pages that hold input not sent, one per page, outside private windows: what the quit asks about. Null when fewer pages are
+   * open than it takes to ask, so that the quit is not held for nothing. A page that cannot answer is not held to have any.
+   */
+  unsentSites(): Promise<string[]> | null {
+    const open = [...this.group].flatMap((browser) =>
+      [...browser.pages].flatMap(([id, page]) => {
+        const tab = browser.store.get().tabs.find((t) => t.id === id)
+        return tab && tab.private !== true && URL.canParse(tab.url) && new URL(tab.url).host !== '' ? [{ site: new URL(tab.url).host, page }] : []
+      })
+    )
+    if (open.length < UNSENT_PAGES_MIN) return null
+    return Promise.all(
+      open.map(({ site, page }) =>
+        page.probeForSleep().then(
+          (probe) => (probe?.unsentInput === true ? [site] : []),
+          (error: unknown) => {
+            console.warn('[quit] a page could not say whether it holds unsent input:', error instanceof Error ? error.message : String(error))
+            return []
+          }
+        )
+      )
+    ).then((sites) => sites.flat())
   }
 
   pageProcesses(): Map<number, string> {

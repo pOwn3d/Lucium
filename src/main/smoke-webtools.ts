@@ -170,7 +170,7 @@ export async function smokeWebTools(ctx: SmokeContext, check: Check): Promise<vo
     const drawn = await waitFor(async () => (await overlayView.webContents.executeJavaScript(`(document.querySelector('.qr-panel svg.qr-code path')?.getAttribute('d') || '').length`)) > 500)
     check('qr: the overlay draws the code from modules computed here (an SVG path of dark modules)', drawn)
     const shownText = await overlayView.webContents.executeJavaScript(`document.querySelector('.qr-panel .qr-text')?.textContent`)
-    check('qr: ...with the address under it', shownText === store.get().tabs.find((t) => t.id === page.id)?.url, String(shownText))
+    check('qr: ...with the address under it, without its scheme', shownText === store.get().tabs.find((t) => t.id === page.id)?.url.replace(/^https?:\/\//i, ''), String(shownText))
     browser.closeOverlay()
     ipcMain.emit(Channel.openOverlay, fromTopFrame, { panel: 'qr', text: 'x'.repeat(5000) })
     check('qr: the interface cannot send a text of any size', browser.currentPanel() === null)

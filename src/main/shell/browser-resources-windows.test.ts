@@ -147,3 +147,27 @@ describe('« Annuler » after closing a tab from the task manager', () => {
     expect(urls(first)).toContain('c')
   })
 })
+
+describe('the pages with input not sent, asked about at the quit', () => {
+  const holding = (unsentInput: boolean) => ({ probeForSleep: async () => ({ pictureInPicture: false, unsentInput }) })
+  const tabs = [tab('a'), tab('b'), tab('c'), tab('hidden', { private: true })]
+  const sites = (pages: Array<[string, unknown]>) => methods.unsentSites!.call(fakeBrowser({ store: { get: () => ({ tabs }) }, group: new Set(), pages: new Map(pages) }).self) as Promise<string[]> | null
+  const inGroup = (pages: Array<[string, unknown]>) => {
+    const group = new Set<unknown>()
+    const browser = fakeBrowser({ store: { get: () => ({ tabs }) }, group, pages: new Map(pages) })
+    group.add(browser.self)
+    return methods.unsentSites!.call(browser.self) as Promise<string[]> | null
+  }
+
+  it('names the host of each page that holds input, private tabs left out, and a page that cannot answer not counted', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const broken = { probeForSleep: async () => Promise.reject(new Error('gone')) }
+    expect(await inGroup([['a', holding(true)], ['b', holding(false)], ['c', broken], ['hidden', holding(true)]])).toEqual(['a.example'])
+    vi.restoreAllMocks()
+  })
+
+  it('is null when fewer than two pages are open', () => {
+    expect(sites([])).toBeNull()
+    expect(inGroup([['a', holding(true)], ['hidden', holding(true)]])).toBeNull()
+  })
+})

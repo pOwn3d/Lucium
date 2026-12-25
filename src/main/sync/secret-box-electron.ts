@@ -9,7 +9,8 @@ import type { SecretBox } from './secret-box'
 
 export function electronSecretBox(): SecretBox {
   return {
-    available: () => safeStorage.isEncryptionAvailable(),
+    // On Linux without a keyring the engine may still say yes and seal with a key written in its own code (`basic_text`): that is not sealing.
+    available: () => safeStorage.isEncryptionAvailable() && !(process.platform === 'linux' && safeStorage.getSelectedStorageBackend() === 'basic_text'),
     seal: (plain) => safeStorage.encryptString(plain.toString('base64')),
     open: (sealed) => Buffer.from(safeStorage.decryptString(sealed), 'base64')
   }

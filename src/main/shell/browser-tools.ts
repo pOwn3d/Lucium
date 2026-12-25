@@ -8,6 +8,8 @@ import type { UiSnapshot } from '@shared/ipc'
 import { tabName } from '@shared/model'
 import { profileOfSpace } from '@shared/profiles'
 import { sameReadLaterPage } from '@shared/read-later'
+import { chosenReaderTheme, readerThemePatch, type ReaderThemeChange, type ReaderThemeRef } from '@shared/reader-theme'
+import type { ReaderThemeState } from '@shared/reader-theme-panel'
 import { containerForUrl, containerOfTab } from '@shared/containers'
 import { openTabMode } from '@shared/link-open'
 import { activeTab, splitFor, tabOpenedSince } from '@shared/sidebar'
@@ -248,6 +250,24 @@ export abstract class BrowserTools extends BrowserMedia {
     // The entry at this very address first; else the one the reader reached an anchor of.
     const entry = mine.find((item) => item.url === tab.url) ?? mine.find((item) => sameReadLaterPage(item.url, tab.url))
     if (percent > 0 && entry) this.dispatch({ type: 'readlater/progress', url: entry.url, profileId, percent })
+  }
+
+  /** The reading themes for the reader mode of a tab. A private tab or window reads with them and keeps nothing: no `chosen`, nothing editable. */
+  protected readerThemesFor(tabId: string): ReaderThemeState & { chosen?: ReaderThemeRef } {
+    const state = this.store.get()
+    const tab = state.tabs.find((t) => t.id === tabId)
+    const themes = state.settings.readerThemes
+    if (!tab || tab.private === true || this.isPrivate()) return { themes, editable: false }
+    return { themes, editable: true, chosen: chosenReaderTheme(state.settings, profileOfSpace(state, tab.spaceId)) }
+  }
+
+  /** A theme chosen, kept or deleted in the reader mode of a tab: written to the settings, the choice for the profile of the tab. Never from a private tab or window. */
+  protected changeReaderTheme(tabId: string, change: ReaderThemeChange): void {
+    const state = this.store.get()
+    const tab = state.tabs.find((t) => t.id === tabId)
+    if (!tab || tab.private === true || this.isPrivate()) return
+    const patch = readerThemePatch(state.settings, profileOfSpace(state, tab.spaceId), change)
+    if (patch) this.dispatch({ type: 'settings/update', patch })
   }
 
   /** The page of a tab stopped scrolling: its position is kept for the next time the tab's page is made (shared/scroll-memory.ts). */

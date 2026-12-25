@@ -6,6 +6,7 @@
 //
 // Pure: nothing here reads the window. The words are keys of the catalogues, read when the window draws.
 
+import { groupSiteSearches } from './site-search'
 import { t, tp, type MessageKey } from './i18n'
 import type { SettingsPage, SettingsSubpage } from './ipc'
 import type { PermissionDecision, Settings } from './model'
@@ -108,7 +109,7 @@ export function subpageSummary(id: SettingsSubpage, facts: SubpageFacts): string
     case 'containers':
       return settings.containers.length === 0 ? t('settings.sub-no-container') : tp('settings.sub-containers', settings.containers.length)
     case 'sitesearches':
-      return settings.siteSearches.length === 0 ? t('settings.sub-no-keyword') : tp('settings.sub-keywords', settings.siteSearches.length)
+      return settings.siteSearches.length === 0 ? t('settings.sub-no-keyword') : tp('settings.sub-searches', groupSiteSearches(settings.siteSearches).length)
     case 'linkroutes':
       return rules(settings.linkRoutes.length)
     case 'exceptions':
@@ -160,9 +161,8 @@ export function subpageSummary(id: SettingsSubpage, facts: SubpageFacts): string
 export const scriptsSummary = (count: number): string => (count === 0 ? t('settings.sub-no-script') : tp('settings.sub-scripts', count))
 
 /** What the row of the synchronisation says of it: off, or how many devices are paired and whether this Mac is listening for them. */
-export function syncSummary(status: { enabled: boolean; devices: number; listening: boolean; folder?: boolean }): string {
-  // The folder of the Macs has its own switch: « Désactivée » would be false while it writes.
-  if (!status.enabled) return t(status.folder ? 'sync.state-folder' : 'sync.state-off')
+export function syncSummary(status: { enabled: boolean; devices: number; listening: boolean }): string {
+  if (!status.enabled) return t('sync.state-off')
   const devices = status.devices === 0 ? t('sync.state-none') : tp('sync.state-devices', status.devices)
-  return [devices, ...(status.listening ? [t('sync.state-listening')] : []), ...(status.folder ? [t('sync.state-folder')] : [])].join(' · ')
+  return [devices, ...(status.listening ? [t('sync.state-listening')] : [])].join(' · ')
 }

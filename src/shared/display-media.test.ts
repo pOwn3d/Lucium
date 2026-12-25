@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { defaultSettings } from './model'
-import { canShareAudio, initialChoice, SHARE_THUMBNAILS_MAX, sharePickerKind, globalShortcutUncertain, thumbnailIds, SHARE_LABEL_MAX, SHARE_WINDOWS_MAX, searchChoices, shareChoices, shareRefusal, shareSiteOf, shareStreams, type ShareChoice } from './display-media'
+import { canShareAudio, initialChoice, SHARE_THUMBNAILS_MAX, sharePickerKind, globalShortcutUncertain, thumbnailIds, SHARE_LABEL_MAX, SHARE_WINDOWS_MAX, searchChoices, shareChoices, shareRefusal, shareableTabs, shareSiteOf, shareStreams, type ShareChoice } from './display-media'
 
 describe('shareChoices', () => {
   it('lists the displays first, then the windows in the order the system gave them', () => {
@@ -169,10 +169,11 @@ describe('initialChoice', () => {
     { id: 'window:2:0', kind: 'window', label: 'Mail' }
   ]
 
-  it('starts on the last choice when it is still listed, else on the first display, else on the first choice', () => {
+  it('starts on the first window before a display, and on the last choice only when it is of that kind', () => {
     expect(initialChoice(choices, 'window:2:0')).toBe('window:2:0')
-    expect(initialChoice(choices, 'window:404:0')).toBe('screen:1:0')
-    expect(initialChoice(choices, null)).toBe('screen:1:0')
+    expect(initialChoice(choices, 'window:404:0')).toBe('window:1:0')
+    expect(initialChoice(choices, null)).toBe('window:1:0')
+    expect(initialChoice(choices, null, 'screen')).toBe('screen:1:0')
     expect(initialChoice([choices[0]!], null)).toBe('window:1:0')
     expect(initialChoice([], 'window:2:0')).toBeNull()
   })
@@ -239,5 +240,57 @@ describe('thumbnailIds', () => {
     const ids = thumbnailIds(choices)
     expect(ids).toEqual(['screen:1:0', ...Array.from({ length: 12 }, (_, n) => `window:${n + 10}:0`), 'screen:2:0', 'window:99:0'])
     expect(ids).not.toContain('window:22:0')
+  })
+})
+
+describe('sharing one tab', () => {
+  const tabs = [
+    { id: 'meet', title: 'Meeting', own: true },
+    { id: 'a', title: 'Workshop', icon: 'https://a.example/favicon.ico' },
+    { id: 'b', title: '' }
+  ]
+  const sources = [{ id: 'screen:1:0', name: 'Entire Screen' }, { id: 'window:5:0', name: 'Notes' }]
+
+  it('lists the tabs first, the tab of the meeting last and marked', () => {
+    const choices = shareChoices(sources, { tabs })
+    expect(choices.slice(0, 3).map((c) => [c.id, c.kind, c.own === true])).toEqual([['tab:a', 'tab', false], ['tab:b', 'tab', false], ['tab:meet', 'tab', true]])
+    expect(choices[0]!.icon).toBe('https://a.example/favicon.ico')
+    expect(choices[1]!.label).not.toBe('')
+  })
+
+  it('selects a tab when the sheet opens, never a screen chosen before', () => {
+    const choices = shareChoices(sources, { tabs })
+    expect(initialChoice(choices, null)).toBe('tab:a')
+    expect(initialChoice(choices, 'screen:1:0')).toBe('tab:a')
+    expect(initialChoice(choices, 'tab:b')).toBe('tab:b')
+  })
+
+  it('without a tab, selects a window before a screen', () => {
+    const choices = shareChoices(sources)
+    expect(initialChoice(choices, null)).toBe('window:5:0')
+    expect(initialChoice(choices, 'screen:1:0')).toBe('window:5:0')
+  })
+
+  it('offers the sound of a tab on every system, and asks no picture for a tab', () => {
+    expect(canShareAudio('tab', true, 'darwin')).toBe(true)
+    expect(canShareAudio('tab', false, 'darwin')).toBe(false)
+    expect(canShareAudio('screen', true, 'darwin')).toBe(false)
+    expect(canShareAudio('window', true, 'win32')).toBe(false)
+    expect(thumbnailIds(shareChoices(sources, { tabs }))).toEqual(['screen:1:0', 'window:5:0'])
+  })
+})
+
+describe('the tabs a page may be offered', () => {
+  const tab = (id: string, patch: Partial<Parameters<typeof shareableTabs>[0][number]> = {}) => ({ id, spaceId: 's1', url: `https://${id}.example/`, title: id, lastActiveAt: 1, ...patch })
+  const all = [tab('meet', { lastActiveAt: 9 }), tab('old'), tab('recent', { lastActiveAt: 5, customTitle: 'Mine' }), tab('other', { spaceId: 's2' }), tab('secret', { private: true }), tab('file', { url: 'file:///etc/hosts' }), tab('asleep')]
+  const live = (id: string) => id !== 'asleep'
+
+  it('keeps the live web tabs of the space of the page, the most recent first, the page itself marked', () => {
+    expect(shareableTabs(all, 'meet', live).map((t) => [t.id, t.title, t.own === true])).toEqual([['recent', 'Mine', false], ['old', 'old', false], ['meet', 'meet', true]])
+  })
+
+  it('offers nothing to a private tab or to a page that is not a tab', () => {
+    expect(shareableTabs(all, 'secret', live)).toEqual([])
+    expect(shareableTabs(all, 'nope', live)).toEqual([])
   })
 })

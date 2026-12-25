@@ -11,8 +11,8 @@ struct PrivacyForm: View {
     var body: some View {
         Form {
             Section {
-                // Three names do not fit side by side at the largest text sizes: a menu then.
-                if typeSize.isAccessibilitySize {
+                // Three names do not fit side by side at the largest text sizes, nor four at any size on a phone: a menu then.
+                if ProtectionLevel.pickerIsMenu(current: model.privacySettings.level, largeText: typeSize.isAccessibilitySize) {
                     Picker("privacy.level.title", selection: level) { levelTags }.pickerStyle(.menu)
                 } else {
                     Picker("privacy.level.title", selection: level) { levelTags }.pickerStyle(.segmented)
@@ -40,7 +40,7 @@ struct PrivacyForm: View {
                     Text("privacy.banners-help")
                     Text(model.privacySettings.blockMode == .strict ? "privacy.mode.strict-help" : "privacy.mode.standard-help")
                     if model.blockerModeBusy { Text("privacy.mode.busy") }
-                    Text("privacy.blocker.lists")
+                    Text(model.embedded == nil ? "privacy.blocker.lists.none" : "privacy.blocker.lists")
                 }
                 .foregroundStyle(.secondaryText)
             }
@@ -82,6 +82,8 @@ struct PrivacyForm: View {
         Text("privacy.level.standard").tag(ProtectionLevel?.some(.standard))
         Text("privacy.level.enhanced").tag(ProtectionLevel?.some(.enhanced))
         Text("privacy.level.strict").tag(ProtectionLevel?.some(.strict))
+        // Settings that match no level still have a name in the menu.
+        if model.privacySettings.level == nil { Text("settings.privacy.custom").tag(ProtectionLevel?.none) }
     }
 
     /// The level the settings add up to: no segment is selected when they match none (the footer then says so).
@@ -146,18 +148,10 @@ private struct PrivacyPromptsModifier: ViewModifier {
                         .accessibilityAddTraits(.isStaticText)
                 }
             }
-            .alert("privacy.refused.title", isPresented: refusalShown, presenting: model.privacyPrompts.refusal) { refusal in
-                Button("privacy.refused.back", role: .cancel) {}
-                Button("privacy.refused.http", role: .destructive) { model.navigationPolicy.continueOverHttp(refusal) }
+            .adaptiveAlert(Text("privacy.refused.title"), presenting: $model.privacyPrompts.refusal, close: "privacy.refused.back") { refusal in
+                [DialogChoice(Text("privacy.refused.http"), role: .destructive) { model.navigationPolicy.continueOverHttp(refusal) }]
             } message: { refusal in
                 Text("privacy.refused.message \(refusal.host)")
             }
-    }
-
-    private var refusalShown: Binding<Bool> {
-        Binding(
-            get: { model.privacyPrompts.refusal != nil },
-            set: { shown in if !shown { model.privacyPrompts.refusal = nil } }
-        )
     }
 }

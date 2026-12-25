@@ -1176,6 +1176,24 @@ export const FEATURES = [
     cost: ['none']
   },
   {
+    id: 'spotlight',
+    key: 'spotlightIndex',
+    get label() { return t('features.spotlight') },
+    group: 'data',
+    get description() { return t('features.spotlight-description') },
+    // The index of the system is a file of macOS; the state and the history are followed only while this is on (main/shell/spotlight.ts).
+    cost: ['listeners', 'disk']
+  },
+  {
+    id: 'spotlight-history',
+    key: 'spotlightHistory',
+    get label() { return t('features.spotlight-historique') },
+    group: 'data',
+    get description() { return t('features.spotlight-historique-description') },
+    cost: ['disk'],
+    needsAnyOf: ['spotlight']
+  },
+  {
     id: 'notes',
     key: 'notes',
     get label() { return t('features.notes-rapides') },

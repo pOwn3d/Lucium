@@ -44,6 +44,8 @@
 .lu-field { display: flex; flex-direction: column; gap: var(--e-1); }
 .lu-field label { font-size: var(--t-aide); font-weight: var(--g-fort); color: var(--texte-2); }
 .lu-field input { height: 30px; padding: 0 10px; border: 1px solid var(--ligne-forte); border-radius: var(--r-moyen); background: var(--surface); color: var(--texte); }
+/* The hint inside an empty field: the second ink, not the browser's light grey (thin on Windows and Linux). */
+.lu input::placeholder, .lu textarea::placeholder { color: var(--texte-2); opacity: 1; }
 .lu-field input:focus-visible { border-color: transparent; outline: 2px solid var(--accent); outline-offset: -1px; }
 .lu-field input[aria-invalid='true'] { border-color: var(--danger); outline: 2px solid var(--danger); outline-offset: -1px; }
 /* Wrong and focused: the red border stays, the ring of the focus stands off it. */
@@ -141,11 +143,13 @@
 .lu-sheet { display: flex; flex-direction: column; max-width: calc(100vw - var(--page-l, 0px) - var(--page-r, 0px) - var(--e-6)); max-height: calc(100vh - var(--page-t, 0px) - 2 * var(--e-5)); border-radius: var(--r-feuille); background: var(--surface); box-shadow: var(--ombre); animation: lu-sheet-in var(--duree-longue) var(--courbe); }
 /* The sheets: 640 px for a list, 880 for the large ones, 520 for a form. 300 for « Traduire la page », 420 for a short input, 440 for the welcome, 520 for the first launch (§ 11 to § 13). */
 .lu-sheet[data-width='300'] { width: 300px; }
+.lu-sheet[data-width='340'] { width: 340px; }
 .lu-sheet[data-width='420'] { width: 420px; }
 .lu-sheet[data-width='440'] { width: 440px; }
 .lu-sheet[data-width='460'] { width: 460px; }
 .lu-sheet[data-width='520'] { width: 520px; }
 .lu-sheet[data-width='640'] { width: 640px; }
+.lu-sheet[data-width='760'] { width: 760px; }
 .lu-sheet[data-width='880'] { width: 880px; }
 @keyframes lu-sheet-in { from { opacity: 0; transform: scale(0.98); } }
 /* The header, the foot and the foot of a dialogue or a popover may wrap: at a large size of the interface (150 %) the window is few CSS pixels wide, and a long
@@ -195,7 +199,12 @@
 .lu-popover { display: flex; flex-direction: column; width: 320px; max-width: calc(100vw - var(--e-4)); max-height: 60vh; border-radius: var(--r-grand); background: var(--surface); box-shadow: var(--ombre); animation: lu-appear var(--duree) var(--courbe); }
 /* A request of a site: 340 px. Its layer is no taller than the request (shared/permissions.ts), so 60 % of the window would cut it: it is as tall as the layer. */
 .lu-popover.wide { width: 340px; max-height: calc(100vh - var(--e-4)); }
+/* Its head never shrinks: the help was painted over the address that asks. The body scrolls alone. */
+.lu-popover.wide .lu-popover-head { flex-shrink: 0; }
 .lu-popover.narrow { width: 240px; }
+/* Segments share the narrow card (the four proportions of a split view): at their usual padding a wider font cut the last one. */
+.lu-popover.narrow .lu-segmented { display: flex; }
+.lu-popover.narrow .lu-segmented button { flex: 1 1 auto; min-width: 0; padding: 0 var(--e-1); }
 .lu-popover-head { display: flex; align-items: center; gap: var(--e-2); min-height: 44px; padding: 0 var(--e-3); }
 .lu-popover-head h2 { flex: 1; min-width: 0; font-size: var(--t-texte); font-weight: var(--g-fort); overflow-wrap: anywhere; }
 /* The icon of a request (§ 10): 18 px, the stroke of the family kept. */

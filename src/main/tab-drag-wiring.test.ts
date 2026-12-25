@@ -194,7 +194,7 @@ describe('the browser of a window', () => {
   it('forgets the drag of a window that closes, and leaves the group', () => {
     const w = twoWindows()
     w.tabDrags.begin('window-2', [{ id: 'b' }])
-    const maps = ['scopeGuards', 'pages', 'privatePages', 'pageContainer', 'permissionAnswers', 'permissionPages', 'authAnswers', 'reviewAnswers', 'dialogAnswers', 'leaveAnswers', 'passphraseAnswers']
+    const maps = ['scopeGuards', 'pages', 'privatePages', 'pageContainer', 'permissionAnswers', 'permissionPages', 'authAnswers', 'certificateAnswers', 'reviewAnswers', 'dialogAnswers', 'leaveAnswers', 'passphraseAnswers']
     Object.assign(w.second.own, { ...Object.fromEntries(maps.map((name) => [name, new Map()])), passwordView: null, floatTimer: null, splitDrag: null, dialogQueue: [] })
     w.second.own['forgetTabDrag'] = () => shell['forgetTabDrag']!.call(w.second.self)
     shell['stop']!.call(w.second.self)

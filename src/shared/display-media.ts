@@ -2,10 +2,11 @@
 // (main/engine/display-media.ts). The picker is Lucium's own on every system: the picker of the operating system (macOS 15 and later) is
 // never asked for, it crashes the application in Electron 45. These are its rules: who may ask, and what the answer carries.
 
-/** What can be shared: a whole display, or one window. The picker of the system does not list the tabs of a browser either. */
 import { t } from './i18n'
 
-export type ShareKind = 'screen' | 'window'
+/** What can be shared: one tab of Lucium, one window, or a whole display. In this order: the one that shows the least comes first. */
+export const SHARE_KINDS = ['tab', 'window', 'screen'] as const
+export type ShareKind = (typeof SHARE_KINDS)[number]
 
 /** A source as `desktopCapturer` names it: `screen:<n>:0` or `window:<n>:<n>`. The name is the window's title, written by another application. `displayId` is the display of a screen (`Display.id`, as text), '' when the system gives none. */
 export interface ShareSource {
@@ -29,6 +30,51 @@ export interface ShareChoice {
   label: string
   detail?: string
   own?: boolean
+  /** The icon of the site, for a tab. */
+  icon?: string
+}
+
+/** A tab of the space of the asking page that can be shared: its page is loaded. `own`: the tab of the page that asks. */
+export interface ShareTab {
+  id: string
+  title: string
+  icon?: string
+  own?: boolean
+}
+
+/** What of a tab decides whether it can be offered. */
+export interface ShareableTab {
+  id: string
+  spaceId: string
+  url: string
+  title: string
+  customTitle?: string
+  faviconUrl?: string
+  private?: boolean
+  lastActiveAt?: number
+}
+
+/** The most tabs offered: the most recently used ones. */
+export const SHARE_TABS_MAX = 30
+
+/**
+ * The tabs a page may be offered: the web pages of its own space that are loaded (a sleeping tab has nothing to capture), the most recently used
+ * first, the tab of the page last and marked. None for a private tab or for a page that is not a tab: private pages are never shared.
+ */
+export function shareableTabs(tabs: readonly ShareableTab[], askingId: string, live: (id: string) => boolean): ShareTab[] {
+  const asking = tabs.find((tab) => tab.id === askingId)
+  if (!asking || asking.private === true) return []
+  const offered = tabs
+    .filter((tab) => tab.spaceId === asking.spaceId && tab.private !== true && /^https?:\/\//i.test(tab.url) && live(tab.id))
+    .sort((a, b) => (b.lastActiveAt ?? 0) - (a.lastActiveAt ?? 0))
+  const own = offered.find((tab) => tab.id === askingId)
+  const others = offered.filter((tab) => tab.id !== askingId).slice(0, SHARE_TABS_MAX)
+  return [...others, ...(own ? [own] : [])].map((tab) => ({
+    id: tab.id,
+    title: tab.customTitle || tab.title || tab.url,
+    ...(tab.faviconUrl ? { icon: tab.faviconUrl } : {}),
+    ...(tab.id === askingId ? { own: true } : {})
+  }))
 }
 
 /** What the picker leaves out or puts apart. `excluded`: the native numbers of the windows that are never offered (the private windows of Lucium). `ownId`: the source id of the window of the page that asks. */
@@ -36,6 +82,9 @@ export interface ShareContext {
   displays?: readonly ShareDisplay[]
   excluded?: ReadonlySet<string>
   ownId?: string | null
+  /** The tabs that can be shared (`shareableTabs`), and the name of their space. */
+  tabs?: readonly ShareTab[]
+  space?: string
 }
 
 /** Only the windows in front are listed: a desktop can hold hundreds, and a menu is not a list one scrolls. */
@@ -94,7 +143,16 @@ export function shareChoices(sources: readonly ShareSource[], context: ShareCont
     choices.push({ id: source.id, kind: 'window', label: title })
   }
   if (own) choices.push(own)
-  return choices
+  const tabs: ShareChoice[] = (context.tabs ?? []).map((tab) => ({
+    id: `tab:${tab.id}`,
+    kind: 'tab',
+    label: cleanLabel(tab.title, SHARE_LABEL_MAX) || t('share-picker.onglet-sans-titre'),
+    ...(tab.icon ? { icon: tab.icon } : {}),
+    ...(tab.own ? { own: true } : {})
+  }))
+  // The tab of the page that asks comes last: it is not what is offered first.
+  tabs.sort((a, b) => Number(a.own === true) - Number(b.own === true))
+  return [...tabs, ...choices]
 }
 
 /** Letters without accents or case, for a search that finds « Écran » when the user types « ecran ». */
@@ -110,18 +168,29 @@ export function searchChoices(choices: readonly ShareChoice[], query: string): S
   })
 }
 
-/**
- * What is selected when the picker opens: the choice the user made last in this session if it is still listed, else the first display, else the
- * first choice; null when there is none. The last choice is remembered by source id and only while the application runs: nothing is written down.
- */
-export function initialChoice(choices: readonly ShareChoice[], lastId: string | null): string | null {
-  if (lastId !== null && choices.some((c) => c.id === lastId)) return lastId
-  return (choices.find((c) => c.kind === 'screen') ?? choices[0])?.id ?? null
+/** The kind the sheet opens on: the one that shows the least among those that can be shared. */
+export function initialKind(choices: readonly ShareChoice[]): ShareKind {
+  return SHARE_KINDS.find((kind) => choices.some((c) => c.kind === kind)) ?? 'tab'
 }
 
-/** Whether the sound of the system can go with a choice: asked by the page, for a whole display, on a system where Electron captures it (Windows). */
+/**
+ * What is selected on a kind (the one the sheet opens on unless given): the choice the user made last in this session if it is of that kind and still
+ * listed, else the first one that is not the page's own, else the first; null when there is none. A screen chosen before is never selected for the
+ * person when the sheet opens. The last choice is remembered only while the application runs: nothing is written down.
+ */
+export function initialChoice(choices: readonly ShareChoice[], lastId: string | null, kind: ShareKind = initialKind(choices)): string | null {
+  const within = choices.filter((c) => c.kind === kind)
+  if (lastId !== null && within.some((c) => c.id === lastId)) return lastId
+  return (within.find((c) => c.own !== true) ?? within[0])?.id ?? null
+}
+
+/**
+ * Whether sound can go with a choice, when the page asked for it: the sound of a tab on every system; the sound of the computer only for a whole
+ * display and where Electron captures it (Windows); never for a window.
+ */
 export function canShareAudio(kind: ShareKind, audioRequested: boolean, platform: string): boolean {
-  return audioRequested && platform === 'win32' && kind === 'screen'
+  if (!audioRequested) return false
+  return kind === 'tab' || (kind === 'screen' && platform === 'win32')
 }
 
 /**
@@ -156,8 +225,12 @@ export interface SharePickerRequest {
   initialId: string | null
   /** The choice made last in this session, marked on the sheet. */
   lastId: string | null
-  /** Whether the page asked for sound and the system can give it: the sheet then shows the box (for a display only). */
-  audioOffered: boolean
+  /** The kinds the sound can go with (`canShareAudio`): the sheet shows the box for those. */
+  audioKinds: ShareKind[]
+  /** The name of the space of the tabs offered. */
+  space?: string
+  /** macOS does not let the application record the screen: only the tabs can be shared, and the sheet says why. */
+  screenBlocked?: true
 }
 
 /** The most windows that get a picture: the displays and the first windows, as the others are far from the front and the capture has a cost. */
@@ -165,7 +238,8 @@ export const SHARE_THUMBNAILS_MAX = 12
 /** The sources the sheet asks pictures for: every display, the first windows (`SHARE_THUMBNAILS_MAX`) and the window of the page that asks. */
 export function thumbnailIds(choices: readonly ShareChoice[]): string[] {
   let windows = 0
-  return choices.filter((c) => c.kind === 'screen' || c.own === true || windows++ < SHARE_THUMBNAILS_MAX).map((c) => c.id)
+  // A tab is shown by the icon of its site: no picture of it is taken.
+  return choices.filter((c) => c.kind !== 'tab' && (c.kind === 'screen' || c.own === true || windows++ < SHARE_THUMBNAILS_MAX)).map((c) => c.id)
 }
 
 /** The size of a picture, in pixels. */

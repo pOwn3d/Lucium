@@ -30,12 +30,12 @@ const REQUEST: SharePickerRequest = {
   id: 'share-1',
   site: 'meet.example',
   choices: [
-    { id: 'screen:1:0', kind: 'screen', label: 'Écran intégré' },
+    { id: 'window:4:0', kind: 'window', label: 'Courrier' },
     { id: 'window:5:0', kind: 'window', label: 'Notes — Idées' }
   ],
-  initialId: 'screen:1:0',
+  initialId: 'window:4:0',
   lastId: null,
-  audioOffered: false
+  audioKinds: []
 }
 
 const open = () => (mounted = mount(createElement(SharePicker, { request: REQUEST })))
@@ -49,13 +49,13 @@ const doubleClick = (target: Element) => act(() => void target.dispatchEvent(new
 describe('the wait before « Partager avec … » answers', () => {
   it('shares nothing before the wait: Enter, a double click, the button', async () => {
     open()
-    await enter(card('screen:1:0'))
+    await enter(card('window:4:0'))
     await doubleClick(card('window:5:0'))
     expect(greyed()).toBe(true)
     await click(shareButton())
     expect(answerShare).not.toHaveBeenCalled()
     await wait(PERMISSION_ARM_MS - 1)
-    await enter(card('screen:1:0'))
+    await enter(card('window:4:0'))
     expect(answerShare).not.toHaveBeenCalled()
     await wait(1)
     expect(greyed()).toBe(false)
@@ -64,8 +64,8 @@ describe('the wait before « Partager avec … » answers', () => {
   it('shares the lit card on Enter and the clicked card on a double click, once the wait is over', async () => {
     open()
     await wait(PERMISSION_ARM_MS)
-    await enter(card('screen:1:0'))
-    expect(answerShare.mock.calls).toEqual([['share-1', 'screen:1:0', false]])
+    await enter(card('window:4:0'))
+    expect(answerShare.mock.calls).toEqual([['share-1', 'window:4:0', false]])
     await doubleClick(card('window:5:0'))
     expect(answerShare.mock.calls[1]).toEqual(['share-1', 'window:5:0', false])
   })
@@ -80,9 +80,9 @@ describe('the wait before « Partager avec … » answers', () => {
 
   it('never shares on a key that repeats, before or after the wait', async () => {
     open()
-    await enter(card('screen:1:0'), true)
+    await enter(card('window:4:0'), true)
     await wait(PERMISSION_ARM_MS)
-    await enter(card('screen:1:0'), true)
+    await enter(card('window:4:0'), true)
     expect(answerShare).not.toHaveBeenCalled()
   })
 
@@ -96,7 +96,7 @@ describe('the wait before « Partager avec … » answers', () => {
     open()
     await wait(PERMISSION_ARM_MS)
     mounted!.rerender(createElement(SharePicker, { request: { ...REQUEST, id: 'share-2' } }))
-    await enter(card('screen:1:0'))
+    await enter(card('window:4:0'))
     expect(answerShare).not.toHaveBeenCalled()
   })
 })

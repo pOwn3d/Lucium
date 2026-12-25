@@ -1,10 +1,11 @@
 // The few lines that give the content scripts of a Web Store extension chrome.storage.sync and chrome.extension (its flag, its constants): which manifests get them, what is written where, and what they do.
 
-import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { MANIFEST_BACKUP, PRELUDE_FILE, PRELUDE_SOURCE, prepareContentPrelude, prepareContentPreludeSafely, withContentPrelude } from './content-prelude'
+import { MANIFEST_BACKUP, PRELUDE_FILE, PRELUDE_SOURCE, prepareContentPrelude, prepareContentPreludeSafely, withContentPrelude, withStoreExclusion } from './content-prelude'
 import { tempDir } from '../temp-dir'
+import { t } from '@shared/i18n'
 
 /** A write that stops after `breakAfter.bytes` bytes and fails, as a full disk or a crash would leave it. Null: the real write. */
 const breakAfter = vi.hoisted(() => ({ bytes: null as number | null, paths: [] as string[], leavesFolder: false }))
@@ -74,6 +75,30 @@ describe('withContentPrelude', () => {
   })
 })
 
+const STORE_PATTERN = 'https://chromewebstore.google.com/*'
+type Scripts = { content_scripts: Array<{ exclude_matches?: string[]; js?: string[] }> }
+const exclusionsOf = (value: unknown): Array<string[] | undefined> => (value as Scripts).content_scripts.map((entry) => entry.exclude_matches)
+
+describe('withStoreExclusion', () => {
+  it('keeps every content script off the pages of the store: the isolated world, the page\'s own world, a stylesheet', () => {
+    expect(exclusionsOf(withStoreExclusion(manifest()))).toEqual([[STORE_PATTERN], [STORE_PATTERN], [STORE_PATTERN]])
+  })
+
+  it('keeps the exclusions the extension wrote', () => {
+    const own = manifest({ content_scripts: [{ matches: ['<all_urls>'], exclude_matches: ['https://bank.example/*'], js: ['a.js'] }] })
+    expect(exclusionsOf(withStoreExclusion(own))).toEqual([['https://bank.example/*', STORE_PATTERN]])
+  })
+
+  it('changes nothing where there is nothing to add', () => {
+    expect(withStoreExclusion(withStoreExclusion(manifest()))).toBeNull()
+    expect(withStoreExclusion(manifest({ content_scripts: undefined }))).toBeNull()
+    expect(withStoreExclusion(manifest({ content_scripts: ['junk'] }))).toBeNull()
+    // A list that is not one is the engine's to refuse: it is not replaced by one of ours.
+    expect(withStoreExclusion(manifest({ content_scripts: [{ matches: ['<all_urls>'], exclude_matches: 'x' }] }))).toBeNull()
+    expect(withStoreExclusion(null)).toBeNull()
+  })
+})
+
 describe('prepareContentPrelude', () => {
   const folder = (value: unknown = manifest()): string => {
     const dir = tempDir('lucium-prelude-')
@@ -87,6 +112,37 @@ describe('prepareContentPrelude', () => {
     expect(await prepareContentPrelude(dir)).toBe(true)
     expect(readFileSync(join(dir, PRELUDE_FILE), 'utf8')).toBe(PRELUDE_SOURCE)
     expect(JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8')).content_scripts[0].js).toEqual([PRELUDE_FILE, 'content.js'])
+    expect(readFileSync(join(dir, MANIFEST_BACKUP), 'utf8')).toBe(original)
+  })
+
+  const written = (dir: string): unknown => JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8'))
+
+  it('keeps the content scripts off the pages of the store, and writes nothing once they are', async () => {
+    const dir = folder()
+    await prepareContentPrelude(dir)
+    expect(exclusionsOf(written(dir))).toEqual([[STORE_PATTERN], [STORE_PATTERN], [STORE_PATTERN]])
+    breakAfter.paths = []
+    expect(await prepareContentPrelude(dir)).toBe(false)
+    expect(breakAfter.paths).toEqual([])
+  })
+
+  it('keeps off the store an extension that has nothing to put the prelude in, without giving it the file', async () => {
+    const original = JSON.stringify(manifest({ content_scripts: [{ matches: ['<all_urls>'], js: ['page.js'], world: 'MAIN' }, { matches: ['<all_urls>'], css: ['a.css'] }] }))
+    const dir = folder(original)
+    expect(await prepareContentPrelude(dir)).toBe(true)
+    expect(exclusionsOf(written(dir))).toEqual([[STORE_PATTERN], [STORE_PATTERN]])
+    expect(existsSync(join(dir, PRELUDE_FILE))).toBe(false)
+    expect(readFileSync(join(dir, MANIFEST_BACKUP), 'utf8')).toBe(original)
+    expect(await prepareContentPrelude(dir)).toBe(false)
+  })
+
+  it('adds the exclusion to a folder an older version prepared with the prelude alone, and keeps the manifest of the store as the copy', async () => {
+    const original = JSON.stringify(manifest())
+    const dir = folder(JSON.stringify(withContentPrelude(manifest())))
+    writeFileSync(join(dir, MANIFEST_BACKUP), original)
+    expect(await prepareContentPrelude(dir)).toBe(true)
+    expect(exclusionsOf(written(dir))).toEqual([[STORE_PATTERN], [STORE_PATTERN], [STORE_PATTERN]])
+    expect((written(dir) as Scripts).content_scripts[0]!.js).toEqual([PRELUDE_FILE, 'content.js'])
     expect(readFileSync(join(dir, MANIFEST_BACKUP), 'utf8')).toBe(original)
   })
 
@@ -132,7 +188,7 @@ describe('prepareContentPrelude', () => {
     expect(readFileSync(join(dir, PRELUDE_FILE), 'utf8')).toBe(PRELUDE_SOURCE)
   })
 
-  it('leaves the manifest as it was, and nothing beside it, when the write stops short: the extension still loads', async () => {
+  it('leaves the manifest as it was, and nothing beside it, when the write stops short: the load is refused', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
     const original = JSON.stringify(manifest())
     const dir = folder(original)
@@ -141,8 +197,8 @@ describe('prepareContentPrelude', () => {
     expect(readFileSync(join(dir, 'manifest.json'), 'utf8')).toBe(original)
     expect(breakAfter.paths).toEqual([join(dir, 'manifest.json.lucium-tmp')])
     expect(readdirSync(dir).sort()).toEqual([PRELUDE_FILE, 'manifest.json', MANIFEST_BACKUP].sort())
-    // The load that asked goes on, and says which folder it could not prepare.
-    expect(await prepareContentPreludeSafely(dir)).toBe(false)
+    // The load that asked is refused: the folder is not kept off the store.
+    await expect(prepareContentPreludeSafely(dir)).rejects.toThrow(t('web-store.les-scripts-ne-peuvent-pas-etre-ecartes-de-la-boutique'))
     expect(error).toHaveBeenCalledWith(expect.stringContaining(dir), expect.anything())
     // Once the disk takes the write again, the folder is prepared.
     breakAfter.bytes = null
@@ -170,6 +226,7 @@ describe('prepareContentPrelude', () => {
     writeFileSync(join(dir, 'manifest.json'), prepared.slice(0, 60))
     expect(await prepareContentPrelude(dir)).toBe(true)
     expect(readFileSync(join(dir, 'manifest.json'), 'utf8')).toBe(prepared)
+    expect(exclusionsOf(JSON.parse(prepared))).toEqual([[STORE_PATTERN], [STORE_PATTERN], [STORE_PATTERN]])
     expect(readFileSync(join(dir, MANIFEST_BACKUP), 'utf8')).toBe(original)
     expect(warn).toHaveBeenCalledTimes(1)
     expect(String(warn.mock.calls[0]![0])).toContain(dir)
@@ -204,12 +261,35 @@ describe('prepareContentPrelude', () => {
     expect(JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8')).content_scripts[1].js).toEqual([PRELUDE_FILE, 'other.js'])
   })
 
-  it('does not stop a load: a manifest that cannot be read is logged with its folder, and the extension loads as delivered', async () => {
+  const refusal = (): string => t('web-store.les-scripts-ne-peuvent-pas-etre-ecartes-de-la-boutique')
+
+  it('refuses a folder whose manifest cannot be read, and logs it with its folder', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
     const dir = folder('{ not json')
+    await expect(prepareContentPreludeSafely(dir)).rejects.toThrow(refusal())
+    expect(error).toHaveBeenCalledWith(expect.stringContaining(dir), expect.anything())
+    await expect(prepareContentPreludeSafely(join(dir, 'missing'))).rejects.toThrow(refusal())
+  })
+
+  // A package may bring a folder under one of the names the preparation writes: it then fails, and must not leave the extension free to act on the store.
+  it.each([MANIFEST_BACKUP, 'manifest.json.lucium-tmp', PRELUDE_FILE])('refuses a package that brings a folder named %s', async (name) => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const original = JSON.stringify(manifest())
+    const dir = folder(original)
+    mkdirSync(join(dir, name))
+    writeFileSync(join(dir, name, 'x'), 'x')
+    await expect(prepareContentPreludeSafely(dir)).rejects.toThrow(refusal())
+    expect(readFileSync(join(dir, 'manifest.json'), 'utf8')).toBe(original)
+  })
+
+  it('loads a folder already kept off the store when something else of the preparation fails, and logs it', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const dir = folder()
+    await prepareContentPrelude(dir)
+    rmSync(join(dir, PRELUDE_FILE))
+    mkdirSync(join(dir, PRELUDE_FILE))
     expect(await prepareContentPreludeSafely(dir)).toBe(false)
     expect(error).toHaveBeenCalledWith(expect.stringContaining(dir), expect.anything())
-    expect(await prepareContentPreludeSafely(join(dir, 'missing'))).toBe(false)
   })
 })
 

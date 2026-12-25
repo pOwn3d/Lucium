@@ -60,8 +60,11 @@ describe('the subpage of the focus mode', () => {
     expect(patches()).toContainEqual({ focusUntil: 0, focusSnoozeUntil: 0 })
   })
 
-  it('is not drawn while the feature is off', async () => {
+  it('draws none of its settings while the feature is off, only the way to turn it on', async () => {
     const window = await open({ focusMode: false, focusSites: ['news.example.com'] })
-    expect(window.querySelector('[data-subpage="focus"]')).toBeNull()
+    const subpage = window.querySelector('[data-subpage="focus"]')!
+    expect(subpage.querySelector('[data-setting]')).toBeNull()
+    expect(subpage.textContent).not.toContain('news.example.com')
+    expect(subpage.querySelector('.lu-empty')).not.toBeNull()
   })
 })

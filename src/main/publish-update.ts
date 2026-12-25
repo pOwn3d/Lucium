@@ -32,7 +32,7 @@
 // The feed also lists the versions withdrawn from its channel (`withdrawn`, Lucium's own key): a copy that runs one of them reads it in the file it
 // reads anyway and says so (shared/update-check.ts). A withdrawal writes the list, and every later publication carries it.
 //
-// The same publication carries the installers of Windows (NSIS) and of Linux (AppImage, .deb, .rpm) with `--platform win32-x64|linux-x64-appimage|linux-x64-deb|linux-x64-rpm|linux-arm64-appimage|linux-arm64-deb`
+// The same publication carries the installers of Windows (NSIS) and of Linux (AppImage, .deb, .rpm) with `--platform win32-x64|win32-arm64|linux-x64-appimage|linux-x64-deb|linux-x64-rpm|linux-arm64-appimage|linux-arm64-deb`
 // (the study of card 819, section 5.5). What is the Mac's alone (the notarization ticket, the fuses of the installed app, the disk image, the
 // record of the build) is not asked of them; in its place the installer is the file that CI built on the tag and the maintainer copied (its SHA-256 is given
 // with `--sha256`, the sum the CI run logged), the tag names the commit (`winlinux-<version>` when there is one, else `v<version>`), and the feed it
@@ -96,6 +96,7 @@ export const INSTALLER_KINDS: Readonly<Record<string, readonly string[]>> = {
   'darwin-arm64': ['zip'],
   'darwin-x64': ['zip'],
   'win32-x64': ['nsis'],
+  'win32-arm64': ['nsis'],
   'linux-x64-appimage': ['appimage'],
   'linux-x64-deb': ['deb'],
   'linux-x64-rpm': ['rpm'],
@@ -299,7 +300,7 @@ export interface PublishOptions {
   minTestHours: string | null
   /** `--security-fix "<reason>"`: the stable channel without the wait; the reason goes to the journal. */
   securityFix: string | null
-  /** `--platform <system>`: the system the file is the installer of (win32-x64, linux-x64, linux-arm64); null for the Mac, which publishes as it always did. */
+  /** `--platform <system>`: the system the file is the installer of (win32-x64, win32-arm64, linux-x64, linux-arm64); null for the Mac, which publishes as it always did. */
   platform: string | null
   /** `--sha256 <sum>`, with `--platform`: the SHA-256 of the installer as the CI run logged it, compared with the file at hand. */
   sha256: string | null
@@ -466,7 +467,7 @@ export interface PublishInput {
 
 /** What an installer is, beside its file: the system it is for, the sort of installer its extension says, and the SHA-256 of the CI run it is compared with. */
 export interface InstallerTarget {
-  /** `<platform>-<arch>`: win32-x64, linux-x64 or linux-arm64. */
+  /** `<platform>-<arch>`: win32-x64, win32-arm64, linux-x64 or linux-arm64. */
   id: string
   kind: string
   sha256: string

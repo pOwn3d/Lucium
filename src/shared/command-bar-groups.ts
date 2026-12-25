@@ -7,13 +7,15 @@ import type { PageMatch } from './page-index'
 // ---------- groups, widths, genre filters and the preview of the highlighted line ----------
 
 /** The genres the list of the bar is cut into, with a title before each. */
-export type CandidateGroup = 'calc' | 'address' | 'tabs' | 'workviews' | 'bookmarks' | 'readlater' | 'history' | 'pagetext' | 'archive' | 'commands' | 'web'
+export type CandidateGroup = 'calc' | 'convert' | 'address' | 'tabs' | 'workviews' | 'bookmarks' | 'readlater' | 'history' | 'pagetext' | 'archive' | 'commands' | 'web'
 
 /** The genre of a result. A typed address and a web search are two genres: Enter on an address opens it, it does not search for it. */
 export function candidateGroup(candidate: Candidate): CandidateGroup {
   switch (candidate.kind) {
     case 'calc':
       return 'calc'
+    case 'convert':
+      return 'convert'
     case 'open':
       // The text typed as a search, and the site searches ("yt lofi", "!w foo"), are searches; an address, and the home of a site ("tw"), are pages.
       return candidate.search === true || candidate.id === 'open:site' || candidate.id === 'open:bang' ? 'web' : 'address'
@@ -79,7 +81,7 @@ export function withPageText(candidates: readonly Candidate[], matches: readonly
   return [...candidates.slice(0, after), ...found, ...candidates.slice(after)]
 }
 
-const BEFORE_PAGE_TEXT: ReadonlySet<CandidateGroup> = new Set(['calc', 'address', 'tabs', 'workviews', 'bookmarks', 'readlater', 'history', 'archive'])
+const BEFORE_PAGE_TEXT: ReadonlySet<CandidateGroup> = new Set(['calc', 'convert', 'address', 'tabs', 'workviews', 'bookmarks', 'readlater', 'history', 'archive'])
 
 /** The genre each line starts (for its title), or null for a line that follows one of its genre. */
 export function groupStarts(candidates: readonly Candidate[]): Array<CandidateGroup | null> {
@@ -98,6 +100,8 @@ export function groupTitle(group: CandidateGroup, query: string): string {
   switch (group) {
     case 'calc':
       return t('cmd.groupe-calculatrice')
+    case 'convert':
+      return t('cmd.groupe-conversion')
     case 'address':
       return t('cmd.groupe-adresse')
     case 'tabs':

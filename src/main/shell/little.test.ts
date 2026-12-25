@@ -2,6 +2,7 @@ import { EventEmitter } from 'node:events'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { DownloadInfo, Settings, SidebarState } from '@shared/model'
 import { createInitialState, reduce, type Action } from '@shared/sidebar'
+import { TAB_URL_MAX } from '@shared/state-clean'
 import { LITTLE_BUBBLE } from '@shared/little-bubble'
 import { t as tr } from '@shared/i18n'
 import { Channel } from '@shared/ipc'
@@ -87,6 +88,7 @@ function setup(settings: Partial<Settings> = {}) {
   const dispatched: Action[] = []
   let onDownload: (download: DownloadInfo, sourcePageId: string | undefined) => void = () => {}
   const trays: Array<ReturnType<typeof fakeView>> = []
+  const extensionViews: Array<ReturnType<typeof fakeView>> = []
   const created: FakeWindow[] = []
   const pages: Array<ReturnType<typeof fakePage>> = []
   const events: Array<{ update: (patch: { url?: string; title?: string; loading?: boolean; visit?: boolean }) => void }> = []
@@ -129,6 +131,11 @@ function setup(settings: Partial<Settings> = {}) {
       return win as never
     },
     createPicker: () => fakeView() as never,
+    createExtensions: () => {
+      const view = fakeView()
+      extensionViews.push(view)
+      return view as never
+    },
     createTray: () => {
       const view = fakeView()
       trays.push(view)
@@ -138,7 +145,7 @@ function setup(settings: Partial<Settings> = {}) {
   })
   const download_ = (id: string, d: DownloadInfo) => onDownload(d, id)
   const engineCalls = () => engine.createPage.mock.calls.map((call) => call[0] as { profileId: string })
-  return { store, little, dispatched, trays, created, trusted, download: download_, pages, events, opened, focusMain, browser, engineCalls, visits, workArea }
+  return { extensionViews, engine, store, little, dispatched, trays, created, trusted, download: download_, pages, events, opened, focusMain, browser, engineCalls, visits, workArea }
 }
 
 beforeEach(() => {
@@ -582,6 +589,23 @@ describe('the space a window comes from', () => {
     t.little.open('https://b.example/', undefined, 'gone')
     expect(t.engineCalls().map((options) => options.profileId)).toEqual(['travail', 'travail'])
   })
+})
+
+describe('"Ouvrir dans la fenêtre" on a page no tab can hold', () => {
+  for (const url of ['blob:https://docs.example/0b6c', 'data:text/html,bonjour', `chrome-extension://${'a'.repeat(32)}/popup.html`, `https://docs.example/#${'a'.repeat(TAB_URL_MAX)}`]) {
+    it(`keeps the window and says why for ${url.split(':')[0]}: (${url.length} characters)`, () => {
+      const t = setup()
+      const id = t.little.open('https://docs.example/')
+      t.events[0]!.update({ url })
+      t.little.command(id, 'open-in-main')
+      // Closing here would lose the page: the reducer refuses such a tab, and nothing is archived on this path.
+      expect(t.little.count()).toBe(1)
+      expect(t.created[0]!.destroyed).toBe(false)
+      expect(t.dispatched).toEqual([])
+      expect(t.focusMain).not.toHaveBeenCalled()
+      expect(t.little.states()[0]!.notice?.text).toBe(tr('littlearc.page-sans-onglet'))
+    })
+  }
 })
 
 describe('the history of the pages of a window', () => {
@@ -1035,5 +1059,23 @@ describe('« Copy Text from Image » in a mini window', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+})
+
+describe('the extensions of a mini window', () => {
+  it('pushes them to the header and opens their popover from « extensions-menu »', () => {
+    const id = 'a'.repeat(32)
+    const t = setup({ extensionPlaces: { [id]: ['little'] } })
+    Object.assign(t.engine, { listExtensions: () => [{ id, name: 'Coffre', enabled: true, profileId: 'default' }], tabNumberOf: () => 7, mayActOnTab: () => true })
+    const opened = t.little.open('https://x.example/')
+    t.little.command(opened, 'ready')
+    expect(t.created[0]!.webContents.send).toHaveBeenLastCalledWith(Channel.littleState, expect.objectContaining({ extensions: expect.objectContaining({ tab: 7, offered: [id] }) }))
+    t.little.command(opened, 'extensions-menu')
+    expect(t.created[0]!.contentView.addChildView).toHaveBeenCalled()
+    // The popover is another web contents than the header: its messages are obeyed too.
+    const onAction = vi.mocked(ipcMain.on).mock.calls.at(-1)![1] as unknown as (event: unknown, id: string, command: string) => void
+    const mainFrame = {}
+    onAction({ sender: { id: t.extensionViews[0]!.webContents.id, mainFrame }, senderFrame: mainFrame }, opened, 'extensions-close')
+    expect(t.created[0]!.contentView.removeChildView).toHaveBeenCalledWith(t.extensionViews[0])
   })
 })

@@ -59,7 +59,7 @@ function application(startsLocked = false) {
     focused: () => target,
     isMainAway: () => false,
     namesKey: () => '',
-    closedCount: () => 0,
+    closedRevision: () => 0, reopenableClosed: () => [],
     canReopenClosed: () => false,
     reopenClosed: () => null,
     entries: () => [],
@@ -76,7 +76,7 @@ function application(startsLocked = false) {
   }
   const little = { count: () => 0, onCountChange: () => {}, showAll: () => {}, closeAll: () => {} }
   const engine = { listExtensions: () => [], onExtensionsChanged: () => {}, info: () => ({ name: 'Electron', version: '45', chromium: '150' }) }
-  const { refreshMenu } = installAppMenus({ engine, lock, little, windowManager, store, browser, annotateShare: null, pageAnnotate: null, aboutWindow: { open: () => {} }, taskManager: { open: () => {} }, sessionStart: 0 } as never)
+  const { refreshMenu } = installAppMenus({ engine, lock, little, windowManager, store, browser, annotateShare: null, pageAnnotate: null, aboutWindow: { open: () => {} }, taskManager: { open: () => {} }, closedWindows: () => [], sessionStart: 0 } as never)
   return { lockState, refreshMenu, opened, state, browser }
 }
 

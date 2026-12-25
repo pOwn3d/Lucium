@@ -178,7 +178,9 @@ describe('« Fonctions en option »', () => {
     expect(window.querySelector<HTMLInputElement>('main .pref-feature[data-setting="webPanels"] input[role="switch"]')!.checked).toBe(false)
     // Seven are on in a new profile (the work views and the tab reminders among them); the tree of tabs makes eight.
     expect(featuresOn(snapshotWith({ tabTree: true }).state.settings)).toBe(8)
-    expect(window.querySelector('main .pref-intro')?.textContent).toBe(tp('settings.fonctions-allumees', 8, { all: 36 }))
+    // The counts are said in the filter itself (planche Q12), with no line above it.
+    expect([...window.querySelectorAll('main .features-filter [role="radio"]')].map((choice) => choice.textContent)).toEqual(['Toutes 38', 'Allumées 8', 'Coupées 30'])
+    expect(window.querySelector('main .pref-intro')).toBeNull()
     expect(window.querySelector('main .more-settings')?.hasAttribute('data-empty')).toBe(true)
   })
 
@@ -205,7 +207,7 @@ describe('« Fonctions en option »', () => {
   it('is reached from « Pour commencer », whose line counts the features on, and from Profils for the containers, the private tabs and the guest window', async () => {
     for (const [hash, selector] of [['#home', 'main .home-features button'], ['#profiles', 'main .profiles-features button']] as const) {
       const window = await open(hash)
-      if (hash === '#home') expect(window.querySelector('main .home-features span')?.textContent).toBe(tp('settings.home-fonctions', 7, { all: 36 }))
+      if (hash === '#home') expect(window.querySelector('main .home-features span')?.textContent).toBe(tp('settings.home-fonctions', 7, { all: 38 }))
       // « Voir les fonctions » (« Pour commencer » has a button that opens « Découvrir Lucium » before it).
       const toFeatures = [...window.querySelectorAll<HTMLButtonElement>(selector)].find((b) => b.textContent === t('settings.home-voir-fonctions') || hash === '#profiles')!
       await click(toFeatures)
@@ -255,7 +257,7 @@ describe('the side of the sidebar', () => {
   })
 
   it('is said by its sides in the recap of the guide', () => {
-    const questions = guideQuestionsOf('all')
+    const questions = guideQuestionsOf('appearance')
     const change = guidePlan(questions, defaultSettings(), { 'cote-barre': 'droite' }).items[0]!.changes[0]!
     expect([change.label, change.before, change.after]).toEqual(['Côté de la barre latérale', 'À gauche', 'À droite'])
   })

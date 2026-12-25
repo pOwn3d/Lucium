@@ -58,13 +58,14 @@ describe('the rows of the Settings by system', () => {
   it.each(['win32', 'linux'])('counts the badge of the unread pages in « Fonctions en option » on %s', (platform) => {
     const settings = { ...defaultSettings(), dockUnreadBadge: true }
     expect(catalogueFeatures(platform).map((feature) => feature.id)).toContain('dock-badge')
-    expect(catalogueFeatures(platform)).toHaveLength(catalogueFeatures('darwin').length)
+    // The two lines of Spotlight are macOS's alone.
+    expect(catalogueFeatures(platform)).toHaveLength(catalogueFeatures('darwin').length - 2)
     expect(featuresOn(settings, platform)).toBe(featuresOn(settings, 'darwin'))
     // The sentences of the page and of « Pour commencer » say those numbers.
     const { html, settings: shown } = drawn(platform, { dockUnreadBadge: true })
     const all = { all: catalogueFeatures(platform).length }
     const lit = featuresOn(shown, platform)
-    expect(html).toContain(tp('settings.fonctions-allumees', lit, all))
+    expect(html).toContain(t('settings.fonctions-filtre-allumees', { count: lit }))
     expect(html).toContain(tp('settings.home-fonctions', lit, all))
   })
 })

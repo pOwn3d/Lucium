@@ -58,7 +58,7 @@ const SERVERS: ChannelFile = {
   path: '/cfg/publish-channels.json',
   state: 'read',
   config: {
-    test: { host: 'deploy@updates.example', folder: '/srv/updates/test', folders: { 'win32-x64': '/srv/updates/test-win', 'linux-x64-appimage': '/srv/updates/test-linux/appimage', 'linux-x64-deb': '/srv/updates/test-linux/deb', 'linux-arm64-appimage': '/srv/updates/test-linux-arm/appimage' } },
+    test: { host: 'deploy@updates.example', folder: '/srv/updates/test', folders: { 'win32-x64': '/srv/updates/test-win', 'win32-arm64': '/srv/updates/test-win-arm', 'linux-x64-appimage': '/srv/updates/test-linux/appimage', 'linux-x64-deb': '/srv/updates/test-linux/deb', 'linux-arm64-appimage': '/srv/updates/test-linux-arm/appimage' } },
     stable: { host: 'deploy@updates.example', folder: '/srv/updates/stable', folders: { 'win32-x64': '/srv/updates/stable-win', 'linux-x64-appimage': '/srv/updates/stable-linux/appimage', 'linux-x64-deb': '/srv/updates/stable-linux/deb' } }
   }
 }
@@ -86,6 +86,15 @@ afterAll(() => {
 })
 
 describe('the systems of a publication', () => {
+  it('include Windows on ARM, with a folder, a feed address and an installer name of its own, apart from those of x64', () => {
+    const ARM = 'win32-arm64'
+    const armExe = `Lucium-Setup-${VERSION}-arm64.exe`
+    expect(installerKindOf(armExe, ARM)).toEqual({ kind: 'nsis' })
+    expect(installerNameProblem(armExe, VERSION, ARM)).toBeNull()
+    expect(installerNameProblem(EXE, VERSION, ARM)).toMatch(/does not carry the architecture of win32-arm64/)
+    expect(channelFor('test', ARM)).toEqual({ host: 'deploy@updates.example', folder: '/srv/updates/test-win-arm', baseUrl: 'https://test.lucium.app/updates/win32-arm64/' })
+  })
+
   it('are the ones the copies know, with the installers they take (the tables are one)', () => {
     // A Linux feed names one kind (one folder per kind): the publication ids are the shared system ids with the kind, and together they take what the system takes.
     const bySystem: Record<string, string[]> = {}
@@ -303,7 +312,7 @@ describe('the feed of an installer', () => {
   it('refuses a system with no build, a kind the system does not take, an extension that says otherwise, another version and another architecture', () => {
     const problem = (over: Partial<ReleaseFacts>): string => releaseProblems(facts(over)).join(' | ')
     expect(problem({ target: { platform: 'darwin', arch: 'arm64', kind: 'zip' } })).toMatch(/no installer is published for "darwin-arm64"/)
-    expect(problem({ target: { platform: 'win32', arch: 'arm64', kind: 'nsis' } })).toMatch(/no installer is published/)
+    expect(problem({ target: { platform: 'win32', arch: 'ia32', kind: 'nsis' } })).toMatch(/no installer is published/)
     expect(problem({ target: { platform: 'win32', arch: 'x64', kind: 'deb' } })).toMatch(/does not take an installer of the kind "deb"/)
     expect(problem({ fileName: APPIMAGE })).toMatch(/must be a \.exe/)
     expect(problem({ fileName: 'Lucium-Setup-1.0.1-x64.exe' })).toMatch(/does not carry its version 1\.0\.2/)
@@ -312,6 +321,20 @@ describe('the feed of an installer', () => {
     expect(problem({ sha256: '' })).toMatch(/SHA-256/)
     expect(problem({})).toBe('')
     expect(() => releaseFile(facts({ target: { platform: 'linux', arch: 'x64', kind: 'nsis' } }))).toThrow(/does not take an installer/)
+  })
+
+  it('is written by scripts/make-update-feed.mjs for Windows on ARM, read by an ARM copy and not by an x64 one', () => {
+    const folder = mkdtempSync(join(tmpdir(), 'lucium-arm-feed-'))
+    folders.push(folder)
+    const pkg = JSON.parse(readFileSync(fileURLToPath(new URL('../../package.json', import.meta.url)), 'utf8')) as { version: string }
+    const file = join(folder, `Lucium-Setup-${pkg.version}-arm64.exe`)
+    writeFileSync(file, 'an installer')
+    const script = fileURLToPath(new URL('../../scripts/make-update-feed.mjs', import.meta.url))
+    const written = spawnSync(process.execPath, [script, file, 'https://test.lucium.app/updates/win32-arm64/', '--target', 'win32-arm64', '--kind', 'nsis', '--date', '2026-11-10T09:00:00Z'], { encoding: 'utf8' })
+    expect(written.status, written.stderr).toBe(0)
+    const feed = JSON.parse(written.stdout) as Record<string, unknown>
+    expect(parseFeed(feed, { platform: 'win32', arch: 'arm64' })).toMatchObject({ version: pkg.version })
+    expect(parseFeed(feed, { platform: 'win32', arch: 'x64' })).toBeNull()
   })
 
   it('is written by scripts/make-update-feed.mjs from the installer, for the system it is given, and refuses an installer that is not one of that system', () => {

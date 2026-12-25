@@ -12,6 +12,7 @@ import { appRoots } from './shell/surface-guard'
 import { componentsOf, installWidevine } from './engine/widevine'
 import { installErrorLog } from './error-log'
 import { showSystemNotice } from './shell/system-notice'
+import { systemDifferentiate, systemDifferentiateSource } from './shell/system-differentiate'
 import { systemScrollBars, systemScrollBarsSource } from './shell/system-scroll-bars'
 import { applySingleStream } from './engine/single-stream'
 import { HistoryBook } from './history'
@@ -41,11 +42,14 @@ import { installPasskeys } from './shell/passkeys'
 import { installImportService } from './shell/import-wiring'
 import { openDebugPanelSoon } from './shell/dev-aids'
 import { installAnnotation } from './shell/annotate-wiring'
+import { textWindow } from './shell/text-translate-window'
 import { installExtensionWindowLock } from './shell/extension-window-lock'
 import { installWebApps } from './shell/web-apps-wiring'
 import { holdForLaunchFolders } from './shell/launch-extensions'
 import { createWindowManager, followDockClicks, openExtensionWindows } from './shell/windows-wiring'
 import { installExternalLinks } from './shell/external-links-wiring'
+import { SpotlightClicks } from './shell/spotlight'
+import { installSpotlight } from './shell/spotlight-wiring'
 import { setKeyPlatform, t } from '@shared/i18n'
 import { platformOf } from '@shared/platform'
 import { firstControlsOverlay } from '@shared/window-controls'
@@ -54,7 +58,7 @@ import { followSpellChecking, holdSpellDictionaries } from './shell/page-command
 import { MAIN_WINDOW_ID } from './shell/windows'
 import { OnDemandView } from './shell/on-demand-view'
 import { loadSurface, type Surface } from './shell/surface-load'
-import { refuseClientCertificates, type CertificateTell } from './shell/certificates'
+import { watchClientCertificates, type CertificateDesk } from './shell/certificates'
 import { isPrimaryInstance } from './shell/single-instance'
 import { announcePersistenceNotices, newestCopyAt } from './shell/announce-persistence'
 import { reportPersistenceNotice } from './persistence-notices'
@@ -87,6 +91,7 @@ import { installSoftwareRendering, SoftwareRestart } from './shell/software-rend
 import { noExtensionsFromArgv } from '@shared/launch-flags'
 import { createUpdatePreparation, flushForCopy } from './shell/update-prepare'
 import { copyProfile, copiesDirBeside } from './profile-copy'
+import { KeptCopies, setKeptCopies } from './kept-copies'
 import { PROFILE_COPIES_DIR } from '@shared/profile-copy'
 import { createUpdateInstaller, installerAtQuit, setDebAdviser, setUpdateInstaller, updateInstaller } from './shell/app-update'
 import { createWindowsUpdateInstaller, sweepInstallerLeftoverAtLaunch } from './shell/windows-update-real'
@@ -200,6 +205,11 @@ if (smoke) {
 const pendingExternalUrls = new WaitingLinks(platform.commandLineLinks(process.argv))
 let openExternalUrl: ((url: string) => void) | null = null
 let flushDeferredLinks: () => void = () => {}
+// A click on a Spotlight result comes back as an activity of the application, possibly before it is ready (shell/spotlight.ts).
+const spotlightClicks = new SpotlightClicks()
+app.on('continue-activity', (event, type, userInfo) => {
+  if (spotlightClicks.heard(type, userInfo)) event.preventDefault()
+})
 app.on('open-url', (event, url) => {
   event.preventDefault()
   if (openExternalUrl) openExternalUrl(url)
@@ -228,10 +238,13 @@ if (!primaryInstance) {
   else if (refused.length === 0 && tampered.length === 0) app.quit()
 }
 
-// No client certificate of the keychain is presented to a server that asks, and a notice in the window of the page says so (see
-// certificates.ts). The engine, which knows the page of a web contents, exists once the application is ready: before, nothing can ask.
-let certificateRefused: CertificateTell | null = null
-refuseClientCertificates(app, (contents, site) => certificateRefused?.(contents, site) ?? false)
+// A client certificate is presented to a server only when the user chose it, in a sheet of the tab that asks (see certificates.ts). The engine,
+// which knows the page of a web contents, exists once the application is ready: before, nothing can ask.
+let certificateDesk: CertificateDesk | null = null
+watchClientCertificates(app, {
+  ask: (contents, site, certificates, withdrawn) => certificateDesk?.ask(contents, site, certificates, withdrawn) ?? null,
+  tell: (contents, site) => certificateDesk?.tell(contents, site) ?? false
+})
 
 // Away from macOS Chromium's own spell checker fetches the dictionary of a session's language from its CDN as soon as the session exists. Every session
 // (the default one, the partitions of the profiles and containers, the private windows') is made without a language until the user switches the checker on
@@ -302,7 +315,11 @@ async function main(): Promise<void> {
     showMessageBox: (window, options) => dialog.showMessageBox(window as BrowserWindow, options),
     log: (message, detail) => console.error(message, detail)
   })
+  // Before `ready`: the network service starts with it, and takes the name its own requests (Widevine's update on the DRM build) go by.
+  ElectronEngine.presentSystemRequestsAsChrome()
   await app.whenReady()
+  // Before the first window is made: its page keeps the application's own name.
+  ElectronEngine.keepApplicationAgentInDefaultSession()
   // On the castLabs build of Electron (docs/drm.md) the Widevine module is installed from here, without holding the start back; on the Electron of the project there is no
   // such module and nothing happens. A test run contacts nobody.
   if (!smoke && !demo) void installWidevine(componentsOf(electronModule), { log: (line) => console.log(line), notify: (notice) => void (showSystemNotice(notice) || console.error(`[widevine] could not tell the user: ${notice.body}`)) })
@@ -403,7 +420,10 @@ async function main(): Promise<void> {
   // What a previous session left in the temporary folder of downloads (files opened without keeping, files that waited for a place) goes now, and again when the application quits.
   engine.sweepDownloadStaging()
   app.on('will-quit', () => engine.sweepDownloadStaging())
-  certificateRefused = (contents, site) => engine.clientCertificateRefused(contents, site)
+  certificateDesk = {
+    ask: (contents, site, certificates, withdrawn) => engine.askClientCertificate(contents, site, certificates, withdrawn),
+    tell: (contents, site) => engine.clientCertificateRefused(contents, site)
+  }
   const browser = new Browser(win, overlay, floating, engine, store, history)
   const trusted = new Set([win.webContents.id, overlay.webContents.id])
   floating.trust(trusted)
@@ -490,6 +510,8 @@ async function main(): Promise<void> {
   const gates = new FeatureGates(store)
   // Settings › Vie privée et sécurité › Mots de passe: the vault, its Touch ID, the gate of the page bridge, and what closes it (shell/password-wiring.ts). Its will-quit handler is installed here.
   installPasswordVault({ sharedStore, gates, engine, lock, win, platform, smoke })
+  // Settings › Fonctions en option › Spotlight: off by default, and nothing of it is followed or loaded while it is off (shell/spotlight-wiring.ts).
+  const openSpotlightClicks = installSpotlight({ gates, store: sharedStore, history, lock, browser, windows: windowManager, focusMain, clicks: spotlightClicks, allowed: !smoke && !demo })
   const sessionWriter = new SessionWriter(sessionPath, windowManager, restoreWindows ? sessionWindowCount(session) : null)
   if (!smoke || measuring) gateWindowMemory(gates, { win, app, windows: windowManager, writer: sessionWriter })
   // Settings › Téléchargements et fichiers › Copies automatiques: a few dated copies of the spaces and tabs in the data folder, and the panel that puts one back.
@@ -506,6 +528,11 @@ async function main(): Promise<void> {
     toast: (message, action) => browser.showToast(message, action)
   })
   setSessionBackups(backups)
+  // What an erasure must reach besides the data itself (kept-copies.ts). Not in the engine test nor the demonstration: their folders are thrown away.
+  if (!smoke && !demo) {
+    const dataDir = app.getPath('userData')
+    setKeptCopies(new KeptCopies({ dataDir, copiesDir: copiesDirBeside(dataDir, PROFILE_COPIES_DIR), statePath, ownsUnnamed: !app.commandLine.hasSwitch('user-data-dir') }))
+  }
   // The user scripts file is read when the first one is asked for (the manager is off by default): only its place is known now.
   configureUserScripts(join(app.getPath('userData'), 'userscripts.json'))
   // The same for the quick notes (notes.json): read on a request of their panel only, never while the function is off.
@@ -594,6 +621,8 @@ async function main(): Promise<void> {
       annotateShare?.close()
       pageAnnotate?.stop()
     } else flushDeferredLinks()
+    // « Traduire du texte… » shows what was selected in a page: it closes with the lock of the application, or of the space the text came from.
+    textWindow()?.closeLocked()
     // The popup of an extension's button and its sign-in window are live pages too.
     engine.closeLockedExtensionWindows()
     // The annotation of a window whose space alone is locked ends too (the application's lock ended it above).
@@ -617,6 +646,9 @@ async function main(): Promise<void> {
     systemScrollBars().start(systemScrollBarsSource(systemPreferences))
     app.on('did-become-active', () => systemScrollBars().refresh())
     app.on('will-quit', () => systemScrollBars().stop())
+    systemDifferentiate().start(systemDifferentiateSource({ theme: nativeTheme, preferences: systemPreferences }))
+    app.on('did-become-active', () => systemDifferentiate().refresh())
+    app.on('will-quit', () => systemDifferentiate().stop())
   }
 
   // An installer that was downloaded and not run goes with the application (Windows runs it on a click only; the installer is made further down, and read when the quit comes).
@@ -663,6 +695,7 @@ async function main(): Promise<void> {
     smoke,
     quitClearMarker,
     restart: quitRestart,
+    unsentPages: () => browser.unsentSites(),
     mainWindow: win,
     // As the gate above: windows.json is written only while the windows are remembered.
     saveWindows: () => {
@@ -851,10 +884,11 @@ async function main(): Promise<void> {
 
   // The links other applications send, the commands by address, the links that wait for the unlocking and a second launch of the program
   // (shell/external-links-wiring.ts): the two functions are held here before the first link is opened.
-  const links = installExternalLinks({ browser, store, lock, little, windowManager, focusMain, pendingExternalUrls })
+  const links = installExternalLinks({ browser, store, sharedStore, lock, little, windowManager, focusMain, pendingExternalUrls })
   flushDeferredLinks = links.flushDeferredLinks
   openExternalUrl = links.openExternalUrl
   links.listen()
+  openSpotlightClicks()
   // A click on the icon of the Dock brings the last window back, or the main window put away (shell/windows-wiring.ts).
   followDockClicks(windowManager, () => store.get().settings.raiseAllWindows)
   if (!withoutExtensions) await loadLaunchFolders()

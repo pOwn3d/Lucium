@@ -18,7 +18,22 @@ directories:
   output: dist
 # Puts back the *.lproj folders (the languages of the application) that a copy of Electron may have left out, and puts the licence of Electron and the
 # notices of Chromium in the application: see the script.
+beforePack: scripts/before-pack.cjs
 afterPack: scripts/after-pack.cjs
+# electron-builder downloads its own Electron zip to package: it is not the one in node_modules. Without these sums it compares that zip with the
+# SHASUMS256.txt of the same GitHub release only; with them, an archive that differs, or one with no line here, stops the build before packaging.
+# Source: https://github.com/electron/electron/releases/download/v45.5.0/SHASUMS256.txt, equal to the checksums.json of the npm package `electron`
+# pinned by pnpm-lock.yaml. After a change of Electron, copy the new lines from node_modules/electron/checksums.json
+# (src/main/platform/electron-download.test.ts fails until then). The sums protect against a later replacement, not a release compromised from the start.
+# The DRM variant downloads nothing here: scripts/package-drm.mjs hands over its own engine (`electronDist`, scripts/ecs-checksums.json).
+electronDownload:
+  checksums:
+    electron-v45.5.0-darwin-arm64.zip: 00d345b061064de7e6e2c02bec7ffa1adb7ef488fe4b673bd8ad3e059a182245
+    electron-v45.5.0-darwin-x64.zip: 9ce4b0e25ce95e743b2d8f04ebfbfd76027060ff8b47829de22334fbdbdd4cc4
+    electron-v45.5.0-linux-arm64.zip: f2bd21b4167dbf0d27968347127afa6703161fdb513b1f3c61da5de9289cac0a
+    electron-v45.5.0-linux-x64.zip: 36b44cd0c3d355ee74557bea2353e4539f96e1a09733a52a052bd093134a6142
+    electron-v45.5.0-win32-arm64.zip: 5b00f9a9fb4dff9ce448b7ff33eae14af9318b3207f7a66170254cd541becd48
+    electron-v45.5.0-win32-x64.zip: 20155c8b8aa5b1f575f3757bdf21490e0bac2f19a65a26ce9ba99bcf9f2c69bd
 # Never a `files` list under `mac`, `win` or `linux`: in the installed electron-builder, the plain strings of a platform make a file set of their own,
 # apart from this one, and a set that holds only exclusions is completed with **/* : the whole repository goes into app.asar (the 1.1.21 trial build).
 # What only one system needs is written here, with ${arch}. src/main/package-contents.test.ts holds it, and `pnpm verify:app` reads app.asar.
@@ -92,6 +107,9 @@ extraResources:
   # The two lists of safe browsing (main/safe-lists.ts reads them from here): packed hashes of public lists, renewed with each version, sources in SOURCES.json.
   - from: resources/safe-browsing
     to: safe-browsing
+  # The translation engine and the French and English models (scripts/translation-models.cjs): fetched and checked by before-pack, the same on the three systems.
+  - from: out-models/translation
+    to: translation
   # Not here: the videos of resources/backgrounds are listed under `mac`, `win` and `linux`, the same three times (a test keeps the lists equal).
   - from: docs
     to: docs
@@ -151,11 +169,20 @@ mac:
     # The helper of the text recognition of images (native/ocr-vision/build.sh, src/main/ocr/engines.ts).
     - from: out-native/LuciumOcr.app
       to: Helpers/LuciumOcr.app
+    # The actions of the Shortcuts app, an App Intents extension (native/shortcuts/build.sh, src/shared/shortcuts.ts). Sandboxed, signed by its build.sh.
+    - from: out-native/LuciumShortcuts.appex
+      to: Extensions/LuciumShortcuts.appex
   # The addon through which the main process reaches the keychain helper (native/vault-xpc/build.sh), in Contents/Resources/ outside app.asar: the
   # signature of the application signs it as one of its pieces, with its own identity (the hardened runtime loads only code of the same team).
   extraResources:
     - from: out-native/vault-xpc.node
       to: vault-xpc.node
+    # The addon that writes into the index of Spotlight (native/spotlight/build.sh), beside it and signed the same way.
+    - from: out-native/spotlight.node
+      to: spotlight.node
+    # The addon that answers the actions of the Shortcuts app (native/shortcuts/build.sh), signed the same way.
+    - from: out-native/shortcuts-reply.node
+      to: shortcuts-reply.node
     # The videos Lucium offers for the background of a space (shared/builtin-backgrounds.ts, read by main/media-storage.ts), with their posters. Under no
     # free licence (NOTICE-MEDIA.md): macOS, Windows and Linux carry them, under the same list (windows-backgrounds-packaging.test.ts keeps the three equal).
     - from: resources/backgrounds
@@ -170,6 +197,7 @@ mac:
     - 'Contents/XPCServices/LuciumKeychain\.xpc'
     - 'Contents/Helpers/LuciumTranslate\.app'
     - 'Contents/Helpers/LuciumOcr\.app'
+    - 'Contents/Extensions/LuciumShortcuts\.appex'
   # Unsigned build: signing and notarization need an Apple developer identity (see docs/architecture.md).
   identity: null
   extendInfo:
@@ -178,8 +206,14 @@ mac:
     NSCameraUseContinuityCameraDeviceType: true
     # The permission "Réseau local" of macOS (System Settings › Privacy & Security): without this key the application is never offered it, and the pages of
     # the devices of the home (a box, a NAS, Home Assistant at homeassistant.local) fail with ERR_ADDRESS_UNREACHABLE while another browser opens them.
-    NSLocalNetworkUsageDescription: Lucium ouvre les pages des appareils de votre réseau local (domotique, NAS, imprimante, serveur de la maison).
-    # The languages of the InfoPlist.strings that scripts/after-pack.cjs puts in the bundle, so that the sentence above is read in the language of the
+    NSLocalNetworkUsageDescription: Lucium ouvre les pages des appareils de votre réseau local (domotique, NAS, imprimante, serveur de la maison) et s’y synchronise avec votre iPhone.
+    # What macOS shows when a page the person allowed reaches a device. Without the two of the location it never asks, and the position is never given;
+    # without the two others it asks with the English sentence of Electron. The other languages are in build/infoplist/.
+    NSCameraUsageDescription: Une page que vous autorisez utilise la caméra, par exemple pour un appel vidéo.
+    NSMicrophoneUsageDescription: Une page que vous autorisez utilise le micro, par exemple pour un appel.
+    NSLocationUsageDescription: Une page que vous autorisez reçoit votre position, par exemple pour une carte.
+    NSLocationWhenInUseUsageDescription: Une page que vous autorisez reçoit votre position, par exemple pour une carte.
+    # The languages of the InfoPlist.strings that scripts/after-pack.cjs puts in the bundle, so that the sentences above are read in the language of the
     # Mac. macOS still counts the *.lproj folders of Electron: this list adds to them, it does not narrow the languages of the application.
     CFBundleLocalizations: [fr, en, es]
     # What makes the app selectable as default browser in System Settings.

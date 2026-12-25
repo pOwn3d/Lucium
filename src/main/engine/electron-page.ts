@@ -40,8 +40,9 @@ import type { Page, PageEvents } from './types'
 import { pageIconChooser } from './page-icon'
 import { t } from '@shared/i18n'
 import { isInternalPageUrl, isInternalScheme } from '@shared/internal-page'
-import { SELECTION_PREVIEW_CHARS, HELD_MENU_MAX_MS, HELD_MENU_FALLBACK_MS, VERDICT_FRESH_MS, copyText, isNavigable } from './electron-page-scripts'
+import { SELECTION_PREVIEW_CHARS, HELD_MENU_MAX_MS, HELD_MENU_FALLBACK_MS, VERDICT_FRESH_MS, copyText, isNavigable, leavesWebForMachine } from './electron-page-scripts'
 import { ElectronPageLifecycle } from './electron-page-lifecycle'
+import { tesseractPath } from '../ocr/engines'
 
 export { RELEASE_ANSWER_MS, TRACK_INPUT } from './electron-page-scripts'
 
@@ -96,7 +97,9 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
     /** How « Signaler un problème… » is opened for a page, once the shell has registered it. */
     private readonly getProblemReporter: () => ((pageId: string) => (() => void) | undefined) | undefined = () => undefined,
     /** The address of the web mail service the user chose for `mailto:` links (shared/mail-handler.ts), or null: they go to the system. */
-    private readonly getMailHandler: () => string | null = () => null
+    private readonly getMailHandler: () => string | null = () => null,
+    /** How the task manager is opened from the page of a crashed tab, once the shell has registered it. */
+    private readonly getTaskManager: () => ((pageId: string) => (() => void) | undefined) | undefined = () => undefined
   ) {
     super(id, view, win, events, relocate, networkSettled, lendHost)
     const wc = view.webContents
@@ -315,6 +318,7 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
         if (!events.keptPrivate?.(url)) this.getMiniOpener()?.(url, this.id)
       },
       problemReporter: () => this.getProblemReporter()?.(this.id),
+      taskManager: () => this.getTaskManager()?.(this.id),
       // A click in our page over a crashed tab is a click in the tab, for its pane; so is one in the reader.
       focused: () => events.focused(),
       clicked: () => events.pressed?.(),
@@ -324,7 +328,7 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
         if (this.errors.certificateUntrusted()) events.update({ untrustedCertificate: true })
       }
     }))
-    this.reader = new ReaderMode(wc, this.hang({ win, radius: PAGE_RADIUS, navigate: (url) => this.loadURL(url), readAloud: () => events.menuOptions?.().readAloud === true, focused: () => events.focused(), clicked: () => events.pressed?.(), progress: (share) => events.readProgress?.(share), shown: (open) => events.update({ reader: open }) }))
+    this.reader = new ReaderMode(wc, this.hang({ win, radius: PAGE_RADIUS, navigate: (url) => this.loadURL(url), readAloud: () => events.menuOptions?.().readAloud === true, focused: () => events.focused(), clicked: () => events.pressed?.(), progress: (share) => events.readProgress?.(share), ...(events.readerThemes ? { themes: () => events.readerThemes!() } : {}), themeChanged: (change) => events.readerThemeChanged?.(change), shown: (open) => events.update({ reader: open }) }))
     this.markdown = new MarkdownPicker(wc)
     // HTTPS first: the page tells the upgrade state when a navigation starts or commits, and can be sent back to http.
     upgrades.attach(wc.id, {
@@ -364,6 +368,11 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
         console.warn(`[engine] kept the Extensions page from going to ${schemeOf(url)}`)
         return
       }
+      if (leavesWebForMachine(wc.getURL(), url)) {
+        e.preventDefault()
+        console.warn(`[engine] kept a page of the web from going to ${schemeOf(url)}`)
+        return
+      }
       // The buttons of an error page are links of ours, answered by `PageErrors`: only a real one (a known action and a nonce) is left to it.
       if (!isNavigable(url) && parseErrorAction(url) === null) {
         e.preventDefault()
@@ -379,6 +388,11 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
     // No page of the web reaches the Extensions page by a redirect (a server's 302, a script's replace) or by a frame: the scheme is ours alone, and a document there
     // would be shown with what the page is given. The main frame by a link or a script is `keepToWeb` above (`isNavigable` does not know the scheme).
     wc.on('will-redirect', (e, url) => {
+      if (leavesWebForMachine(wc.getURL(), url)) {
+        e.preventDefault()
+        console.warn(`[engine] kept a redirect from going to ${schemeOf(url)}`)
+        return
+      }
       if (!isInternalScheme(url)) return
       e.preventDefault()
       console.warn('[engine] kept a redirect from going to the Extensions page')
@@ -850,9 +864,16 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
       if (isSavableImageUrl(params.srcURL)) items.push({ label: t('engine.enregistrer-l-image-sous'), click: () => wc.downloadURL(params.srcURL) })
       items.push({ label: t('engine.copier-l-adresse-de-l-image'), click: () => copyText(params.srcURL) })
       separator()
-      // Only where the system reads text by itself (not on Linux).
-      if (events.copyImageText && PLATFORM_FACTS[platformOf(process.platform)].imageText) {
+      const platform = platformOf(process.platform)
+      // Linux reads with the Tesseract the person installed: without it, the menu says what to install instead of offering what cannot work.
+      if (events.copyImageText && platform === 'linux' && !tesseractPath()) {
+        items.push({ label: t('engine.texte-d-image-sans-tesseract'), enabled: false })
+        separator()
+      } else if (events.copyImageText && PLATFORM_FACTS[platform].imageText) {
         items.push({ label: t('engine.copier-le-texte-de-l-image'), click: () => events.copyImageText?.(() => wc.copyImageAt(params.x, params.y)) })
+        if (options.translate && events.translateImage) {
+          items.push({ label: t('engine.traduire-le-texte-de-l-image'), click: () => events.translateImage?.({ x: params.x / wc.getZoomFactor(), y: params.y / wc.getZoomFactor() }, () => wc.copyImageAt(params.x, params.y)) })
+        }
         separator()
       }
     }
@@ -871,6 +892,12 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
         items.push({ label: t('contact.menu'), click: () => events.contactFill?.(clickedUrl) })
       }
       items.push({ role: 'cut', label: t('menu.couper') }, { role: 'copy', label: t('menu.copier') }, { role: 'paste', label: t('menu.coller') }, { role: 'selectAll', label: t('menu.tout-selectionner') })
+      // A selection of a field of the page itself (never a password: Chromium gives no selection text for one), which the window can put a translation back into.
+      const selected = params.selectionText.trim()
+      if (selected && options.translate && events.translateInWindow && params.formControlType !== 'input-password') {
+        const inPage = params.frame === wc.mainFrame
+        items.push({ label: t('engine.traduire-dans-une-fenetre'), click: () => events.translateInWindow?.(selected, inPage) })
+      }
       separator()
     } else if (params.selectionText.trim()) {
       const text = params.selectionText.trim()
@@ -893,6 +920,7 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
           }
         })
       }
+      if (options.translate && events.translateInWindow) items.push({ label: t('engine.traduire-dans-une-fenetre'), click: () => events.translateInWindow?.(text, false) })
       items.push({ label: t('engine.rechercher-selection', { preview }), click: () => events.searchSelection(text) })
       if (options.readAloud) {
         items.push({ label: t('engine.lire-la-selection-a-voix-haute'), click: () => this.speak(text, null) })

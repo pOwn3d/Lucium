@@ -1,4 +1,4 @@
-// The Shortcuts pane (Settings): the "start with the basics" banner, the searchable list of commands and the aside about custom shortcuts.
+// The Shortcuts pane (Settings): the searchable list of commands and the aside about custom shortcuts, which leads to the essential ones.
 
 import { useEffect, useRef, useState } from 'react'
 import type { Settings } from '@shared/model'
@@ -29,8 +29,9 @@ import {
   otherUseNotes,
   type RemovedShortcut
 } from '@shared/shortcut-view'
-import { COMMAND, DOTS, Group, MoreText, Row, SEARCH } from './settings-parts'
+import { DOTS, Group, MoreText, Row, SEARCH } from './settings-parts'
 import { getLanguage, t } from '@shared/i18n'
+import { api } from './api'
 import { actionName } from './action-name'
 import { focusFirstEntry, moveInMenu } from './menu-keys'
 import { isUndoKey } from '@shared/panel-keys'
@@ -51,17 +52,6 @@ interface Props {
   /** In the results of a search the editor below is hidden (it is a tool, not a row); this opens the subpage that holds it. */
   open?: () => void
 }
-
-const SMILE = (
-  <svg viewBox="0 0 30 30" fill="none" stroke="currentColor" strokeWidth="2.600" strokeLinecap="round" aria-hidden="true">
-    <path d="M10.500 6.500v3.200M19.500 6.500v3.200M5.500 17c2.200 5 6 7.200 9.500 7.200S22.300 22 24.500 17" />
-  </svg>
-)
-const BIG_COMMAND = (
-  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.100" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M6 6V4.200A1.700 1.700 0 1 0 4.300 5.900H6zm0 0h4m-4 0v4m4-4V4.200a1.700 1.700 0 1 1 1.700 1.700H10zm0 0v4M6 10H4.300A1.700 1.700 0 1 0 6 11.800zm0 0h4m0 0v1.800a1.700 1.700 0 1 0 1.700-1.800z" />
-  </svg>
-)
 
 /**
  * What the pane tells under the text of the aside: two commands now share a shortcut (with the way out), the clashes were removed (with the way back),
@@ -115,7 +105,6 @@ export function ShortcutNotice({ notice, onRemove, onUndo, hold }: { notice: Sho
 
 export function ShortcutsPane({ bindings, platform, extensions = [], littleEverywhere = false, keyboard, update, open }: Props) {
   const [filter, setFilter] = useState('')
-  const [basicsOnly, setBasicsOnly] = useState(false)
   // The same command can show twice (customised, then in the list): only the row that was clicked listens for the new keys.
   const [recording, setRecording] = useState<string | null>(null)
   // The keyboard layout, read again each time a recording starts (it can change while the pane is open): it names the letter of a key
@@ -222,7 +211,7 @@ export function ShortcutsPane({ bindings, platform, extensions = [], littleEvery
     return () => window.removeEventListener('keydown', onKey)
   })
 
-  const { basics, all } = shortcutSections(filter, accelerators)
+  const { all } = shortcutSections(filter, accelerators)
   const changed = all.filter((c) => bindings[c.id] !== undefined)
   const rest = all.filter((c) => bindings[c.id] === undefined)
 
@@ -241,7 +230,7 @@ export function ShortcutsPane({ bindings, platform, extensions = [], littleEvery
     const uses = otherUseNotes(c.id, bindings, platform, { characters, littleEverywhere })
     const usesId = `shortcut-use-${key.replace(':', '-')}`
     const described = [note ? noteId : '', held ? heldId : '', uses.length > 0 ? usesId : ''].filter(Boolean).join(' ')
-    // The key is named by its command, then by what it shows (the shortcut, « --- » or « Appuyez… »): alone, « ⌘T » says nothing of what it does.
+    // The key is named by its command, then by what it shows (the shortcut, « Aucun » or « Appuyez… »): alone, « ⌘T » says nothing of what it does.
     const nameId = `shortcut-name-${key.replace(':', '-')}`
     const keyId = `shortcut-key-${key.replace(':', '-')}`
     return (
@@ -287,7 +276,7 @@ export function ShortcutsPane({ bindings, platform, extensions = [], littleEvery
             setRecording(null)
           }}
         >
-          {recording === key ? t('settings-shortcuts.appuyez') : accelerator ? formatAccelerator(accelerator, platform) : '---'}
+          {recording === key ? t('settings-shortcuts.appuyez') : accelerator ? formatAccelerator(accelerator, platform) : t('settings-shortcuts.aucun')}
         </button>
         {/* On a line of its own under the row, outside the name of the command: the name stays the whole text of its label. */}
         {uses.length > 0 && (
@@ -313,26 +302,14 @@ export function ShortcutsPane({ bindings, platform, extensions = [], littleEvery
           </Row>
         </Group>
       </div>
-      <div className="shortcuts-callout">
-        <span>{t('settings-shortcuts.commencez-par-les-bases')}</span>
-        <button className="button" aria-pressed={basicsOnly} onClick={() => setBasicsOnly(!basicsOnly)}>
-          {COMMAND}
-          {basicsOnly ? t('settings-shortcuts.voir-tous-les-raccourcis') : t('settings-shortcuts.decouvrir-les-raccourcis-essentiels')}
-        </button>
-      </div>
       <div className="shortcuts-layout" data-setting="keyBindings">
         <div className="shortcuts-box">
           <div className="shortcuts-search">
             {SEARCH}
-            <input type="search" placeholder={t('settings-shortcuts.saisissez-une-commande-ou-un-raccourci-comme', { example: SEARCH_EXAMPLES[getLanguage()] })} aria-label={t('settings-shortcuts.rechercher-un-raccourci')} value={filter} onChange={(e) => setFilter(e.target.value)} />
+            <input type="search" data-autofocus placeholder={t('settings-shortcuts.saisissez-une-commande-ou-un-raccourci-comme', { example: SEARCH_EXAMPLES[getLanguage()] })} aria-label={t('settings-shortcuts.rechercher-un-raccourci')} value={filter} onChange={(e) => setFilter(e.target.value)} />
           </div>
           <div className="shortcuts-list">
-            {basicsOnly && filter.trim() === '' ? (
-              <section className="shortcut-basics" aria-label={t('settings-shortcuts.raccourcis-essentiels')}>
-                <h4 className="shortcuts-head">{t('settings-shortcuts.raccourcis-essentiels')}</h4>
-                {basics.map((c) => row(c, 'basics'))}
-              </section>
-            ) : empty ? (
+            {empty ? (
               <p className="muted shortcut-empty">{t('settings-shortcuts.aucun-raccourci')}</p>
             ) : (
               <>
@@ -353,13 +330,12 @@ export function ShortcutsPane({ bindings, platform, extensions = [], littleEvery
           </div>
         </div>
         <div className="shortcuts-aside">
-          <div className="keycaps" aria-hidden="true">
-            <span className="keycap">{BIG_COMMAND}</span>
-            <span className="keycap">{SMILE}</span>
-          </div>
           <h2>{t('settings-shortcuts.raccourcis-personnalises')}</h2>
           <p>{t('settings-shortcuts.modifiez-les-raccourcis')}</p>
           <ShortcutNotice notice={notice} onRemove={removeConflicts} onUndo={undoNotice} hold={resetNotice.props} />
+          <button className="button shortcuts-essentials" onClick={() => api().openOverlay({ panel: 'shortcuts', essentials: true })}>
+            {t('settings-shortcuts.decouvrir-les-raccourcis-essentiels')}
+          </button>
           <div className="shortcuts-aside-foot" ref={menuBox}>
             <button className="button" disabled={customized === 0} onClick={resetAll}>
               {t('settings-shortcuts.tout-reinitialiser')}

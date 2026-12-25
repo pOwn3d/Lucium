@@ -126,10 +126,10 @@ export function DeadTabsSheet({ entries, initialOff }: {
       count={tp('dead-tabs.onglets', rows.length)}
       footStart={
         <span className="dt-foot-start">
-          <Button variant="text" dataAction="try-all" disabled={trying} onClick={() => retry(rows.map((row) => row.tab.id))}>
+          <Button dataAction="try-all" disabled={trying} onClick={() => retry(rows.map((row) => row.tab.id))}>
             {t('dead-tabs.tout-essayer')}
           </Button>
-          <Button variant="text" onClick={keepAll}>
+          <Button onClick={keepAll}>
             {t('dead-tabs.tout-garder')}
           </Button>
         </span>

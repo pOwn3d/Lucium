@@ -4,7 +4,7 @@
 import { randomBytes } from 'node:crypto'
 import { FLOAT_LEAVE_MS } from '@shared/ipc'
 import type { Boost, SidebarState, TabItem } from '@shared/model'
-import { boostRunsScript, scriptPreview, scriptPreviewMessage, scriptSwitchedOff, type ScriptPreviewReply, bundledFaceName, bundledFontsOf, combineBoosts, missingFacesScript, zapScript, zapSelectors, zapStopName, zapStopScript, type BoostFont } from '@shared/boost'
+import { boostRunsScript, scriptPreview, scriptPreviewMessage, scriptSwitchedOff, type ScriptPreviewReply, bundledFaceName, bundledFontsOf, fontById, combineBoosts, missingFacesScript, zapScript, zapSelectors, zapStopName, zapStopScript, type BoostFont } from '@shared/boost'
 import { activeProfileId } from '@shared/profiles'
 import { PRIVATE_BACKGROUND } from '@shared/private-window'
 import { chosenZoomOf } from '@shared/site-zoom'
@@ -15,6 +15,7 @@ import { nativeTheme } from 'electron'
 import { edgeOpensFloatingSidebar } from '@shared/window-sidebar'
 import { activeTab, type Action } from '@shared/sidebar'
 import { matchesHost } from '@shared/url'
+import { pageFontCss } from '@shared/page-font'
 import { normalizeSiteDataPrefs, parseSiteHost, quickClearRequest, rememberSiteHosts, siteOrigins, type SiteDataBatchRequest, type SiteDataRequest, type SiteDataResult, type SiteDataSiteResult } from '@shared/site-data'
 import { pageAnimation } from '@shared/site-data-overlay'
 import type { Page } from '../engine/types'
@@ -101,7 +102,9 @@ export abstract class BrowserSite extends BrowserCapture {
     if (!page || !tab) return
     const boosts = this.boostsFor(tab)
     const { css, scripts } = combineBoosts(boosts)
-    page.applyCss(css)
+    // The imposed font comes first and gives way to a Tweak of the site that chose its own. It applies to private tabs too (it is a need of the person, not of a site).
+    const imposed = boosts.some((boost) => fontById(boost.fontFamily)) ? '' : pageFontCss(this.store.get().settings, tab.url)
+    page.applyCss([imposed, css].filter((part) => part !== '').join('\n'))
     const fonts = bundledFontsOf(boosts)
     if (fonts.length > 0) void this.giveFonts(tabId, page, fonts)
     // The Tweak's text size sets the base; the zoom the user chose (⌘+ ⌘−) comes on top of it: the site's, or the tab's own for a page that has no host.
@@ -435,6 +438,11 @@ export abstract class BrowserSite extends BrowserCapture {
   /** After an edit: CSS is swapped live; a script only runs on a fresh document, so reload pages that have one. */
   protected refreshBoosts(stoppedHosts: readonly string[] = []): void {
     for (const browser of this.group) browser.refreshBoostsHere(stoppedHosts)
+  }
+
+  /** The imposed font or its exceptions changed: the styles of the open pages are swapped, nothing is reloaded. */
+  protected refreshPageFont(): void {
+    for (const browser of this.group) browser.refreshBoostsHere([], false)
   }
 
   private refreshBoostsHere(stoppedHosts: readonly string[], reload = true): void {

@@ -20,6 +20,7 @@
 
 import { applyLanguage, getLanguage, t, tp } from '@shared/i18n'
 import type { Settings, TabTranslation } from '@shared/model'
+import { TEXT_MAX_CHARS, type TextTranslation } from '@shared/translate-text'
 import { neverTranslated, translatesByItself, withAlwaysLanguage, withNeverSite } from '@shared/translate-quick'
 import {
   CATALOGUE_LIMITS,
@@ -49,6 +50,7 @@ import {
   type TranslateView
 } from '@shared/translate-local'
 import { applyScript, extractScript, readApplyReply, readExtractReply, readSampleReply, restoreScript, sampleScript } from '@shared/translate-page-script'
+import type { BundledTranslation } from './bundled'
 import type { EngineContext, EngineModel, EngineRegistry } from './engines'
 import { packRoute, type RouteMemory, type RoutePack, type TranslationMemory } from './memory'
 import { BadReply, translatePass } from './pass'
@@ -78,10 +80,12 @@ const keyOf = (page: TranslatePage): string => page.id ?? ''
 /** The most characters « Traduire la sélection » takes: more is the page's translation. */
 export const SELECTION_MAX_CHARS = 5000
 
-export type SelectionTranslation = { ok: true; text: string; from: string; to: string } | { ok: false; message: string }
+import type { SelectionFailure } from '@shared/translate-local'
+
+export type SelectionTranslation = { ok: true; text: string; from: string; to: string } | { ok: false; message: string; cause: SelectionFailure }
 
 type Route = { ok: true; bySystem: boolean; steps: InstalledPack[] }
-type RouteRefusal = { ok: false; state: 'error' | 'idle'; message: string }
+type RouteRefusal = { ok: false; state: 'error' | 'idle'; message: string; missing?: Array<[string, string]> }
 
 export interface TranslateDeps {
   settings(): Settings
@@ -93,6 +97,8 @@ export interface TranslateDeps {
   /** The folder of the engine's own files (userData/translation-engine): fixed, never one the interface or the settings name. */
   engineDir: string
   engines: EngineRegistry
+  /** The files that came with the application; none from the sources. */
+  bundled?: BundledTranslation | null
   fetch: Fetch
   /** The system the filters of Mozilla's records are read for; macOS when not given. */
   filterEnv?: FilterEnv
@@ -138,6 +144,8 @@ export class TranslateController {
   /** The page the last sentence is about (a translation's): the panel shows it on that page only. Undefined: about no page (the models, the folder). */
   private messageKey: string | undefined = undefined
   private offer: Offer | null = null
+  /** « Annuler » was pressed while pairs were being installed. */
+  private cancelled = false
   /** The download under way, which « Arrêter » stops. */
   private stop: AbortController | null = null
   /** The translation under way, and the page it is for: « Afficher l'original » on that page stops it. */
@@ -182,7 +190,7 @@ export class TranslateController {
   }
 
   private get context(): EngineContext {
-    return { runtimeDir: this.deps.engineDir }
+    return { runtimeDir: this.deps.engineDir, bundled: this.deps.bundled ?? null }
   }
 
   private sayInLanguage(): void {
@@ -198,6 +206,15 @@ export class TranslateController {
       console.warn('[translate] the page did not answer a script:', error instanceof Error ? error.message : String(error))
       return null
     }
+  }
+
+  /** The packs a translation may use: those of the models folder, then the shipped ones of the pairs that folder has no model of. */
+  private async installed(): Promise<InstalledPack[]> {
+    const verified = await this.stillVerified()
+    const own = await listPacks(this.dir, verified)
+    const shipped = (await this.deps.bundled?.packs()) ?? []
+    const taken = (pack: InstalledPack): boolean => own.some((kept) => kept.engine === 'bergamot' && kept.from === pack.from && kept.to === pack.to)
+    return [...own, ...shipped.filter((pack) => !taken(pack)).map((pack) => ({ ...pack, verified: verified.has(verifiedKey(pack.folder, pack.version)) }))]
   }
 
   /** What the panel shows now: the page, its language, the packs, the route. Reads the page's text sample (no network). */
@@ -216,7 +233,7 @@ export class TranslateController {
       this.swept = true
       await sweepStaging(this.dir)
     }
-    const packs = await listPacks(this.dir, await this.stillVerified())
+    const packs = await this.installed()
     const ready = await this.deps.engines.ready(this.context)
     const target = targetLanguage(settings, getLanguage())
     let detection = NO_DETECTION
@@ -282,7 +299,8 @@ export class TranslateController {
       this.systemSaid = null
       return this.view()
     }
-    if (request.action === 'packs') return this.view(false)
+    // « selection-again » belongs to the window, which holds the selection (shell/translate-ipc.ts): here there is nothing to do for it.
+    if (request.action === 'packs' || request.action === 'selection-again' || request.action === 'selection-window') return this.view(false)
     if (request.action === 'system-settings') return this.openSystemSettings()
     if (request.action === 'quick') return this.quick(this.deps.page(), request.to)
     if (request.action === 'always') return this.setAlways(request.language, request.on)
@@ -522,11 +540,11 @@ export class TranslateController {
   // ---------- translating ----------
 
   /** Who translates a pair: the system when it has it installed (asked again now: a language can be removed in its settings), else the installed packs. */
-  private async findRoute(from: string, to: string): Promise<Route | RouteRefusal> {
-    const system = this.deps.engines.system
-    const said = await this.systemStatus(from, to, true)
+  private async findRoute(from: string, to: string, useSystem = true): Promise<Route | RouteRefusal> {
+    const system = useSystem ? this.deps.engines.system : null
+    const said = system === null ? null : await this.systemStatus(from, to, true)
     if (system !== null && said === 'installed') return { ok: true, bySystem: true, steps: [] }
-    const packs = await listPacks(this.dir, await this.stillVerified())
+    const packs = await this.installed()
     const ready = await this.deps.engines.ready(this.context)
     const route = planRoute(usablePacks(packs, ready), from, to)
     const refuse = (message: string, state: 'error' | 'idle' = 'error'): RouteRefusal => ({ ok: false, state, message })
@@ -537,7 +555,7 @@ export class TranslateController {
       if (unknown) return refuse(t('translate.msg-no-engine', { engine: unknown.engine }))
       if (said === 'supported') return refuse(t('translate.msg-system-not-installed', { from, to }))
       const waiting = packs.some((pack) => pack.engine === 'bergamot' && !ready.includes('bergamot') && route.missing.some(([a, b]) => pack.from === a && pack.to === b))
-      return refuse(waiting ? t('translate.msg-runtime-missing', { pairs }) : t('translate.msg-no-route', { pairs }))
+      return { ...refuse(waiting ? t('translate.msg-runtime-missing', { pairs }) : t('translate.msg-no-route', { pairs })), missing: route.missing }
     }
     if (route.steps.length === 0) return refuse(t('translate.msg-same-language'), 'idle')
     return { ok: true, bySystem: false, steps: route.steps }
@@ -553,8 +571,15 @@ export class TranslateController {
     if (route.bySystem && system) models.push(system.open(from, to))
     const used: RoutePack[] = []
     for (const step of route.steps) {
-      const dir = packDirOf(this.dir, step.folder)
-      const manifest = dir ? await readManifest(dir, step.from, step.to) : null
+      const shipped = step.bundled ? (this.deps.bundled?.pack(step.from, step.to) ?? null) : null
+      const dir = step.bundled ? (shipped?.dir ?? null) : packDirOf(this.dir, step.folder)
+      const manifest = step.bundled ? (shipped?.manifest ?? null) : dir ? await readManifest(dir, step.from, step.to) : null
+      // A shipped file found wrong: the pair is set aside, so that it is offered for download like any other.
+      const bad = (): RouteRefusal => {
+        if (!step.bundled) return refuse(t('translate.msg-pack-bad', { from: step.from, to: step.to }))
+        this.deps.bundled?.reject(step.from, step.to)
+        return refuse(t('translate.msg-bundled-bad'))
+      }
       if (!dir || !manifest) return refuse(t('translate.msg-load-failed', { from: step.from, to: step.to }))
       used.push({ engine: manifest.engine, folder: step.folder, version: manifest.version, files: manifest.files })
       const engine = this.deps.engines.get(manifest.engine)
@@ -566,7 +591,7 @@ export class TranslateController {
         const checked = await verifyPack(dir, manifest)
         if (!checked.ok) {
           console.warn(`[translate] the pack ${step.from}-${step.to} does not match its fingerprints (${checked.reason})`)
-          return refuse(t('translate.msg-pack-bad', { from: step.from, to: step.to }))
+          return bad()
         }
         // The signature is taken before the check: a file written while it read is seen as changed the next time.
         this.verified.set(verified, { dir, manifest, signature: before })
@@ -580,7 +605,8 @@ export class TranslateController {
         console.warn(`[translate] the engine ${manifest.engine} could not load the pack ${step.from}-${step.to}:`, reason)
         // The engine's binary or a model's file that does not match its fingerprint at load is said as such: it was changed since it was checked.
         if (/^runtime-(size|fingerprint)/.test(reason)) return refuse(t('translate.msg-runtime-bad'))
-        if (/^model-(size|fingerprint)/.test(reason)) return refuse(t('translate.msg-pack-bad', { from: step.from, to: step.to }))
+        if (/^bundled-runtime-/.test(reason)) return refuse(t('translate.msg-bundled-bad'))
+        if (/^model-(size|fingerprint)/.test(reason)) return bad()
         return refuse(t('translate.msg-load-failed', { from: step.from, to: step.to }))
       }
     }
@@ -593,9 +619,9 @@ export class TranslateController {
    */
   async translateSelection(page: TranslatePage, text: string): Promise<SelectionTranslation> {
     this.sayInLanguage()
-    const fail = (message: string): SelectionTranslation => ({ ok: false, message })
+    const fail = (message: string, cause: SelectionFailure = 'other'): SelectionTranslation => ({ ok: false, message, cause })
     if (!this.deps.settings().translateLocal) return fail(t('translate.msg-off', { settingsPath: settingsPath('translate') }))
-    if (text.length > SELECTION_MAX_CHARS) return fail(t('translate.selection-too-long', { max: SELECTION_MAX_CHARS }))
+    if (text.length > SELECTION_MAX_CHARS) return fail(t('translate.selection-too-long', { max: SELECTION_MAX_CHARS }), 'long')
     const lines = text.split(/\r?\n/)
     const texts = lines.map((line) => line.trim()).filter(Boolean)
     if (texts.length === 0) return fail(t('translate.msg-nothing'))
@@ -609,9 +635,10 @@ export class TranslateController {
         if (detection.source !== 'text' && sample) detection = detectLanguage(sample.text, declared)
         const proposed = proposedPair(detection, targetLanguage(this.deps.settings(), getLanguage()), getLanguage())
         const { from, to } = proposed
-        if (from === '' || from === to) return fail(t('translate.msg-no-language'))
+        if (from === '') return fail(t('translate.selection-no-language'), 'language')
+        if (from === to) return fail(t('translate.msg-same-language'), 'language')
         const route = await this.findRoute(from, to)
-        if (!route.ok) return fail(route.message)
+        if (!route.ok) return fail(route.message, route.state === 'error' ? 'install' : 'language')
         const loaded = await this.loadRoute(from, to, route, models, abort.signal)
         if (!loaded.ok) return fail(loaded.message)
         const translated = [...texts]
@@ -638,6 +665,88 @@ export class TranslateController {
         models.forEach((model) => model.dispose())
       }
     })
+  }
+
+  /**
+   * « Traduire du texte… » and the text read in an image: typed, pasted or recognised text, in its turn, by the downloaded models only: the same on the three
+   * systems, never the system's translation. `from`: `auto` to tell it from
+   * the words. Nothing of the text is kept: no memory of translations, no page, no log. Never throws.
+   */
+  async translateText(text: string, from: string, to: string): Promise<TextTranslation> {
+    this.sayInLanguage()
+    const fail = (message: string, missing?: Array<[string, string]>): TextTranslation => ({ ok: false, message, ...(missing ? { missing } : {}) })
+    if (!this.deps.settings().translateLocal) return fail(t('translate.msg-off', { settingsPath: settingsPath('translate') }))
+    if (text.length > TEXT_MAX_CHARS) return fail(t('translate.selection-too-long', { max: TEXT_MAX_CHARS }))
+    const lines = text.split(/\r?\n/)
+    const texts = lines.map((line) => line.trim()).filter(Boolean)
+    if (texts.length === 0) return fail(t('translate.msg-nothing'))
+    let pair = { from, to }
+    if (from === 'auto') {
+      const detection = detectLanguage(text, '')
+      pair = proposedPair(detection, to, getLanguage())
+      if (pair.from === '') return fail(t('translate.text-no-language'))
+    }
+    if (pair.from === pair.to) return fail(t('translate.msg-same-language'))
+    return this.inTurn(async () => {
+      const models: EngineModel[] = []
+      const abort = new AbortController()
+      try {
+        const route = await this.findRoute(pair.from, pair.to, false)
+        if (!route.ok) return fail(route.message, route.missing)
+        const loaded = await this.loadRoute(pair.from, pair.to, route, models, abort.signal)
+        if (!loaded.ok) return fail(loaded.message)
+        const translated = [...texts]
+        await translatePass(
+          { texts },
+          {
+            models,
+            signal: abort.signal,
+            memory: null,
+            apply: async (positions, answers) => {
+              positions.forEach((position, k) => (translated[position] = answers[k]!))
+              return { applied: positions.length, skipped: 0 }
+            }
+          }
+        )
+        let next = 0
+        return { ok: true as const, from: pair.from, to: pair.to, text: lines.map((line) => (line.trim() ? translated[next++]! : '')).join('\n').trim() }
+      } catch (error) {
+        console.warn('[translate] a text was not translated:', error instanceof Error ? error.name : typeof error)
+        return fail(t('translate.selection-failed'))
+      } finally {
+        models.forEach((model) => model.dispose())
+      }
+    })
+  }
+
+  /**
+   * « Installer » under a text that has no model: the list of the pair's files, then those files, on that one click (the same two servers as the panel's two
+   * clicks). Through English when the pair has no direct route: each missing pair in turn. A private window installs nothing.
+   */
+  async installPairs(pairs: ReadonlyArray<[string, string]>): Promise<{ ok: boolean; message: string }> {
+    this.sayInLanguage()
+    if (!this.deps.settings().translateLocal) return { ok: false, message: t('translate.msg-off', { settingsPath: settingsPath('translate') }) }
+    return this.inTurn(async () => {
+      this.cancelled = false
+      for (const [from, to] of pairs) {
+        await this.lookup(from, to)
+        if (this.cancelled) return { ok: false, message: t('translate.msg-stopped') }
+        // Nothing offered: up to date already, or the list could not be had (`state` says which).
+        if (!this.offer) {
+          if (this.state === 'error') return { ok: false, message: this.message }
+          continue
+        }
+        await this.download(from, to)
+        if (this.offer) return { ok: false, message: this.message }
+      }
+      return { ok: true, message: t('translate.text-installed') }
+    })
+  }
+
+  /** « Annuler » of the installation: the download under way stops, and no further pair is asked for. */
+  cancelInstall(): void {
+    this.cancelled = true
+    this.stop?.abort()
   }
 
   /**
@@ -819,7 +928,7 @@ export class TranslateController {
       if (!parsed.ok) return this.say('error', parsed.reason)
       let runtime: RuntimePlan | null = null
       // The binary is asked for only by a build that has the engine, and only while it is not there.
-      if (this.deps.engines.get('bergamot') && !(await readRuntimeManifest(this.deps.engineDir))) {
+      if (this.deps.engines.get('bergamot') && !(await this.deps.bundled?.hasRuntime()) && !(await readRuntimeManifest(this.deps.engineDir))) {
         const engine = parseRuntimeCatalogue(await this.getList(RUNTIME_CATALOGUE_URL), env)
         if (!engine.ok) return this.say('error', engine.reason)
         runtime = engine.plan

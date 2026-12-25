@@ -69,7 +69,7 @@ async function copiedImage<Item>(clipboard: OcrClipboard<Item>, waitMs: number):
   throw new OcrError('unavailable')
 }
 
-async function grabImage<Item>({ clipboard, copyImage, waitMs = WAIT_MS }: CopyImageTextDeps<Item>): Promise<Buffer> {
+export async function grabImage<Item>({ clipboard, copyImage, waitMs = WAIT_MS }: Pick<CopyImageTextDeps<Item>, 'clipboard' | 'copyImage' | 'waitMs'>): Promise<Buffer> {
   const kept = await snapshot(clipboard)
   try {
     clipboard.clear()
@@ -80,7 +80,7 @@ async function grabImage<Item>({ clipboard, copyImage, waitMs = WAIT_MS }: CopyI
   }
 }
 
-const FAILURES: Partial<Record<OcrError['kind'], MessageKey>> = { 'too-large': 'browser.image-trop-grande', 'no-language': 'browser.image-sans-langue' }
+export const OCR_FAILURES: Partial<Record<OcrError['kind'], MessageKey>> = { 'too-large': 'browser.image-trop-grande', 'no-language': 'browser.image-sans-langue', 'not-installed': 'browser.image-tesseract-absent', 'no-language-data': 'browser.image-tesseract-sans-langue' }
 
 // One at a time: a second run would take the emptied clipboard of the first one for what to put back.
 let running = false
@@ -98,7 +98,7 @@ export async function copyImageText<Item>(deps: CopyImageTextDeps<Item>): Promis
   } catch (error) {
     clearTimeout(slow)
     console.warn('[ocr] the text of an image was not copied:', error instanceof Error ? error.message : typeof error)
-    deps.say(t((error instanceof OcrError && FAILURES[error.kind]) || 'browser.texte-de-l-image-echec'))
+    deps.say(t((error instanceof OcrError && OCR_FAILURES[error.kind]) || 'browser.texte-de-l-image-echec'))
   } finally {
     running = false
   }

@@ -462,6 +462,7 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
         acceptSiteSearch(c)
         return
       case 'calc':
+      case 'convert':
         // The answer goes to the clipboard (the main process checks that it is a number) and the bar closes.
         act.copyCalcResult(c.copy)
         break
@@ -537,6 +538,8 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
         if (c.action === 'tab-grid') return act.openOverlay({ panel: 'tabgrid' })
         if (c.action === 'archive') return act.openOverlay({ panel: 'archive' })
         if (c.action === 'capture-region') return act.openOverlay({ panel: 'capture' })
+        if (c.action === 'translate-zone') return act.openOverlay({ panel: 'capture', translate: true })
+        if (c.action === 'translate-text') return void act.translateText({ action: 'open-window' })
         // As the File menu does: the main process closes the bar first, so that the page is what is captured, not the bar over it.
         if (c.action === 'capture-full') return act.captureFullPage()
         if (c.action === 'capture') return act.captureVisible()

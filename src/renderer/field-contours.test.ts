@@ -1,5 +1,5 @@
 // The contour of a field and the track of a switch that is off are what make the control recognisable: WCAG 1.4.11 asks 3 : 1 for them, SPEC § 4.2 and § 4.4
-// name `--ligne-forte` (3.35 : 1 in light, 3.40 : 1 in dark on `--surface`, measured in shared/ui-tokens.test.ts). `--line-strong` is 18 to 20 % of ink (1.5 : 1)
+// name `--ligne-forte` (3.53 : 1 in light, 3.59 : 1 in dark on `--surface`, measured in shared/ui-tokens.test.ts). `--line-strong` is 18 to 20 % of ink (1.5 : 1)
 // and `--tile-active` 16 to 20 %: they stay for what only decorates. Read on the sheets, without a window.
 
 import { describe, expect, it } from 'vitest'
@@ -40,8 +40,8 @@ describe('the contour of a field', () => {
     expect(border, selector).not.toMatch(/--s-line|--line\b/)
   })
 
-  // § 4.2: a field is filled with --surface, where --ligne-forte reads 3.35 : 1 in light. The field of the Settings was on --surface-2 (#EFEEF4), where the
-  // same contour is 2.91 : 1, under the 3 : 1 of WCAG 1.4.11.
+  // § 4.2: a field is filled with --surface, where --ligne-forte reads 3.53 : 1 in light. The field of the Settings was on --surface-2 (#EFEEF4), where the
+  // same contour is 3.06 : 1, too close to the 3 : 1 of WCAG 1.4.11 to spare.
   it('fills the field of the Settings with --surface, where its contour reads 3:1, not with --surface-2', () => {
     expect(value(body(settings, '.settings-window input.field'), 'background')).toBe('var(--surface)')
   })

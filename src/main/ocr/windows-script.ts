@@ -7,7 +7,9 @@ $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 function Say($line) { [Console]::Out.WriteLine($line) }
 try {
-  $language = [Console]::In.ReadLine()
+  $first = [Console]::In.ReadLine() -split ' '
+  $language = $first[0]
+  $boxes = $first.Count -gt 1 -and $first[1] -eq 'boxes'
   $bytes = [Convert]::FromBase64String([Console]::In.ReadLine())
   Add-Type -AssemblyName System.Runtime.WindowsRuntime
   $null = [Windows.Media.Ocr.OcrEngine, Windows.Foundation, ContentType = WindowsRuntime]
@@ -43,8 +45,22 @@ try {
   }
   $bitmap = Wait-For ($decoder.GetSoftwareBitmapAsync([Windows.Graphics.Imaging.BitmapPixelFormat]::Bgra8, [Windows.Graphics.Imaging.BitmapAlphaMode]::Premultiplied, $transform, [Windows.Graphics.Imaging.ExifOrientationMode]::IgnoreExifOrientation, [Windows.Graphics.Imaging.ColorManagementMode]::DoNotColorManage)) ([Windows.Graphics.Imaging.SoftwareBitmap])
   $result = Wait-For ($engine.RecognizeAsync($bitmap)) ([Windows.Media.Ocr.OcrResult])
-  $text = ($result.Lines | ForEach-Object { $_.Text }) -join [string][char]10
-  Say ('text ' + [Convert]::ToBase64String([System.Text.Encoding]::UTF8.GetBytes($text)))
+  if ($boxes) {
+    # Each line with its place as shares of the picture that was read (the union of its words' rectangles, in the pixels of that bitmap).
+    $lines = @($result.Lines | ForEach-Object {
+      $rects = @($_.Words | ForEach-Object { $_.BoundingRect })
+      $left = ($rects | ForEach-Object { $_.X } | Measure-Object -Minimum).Minimum
+      $top = ($rects | ForEach-Object { $_.Y } | Measure-Object -Minimum).Minimum
+      $right = ($rects | ForEach-Object { $_.X + $_.Width } | Measure-Object -Maximum).Maximum
+      $bottom = ($rects | ForEach-Object { $_.Y + $_.Height } | Measure-Object -Maximum).Maximum
+      , @($_.Text, ($left / $bitmap.PixelWidth), ($top / $bitmap.PixelHeight), (($right - $left) / $bitmap.PixelWidth), (($bottom - $top) / $bitmap.PixelHeight))
+    })
+    $json = ConvertTo-Json -InputObject $lines -Compress -Depth 3
+    Say ('boxes ' + [Convert]::ToBase64String([System.Text.Encoding]::UTF8.GetBytes($json)))
+  } else {
+    $text = ($result.Lines | ForEach-Object { $_.Text }) -join [string][char]10
+    Say ('text ' + [Convert]::ToBase64String([System.Text.Encoding]::UTF8.GetBytes($text)))
+  }
 } catch {
   Say 'error failed'
 }

@@ -33,7 +33,7 @@ function holders(keyBindings: Record<string, string>, accelerator: string): Arra
   const ctx = { now: 1, newId: () => 'id' }
   const state = reduce(createInitialState(ctx), { type: 'settings/update', patch: { keyBindings } }, ctx)
   const browser = new Proxy({}, { get: () => () => undefined })
-  const lists = new Set(['windows', 'extensions'])
+  const lists = new Set(['closedWindows', 'windows', 'extensions'])
   const actions = new Proxy({}, { get: (_target, name) => (lists.has(String(name)) ? () => [] : () => false) })
   buildMenu(browser as never, { get: () => state } as never, actions as never)
   const flat = (items: Item[]): Item[] => items.flatMap((item) => [item, ...flat(Array.isArray(item.submenu) ? item.submenu : [])])

@@ -9,6 +9,9 @@ import type { StateStore } from '../store'
 import type { Browser } from './browser'
 import { t } from '@shared/i18n'
 import { languageName } from '@shared/translate-quick'
+import { PLATFORM_FACTS } from '@shared/platform'
+import { currentPlatform } from '../platform'
+import { textWindow } from './text-translate-window'
 
 interface MenuContext {
   browser: Browser
@@ -48,6 +51,8 @@ export function webToolsFileItems({ browser, store, acc, page, report, facts, pr
       const label = offer.state === 'offered' ? t('translate.menu-to', { language: languageName(offer.to) }) : t('translate.show-original')
       items.push({ label, accelerator: acc('translatePage'), click: () => browser.translateTabNow(tabId) })
     } else items.push({ label: t('menu.traduire-cette-page'), accelerator: acc('translatePage'), enabled: page !== null, click: () => page !== null && browser.openOverlay({ panel: 'translate' }) })
+    items.push({ label: t('cmd.traduire-du-texte'), accelerator: acc('translateText'), click: () => textWindow()?.open('', null, isPrivate, store.get().activeSpaceId) })
+    if (PLATFORM_FACTS[currentPlatform().id].imageText) items.push({ label: t('cmd.traduire-une-zone'), enabled: page !== null, click: () => page !== null && browser.openOverlay({ panel: 'capture', translate: true }) })
   }
   // Picture in Picture of the page's main video (the largest that can float), the way to float Google Meet's, whose own button fails in Electron. Not in a private window.
   if (!isPrivate) items.push({ label: t('menu.image-dans-l-image'), enabled: page !== null, click: () => { console.info(`[pip] menu click (page ${page === null ? 'none' : 'web page'})`); void browser.floatMainVideo() } })

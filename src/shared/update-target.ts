@@ -30,6 +30,7 @@ export const INSTALLER_KINDS: Readonly<Record<string, readonly InstallerKind[]>>
   'darwin-arm64': ['zip'],
   'darwin-x64': ['zip'],
   'win32-x64': ['nsis'],
+  'win32-arm64': ['nsis'],
   // The .rpm is built for x64 only.
   'linux-x64': ['appimage', 'deb', 'rpm'],
   'linux-arm64': ['appimage', 'deb']

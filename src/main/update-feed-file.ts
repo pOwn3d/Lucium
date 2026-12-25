@@ -22,6 +22,7 @@ export const NOTES_MAX = 300
 export const TARGET_KINDS: Readonly<Record<string, readonly string[]>> = {
   'darwin-x64': ['zip'],
   'win32-x64': ['nsis'],
+  'win32-arm64': ['nsis'],
   'linux-x64': ['appimage', 'deb', 'rpm'],
   'linux-arm64': ['appimage', 'deb']
 }

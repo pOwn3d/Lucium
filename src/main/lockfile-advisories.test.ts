@@ -18,7 +18,13 @@ const ADVISORIES: readonly Advisory[] = [
   // minimatch: denial of service through the amplification of globparts (medium; electron-builder, development only).
   { id: 'GHSA-g3hv-75wg-m249', pkg: 'minimatch', from: '7.0.0', before: '11.0.1' },
   // minimatch: quadratic compile time of long wildcard patterns (a regression of 11.0.0).
-  { id: 'GHSA-cf2h-pxjq-68xw', pkg: 'minimatch', from: '11.0.0', before: '11.0.7' }
+  { id: 'GHSA-cf2h-pxjq-68xw', pkg: 'minimatch', from: '11.0.0', before: '11.0.7' },
+  // tar: the last of the advisories on 7.x and the first 8.0 releases (high; node-gyp and electron-builder, development only).
+  { id: 'GHSA-7c32-79xj-j3jp', pkg: 'tar', from: '0.0.0', before: '8.0.2' },
+  // semver: regular expression denial of service on the parsing of ranges, one row per affected line (medium; build tools, development only).
+  { id: 'GHSA-rfgr-cjwv-66j6', pkg: 'semver', from: '0.0.0', before: '5.7.3' },
+  { id: 'GHSA-rfgr-cjwv-66j6', pkg: 'semver', from: '6.0.0', before: '6.3.2' },
+  { id: 'GHSA-rfgr-cjwv-66j6', pkg: 'semver', from: '7.0.0', before: '7.8.6' }
 ]
 
 const parts = (version: string): [number, number, number] => {

@@ -10,5 +10,5 @@
     "types": ["node"]
   },
   "include": ["scripts/**/*.mjs", "scripts/**/*.cjs"],
-  "exclude": ["scripts/compare-browsers.mjs", "scripts/perf.mjs", "scripts/readable-bench.mjs", "scripts/site-captures.mjs", "scripts/site-film/**/*"]
+  "exclude": ["scripts/compare-browsers.mjs", "scripts/readable-bench.mjs", "scripts/site-captures.mjs", "scripts/site-film/**/*"]
 }

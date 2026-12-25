@@ -50,7 +50,7 @@ function entry(front: ReturnType<typeof windowWith>, main = windowWith('main', 5
     engine: anything({ listExtensions: () => [] }),
     lock: anything({ isAppLocked: () => false, isActive: () => false, view: () => undefined, lockedSpaces: () => [] }),
     little: anything({ count: () => 0 }),
-    windowManager: anything({ focused: () => front, entries: () => [], list: () => [front], isMainAway: () => false, canReopenClosed: () => false, closedCount: () => 0, namesKey: () => '' }),
+    windowManager: anything({ focused: () => front, entries: () => [], list: () => [front], isMainAway: () => false, canReopenClosed: () => false, closedRevision: () => 0, reopenableClosed: () => [], namesKey: () => '' }),
     store: main.store as never,
     browser: main.browser as never,
     annotateShare: null as never,
@@ -90,7 +90,7 @@ describe('Page › Vider l’archive', () => {
 })
 
 describe('« Tout effacer » asked by the menus', () => {
-  it('is drawn by the window in front as a destruction, in red', () => {
+  it('is drawn by the window in front as a destruction, in red', async () => {
     const front = windowWith('main', 0)
     const asked: Array<{ name: string; tone: string }> = []
     front.browser['askSheet'] = (content: { name: string; tone: string }) => {
@@ -99,6 +99,44 @@ describe('« Tout effacer » asked by the menus', () => {
     }
     entry(front)
     expect(startClearEverything('everything')).toBe(true)
+    // The quantities are counted before the question.
+    await vi.waitFor(() => expect(asked).toHaveLength(1))
     expect(asked).toEqual([expect.objectContaining({ name: 'clear-all', tone: 'destroy' })])
+  })
+})
+
+describe('the answer to « Tout effacer » asked by the menus', () => {
+  it('starts on « Annuler », and hands the erasure the profiles the sheet announced', async () => {
+    const front = windowWith('main', 0)
+    const asked: Array<{ buttons: string[]; defaultId: number; cancelId: number; clear?: unknown }> = []
+    const erased: unknown[][] = []
+    front.browser['clearCounts'] = async () => ({ pages: { hour: 0, today: 0, week: 0, all: 1 }, cookieSites: 1, cacheBytes: 1 })
+    front.browser['clearEverything'] = async (...args: unknown[]) => void erased.push(args)
+    front.browser['showToast'] = () => {}
+    front.browser['askSheet'] = (content: (typeof asked)[number]) => {
+      asked.push(content)
+      return Promise.resolve({ response: 0, checked: false, choice: { scope: 'profile', period: 'all', history: true, siteData: true, cache: true } })
+    }
+    entry(front)
+    startClearEverything('everything')
+    await vi.waitFor(() => expect(erased).toHaveLength(1))
+    expect(asked[0]!.clear).toBeDefined()
+    expect([asked[0]!.defaultId, asked[0]!.cancelId, asked[0]!.buttons[asked[0]!.defaultId]]).toEqual([1, 1, 'Annuler'])
+    expect([erased[0]![0], erased[0]![3]]).toEqual(['profile', ['default']])
+  })
+})
+
+describe('« Nouvelle identité » asked by the menus', () => {
+  it('hands the new identity the profiles the question announced', async () => {
+    const front = windowWith('main', 0)
+    const renewed = vi.fn(async (..._args: unknown[]) => {})
+    front.browser['clearCounts'] = async () => ({ pages: { hour: 0, today: 0, week: 0, all: 1 }, cookieSites: 1, cacheBytes: 1 })
+    front.browser['newIdentity'] = renewed
+    front.browser['showToast'] = () => {}
+    front.browser['askSheet'] = () => Promise.resolve({ response: 0, checked: false })
+    entry(front)
+    expect(startClearEverything('identity')).toBe(true)
+    await vi.waitFor(() => expect(renewed).toHaveBeenCalledTimes(1))
+    expect(renewed.mock.calls[0]![2]).toEqual(['default'])
   })
 })

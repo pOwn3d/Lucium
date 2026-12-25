@@ -9,7 +9,7 @@ import { interruptedBecause } from '@shared/downloads-view'
 import { safeDownloadName } from '@shared/chrome-compat'
 import { isAuthContents } from './web-auth'
 import { hostOf as hostOfUrl, logOrigin } from '@shared/url'
-import { uniquePath } from './download-paths'
+import { boundedDownloadName, uniquePath } from './download-paths'
 import { chosenFilePath } from './download-names'
 import { DownloadStaging, stagedOutcome, stagingRootFor } from './download-staging'
 import { earlyQuarantine, quarantineDownload } from './download-quarantine'
@@ -216,7 +216,7 @@ export abstract class ElectronEngineDownloads extends ElectronEnginePermissions 
       // A link the user asked to open without keeping. A file that could run is kept like any other: it is never opened from here.
       const asked = policy.openUnsaved && !requested && !resumed && this.unsaved.take(ses, [item.getURL(), ...item.getURLChain()])
       const temporary = asked && !isExecutableDownload(item.getFilename(), mimeType)
-      const proposed = displayFileName(wanted ?? namer?.(item.getFilename(), item.getURL()) ?? item.getFilename())
+      const proposed = boundedDownloadName(displayFileName(wanted ?? namer?.(item.getFilename(), item.getURL()) ?? item.getFilename()), currentPlatform().id)
       // The place the user is asked for: not for a file an extension named, nor one opened without keeping.
       const ask = !requested && !temporary && !resumed ? policy.ask : null
       // A file that can run is not written to its place before the user has said yes (never on a resumption, nor for a file kept in the temporary folder).
@@ -347,7 +347,7 @@ export abstract class ElectronEngineDownloads extends ElectronEnginePermissions 
                 }
                 const place = chosenFilePath(answer)
                 if (place === null) {
-                  console.error(`[downloads] the place chosen for download ${id} is not a file path, it is cancelled:`, answer)
+                  console.error(`[downloads] the place chosen for download ${id} is not a file path, it is cancelled (${typeof answer}, ${String(answer).length} characters)`)
                   placeRefused = true
                   return item.cancel()
                 }

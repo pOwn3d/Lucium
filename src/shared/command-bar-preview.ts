@@ -80,6 +80,7 @@ export function hasPreview(candidate: Candidate | undefined): boolean {
   if (candidate === undefined) return false
   switch (candidate.kind) {
     case 'calc':
+    case 'convert':
     case 'tab':
     case 'history':
     case 'bookmark':
@@ -174,6 +175,7 @@ function previewOfKind(candidate: Candidate, ctx: PreviewContext): CandidatePrev
       })
     }
     case 'calc':
+    case 'convert':
       return make({ glyph: 'calc', title: candidate.label, note: candidate.detail, keys: [{ keys: ENTER, label: candidateHint(candidate) }] })
     case 'action': {
       // "note <text>": where the note will go, and what Enter does with it.

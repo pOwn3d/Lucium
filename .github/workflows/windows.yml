@@ -1,25 +1,29 @@
 name: Windows
 
-# The Windows checks of Lucium, on a GitHub runner (windows-latest). Lucium is written and measured on macOS; this is the only place the code runs on
-# Windows (docs/plateformes.md). Three jobs, none of them a REQUIRED check of main (the seven of ci.yml and pr-conventions.yml are untouched; docs/community/
+# The Windows checks of Lucium, on GitHub runners (windows-latest, and windows-11-arm for the ARM64 installer). Lucium is written and measured on macOS; this is the only place the code runs on
+# Windows (docs/plateformes.md). Four jobs, none of them a REQUIRED check of main (the seven of ci.yml and pr-conventions.yml are untouched; docs/community/
 # maintainers.md holds the table), and none of them hides a failure: no `continue-on-error`, no retry. What cannot pass on Windows for a reason of substance
 # (a macOS feature) is skipped in the test itself, per platform, with the reason written there; a failing test is a defect to fix or a line to explain.
 #
 #   Unit tests (Windows)           `pnpm test`: the same Vitest run as "Unit tests (Linux)" and "(macOS)" of ci.yml, on Windows.
-#   Installer (Windows, unsigned)  `pnpm build`, then the NSIS installer (x64) of electron-builder.yml, unsigned, kept as an artifact (name below). The installer
+#   Installer (Windows, unsigned)  Once per processor, x64 and ARM64, each on a runner of its own: `pnpm build` with the feed address of that processor, then the
+#                                  NSIS installer of electron-builder.yml, unsigned, kept as an artifact (names below). The installer
 #                                  is then run silently for the current user and removed, to read the registry keys of build/installer.nsh (default browser
-#                                  entries, the lucium:// scheme) after the install and after the uninstall: the one place that script is ever run.
+#                                  entries, the lucium:// scheme) after the install and after the uninstall: the one place that script is ever run. The installed
+#                                  Lucium.exe must be of the processor of the leg, and carry the address of the feed of that processor.
+#   Attestation (Windows)          on a tag only: the provenance of the two installers.
 #   E2E (Windows)                  tests/e2e (Playwright driving the real Electron, the same run as `pnpm test:e2e` and e2e.yml) against the application built
 #                                  from the sources, on the runner's desktop. Windows runners are free on a public repository, so no cost rule here (ci.yml, e2e.yml).
 #
 # The installer is a CHECK BUILD, named so before it is uploaded (`…-UNSIGNED-check-build.exe`, as in build.yml): nothing is signed (no certificate exists:
 # Windows SmartScreen warns), nothing is published (`--publish never`), and the downloads of Lucium are made and published by the maintainer
-# (docs/community/release-process.md). Anyone who wants to try Windows downloads it from the run's page, Artifacts: `lucium-win-UNSIGNED-check-build`.
+# (docs/community/release-process.md). Anyone who wants to try Windows downloads it from the run's page, Artifacts: `lucium-win-UNSIGNED-check-build` (x64) or `lucium-win-arm64-UNSIGNED-check-build`.
 #
 # When it runs: on every pull request that touches more than documents, by hand, and every night (E2E only: the other two jobs are what a pull request needs).
 #
-# Security: `pull_request` (never `pull_request_target`), a read-only token, no secret, nothing written back to the repository, no signing step anywhere
-# (AGENTS.md section 7). The setup is the local action of ci.yml. electron-builder fetches its Windows tools (NSIS, winCodeSign) from the releases of
+# Security: `pull_request` (never `pull_request_target`), no secret, nothing written back to the repository, no code-signing step anywhere (AGENTS.md
+# section 7). The token is read-only, except in the job `attest` (on a tag only), which may write a provenance attestation: it signs no code. The setup is
+# the local action of ci.yml. electron-builder fetches its Windows tools (NSIS, winCodeSign) from the releases of
 # electron-userland/electron-builder-binaries; the address stays the default one (a test of build-files.test.ts refuses a mirror).
 
 on:
@@ -69,12 +73,28 @@ jobs:
           TMP: ${{ runner.temp }}
 
   installer:
-    name: Installer (Windows, unsigned)
+    name: Installer (Windows ${{ matrix.arch }}, unsigned)
     if: ${{ github.event_name != 'schedule' }}
-    runs-on: windows-latest
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     permissions:
       contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            runner: windows-latest
+            # The machine word of a PE header (IMAGE_FILE_MACHINE_AMD64), and the folder electron-builder unpacks into.
+            machine: '0x8664'
+            unpacked: win-unpacked
+            artifact: lucium-win-UNSIGNED-check-build
+          # A real ARM64 Windows (free on a public repository), so that the installer is built, installed and removed on the processor it is for.
+          - arch: arm64
+            runner: windows-11-arm
+            machine: '0xAA64'
+            unpacked: win-arm64-unpacked
+            artifact: lucium-win-arm64-UNSIGNED-check-build
     defaults:
       run:
         shell: bash
@@ -85,40 +105,52 @@ jobs:
       - uses: ./.github/actions/setup
       # A safety net when the install script of the electron package did not fetch its binary (allowBuilds in pnpm-workspace.yaml).
       - run: node node_modules/electron/install.js
-      # The addresses of the update feeds of this system, built into app.asar (public: no secret). Nothing reads them yet: a Windows build installs no update
-      # and its checks ignore the built-in address (src/main/shell/update-source.ts); they are here so that the first version that does carries them.
-      # Never from a .env file (electron.vite.config.ts refuses one): only from this step.
+      # The addresses of the update feeds of this system and processor, built into app.asar (public: no secret): what the copy reads to look for an
+      # update (src/main/shell/update-source.ts). Never from a .env file (electron.vite.config.ts refuses one): only from this step.
       - name: Build
         env:
-          MAIN_VITE_UPDATE_FEED: https://lucium.app/updates/win32-x64/feed.json
-          MAIN_VITE_UPDATE_FEED_TEST: https://test.lucium.app/updates/win32-x64/feed.json
+          MAIN_VITE_UPDATE_FEED: https://lucium.app/updates/win32-${{ matrix.arch }}/feed.json
+          MAIN_VITE_UPDATE_FEED_TEST: https://test.lucium.app/updates/win32-${{ matrix.arch }}/feed.json
         run: pnpm build
-      # The NSIS installer of electron-builder.yml (win.target), x64, with build/icon.ico and build/installer.nsh. Never a signing identity, never a publication.
+      # The NSIS installer of electron-builder.yml (win.target), of the processor of the leg, with build/icon.ico and build/installer.nsh. Never a signing identity, never a publication.
       - name: Package the installer (unsigned, nothing published)
         env:
           # Never look for a signing identity; no certificate is configured anywhere.
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+          ARCH: ${{ matrix.arch }}
+          UNPACKED: ${{ matrix.unpacked }}
         run: |
-          pnpm exec electron-builder --win nsis --x64 --publish never
+          pnpm exec electron-builder --win nsis "--$ARCH" --publish never
           ls -l dist
-          test -f dist/win-unpacked/Lucium.exe
-          ls dist/Lucium-Setup-*-x64.exe
+          test -f "dist/$UNPACKED/Lucium.exe"
+          ls dist/Lucium-Setup-*-"$ARCH".exe
           # The videos of a space's background are in the Windows package, as on macOS and Linux (electron-builder.yml): twenty-two videos, twenty-two posters.
-          test -d dist/win-unpacked/resources/backgrounds
-          videos="$(find dist/win-unpacked/resources/backgrounds -name 'lucium-*.mp4' | wc -l)"
-          posters="$(find dist/win-unpacked/resources/backgrounds -name 'lucium-*.jpg' | wc -l)"
+          test -d "dist/$UNPACKED/resources/backgrounds"
+          videos="$(find "dist/$UNPACKED/resources/backgrounds" -name 'lucium-*.mp4' | wc -l)"
+          posters="$(find "dist/$UNPACKED/resources/backgrounds" -name 'lucium-*.jpg' | wc -l)"
           if [ "$videos" -lt 1 ] || [ "$videos" -ne "$posters" ]; then echo "The Windows package carries $videos videos and $posters posters of Lucium"; exit 1; fi
       # What build/installer.nsh does, read on the machine that runs it: silent install for the current user into a folder of the runner, then the keys.
       - name: Install silently and read the registry
         shell: pwsh
+        env:
+          ARCH: ${{ matrix.arch }}
+          MACHINE: ${{ matrix.machine }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $installer = Get-ChildItem -Path dist -Filter 'Lucium-Setup-*-x64.exe' | Select-Object -First 1
+          $installer = Get-ChildItem -Path dist -Filter "Lucium-Setup-*-$env:ARCH.exe" | Select-Object -First 1
           $dir = Join-Path $env:RUNNER_TEMP 'LuciumInstalled'
           # /S silent, /currentuser the per-user install, /D= the folder (last, without quotes: NSIS reads the end of the line).
           $install = Start-Process -FilePath $installer.FullName -ArgumentList '/S', '/currentuser', "/D=$dir" -Wait -PassThru
           if ($install.ExitCode -ne 0) { throw "The installer exited with $($install.ExitCode)" }
           if (-not (Test-Path (Join-Path $dir 'Lucium.exe'))) { throw "Lucium.exe is not in $dir" }
+          # The installed executable is of the processor of this leg (the machine word of its PE header), not an emulated one.
+          $bytes = [IO.File]::ReadAllBytes((Join-Path $dir 'Lucium.exe'))
+          $machine = '0x{0:X4}' -f [BitConverter]::ToUInt16($bytes, [BitConverter]::ToInt32($bytes, 0x3C) + 4)
+          if ($machine -ne $env:MACHINE) { throw "Lucium.exe is built for $machine, not for $env:MACHINE ($env:ARCH)" }
+          # And it reads the feed of that processor: a copy that carried the other address would refuse what it is served, and never update.
+          $feed = "https://lucium.app/updates/win32-$env:ARCH/feed.json"
+          $archive = [IO.File]::ReadAllText((Join-Path $dir 'resources\app.asar'))
+          if (-not $archive.Contains($feed)) { throw "app.asar does not carry $feed" }
           $client = 'HKCU:\Software\Clients\StartMenuInternet\Lucium'
           $urls = Get-ItemProperty -Path "$client\Capabilities\URLAssociations"
           foreach ($scheme in 'http', 'https') {
@@ -172,10 +204,34 @@ jobs:
           ls -l dist/*-UNSIGNED-check-build.*
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: lucium-win-UNSIGNED-check-build
+          name: ${{ matrix.artifact }}
           path: dist/*-UNSIGNED-check-build.exe
           if-no-files-found: error
           retention-days: 7
+
+  # The provenance of the files people may download: GitHub records, for the digest of each file, the workflow, the commit and the tag that built it
+  # (`gh attestation verify`, docs/community/release-process.md). On a tag only. It builds, signs and publishes nothing: it reads the artifact of this
+  # run, so the rights to mint an attestation stay out of every job that installs or runs code. The entry in the public Sigstore log stays for good.
+  # The same job is in windows.yml and linux.yml (each run attests what it built): change both.
+  attest:
+    name: Attestation (Windows)
+    needs: installer
+    if: ${{ github.ref_type == 'tag' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: lucium-win-*UNSIGNED-check-build
+          merge-multiple: true
+          path: attested/
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: attested/*-UNSIGNED-check-build.*
 
   e2e:
     name: E2E (Windows)

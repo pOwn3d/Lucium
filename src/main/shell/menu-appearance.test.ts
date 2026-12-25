@@ -35,7 +35,7 @@ function appearanceMenu(state: SidebarState, names: { view: string; appearance: 
     { dispatch: (action: Action) => void dispatched.push(action), showToast: () => undefined, menuFacts: () => ({ canGoBack: false, canGoForward: false, loading: false, finding: false, scrollSynced: false, saverAsked: false }) } as Record<string, unknown>,
     { get: (target, prop: string) => (prop in target ? target[prop] : () => false) }
   )
-  const actions = new Proxy({ windows: () => [], extensions: () => [], sessionStart: 0, window: () => ({}) } as Record<string, unknown>, { get: (target, prop: string) => (prop in target ? target[prop] : () => {}) })
+  const actions = new Proxy({ windows: () => [], extensions: () => [], closedWindows: () => [], sessionStart: 0, window: () => ({}) } as Record<string, unknown>, { get: (target, prop: string) => (prop in target ? target[prop] : () => {}) })
   const store = { get: () => state } as unknown as Parameters<typeof buildMenu>[1]
   const template = buildMenu(browser as never, store, actions as never, {}) as unknown as Item[]
   const view = template.find((item) => item.label === names.view)!

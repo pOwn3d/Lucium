@@ -71,6 +71,11 @@ export type Action =
    * The tabs of « Aujourd'hui » and the private tabs are not copied. The copy lands after the original and is not shown.
    */
   | { type: 'space/duplicate'; id: string }
+  /**
+   * Hands what a profile shows in the sidebar over to another one: its spaces, its favourites and its work views, in one step, so that none of them is
+   * lost when the profile is then deleted (Réglages › Profils). The default profile hands nothing over.
+   */
+  | { type: 'profile/hand-over'; id: string; into: string }
   | { type: 'space/update'; id: string; patch: Partial<Pick<Space, 'name' | 'emoji' | 'profileId' | 'iconKind' | 'iconLetter' | 'iconSymbol' | 'iconColor' | 'iconRound' | 'background'>> & { theme?: Partial<SpaceTheme> } }
   /**
    * The framing of the video behind a space: the point of the video, in percent of its width (`x`) and height (`y`), that sits at the same point of the
@@ -450,6 +455,9 @@ export type Action =
   /** A forgotten page put back in the history comes back in the ranking with the count it had (the main process kept it aside, in memory). */
   | { type: 'commandbar/put-back'; profileId: string; url: string; count: number }
   | { type: 'sidepanel/behavior'; extensionId: string; openOnActionClick: boolean }
+  /** The user ticked « sans redemander » on a client certificate (the main process only), or chose « Oublier » in the settings. */
+  | { type: 'client-certificate/remember'; site: string; fingerprint: string; name: string }
+  | { type: 'client-certificate/forget'; site: string }
   | { type: 'permission/set'; origin: string; permission: string; decision: PermissionDecision | null }
   /** A page of `origin` was visited on `day` (days since 1970, UTC): written only for a site that holds an answer, and once a day at most (unused-permissions.ts). */
   | { type: 'permission/visit'; origin: string; day: number }

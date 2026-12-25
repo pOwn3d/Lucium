@@ -132,9 +132,9 @@ async function relaunchWith(edit: (settings: Record<string, unknown>) => void): 
   return overlayPage(running.app)
 }
 
-/** The sheet the layer shows a moment after the launch: the welcome, the guide of the first launch, the news, or none. */
+/** The sheet the layer shows a moment after the launch: the guide of the first launch, the news, or none. */
 async function sheetShown(overlay: Awaited<ReturnType<typeof overlayPage>>): Promise<string> {
-  return overlay.evaluate(() => (document.querySelector('[data-sheet="first-launch"], .card.first-launch') ? 'first-launch' : document.querySelector('[data-sheet="whats-new"], .card.news') ? 'news' : document.querySelector('[data-sheet="welcome"], .card.welcome') ? 'welcome' : 'none'))
+  return overlay.evaluate(() => (document.querySelector('[data-sheet="first-launch"], .card.first-launch') ? 'first-launch' : document.querySelector('[data-sheet="whats-new"], .card.news') ? 'news' : 'none'))
 }
 
 /** The version of the application that runs: what the launch notes as seen (`lastSeenVersion`). */

@@ -1,2 +1,6 @@
-/* The sentence macOS shows when it asks for the "Local Network" permission (scripts/infoplist-strings.cjs). */
-"NSLocalNetworkUsageDescription" = "Lucium opens the pages of the devices on your local network (home automation, NAS, printer, home server).";
+/* The sentences macOS shows when it asks for a permission (scripts/infoplist-strings.cjs). */
+"NSLocalNetworkUsageDescription" = "Lucium opens the pages of the devices on your local network (home automation, NAS, printer, home server) and syncs with your iPhone over it.";
+"NSCameraUsageDescription" = "A page you allow uses the camera, for a video call for instance.";
+"NSMicrophoneUsageDescription" = "A page you allow uses the microphone, for a call for instance.";
+"NSLocationUsageDescription" = "A page you allow receives your location, for a map for instance.";
+"NSLocationWhenInUseUsageDescription" = "A page you allow receives your location, for a map for instance.";

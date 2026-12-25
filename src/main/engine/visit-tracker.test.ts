@@ -81,7 +81,7 @@ describe('where the rule is applied', () => {
     const fake = fakeBrowser({
       store: { get: () => ({ tabs: [TAB], settings: defaultSettings() }), dispatch: vi.fn() },
       runtime: { tabs: {}, canGoBack: false, canGoForward: false },
-      pages: new Map([[TAB.id, { showsError: () => showsError }]]),
+      pages: new Map([[TAB.id, { showsError: () => showsError, loadFailure: () => null }]]),
       committed: new Set(),
       visible: new Set(),
       colorUnread: new Set(),

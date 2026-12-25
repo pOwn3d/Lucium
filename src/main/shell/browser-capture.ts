@@ -1,6 +1,7 @@
 // A layer of the class Browser (browser.ts; the order of the layers: docs/architecture.md). Captures of the page, the history of a profile,
 // and the openers of the surfaces of their own (settings, the tooltip window), and the Extensions page, which is a tab.
 
+import type { Page } from '../engine/types'
 import type { StoreViewRect } from '@shared/store-view'
 import { type WebContents } from 'electron'
 import type { SettingsAnchor, SettingsPane, TooltipRequest } from '@shared/ipc'
@@ -20,6 +21,7 @@ import { TooltipWindow } from './tooltip'
 import type { ClosedPagesScope } from '@shared/closed-history'
 import { eraseBrowsingHistory } from './profile-erase'
 import { getSessionBackups } from './backups'
+import { getKeptCopies } from '../kept-copies'
 import { type ProfileHistoryLog } from './browser-base'
 import { usageCountOf } from '@shared/command-bar-usage'
 import { forgottenRanking } from './forgotten-ranking'
@@ -45,12 +47,40 @@ function forgetSpan(browser: BrowserCapture, from: number, to: number, profileId
   return gone
 }
 
+/**
+ * The history of a profile leaves the copies Lucium keeps aside too (kept-copies.ts). Answers false, and says so, when one could not be cleaned.
+ * An unreadable copy of the state is kept and said, unless `profileGoes`: the deletion of the profile removes it just after.
+ * A flow that ends on a notice of its own takes `onUnreadableKept` to say it there: a toast raised here would be replaced at once.
+ */
+function forgetKeptHistory(browser: BrowserCapture, profileId: string, profileGoes = false, onUnreadableKept?: () => void): boolean {
+  const copies = getKeptCopies()
+  if (copies === null || browser.isPrivate() || !isProfileId(profileId)) return true
+  const state = browser['store'].get()
+  const spaces = new Set(state.spaces.filter((space) => profileOfSpace(state, space.id) === profileId).map((space) => space.id))
+  let unreadable = false
+  if (copies.forget({ kind: 'history', profileId }, spaces, () => (unreadable = true))) {
+    if (unreadable && !profileGoes) {
+      if (onUnreadableKept) onUnreadableKept()
+      else browser.showToast(t('profile-erase.une-copie-illisible-de-l-etat-est-gardee'))
+    }
+    return true
+  }
+  browser.showToast(t('profile-erase.des-copies-gardent-encore-ce-qui-est-efface'))
+  return false
+}
+
 export abstract class BrowserCapture extends BrowserReload {
   /**
    * PNG of the part of the screen the user selected (window coordinates). The pane under the selection's centre is
    * captured, so it also works in a split view. Null when the selection is not over a page.
    */
   async captureRegion(drawn: Bounds): Promise<Buffer | null> {
+    const region = this.regionUnder(drawn)
+    return region ? region.page.capture(false, region.rect) : null
+  }
+
+  /** The pane under a rectangle drawn on the window, and the part of its page it covers (`rect` in the pane's own coordinates, `share` as shares of the pane). */
+  protected regionUnder(drawn: Bounds): { tabId: string; page: Page; rect: Bounds; share: Bounds } | null {
     const state = this.store.get()
     const active = activeTab(state)
     if (!active) return null
@@ -64,7 +94,7 @@ export abstract class BrowserCapture extends BrowserReload {
           // In « Aperçu mobile » the page is centred in what the layout gives it, inside the ring of the focused pane: measured from there.
           const room = this.leader.phoneTabs.has(id) ? this.fromCss(paneContent(this.toCss(r), id === active.id)) : r
           const bounds = { x: stage.x + room.x, y: stage.y + room.y, width: room.width, height: room.height }
-          return { id, bounds: this.phoneRoom(id, bounds) }
+          return { id, bounds: this.paneRoom(id, bounds) }
         })
       : [{ id: active.id, bounds: this.pageStage(stage) }]
     const cx = rect.x + rect.width / 2
@@ -77,7 +107,8 @@ export abstract class BrowserCapture extends BrowserReload {
     const y = Math.max(0, Math.round(rect.y - pane.bounds.y))
     const width = Math.min(Math.round(rect.width), Math.round(pane.bounds.width) - x)
     const height = Math.min(Math.round(rect.height), Math.round(pane.bounds.height) - y)
-    return width > 0 && height > 0 ? page.capture(false, { x, y, width, height }) : null
+    if (width <= 0 || height <= 0) return null
+    return { tabId: pane.id, page, rect: { x, y, width, height }, share: { x: x / pane.bounds.width, y: y / pane.bounds.height, width: width / pane.bounds.width, height: height / pane.bounds.height } }
   }
 
   /**
@@ -268,8 +299,9 @@ export abstract class BrowserCapture extends BrowserReload {
    * « Effacer l'historique » over a span (the last hour, today, 7 days, 4 weeks, everything) in `profileId`. The interface names the span by a
    * word; its bounds are worked out here, so that a message cannot ask for another span. Answers how many pages went.
    */
-  forgetHistoryRange(range: HistoryRange, profileId: string): number {
-    const { from, to } = historyRangeBounds(range, Date.now())
+  forgetHistoryRange(range: HistoryRange, profileId: string, now = Date.now()): number {
+    const { from, to } = historyRangeBounds(range, now)
+    // A span, « everything » included, leaves the copies of the profile: they are whole copies, and nothing here asks before deleting them.
     return forgetSpan(this, from, to, profileId, 'a span')
   }
 
@@ -301,10 +333,10 @@ export abstract class BrowserCapture extends BrowserReload {
    * "Effacer l'historique de navigation…": forgets the whole history of a profile (not only the one of the space shown), and the “Récents” list of
    * "Effacer les données du site…" with it (see `eraseBrowsingHistory`). Answers whether nothing of the history is left on disk.
    */
-  eraseHistory(profileId: string): boolean {
+  eraseHistory(profileId: string, onUnreadableKept?: () => void): boolean {
     return eraseBrowsingHistory(
       {
-        eraseHistory: (id) => this.eraseProfileHistory(id),
+        eraseHistory: (id) => this.eraseProfileHistory(id, false, onUnreadableKept),
         recentSites: () => this.store.get().settings.siteDataRecents,
         forgetRecentSites: () => this.dispatch({ type: 'settings/update', patch: { siteDataRecents: [] } }),
         offeredSearchSites: () => this.store.get().settings.searchDiscoverySeen,
@@ -321,31 +353,37 @@ export abstract class BrowserCapture extends BrowserReload {
    * The visit history of a profile erased, and with it the pages its closed tabs went through (`forgetClosedPages`), whatever became of the erasure:
    * the user asked to forget, and a Back list kept in the archive is history too.
    */
-  protected eraseProfileHistory(profileId: string): boolean {
+  protected eraseProfileHistory(profileId: string, profileGoes = false, onUnreadableKept?: () => void): boolean {
+    let erased = false
+    let clean = true
     try {
-      return this.history.erase(profileId)
+      erased = this.history.erase(profileId)
     } finally {
       if (isProfileId(profileId)) getPageIndex()?.erase(profileId)
-      this.forgetClosedPages(profileId)
+      clean = this.forgetClosedPages(profileId) !== false
+      if (!forgetKeptHistory(this, profileId, profileGoes, onUnreadableKept)) clean = false
     }
+    return erased && clean
   }
 
   /**
    * Forgets the pages the archived tabs of a profile went through (their Back lists, kept while « Rouvrir un onglet avec ses pages précédentes » is on),
    * or only those of one site: in the archive of the state and in the copies of the session on disk. The tabs stay in the archive. A private window has
-   * neither an archive nor copies. Never throws: a copy that cannot be edited is logged by the service.
+   * neither an archive nor copies. Never throws: a copy that cannot be edited is logged by the service, told to the person, and answers false.
    */
-  forgetClosedPages(profileId: string, site?: ClosedPagesScope['site']): void {
-    if (this.isPrivate()) return
+  forgetClosedPages(profileId: string, site?: ClosedPagesScope['site']): boolean {
+    if (this.isPrivate()) return true
     const scope: ClosedPagesScope = { profileId, ...(site ? { site } : {}) }
     // The lists kept in memory for the sleeping tabs of the profile are history too.
     this.leader.slept.forgetPages(scope)
     this.dispatch({ type: 'archive/forget-pages', ...scope })
     try {
-      getSessionBackups()?.forgetPages(scope)
+      if ((getSessionBackups()?.forgetPages(scope)?.left ?? 0) === 0) return true
     } catch (error) {
       console.error('[backups] the copies of the session could not be cleaned of the pages of the closed tabs:', error)
     }
+    this.showToast(t('profile-erase.des-copies-gardent-encore-ce-qui-est-efface'))
+    return false
   }
 
   // ---- overlay panels ----

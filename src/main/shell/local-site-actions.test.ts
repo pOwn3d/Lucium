@@ -22,7 +22,7 @@ const ctx = { now: 1, newId: () => `id${++n}` }
 /** A window whose tab on screen is at `url`. */
 function stateAt(url: string, settings: Partial<SidebarState['settings']> = {}): SidebarState {
   const state = reduce(createInitialState(ctx), { type: 'tab/open', url, background: false }, ctx)
-  return { ...state, settings: { ...state.settings, ...settings } }
+  return { ...state, settings: { ...state.settings, localSiteStrip: true, ...settings } }
 }
 const shownTab = (state: SidebarState): string => state.activeTabBySpace[state.activeSpaceId]!
 
@@ -196,6 +196,7 @@ describe('the room of the page under the strip', () => {
       phoneRoom
     })
     fake.self['pageStage'] = methodsOf(Browser.prototype)['pageStage']
+    fake.self['regionUnder'] = methodsOf(Browser.prototype)['regionUnder']
     await methodsOf(Browser.prototype)['captureRegion']!.call(fake.self, { x: 0, y: 40, width: 100, height: 600 })
     expect(capture).toHaveBeenCalledWith(false, { x: 0, y: 0, width: 100, height: 566 })
   })

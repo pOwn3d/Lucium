@@ -14,10 +14,9 @@ struct NavigationLayoutTests {
         #expect(layout(1133, 744) == .sidebar, "iPad mini")
     }
 
-    @Test func portraitKeepsTheBottomBar() {
-        #expect(layout(820, 1180) == .bottomBar)
-        #expect(layout(1024, 1366) == .bottomBar)
-        #expect(layout(800, 800) == .bottomBar, "a square window is not landscape")
+    @Test func anIPadHeldInPortraitGetsTheSidebarToo() {
+        #expect(layout(820, 1180) == .sidebar)
+        #expect(layout(1024, 1366) == .sidebar)
     }
 
     @Test func aNarrowWindowOfTheIPadKeepsTheBottomBar() {

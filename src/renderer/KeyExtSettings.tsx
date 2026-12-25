@@ -10,6 +10,7 @@ import { checkSleepHost } from '@shared/sleep'
 import { vimKeysSummary } from '@shared/vim-keys'
 import type { SettingKey } from '@shared/settings-catalog'
 import { Check, Group, Row, Subpage } from './settings-parts'
+import { EmptyState } from './ui/surfaces'
 import { t } from '@shared/i18n'
 import { settingsPath } from '@shared/settings-path'
 
@@ -18,8 +19,19 @@ interface Props {
   update: (patch: Partial<Settings>) => void
 }
 
-/** A list of sites with a field to add one: used for the sites a feature leaves out. */
-export function SiteList({ title, footnote, hosts, label, onChange, settingKey }: { title: string; footnote: string; hosts: readonly string[]; label: string; onChange: (hosts: string[]) => void; settingKey: SettingKey }) {
+/** The empty list of the sites left out of the gestures or the Vim keys (board `siteexclusions`): drawn under the field that fills it. */
+export function NoExcludedSite({ text }: { text: string }) {
+  return (
+    <div role="status">
+      <EmptyState icon="keyboard" title={t('settings.no-site-title')}>
+        {text}
+      </EmptyState>
+    </div>
+  )
+}
+
+/** A list of sites with a field to add one: used for the sites a feature leaves out. `emptyText`: what the board says under an empty list. */
+export function SiteList({ title, footnote, hosts, label, onChange, settingKey, emptyText }: { title: string; footnote: string; hosts: readonly string[]; label: string; onChange: (hosts: string[]) => void; settingKey: SettingKey; emptyText?: string }) {
   const [draft, setDraft] = useState('')
   const verdict = draft.trim() === '' ? null : checkSleepHost(draft, hosts)
   const error = fieldError(useId(), verdict !== null && 'error' in verdict)
@@ -30,7 +42,7 @@ export function SiteList({ title, footnote, hosts, label, onChange, settingKey }
   }
   return (
     <Group title={title} footnote={footnote} keys={[settingKey]}>
-      {hosts.length === 0 && (
+      {hosts.length === 0 && emptyText === undefined && (
         <div className="pref-row pref-message" role="status">
           {t('settings.aucun-site')}
         </div>
@@ -43,7 +55,7 @@ export function SiteList({ title, footnote, hosts, label, onChange, settingKey }
         </Row>
       ))}
       <div className="pref-row pref-form">
-        <input className="field" placeholder={t('settings.exemple-org')} aria-label={label} {...error.field} value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} />
+        <input className="field" placeholder={t(emptyText === undefined ? 'settings.exemple-org' : 'settings.site-or-subdomains')} aria-label={label} {...error.field} value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} />
         <button className="button" disabled={!verdict || 'error' in verdict} onClick={add}>
           {t('settings.ajouter')}
         </button>
@@ -53,6 +65,7 @@ export function SiteList({ title, footnote, hosts, label, onChange, settingKey }
           {verdict.error}
         </div>
       )}
+      {hosts.length === 0 && emptyText !== undefined && <NoExcludedSite text={emptyText} />}
     </Group>
   )
 }
@@ -89,6 +102,7 @@ export function VimKeysSettings({ snapshot, update }: Props) {
             hosts={settings.vimKeysExcludedHosts}
             label={t('key-ext-settings.site-sans-touches-de-type-vim')}
             onChange={(vimKeysExcludedHosts) => update({ vimKeysExcludedHosts })}
+            emptyText={t('settings.no-site-vim-text')}
           />
         </Subpage>
       )}

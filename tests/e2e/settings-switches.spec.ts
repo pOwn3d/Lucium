@@ -31,7 +31,8 @@ const GREYED_OUT: Record<string, string> = {
   fingerprintGenericLocale: 'waits for the strict mode of the protection against fingerprinting (reduceFingerprint, fingerprintStrict)',
   siteDataClearOnQuit: 'waits for the erasure of site data at closing (siteDataClearOnCloseEnabled)',
   siteDataClearOnQuitAll: 'waits for the erasure of site data at closing and for its switch (siteDataClearOnCloseEnabled, siteDataClearOnQuit)',
-  translateSystemEngine: 'waits for the translation of the system, which this machine may not have'
+  translateSystemEngine: 'waits for the translation of the system, which this machine may not have',
+  spotlightHistory: 'waits for Spotlight to be on (spotlightIndex)'
 }
 
 let running: Running

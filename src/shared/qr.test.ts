@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { fingerprint as hashText } from './page-watch'
-import { QR_MAX_BYTES, codewords, encodeQr, formatBits, penalty, qrPath, reedSolomon, versionBits, type QrCode } from './qr'
+import { QR_MAX_BYTES, codewords, encodeQr, formatBits, penalty, qrPath, reedSolomon, versionBits, type QrCode, qrPixels } from './qr'
 
 const code = (text: string, mask?: number): QrCode => {
   const result = encodeQr(text, mask)
@@ -187,5 +187,19 @@ describe('the picture', () => {
 
   it('has no margin to draw when asked for none', () => {
     expect(qrPath(code('HELLO WORLD'), 0).startsWith('M0 0h7v1h-7z')).toBe(true)
+  })
+})
+
+describe('the picture of a code', () => {
+  it('is black on white, opaque, with 2 modules of white around', () => {
+    const code = encodeQr('https://exemple.fr')
+    if ('error' in code) throw new Error(code.error)
+    const { side, data } = qrPixels(code, 1)
+    expect(side).toBe(code.size + 4)
+    const pixel = (x: number, y: number): number[] => [...data.slice((y * side + x) * 4, (y * side + x) * 4 + 4)]
+    expect(pixel(0, 0)).toEqual([255, 255, 255, 255])
+    expect(pixel(1, 1)).toEqual([255, 255, 255, 255])
+    // The corner of the first finder pattern.
+    expect(pixel(2, 2)).toEqual([0, 0, 0, 255])
   })
 })

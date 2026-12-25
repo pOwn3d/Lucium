@@ -151,6 +151,9 @@ export class ActiveTabGrants {
   grant(extensionId: string, tabNumber: number, url: string): void {
     // The Extensions page is the browser's own, like the pages of Chrome an extension is never handed (activeTab does not reach `chrome://`).
     if (isInternalScheme(url)) return
+    // Nor a local file (extensions are loaded with no access to files), a page of the engine, or the page of another extension.
+    if (/^(file|chrome|chrome-error|devtools|view-source):/i.test(url)) return
+    if (/^chrome-extension:/i.test(url) && !url.startsWith(`chrome-extension://${extensionId}/`)) return
     this.grants.set(`${extensionId}:${tabNumber}`, ActiveTabGrants.scope(url))
   }
 
@@ -267,12 +270,14 @@ export function windowFilterOf(query: { currentWindow?: unknown; lastFocusedWind
 /**
  * Whether the extension may capture this tab (`<all_urls>` declared, or activeTab for a tab the user handed to it). As in Chrome, a host
  * permission is not enough, even one over every site (`https://*\/*`, `*://*\/*`), and activeTab alone is not either: it needs the hand-over.
- * `<all_urls>` covers any page that is not the browser's own, a local file or another extension's page (a blank tab included).
+ * `<all_urls>` covers any page that is not the browser's own, a local file or another extension's page (a blank tab included), and a hand-over
+ * covers none of those either.
  */
 export function canCaptureTab(ctx: AccessContext, tab: { id: number; url: string }): boolean {
   const own = tab.url.startsWith(`chrome-extension://${ctx.extensionId}/`)
   const restricted = /^(file|chrome|chrome-extension|chrome-error|devtools|view-source|lucium-ui):/i.test(tab.url) && !own
-  if (!restricted && ctx.access.hosts.includes('<all_urls>')) return true
+  if (restricted) return false
+  if (ctx.access.hosts.includes('<all_urls>')) return true
   return ctx.access.permissions.has('activeTab') && ctx.grants.has(ctx.extensionId, tab.id, tab.url)
 }
 

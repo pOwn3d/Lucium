@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { setLanguage } from './i18n'
 import { acceleratorFromKeyEvent, COMMANDS, effectiveAccelerator, formatAccelerator, isValidAccelerator } from './keybindings'
@@ -94,7 +95,7 @@ describe('autoUpdateKey and autoUpdateOn: which switch commands the look for an 
 
 describe('facts', () => {
   it('give macOS everything that was written for it, and the other systems none of the macOS-only ones', () => {
-    for (const key of ['trafficLights', 'vibrancy', 'dock', 'touchId', 'globalMenuBar', 'systemTranslation', 'settingsLinks', 'shareSheet', 'openUrlEvent', 'screenRecordingPermission', 'importSafari', 'importArc'] as const) {
+    for (const key of ['trafficLights', 'vibrancy', 'dock', 'touchId', 'globalMenuBar', 'systemTranslation', 'sharePassThrough', 'settingsLinks', 'shareSheet', 'openUrlEvent', 'screenRecordingPermission', 'importSafari', 'importArc'] as const) {
       expect(PLATFORM_FACTS.darwin[key], `darwin ${key}`).toBe(true)
       expect(PLATFORM_FACTS.win32[key], `win32 ${key}`).toBe(false)
       expect(PLATFORM_FACTS.linux[key], `linux ${key}`).toBe(false)
@@ -451,5 +452,22 @@ describe('shortcuts', () => {
     expect(usesCtrlAlt('CmdOrCtrl+Alt+N', 'darwin')).toBe(false)
     expect(usesCtrlAlt('CmdOrCtrl+Shift+N', 'win32')).toBe(false)
     expect(usesCtrlAlt('Alt+3', 'win32')).toBe(false)
+  })
+})
+
+// docs/plateformes.md § 2.5 is the « checked list » of what only the Mac has: a fact that says a system lacks something must be named there.
+describe('the list of what is proper to the Mac', () => {
+  // Not functions a person could miss: where the window buttons are drawn, how a link arrives, what a file's mode says.
+  const PLUMBING = ['trafficLights', 'openUrlEvent', 'posixFileModes', 'caseInsensitivePaths']
+
+  it('names every fact that macOS has and Windows or Linux has not', () => {
+    const page = readFileSync(new URL('../../docs/plateformes.md', import.meta.url), 'utf8')
+    const section = page.slice(page.indexOf('### 2.5 '), page.indexOf('## 3. '))
+    const lacked = Object.entries(PLATFORM_FACTS.darwin)
+      .filter(([key, value]) => value === true && !PLUMBING.includes(key))
+      .map(([key]) => key as keyof typeof PLATFORM_FACTS.darwin)
+      .filter((key) => PLATFORM_FACTS.win32[key] === false || PLATFORM_FACTS.linux[key] === false)
+    expect(lacked.length).toBeGreaterThan(8)
+    expect(lacked.filter((key) => !section.includes(key))).toEqual([])
   })
 })

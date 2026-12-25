@@ -17,6 +17,7 @@
 //
 // This module imports nothing of the project: the scripts load it as it is (scripts/publish-update.mjs, scripts/feed-key.mjs).
 
+import { spawnSync } from 'node:child_process'
 import { createPrivateKey, createPublicKey, generateKeyPairSync, sign, verify, type KeyObject } from 'node:crypto'
 import { lstatSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -28,7 +29,11 @@ export const MAX_PUBLIC_KEYS = 2
 /** How many signatures a feed may carry (the current key, the next one, the previous one, and one to spare). */
 export const MAX_SIGNATURES = 4
 
-/** The folder of the private keys, under the home folder: outside the repository, beside the file of the servers and the journal. */
+/**
+ * The private keys are kept in the keychain of the Mac that publishes, never in a plain file. The names below are those their files had, and still
+ * name them: a file of one of these names in the folder is a key left unencrypted, which the publication refuses (scripts/feed-key.mjs --import).
+ * The folder is under the home folder, outside the repository, beside the file of the servers and the journal.
+ */
 export const FEED_KEY_FOLDER = ['Library', 'Application Support', 'lucium-secrets']
 /** The private key every feed is signed with. Its public key is in update-feed-keys.ts. */
 export const FEED_KEY_FILE = 'feed-key.pem'
@@ -143,46 +148,158 @@ export function signFeedText(unsigned: string, privatePems: readonly string[]): 
   return `${unsigned.slice(0, -CLOSING.length)},\n  "${SIGNATURES_KEY}": [${signatures.map((signature) => `"${signature}"`).join(', ')}]${CLOSING}`
 }
 
+/** Where the private keys are kept. Each is named as its file was (FEED_KEY_FILE and the two others). */
+export interface FeedKeyStore {
+  /** The PEM of the key, null when there is none. Throws when the store cannot be asked. */
+  read: (name: string) => string | null
+  /** Keeps a key under a free name, never in place of another. Throws when it was not kept as given. */
+  add: (name: string, pem: string) => void
+}
+
+/** The service of the items of the keychain; the account of each is the name of the key without ".pem". */
+export const FEED_KEY_SERVICE = 'lucium-update-feed-key'
+/** The exit status of `security` for an item that is not there. */
+const ITEM_NOT_FOUND = 44
+
+/** One run of `security`, the tool of macOS for the keychain: its standard input, its exit status and its standard output. */
+export type SecurityTool = (args: string[], input?: string) => { status: number | null; stdout: string }
+
+// Its error output is dropped: nothing it says is to be printed beside a key.
+const securityTool: SecurityTool = (args, input) => {
+  const done = spawnSync('/usr/bin/security', args, { encoding: 'utf8', input, stdio: ['pipe', 'pipe', 'ignore'] })
+  return { status: done.status, stdout: done.stdout ?? '' }
+}
+
+/**
+ * The login keychain. A key is encrypted there at rest, so a copy of the files or of a backup does not give it away; a program running as the
+ * maintainer while the keychain is unlocked can still ask for it, which is what a publication without a typed passphrase means.
+ */
+export function keychainKeyStore(security: SecurityTool = securityTool): FeedKeyStore {
+  const account = (name: string): string => name.replace(/\.pem$/, '')
+  const read = (name: string): string | null => {
+    const done = security(['find-generic-password', '-s', FEED_KEY_SERVICE, '-a', account(name), '-w'])
+    if (done.status === ITEM_NOT_FOUND) return null
+    if (done.status !== 0) throw new Error(`the keychain could not be asked for ${account(name)} (security: ${done.status ?? 'not started'}): the login keychain of the Mac that publishes must be unlocked`)
+    // Kept in base64: a PEM has several lines.
+    return Buffer.from(done.stdout.trim(), 'base64').toString('utf8')
+  }
+  return {
+    read,
+    add: (name, pem) => {
+      // On the standard input of `security -i`, never among its arguments, which every process of the Mac can list.
+      security(['-i'], `add-generic-password -s ${FEED_KEY_SERVICE} -a ${account(name)} -w ${Buffer.from(pem, 'utf8').toString('base64')}\n`)
+      // The status of `security -i` is not relied on: the key is read back.
+      if (read(name) !== pem) throw new Error(`${account(name)} was not kept in the keychain`)
+    }
+  }
+}
+
+/** The public keys of an operation of scripts/feed-key.mjs, or why it was refused. Nothing of a private key is in either. */
+export type FeedKeyAnswer = { ok: true; keys: { file: string; publicKey: string }[] } | { ok: false; problem: string }
+
+const KEY_FILES = [FEED_KEY_FILE, NEXT_FEED_KEY_FILE, PREVIOUS_FEED_KEY_FILE]
+const keyName = (file: string): string => file.replace(/\.pem$/, '')
+const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error))
+/** lstat, not exists: a link that leads nowhere is still a name that is taken. */
+const isThere = (path: string): boolean => lstatSync(path, { throwIfNoEntry: false }) !== undefined
+const plainFileProblem = (path: string): string =>
+  `${path} is a private key in a plain file: keep it in the keychain with \`node scripts/feed-key.mjs --import\`, check its backup, then delete the file`
+
+/** Makes a key in the keychain (FEED_KEY_FILE, or NEXT_FEED_KEY_FILE beside it). Writes no file and never replaces a key. */
+export function makeFeedKey(dir: string, store: FeedKeyStore, file: string): FeedKeyAnswer {
+  try {
+    const path = join(dir, file)
+    if (isThere(path)) return { ok: false, problem: plainFileProblem(path) }
+    if (store.read(file) !== null) return { ok: false, problem: `${keyName(file)} is there already, and is never replaced: installed copies believe the feeds it signs` }
+    if (file !== FEED_KEY_FILE && store.read(FEED_KEY_FILE) === null) {
+      return { ok: false, problem: `the keychain holds no ${keyName(FEED_KEY_FILE)}: --next makes the key that takes over from it. Without a first key, run the script with no option` }
+    }
+    const pair = newFeedKeyPair()
+    store.add(file, pair.privatePem)
+    return { ok: true, keys: [{ file, publicKey: pair.publicKey }] }
+  } catch (error) {
+    return { ok: false, problem: messageOf(error) }
+  }
+}
+
+/** Keeps in the keychain the keys left in files of the folder. Every file is checked before the first one is kept; no file is deleted. */
+export function importFeedKeys(dir: string, store: FeedKeyStore): FeedKeyAnswer {
+  const found: { file: string; pem: string; publicKey: string; held: boolean }[] = []
+  for (const file of KEY_FILES) {
+    const path = join(dir, file)
+    const stat = lstatSync(path, { throwIfNoEntry: false })
+    if (!stat) continue
+    if (!stat.isFile()) return { ok: false, problem: `${path} is not a plain file (a link or a folder): a private key is a file of its own` }
+    try {
+      const pem = readFileSync(path, 'utf8')
+      const publicKey = publicKeyOfPrivate(pem)
+      const kept = store.read(file)
+      if (kept !== null && publicKeyOfPrivate(kept) !== publicKey) return { ok: false, problem: `the keychain already holds another key under the name ${keyName(file)}: it is never replaced` }
+      found.push({ file, pem, publicKey, held: kept !== null })
+    } catch (error) {
+      return { ok: false, problem: `${path} cannot be used: ${messageOf(error)}` }
+    }
+  }
+  if (found.length === 0) return { ok: false, problem: `No key file of the feed in ${dir}` }
+  try {
+    for (const key of found) if (!key.held) store.add(key.file, key.pem)
+  } catch (error) {
+    return { ok: false, problem: messageOf(error) }
+  }
+  return { ok: true, keys: found.map(({ file, publicKey }) => ({ file, publicKey })) }
+}
+
+/** The public half of each key of the keychain. */
+export function shownFeedKeys(store: FeedKeyStore): FeedKeyAnswer {
+  const keys: { file: string; publicKey: string }[] = []
+  for (const file of KEY_FILES) {
+    try {
+      const pem = store.read(file)
+      if (pem !== null) keys.push({ file, publicKey: publicKeyOfPrivate(pem) })
+    } catch (error) {
+      return { ok: false, problem: `${keyName(file)} cannot be used: ${messageOf(error)}` }
+    }
+  }
+  return keys.length > 0 ? { ok: true, keys } : { ok: false, problem: 'No key of the feed in the keychain: `node scripts/feed-key.mjs` makes one, `--import` brings in one kept in a file' }
+}
+
 /** What the publication asks of the keys (src/main/publish-update.ts, `PublishDeps.feedKeys`). */
 export interface FeedKeys {
-  /** Signs a feed with every private key of the folder; `keys` says how many. A problem instead when a key is missing, readable by others, or not one the builds carry. */
+  /** Signs a feed with every private key of the keychain; `keys` says how many. A problem instead when a key is missing, left in a plain file, or not one the builds carry. */
   sign: (unsigned: string) => { ok: true; text: string; keys: number } | { ok: false; problem: string }
-  /** The signed part of a feed read from the server, when a key of the builds or of the folder signed it; null otherwise. */
+  /** The signed part of a feed read from the server, when a key of the builds or of the keychain signed it; null otherwise. */
   signedPart: (text: string) => string | null
 }
 
 /**
- * The keys of a publication: the private ones in `dir` (FEED_KEY_FILE, and NEXT_FEED_KEY_FILE and PREVIOUS_FEED_KEY_FILE when they are there), read
- * at the moment a feed is signed and never before, and `publicKeys`, the ones the builds carry. Nothing of a private key is ever returned or put in
- * a message. `posixModes`: whether the mode of a private key is read. Windows reports the mode 666 for every file and has no bit to read, so a check there would refuse
- * each key (and every publication that signs); the default is the system this runs on. The module imports nothing of the project, hence not the platform layer's fact.
+ * The keys of a publication: the private ones in the keychain (`store`), read at the moment a feed is signed and never before, and `publicKeys`, the
+ * ones the builds carry. `dir` is the folder where a key must not be left in a plain file. Nothing of a private key is ever returned or put in a
+ * message.
  */
-export function feedKeysIn(dir: string, publicKeys: readonly string[], posixModes: boolean = process.platform !== 'win32'): FeedKeys {
-  /** The private keys of the folder with their public halves, or what is wrong. */
+export function feedKeysIn(dir: string, publicKeys: readonly string[], store: FeedKeyStore = keychainKeyStore()): FeedKeys {
+  /** The private keys with their public halves, or what is wrong. */
   const load = (): { ok: true; keys: { file: string; pem: string; publicKey: string }[] } | { ok: false; problem: string } => {
     const listed = publicKeyProblems(publicKeys)
     if (listed.length > 0) return { ok: false, problem: listed.join('\n    ') }
     const keys: { file: string; pem: string; publicKey: string }[] = []
-    for (const file of [FEED_KEY_FILE, NEXT_FEED_KEY_FILE, PREVIOUS_FEED_KEY_FILE]) {
+    for (const file of KEY_FILES) {
       const path = join(dir, file)
-      const stat = lstatSync(path, { throwIfNoEntry: false })
-      if (!stat) {
-        if (file !== FEED_KEY_FILE) continue
-        return { ok: false, problem: `${path} does not exist: it is the private key the feed is signed with. \`node scripts/feed-key.mjs\` makes it; a key made on another Mac is brought back from its backup` }
-      }
-      if (!stat.isFile()) return { ok: false, problem: `${path} is not a plain file (a link or a folder): a private key is a file of its own` }
-      if (posixModes && (stat.mode & 0o077) !== 0) return { ok: false, problem: `${path} can be read by other accounts (mode ${(stat.mode & 0o777).toString(8)}): chmod 600, and consider the key leaked if the Mac is shared` }
-      let pem: string
+      if (isThere(path)) return { ok: false, problem: plainFileProblem(path) }
+      let pem: string | null
       let publicKey: string
       try {
-        pem = readFileSync(path, 'utf8')
+        pem = store.read(file)
+        if (pem === null) {
+          if (file !== FEED_KEY_FILE) continue
+          return { ok: false, problem: `the keychain holds no ${keyName(file)}: it is the private key the feed is signed with. \`node scripts/feed-key.mjs\` makes it; a key kept in a file is brought in with \`--import\`` }
+        }
         publicKey = publicKeyOfPrivate(pem)
       } catch (error) {
-        return { ok: false, problem: `${path} cannot be used: ${error instanceof Error ? error.message : String(error)}` }
+        return { ok: false, problem: `${keyName(file)} cannot be used: ${messageOf(error)}` }
       }
       // The previous key is the one the builds no longer carry: only the two others must be in the list.
       if (file !== PREVIOUS_FEED_KEY_FILE && !publicKeys.includes(publicKey)) {
-        return { ok: false, problem: `the public key of ${path} (${publicKey}) is not in src/main/update-feed-keys.ts: the copies would refuse a feed it signs` }
+        return { ok: false, problem: `the public key of ${keyName(file)} (${publicKey}) is not in src/main/update-feed-keys.ts: the copies would refuse a feed it signs` }
       }
       keys.push({ file, pem, publicKey })
     }
@@ -205,7 +322,7 @@ export function feedKeysIn(dir: string, publicKeys: readonly string[], posixMode
     },
     signedPart: (text) => {
       const loaded = load()
-      // A feed signed by the previous key is still one of ours: its public half is derived from the file of the folder.
+      // A feed signed by the previous key is still one of ours: its public half is derived from the key of the keychain.
       const accepted = [...publicKeys, ...(loaded.ok ? loaded.keys.map((key) => key.publicKey) : [])]
       const checked = verifyFeed(Buffer.from(text, 'utf8'), [...new Set(accepted)])
       return checked.ok ? Buffer.from(checked.signed).toString('utf8') : null

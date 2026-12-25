@@ -1,12 +1,19 @@
 /*
- * « Signaler un problème » (ProblemReport.tsx): the sheet of ui/surfaces.tsx (560 px, design handoff § 9), the report in a scrollable block of monospace text,
- * and the notes around it. Tokens only; the sheet gives the header, the foot and the scrolling of the body.
+ * « Signaler un problème » (ProblemReport.tsx): the sheet of ui/surfaces.tsx (640 px, mock-up BR01): what happened, the report in a scrollable block
+ * of monospace text with its size, and the notes around them. Tokens only; the sheet gives the header, the foot and the scrolling of the body.
  */
 .problem-report { display: flex; flex-direction: column; gap: var(--e-3); padding: var(--e-2) var(--e-4); }
 .problem-report .pr-intro, .problem-report .pr-note, .problem-report .pr-status, .problem-report .pr-wait { margin: 0; line-height: 1.45; }
 .problem-report .pr-intro, .problem-report .pr-wait { color: var(--texte-2); }
-.problem-report .pr-text { margin: 0; padding: var(--e-2) var(--e-3); max-height: 300px; min-height: 120px; overflow: auto; border-radius: var(--r-petit); background: var(--surface-2); color: var(--texte-2); font: var(--t-aide)/1.5 var(--police-code); white-space: pre-wrap; word-break: break-word; user-select: text; }
-.problem-report .pr-wait { min-height: 120px; }
+.problem-report .pr-text { margin: 0; padding: var(--e-2) var(--e-3); height: 150px; overflow: auto; border-radius: var(--r-petit); background: var(--surface-2); color: var(--texte-2); font: var(--t-aide)/1.5 var(--police-code); white-space: pre-wrap; word-break: break-word; user-select: text; }
+.problem-report .pr-wait { min-height: 150px; }
+.problem-report .pr-head { display: flex; align-items: baseline; gap: var(--e-2); margin: var(--e-1) 0 calc(-1 * var(--e-2)); }
+.problem-report .pr-head label { font-weight: var(--g-fort); }
+.problem-report .pr-aside { font-size: var(--t-aide); color: var(--texte-2); }
+.problem-report .pr-size { margin-left: auto; }
+.problem-report .pr-words { min-height: 60px; resize: vertical; padding: var(--e-2); border: 1px solid var(--ligne-forte); border-radius: var(--r-petit); background: var(--surface); color: var(--texte); font: inherit; }
+.problem-report .pr-words::placeholder { color: var(--texte-2); }
+.problem-report .pr-words:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 .problem-report .pr-status { font-size: var(--t-aide); color: var(--texte-2); }
 .problem-report .pr-status.failed { color: var(--danger); }
 .problem-report .pr-note { font-size: var(--t-aide); color: var(--texte-3); }

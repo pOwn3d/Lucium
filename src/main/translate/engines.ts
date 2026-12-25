@@ -4,14 +4,15 @@
 // The engines of this build, in the order they are tried for a pair (`defaultEngines`):
 //  - `system` (system.ts), on macOS only: the system's own translation, when the person installed the pair in System Settings (macOS 26 and later).
 //    Lucium never downloads its languages: a pair that is not installed goes to the next engine, and the panel says how to install it.
-//  - `bergamot` (bergamot.ts): machine translation with Marian models, run locally in WebAssembly. It can translate once its binary has been downloaded (on the
-//    user's click, with a first model): until then, and for a pair Mozilla publishes no model of, the glossary of the pair is used if there is one.
+//  - `bergamot` (bergamot.ts): machine translation with Marian models, run locally in WebAssembly. Its binary and the French and English models come with the
+//    application (bundled.ts); other pairs are downloaded on the user's click (and the binary with the first one, in a build that carries none): until then, and for a pair Mozilla publishes no model of, the glossary of the pair is used if there is one.
 //  - `glossary`: a word-for-word substitution from a dictionary file in the pack. It is real and local, and it is not machine translation: the panel says so.
 
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { BatchPace, EngineId, PackEngine, PackManifest } from '@shared/translate-local'
 import { bergamotEngine } from './bergamot'
+import type { BundledTranslation } from './bundled'
 import { createMacTranslation, systemHelperFor, type SystemEngine } from './system'
 
 /** A model loaded by an engine. `translate` gets texts of the pack's source language and returns as many of its target language. */
@@ -25,6 +26,8 @@ export interface EngineModel {
 /** What an engine may need besides the pack: the folder of the engine's own files (the Bergamot binary), fixed by the main process. */
 export interface EngineContext {
   runtimeDir: string
+  /** The files that came with the application (bundled.ts); none from the sources. */
+  bundled?: BundledTranslation | null
 }
 
 export interface TranslationEngine {

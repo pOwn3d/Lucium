@@ -84,8 +84,8 @@ export interface MenuActions {
   /** Affichage › Toujours au premier plan: whether the window the menu acts on is kept above the other applications' windows, and keeping it there or not. */
   isKeptOnTop: () => boolean
   keepOnTop: () => void
-  /** File › Rouvrir la dernière fenêtre fermée: whether a window closed in this session can come back, and bringing it back. */
-  canReopenWindow: () => boolean
+  /** File › Rouvrir une fenêtre fermée: the windows closed in this session that can come back, the latest first, and bringing the latest one back (the shortcut). */
+  closedWindows: () => Array<{ label: string; reopen: () => void }>
   reopenWindow: () => void
   /** When this session began: only what was archived since is something Edit › Undo can bring back. */
   sessionStart: number

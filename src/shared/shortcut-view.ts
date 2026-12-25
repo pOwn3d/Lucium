@@ -21,9 +21,6 @@ import { getLanguage, quoted, t, type Language } from './i18n'
 import { foldMarks } from './fold'
 import type { PlatformId } from './platform'
 
-/** The shortcuts worth knowing first, in the order they are shown. */
-export const BASIC_SHORTCUTS: readonly string[] = ['newTab', 'openLocation', 'closeTab', 'pin', 'toggleSidebar', 'find', 'reload']
-
 /**
  * The query the search box offers as its example, in each language. It names a shortcut that exists (⌘T is "Nouvel onglet"): an example that finds nothing
  * ("Commande E" did, no command has ⌘E) makes the person think the search is broken.
@@ -34,8 +31,6 @@ export const SEARCH_EXAMPLES: Readonly<Record<Language, string>> = { fr: 'Comman
 const fold = foldMarks
 
 export interface ShortcutSections {
-  /** The essentials, shown above the list; empty while the user is searching. */
-  basics: CommandDef[]
   /** Every command that matches, alphabetically. */
   all: CommandDef[]
 }
@@ -91,9 +86,9 @@ export function shortcutSections(filter: string, accelerators?: Readonly<Record<
   const wanted = fold(filter.trim())
   const alphabetical = [...COMMANDS].sort((a, b) => a.label.localeCompare(b.label, 'fr', { sensitivity: 'base' }))
   if (wanted) {
-    return { basics: [], all: alphabetical.filter((c) => fold(c.label).includes(wanted) || fold(c.group).includes(wanted) || matchesShortcut(filter, accelerators?.[c.id])) }
+    return { all: alphabetical.filter((c) => fold(c.label).includes(wanted) || fold(c.group).includes(wanted) || matchesShortcut(filter, accelerators?.[c.id])) }
   }
-  return { basics: BASIC_SHORTCUTS.flatMap((id) => COMMANDS.filter((c) => c.id === id)), all: alphabetical }
+  return { all: alphabetical }
 }
 
 /** The other commands that have the accelerator `id` has in force (after the overrides): the ones it clashes with. Empty when it has none or no clash. */

@@ -74,7 +74,7 @@ describe('the filter of « Fonctions en option »', () => {
     const group = window.querySelector('main .features-filter [role="radiogroup"]')!
     expect(group.getAttribute('role')).toBe('radiogroup')
     expect(group.getAttribute('aria-label')).toBe('Afficher les fonctions')
-    expect(radios(window).map((one) => one.textContent)).toEqual(['Toutes', 'Allumées', 'Coupées'])
+    expect(radios(window).map((one) => one.textContent)).toEqual(['Toutes 38', 'Allumées 9', 'Coupées 29'])
     expect(checked(window)).toBe('all')
     expect(radios(window).map((one) => one.tabIndex)).toEqual([0, -1, -1])
     // Above the catalogue: before the first group of a theme.

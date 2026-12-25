@@ -345,9 +345,9 @@ export abstract class ElectronEngineExtensions extends ElectronEngineNetwork {
   protected async loadInto(profileId: string, ses: Session, path: string): Promise<ExtensionInfo> {
     this.prepareExtensions(profileId)
     // An extension of the Web Store gets the few lines that give its content scripts chrome.storage.sync (see content-prelude.ts); a folder the user loaded is left as it is.
-    if (path.startsWith(`${join(app.getPath('userData'), STORE_DIR)}${sep}`)) await prepareContentPreludeSafely(path)
     let extension: Electron.Extension
     try {
+      if (path.startsWith(`${join(app.getPath('userData'), STORE_DIR)}${sep}`)) await prepareContentPreludeSafely(path)
       // A folder is held to the bound of the review sheet like a package of the Web Store: the engine would apply the whole of a longer manifest.
       extension = await loadChecked(path, { readManifest: (folder) => this.readManifest(folder), load: (folder) => ses.extensions.loadExtension(folder, { allowFileAccess: false }) })
     } catch (error) {

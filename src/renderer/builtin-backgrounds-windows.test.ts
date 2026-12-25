@@ -66,10 +66,19 @@ describe('the videos Lucium comes with, by system', () => {
   })
 })
 
+describe('a bar filled with a colour', () => {
+  it('writes light letters over a dark colour and dark ones over a light one', () => {
+    expect(sidebar('darwin', { type: 'color', value: '#2b2f4a' })).toMatch(/background color +text-light/)
+    expect(sidebar('darwin', { type: 'color', value: '#f3c84a' })).toMatch(/background color +text-dark/)
+  })
+})
+
 describe('the panels that choose the background', () => {
   it('offer the videos on macOS, Windows and Linux, in the customization of the space and the theme editor', () => {
     for (const platform of ['darwin', 'linux', 'win32'] as const) {
-      for (const markup of editors(platform, builtin)) expect(markup, platform).toContain('media-builtins-title')
+      const [customize, theme] = editors(platform, builtin)
+      expect(customize, platform).toContain('media-builtins-title')
+      expect(theme, platform).toContain('class="tp-videos"')
     }
   })
 

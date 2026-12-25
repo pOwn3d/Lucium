@@ -41,6 +41,7 @@ Chaque scénario est un lancement neuf de l'application, dans un profil neuf. Le
 | Scénario | État | Ce qui est mesuré |
 |---|---|---|
 | `startup-cold` | démarrage à froid : profil neuf, rien en cache | `readyMs`, du lancement du programme à la première image de la fenêtre (`ready-to-show`), médiane de 3 démarrages |
+| `startup-profile` | démarrage avec un profil rempli (quelques espaces, deux cents onglets avec leur icône, une archive pleine ; aucun onglet sélectionné) | `readyMs`, comme `startup-cold`. Pas encore de seuil dans `perf-budget.json` : aucune mesure n’a été faite (elle ouvre l’application) |
 | `idle-empty` | au repos, une fenêtre sans onglet, réglages d'un profil neuf | mémoire et processeur |
 | `tabs-10` | 10 onglets de pages locales, réglages d'un profil neuf | mémoire et processeur |
 | `tabs-50` | 50 onglets, réglages d'un profil neuf | mémoire et processeur |

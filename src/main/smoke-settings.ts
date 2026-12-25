@@ -294,12 +294,10 @@ export async function smokeSettings(ctx: SmokeContext, check: Check): Promise<vo
   await section('the shortcuts pane', async () => {
     const wc = await openPane('keyboard', 'Clavier et souris', 'shortcuts')
     await waitRect(wc, '.shortcut-row')
-    check('the list opens on every shortcut, under “Raccourcis par défaut”', (await textOf(wc, '.shortcuts-head')) === 'Raccourcis par défaut' && (await evaluate<number>(wc, `document.querySelectorAll('.shortcut-basics').length`)) === 0)
+    check('the list opens on every shortcut, under “Raccourcis par défaut”', (await textOf(wc, '.shortcuts-head')) === 'Raccourcis par défaut')
     const labels = await evaluate<string[]>(wc, `[...document.querySelectorAll('section[aria-label="Tous les raccourcis"] .shortcut-label')].map((l) => l.firstChild.textContent)`)
     const sorted = [...labels].sort((a, b) => a.localeCompare(b, 'fr', { sensitivity: 'base' }))
     check('…alphabetically', labels.length > 30 && JSON.stringify(labels) === JSON.stringify(sorted), labels.slice(0, 4).join(' | '))
-    check('“Découvrir les raccourcis essentiels” narrows the list to the seven essentials', (await clickText(wc, 'Découvrir les raccourcis essentiels')) === 'ok' && (await waitFor(async () => (await evaluate<number>(wc, `document.querySelectorAll('.shortcut-basics .shortcut-row').length`)) === 7)))
-    check('…and the same button brings the whole list back', (await clickText(wc, 'Voir tous les raccourcis')) === 'ok' && (await waitFor(async () => (await evaluate<number>(wc, `document.querySelectorAll('.shortcut-basics').length`)) === 0 && (await evaluate<number>(wc, `document.querySelectorAll('.shortcut-row').length`)) > 30)))
     await setValue(wc, '.shortcuts-search input[type=search]', 'xyzzy')
     check('a search with no match says “Aucun raccourci”', (await waitFor(async () => (await textOf(wc, '.shortcut-empty')) === 'Aucun raccourci')) && (await evaluate<number>(wc, `document.querySelectorAll('.shortcut-row').length`)) === 0)
     await setValue(wc, '.shortcuts-search input[type=search]', 'epingler')
@@ -320,7 +318,7 @@ export async function smokeSettings(ctx: SmokeContext, check: Check): Promise<vo
     await waitRect(wc, '.profile-list')
 
     // Step 1: the name.
-    check('“Ajouter un profil” opens the first step of a two-step dialog', (await clickText(wc, 'Ajouter un profil')) === 'ok' && (await waitRect(wc, '.dialog')) !== null && (await textOf(wc, '.dialog h2')) === 'Créer un profil')
+    check('“Nouveau profil…” opens the first step of a two-step dialog', (await clickText(wc, 'Nouveau profil…')) === 'ok' && (await waitRect(wc, '.dialog')) !== null && (await textOf(wc, '.dialog h2')) === 'Créer un profil')
     const continueDisabled = () => evaluate<boolean>(wc, `[...document.querySelectorAll('.dialog button')].find((b) => b.textContent.includes('Continuer'))?.disabled ?? true`)
     check('it asks what to call the profile and cannot go on without a name', (await textOf(wc, '.dialog')).includes(frenchSpaces('Comment voulez-vous appeler ce profil ?')) && (await continueDisabled()))
     await setValue(wc, '.dialog input', '   ')
@@ -336,10 +334,10 @@ export async function smokeSettings(ctx: SmokeContext, check: Check): Promise<vo
     await evaluate(wc, `document.querySelector('.dialog-space input').click()`)
     await clickText(wc, 'Créer le profil')
     check('creating names the profile and moves the ticked space to it', await waitFor(() => settings().profileNames['projet-test'] === 'Projet Test' && store.get().spaces.find((s) => s.id === spaceId)?.profileId === 'projet-test'), JSON.stringify(settings().profileNames))
-    check('the dialog is gone and the new profile is the one shown', (await waitFor(async () => (await evaluate<number>(wc, `document.querySelectorAll('.dialog').length`)) === 0)) && (await waitFor(async () => (await textOf(wc, '.profile-list button.current')).includes('Projet Test'))))
+    check('the dialog is gone and the new profile is the one shown', (await waitFor(async () => (await evaluate<number>(wc, `document.querySelectorAll('.dialog').length`)) === 0)) && (await waitFor(async () => (await textOf(wc, '.profile-pick.current')).includes('Projet Test'))))
 
     // The archive delay of the default profile, with other profiles that follow it.
-    await clickText(wc, 'Profil par défaut', '.profile-list button')
+    await clickText(wc, 'Profil par défaut', '.profile-pick')
     await setArchive(wc, 24)
     check('changing the default profile’s delay while others follow it asks whom it applies to', (await waitFor(async () => (await textOf(wc, '.dialog h2')) === frenchSpaces('Appliquer à tous les profils ?'))) && (await textOf(wc, '.dialog')).includes(frenchSpaces('Voulez-vous appliquer ce changement à tous vos profils, ou seulement à votre profil « Profil par défaut » ?')), await textOf(wc, '.dialog'))
     await clickText(wc, 'Annuler', '.dialog button')
@@ -353,10 +351,12 @@ export async function smokeSettings(ctx: SmokeContext, check: Check): Promise<vo
     await waitFor(async () => (await textOf(wc, '.dialog h2')) === frenchSpaces('Appliquer à tous les profils ?'))
     await clickText(wc, 'Seulement ce profil')
     check('“Seulement ce profil” changes the default and keeps the others at their delay', await waitFor(() => settings().autoArchiveHours === 24 && settings().profiles['projet-test']?.autoArchiveHours === 12 && settings().profiles['smoke-work']?.autoArchiveHours === 12), JSON.stringify({ top: settings().autoArchiveHours, profiles: settings().profiles }))
-    check('and says what will happen', (await waitFor(async () => (await textOf(wc, '.pref-message')).includes('après 1 jour'))) && (await textOf(wc, '.pref-message')).includes(frenchSpaces('les onglets du profil « Profil par défaut »')), await textOf(wc, '.pref-message'))
+    // The notice of the delay, not the line that says the values hold for this profile only (both are `.pref-message`).
+    const notice = '.profile-details .pref-message[role="status"]'
+    check('and says what will happen', (await waitFor(async () => (await textOf(wc, notice)).includes('après 1 jour'))) && (await textOf(wc, notice)).includes(frenchSpaces('les onglets du profil « Profil par défaut »')), await textOf(wc, notice))
 
     await setArchive(wc, 0)
-    check('with no profile left that follows it, the change applies without a question, and “never” is worded as such', (await waitFor(() => settings().autoArchiveHours === 0)) && (await evaluate<number>(wc, `document.querySelectorAll('.dialog').length`)) === 0 && (await waitFor(async () => (await textOf(wc, '.pref-message')) === 'Lucium n’archivera jamais vos onglets automatiquement.')), await textOf(wc, '.pref-message'))
+    check('with no profile left that follows it, the change applies without a question, and “never” is worded as such', (await waitFor(() => settings().autoArchiveHours === 0)) && (await evaluate<number>(wc, `document.querySelectorAll('.dialog').length`)) === 0 && (await waitFor(async () => (await textOf(wc, notice)) === 'Lucium n’archivera jamais vos onglets automatiquement.')), await textOf(wc, notice))
 
     browser.dispatch({ type: 'settings/update', patch: { profiles: {} } })
     await sleep(300)
@@ -366,14 +366,14 @@ export async function smokeSettings(ctx: SmokeContext, check: Check): Promise<vo
     check('“Tous les profils” gives every profile the delay', await waitFor(() => settings().autoArchiveHours === 6 && Object.values(settings().profiles).every((p) => p.autoArchiveHours === undefined)), JSON.stringify({ top: settings().autoArchiveHours, profiles: settings().profiles }))
 
     // Renaming to a name that exists is refused with the message, and the name stays.
-    await clickText(wc, 'Projet Test', '.profile-list button')
-    await waitFor(async () => (await textOf(wc, '.profile-list button.current')).includes('Projet Test'))
-    await clickText(wc, 'Renommer le profil')
+    await clickText(wc, 'Projet Test', '.profile-pick')
+    await waitFor(async () => (await textOf(wc, '.profile-pick.current')).includes('Projet Test'))
+    await evaluate(wc, `document.querySelector(${JSON.stringify(`[aria-label="${frenchSpaces('Renommer : Projet Test')}"]`)}).click()`)
     // The field of the box is named by its label, “Nom du profil”: a name of its own carried the identifier of the profile, which a screen reader read.
     const renameField = '.dialog input'
     const fieldShown = await waitFor(async () => (await textOf(wc, '.dialog h2')) === 'Renommer votre profil' && (await evaluate<number>(wc, `document.querySelectorAll('.dialog input').length`)) === 1)
     const field = await evaluate<{ value: string; ownName: string | null; label: string }>(wc, `(() => { const i = document.querySelector('.dialog input'); return { value: i?.value ?? '', ownName: i?.getAttribute('aria-label') ?? null, label: i?.closest('label')?.textContent ?? '' } })()`)
-    check('“Renommer le profil” opens a box with one field holding the name, named by its label and not by the identifier of the profile', fieldShown && field.value === 'Projet Test' && field.ownName === null && field.label.includes('Nom du profil') && !field.label.includes('projet-test'), JSON.stringify(field))
+    check('“Renommer…” opens a box with one field holding the name, named by its label and not by the identifier of the profile', fieldShown && field.value === 'Projet Test' && field.ownName === null && field.label.includes('Nom du profil') && !field.label.includes('projet-test'), JSON.stringify(field))
     await setValue(wc, renameField, 'TRAVAIL')
     check('renaming a profile to a name that exists is refused with its message', (await waitFor(async () => (await textOf(wc, '.dialog-error')) === 'Un profil de ce nom existe déjà.')) && (await evaluate<boolean>(wc, `[...document.querySelectorAll('.dialog button')].find((b) => b.textContent.includes('Renommer'))?.disabled ?? false`)) && settings().profileNames['projet-test'] === 'Projet Test', JSON.stringify({ error: await textOf(wc, '.dialog-error'), names: settings().profileNames }))
     await setValue(wc, renameField, 'Projet Renommé')

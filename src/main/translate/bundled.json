@@ -1,0 +1,105 @@
+{
+  "runtime": {
+    "version": "4.0",
+    "release": "v0.6.0",
+    "file": {
+      "name": "bergamot-translator.wasm",
+      "size": 4960506,
+      "sha256": "f38ef807636a7c994afedaab7ff8ffe0d590d21897f05139f747b80fd7bbe926",
+      "url": "https://firefox-settings-attachments.cdn.mozilla.net/main-workspace/translations-wasm-v2/a76f9efe-b185-4a7f-9c3b-5f5d216d12e6.zst",
+      "transfer": {
+        "encoding": "zstd",
+        "size": 1211955,
+        "sha256": "327fcfc7b7e9d95f6fa0844ebf899cfc05469872ef02d3aef5783182839a6255"
+      }
+    }
+  },
+  "packs": [
+    {
+      "from": "fr",
+      "to": "en",
+      "version": "3.0",
+      "files": [
+        {
+          "role": "lex",
+          "name": "lex.50.50.fren.s2t.bin",
+          "size": 4824120,
+          "sha256": "87c6752ea908f5f0347c10ac0cf7d80d9c2f4f20c81c90168f3e8230b56d4440",
+          "url": "https://firefox-settings-attachments.cdn.mozilla.net/main-workspace/translations-models-v2/7238348a-b118-40f8-9e17-327fb54b2dc8.zst",
+          "transfer": {
+            "encoding": "zstd",
+            "size": 1959170,
+            "sha256": "97d54df5179b2c7909eb075367765829f6a17ac2304ba3dba28accff09fe26e2"
+          }
+        },
+        {
+          "role": "model",
+          "name": "model.fren.intgemm.alphas.bin",
+          "size": 31561787,
+          "sha256": "15f997bc0d13808b0b0fbd0786e684a3c8a52adcd8071844b76123fdacbf2b90",
+          "url": "https://firefox-settings-attachments.cdn.mozilla.net/main-workspace/translations-models-v2/3a84a714-bfc7-4e52-81a1-b08d5d9421d2.zst",
+          "transfer": {
+            "encoding": "zstd",
+            "size": 22712124,
+            "sha256": "aba908645fa802706cf9ab0bcbf95a6b1ff1281e65402c9225893c923bd73f9a"
+          }
+        },
+        {
+          "role": "vocab",
+          "name": "vocab.fren.spm",
+          "size": 814404,
+          "sha256": "783abf3abe075afdf8d85d233994bef2c3a064e935ab1bed946820aff6ac002a",
+          "url": "https://firefox-settings-attachments.cdn.mozilla.net/main-workspace/translations-models-v2/671f09a0-12a2-436e-94d8-2575a4594c2a.zst",
+          "transfer": {
+            "encoding": "zstd",
+            "size": 348946,
+            "sha256": "61c982758a3e7dc880a8dbc11aaf0fb04a1e4f5d2d7a36ee11bc419323f2ca80"
+          }
+        }
+      ]
+    },
+    {
+      "from": "en",
+      "to": "fr",
+      "version": "3.0",
+      "files": [
+        {
+          "role": "lex",
+          "name": "lex.50.50.enfr.s2t.bin",
+          "size": 4372936,
+          "sha256": "2585ed98d3af0bc949865aedeb390493d591f56870814376e73e4144c41ed059",
+          "url": "https://firefox-settings-attachments.cdn.mozilla.net/main-workspace/translations-models-v2/bff0d10a-d07a-4873-a5a7-a6b7af42bf86.zst",
+          "transfer": {
+            "encoding": "zstd",
+            "size": 1703263,
+            "sha256": "371c84ca05d528013638c4c19c24fb12a15cbe9208239e599498539467a0436e"
+          }
+        },
+        {
+          "role": "model",
+          "name": "model.enfr.intgemm.alphas.bin",
+          "size": 31561787,
+          "sha256": "6322e296d4fecfe395a8d5723da4ec37ecbe6d7613bb1dfcf4b28e2a47498b68",
+          "url": "https://firefox-settings-attachments.cdn.mozilla.net/main-workspace/translations-models-v2/570d07a3-d360-430f-bbb4-37d89715bcfb.zst",
+          "transfer": {
+            "encoding": "zstd",
+            "size": 22542574,
+            "sha256": "98c229b4f356565fec4cd9ba9374b1fa0216965addeef7ca250d4a3ed4a396eb"
+          }
+        },
+        {
+          "role": "vocab",
+          "name": "vocab.enfr.spm",
+          "size": 814404,
+          "sha256": "783abf3abe075afdf8d85d233994bef2c3a064e935ab1bed946820aff6ac002a",
+          "url": "https://firefox-settings-attachments.cdn.mozilla.net/main-workspace/translations-models-v2/faa168f7-1b8d-4d29-9267-cc5e1bac3c73.zst",
+          "transfer": {
+            "encoding": "zstd",
+            "size": 348946,
+            "sha256": "61c982758a3e7dc880a8dbc11aaf0fb04a1e4f5d2d7a36ee11bc419323f2ca80"
+          }
+        }
+      ]
+    }
+  ]
+}

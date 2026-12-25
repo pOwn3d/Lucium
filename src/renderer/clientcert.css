@@ -1,0 +1,17 @@
+/*
+ * « … demande un certificat » (ClientCertificateSheet.tsx): the sheet of ui/surfaces.tsx with a list to choose from. Tokens only. A fingerprint is
+ * long and unbroken: it wraps instead of widening the sheet.
+ */
+.lu .clientcert-body { display: flex; flex-direction: column; gap: var(--e-3); padding: 0 var(--e-4) var(--e-2); }
+.lu .clientcert-lead { margin: 0; color: var(--texte-2); }
+.lu .clientcert-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--e-2); }
+.lu .clientcert-choice { display: flex; align-items: flex-start; gap: var(--e-2); min-width: 0; }
+.lu .clientcert-choice > span { display: flex; flex-direction: column; gap: var(--e-1); min-width: 0; overflow-wrap: anywhere; }
+.lu .clientcert-name { font-weight: var(--g-fort); color: var(--texte); }
+.lu .clientcert-sub { font-size: var(--t-aide); color: var(--texte-2); }
+.lu .clientcert-choice.unusable .clientcert-name { color: var(--texte-2); }
+.lu .clientcert-facts { display: flex; flex-direction: column; gap: var(--e-1); margin: 0; font-size: var(--t-aide); }
+.lu .clientcert-facts dt { font-weight: var(--g-fort); color: var(--texte-2); }
+.lu .clientcert-facts dd { margin: 0; color: var(--texte); overflow-wrap: anywhere; }
+.lu .clientcert-remember { display: flex; align-items: center; gap: var(--e-2); color: var(--texte); }
+.lu .clientcert-remember-note { margin: 0; font-size: var(--t-aide); color: var(--texte-2); }

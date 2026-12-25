@@ -463,7 +463,7 @@ La personne coche ce qui voyage ; **une catégorie ne passe que si les deux appa
 | Identifiant | Contenu | Fusionné ? | Défaut |
 |---|---|---|---|
 | `structure` | espaces, dossiers, favoris, onglets **épinglés** | oui | **coché** |
-| `settings` | les huit réglages de §10.3 | oui | **non coché** |
+| `settings` | les neuf réglages de §10.3 | oui | **non coché** |
 | `archive` | onglets archivés (au plus **500 par espace**, les plus récents ; **sans** les entrées de source `sync`, qui restent où l'espace a été supprimé : carte 517, revue de sécurité n° 37) | oui | **non coché** |
 | `todayTabs` | les **onglets d'« Aujourd'hui »** : ouverture, fermeture, espace, ordre, nom et icône (§27) ; **remplace** `openTabs` [Q8, fait : carte 511] | oui (genre `todayTab`) | **non coché** [Q9] |
 | ~~`openTabs`~~ | ~~annonce des onglets ouverts (« Reprise »)~~ : **retirée** (carte 511, §27.11) ; historique au §10.4. Une valeur `openTabs` d'un `sync.json` de développement, ou annoncée par un appareil de développement dans son `hello`, est **ignorée** (jamais une erreur), et n'est jamais réécrite | — | — |
@@ -521,6 +521,7 @@ Un réglage ne se synchronise **que s'il est dans cette liste** (rien n'est « t
 | `autoArchiveHours` | l'iPhone applique la même règle (12 h par défaut) |
 | `searchUrlTemplate` | le moteur de recherche (l'iPhone le lit) ; **seulement un des moteurs que Lucium propose** (la liste des Réglages, `SEARCH_ENGINES`, tous en `https`) : un modèle reçu qui n'est pas dans cette liste (un autre hôte, `http`, un modèle de plus après le bon) est refusé (`invalid-value`). **Un moteur personnalisé reste sur l'appareil qui l'a, dans les deux sens** : il n'est pas envoyé, et le moteur que l'autre appareil a ne le remplace pas. Sans cela, un appareil appairé aurait pu envoyer toutes les recherches de l'autre vers un serveur de son choix (revue de sécurité, n° 10). Les vecteurs portent la liste (`searchEngines`) |
 | `profileNames` | les noms que la personne a donnés à ses profils |
+| `readerThemes` | les thèmes de lecture que la personne a créés pour le mode lisible (12 au plus, carte 2120). L'iPhone n'a pas de mode lisible : il les garde et les rend, sans s'en servir. Le thème **choisi** (`readerThemeByProfile`) reste sur le Mac |
 
 Une valeur reçue est **rebornée comme à la lecture d'un fichier** (`cleanPrivacySettings`, `mergeSettings`) : un booléen qui n'en est pas un, un nombre hors bornes, une chaîne trop longue sont écartés. Une valeur est **un seul registre** : `profileNames` (un dictionnaire) est tranché **en entier**, pas clé par clé. **`profiles`** (les réglages propres à un profil) n'est **pas** synchronisé en v1. La liste **ne grandit que par une pull request qui change ce document et ses vecteurs** (`settingsAllowed`, `settingsNever`).
 
@@ -1522,9 +1523,9 @@ Quatre Mac au plus. Un tiers qui peut écrire dans le dossier peut arrêter la s
 | Écoute | mêmes conditions que le Mac (§6.1) : interrupteur allumé, Lucium déverrouillé, au moins un iPhone appairé ; le système est passé au service (`deps.platform`), donc testé sur un Mac | `sync-service.test.ts` |
 | Adresses venues de l'iPhone | la même garde que le Mac : filtre de la source (§6.2) et refus d'une adresse avec identifiant ou mot de passe, jetons retirés (§10.6) ; rien ne dépend du système | `session.test.ts` (séance avec un PC) |
 | Pare-feu | **Lucium n'ajoute aucune règle** (ni `netsh`, ni PowerShell, ni API du pare-feu : un test lit `src/`). Windows pose lui-même la question au premier démarrage de l'écoute ; la page des Réglages dit de répondre « Autoriser » pour un réseau « Privé », sans droits d'administrateur quand la personne répond pour elle. Si la question n'apparaît pas, ou si le réseau est « Public », un administrateur du PC doit autoriser Lucium (Sécurité Windows, rubrique Pare-feu, « Autoriser une application ») | `sync-platform.test.ts`, `sync-service.test.ts` |
-| iPhone (Swift) | `SyncDeviceInfo.Platform` connaît `windows` ; l'iPhone accepte un appareil qui écoute (`mac` ou `windows`) à l'appairage et en séance. Écrit sans être compilé | `SyncMessageContractTests.swift` (non lancé) |
+| iPhone (Swift) | `SyncDeviceInfo.Platform` connaît `windows` et, en avance sur l'ordinateur, `linux` ; l'iPhone accepte un appareil qui écoute (`mac`, `windows` ou `linux`) à l'appairage et en séance. Linux ne dira `linux` qu'après la publication de cette application iPhone | `SyncMessageContractTests.swift` (`swift test` sur le Mac, 24 décembre ; jamais essayé sur un iPhone) |
 
-**Ce qui n'est pas vérifié** : la clé d'identité scellée par `safeStorage` sous Windows ; la question du pare-feu (sa forme, son apparition sans droits d'administrateur, un réseau « Public ») ; la compilation et le test Swift ; une séance réelle entre un PC et un iPhone. **Aucune phrase de ce document ne dit que cela marche avant l'essai du chef.** Les vecteurs communs (`ios/Contracts/*.json`) ne contiennent pas encore de cas `windows` : ajoutés avec la première compilation côté iPhone.
+**Ce qui n'est pas vérifié** : la clé d'identité scellée par `safeStorage` sous Windows ; la question du pare-feu (sa forme, son apparition sans droits d'administrateur, un réseau « Public ») ; la compilation de l'application iOS ; une séance réelle entre un PC et un iPhone. **Aucune phrase de ce document ne dit que cela marche avant l'essai du chef.** Les vecteurs communs (`ios/Contracts/*.json`) ne contiennent pas encore de cas `windows` : ajoutés avec la première compilation côté iPhone.
 
 
 ## 35. Trois appareils : convergence (carte 1956, 21 décembre 2026)

@@ -2,7 +2,7 @@ import { chmodSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync,
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { tempDir } from '../../src/main/temp-dir'
 import { onWindows } from '../../src/main/windows.test-support'
 
@@ -17,6 +17,9 @@ const notices = require('./shipped-notices.cjs') as {
   putElectronNotices(dist: string, dir: string): string[]
   shippedNoticeProblems(dirs: { engine: string; project: string }): string[]
 }
+// The pinned translation files weigh some 79 MB: their check is replaced here, and seen to stop the build in a test of its own.
+const translationFiles = require('../translation-models.cjs') as { bundledProblems(dir: string): string[] }
+const checkTranslation = translationFiles.bundledProblems
 const afterPack = (require('../after-pack.cjs') as { default(context: unknown): Promise<void> }).default
 const read = (relative: string): string => readFileSync(fileURLToPath(new URL(`../../${relative}`, import.meta.url)), 'utf8')
 
@@ -121,6 +124,15 @@ describe('the licence texts of a built application', () => {
 })
 
 describe('scripts/after-pack.cjs', () => {
+  beforeEach(() => void (translationFiles.bundledProblems = () => []))
+  afterEach(() => void (translationFiles.bundledProblems = checkTranslation))
+
+  it('stops a package that does not carry the pinned translation files', async () => {
+    translationFiles.bundledProblems = checkTranslation
+    const { appOutDir } = packaged()
+    await expect(afterPack(context(appOutDir, engine()))).rejects.toThrow(/translation files are not the pinned ones: .*fr-en\/model\.fren\.intgemm\.alphas\.bin: missing/)
+  })
+
   it('puts the notices of the engine handed to electron-builder (the castLabs build) in the application, and the languages', async () => {
     const dist = engine()
     const { appOutDir, resources } = packaged()

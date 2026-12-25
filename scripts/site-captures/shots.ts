@@ -480,13 +480,13 @@ export const SHOTS: readonly Shot[] = [
     id: 'settings-guide-recap',
     description:
       '« Régler en quelques questions », lancé depuis Réglages › Pour commencer : le récapitulatif après la dernière question de toutes les catégories, trois ' +
-      'réponses changées depuis le niveau « Renforcée » d’un nouveau profil (bloquer plus fort, pistage jusqu’à l’empreinte, coffre de mots de passe), soit ' +
-      'quatre réglages qui changeraient ; « Appliquer » n’est pas pressé.',
+      'réponses changées depuis un nouveau profil (mises à jour à la demande, Google, thème sombre), soit ' +
+      'trois réponses qui changeraient ; « Appliquer » n’est pas pressé.',
     session: 'demo',
     window: 'settings',
     size: SETTINGS_SIZE,
     ...all,
-    scene: { space: 'work', tab: 'notes', settings: { pane: 'home', guide: 'recap', answers: ['plus-fort', 'empreinte', 'coffre'] } }
+    scene: { space: 'work', tab: 'notes', settings: { pane: 'home', guide: 'recap', answers: ['demande', 'google', 'sombre'] } }
   },
   {
     id: 'first-launch',

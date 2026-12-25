@@ -4,6 +4,7 @@
 import { containerSessionKey } from '@shared/private-route'
 import { randomUUID } from 'node:crypto'
 import { clipboard } from 'electron'
+import { placeCommandTarget } from './extension-places'
 import type { PeekAction } from '@shared/ipc'
 import { platformOf } from '@shared/platform'
 import { isPeekOpenKey, peekCardRect } from '@shared/peek'
@@ -442,6 +443,13 @@ export abstract class BrowserPanels extends BrowserTranslate {
    * active tab, in the profile of that tab's space.
    */
   runExtensionCommand(extensionId: string, command: string): void {
+    // A mini window or a web application in front: its page, never the tab of the window behind.
+    const place = placeCommandTarget({ engine: this.engine, state: () => this.store.get() }, extensionId)
+    if (place) {
+      const info = place.tab && { ...place.tab, windowId: place.windowId, index: -1, active: true, pinned: false, highlighted: true, incognito: false }
+      this.engine.sendExtensionEvent(extensionId, place.profileId, 'commands.onCommand', info ? [command, info] : [command])
+      return
+    }
     const state = this.store.get()
     const tab = activeTab(state)
     const space = state.spaces.find((s) => s.id === (tab?.spaceId ?? state.activeSpaceId))

@@ -64,7 +64,7 @@ describe('the title and the icon of an entry of Lucium', () => {
   it('keeps the name of an icon of the family it knows, and drops any other', () => {
     const { entries } = drawn([{ label: 'Réglages', glyph: 'settings', run: vi.fn() }, { label: 'Autre', glyph: '../../etc/passwd', run: vi.fn() }, { label: 'Épingler', glyph: 'pin', submenu: [{ label: 'Alpha', run: vi.fn() }] }])
     expect(entries.map((entry) => entry.icon)).toEqual(['settings', undefined, 'pin'])
-    expect(MENU_GLYPHS).toEqual(['pin', 'settings', 'search', 'translate', 'capture', 'annotate', 'json', 'brush', 'share', 'document', 'split', 'qr', 'capture-area', 'capture-visible', 'capture-page', 'folder', 'pin-off', 'sun', 'sleep', 'copy', 'tab', 'reload', 'sound', 'muted', 'book', 'bookmark', 'mini-window', 'space', 'remind', 'archive', 'download', 'reader', 'cache-clear'])
+    expect(MENU_GLYPHS).toEqual(['pin', 'settings', 'search', 'translate', 'capture', 'annotate', 'json', 'brush', 'share', 'document', 'split', 'qr', 'capture-area', 'capture-visible', 'capture-page', 'folder', 'pin-off', 'sun', 'sleep', 'copy', 'tab', 'reload', 'sound', 'muted', 'book', 'bookmark', 'mini-window', 'space', 'remind', 'archive', 'download', 'reader', 'cache-clear', 'code', 'trash'])
   })
 
   it('keeps the help line of an action, and draws a line of foot as text that cannot be chosen', () => {
@@ -287,6 +287,12 @@ describe('placeMenu', () => {
 
   it('hangs from a button by its right edge when asked, away from the edge of the window too', () => {
     expect(placeMenu({ x: 700, y: 60, align: 'end' }, size, area)).toEqual({ x: 460, y: 60 })
+  })
+
+  it('goes above a button when asked, even with room below, from the left edge of the button', () => {
+    expect(placeMenu({ x: 100, y: 400, above: true }, size, area)).toEqual({ x: 100, y: 100 })
+    // Near the right edge it stays over its button, moved in: it does not flip to the left of it.
+    expect(placeMenu({ x: 970, y: 760, above: true }, size, area)).toEqual({ x: 756, y: 460 })
   })
 
   it('is never cut: a menu taller than the window starts at its top', () => {

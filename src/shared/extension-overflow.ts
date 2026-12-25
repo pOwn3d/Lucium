@@ -2,6 +2,7 @@
 // unpinned, go to a menu at the right of the icons. Pure rules; src/renderer/Toolbar.tsx measures and applies them. The settings of the
 // extensions' bar (this overflow, the browsing-data APIs, the user-script manager) are cleaned here too, so that the reducer has one line.
 
+import { cleanExtensionPlaces } from './extension-places'
 import type { Settings } from './model'
 
 /** An extension id as Chromium writes it: 32 letters from a to p. */
@@ -20,7 +21,7 @@ export function cleanUnpinned(raw: unknown): string[] {
 }
 
 /** The settings of the extensions' bar and of what extensions are given; the same shape in, out. */
-export type ExtensionBarSettings = Pick<Settings, 'extensionOverflow' | 'unpinnedExtensions' | 'extensionDataApis' | 'userScripts'>
+export type ExtensionBarSettings = Pick<Settings, 'extensionOverflow' | 'unpinnedExtensions' | 'extensionDataApis' | 'userScripts' | 'extensionPlaces'>
 
 export function cleanExtensionBarSettings(settings: ExtensionBarSettings): ExtensionBarSettings {
   return {
@@ -29,7 +30,8 @@ export function cleanExtensionBarSettings(settings: ExtensionBarSettings): Exten
     unpinnedExtensions: cleanUnpinned(settings.unpinnedExtensions),
     extensionDataApis: settings.extensionDataApis !== false,
     // Runs code in pages: only when it was switched on.
-    userScripts: settings.userScripts === true
+    userScripts: settings.userScripts === true,
+    extensionPlaces: cleanExtensionPlaces(settings.extensionPlaces)
   }
 }
 

@@ -39,6 +39,26 @@ export async function deliverCapture(host: CaptureHost, png: Buffer, suffix: str
   return saveCapture(png, suffix, { private: isPrivate })
 }
 
+/**
+ * The picture of the page with its drawings, for the sheet « Partager la fenêtre annotée » (the bar of the page annotation). Returns what opens the sheet:
+ * the caller ends the annotation first, so that the sheet does not open under the bar. Nothing is written before the user chooses.
+ */
+export async function takeAnnotatedPage(browser: Pick<Browser, 'capture' | 'capturingPrivately' | 'holdCapture' | 'openOverlay' | 'currentOverlay' | 'dropCapture' | 'showToast'>): Promise<() => void> {
+  const isPrivate = browser.capturingPrivately()
+  const png = await browser.capture(false)
+  if (!png) throw new Error('no picture of the page')
+  return () => {
+    // Asked for by the person: held whatever the setting of the annotation sheet says.
+    const held = browser.holdCapture(png, '', isPrivate, true)
+    if (held) browser.openOverlay({ panel: 'annotate', id: held.id, width: held.width, height: held.height, drawn: true, ...(isPrivate ? { private: true as const } : {}) })
+    const open = browser.currentOverlay()
+    if (held && open?.panel === 'annotate' && open.id === held.id) return
+    // Another panel kept the place, or the picture cannot be held: the drawings are gone from the page, the person is told.
+    if (held) browser.dropCapture(held.id)
+    browser.showToast(t('capture.la-capture-de-la-page-n-a-pas-pu-etre-faite'))
+  }
+}
+
 /** Saves a capture of the active page in Pictures/Lucium, copies it to the clipboard and tells the user. In a split view: the pane the user is in. */
 export async function captureActivePage(browser: Browser, full: boolean): Promise<string | null> {
   browser.followPaneFocus()
@@ -209,7 +229,9 @@ export async function finishAnnotation(host: AnnotateHost, raw: unknown): Promis
       await copyCapture(png)
       host.showToast(t('capture.capture-copiee-dans-le-presse-papiers'), undefined, undefined, { done: true })
       // Every capture copied is in the library too (board B02), so it has a file; a private one is on the clipboard and nowhere else.
-      if (!held.private) {
+      // Not the picture of an annotated page: its sheet says the drawings are not kept.
+      const sheet = host.currentOverlay()
+      if (!held.private && !(sheet?.panel === 'annotate' && sheet.drawn)) {
         await saveCapture(png, suffix, { copy: false, notify: false }).catch((error: unknown) => {
           console.error('[capture] the copied capture could not be saved:', error)
           host.showToast(FAILURE.save)

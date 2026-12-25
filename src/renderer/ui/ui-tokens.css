@@ -18,7 +18,7 @@
 :root {
   --fenetre: light-dark(#F5F4F8, #1E1E25);
   --ligne: light-dark(#E4E2EA, #3A3A44);
-  --ligne-forte: light-dark(#8E8A9C, #7C7A8C);
+  --ligne-forte: light-dark(#8A8698, #807E90);
   --voile: light-dark(rgba(20,18,40,.32), rgba(0,0,0,.50));
   --survol: light-dark(rgba(30,28,60,.07), rgba(255,255,255,.08));
   --presse: light-dark(rgba(30,28,60,.12), rgba(255,255,255,.14));

@@ -49,7 +49,8 @@ function windowInFullScreen(options: { pageGone?: boolean } = {}) {
     floating: { want: () => undefined, current: () => undefined },
     win: { isDestroyed: () => false, getContentBounds: () => content, contentView: { children: [] } },
     stackOnTop: (views: unknown[]) => void stacked.push(views),
-    activePage: () => undefined
+    activePage: () => undefined,
+    pageStage: () => ({ x: 0, y: 0, width: 800, height: 600 })
   }
   const fake = fakeBrowser(own)
   const layout = () => shell['layout']!.call(fake.self)

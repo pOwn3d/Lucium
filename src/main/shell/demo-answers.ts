@@ -5,6 +5,9 @@
 import { demoImportCommit, demoImportPreview, demoImportSources, demoImportUndo, demoPasswordReply, type DemoSelection } from '@shared/demo-state'
 import { parseImportRequest, type ImportReport, type ImportSourceInfo } from '@shared/import-sources'
 import type { PasswordReply, PasswordRequest } from '@shared/passwords'
+import type { PlatformId } from '@shared/platform'
+import { currentPlatform } from '../platform'
+import { importAvailable } from '../platform/paths'
 
 let active: DemoSelection | null = null
 
@@ -21,9 +24,9 @@ export function demoPasswordsAnswer(request: PasswordRequest): PasswordReply | n
   return active?.zone === 'vault' ? demoPasswordReply(request) : null
 }
 
-/** The browsers of the import sheet in any demonstration (the real list is read from the Mac's own application folders); null otherwise. */
-export function demoImportSourcesAnswer(): ImportSourceInfo[] | null {
-  return active ? demoImportSources() : null
+/** The browsers of the import sheet in any demonstration (the real list is read from the machine's own folders), those of this system only; null otherwise. */
+export function demoImportSourcesAnswer(platform: PlatformId = currentPlatform().id): ImportSourceInfo[] | null {
+  return active ? demoImportSources().filter((source) => importAvailable(source.id, platform)) : null
 }
 
 /**

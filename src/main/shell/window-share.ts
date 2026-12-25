@@ -26,6 +26,8 @@ import { t } from '@shared/i18n'
 import { isFromSurface, sourceForView } from '@shared/surface-guard'
 import { shutByLock } from './lock-gate'
 import { COMMAND_WIDTH, giveFocusBack, hideFromSwitchers, keepAbove, paletteWindowOptions, type Opener } from './share-palette-window'
+import { currentPlatform } from '../platform'
+import { PLATFORM_FACTS, platformOf } from '@shared/platform'
 
 export { COMMAND_WIDTH }
 
@@ -180,7 +182,12 @@ export class WindowShare {
       this.opener = null
       giveFocusBack(opener, [view, win])
     })
-    this.deps.load(win.webContents, 'window-share-command', { lang: this.deps.language() })
+    this.deps.load(win.webContents, 'window-share-command', { lang: this.deps.language(), platform: this.deps.platform ?? process.platform })
+  }
+
+  /** Whether this system has the passage mode (the clicks sent to the shared window need macOS, see window-share-native.ts). */
+  private offersPass(): boolean {
+    return PLATFORM_FACTS[platformOf(this.deps.platform ?? process.platform)].sharePassThrough
   }
 
   /** Ends the share and closes both windows (the application locks, or the command window closes). */
@@ -323,6 +330,7 @@ export class WindowShare {
       webPreferences: { partition: VIEW_PARTITION, preload: this.deps.viewPreload, sandbox: true, contextIsolation: true, nodeIntegration: false, nodeIntegrationInSubFrames: false, webviewTag: false }
     })
     this.view = view
+    currentPlatform().hideWindowMenu(view)
     view.once('ready-to-show', () => view.show())
     // Each time the page loads (a new share reloads it), it gets the brush chosen so far, before any stroke.
     view.webContents.on('did-finish-load', () => {
@@ -367,7 +375,7 @@ export class WindowShare {
   }
 
   private shortcutState(): ShareState['shortcut'] {
-    if (!this.shortcutWanted) return 'off'
+    if (!this.shortcutWanted || !this.offersPass()) return 'off'
     if (this.shortcutHeld) return 'on'
     return this.source ? (this.shortcutOwn ? 'own' : 'taken') : 'off'
   }
@@ -378,7 +386,7 @@ export class WindowShare {
    * without it is another application.
    */
   private syncShortcut(): void {
-    const wanted = this.source !== null && this.shortcutWanted
+    const wanted = this.source !== null && this.shortcutWanted && this.offersPass()
     if (wanted && !this.shortcutHeld) {
       this.shortcutOwn = globalShortcut.isRegistered(PASS_SHORTCUT)
       this.shortcutHeld = !this.shortcutOwn && globalShortcut.register(PASS_SHORTCUT, () => void this.setPass(!this.pass))
@@ -401,6 +409,11 @@ export class WindowShare {
   private async setPass(on: boolean): Promise<void> {
     if (!this.source) return
     if (!on) return this.switchPass(false, null)
+    // No control of this system asks for it (the command window leaves it out): a request that comes anyway is said, and nothing is loaded for it.
+    if (!this.offersPass()) {
+      console.warn('[window-share] the passage mode is asked on a system that has none: refused')
+      return this.switchPass(false, null)
+    }
     const native = await this.access()
     // The share may have ended while the permission was being read.
     if (!this.source) return

@@ -5,7 +5,7 @@
 
 import { systemOffers } from './settings-platform'
 import { LANGUAGE_NAMES, t, tp, type MessageKey } from './i18n'
-import { SETTINGS_PANES, type OverlayRequest, type SettingsPane } from './ipc'
+import type { OverlayRequest, SettingsPane } from './ipc'
 import { SEARCH_ENGINES, type Settings } from './model'
 import { adsBlockingOn } from './privacy-dashboard'
 import { profileLabel, type ProfileSettings } from './profiles'
@@ -57,7 +57,7 @@ const engineUrl = (name: string): string => SEARCH_ENGINES.find((engine) => engi
 const shownLanguage = (settings: Settings): string => (settings.interfaceTranslated ? settings.language : 'fr')
 const sleeping = (settings: Settings): boolean => settings.sleepAfterMinutes > 0
 
-/** About thirty questions, three to five per category, in the order of the categories. */
+/** About thirty questions, three to five per category, in the order of the categories. The complete configuration asks `SHORT_GUIDE` only. */
 export const GUIDE_QUESTIONS: readonly GuideQuestion[] = [
   // ---- Général ----
   {
@@ -239,8 +239,8 @@ export const GUIDE_QUESTIONS: readonly GuideQuestion[] = [
     when: engineSuggests,
     profileKeys: ['searchSuggestions'],
     answers: [
-      { id: 'oui', label: 'guide.suggestions-oui', effect: 'guide.suggestions-oui-effet', patch: { searchSuggestions: true }, recommended: true },
-      { id: 'non', label: 'guide.suggestions-non', effect: 'guide.suggestions-non-effet', patch: { searchSuggestions: false } }
+      { id: 'oui', label: 'guide.suggestions-oui', effect: 'guide.suggestions-oui-effet', patch: { searchSuggestions: true } },
+      { id: 'non', label: 'guide.suggestions-non', effect: 'guide.suggestions-non-effet', patch: { searchSuggestions: false }, recommended: true }
     ]
   },
   {
@@ -498,7 +498,7 @@ export const GUIDE_ROWS: Readonly<Record<string, GuideRow>> = {
   restoreWindows: flag('settings.rouvrir-les-fenetres-de-la-session-precedente', 'restoreWindows'),
   loadAllTabsAtLaunch: flag('settings.charger-tous-les-onglets-au-lancement', 'loadAllTabsAtLaunch'),
   searchUrlTemplate: { label: 'settings-profiles.moteur-de-recherche', keys: ['searchUrlTemplate'], show: (value) => known(String(value))?.name ?? t('settings.personnalise') },
-  searchSuggestions: flag('settings-profiles.inclure-les-suggestions-de-recherche', 'searchSuggestions'),
+  searchSuggestions: flag('settings-profiles.suggestions-pendant-la-frappe', 'searchSuggestions'),
   commandBarSize: {
     label: 'search-settings.taille-de-la-barre-de-commandes',
     keys: ['commandBarSize'],
@@ -545,10 +545,13 @@ export function rowOfKey(key: GuideKey): string | undefined {
 
 // ---------- the questions of a flow ----------
 
-/** The questions of a category, or of every category in the order of the window for the complete configuration. */
+/** The eight questions of the complete configuration, in the order asked. The other settings are left to their pages. */
+export const SHORT_GUIDE: readonly string[] = ['mises-a-jour', 'moteur', 'bloqueur', 'veille', 'liens', 'ou-enregistrer', 'copies', 'apparence']
+
+/** The questions of a category, or the eight of `SHORT_GUIDE` for the complete configuration. */
 export function guideQuestionsOf(scope: SettingsPane | 'all', platform?: unknown): GuideQuestion[] {
-  const panes: readonly SettingsPane[] = scope === 'all' ? SETTINGS_PANES : [scope]
-  return panes.flatMap((pane) => GUIDE_QUESTIONS.filter((question) => question.pane === pane)).map((question) => askedOn(question, platform))
+  const questions = scope === 'all' ? SHORT_GUIDE.map((id) => questionById(id)!) : GUIDE_QUESTIONS.filter((question) => question.pane === scope)
+  return questions.map((question) => askedOn(question, platform))
 }
 
 /** Where the system translates nothing, « macOS first » and « without macOS » are one answer: the second stays, and no longer writes the switch. */
@@ -683,6 +686,26 @@ export function guidePlan(questions: readonly GuideQuestion[], settings: Setting
     if (changes.length > 0) items.push({ question, answer, changes, profiles: profilesKeepingTheirOwn(question, settings) })
   }
   return { items, patch: patch as Partial<Settings>, undo: undo as Partial<Settings>, count: items.reduce((sum, item) => sum + item.changes.length, 0) }
+}
+
+/**
+ * The summary shown before « Appliquer »: every question asked with its answer (null when the setting is none of them and nothing was picked), and
+ * what that answer changes, which may be nothing.
+ */
+export interface GuideSummaryItem {
+  question: GuideQuestion
+  answer: GuideAnswer | null
+  changes: GuideChange[]
+  profiles: string[]
+}
+
+export function guideSummary(questions: readonly GuideQuestion[], settings: Settings, answers: GuideAnswers): GuideSummaryItem[] {
+  const { items } = guidePlan(questions, settings, answers)
+  return askedQuestions(questions, settings, answers).map((question) => {
+    const id = checkedOf(question, settings, answers)
+    const item = items.find((candidate) => candidate.question.id === question.id)
+    return { question, answer: question.answers.find((answer) => answer.id === id) ?? null, changes: item?.changes ?? [], profiles: item?.profiles ?? [] }
+  })
 }
 
 /** What was applied last, kept until the window closes or other answers are applied. */

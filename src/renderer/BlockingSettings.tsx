@@ -5,7 +5,7 @@ import { useId, useState } from 'react'
 import { fieldError } from './field-error'
 import { checkBlockException } from '@shared/blocker'
 import { CUSTOM_LISTS_MAX, CUSTOM_PASTE_MAX_CHARS, describeReview, type AddFilterListResult } from '@shared/custom-filter-lists'
-import { FILTER_LISTS, listStatusLine, type BlockingStatus } from '@shared/filter-lists'
+import { FILTER_LISTS, listFailure, listStatusLine, type BlockingStatus } from '@shared/filter-lists'
 import { formatLocale, t, tp } from '@shared/i18n'
 import type { UiSnapshot } from '@shared/ipc'
 import type { BlockMode, Settings } from '@shared/model'
@@ -188,6 +188,11 @@ export function FilterListsSettings({ snapshot, update }: Props) {
       })
       .finally(() => setBusy(false))
   }
+  const categoryOf = (list: (typeof FILTER_LISTS)[number]) => (list.category === 'ads' ? adsBlockingOn(settings) : settings.blockCookieBanners)
+  const failure = listFailure(
+    FILTER_LISTS.filter((list) => categoryOf(list) && !settings.disabledFilterLists.includes(list.id)).map((list) => ({ title: list.title, state: status?.lists.find((l) => l.id === list.id) })),
+    status?.engineReady === true
+  )
   const told = (result: AddFilterListResult) => {
     if (!result.ok) {
       // A cancelled file dialog is not worth a message.
@@ -232,13 +237,23 @@ export function FilterListsSettings({ snapshot, update }: Props) {
       footnote={t('blocking-settings.les-listes-se-telechargent-sans-rien-envoyer')} more={t('blocking-settings.les-listes-viennent-du-site-de-leurs')}
     >
       {!anyOn && <div className="pref-row pref-message">{t('blocking-settings.activez-un-blocage-ci-dessus-pour-utiliser-les', { settingsPath: settingsPath('blockers') })}</div>}
-      {anyOn && status && !status.engineReady && (
+      {failure !== null && (
+        <div className="pref-row shields-failure" role="alert">
+          <div className="pref-label">{failure}</div>
+          <div className="pref-control">
+            <button className="button" disabled={refreshing} onClick={refresh}>
+              {refreshing ? t('blocking-settings.mise-a-jour') : t('filter-lists.retry')}
+            </button>
+          </div>
+        </div>
+      )}
+      {failure === null && anyOn && status && !status.engineReady && (
         <div className="pref-row pref-message" role="status">
           {t('blocking-settings.en-attendant-les-listes-une-courte-liste')}
         </div>
       )}
       {FILTER_LISTS.map((list) => {
-        const categoryOn = list.category === 'ads' ? adsBlockingOn(settings) : settings.blockCookieBanners
+        const categoryOn = categoryOf(list)
         const enabled = !settings.disabledFilterLists.includes(list.id)
         const line = listStatusLine(status?.lists.find((l) => l.id === list.id), categoryOn, enabled)
         return (
@@ -246,8 +261,7 @@ export function FilterListsSettings({ snapshot, update }: Props) {
             <div className="pref-label">
               {list.title}
               <div className="pref-hint">{list.description}</div>
-              <div className="pref-hint shields-status">{line.text}</div>
-              {line.error && <div className="pref-hint shields-error shields-status" role="alert">{line.error}</div>}
+              <div className="pref-hint shields-status">{line}</div>
             </div>
             <input type="checkbox" role="switch" aria-label={list.title} checked={enabled} disabled={!categoryOn} onChange={(e) => toggleList(list.id, e.target.checked)} />
           </label>

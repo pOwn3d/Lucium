@@ -42,8 +42,15 @@ export function hostProblem(arch: MacArch, host: { platform: string; arch: strin
 }
 
 /** The `--arch` the native helpers' build.sh take, one per helper (native/<name>/build.sh). */
-export const NATIVE_HELPERS = ['vault-keychain', 'vault-xpc', 'system-translate', 'ocr-vision'] as const
+export const NATIVE_HELPERS = ['vault-keychain', 'vault-xpc', 'system-translate', 'ocr-vision', 'spotlight', 'shortcuts'] as const
 export const nativeBuildArgs = (arch: MacArch): string[][] => NATIVE_HELPERS.map((name) => [`native/${name}/build.sh`, '--arch', arch])
+
+/**
+ * Whether `package-drm.mjs` copies the extension of Shortcuts and its addon. The extension is named under Lucium's identifier. build.sh leaves it
+ * out on a Mac without Xcode when nothing is signed: the build goes on without it. A build that goes to Apple asks for it all the same, and fails.
+ */
+export const carriesShortcuts = (build: { trial: boolean; asLucium: boolean; apple: boolean; built: boolean }): boolean =>
+  !build.trial && build.asLucium && (build.apple || build.built)
 
 /** The architecture flag of electron-builder: none for Apple silicon (its default on this Mac, unchanged), `--x64` for Intel. */
 export const builderArchArgs = (arch: MacArch): string[] => (arch === 'x64' ? ['--x64'] : [])

@@ -8,7 +8,8 @@
 //   - the commands are a fixed list (below), each with the parameters it takes; an unknown command, an unknown or repeated parameter, a
 //     fragment, a port, a login, a path, a control character, a long value: all refused;
 //   - nothing here reads or erases anything, and nothing answers (no reply, no x-callback-url): the caller learns nothing about the state.
-//     A command that did read or erase would have to ask the user first, in a native box; none does, so none is on the list;
+//     A command that did read or erase would have to ask the user first, in a native box; none does, so none is on the list (reading the open
+//     tabs is an action of Shortcuts, on a host of its own that asks that way: shortcuts.ts);
 //   - what is opened is a web address (http or https, no login in it), never `file:`, `javascript:`, `data:` or another `lucium:` command;
 //   - a flood is cut: at most `AUTOMATION_RATE.max` commands in `AUTOMATION_RATE.windowMs`;
 //   - an application that is locked takes none (the command is dropped, not kept for later).

@@ -12,6 +12,16 @@ public enum PageShare {
         return components.url
     }
 
+    /// « Copy as Markdown »: `[title](address)`. The brackets and backslashes of the title are escaped, and the parentheses of the address are written
+    /// as `%28` and `%29`, so that neither ends the link early. A page with no title is named by its address.
+    public static func markdownLink(title: String, url: URL) -> String {
+        let trimmed = title.split(whereSeparator: \.isNewline).joined(separator: " ").trimmingCharacters(in: .whitespaces)
+        let name = (trimmed.isEmpty ? url.absoluteString : trimmed)
+            .replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "[", with: "\\[").replacingOccurrences(of: "]", with: "\\]")
+        let address = url.absoluteString.replacingOccurrences(of: "(", with: "%28").replacingOccurrences(of: ")", with: "%29")
+        return "[\(name)](\(address))"
+    }
+
     /// The name proposed for a page saved as PDF: the title of the page, cleaned, with ".pdf". The twin of `pdfFileName` in `src/shared/pdf-source.ts`
     /// (the same vectors). A title is not a path: "AC/DC" must not lose "AC", so a slash and a colon become a dash. A page with no title gets
     /// `fallback` (the Mac says "page"; the application can give the host).

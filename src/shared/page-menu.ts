@@ -29,7 +29,7 @@ export interface DrawnEntry {
 }
 
 /** The icons of the family a template may ask for: the view draws one by its name and throws on a name that has no file (a test reads each in ui/icons). */
-export const MENU_GLYPHS = ['pin', 'settings', 'search', 'translate', 'capture', 'annotate', 'json', 'brush', 'share', 'document', 'split', 'qr', 'capture-area', 'capture-visible', 'capture-page', 'folder', 'pin-off', 'sun', 'sleep', 'copy', 'tab', 'reload', 'sound', 'muted', 'book', 'bookmark', 'mini-window', 'space', 'remind', 'archive', 'download', 'reader', 'cache-clear'] as const
+export const MENU_GLYPHS = ['pin', 'settings', 'search', 'translate', 'capture', 'annotate', 'json', 'brush', 'share', 'document', 'split', 'qr', 'capture-area', 'capture-visible', 'capture-page', 'folder', 'pin-off', 'sun', 'sleep', 'copy', 'tab', 'reload', 'sound', 'muted', 'book', 'bookmark', 'mini-window', 'space', 'remind', 'archive', 'download', 'reader', 'cache-clear', 'code', 'trash'] as const
 export type MenuGlyph = (typeof MENU_GLYPHS)[number]
 
 /** Lucium's own entries on the first level, separators and « Plus » not counted (MENUS.md, rule 1). */
@@ -271,6 +271,8 @@ export interface DrawnMenuMessage {
   y: number
   /** `end`: the menu's right edge is at `x` (it hangs from a button), not its left one. */
   align?: 'end'
+  /** The menu stands over `y` (the top of a button at the foot of the window), even where it would fit below. */
+  above?: true
   label: string
   /** Settings › Interface, only when not the default: this view draws no snapshot, so it is told (shared/density.ts). */
   density?: Density
@@ -320,13 +322,14 @@ export const MENU_MARGIN = 4
 
 /**
  * Where the menu opened at `at` goes so that it is never cut (§ 4.5): to the right of and below the pointer, else to its left, and above it when it
- * does not fit below; a menu taller than the window starts at its top (it scrolls).
+ * does not fit below; a menu taller than the window starts at its top (it scrolls). `above`: it stands over `at.y`, from `at.x`, moved in at the right
+ * edge so that it stays over its button.
  */
-export function placeMenu(at: Point & { align?: 'end' }, menu: Size, area: Size, margin = MENU_MARGIN): Point {
+export function placeMenu(at: Point & { align?: 'end'; above?: true }, menu: Size, area: Size, margin = MENU_MARGIN): Point {
   const right = area.width - margin
   const bottom = area.height - margin
-  let x = at.align !== 'end' && at.x + menu.width <= right ? at.x : at.x - menu.width
-  let y = at.y + menu.height <= bottom ? at.y : at.y - menu.height
+  let x = at.align !== 'end' && (at.above || at.x + menu.width <= right) ? at.x : at.x - menu.width
+  let y = !at.above && at.y + menu.height <= bottom ? at.y : at.y - menu.height
   x = Math.max(margin, Math.min(x, right - menu.width))
   y = Math.max(margin, Math.min(y, bottom - menu.height))
   return { x, y }

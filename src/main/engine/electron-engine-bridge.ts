@@ -189,7 +189,7 @@ export abstract class ElectronEngineBridge extends ElectronEngineBase {
   /**
    * A window of the application took the focus: the extension runtime of every profile is told that it is the window the user is in. The library learns of a focus only
    * for a window that already has a page of its profile, so without this a new window the user starts working in is not "the current window" of any extension until the
-   * user has left it and come back. The popup of an icon, Settings and the mini windows take the focus too and are none of that.
+   * user has left it and come back. The popup of an icon and Settings take the focus too and are none of that, nor is a mini window or a web application that offers no extension.
    */
   protected followFocusedWindow(windowId: number): void {
     if (this.hooks?.hasWindow?.(windowId) !== true) return
@@ -225,6 +225,11 @@ export abstract class ElectronEngineBridge extends ElectronEngineBase {
   /** Registers how « Signaler un problème… » is opened from the page of a crashed tab; set once by the shell. */
   setProblemReporter(reporter: (pageId: string) => (() => void) | undefined): void {
     this.problemReporter = reporter
+  }
+
+  /** Registers how the task manager is opened from the page of a crashed tab; set once by the shell. */
+  setTaskManagerOpener(opener: (pageId: string) => (() => void) | undefined): void {
+    this.taskManagerOpener = opener
   }
 
   /** Register a handler for toggling block exceptions for a page. */

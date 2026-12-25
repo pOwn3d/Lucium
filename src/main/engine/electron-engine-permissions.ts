@@ -1,6 +1,7 @@
 // A layer of the class ElectronEngine (electron-engine.ts; the order of the layers: docs/architecture.md). The permissions of the pages and the questions
 // they lead to: the system boxes, the share of a screen, the choice of a device, the web hardware.
 
+import type { CertificateVerdict, OfferedCertificate } from '@shared/client-certificate'
 import { BrowserWindow, desktopCapturer, dialog, Menu, screen, systemPreferences, type IpcMainEvent, type MenuItemConstructorOptions, type Session, type WebContents, webContents as allWebContents, type WebFrameMain } from 'electron'
 import { isAuthContents } from './web-auth'
 import { appLinkPermission, externalSchemeOf, fileSystemDetail, mayRemember, permissionSheet, questionPlace, routePermission } from '@shared/permissions'
@@ -180,12 +181,20 @@ export abstract class ElectronEnginePermissions extends ElectronEngineProfile {
   }
 
   /**
-   * A server asked the page of `contents` for a client certificate and was given none (shell/certificates.ts). True when the shell was told, to
+   * A server asked the page of `contents` for a client certificate where no sheet can be shown (shell/certificates.ts). True when the shell was told, to
    * say it in the window of that page; false for contents that are not a page of a tab (a popup, a request of the application itself).
    */
   clientCertificateRefused(contents: unknown, site: string): boolean {
-    const page = contents !== null && typeof contents === 'object' && typeof (contents as { id?: unknown }).id === 'number' ? this.pageOfContents(contents as WebContents) : undefined
-    return page !== undefined && page.clientCertificateRefused(site)
+    return this.certificatePageOf(contents)?.clientCertificateRefused(site) ?? false
+  }
+
+  /** The sheet of the tab of `contents` that asks which certificate to present; null for contents that are not a page with that sheet. */
+  askClientCertificate(contents: unknown, site: string, certificates: OfferedCertificate[], withdrawn?: AbortSignal): Promise<CertificateVerdict> | null {
+    return this.certificatePageOf(contents)?.askClientCertificate(site, certificates, withdrawn) ?? null
+  }
+
+  private certificatePageOf(contents: unknown) {
+    return contents !== null && typeof contents === 'object' && typeof (contents as { id?: unknown }).id === 'number' ? this.pageOfContents(contents as WebContents) : undefined
   }
 
   /**
@@ -273,11 +282,18 @@ export abstract class ElectronEnginePermissions extends ElectronEngineProfile {
       listSources: async () => (await desktopCapturer.getSources({ types: ['screen', 'window'], thumbnailSize: { width: 0, height: 0 }, fetchWindowIcons: false })).map(({ id, name, display_id }) => ({ id, name, displayId: display_id })),
       context: (request) => {
         const page = this.pageOfFrame(request)
+        // The tabs are offered by the sheet only: the menu of a page without it (and of Linux under Wayland) lists what the system lists.
+        const sheet = page?.hasSharePicker === true && sharePickerKind(process.platform, process.env['XDG_SESSION_TYPE']) === 'sheet'
         return {
+          ...(sheet ? page.shareableTabs() : {}),
           displays: screen.getAllDisplays().map((d) => ({ id: String(d.id), label: d.label, width: d.size.width, height: d.size.height })),
           excluded: this.shareExclusions(),
           ownId: page && !page.window.isDestroyed() ? page.window.getMediaSourceId() : null
         }
+      },
+      tabFrame: (tabId) => {
+        const page = this.pages.get(tabId)
+        return page && !page.webContents.isDestroyed() ? page.webContents.mainFrame : null
       },
       thumbnails: async (ids) => {
         const wanted = new Set(ids)
@@ -294,13 +310,14 @@ export abstract class ElectronEnginePermissions extends ElectronEngineProfile {
         // Linux under Wayland keeps the portal of the system and the menu: the sources are one stream there, and no sheet can show them (docs/architecture.md).
         const sheet = page?.hasSharePicker === true && sharePickerKind(process.platform, process.env['XDG_SESSION_TYPE']) === 'sheet'
         const answer = sheet
-          ? await page.askShare({ site: shareSiteOf(request.frame?.url ?? ''), choices, lastId: ask.lastId, audioRequested: request.audioRequested, platform: process.platform, thumbnails: ask.thumbnails })
+          ? await page.askShare({ site: shareSiteOf(request.frame?.url ?? ''), choices, lastId: ask.lastId, audioRequested: request.audioRequested, platform: process.platform, ...(ask.space !== undefined ? { space: ask.space } : {}), ...(ask.screenBlocked ? { screenBlocked: true as const } : {}), thumbnails: ask.thumbnails })
           : await this.chooseShare(request, choices.map((c) => ({ id: c.id, label: c.label }))).then((id): ShareAnswer | null => (id === null ? null : { id, audio: true }))
         const picked = answer?.id ?? null
         // A trace of every request, for the annotation of a window. The verdict (which window of Lucium it is, if any) is traced by the browser
         // that owns the window. The name is not traced: a window name is often the title of its page.
         console.info(`[annotate-share] choix: id=${picked ?? 'aucun'} fenetre-demandeuse=${own ?? 'inconnue'} page=${page ? 'oui' : 'non'}`)
-        if (picked !== null) {
+        if (picked?.startsWith('tab:')) page?.noteTabShare(picked.slice('tab:'.length), shareSiteOf(request.frame?.url ?? ''))
+        else if (picked !== null) {
           page?.noteScreenShare()
           page?.ownWindowShared(picked)
         }

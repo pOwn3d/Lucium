@@ -69,11 +69,9 @@ struct KeptPagesScreen: View {
                     }
                 }
             }
-            .confirmationDialog("kept.later.clear.title", isPresented: $confirmsClear, titleVisibility: .visible) {
-                Button("kept.later.clear", role: .destructive) { model.clearReadLater() }
-            } message: {
-                Text("kept.later.clear.message")
-            }
+            .adaptiveConfirmation(Text("kept.later.clear.title"), isPresented: $confirmsClear,
+                                  choices: { [DialogChoice(Text("kept.later.clear"), role: .destructive) { model.clearReadLater() }] },
+                                  message: Text("kept.later.clear.message"))
             .onChange(of: model.keptList) { tag = nil }
         }
     }
@@ -100,7 +98,7 @@ struct KeptPagesScreen: View {
             ForEach(shown) { mark in
                 row(address: mark.url, title: mark.title, detail: mark.tags.isEmpty ? nil : mark.tags.map { "#" + $0 }.joined(separator: " "), age: nil) {
                     Button(role: .destructive) { model.removeBookmark(mark) } label: { Label { Text("kept.remove") } icon: { IconView(.trash) } }
-                        .tint(Color.danger)
+                        .tint(Color.deleting)
                 }
             }
         }
@@ -143,7 +141,7 @@ struct KeptPagesScreen: View {
             ForEach(shown) { page in
                 row(address: page.url, title: page.title, detail: nil, age: Date(timeIntervalSince1970: page.savedAt / 1000)) {
                     Button(role: .destructive) { model.removeReadLater(page) } label: { Label { Text("kept.remove") } icon: { IconView(.trash) } }
-                        .tint(Color.danger)
+                        .tint(Color.deleting)
                 }
             }
         }

@@ -37,6 +37,16 @@ function identityOf(path: string): FileIdentity | null {
   }
 }
 
+/** Nothing is at this path any more (moved or deleted). Another file or a link in its place is not "gone": it is simply not offered. */
+function missing(path: string): boolean {
+  try {
+    lstatSync(path)
+    return false
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === 'ENOENT'
+  }
+}
+
 export function unchanged(file: RecentFile): boolean {
   const now = identityOf(file.path)
   return now !== null && now.dev === file.identity.dev && now.ino === file.identity.ino && now.size === file.identity.size && now.mtimeMs === file.identity.mtimeMs
@@ -58,13 +68,17 @@ export function rememberDownload(download: DownloadInfo): void {
   if (downloads.size > DOWNLOADS_KEPT) downloads.delete(downloads.keys().next().value!)
 }
 
-/** Newest first: the captures, and the downloads still in the list (a row the person removed is not offered), each still the file that was noted. */
-export function recentFiles(rows: readonly DownloadInfo[]): RecentFile[] {
+/**
+ * Newest first: the captures, and the downloads still in the list (a row the person removed is not offered), each still the file that was noted,
+ * or gone from its place (the sheet lists it greyed).
+ */
+export function recentFiles(rows: readonly DownloadInfo[]): Array<RecentFile & { gone: boolean }> {
   const listed = rows.flatMap((row) => downloads.get(row.id) ?? [])
   const seen = new Set<string>()
   return [...listed, ...captures]
     .sort((a, b) => b.at - a.at)
-    .filter((file) => !seen.has(file.path) && seen.add(file.path) && unchanged(file))
+    .filter((file) => !seen.has(file.path) && seen.add(file.path))
+    .flatMap((file): Array<RecentFile & { gone: boolean }> => (unchanged(file) ? [{ ...file, gone: false }] : missing(file.path) ? [{ ...file, gone: true }] : []))
 }
 
 /** For the tests: the lists of a new launch. */

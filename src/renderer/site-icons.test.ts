@@ -65,9 +65,9 @@ describe('the components that draw an icon of the state', () => {
     expect(direct.filter((line) => !/^(ExtensionReview|ExtensionsPage)\.tsx: /.test(line))).toEqual([])
   })
 
-  it('are the eight that did, each drawing what iconSource gives', () => {
+  it('are the nine that did, each drawing what iconSource gives', () => {
     const using = sources.filter(({ text }) => /iconSource\(/.test(text)).map(({ file }) => file).sort()
-    expect(using).toEqual(['Bookmarks.tsx', 'CommandBar.tsx', 'Panels.tsx', 'ReadLater.tsx', 'SidebarRows.tsx', 'TabCycle.tsx', 'TabGrid.tsx', 'TabSearch.tsx', 'littlearc.tsx'])
+    expect(using).toEqual(['Bookmarks.tsx', 'CommandBar.tsx', 'Panels.tsx', 'ReadLater.tsx', 'SharePicker.tsx', 'SidebarRows.tsx', 'TabCycle.tsx', 'TabGrid.tsx', 'TabSearch.tsx', 'littlearc.tsx'])
   })
 })
 

@@ -171,9 +171,8 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 .pref-open:hover { color: var(--text); text-decoration: underline; }
 .pref-open:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 2px; border-radius: 4px; }
 .settings-searching .pref-open { display: block; }
-.settings-searching .pref-intro, .settings-searching .links-text, .settings-searching .pref-sep, .settings-searching .shortcuts-callout, .settings-searching .shortcuts-layout, .settings-searching .profile-box,
+.settings-searching .pref-intro, .settings-searching .links-text, .settings-searching .pref-sep, .settings-searching .shortcuts-layout, .settings-searching .profile-list,
 .settings-searching .results-cat > .pref-note, .settings-searching .results-cat > .pref-message { display: none; }
-.settings-searching .profiles-layout { display: block; margin-top: 0; }
 /* « Pour commencer »: the way from a section to its category, and the count of the optional features at its foot; neither is a result */
 .settings-window .link-button.home-open { flex: none; font-size: var(--t-s); font-weight: var(--w-semibold); }
 .home-open::after { content: '›'; margin-left: 4px; } /* a flex item: a leading space would collapse */
@@ -219,7 +218,7 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 .features-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin: 0 0 var(--sp-2); }
 .features-tools .lu-search { width: 200px; }
 /* The cost tags that filter the lines: pressed, the tag keeps the lines that carry it. */
-.features-costs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 var(--sp-2); }
+.features-costs { margin: 0 0 var(--sp-2); color: var(--text-2); font-size: var(--t-s); line-height: 2.1; }
 .features-cost { min-height: 24px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: var(--r-s); background: transparent; color: var(--text-2); font: inherit; font-size: var(--t-s); cursor: pointer; }
 .features-cost:hover { background: var(--tile-hover); color: var(--text); }
 .features-cost[aria-pressed='true'] { background: var(--accent-soft); border-color: var(--accent-text); color: var(--accent-text); font-weight: var(--w-semibold); }
@@ -231,6 +230,8 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 .feature-fold-head::-webkit-details-marker { display: none; }
 .feature-fold-head h3 { margin: 0; font-size: var(--t-m); font-weight: var(--w-semibold); color: var(--text); }
 .feature-fold-count { margin-left: auto; font-size: var(--t-s); color: var(--text-3); font-variant-numeric: tabular-nums; }
+/* The hover wash takes too much of the contrast of text-3 (design-tokens.test.ts). */
+.feature-fold-head:hover .feature-fold-count { color: var(--text-2); }
 .feature-fold-head .lu-icon { display: inline-flex; color: var(--text-2); transition: transform var(--dur); }
 .feature-fold:not([open]) > .feature-fold-head .lu-icon { transform: rotate(-90deg); }
 .feature-fold-head:hover { background: var(--tile-hover); }
@@ -290,7 +291,7 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 .settings-window .lu-select.pop .lu-select-btn { min-width: 154px; }
 .settings-window input.field { height: 24px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--ligne-forte, var(--text-3)); background: var(--surface); color: var(--s-text); font-size: 13px; }
 .settings-window input.field:focus { border-color: transparent; outline: 2px solid var(--focus); outline-offset: -1px; } /* the ring replaces the contour of the field (SPEC § 19.3) */
-.settings-window input.field::placeholder { color: var(--text-3); }
+.settings-window input.field::placeholder { color: var(--text-2); }
 .settings-window input.field[aria-invalid='true'] { border-color: var(--s-danger); }
 .settings-window .field.wide { width: 100%; max-width: none; }
 .settings-window .link-button { margin-right: 0; color: var(--accent-text); text-decoration: none; font-size: 12px; }
@@ -352,22 +353,24 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 .pref-sep + .links-text { margin-top: 18px; }
 
 /* ---- Profiles: the list to pick from on the left, the picked profile's settings on the right ---- */
-.profiles-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; margin-top: 12px; }
-.profile-box { display: flex; flex-direction: column; height: 220px; margin: 0 -1px; border: 2px solid var(--line-strong); border-radius: 10px; background: var(--surface-2); overflow: hidden; }
-.profile-box-head { flex: none; height: 28px; padding: 7px 15px 0; background: var(--surface-3); border-bottom: 1px solid var(--line-strong); box-shadow: 0 1px 0 var(--line); color: var(--text-2); font-size: 12px; line-height: 15px; font-weight: 700; }
-.profile-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; padding: 13px 14px 0; }
-.profile-list button { display: flex; align-items: center; justify-content: space-between; gap: 6px; height: 32px; padding: 0 6px; border-radius: 10px; text-align: left; color: var(--text); font-size: 13px; }
-.profile-list button:hover { background: var(--tile); }
-.profile-list button.current { background: var(--accent-soft); }
-.profile-list button > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.profile-list .muted { color: var(--text-2); font-size: 12px; font-weight: 500; white-space: nowrap; }
-.profile-list button.current .muted { color: var(--text-2); }
-.profile-box-foot { flex: none; display: flex; align-items: center; height: 32px; border-top: 1px solid var(--line-strong); }
-.profile-box-foot button { position: relative; display: grid; place-items: center; width: 39px; height: 31px; color: var(--text); }
-.profile-box-foot button + button::before { content: ''; position: absolute; left: 0; top: 7px; bottom: 7px; width: 1px; background: var(--line); }
-.profile-box-foot button:disabled { color: var(--text-3); opacity: 1; }
-.profile-box-foot button:hover:not(:disabled) { background: var(--tile); }
-.profile-box-foot button svg { display: block; width: 16px; height: 16px; }
+.profile-row { gap: 8px; }
+.profile-pick { display: flex; flex: 1; align-items: center; gap: 10px; min-width: 0; min-height: 46px; padding: 6px 0; border: 0; background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.profile-pick:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: -2px; border-radius: var(--r-s); }
+.profile-avatar { display: grid; flex: none; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--tile); font-weight: var(--w-semibold); }
+.profile-pick.current .profile-avatar { background: var(--accent-soft); color: var(--accent-text); box-shadow: 0 0 0 2px var(--accent-text); }
+.profile-name { display: block; min-width: 0; overflow-wrap: anywhere; }
+.profile-name .pref-hint, .subpage-open .pref-hint { display: block; }
+.profile-scope { margin: 0; }
+.pref-new { margin-left: 6px; }
+.pref-keys { display: inline-flex; gap: 3px; }
+.pref-keys kbd { min-width: 22px; padding: 2px 5px; border: 1px solid var(--line-strong); border-radius: 5px; color: var(--text-2); font: inherit; font-size: var(--t-s); text-align: center; }
+.keyword-chip { margin-right: 6px; padding: 1px 6px; border-radius: 5px; background: var(--tile); }
+.features-others { margin: var(--sp-4, 16px) 0 var(--sp-2); font-size: var(--t-m); font-weight: var(--w-semibold); color: var(--text); }
+/* Folded sections that follow one another are the rows of one card. */
+.feature-fold:not([open]) { margin-bottom: 0; border: 1px solid var(--s-line); border-bottom-width: 0; background: var(--s-card); }
+.feature-fold:not([open]) > .feature-fold-head { padding: 0 12px; border-bottom: 1px solid var(--s-line); }
+.feature-fold[open] + .feature-fold:not([open]), .features-others + .feature-fold:not([open]) { border-radius: var(--r-m) var(--r-m) 0 0; }
+.feature-fold:not([open]):last-of-type, .feature-fold:not([open]):has(+ .feature-fold[open]) { margin-bottom: var(--sp-2); border-radius: 0 0 var(--r-m) var(--r-m); }
 .profile-details { display: flex; flex-direction: column; min-width: 0; margin-top: 1px; }
 .profile-details .pref-section { margin-bottom: 8px; }
 
@@ -384,12 +387,8 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 .nav-row:hover { background: var(--tile); }
 
 /* ---- Shortcuts ---- */
-.shortcuts-callout { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; width: auto; min-height: 36px; margin: 0 0 16px; padding: 6px 15px 6px 16px; border-radius: 8px; background: var(--tile-active); color: var(--text); }
-.shortcuts-callout .button { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 12px 0 8px; border-radius: 6px; background: var(--accent); color: var(--on-accent); line-height: 24px; }
-.shortcuts-callout .button:hover:not(:disabled) { background: var(--accent-strong); }
-.shortcuts-callout .button svg { width: 12px; height: 12px; }
 .shortcuts-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 15px; }
-.shortcuts-box { display: flex; flex-direction: column; height: 380px; margin: 0 -1px; border: 2px solid var(--line-strong); border-radius: 10px; background: var(--surface-2); overflow: hidden; }
+.shortcuts-box { display: flex; flex-direction: column; height: 380px; border: 1px solid var(--s-line); border-radius: var(--r-m); background: var(--s-card); overflow: hidden; }
 .shortcuts-search { position: relative; flex: none; height: 39px; background: var(--tile-hover); display: flex; align-items: center; padding: 0 16px; gap: 8px; color: var(--text-2); }
 .shortcuts-search svg { flex: none; width: 15px; height: 15px; color: var(--text-2); }
 .shortcuts-search input { flex: 1; min-width: 0; height: 24px; border: 0; background: transparent; color: var(--text); font-size: 13px; outline: none; padding: 0; user-select: text; }
@@ -421,14 +420,11 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 .shortcut-reset { flex: none; color: var(--accent-text); font-size: 11px; }
 .shortcut-empty { margin: 24px 0; text-align: center; }
 .shortcuts-aside { display: flex; flex-direction: column; min-height: 0; gap: 4px; padding-top: 0; }
-.keycaps { display: flex; gap: 4px; margin: 2px 0 24px; }
-.keycap { position: relative; display: grid; place-items: center; width: 64px; height: 64px; border-radius: 12px; background: #0d6cf0; box-shadow: inset 0 0 0 2px #1a82ff, 0 0 0 1px #0a4fb3; }
-.keycap::after { content: ''; position: absolute; left: 4px; right: 4px; top: 4px; bottom: 6px; border-radius: 8px; background: linear-gradient(#bcd6f6, #8ebbee); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.5); }
-.keycap svg { position: relative; z-index: 1; width: 30px; height: 30px; color: #1166e0; }
 .shortcuts-aside h2 { margin: 0 0 8px; font-size: 13px; line-height: 16px; font-weight: 700; color: var(--text); }
 .shortcuts-aside p { margin: 0; max-width: none; font-size: 12px; line-height: 15px; color: var(--text-3); }
 .shortcuts-notice-text { margin-top: 12px; max-width: 200px; color: var(--text); font-size: 12px; line-height: 15px; }
 .shortcuts-notice .link-button { margin-top: 3px; color: var(--accent-text); font-size: 12px; }
+.shortcuts-aside .shortcuts-essentials { align-self: flex-start; margin-top: 8px; }
 .shortcuts-aside-foot { position: relative; display: flex; align-items: center; gap: 4px; margin-top: 8px; padding-bottom: 0; }
 .shortcuts-aside-foot .button { width: 141px; padding: 0; }
 .round-button { position: relative; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--tile-hover); color: var(--text); }

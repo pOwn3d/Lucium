@@ -129,3 +129,15 @@ export function restoreDefaultSiteSearches(current: readonly SiteSearch[], defau
 /** Whether two lists of searches are the same, entry by entry (the undo of a restore is offered only while the list is still the one it made). */
 export const sameSiteSearches = (a: readonly SiteSearch[], b: readonly SiteSearch[]): boolean =>
   a.length === b.length && a.every((search, i) => search.keyword === b[i]!.keyword && search.name === b[i]!.name && search.url === b[i]!.url)
+
+/** The searches as a person counts them: the keywords of one name and address are one search, in the order of its first keyword. */
+export function groupSiteSearches(list: readonly SiteSearch[]): { name: string; url: string; keywords: string[] }[] {
+  const groups = new Map<string, { name: string; url: string; keywords: string[] }>()
+  for (const { keyword, name, url } of list) {
+    const key = JSON.stringify([name, url])
+    const group = groups.get(key)
+    if (group) group.keywords.push(keyword)
+    else groups.set(key, { name, url, keywords: [keyword] })
+  }
+  return [...groups.values()]
+}

@@ -21,6 +21,7 @@ import type { ReleaseOutcome } from '@shared/resources'
 import type { VideoPauseReason } from '@shared/video-load-pause'
 import type { DownloadInfo, FindState, HistoryEntry, PermissionRequest, RuntimeState, SplitView, TabItem } from '@shared/model'
 import type { AuthRequest, Credentials } from '@shared/http-auth'
+import type { CertificateVerdict, ClientCertRequest } from '@shared/client-certificate'
 import type { DialogRequest, PromptAnswer } from '@shared/page-dialog'
 import { AutoPipMemory } from '@shared/auto-pip'
 import { NoticeLog } from '@shared/notice-log'
@@ -117,10 +118,10 @@ export const DEAD_TABS_LAUNCH_SETTLE_MS = 30_000
 /** The tabs that wake with the application get their page by batches of this many, this long apart: dozens made at once came out black. */
 export const LAUNCH_WAKE_BATCH = 6
 export const LAUNCH_WAKE_GAP_MS = 2_000
-/** The theme panel sits beside the sidebar so the sidebar shows the theme live while it is edited (420 px, a list of themes and the drawing of the sidebar). */
-export const THEME_WIDTH = 440
-// Room for the list, the colours, the sliders and the foot; the advanced controls (the pad alone is 340) scroll inside the panel.
-export const THEME_MAX_HEIGHT = 680
+/** The theme panel sits beside the sidebar so the sidebar shows the theme live while it is edited (470 px: six videos of 62 px across). */
+export const THEME_WIDTH = 470
+// The colour, the videos, the playing and the foot without a scroll on a window 900 px high; the advanced controls scroll inside the panel.
+export const THEME_MAX_HEIGHT = 880
 /** The floating sidebar hides as soon as the pointer leaves it; this is only the margin that keeps it from flickering at its edge. */
 export const FLOAT_HIDE_DELAY_MS = 60
 export const MAX_DOWNLOADS_KEPT = 50
@@ -315,6 +316,15 @@ export interface Peek {
   faviconUrl?: string
 }
 
+/** A certificate question that waits for its answer (browser-dialogs.ts). */
+export interface CertificateQuestion {
+  pageId: string
+  request: ClientCertRequest
+  resolve: (verdict: CertificateVerdict) => void
+  /** Aborted when another page of the site was answered: the sheet goes. */
+  withdrawn?: AbortSignal
+}
+
 /** How the events of a page are handed to the browser of another window, when the page goes there as it is (see `Browser.adoptPage`). */
 export const pageRelays = new WeakMap<Page, (events: PageEvents) => void>()
 
@@ -467,6 +477,12 @@ export abstract class BrowserBase {
   protected readonly authAnswers = new Map<string, { pageId: string; resolve: (credentials: Credentials | null) => void }>()
   protected readonly authPages = new Map<string, { tail: Promise<void>; pending: number; refused: AuthRequest[] }>()
   protected authCounter = 0
+  /** Client certificate sheets: one at a time, after what is on screen, each tied to the page that waits (browser-dialogs.ts). */
+  protected readonly certificateQueue: ClientCertRequest[] = []
+  protected readonly certificateAnswers = new Map<string, CertificateQuestion>()
+  protected certificateCounter = 0
+  /** The sheet on screen and when it was put there: a « Continuer » that comes too soon after is not an answer. */
+  protected certificateShown: { id: string; at: number } | null = null
   /** What to do with the answer of the sheet « Lucium {version} est disponible » on screen (browser-dialogs.ts `offerUpdateSheet`): null when none is waiting for one. */
   protected updateAnswer: ((choice: UpdateChoice) => void) | null = null
   /** Extension sheets (before an install or an update from the Web Store): shown one at a time, after what is on screen. */
@@ -663,6 +679,10 @@ export abstract class BrowserBase {
   protected unsubscribeSaver: (() => void) | null = null
   protected unsubscribeEnergy: (() => void) | null = null
   protected unsubscribeScrollBars: (() => void) | null = null
+  protected unsubscribeDifferentiate: (() => void) | null = null
+  protected unsubscribeSiteIcons: (() => void) | null = null
+  /** The last count the engine gave (`onSiteIconsAgain`): the interface asks again for the icons it drew a letter for. */
+  protected siteIconRetries = 0
   /** Looks at the watched pages now and then (only the main window runs it, and nothing runs while no page is watched). */
   protected pageWatcher: PageWatcher | null = null
   protected pageWatchGapMs = PAGE_WATCH_GAP_MS
@@ -922,6 +942,7 @@ export abstract class BrowserBase {
   protected abstract splitPanes(stage: Bounds, split: SplitView): Bounds[]
   protected abstract stageRect(): Bounds
   protected abstract pageStage(stage?: Bounds): Bounds
+  protected abstract paneRoom(tabId: string, pane: Bounds): Bounds
   protected abstract phoneRoom(tabId: string, pane: Bounds, bar?: boolean): Bounds
   abstract start(): void
   protected abstract startCycle(direction: 1 | -1, accelerator: string): boolean

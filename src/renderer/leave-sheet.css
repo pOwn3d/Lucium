@@ -1,0 +1,4 @@
+/* The question of a page that holds a navigation (LeaveSheet.tsx), on the frame of ui/ui.css: no icon, the host of the site in bold. Tokens only. */
+.lu-dialog[data-dialog='leave'] > .lu-gravity { display: none; }
+.lu-dialog[data-dialog='leave'] .lu-dialog-text p { margin: 0; overflow-wrap: anywhere; }
+.lu-dialog[data-dialog='leave'] .lu-dialog-text b { color: var(--texte); }

@@ -9,6 +9,22 @@ public enum TintContrast {
     /// How much of a colour of the theme is laid on the ground when nothing forbids it: the 35 % the sidebar, the sheets and the start page have always used.
     public static let paleOpacity = 0.35
 
+    /// The darkest ground a space may make in the light scheme and the lightest in the dark one, as relative luminances: past them the secondary text
+    /// (`InterfaceRole.tintedSecondaryText`) or an icon drops under its ratio (card 2149).
+    static let lightFloor = 0.50
+    static let darkCeiling = 0.078
+
+    /// How much of this colour is laid on the ground: the pale 35 %, less for a colour so strong that the ground would pass `lightFloor` or `darkCeiling`
+    /// (a navy or a black theme written on the Mac). Measured over the grouped ground, the worst one a space is laid on.
+    public static func opacity(under tint: HexColor, dark: Bool) -> Double {
+        let ground = dark ? HexColor(red: 0x1c, green: 0x1c, blue: 0x1e) : HexColor(red: 0xf2, green: 0xf2, blue: 0xf7)
+        for percent in stride(from: Int(paleOpacity * 100), to: 0, by: -1) {
+            let level = luminance(blend(tint, over: ground, opacity: Double(percent) / 100))
+            if dark ? level <= darkCeiling : level >= lightFloor { return Double(percent) / 100 }
+        }
+        return 0
+    }
+
     /// The relative luminance of WCAG 2.x, with the 0.03928 knee `relativeLuminance` of `a11y-audit.ts` uses.
     public static func luminance(_ color: HexColor) -> Double {
         func linear(_ value: Int) -> Double {

@@ -68,7 +68,9 @@ describe('the sections of « Fonctions en option »', () => {
       const theme = FEATURE_THEMES.find((one) => one.id === section.dataset['theme'])!
       const listed = theme.features.filter((id) => CATALOGUE_FEATURES.includes(id))
       const on = listed.filter((id) => isFeatureShownOn({ ...defaultSettings(), ...ON } as Settings, id)).length
-      expect(section.querySelector('.feature-fold-count')?.textContent, theme.id).toBe(tp('settings.fonctions-section-allumees', on, { all: listed.length }))
+      // An open section says « 4 allumées sur 8 », a folded one is a row with « 1 sur 6 » (mock-up Q12).
+      const count = section === drawn[0] ? tp('settings.fonctions-section-allumees', on, { all: listed.length }) : t('settings.fonctions-section-sur', { count: on, all: listed.length })
+      expect(section.querySelector('.feature-fold-count')?.textContent, theme.id).toBe(count)
       expect(section.querySelector('summary h3')?.textContent, theme.id).toBe(t(theme.title))
     }
   })

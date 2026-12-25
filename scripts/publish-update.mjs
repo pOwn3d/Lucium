@@ -43,7 +43,7 @@
 //
 //   node scripts/publish-update.mjs Lucium-Setup-1.1.7-x64.exe --platform win32-x64 --sha256 <sum of the CI run> --dry-run
 //
-//   --platform win32-x64|linux-x64-appimage|linux-x64-deb|linux-x64-rpm|linux-arm64-appimage|linux-arm64-deb   the file is the installer of that system, copied from the CI run on the tag (winlinux-<version> when it exists, else v<version>);
+//   --platform win32-x64|win32-arm64|linux-x64-appimage|linux-x64-deb|linux-x64-rpm|linux-arm64-appimage|linux-arm64-deb   the file is the installer of that system, copied from the CI run on the tag (winlinux-<version> when it exists, else v<version>);
 //                          its extension is the kind's (.exe, .AppImage, .deb, .rpm: Linux has one feed and one folder per kind); its folder of the server is "folders" of the channel in the file of the servers; the Mac's options
 //                          (--app, --installed-app, --build-log, --build-record, --no-dmg) are refused with it
 //   --sha256 <sum>         with --platform: the SHA-256 the CI run logged; the file must have it, and without it nothing is published
@@ -79,9 +79,9 @@
 //                          Default: the environment variable LUCIUM_PUBLISH_CONFIG, else
 //                          ~/Library/Application Support/lucium-secrets/publish-channels.json. It is only read, never written; a missing file or
 //                          channel is refused (nothing is guessed).
-//   The private key of the feed: feed-key.pem (and feed-key-next.pem, feed-key-previous.pem during a change of key) in
-//                          ~/Library/Application Support/lucium-secrets/, or in the folder the environment variable LUCIUM_FEED_KEY_DIR
-//                          names. Made by `node scripts/feed-key.mjs`, mode 600. Read to sign, never printed, never written.
+//   The private key of the feed: in the login keychain of this Mac (and the next and previous ones during a change of key). Made by
+//                          `node scripts/feed-key.mjs`. Read to sign, never printed. The publication refuses while one is left in a plain
+//                          file of ~/Library/Application Support/lucium-secrets/, or of the folder LUCIUM_FEED_KEY_DIR names.
 //   --ssh-key <path>       the key for ssh and scp (default: the environment variable LUCIUM_PUBLISH_SSH_KEY, else
 //                          ~/.ssh/id_ed25519). Passed by path to ssh; this script never opens it.
 //   --installed-app <app>  the app whose fuses the new build must equal (default /Applications/Lucium.app). It is only read.

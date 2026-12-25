@@ -5,39 +5,51 @@
  */
 .theme-pop { box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-2); align-content: start; width: 100%; max-height: 100%; padding: var(--sp-3) var(--sp-4) var(--sp-4); overflow-y: auto; border-radius: var(--r-xl); background: var(--surface); backdrop-filter: none; box-shadow: none; outline: 0; }
 .theme-pop .tp-head { display: flex; align-items: center; gap: var(--sp-2); }
-.theme-pop .tp-head h2 { flex: none; margin: 0; font-size: var(--t-l); font-weight: var(--w-semibold); }
-.theme-pop .tp-ctx { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-s); color: var(--text-3); }
+.theme-pop .tp-head h2 { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin: 0; font-size: var(--t-l); font-weight: var(--w-semibold); }
 .theme-pop .tp-back { flex: none; width: var(--target); padding: 0; }
 .theme-pop .tp-back svg { fill: none; stroke: currentColor; stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round; }
 .theme-pop .ip-seg { flex: none; }
-.theme-pop .tp-label { display: flex; white-space: nowrap; align-items: center; gap: var(--sp-2); min-height: 20px; margin-top: var(--sp-1); font-size: var(--t-xs); font-weight: var(--w-semibold); letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-3); }
-.theme-pop .tp-n { font-weight: var(--w-regular); letter-spacing: 0; font-variant-numeric: tabular-nums; }
-.theme-pop .tp-link { margin: 0 0 0 -6px; min-height: var(--target); padding: 0 6px; border: 0; border-radius: var(--r-s); background: none; color: var(--accent-text-settings); font: inherit; font-size: var(--t-xs); font-weight: var(--w-semibold); letter-spacing: 0; text-transform: none; cursor: pointer; }
+.theme-pop .tp-label { display: flex; white-space: nowrap; align-items: center; gap: var(--sp-2); min-height: 20px; margin-top: var(--sp-3); font-size: var(--t-m); font-weight: var(--w-semibold); color: var(--text); }
+.theme-pop .tp-n, .theme-pop .tp-aside { font-size: var(--t-s); font-weight: var(--w-regular); color: var(--text-3); font-variant-numeric: tabular-nums; }
+.theme-pop .tp-aside { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.theme-pop .tp-link { margin: 0 0 0 -6px; min-height: var(--target); padding: 0 6px; border: 0; border-radius: var(--r-s); background: none; color: var(--accent-text-settings); font: inherit; font-size: var(--t-s); font-weight: var(--w-semibold); letter-spacing: 0; text-transform: none; cursor: pointer; }
 .theme-pop .tp-link:hover:not(:disabled) { background: var(--tile); }
 /* The secondary grey, not a faded accent: at 0.4 opacity the label of a disabled link could not be read. */
 .theme-pop .tp-link:disabled { color: var(--text-3); opacity: 1; cursor: default; } /* opacity: `button:disabled` of styles.css fades it otherwise */
 
 /* the ready themes: a row of named pills, and the whole list once « Tous les thèmes » is open */
 .theme-pop .tp-list { display: grid; gap: 2px; max-height: 232px; overflow-y: auto; scrollbar-width: thin; }
-.theme-pop .tp-group { margin: var(--sp-2) 6px 2px; font-size: var(--t-xs); font-weight: var(--w-semibold); letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-3); }
+.theme-pop .tp-group { margin: var(--sp-2) 6px 2px; font-size: var(--t-s); font-weight: var(--w-semibold); letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-3); }
 .theme-pop .tp-theme { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: var(--sp-2); width: 100%; min-height: var(--target); padding: 2px 6px; border: 0; border-radius: var(--r-s); background: transparent; color: var(--text); font: inherit; font-size: var(--t-s); text-align: left; cursor: pointer; }
 .theme-pop .tp-theme i { width: 20px; height: 20px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--line-strong); }
 .theme-pop .tp-theme span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.theme-pop .tp-theme small { color: var(--text-3); font-size: var(--t-xs); }
+.theme-pop .tp-theme small { color: var(--text-3); font-size: var(--t-s); }
 .theme-pop .tp-theme:hover, .theme-pop .tp-theme:focus-visible { background: var(--tile); }
 .theme-pop .tp-theme[aria-pressed='true'] { background: var(--accent-soft); }
 /* On a tile or on the tint of the chosen theme, the small word takes the secondary text: the grey of a help text is measured on a plain surface. */
 .theme-pop .tp-theme:hover small, .theme-pop .tp-theme:focus-visible small, .theme-pop .tp-theme[aria-pressed='true'] small { color: var(--text-2); }
 .theme-pop .tp-theme:focus-visible { outline-offset: -2px; }
-.theme-pop .tp-hint { margin: var(--sp-1) 0 0; font-size: var(--t-xs); color: var(--text-3); }
-.theme-pop .tp-label .tp-all { display: inline-flex; align-items: center; gap: 4px; margin: 0; }
-/* Seven across, a little into the padding of the panel: « Catppuccin » holds on one line. */
-.theme-pop .tp-pills { display: grid; grid-template-columns: repeat(auto-fill, minmax(60px, 1fr)); margin: 0 calc(-1 * var(--sp-2)); }
-.theme-pop .tp-pills .tp-theme { display: flex; flex-direction: column; justify-content: flex-start; gap: 4px; padding: 4px 0; text-align: center; font-size: var(--t-xs); }
-.theme-pop .tp-pills .tp-theme i { width: 32px; height: 32px; }
-/* The name wraps between words only, on two lines at most, then « … » (the button carries the whole name as its title): graphiste 1.7. */
-.theme-pop .tp-pills .tp-theme span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; max-width: 100%; white-space: normal; overflow-wrap: normal; word-break: normal; line-height: 1.2; font-size: var(--t-xs); }
-.theme-pop .tp-pills .tp-theme[aria-pressed='true'] i { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
+.theme-pop .tp-hint { margin: var(--sp-1) 0 0; font-size: var(--t-s); color: var(--text-3); }
+.theme-pop .tp-label .tp-all { display: inline-flex; align-items: center; gap: 4px; margin: 0 0 0 var(--sp-2); }
+/* The background of the bar: the segment, the videos six across with their name under, and the rows of « Lecture ». */
+.theme-pop .tp-videos { display: grid; grid-template-columns: repeat(6, minmax(0, 62px)); gap: 10px; }
+.theme-pop .tp-video { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; padding: 0; border: 0; background: transparent; color: var(--text); font: inherit; cursor: pointer; }
+.theme-pop .tp-tile { display: block; width: 100%; height: 72px; overflow: hidden; border-radius: var(--r-s); background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); }
+.theme-pop .tp-tile img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.theme-pop .tp-video[aria-pressed='true'] .tp-tile { outline: 2px solid var(--accent); outline-offset: 2px; }
+.theme-pop .tp-video-name { max-width: 100%; font-size: var(--t-s); line-height: 1.2; text-align: center; overflow-wrap: anywhere; }
+.theme-pop .tp-media-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); }
+.theme-pop .tp-media-actions .tp-link { display: inline-flex; align-items: center; gap: 4px; margin: 0; }
+.theme-pop .tp-row { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); font-size: var(--t-m); }
+.theme-pop .tp-row input[type='range'] { width: 180px; flex: none; accent-color: var(--accent); }
+:where(.theme-pop) input[type='checkbox'][role='switch'] { -webkit-appearance: none; appearance: none; flex: none; position: relative; width: 34px; height: 20px; margin: 0; border-radius: 10px; background: var(--line-strong); cursor: pointer; transition: background 0.12s; }
+:where(.theme-pop) input[type='checkbox'][role='switch']::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--surface); transition: transform 0.12s; }
+:where(.theme-pop) input[type='checkbox'][role='switch']:checked { background: var(--accent); }
+:where(.theme-pop) input[type='checkbox'][role='switch']:checked::after { background: var(--on-accent); transform: translateX(14px); }
+:where(.theme-pop) input[type='checkbox'][role='switch']:disabled { opacity: 0.45; cursor: default; }
+@media (prefers-reduced-motion: reduce) { :where(.theme-pop) input[type='checkbox'][role='switch'], :where(.theme-pop) input[type='checkbox'][role='switch']::after { transition: none; } }
+.theme-pop .tp-more summary { min-height: var(--target); display: flex; align-items: center; font-size: var(--t-s); color: var(--text-2); cursor: pointer; }
+.theme-pop p.tp-readability { margin: var(--sp-2) 0 0; padding: 10px var(--sp-3); border-radius: var(--r-s); background: var(--surface-2); font-size: var(--t-s); color: var(--text-2); }
 .theme-pop .tp-links { display: flex; gap: var(--sp-3); }
 
 /* the colour to start from: named swatches, the chosen one ringed in the text colour */
@@ -46,7 +58,7 @@
 .theme-pop .tp-swatch[aria-pressed='true'] { border-color: var(--text); box-shadow: inset 0 0 0 2px var(--surface); }
 .theme-pop .tp-swatch:focus-visible { border-radius: 50%; }
 .theme-pop .tp-sliders { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: var(--sp-3); align-items: end; margin-top: var(--sp-1); }
-.theme-pop .tp-sliders :is(label, .tp-field) { display: grid; gap: 2px; font-size: var(--t-xs); color: var(--text-2); }
+.theme-pop .tp-sliders :is(label, .tp-field) { display: grid; gap: 2px; font-size: var(--t-s); color: var(--text-2); }
 .theme-pop .tp-sliders input[type='range'] { width: 100%; min-width: 0; height: var(--target); margin: 0; accent-color: var(--accent); }
 .theme-pop .tp-sliders .tp-field .lu-select { justify-self: start; }
 
@@ -69,7 +81,7 @@
 .segmented button.current { background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); color: var(--text); font-weight: var(--w-semibold); }
 .code-row { display: flex; align-items: center; gap: 6px; margin: 3px 0; }
 .code-row .tk-field { flex: 1; min-width: 0; font-size: var(--t-s); }
-.code-row .tk-field.code-text { font-family: var(--mono); font-size: var(--t-xs); }
+.code-row .tk-field.code-text { font-family: var(--mono); font-size: var(--t-s); }
 .code-row .tk-btn { flex: none; }
 
 /* notices and the foot */
@@ -78,7 +90,6 @@
 .theme-pop .tp-foot { display: flex; align-items: center; gap: var(--sp-2); margin-top: var(--sp-2); }
 .theme-pop .tp-foot .tk-btn { min-height: 32px; }
 .theme-pop .tp-spacer { flex: 1; }
-.theme-pop .tp-esc { margin: 0; font-size: var(--t-xs); color: var(--text-3); }
 
 /* « Mes styles »: the themes kept under a name, each with its own two actions. */
 .theme-pop .tp-styles { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-1); }

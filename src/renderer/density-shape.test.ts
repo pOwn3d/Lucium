@@ -82,7 +82,7 @@ describe('density and shape: six combinations', () => {
     ['.shell.outlined .stage::before', '5px'],
     ['.side-panel-header', '5px 5px 0 0'],
     ['.lu-message', '6px'],
-    [':is(.pref-callout, .profile-box)', '5px']
+    ['.pref-callout', '5px']
   ])('sharpens %s', (element, radius) => {
     expect(rules.find((rule) => rule.selector === `:root[data-shape='sharp'] ${element}`)?.body.trim()).toBe(`border-radius: ${radius};`)
   })

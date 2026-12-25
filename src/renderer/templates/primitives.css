@@ -37,8 +37,10 @@
 .tk-btn.primary.danger:hover:not(:disabled) { background: color-mix(in srgb, var(--danger), var(--text) 12%); }
 .tk-btn.icon { width: var(--target); padding: 0; }
 .tk-btn.icon svg, .tk-btn svg { width: 16px; height: 16px; }
-.tk-btn:disabled { background: var(--surface-2); border-color: transparent; color: var(--texte-3); cursor: default; }
-.tk-btn.quiet:disabled { background: transparent; }
+/* `button:disabled` of styles.css fades every button to 35 %: the words of one of these stay read (opacity 1, their own ink, a ground that gives it 4.5:1). */
+.tk-btn:disabled { opacity: 1; background: var(--surface); border-color: var(--line); color: var(--texte-desactive); cursor: default; }
+.tk-btn.quiet:disabled { background: transparent; border-color: transparent; }
+.tk-btn.primary.danger:disabled { background: var(--surface); color: var(--texte-desactive); }
 .tk-btn[aria-busy='true'] { position: relative; color: transparent; pointer-events: none; }
 .tk-btn[aria-busy='true']::after { content: ''; position: absolute; width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--line-strong); border-top-color: var(--on-accent); animation: tk-spin 0.8s linear infinite; }
 .tk-kbd { display: inline-block; min-width: 18px; padding: 1px 5px; border: 1px solid var(--line-strong); border-radius: 5px; background: var(--surface-2); color: var(--text-2); font: var(--w-semibold) var(--t-xs)/1.4 var(--font); text-align: center; }
@@ -49,7 +51,7 @@
   box-sizing: border-box; width: 100%; height: var(--target); padding: 0 10px; border: 1px solid var(--ligne-forte, var(--text-3)); border-radius: var(--r-s);
   background: var(--surface); color: var(--text); font: inherit; font-size: var(--t-m); user-select: text;
 }
-.tk-field::placeholder { color: var(--text-3); }
+.tk-field::placeholder { color: var(--text-2); }
 .tk-field:focus { outline: 0; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
 .tk-field:disabled { opacity: 0.5; background: var(--surface-2); }
 .tk-field[aria-invalid='true'] { border-color: var(--danger); box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 22%, transparent); }

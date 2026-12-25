@@ -6,7 +6,7 @@ import { act, createElement } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { RuntimeState, SplitView, TabItem } from '@shared/model'
-import { setLanguage } from '@shared/i18n'
+import { setLanguage, t } from '@shared/i18n'
 import { frenchSpaces } from '@shared/french-typography'
 import { PANE_BAR_HEIGHT } from '@shared/ipc'
 import { SPLIT_MIN_RATIO } from '@shared/split'
@@ -59,6 +59,15 @@ describe('the bar of a pane', () => {
     expect(labels(root)).toEqual(['Modifier l’adresse, a.exemple.fr', 'Agrandir ce volet', 'Plus d’actions', 'Fermer ce volet'])
     expect(root.querySelectorAll('.pb-button')).toHaveLength(3)
     expect(root.getAttribute('aria-label')).toBe(frenchSpaces('Volet : a.exemple.fr'))
+  })
+
+  it('says « Non sécurisé » over the page of a refused certificate, and only then', () => {
+    const of = (state: RuntimeState): Element => mount(createElement(PaneBar, { tab: tab('a'), runtime: state, focused: true, style: {}, onSelect: () => undefined, onClose: () => undefined, onExpand: () => undefined }))
+    const refused: RuntimeState = { ...runtime, tabs: { a: { loading: false, audible: false, muted: false, awake: true, certificateRefused: true } } }
+    const mark = of(refused).querySelector('.tb-insecure')
+    expect(mark?.textContent).toBe('Non sécurisé')
+    expect(mark?.getAttribute('title')).toBe(t('toolbar.certificat-refuse'))
+    expect(of(runtime).querySelector('.tb-insecure')).toBeNull()
   })
 
   it('has the same buttons whether its pane has the focus or not: only their showing differs (the stylesheet)', () => {

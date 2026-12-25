@@ -40,6 +40,8 @@ const LEFT = [
   'ios/project.yml',
   'native/vault-xpc/build.sh',
   'out-native/vault-xpc.node',
+  'native/spotlight/build.sh',
+  'out-native/spotlight.node',
   'out/main/smoke-run-C0ffee11.js',
   'out/main/app.test-support-B2BDDH0f.js',
   'scripts/verify-app.mjs',

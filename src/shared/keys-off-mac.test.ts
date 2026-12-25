@@ -188,12 +188,12 @@ describe('a shortcut recorded for a command, away from macOS', () => {
 
 describe('the sentences that speak of « ce Mac »', () => {
   // Reversed by « this Mac » on macOS (card 1861): the catalogue says « ce Mac » for the machine itself, and the `.hors-mac` twin says « cet ordinateur »
-  // away from macOS (off-mac-texts.test.ts reads both). What stays here is the sentence that names the machine in the welcome, in both languages.
+  // away from macOS (off-mac-texts.test.ts reads both). What stays here is the sentence that names the machine under a translation, in both languages.
   it('say the Mac in the catalogue and the computer in its twin away from macOS, in both languages', () => {
-    expect(CATALOGUES['fr']!['welcome.trouves-sur-ce-mac-names']).toBe('Trouvés sur ce Mac : {names}.')
-    expect(CATALOGUES['en']!['welcome.trouves-sur-ce-mac-names']).toBe('Found on this Mac: {names}.')
-    expect(CATALOGUES['fr']!['welcome.trouves-sur-ce-mac-names.hors-mac']).toBe('Trouvés sur cet ordinateur : {names}.')
-    expect(CATALOGUES['en']!['welcome.trouves-sur-ce-mac-names.hors-mac']).toBe('Found on this computer: {names}.')
+    expect(CATALOGUES['fr']!['translate.image-footer']).toBe('Traduit sur ce Mac. Rien n’est envoyé.')
+    expect(CATALOGUES['en']!['translate.image-footer']).toBe('Translated on this Mac. Nothing is sent.')
+    expect(CATALOGUES['fr']!['translate.image-footer.hors-mac']).toBe('Traduit sur cet ordinateur. Rien n’est envoyé.')
+    expect(CATALOGUES['en']!['translate.image-footer.hors-mac']).toBe('Translated on this computer. Nothing is sent.')
   })
 })
 

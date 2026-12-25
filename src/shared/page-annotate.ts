@@ -128,6 +128,8 @@ export const PAGE_ANNOTATE_CHANNEL = {
   edit: 'page-annotate:edit',
   /** Command window to main: end the annotation. */
   stop: 'page-annotate:stop',
+  /** Command window to main: « Partager… », the picture of the page with its drawings opens in a sheet, and the annotation ends. */
+  share: 'page-annotate:share',
   /** Command window to main: the look of the laser (checked against the list). */
   laser: 'page-annotate:laser',
   /** Command window to main: the grip is being dragged (the phase and the pointer on the screen, checked). */
@@ -169,6 +171,7 @@ export interface PageAnnotateApi {
   edit(command: PageEdit): Promise<void>
   setLaser(style: LaserStyle): Promise<void>
   stop(): Promise<void>
+  share(): Promise<void>
   /** The grip is dragged: sent for each phase, without an answer. */
   dragBar(drag: BarDrag): void
   /** Shows the menu of the positions of the bar. */

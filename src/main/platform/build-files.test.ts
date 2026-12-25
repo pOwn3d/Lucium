@@ -63,6 +63,8 @@ describe('.github/workflows/build.yml', () => {
     expect(files).toContain('.github/actions/setup/action.yml')
     for (const file of files) {
       expect(code(read(file)), file).not.toMatch(/(?:ELECTRON(?:_BUILDER)?_(?:BINARIES_)?(?:CUSTOM_DIR|MIRROR|NIGHTLY_MIRROR))|electron_(?:builder_binaries_)?mirror/i)
+      // Nor moves a tool download elsewhere, nor tells the electron package to drop the sums the lockfile pins (install.js).
+      expect(code(read(file)), file).not.toMatch(/ELECTRON_BUILDER_BINARIES_DOWNLOAD_OVERRIDE_URL|electron_use_remote_checksums/i)
     }
   })
 
@@ -100,7 +102,7 @@ describe('.github/workflows/linux.yml', () => {
     expect(workflow).toMatch(/CSC_IDENTITY_AUTO_DISCOVERY: 'false'/)
     expect(workflow).not.toMatch(/contents: write|pull_request_target|workflow_run/)
     expect(workflow).toMatch(/^permissions:\n {2}contents: read$/m)
-    expect(workflow.match(/^ {4}permissions:\n {6}contents: read$/gm)).toHaveLength(3)
+    expect(workflow.match(/^ {4}permissions:\n {6}contents: read$/gm)).toHaveLength(4)
   })
 
   it('runs on a pull request that touches the code, every night and by hand, and builds nothing for macOS', () => {
@@ -114,7 +116,7 @@ describe('.github/workflows/linux.yml', () => {
 
   it('names its jobs so that none is mistaken for a required check of main, and none is one', () => {
     const names = [...workflow.matchAll(/^ {4}name: (.+)$/gm)].map((match) => match[1]!)
-    expect(names).toEqual(['Linux packages (${{ matrix.arch }})', 'Fedora (x64)', 'E2E (Linux, xvfb)'])
+    expect(names).toEqual(['Linux packages (${{ matrix.arch }})', 'Attestation (Linux)', 'Fedora (x64)', 'E2E (Linux, xvfb)'])
     for (const name of names) expect(REQUIRED_CHECKS).not.toContain(name)
     // The names ci.yml and pr-conventions.yml give the required checks are still there, written once each.
     const gates = code(read('.github/workflows/ci.yml')) + code(read('.github/workflows/pr-conventions.yml'))

@@ -28,9 +28,18 @@ const PLAIN_HTTPS = /^https:\/\/[A-Za-z0-9.-]+(:[0-9]+)?\/[A-Za-z0-9._~/%-]*$/
 describe('the Build step of the packaging job of windows.yml', () => {
   const step = buildStep(job(windows, 'installer'))
 
-  it('builds the addresses of the feed of Windows x64 into the application, stable and test, as the folder the publication writes at', () => {
+  it('builds the addresses of the feed of its own architecture into the application, stable and test, as the folder the publication writes at', () => {
     expect(step).toMatch(/run: pnpm build$/m)
-    expect(addresses(step)).toEqual({ stable: 'https://lucium.app/updates/win32-x64/feed.json', test: 'https://test.lucium.app/updates/win32-x64/feed.json' })
+    expect(addresses(step)).toEqual({
+      stable: 'https://lucium.app/updates/win32-${{ matrix.arch }}/feed.json',
+      test: 'https://test.lucium.app/updates/win32-${{ matrix.arch }}/feed.json'
+    })
+  })
+
+  it('runs for the architectures that have a folder of feed, each on a runner of its own processor', () => {
+    const legs = [...job(windows, 'installer').matchAll(/^ {10}- arch: (\S+)\n {12}runner: (\S+)$/gm)].map((match) => [match[1], match[2]])
+    expect(legs).toEqual([['x64', 'windows-latest'], ['arm64', 'windows-11-arm']])
+    for (const [arch] of legs) expect(Object.keys(INSTALLER_KINDS)).toContain(`win32-${arch}`)
   })
 })
 
@@ -57,7 +66,7 @@ describe('the addresses of the feeds of the builds of Windows and Linux', () => 
     const found = [addresses(buildStep(job(windows, 'installer'))), addresses(buildStep(job(linux, 'packages')))].flatMap((pair) => [pair.stable, pair.test])
     expect(found).toHaveLength(4)
     for (const address of found) {
-      const filled = (address ?? '').replace('${{ matrix.arch }}', 'x64')
+      const filled = (address ?? '').replace('${{ matrix.arch }}', 'arm64')
       expect(filled, address).toMatch(PLAIN_HTTPS)
       const [, host, folder, name] = /^https:\/\/([^/]+)\/updates\/([^/]+)\/([^/]+)$/.exec(filled) ?? []
       expect(['lucium.app', 'test.lucium.app'], address).toContain(host)

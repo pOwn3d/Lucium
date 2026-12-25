@@ -21,11 +21,7 @@ struct BrowserScreen: View {
             // The appearance the person chose, or the one of the space on screen's theme; nil follows the system. A sheet or a cover does not inherit it: each one is given it below.
             .preferredColorScheme(model.forcedColorScheme)
             // The device lost its passcode, so the lock was turned off: the person is told, once, wherever they are.
-            .alert("lock.alert.title", isPresented: switchedOffShown) {
-                Button("state.notice.ok") { model.lock?.dismissNotice() }
-            } message: {
-                Text(LockNotice.switchedOffNoPasscode.text)
-            }
+            .adaptiveAlert(Text("lock.alert.title"), isPresented: switchedOffShown, close: "state.notice.ok", message: Text(LockNotice.switchedOffNoPasscode.text))
             .privacyPrompts(model)
             .task { await model.prepare() }
             .onChange(of: scenePhase, initial: true) { _, phase in model.sceneChanged(to: phase, cover: cover) }
@@ -46,8 +42,14 @@ struct BrowserScreen: View {
                 SpacesSheet(model: model)
                     .preferredColorScheme(model.forcedColorScheme)
             }
-            .sheet(isPresented: $model.settingsShown) {
+            // A sheet on the phone; a window in two columns over the page where there is the room for the sidebar.
+            .sheet(isPresented: Binding(get: { model.settingsShown && !model.usesSidebar }, set: { model.settingsShown = $0 })) {
                 SettingsScreen(model: model)
+                    .preferredColorScheme(model.forcedColorScheme)
+            }
+            .sheet(isPresented: Binding(get: { model.settingsShown && model.usesSidebar }, set: { model.settingsShown = $0 })) {
+                SettingsSplitScreen(model: model)
+                    .presentationSizing(.fitted)
                     .preferredColorScheme(model.forcedColorScheme)
             }
             .sheet(isPresented: $model.keptShown) {
@@ -55,15 +57,11 @@ struct BrowserScreen: View {
                     .preferredColorScheme(model.forcedColorScheme)
             }
             .modifier(SiteDataFlow(model: model))
-            .sheet(isPresented: Binding(get: { model.downloads.sheetShown }, set: { model.downloads.sheetShown = $0 })) {
+            .sheet(isPresented: Binding(get: { model.downloads.sheetShown && !model.usesSidebar }, set: { model.downloads.sheetShown = $0 })) {
                 DownloadsSheet(downloads: model.downloads)
                     .preferredColorScheme(model.forcedColorScheme)
             }
-            .alert("state.notice.title", isPresented: $model.startupNoticeShown) {
-                Button("state.notice.ok") {}
-            } message: {
-                Text(notice)
-            }
+            .adaptiveAlert(Text("state.notice.title"), isPresented: $model.startupNoticeShown, close: "state.notice.ok", message: Text(notice))
             // Outside every sheet and cover, so that theirs follow it too.
             .toggleStyle(LargeTextToggleStyle())
             // The accent of the interface is the one of the space on screen, worked out from its hue as on the Mac (`SpaceAccent`). Last, outside every
@@ -81,11 +79,19 @@ struct BrowserScreen: View {
         } else {
             // The room the window has decides: the sidebar of the iPad in landscape, the bar at the bottom everywhere else (`NavigationLayout`).
             GeometryReader { geometry in
-                switch NavigationLayout.choose(width: geometry.size.width, height: geometry.size.height,
-                                               regularWidth: horizontalSizeClass == .regular, regularHeight: verticalSizeClass == .regular,
-                                               largeText: typeSize.isAccessibilitySize) {
+                let navigation = NavigationLayout.choose(width: geometry.size.width, height: geometry.size.height,
+                                                         regularWidth: horizontalSizeClass == .regular, regularHeight: verticalSizeClass == .regular,
+                                                         largeText: typeSize.isAccessibilitySize)
+                // What the layout drawn and the orientation are, told to the model (the keyboard, the popovers and the settings read them).
+                Color.clear
+                    .accessibilityHidden(true)
+                    .allowsHitTesting(false)
+                    .onChange(of: navigation == .sidebar, initial: true) { _, sidebar in model.usesSidebar = sidebar }
+                    .onChange(of: geometry.size.height > geometry.size.width, initial: true) { _, portrait in model.padPortrait = portrait }
+                switch navigation {
                 case .sidebar:
-                    SidebarLayout(model: model, sidebarShown: $model.padSidebarShown, expandedFolders: $expandedFolders)
+                    SidebarLayout(model: model, sidebarShown: $model.padSidebarShown, expandedFolders: $expandedFolders,
+                                  overlays: geometry.size.height > geometry.size.width, width: geometry.size.width)
                 case .bottomBar:
                     // On an iPhone the sidebar slides out from the left edge, above the page and the bar (decision of the project lead, 18 November 2026).
                     if EdgeDrawer.isAvailable(layout: .bottomBar, isPhone: model.isPhone) {
@@ -138,7 +144,7 @@ struct PageArea: View {
     var body: some View {
         if let lock = model.lock, model.activeSpaceCovered {
             LockScreen(kind: .space(name: model.activeSpace.name), lock: lock, unlock: model.requestUnlock)
-        } else if model.activeTab?.isBlank == true {
+        } else if let tab = model.activeTab, tab.isBlank, !model.windowTabs.contains(tab.id) {
             // No page is loaded for it, so it does not wait for the blocker.
             StartView(model: model)
         } else if let view = model.webView {
@@ -157,6 +163,9 @@ struct PageArea: View {
                                         let template = model.state.searchTemplate(forSpace: model.activeSpace.id)
                                         model.navigationPolicy.load(AddressResolver.searchAddress(for: failure.site, template: template), tab: tab)
                                     })
+                }
+                if let tab = model.activeTab?.id, let panel = model.pagePanels[tab] {
+                    PagePanelView(panel: panel) { model.answerPanel(tab: tab, $0) }.id(panel.id)
                 }
             }
         } else {

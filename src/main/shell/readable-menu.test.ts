@@ -59,7 +59,7 @@ function toolbarMenu(state: SidebarState, options: { private?: boolean; systemDa
 /** The submenu of View › Apparence › Contraste de la page pour ce site for the tab on screen. */
 function viewMenu(state: SidebarState) {
   const { browser, dispatched, toasts } = fakeBrowser()
-  const actions = new Proxy({ windows: () => [], extensions: () => [], sessionStart: 0, window: () => ({}) } as Record<string, unknown>, { get: (target, prop: string) => (prop in target ? target[prop] : () => {}) })
+  const actions = new Proxy({ windows: () => [], extensions: () => [], closedWindows: () => [], sessionStart: 0, window: () => ({}) } as Record<string, unknown>, { get: (target, prop: string) => (prop in target ? target[prop] : () => {}) })
   const template = buildMenu(browser as never, { get: () => state } as never, actions as never, {}) as unknown as Item[]
   const find = (items: Item[]): Item | undefined => {
     for (const item of items) {

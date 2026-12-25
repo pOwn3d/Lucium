@@ -188,28 +188,30 @@ describe('the entry of the File menu', () => {
       } as Record<string, unknown>,
       { get: (target, prop: string) => (prop in target ? target[prop] : () => false) }
     )
-    const actions = new Proxy({ windows: () => [], extensions: () => [], sessionStart: 0, window: () => ({}) } as Record<string, unknown>, { get: (target, prop: string) => (prop in target ? target[prop] : () => {}) })
+    const actions = new Proxy({ windows: () => [], extensions: () => [], closedWindows: () => [], sessionStart: 0, window: () => ({}) } as Record<string, unknown>, { get: (target, prop: string) => (prop in target ? target[prop] : () => {}) })
     type Item = { label?: string; click?: () => void; submenu?: Item[] }
     const leaves = (items: Item[]): Item[] => items.flatMap((item) => (item.submenu ? leaves(item.submenu) : [item]))
     return { items: leaves(buildMenu(browser as never, { get: () => state } as never, actions as never, {}) as unknown as Item[]), asked }
   }
   const translation = (items: Array<{ label?: string }>) => items.filter((item) => /^(Traduire|Afficher l’original)/.test(item.label ?? '')).map((item) => item.label)
+  // The entry of the page; « Traduire du texte… » and « Traduire une zone… » are beside it whatever the page is (text-translate-entry.test.ts).
+  const ofThePage = (items: Array<{ label?: string }>) => translation(items).filter((label) => label !== t('cmd.traduire-du-texte') && label !== t('cmd.traduire-une-zone'))
 
   it('is « Traduire en français », done at once, for a page in another language', () => {
     const menu = fileEntries({ translate: { state: 'offered', to: 'fr' } })
-    expect(translation(menu.items)).toEqual(['Traduire en français'])
+    expect(ofThePage(menu.items)).toEqual(['Traduire en français'])
     menu.items.find((item) => item.label === 'Traduire en français')!.click!()
     expect(menu.asked).toEqual(['now:tab'])
   })
 
   it('is « Afficher l’original » for a page translated or being translated', () => {
-    expect(translation(fileEntries({ translate: { state: 'translated', to: 'fr' } }).items)).toEqual(['Afficher l’original'])
-    expect(translation(fileEntries({ translate: { state: 'working', to: 'fr' } }).items)).toEqual(['Afficher l’original'])
+    expect(ofThePage(fileEntries({ translate: { state: 'translated', to: 'fr' } }).items)).toEqual(['Afficher l’original'])
+    expect(ofThePage(fileEntries({ translate: { state: 'working', to: 'fr' } }).items)).toEqual(['Afficher l’original'])
   })
 
   it('stays « Traduire cette page… », the full panel, for every other page; and is gone with the function', () => {
     const menu = fileEntries({})
-    expect(translation(menu.items)).toEqual([t('menu.traduire-cette-page')])
+    expect(ofThePage(menu.items)).toEqual([t('menu.traduire-cette-page')])
     menu.items.find((item) => item.label === t('menu.traduire-cette-page'))!.click!()
     expect(menu.asked).toEqual([{ panel: 'translate' }])
     expect(translation(fileEntries({ translate: { state: 'offered', to: 'fr' } }, false).items)).toEqual([])

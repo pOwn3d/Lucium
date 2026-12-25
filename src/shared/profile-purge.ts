@@ -56,7 +56,7 @@ export function purgePrompt(names: readonly string[]): PurgePrompt {
   const more = names.length - shown.length
   return {
     title: t('settings-profiles.effacer-les-donnees-des-profils-inutilises-question'),
-    message: tp('settings-profiles.les-donnees-de-count-profils-seront-effacees', names.length),
+    message: `${tp('settings-profiles.les-donnees-de-count-profils-seront-effacees', names.length)} ${t('clear-all.les-copies-du-profil-sont-supprimees')}`,
     items: more > 0 ? [...shown, tp('settings-profiles.et-count-autres-profils', more)] : shown,
     confirm: t('settings-profiles.effacer-les-donnees')
   }

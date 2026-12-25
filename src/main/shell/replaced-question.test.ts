@@ -6,6 +6,7 @@ import { EventEmitter } from 'node:events'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { createInitialState, reduce } from '@shared/sidebar'
 import { PERMISSION_ARM_MS } from '@shared/permissions'
 import type { OverlayRequest } from '@shared/ipc'
 import type { AskSheetContent } from '@shared/ask-sheet'
@@ -32,6 +33,8 @@ function windowWithQuestions(pilots: Record<string, { proxyPilot: { id: string; 
       permissionPages: new Map(),
       permissionCounter: 0,
       authQueue: [],
+      certificateQueue: [],
+      certificateAnswers: new Map(),
       authAnswers: new Map(),
       authCounter: 0,
       dialogQueue: [],
@@ -153,6 +156,33 @@ describe('a question of Lucium (⌘Q) when its panel goes', () => {
     expect(w.shown()?.panel).toBe('permission')
     w.call('answerPermission', idOf(w.shown()), true, false)
     expect(await allowed).toBe(true)
+  })
+})
+
+describe('« Vider le cache » when its question goes', () => {
+  it('asks again after the panel of the site took its place and was closed with Escape', async () => {
+    let n = 0
+    const ctx = { now: 1, newId: () => `id${++n}` }
+    const state = reduce(createInitialState(ctx), { type: 'tab/open', url: 'https://site.example/page' }, ctx)
+    const cleared = vi.fn(async () => [])
+    const w = windowWithQuestions({}, {
+      store: { get: () => state },
+      followPaneFocus: () => undefined,
+      engineOf: () => ({ clearSiteData: cleared }),
+      runtime: { tabs: {} },
+      cacheAsking: false,
+      confirmClearSiteCache: shell['confirmClearSiteCache'],
+      markCache: () => undefined,
+      withPaneAnchor: (request: OverlayRequest) => request
+    })
+    const first = w.call<Promise<void>>('clearSiteCacheAndReload')
+    expect(w.shown()?.panel).toBe('ask')
+    w.call('openOverlay', { panel: 'site' })
+    await first
+    w.call('closeOverlay')
+    void w.call<Promise<void>>('clearSiteCacheAndReload')
+    expect(w.shown()?.panel).toBe('ask')
+    expect(cleared).not.toHaveBeenCalled()
   })
 })
 

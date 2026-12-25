@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { canReopen, CLOSED_WINDOWS_MAX, mayRemember, remember, takeLast, type ClosedWindow } from './closed-windows'
+import { canReopen, CLOSED_WINDOW_LABEL_MAX, CLOSED_WINDOWS_MAX, closedWindowLabel, mayRemember, remember, reopenable, take, takeLast, type ClosedWindow } from './closed-windows'
+import { setLanguage } from './i18n'
+import type { TabItem } from './model'
 
 const NO_LOCK = { appLocked: false, lockedSpaces: [] as string[] }
 const entry = (n: number, spaceId = 's1', extra: Partial<ClosedWindow> = {}): ClosedWindow => ({ bounds: { x: n, y: n, width: 900, height: 600 }, selection: { spaceId, tabs: { [spaceId]: `t${n}` }, layout: {} }, ...extra })
@@ -64,5 +66,54 @@ describe('the list of closed windows', () => {
     expect(canReopen([entry(1)], NO_LOCK)).toBe(true)
     expect(canReopen([entry(1)], { appLocked: true, lockedSpaces: [] })).toBe(false)
     expect(canReopen([entry(1, 's1')], { appLocked: false, lockedSpaces: ['s1'] })).toBe(false)
+  })
+})
+
+describe('the submenu of the closed windows', () => {
+  const tab = (id: string, extra: Partial<TabItem> = {}): TabItem => ({ id, spaceId: 's1', title: `Page ${id}`, url: 'https://example.test/', ...extra }) as TabItem
+
+  it('lists the latest first, and nothing of a locked space nor while the application is locked', () => {
+    const list = [entry(1, 's1'), entry(2, 's2'), entry(3, 's1')]
+    expect(reopenable(list, NO_LOCK)).toEqual([list[2], list[1], list[0]])
+    expect(reopenable(list, { appLocked: false, lockedSpaces: ['s2'] })).toEqual([list[2], list[0]])
+    expect(reopenable(list, { appLocked: true, lockedSpaces: [] })).toEqual([])
+    expect(list[0]!.bounds.x).toBe(1)
+  })
+
+  it('rouvre celle choisie : elle sort de la liste, les autres restent, et la dernière reste celle de la commande', () => {
+    const list = [entry(1), entry(2), entry(3)]
+    const taken = take(list, list[1]!, NO_LOCK)
+    expect(taken.entry).toBe(list[1])
+    expect(taken.rest).toEqual([list[0], list[2]])
+    expect(takeLast(taken.rest, NO_LOCK).entry).toBe(list[2])
+    expect(take(taken.rest, list[1]!, NO_LOCK)).toEqual({ entry: null, rest: [list[0], list[2]] })
+  })
+
+  it('does not give back a chosen window that the lock hides now', () => {
+    const list = [entry(1, 's1'), entry(2, 's2')]
+    expect(take(list, list[1]!, { appLocked: false, lockedSpaces: ['s2'] })).toEqual({ entry: null, rest: [list[0]] })
+    expect(take(list, list[1]!, { appLocked: true, lockedSpaces: [] })).toEqual({ entry: null, rest: list })
+  })
+
+  it('names an entry by the window, else its tab, with its number of tabs in the three languages', () => {
+    const tabs = [tab('t1'), tab('t2', { customTitle: 'Mon nom' })]
+    try {
+      setLanguage('fr')
+      expect(closedWindowLabel({ ...entry(1), name: 'Courses', tabCount: 1 }, tabs)).toBe('Courses — 1 onglet')
+      expect(closedWindowLabel({ ...entry(1), tabCount: 3 }, tabs)).toBe('Page t1 — 3 onglets')
+      expect(closedWindowLabel({ ...entry(2), tabCount: 2 }, tabs)).toBe('Mon nom — 2 onglets')
+      setLanguage('en')
+      expect(closedWindowLabel({ ...entry(1), tabCount: 2 }, tabs)).toBe('Page t1 — 2 tabs')
+      setLanguage('es')
+      expect(closedWindowLabel({ ...entry(1), tabCount: 1 }, tabs)).toBe('Page t1 — 1 pestaña')
+    } finally {
+      setLanguage('fr')
+    }
+  })
+
+  it('never shows the title of a private tab, and cuts a long one', () => {
+    expect(closedWindowLabel({ ...entry(1), tabCount: 1 }, [tab('t1', { private: true })])).toBe('Fenêtre sans titre — 1 onglet')
+    const long = closedWindowLabel({ ...entry(1), tabCount: 1 }, [tab('t1', { title: 'x'.repeat(200) })])
+    expect(long).toBe(`${'x'.repeat(CLOSED_WINDOW_LABEL_MAX - 1)}… — 1 onglet`)
   })
 })

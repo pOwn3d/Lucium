@@ -55,6 +55,14 @@ describe('the popover of proportions of a split view', () => {
     expect(host.querySelector('[role="radiogroup"]')!.getAttribute('aria-label')).toBe('Proportions des volets')
   })
 
+  // Without it the four choices overran the 240 px on Linux (wider font): « 1/3 » was cut and the popover scrolled sideways.
+  it('shares its width between the four choices, so that none is cut', () => {
+    const rule = (selector: string): string => uiSheet.match(new RegExp(`^${selector.replaceAll('.', '\\.')} \\{([^}]*)\\}`, 'm'))?.[1] ?? ''
+    expect(rule('.lu-popover.narrow .lu-segmented')).toContain('display: flex')
+    const button = rule('.lu-popover.narrow .lu-segmented button')
+    for (const declaration of ['flex: 1 1 auto', 'min-width: 0', 'padding: 0 var(--e-1)']) expect(button).toContain(declaration)
+  })
+
   it('sets the shares of a choice, and swaps the sides', () => {
     snapshot = { state: two }
     mount()

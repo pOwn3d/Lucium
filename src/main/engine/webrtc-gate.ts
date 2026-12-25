@@ -19,6 +19,7 @@ const stricter = (a: Policy | undefined, b: Policy | undefined): Policy | undefi
 export class WebRtcGate {
   private readonly wanted = new WeakMap<object, Policy>()
   private readonly forced = new WeakMap<object, Policy>()
+  private readonly routed = new WeakSet<object>()
   private readonly touched = new WeakSet<object>()
 
   /** What a page asks for itself (`null`: Chromium's own). */
@@ -36,13 +37,25 @@ export class WebRtcGate {
     for (const contents of all) if (!contents.isDestroyed() && contents.session === session) this.apply(contents)
   }
 
+  /**
+   * Holds every page of a session whose traffic was given a route (a proxy of the settings, or the cut-off that follows a refused one): WebRTC
+   * would otherwise send its UDP outside of it. Kept apart from `force`, so that letting go of an extension's route does not undo it.
+   */
+  route(session: object, held: boolean, all: Iterable<GatedContents>): void {
+    if (this.routed.has(session) === held) return
+    if (held) this.routed.add(session)
+    else this.routed.delete(session)
+    for (const contents of all) if (!contents.isDestroyed() && contents.session === session) this.apply(contents)
+  }
+
   born(contents: GatedContents): void {
-    if (this.forced.has(contents.session)) this.apply(contents)
+    if (this.forced.has(contents.session) || this.routed.has(contents.session)) this.apply(contents)
   }
 
   private apply(contents: GatedContents): void {
     if (contents.isDestroyed()) return
-    const policy = stricter(this.forced.get(contents.session), this.wanted.get(contents))
+    const held = this.routed.has(contents.session) ? 'disable_non_proxied_udp' : undefined
+    const policy = stricter(held, stricter(this.forced.get(contents.session), this.wanted.get(contents)))
     // A page nothing was ever asked of is never touched.
     if (policy === undefined && !this.touched.has(contents)) return
     this.touched.add(contents)

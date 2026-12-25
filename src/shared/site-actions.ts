@@ -5,7 +5,7 @@
 import type { Settings } from './model'
 import { showsNotesListButton } from './notes'
 
-export type SiteActionId = 'find' | 'translate' | 'capture' | 'annotate' | 'json' | 'tweak' | 'share' | 'notes' | 'split' | 'qr'
+export type SiteActionId = 'find' | 'translate' | 'translate-text' | 'translate-zone' | 'capture' | 'annotate' | 'json' | 'tweak' | 'share' | 'notes' | 'split' | 'qr'
 /** A filet between two groups of the menu. */
 export type SiteActionEntry = SiteActionId | 'separator'
 
@@ -20,6 +20,8 @@ export interface SiteActionFacts {
   shareSheet: boolean
   /** The page annotation is on (the snapshot says so). */
   annotateEnabled: boolean
+  /** The system reads the text of a picture (see `PLATFORM_FACTS`). */
+  imageText: boolean
 }
 
 /** A page that is a JSON document by its address (« …/data.json »): the formatter is offered there only (SPEC § 19.9). */
@@ -33,7 +35,10 @@ export const isJsonAddress = (url: string): boolean => URL.canParse(url) && /\.j
 export function siteActions(f: SiteActionFacts): SiteActionEntry[] {
   const web = /^https?:/i.test(f.url)
   const first: SiteActionId[] = ['find']
-  if (f.settings.translateLocal) first.push('translate')
+  if (f.settings.translateLocal) {
+    first.push('translate', 'translate-text')
+    if (f.imageText) first.push('translate-zone')
+  }
   first.push('capture')
   if (f.annotateEnabled) first.push('annotate')
   if (f.settings.jsonFormatter && isJsonAddress(f.url)) first.push('json')

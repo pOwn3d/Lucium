@@ -52,6 +52,7 @@ describe('the panel of the list of work views', () => {
   it('has nothing to keep without a split view on screen', () => {
     const box = show(run(createInitialState(ctx), { type: 'settings/update', patch: { workViewsEnabled: true } }))
     expect(button(box, t('work-view.enregistrer-la-disposition')).disabled).toBe(true)
+    expect(box.textContent).toContain(t('work-view.ouvrir-pour-enregistrer'))
   })
 
   it('lists the views, opens one in the space shown and asks for its menu', async () => {

@@ -5,7 +5,7 @@
 
 import { constants } from 'node:fs'
 import { chmod, copyFile, lstat, mkdir, readFile, readdir, rename, rm, statfs, writeFile } from 'node:fs/promises'
-import { dirname, join, resolve, sep } from 'node:path'
+import { basename, dirname, join, resolve, sep } from 'node:path'
 import {
   PROFILE_COPIES_KEPT,
   PROFILE_COPY_MARKER,
@@ -215,7 +215,7 @@ export async function copyProfile(deps: ProfileCopyDeps): Promise<ProfileCopyOut
       const taken = await copyTree(dataDir, partial, list, deps.copyFile ?? ((from, to) => copyFile(from, to, constants.COPYFILE_EXCL)))
       missing = taken.missing
       if (taken.files === 0 && missing.length > 0) throw new Error(`none of the files could be read (${missing.length} refused)`)
-      await writeFile(join(partial, PROFILE_COPY_MARKER), markerText(missing), { mode: 0o600 })
+      await writeFile(join(partial, PROFILE_COPY_MARKER), markerText(missing, basename(resolve(dataDir))), { mode: 0o600 })
       await chmod(partial, 0o700)
       await rename(partial, final)
     } catch (error) {

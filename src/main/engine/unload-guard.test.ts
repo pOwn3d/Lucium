@@ -43,15 +43,15 @@ describe('a page whose beforeunload handler asks to stay', () => {
 })
 
 describe('the sheet', () => {
-  it('offers "Quitter" and "Rester", keeps the page on Return or Escape, and names the site', () => {
+  it('offers « Quitter la page » and « Rester sur la page », keeps the page on Return or Escape, and names the site', () => {
     showMessageBoxSync.mockReturnValue(1)
     expect(askWithSheet(window(), 'example.com')).toBe(false)
     const [, options] = showMessageBoxSync.mock.calls[0] as [unknown, { buttons: string[]; defaultId: number; cancelId: number; detail: string; message: string }]
-    expect(options.buttons).toEqual(['Quitter', 'Rester'])
+    expect(options.buttons).toEqual(['Quitter la page', 'Rester sur la page'])
     expect(options.defaultId).toBe(1)
     expect(options.cancelId).toBe(1)
-    expect(options.message).toBe(frenchSpaces('Quitter ce site ?'))
-    expect(options.detail).toContain('example.com')
+    expect(options.message).toBe(frenchSpaces('Quitter cette page ?'))
+    expect(options.detail).toBe(frenchSpaces('Le site example.com signale que ce que vous avez saisi n’est peut-être pas enregistré.'))
   })
 
   // In English, "Quit" means closing the application: the button of a site says "Leave".
@@ -62,7 +62,7 @@ describe('the sheet', () => {
       showMessageBoxSync.mockReturnValue(1)
       askWithSheet(window(), 'example.com')
       const [, options] = showMessageBoxSync.mock.calls[0] as [unknown, { buttons: string[] }]
-      expect(options.buttons).toEqual(['Leave', 'Stay'])
+      expect(options.buttons).toEqual(['Leave page', 'Stay on page'])
     } finally {
       setLanguage(before)
     }

@@ -36,8 +36,12 @@ describe('parseImportRequest', () => {
 
 describe('importSummary', () => {
   it('counts with the right plural and says what was left out', () => {
-    expect(importSummary('Safari', { bookmarks: 1, folders: 0, history: 1, skipped: 1 }, ['bookmarks', 'history'])).toBe(frenchSpaces('Importé depuis Safari : 1 onglet épinglé et 0 dossier, 1 page d’historique. 1 élément ignoré (ce n’est pas une page web, ou l’import ne sait pas le reprendre).'))
-    expect(importSummary('Firefox', { bookmarks: 12, folders: 3, history: 0, skipped: 0 }, ['bookmarks'])).toBe(frenchSpaces('Importé depuis Firefox : 12 onglets épinglés et 3 dossiers.'))
+    expect(importSummary('Safari', { bookmarks: 1, folders: 0, history: 1, skipped: 1 }, ['bookmarks', 'history'])).toBe(frenchSpaces('Importé depuis Safari : 1 signet et 0 dossier, 1 page d’historique. 1 élément ignoré (ce n’est pas une page web, ou l’import ne sait pas le reprendre).'))
+    expect(importSummary('Firefox', { bookmarks: 12, folders: 3, history: 0, skipped: 0 }, ['bookmarks'])).toBe(frenchSpaces('Importé depuis Firefox : 12 signets et 3 dossiers.'))
+  })
+
+  it('speaks of pinned tabs for a sidebar of spaces, which holds pinned tabs and not bookmarks', () => {
+    expect(importSummary('Arc', { bookmarks: 128, folders: 3, history: 0, skipped: 0 }, ['sidebar'])).toBe(frenchSpaces('Importé depuis Arc : 128 onglets épinglés et 3 dossiers.'))
   })
 
   it('says that links above the limit were not imported because of the limit, not because they are not web pages', () => {
@@ -115,8 +119,8 @@ describe('the summaries in English', () => {
   it('give the singular and the plural of each count, and the grouping of English digits', () => {
     setLanguage('en')
     try {
-      expect(importSummary('Safari', { bookmarks: 1, folders: 0, history: 1, skipped: 1 }, ['bookmarks', 'history'])).toBe('Imported from Safari: 1 pinned tab and 0 folders, 1 page of history. 1 item skipped (it isn’t a web page, or the import can’t bring it over).')
-      expect(importSummary('Firefox', { bookmarks: 12_000, folders: 1, history: 0, skipped: 0 }, ['bookmarks'])).toBe('Imported from Firefox: 12,000 pinned tabs and 1 folder.')
+      expect(importSummary('Safari', { bookmarks: 1, folders: 0, history: 1, skipped: 1 }, ['bookmarks', 'history'])).toBe('Imported from Safari: 1 bookmark and 0 folders, 1 page of history. 1 item skipped (it isn’t a web page, or the import can’t bring it over).')
+      expect(importSummary('Firefox', { bookmarks: 12_000, folders: 1, history: 0, skipped: 0 }, ['bookmarks'])).toBe('Imported from Firefox: 12,000 bookmarks and 1 folder.')
       expect(previewSummary('Firefox', { bookmarks: 1, folders: 3, history: 400, skipped: 0 }, ['bookmarks', 'history'])).toBe('Ready to import from Firefox: 1 bookmark (pinned tabs) in 3 folders, 400 pages of history.')
       expect(previewSummary('Chrome', { bookmarks: MAX_IMPORTED_LINKS, folders: 4, history: 0, skipped: 0, overLimit: 130 }, ['bookmarks'])).toMatch(/130 items will not be imported: limit of 2,000 reached\.$/)
       expect(diskAccessMessage()).toMatch(/^macOS protects this folder\. Give Lucium “Full Disk Access”/)
@@ -124,7 +128,7 @@ describe('the summaries in English', () => {
       setLanguage('fr')
     }
     // Back in French, the same counts give the same sentences as before.
-    expect(importSummary('Firefox', { bookmarks: 12_000, folders: 1, history: 0, skipped: 0 }, ['bookmarks'])).toMatch(/^Importé depuis Firefox\u00a0: 12\s000 onglets épinglés et 1 dossier\.$/)
+    expect(importSummary('Firefox', { bookmarks: 12_000, folders: 1, history: 0, skipped: 0 }, ['bookmarks'])).toMatch(/^Importé depuis Firefox\u00a0: 12\s000 signets et 1 dossier\.$/)
   })
 })
 

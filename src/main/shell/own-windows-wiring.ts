@@ -24,6 +24,8 @@ import { LITTLE_TRAFFIC_LIGHTS } from '@shared/little-window'
 import { LittleArc } from './little'
 import { electronDisplays, PanelScaling } from './panel-scaling'
 import { setTaskManagerOpener } from './resource-ipc'
+import { getLockService } from '../lock-service'
+import { TEXT_WINDOW_MIN, TextTranslateWindow, setTextWindow } from './text-translate-window'
 import { SETTINGS_WINDOW_OPTIONS, SettingsWindow } from './settings-window'
 import { fileMemory } from './settings-window-memory'
 import { defaultSettingsHeight } from '@shared/settings-window-bounds'
@@ -85,6 +87,7 @@ export function createOwnWindows({ engine, store, sharedStore, browser, history,
         ...platform.windowFrame(LITTLE_TRAFFIC_LIGHTS),
         webPreferences
       })
+      platform.hideWindowMenu(lw)
       load(lw.webContents, { page: 'littlearc', query: bar ? { id, bar: '1' } : { id } })
       return lw
     },
@@ -92,6 +95,12 @@ export function createOwnWindows({ engine, store, sharedStore, browser, history,
       const view = new WebContentsView({ webPreferences })
       view.setBackgroundColor('#00000000')
       load(view.webContents, { page: 'littlearc', query: { id, picker: '1' } })
+      return view
+    },
+    createExtensions: (id) => {
+      const view = new WebContentsView({ webPreferences })
+      view.setBackgroundColor('#00000000')
+      load(view.webContents, { page: 'littlearc', query: { id, ext: '1' } })
       return view
     },
     createTray: (id) => {
@@ -231,6 +240,7 @@ export function createOwnWindows({ engine, store, sharedStore, browser, history,
       const around = BrowserWindow.getFocusedWindow()?.getBounds()
       const area = (around ? screen.getDisplayMatching(around) : screen.getPrimaryDisplay()).workArea
       const sw = panelScaling.open({ ...SETTINGS_WINDOW_OPTIONS, height: defaultSettingsHeight(area.height) }, (options) => new BrowserWindow({ ...options, backgroundColor: panelWindowBackground(nativeTheme.shouldUseDarkColors), webPreferences }), true)
+      platform.hideWindowMenu(sw)
       load(sw.webContents, { page: 'settings', hash: settingsHash(pane, anchor) })
       return sw
     },
@@ -252,12 +262,15 @@ export function createOwnWindows({ engine, store, sharedStore, browser, history,
             webPreferences
           })
       )
+      platform.hideWindowMenu(tw)
       load(tw.webContents, { page: 'taskmanager' })
       return tw
     }
   })
   // « Gestionnaire complet… » of the resource panel of the sidebar opens the same window as the menu.
   setTaskManagerOpener(() => taskManager.open())
+  // So does the page of a crashed tab, in every window but a guest's.
+  engine.setTaskManagerOpener((pageId) => (browser.hasTaskManager(pageId) ? () => taskManager.open() : undefined))
 
   // Lucium › À propos de Lucium: a small window in the theme, one at a time, trusted only while it exists (the same holder as the task manager's).
   const aboutWindow = new TaskManager({
@@ -279,9 +292,54 @@ export function createOwnWindows({ engine, store, sharedStore, browser, history,
             webPreferences
           })
       )
+      platform.hideWindowMenu(aw)
       load(aw.webContents, { page: 'about' })
       return aw
     }
   })
+  // ⋯ › « Traduire du texte… »: its own small window, one at a time, trusted only while it exists.
+  const textTranslate = new TextTranslateWindow({
+    trusted,
+    memoryPath: join(app.getPath('userData'), 'translate-text-window.json'),
+    locked: (spaceId) => getLockService()?.isAppLocked() === true || (spaceId !== null && getLockService()?.isSpaceLocked(spaceId) === true),
+    workAreas: () => screen.getAllDisplays().map((display) => display.workArea),
+    create: (bounds) => {
+      const win = new BrowserWindow({
+        ...bounds,
+        minWidth: TEXT_WINDOW_MIN.width,
+        minHeight: TEXT_WINDOW_MIN.height,
+        show: false,
+        title: t('translate.text-title'),
+        fullscreenable: false,
+        maximizable: false,
+        backgroundColor: panelWindowBackground(nativeTheme.shouldUseDarkColors),
+        webPreferences
+      })
+      platform.hideWindowMenu(win)
+      win.webContents.on('before-input-event', (event, input) => {
+        if (input.type === 'keyDown' && (input.key === 'Escape' || (input.key.toLowerCase() === 'w' && (input.meta || input.control)))) {
+          event.preventDefault()
+          win.close()
+        }
+      })
+      win.on('moved', () => textTranslate.keepBounds())
+      win.on('resized', () => textTranslate.keepBounds())
+      win.on('close', () => textTranslate.keepBounds())
+      load(win.webContents, { page: 'translate-text' })
+      return {
+        webContentsId: win.webContents.id,
+        isDestroyed: () => win.isDestroyed(),
+        focus: () => win.focus(),
+        show: () => win.show(),
+        close: () => win.close(),
+        bounds: () => win.getBounds(),
+        setPinned: (on) => win.setAlwaysOnTop(on),
+        onClosed: (run) => void win.on('closed', run),
+        onReady: (run) => void win.once('ready-to-show', run),
+        reload: () => win.webContents.reload()
+      }
+    }
+  })
+  setTextWindow(textTranslate)
   return { little, settings, taskManager, aboutWindow }
 }

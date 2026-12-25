@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest'
 const copy = vi.hoisted(() => vi.fn((_deps: { say: unknown; reading?: unknown }) => Promise.resolve()))
 vi.mock('electron', () => ({ app: { getAppPath: () => '/app' }, clipboard: {}, ClipboardItem: class {} }))
 vi.mock('../ocr/copy-image-text', () => ({ copyImageText: copy }))
-vi.mock('../ocr/engines', () => ({ macOcrEngine: () => async () => '', windowsOcrEngine: () => async () => '', ocrHelperPath: () => '' }))
+vi.mock('../ocr/engines', () => ({ macOcrEngine: () => async () => '', windowsOcrEngine: () => async () => '', linuxOcrEngine: () => async () => '', ocrHelperPath: () => '' }))
 vi.mock('../runtime', () => ({ isBuiltApp: () => false }))
 
 const { copyTextOfImage } = await import('./image-text')

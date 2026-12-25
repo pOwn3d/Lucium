@@ -55,7 +55,7 @@ describe('the recent files', () => {
     expect(paths([])).toEqual([])
   })
 
-  it('leave out a file replaced, rewritten, gone, or turned into a link since it was finished', () => {
+  it('leave out a file replaced, rewritten or turned into a link since it was finished, and mark one that is gone', () => {
     const [replaced, rewritten, gone, linked] = [file(), file(), file(), file()]
     for (const path of [replaced, rewritten, gone, linked]) rememberDownload(row(path))
     renameSync(file('content'), replaced)
@@ -67,7 +67,8 @@ describe('the recent files', () => {
     const rows = [replaced, rewritten, gone, linked].map((path) => row(path))
     // A later word of the same download does not note the new file in its place.
     rows.forEach(rememberDownload)
-    expect(paths(rows)).toEqual([])
+    // The one that is gone stays, marked so: the sheet lists it greyed. The others are another file in its place, and are not offered.
+    expect(recentFiles(rows).map(({ path, gone }) => ({ path, gone }))).toEqual([{ path: gone, gone: true }])
   })
 })
 

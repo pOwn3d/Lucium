@@ -10,6 +10,7 @@ import { autoClearOf, autoClearPatch } from '@shared/annotate-auto-clear'
 import { annotateShareEnabled } from '@shared/window-share'
 import type { StateStore } from '../store'
 import { PageAnnotate } from './page-annotate'
+import { takeAnnotatedPage } from './capture'
 import type { Surface } from './surface-load'
 import { WindowShare } from './window-share'
 import { loadNativeAccess } from './window-share-native'
@@ -54,6 +55,10 @@ export function installAnnotation({ sharedStore, load, preloadDir, windowManager
     ? new PageAnnotate({
         target: (window) => annotatedBrowser(window)?.annotationTarget() ?? null,
         placement: (window) => annotatedBrowser(window)?.annotationPlacement() ?? null,
+        share: (window) => {
+          const browser = annotatedBrowser(window)
+          return browser ? takeAnnotatedPage(browser) : Promise.reject(new Error('the annotated window is gone'))
+        },
         hue: (window) => annotatedBrowser(window)?.annotationHue() ?? null,
         locked: (window) => annotatedBrowser(window)?.isShownSpaceLocked() === true,
         // The theme editor closes on a press beside it, but not on a shortcut: it covers the page the user is about to draw on.

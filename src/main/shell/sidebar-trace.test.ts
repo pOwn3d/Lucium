@@ -200,7 +200,8 @@ describe('where the shell calls it', () => {
       fullscreenTab: null,
       pages: new Map(),
       floatVisible: false,
-      overlayRequest: null
+      overlayRequest: null,
+      pageStage: () => ({ x: 0, y: 0, width: 800, height: 600 })
     })
     shell['layout']!.call(fake.self)
     expect(placed).toEqual([facts])

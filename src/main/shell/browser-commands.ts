@@ -315,7 +315,7 @@ export abstract class BrowserCommands extends BrowserOverlay {
   }
 
   /**
-   * « Vider le cache du site et recharger » (button, menu, command bar, ⌥⌘R): the caches of the site on screen only (HTTP cache, Cache Storage, service
+   * « Vider le cache et recharger » (button, menu, command bar, ⌥⌘R): the caches of the site on screen only (HTTP cache, Cache Storage, service
    * workers of its origin), then a reload past the cache. The person is asked first, here, so that no way in skips the question. Cookies, storage, sign-ins and history stay: every kind erased is named. The menu entry
    * « Effacer le cache et actualiser » empties the whole HTTP cache instead.
    */
@@ -690,6 +690,12 @@ export abstract class BrowserCommands extends BrowserOverlay {
   problemReporter(pageId: string): (() => void) | undefined {
     const owner = this.ownerOf(pageId)
     return !owner || owner.isPrivate() ? undefined : () => owner.openOverlay(PROBLEM_REPORT_REQUEST)
+  }
+
+  /** Whether the window that holds this page has the task manager: a guest window has not. */
+  hasTaskManager(pageId: string): boolean {
+    const owner = this.ownerOf(pageId)
+    return owner !== undefined && owner !== null && !owner.isGuest()
   }
 
   /** The page history of the current tab on one side of the current page, nearest first: what the back or forward long press lists. */

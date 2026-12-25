@@ -24,7 +24,6 @@ describe('the scheme of a floating surface', () => {
     expect(src('OverlayHost.tsx')).toContain('useWindowScheme()')
     expect(src('drawn-menu.tsx')).toContain('useWindowScheme()')
     expect(src('messages.tsx')).toContain('useWindowScheme()')
-    expect(src('card-scheme.ts')).toContain('document.documentElement.dataset.theme = scheme')
     expect(src('tokens.css')).toMatch(/\[data-theme='dark'\][^{]*\{\s*color-scheme: dark/)
   })
   it('the card of a hovered tab, a view of its own, says it too', () => {

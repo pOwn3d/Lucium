@@ -5,7 +5,7 @@
   --surface: light-dark(#FFFFFF, #2A2A33); /* Feuilles, popovers, menus, champs, cartes */
   --surface-2: light-dark(#EFEEF4, #34343E); /* Rail des sélecteurs segmentés, boutons secondaires */
   --ligne: light-dark(#E4E2EA, #3A3A44); /* Séparateurs, contour des surfaces (décor) */
-  --ligne-forte: light-dark(#8E8A9C, #7C7A8C); /* Contour des champs, interrupteur éteint (≥ 3:1) */
+  --ligne-forte: light-dark(#8A8698, #807E90); /* Contour des champs, interrupteur éteint (≥ 3:1) */
   --voile: light-dark(rgba(20,18,40,.32), rgba(0,0,0,.50)); /* Fond derrière une feuille ou un dialogue */
   --survol: light-dark(rgba(30,28,60,.07), rgba(255,255,255,.08)); /* Survol d'une ligne ou d'un bouton */
   --presse: light-dark(rgba(30,28,60,.12), rgba(255,255,255,.14)); /* Bouton enfoncé, ligne cliquée */

@@ -42,6 +42,7 @@ function aWindow() {
     permissionAnswers: new Map(),
     permissionPages: new Map(),
     authAnswers: new Map(),
+    certificateAnswers: new Map(),
     reviewAnswers: new Map(),
     dialogAnswers: new Map(),
     leaveAnswers: new Map(),

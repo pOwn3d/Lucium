@@ -61,6 +61,10 @@ describe('purgePrompt', () => {
     expect(prompt.message).toMatch(/cookies.*historique.*effacés.*irréversible/)
   })
 
+  it('says that the copies of the profile made before updates go too', () => {
+    expect(purgePrompt(['Travail']).message).toContain('Les copies du profil faites avant les mises à jour sont supprimées aussi.')
+  })
+
   it('speaks of one profile in the singular', () => {
     expect(purgePrompt(['Travail']).message).toContain('1 profil seront')
   })

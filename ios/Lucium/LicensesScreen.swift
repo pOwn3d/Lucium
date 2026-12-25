@@ -45,7 +45,8 @@ struct LicensesScreen: View {
             } header: {
                 Text("licenses.lists.header").foregroundStyle(.secondaryText)
             } footer: {
-                Text("licenses.lists.footer").foregroundStyle(.secondaryText)
+                // It speaks of the lists shown above: a copy without them, or whose registry cannot be read, must not say they are built in.
+                if registry != nil { Text("licenses.lists.footer").foregroundStyle(.secondaryText) }
             }
         }
         .navigationTitle("licenses.title")
@@ -113,7 +114,14 @@ private struct LicenseTextScreen: View {
     var body: some View {
         ScrollView {
             if let contents = text.contents() {
-                Text(verbatim: contents).font(.footnote.monospaced()).padding().frame(maxWidth: .infinity, alignment: .leading).textSelection(.enabled)
+                // Paragraph by paragraph: one view holding the whole GPL is not drawn at the largest sizes, and its hard breaks left a ragged edge.
+                let paragraphs = TextReflow.paragraphs(contents)
+                LazyVStack(alignment: .leading, spacing: Gap.m) {
+                    ForEach(paragraphs.indices, id: \.self) { index in
+                        Text(verbatim: paragraphs[index]).font(.footnote).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
+                .padding()
             } else {
                 Text("licenses.text.missing").padding()
             }

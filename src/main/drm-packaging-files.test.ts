@@ -117,7 +117,7 @@ describe('scripts/package-drm.mjs', () => {
 
   it('signs with EVS first, then with the Developer ID, then checks the VMP signature again', () => {
     const evs = script.indexOf("'sign-pkg'")
-    const apple = script.indexOf('signingOrder(app, [helperShipped, translateShipped, ocrShipped])')
+    const apple = script.indexOf('signingOrder(app, [helperShipped, translateShipped, ocrShipped, shortcutsShipped])')
     expect(evs).toBeGreaterThan(0)
     expect(apple).toBeGreaterThan(evs)
     expect(script.lastIndexOf("'verify-pkg'")).toBeGreaterThan(apple)
@@ -131,6 +131,9 @@ describe('scripts/package-drm.mjs', () => {
     for (const line of script.split('\n').filter((l) => l.includes("'--deep'"))) expect(line).toContain("'--verify'")
     expect(script).toMatch(/if \(cdhashOf\(helperShipped\) !== helperBefore\) fail\(/)
     expect(script).toMatch(/if \(cdhashOf\(translateShipped\) !== translateBefore\) fail\(/)
+    // The extension of Shortcuts keeps its sandbox the same way, and only the application named Lucium carries it (its identifier is under Lucium's).
+    expect(script).toMatch(/if \(wantShortcuts && cdhashOf\(shortcutsShipped\) !== shortcutsBefore\) fail\(/)
+    expect(script).toContain('const wantShortcuts = carriesShortcuts({ trial: Boolean(trial), asLucium, apple: wantApple, built: existsSync(shortcutsBuilt) })')
   })
 
   it('stops when the addon or the helper is not signed by the team of the app, or the helper has the keychain rights without its profile', () => {
@@ -476,7 +479,7 @@ describe('the normal application (electron-builder.yml, package.json)', () => {
 
   it('leaves the helpers out of its own signature, with patterns that match each helper and its files', () => {
     const patterns = /^ {2}signIgnore:\n((?: {4}- '[^']+'\n?)+)/m.exec(config)?.[1]?.match(/'[^']+'/g)?.map((quoted) => quoted.slice(1, -1))
-    expect(patterns).toEqual(['Contents/XPCServices/LuciumKeychain\\.xpc', 'Contents/Helpers/LuciumTranslate\\.app', 'Contents/Helpers/LuciumOcr\\.app'])
+    expect(patterns).toEqual(['Contents/XPCServices/LuciumKeychain\\.xpc', 'Contents/Helpers/LuciumTranslate\\.app', 'Contents/Helpers/LuciumOcr\\.app', 'Contents/Extensions/LuciumShortcuts\\.appex'])
     // electron-builder matches these patterns against `/` paths, so the paths are written that way here whatever the system.
     const keychain = keychainPaths('/x/Lucium.app/Contents/Resources')
     const helper = posix(keychain.helper)
@@ -520,7 +523,7 @@ describe('the normal application (electron-builder.yml, package.json)', () => {
 
   it('builds the helpers before packaging, and does not let the fuses sign them again ad hoc (--deep) before the Developer ID signs', () => {
     for (const name of ['package', 'package:signed']) expect(scripts[name], name).toMatch(/&& pnpm build:native && electron-builder /)
-    expect(scripts['build:native']).toBe('pnpm build:keychain && pnpm build:vault-xpc && pnpm build:translate && pnpm build:ocr')
+    expect(scripts['build:native']).toBe('pnpm build:keychain && pnpm build:vault-xpc && pnpm build:translate && pnpm build:ocr && pnpm build:spotlight && pnpm build:shortcuts')
     expect(scripts['build:keychain']).toBe('bash native/vault-keychain/build.sh')
     expect(scripts['build:vault-xpc']).toBe('bash native/vault-xpc/build.sh')
     expect(scripts['build:translate']).toBe('bash native/system-translate/build.sh')

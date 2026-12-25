@@ -73,10 +73,11 @@ export class FileOffers {
     const files = recentFiles(host.downloads())
       .filter((file) => acceptsFile(accept, basename(file.path)))
       .slice(0, OFFERED_FILES)
-    if (files.length === 0) return false
+    // Nothing that can be chosen: no sheet, the chooser of the system at once.
+    if (files.every((file) => file.gone)) return false
 
     const id = randomUUID()
-    const rows: FileOfferRow[] = files.map((file, key) => ({ key, name: middleCut(basename(file.path)), at: file.at, source: file.source, image: PICTURE.test(file.path) }))
+    const rows: FileOfferRow[] = files.map((file, key) => ({ key, name: middleCut(basename(file.path)), at: file.at, source: file.source, image: !file.gone && PICTURE.test(file.path), ...(file.gone ? { gone: true } : {}) }))
     host.openOverlay({ panel: 'fileoffer', id, host: hostname, multiple, rows })
     const shown = host.overlay()
     if (shown?.panel !== 'fileoffer' || shown.id !== id) return false

@@ -149,6 +149,8 @@ const textsOf = (localization: Localization | undefined): Record<string, StringU
 
 // Keys whose Spanish is rightly the same word as the English one.
 const SAME_IN_SPANISH = new Set(['conflict.field.emoji', 'conflict.value.no', 'spaces.form.color', 'spaces.form.color.option %@', 'spaces.form.emoji'])
+// Keys whose French is rightly the same word as the English one.
+const SAME_IN_FRENCH = new Set(['privacy.level.standard'])
 
 describe('iOS contract: string catalogue', () => {
   const keys = Object.keys(catalogue.strings)
@@ -178,7 +180,7 @@ describe('iOS contract: string catalogue', () => {
     }
     if (!SAME_IN_SPANISH.has(key)) expect(forms.some((form) => es[form]!.value !== en[form]!.value), `${key}: the Spanish text is the English one`).toBe(true)
     // French is not English left in place (one form of a count may be the same word: "%lld" alone would be; the whole key is what is compared).
-    expect(forms.some((form) => fr[form]!.value !== en[form]!.value), `${key}: the French text is the English one`).toBe(true)
+    if (!SAME_IN_FRENCH.has(key)) expect(forms.some((form) => fr[form]!.value !== en[form]!.value), `${key}: the French text is the English one`).toBe(true)
   })
 
   it('has no key the code does not read, and the code reads no key that is missing', () => {
@@ -270,7 +272,7 @@ describe('iOS contract: lock', () => {
   it('carries the camera and the local network sentences of the synchronisation in the three languages and in the project, and asks for no Bonjour service', () => {
     const info = JSON.parse(readFileSync(join(IOS_SOURCES, 'InfoPlist.xcstrings'), 'utf8')) as Catalogue
     const project = readFileSync(join(IOS_SOURCES, '../project.yml'), 'utf8')
-    for (const key of ['NSCameraUsageDescription', 'NSLocalNetworkUsageDescription']) {
+    for (const key of ['NSCameraUsageDescription', 'NSMicrophoneUsageDescription', 'NSLocalNetworkUsageDescription']) {
       const entry = info.strings[key]?.localizations
       expect(entry?.en?.stringUnit?.state, `${key} in English`).toBe('translated')
       expect(entry?.fr?.stringUnit?.state, `${key} in French`).toBe('translated')

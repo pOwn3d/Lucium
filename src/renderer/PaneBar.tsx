@@ -15,7 +15,7 @@ import { api } from './api'
 import { rectOf } from './anchor'
 import { AppMenuButton } from './AppMenuButton'
 import { TabMark } from './TabPicture'
-import { CaptureMark } from './Toolbar'
+import { CaptureMark, ShareMark } from './Toolbar'
 import { tipProps } from './tooltip'
 import { Icon } from './ui/Icon'
 import './ui/ui.css'
@@ -50,7 +50,8 @@ export function PaneBar({ tab, runtime, focused, style, leading = 0, menu = fals
   const address = tab ? toolbarAddress(tab.url, false) : { host: '', rest: '' }
   // What stands for the site is taken from the address alone, never from the title, which the page writes.
   const domain = tab ? address.host || addressLabel(tab.url) : ''
-  const insecure = tab ? saysNotSecure(tab.url, info?.untrustedCertificate === true) : false
+  const refused = info?.certificateRefused === true
+  const insecure = tab ? saysNotSecure(tab.url, info?.untrustedCertificate === true || refused) : false
   const closeKeys = keys?.closeSplitPane ?? []
   return (
     <div
@@ -76,12 +77,13 @@ export function PaneBar({ tab, runtime, focused, style, leading = 0, menu = fals
           {domain}
         </button>
         {insecure && (
-          <span className="tb-insecure" title={info?.untrustedCertificate === true ? t('toolbar.certificat-non-valide-accepte') : t('toolbar.connexion-http-sans-chiffrement')}>
+          <span className="tb-insecure" title={refused ? t('toolbar.certificat-refuse') : info?.untrustedCertificate === true ? t('toolbar.certificat-non-valide-accepte') : t('toolbar.connexion-http-sans-chiffrement')}>
             {t('toolbar.non-securise')}
           </span>
         )}
       </span>
       {tab && info?.capturedBy !== undefined && <CaptureMark by={info.capturedBy} tabId={tab.id} />}
+      {tab && info?.sharedWith !== undefined && <ShareMark to={info.sharedWith} />}
       <span className="pb-actions">
         <button type="button" className="pb-button" data-action="pane-expand" aria-label={t('split-bar.agrandir-ce-volet')} {...tipProps(t('split-bar.agrandir-ce-volet'))} disabled={!tab} onClick={onExpand}>
           <Icon name="expand" />

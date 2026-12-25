@@ -45,14 +45,16 @@ enum SyncTexts {
         }
     }
 
-    /// The line of the state. A time is written by the system's own relative format, in the language of the interface.
+    /// A moment as the system says it ("2 min ago"), in the language of the interface.
+    static func ago(_ milliseconds: Int, now: Date = Date(), locale: Locale = .current) -> String {
+        let formatter = RelativeDateTimeFormatter()
+        formatter.locale = locale
+        formatter.unitsStyle = .short
+        return formatter.localizedString(for: Date(timeIntervalSince1970: Double(milliseconds) / 1000), relativeTo: now)
+    }
+
+    /// The line of the state.
     static func status(_ status: SyncStatus, now: Date = Date(), locale: Locale = .current) -> Text {
-        func ago(_ milliseconds: Int) -> String {
-            let formatter = RelativeDateTimeFormatter()
-            formatter.locale = locale
-            formatter.unitsStyle = .short
-            return formatter.localizedString(for: Date(timeIntervalSince1970: Double(milliseconds) / 1000), relativeTo: now)
-        }
         switch status {
         case .off: return Text("sync.state.off")
         case .noDevice: return Text("sync.state.no-device")
@@ -61,10 +63,10 @@ enum SyncTexts {
         case .unreachable: return Text("sync.state.unreachable")
         case .running: return Text("sync.state.running")
         case .macAnswered(let at):
-            let when = ago(at)
+            let when = ago(at, now: now, locale: locale)
             return Text("sync.state.mac-answered \(when)")
         case .upToDate(let at):
-            let when = ago(at)
+            let when = ago(at, now: now, locale: locale)
             return Text("sync.state.up-to-date \(when)")
         case .interrupted: return Text("sync.state.interrupted")
         case .localNetworkDenied: return Text("sync.state.local-network-denied")

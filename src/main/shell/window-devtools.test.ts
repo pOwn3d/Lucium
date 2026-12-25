@@ -79,6 +79,7 @@ describe('mini window', () => {
         return win as never
       },
       createPicker: view,
+      createExtensions: view,
       createTray: view,
       focusMain: vi.fn()
     })
@@ -128,6 +129,9 @@ describe('application window', () => {
       windows: new Map() as never,
       trusted: new Set<number>(),
       focusMain: vi.fn(),
+      popupMenu: vi.fn(),
+      openSitePermissions: vi.fn(),
+      createExtensions: vi.fn(),
       createWindow: () => {
         const win = fakeWindow()
         wins.push(win)

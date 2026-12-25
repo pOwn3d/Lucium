@@ -38,7 +38,7 @@ describe('the certificate page of an address HTTPS first upgraded', () => {
 
   it('shows the page of the certificate, with a button for the http address', () => {
     const { written } = page('refused')
-    expect(written).toContain('Certificat non valide')
+    expect(written).toContain('Ce site n’a pas pu prouver son identité')
     expect(written).toContain(`${ERROR_SCHEME}http?n=`)
     expect(written).toContain('Ouvrir en HTTP (non sécurisé)')
   })
@@ -52,7 +52,7 @@ describe('the certificate page of an address HTTPS first upgraded', () => {
 
   it('offers no http address for a certificate of an address that was asked for in https', () => {
     const { wc, host, written } = page('none')
-    expect(written).toContain('Certificat non valide')
+    expect(written).toContain('Ce site n’a pas pu prouver son identité')
     expect(written).not.toContain(`${ERROR_SCHEME}http?n=`)
     wc.click('retry')
     expect(host.continueOverHttp).not.toHaveBeenCalled()

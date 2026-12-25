@@ -4,6 +4,7 @@ import { authWindowTitle, AuthFlowLimiter } from '@shared/web-auth'
 import { pageDialogPreferences } from '@shared/page-dialog'
 import { popupKey } from '@shared/popup'
 import type { WebAuthRequest } from './types'
+import { currentPlatform } from '../platform'
 
 const WINDOW_WIDTH = 500
 const WINDOW_HEIGHT = 700
@@ -97,6 +98,8 @@ export function runWebAuthFlow(ses: Session, request: WebAuthRequest): Promise<s
     wc.on('will-navigate', (event, url) => guard(event, url))
     wc.on('will-redirect', (event, url) => guard(event, url))
     wc.setWindowOpenHandler(() => ({ action: 'deny' }))
+    // Where each window carries the menu bar, this one has none, as a popup.
+    currentPlatform().removeWindowMenu(win)
     // The menu of the application belongs to the tabs of the window behind: here ⌘W closes this window and ⌘R reloads this page, and the
     // other commands of the menu are kept from it (the same rule as for a popup).
     wc.on('before-input-event', (event, input) => {

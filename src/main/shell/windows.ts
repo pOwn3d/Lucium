@@ -9,7 +9,7 @@ import { cascadePosition, type Rect } from '@shared/window-layout'
 import { activeTab } from '@shared/sidebar'
 import { blankSelection, release, selectionOf, visibleTabIds, type Selection } from '@shared/window-selection'
 import { fitToDisplays, sessionOf, type SavedSession } from '@shared/window-session'
-import { canReopen, mayRemember, remember, takeLast, type ClosedWindow, type LockFacts } from '@shared/closed-windows'
+import { canReopen, mayRemember, remember, take, takeLast, reopenable, type ClosedWindow, type LockFacts } from '@shared/closed-windows'
 import { cleanWindowName, namedWindows, spacedWindowTitle, tabWindowTitle, unspacedWindowTitle, windowNamesKey, type NamedWindow, type WindowEntry } from '@shared/window-names'
 import { windowChoices } from '@shared/window-move'
 import type { WindowSidebar } from '@shared/window-sidebar'
@@ -17,6 +17,7 @@ import type { Engine } from '../engine/types'
 import { liveCtx, StateStore, WindowView } from '../store'
 import { Browser, NO_HISTORY, type HistoryLog } from './browser'
 import { CloseGuard } from './close-guard'
+import { windowTabCount } from '@shared/window-close'
 import { registerIpc } from './ipc'
 import { setWindowManager } from './window-manager-holder'
 import { releaseIpcScope } from './ipc-scope'
@@ -128,6 +129,7 @@ export class WindowManager {
   private mainAway = false
   /** The windows closed in this session, in memory only (shared/closed-windows.ts): File › Rouvrir la dernière fenêtre fermée. */
   private closedWindows: ClosedWindow[] = []
+  private closedChanges = 0
   /** The question before closing a window of several tabs (Settings › Général); its listeners exist only while that setting is on. */
   readonly closeGuard: CloseGuard
 
@@ -253,6 +255,16 @@ export class WindowManager {
     return canReopen(this.closedWindows, this.lockFacts())
   }
 
+  /** The closed windows that can come back now, the latest first (the submenu File › Rouvrir une fenêtre fermée). */
+  reopenableClosed(): ClosedWindow[] {
+    return reopenable(this.closedWindows, this.lockFacts())
+  }
+
+  /** Changes with the list, even once it is full (the menu is rebuilt then). */
+  closedRevision(): number {
+    return this.closedChanges
+  }
+
   /** How many closed windows are kept (the menu is rebuilt when it changes). */
   closedCount(): number {
     return this.closedWindows.length
@@ -262,9 +274,10 @@ export class WindowManager {
    * File › Rouvrir la dernière fenêtre fermée: the latest closed window comes back where it was (on the screens there are now), with its name, its sidebar and the tab it
    * showed in each space; a tab another window shows meanwhile stays where it is. Null when there is none to reopen (none closed, the application or the space locked).
    */
-  reopenClosed(): WindowRecord | null {
-    const { entry, rest } = takeLast(this.closedWindows, this.lockFacts())
+  reopenClosed(chosen?: ClosedWindow): WindowRecord | null {
+    const { entry, rest } = chosen ? take(this.closedWindows, chosen, this.lockFacts()) : takeLast(this.closedWindows, this.lockFacts())
     this.closedWindows = rest
+    this.closedChanges += 1
     this.notify()
     if (entry === null) return null
     const bounds = fitToDisplays(entry.bounds, screen.getAllDisplays().map((display) => display.workArea)) ?? entry.bounds
@@ -487,11 +500,12 @@ export class WindowManager {
     let lastLook: ClosedWindow | null = null
     win.on('close', () => {
       if (win.isDestroyed()) return
-      lastLook = { bounds: win.getBounds(), selection: selectionOf(store.get()), ...(record.name !== undefined ? { name: record.name } : {}), sidebar: browser.windowSidebar() }
+      lastLook = { bounds: win.getBounds(), selection: selectionOf(store.get()), ...(record.name !== undefined ? { name: record.name } : {}), sidebar: browser.windowSidebar(), tabCount: windowTabCount(store.get(), record.kind) }
     })
     win.on('closed', () => {
       if (lastLook !== null && mayRemember({ kind: record.kind, ...(record.guest ? { guest: true } : {}), quitting: this.quitting, selection: lastLook.selection }, this.lockFacts())) {
         this.closedWindows = remember(this.closedWindows, lastLook)
+        this.closedChanges += 1
       }
       this.closeGuard.unwatch(record)
       this.titled.delete(record)

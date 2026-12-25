@@ -19,6 +19,8 @@ export function actionToDispatch(action: CommandAction, state: SidebarState): Ac
       return { type: 'settings/update', patch: { sidebarVisible: !state.settings.sidebarVisible } }
     case 'clear-today':
       return { type: 'today/clear' }
+    case 'close-tab':
+      return tab ? { type: 'tab/close', id: tab.id } : null
     case 'new-folder':
       return { type: 'folder/create', name: newFolderName() }
     case 'find':
@@ -65,6 +67,8 @@ export function actionToDispatch(action: CommandAction, state: SidebarState): Ac
     case 'capture':
     case 'capture-full':
     case 'capture-region':
+    case 'translate-text':
+    case 'translate-zone':
       return null // opens an overlay panel or asks the main process, handled by the caller
     case 'auto-reload-off':
       return tab?.autoReload ? { type: 'tab/auto-reload', id: tab.id, seconds: null } : null

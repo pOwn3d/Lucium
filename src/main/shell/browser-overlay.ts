@@ -152,6 +152,7 @@ export abstract class BrowserOverlay extends BrowserSite {
     if (editsLockedSpace(request, getLockService()?.lockedSpaces() ?? [])) return this.showToast(t('lock.deverrouillez-l-espace-d-abord'))
     // A page is blocked on this box: nothing else takes its place (a shortcut that opens a panel does nothing until the user has answered).
     if (this.overlayRequest?.panel === 'dialog' && request.panel !== 'dialog') return
+    if (this.overlayRequest?.panel === 'translateimage' && request.panel !== 'translateimage') this.imageTextLeft()
     // A web tool that is switched off opens nothing, whoever asks (the menu hides its entries; this is the switch itself).
     if (request.panel === 'qr' && !this.store.get().settings.qrCode) return
     if (request.panel === 'json' && !this.store.get().settings.jsonFormatter) return
@@ -161,7 +162,7 @@ export abstract class BrowserOverlay extends BrowserSite {
     if (request.panel === 'commandbar' && request.mode === 'tabs' && !this.store.get().settings.tabSearch) return
     // A split view of four panes takes no more: the bar would open a tab of its own instead. The shortcut says so; the menus grey the entry out.
     if (request.panel === 'commandbar' && request.mode === 'split' && splitIsFull(this.store.get())) return this.showToast(t('split-drop.quatre-volets-au-plus'))
-    if (request.panel === 'shortcuts' && !this.store.get().settings.shortcutHelp) return
+    if (request.panel === 'shortcuts' && !request.essentials && !this.store.get().settings.shortcutHelp) return
     // The tab overview is a function of its own. The pictures are taken here, from the ones the hover cards keep: whatever the request carries is dropped.
     if (request.panel === 'tabgrid') {
       if (!this.store.get().settings.tabGrid) return
@@ -200,6 +201,7 @@ export abstract class BrowserOverlay extends BrowserSite {
     this.overlayRequest = request
     this.dropThemePreview()
     if (request.panel === 'permission') this.permissionShown = { id: request.request.id, at: Date.now() }
+    if (request.panel === 'clientcert') this.certificateShown = { id: request.request.id, at: Date.now() }
     // A yes that also hands over the proxy waits like the yes to a permission: it must have been seen.
     if (request.panel === 'extreview' && (request.request.mode === 'optional' || request.request.proxy?.heldBy === null)) this.reviewArmed = { id: request.request.id, at: Date.now() }
     // Chromium keeps one zoom for a page address, and the layer of every window is the same page: another window that showed a panel of its own factor
@@ -231,6 +233,7 @@ export abstract class BrowserOverlay extends BrowserSite {
   private refuseUnanswerable(request: OverlayRequest): void {
     if (request.panel === 'permission') this.answerPermission(request.request.id, false, false, true)
     else if (request.panel === 'auth') this.answerAuth(request.request.id, null, true)
+    else if (request.panel === 'clientcert') this.answerClientCertificate(request.request.id, null, false, true)
     else if (request.panel === 'dialog') this.answerDialog(request.request.id, PROMPT_CANCELLED, true)
     else if (request.panel === 'extreview') this.answerExtensionReview(request.request.id, false, true)
     else if (request.panel === 'passphrase') this.answerPassphrase(request.request.id, null, true)
@@ -247,6 +250,7 @@ export abstract class BrowserOverlay extends BrowserSite {
     if (!shown || shown === next) return
     if (shown.panel === 'permission' && this.permissionAnswers.has(shown.request.id)) this.permissionQueue.unshift(shown.request)
     else if (shown.panel === 'auth' && this.authAnswers.has(shown.request.id)) this.authQueue.unshift(shown.request)
+    else if (shown.panel === 'clientcert' && this.certificateAnswers.has(shown.request.id)) this.certificateQueue.unshift(shown.request)
     else if (shown.panel === 'extreview' && this.reviewAnswers.has(shown.request.id)) this.reviewQueue.unshift(shown.request)
     else if (shown.panel === 'passphrase' && this.passphraseAnswers.has(shown.request.id)) this.passphraseQueue.unshift(shown.request)
     else if (shown.panel === 'leave') this.answerLeave(shown.request.id, false, true)
@@ -268,15 +272,21 @@ export abstract class BrowserOverlay extends BrowserSite {
     this.publish()
   }
 
+  /** The panel of an image or a zone is left (browser-downloads.ts). */
+  protected imageTextLeft(): void {}
+
   closeOverlay(refocus = true): void {
     const closing = this.overlayRequest
     if (!closing) return
+    if (closing.panel === 'translateimage') this.imageTextLeft()
     if (closing.panel === 'commandbar') omniboxSessionsOf(this.engine).cancel(this.windowId())
     if (isFindPanel(closing.panel)) this.endFind()
     if (closing.panel === 'peek') this.destroyPeek()
     // Dismissing a prompt without answering is a refusal, not a pending request.
     if (closing.panel === 'permission') this.answerPermission(closing.request.id, false, false, true)
     if (closing.panel === 'auth') this.answerAuth(closing.request.id, null, true)
+    // Leaving the certificate sheet without an answer is « Ne pas envoyer ».
+    if (closing.panel === 'clientcert') this.answerClientCertificate(closing.request.id, null, false, true)
     if (closing.panel === 'dialog') this.answerDialog(closing.request.id, PROMPT_CANCELLED, true)
     // Dismissing "Quitter ce site ?" without answering is staying.
     if (closing.panel === 'leave') this.answerLeave(closing.request.id, false, true)
@@ -310,12 +320,14 @@ export abstract class BrowserOverlay extends BrowserSite {
     this.parkOffScreenQuestions()
     const next = this.permissionQueue.shift()
     const nextAuth = next ? undefined : this.authQueue.shift()
-    const nextDialog = next || nextAuth ? undefined : this.dialogQueue.shift()
-    const nextReview = next || nextAuth || nextDialog ? undefined : this.reviewQueue.shift()
+    const nextCertificate = next || nextAuth ? undefined : this.certificateQueue.shift()
+    const nextDialog = next || nextAuth || nextCertificate ? undefined : this.dialogQueue.shift()
+    const nextReview = next || nextAuth || nextCertificate || nextDialog ? undefined : this.reviewQueue.shift()
     // Taken from its line only when it is the one shown: taken while a box or a review goes first, it was lost and its question never answered.
-    const nextPassphrase = next || nextAuth || nextDialog || nextReview ? undefined : this.passphraseQueue.shift()
+    const nextPassphrase = next || nextAuth || nextCertificate || nextDialog || nextReview ? undefined : this.passphraseQueue.shift()
     if (next) this.openOverlay({ panel: 'permission', request: next })
     else if (nextAuth) this.openOverlay({ panel: 'auth', request: nextAuth })
+    else if (nextCertificate) this.openOverlay({ panel: 'clientcert', request: nextCertificate })
     // Not in this call: the code that closed the panel may be about to use the active tab (the command bar loads its address there), and showing the box selects the tab that asks.
     else if (nextDialog) queueMicrotask(() => this.showDialog(nextDialog))
     else if (nextReview) this.openOverlay({ panel: 'extreview', request: nextReview })

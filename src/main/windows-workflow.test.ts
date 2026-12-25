@@ -14,12 +14,15 @@ const workflow = code(read('.github/workflows/windows.yml'))
 const job = (id: string): string => new RegExp(`^ {2}${id}:\\n([\\s\\S]*?)(?=^ {2}[a-z][a-z-]*:\\n|(?![\\s\\S]))`, 'm').exec(workflow)?.[1] ?? ''
 
 describe('.github/workflows/windows.yml', () => {
-  it('has three jobs, on a Windows runner, named so that none of them is a required check of main', () => {
+  it('has three jobs on a Windows runner and the attestation, named so that none of them is a required check of main', () => {
     const names = [...workflow.matchAll(/^ {4}name: (.+)$/gm)].map((match) => match[1])
-    expect(names).toEqual(['Unit tests (Windows)', 'Installer (Windows, unsigned)', 'E2E (Windows)'])
+    expect(names).toEqual(['Unit tests (Windows)', 'Installer (Windows ${{ matrix.arch }}, unsigned)', 'Attestation (Windows)', 'E2E (Windows)'])
     // The seven required checks (docs/community/maintainers.md): none of their names is taken, so nothing here can stand for one of them.
     for (const required of ['Type check', 'Lint', 'Unit tests (Linux)', 'Unit tests (macOS)', 'Build (macOS, unsigned)', 'DCO', 'PR title']) expect(names).not.toContain(required)
-    expect(workflow.match(/^ {4}runs-on: windows-latest$/gm)).toHaveLength(3)
+    expect(workflow.match(/^ {4}runs-on: windows-latest$/gm)).toHaveLength(2)
+    expect(job('installer')).toMatch(/^ {4}runs-on: \$\{\{ matrix\.runner \}\}$/m)
+    // An arm64 leg that is red hides nothing of what the x64 one builds.
+    expect(job('installer')).toMatch(/^ {6}fail-fast: false$/m)
   })
 
   it('starts on a pull request (never one that runs with the rights of the repository), by hand and every night', () => {
@@ -50,9 +53,23 @@ describe('.github/workflows/windows.yml', () => {
 
   it('keeps the installer as an unsigned check build, under a name that says so, for 7 days', () => {
     const installer = job('installer')
-    expect(installer).toMatch(/electron-builder --win nsis --x64 --publish never/)
+    // The x64 artifact keeps the name docs/community/release-process.md downloads; the ARM one is beside it.
+    expect([...installer.matchAll(/^ {12}artifact: (\S+)$/gm)].map((match) => match[1])).toEqual(['lucium-win-UNSIGNED-check-build', 'lucium-win-arm64-UNSIGNED-check-build'])
+    expect(installer).toMatch(/electron-builder --win nsis "--\$ARCH" --publish never/)
+    expect(installer).toMatch(/ARCH: \$\{\{ matrix\.arch \}\}/)
     expect(installer).toMatch(/\$\{file%\.\*\}-UNSIGNED-check-build\.\$\{file##\*\.\}/)
-    expect(installer).toMatch(/name: lucium-win-UNSIGNED-check-build\n\s+path: dist\/\*-UNSIGNED-check-build\.exe\n\s+if-no-files-found: error\n\s+retention-days: 7/)
+    expect(installer).toMatch(/name: \$\{\{ matrix\.artifact \}\}\n\s+path: dist\/\*-UNSIGNED-check-build\.exe\n\s+if-no-files-found: error\n\s+retention-days: 7/)
+  })
+
+  it('checks on each leg that the installed application is of the processor of the leg, and carries the address of its own feed', () => {
+    const installer = job('installer')
+    expect(installer).toMatch(/- arch: x64\n {12}runner: windows-latest\n {12}machine: '0x8664'/)
+    expect(installer).toMatch(/- arch: arm64\n {12}runner: windows-11-arm\n {12}machine: '0xAA64'/)
+    // The machine word of the PE header of the installed executable, and the address inside its archive: a difference throws.
+    expect(installer).toMatch(/\[BitConverter\]::ToUInt16\(\$bytes, \[BitConverter\]::ToInt32\(\$bytes, 0x3C\) \+ 4\)/)
+    expect(installer).toMatch(/if \(\$machine -ne \$env:MACHINE\) \{ throw /)
+    expect(installer).toMatch(/updates\/win32-\$env:ARCH\/feed\.json/)
+    expect(installer).toMatch(/if \(-not \$archive\.Contains\(\$feed\)\) \{ throw /)
   })
 
   it('reads the registry keys that build/installer.nsh writes, after the install and after the uninstall', () => {
@@ -84,5 +101,19 @@ describe('.github/workflows/windows.yml', () => {
     const e2e = job('e2e')
     expect(e2e).toMatch(/run: pnpm exec playwright test$/m)
     expect(e2e).not.toMatch(/--grep|--grep-invert|--ignore|--project|\.spec\.ts/)
+  })
+
+  it('is not said by the documents to have proved what only the x64 leg did', () => {
+    // The ARM64 job ran on GitHub on 25 December 2026 and was green: the row says that, and that no person's machine has tried the installer.
+    const rows = read('docs/plateformes.md').split('\n').filter((line) => line.startsWith('| `Installer (Windows'))
+    expect(rows).toHaveLength(2)
+    expect(rows[0]).not.toContain('arm64')
+    expect(rows[1]).toMatch(/^\| `Installer \(Windows arm64, unsigned\)` \|.*\| \*\*vert au premier passage\*\* \(25 décembre 2026.*jamais essayé sur une machine.*\|$/)
+  })
+
+  it('is followed in the READMEs: the only Windows feed of the test channel they name is the x64 one', () => {
+    for (const [file, claim] of [['README.md', /channel has one for Windows( x64)?/gi], ['README.fr.md', /canal de test en a un pour Windows( x64)?/gi]] as const) {
+      expect([...read(file).matchAll(claim)].map((match) => match[1]), file).toEqual([' x64', ' x64'])
+    }
   })
 })

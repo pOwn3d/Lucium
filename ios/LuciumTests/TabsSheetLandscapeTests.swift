@@ -45,7 +45,7 @@ final class TabsSheetLandscapeTests: BrowserCoreTestCase {
         XCTAssertLessThanOrEqual(plus.accessibilityFrame.maxY, visible.minY + 1, "« + » is not above the list")
     }
 
-    func testTheBarIsOneRowOfFiftySixPoints() async {
+    func testTheBarIsOneRowOfFortyEightPoints() async {
         let model = BrowserModel(state: BrowserModel.defaultState(), clock: { 0 })
         await model.prepare()
         let controller = UIHostingController(rootView: BottomBar(model: model))
@@ -59,7 +59,7 @@ final class TabsSheetLandscapeTests: BrowserCoreTestCase {
         defer { window.isHidden = true }
         window.layoutIfNeeded()
         try? await Task.sleep(for: .milliseconds(300))
-        XCTAssertEqual(controller.sizeThatFits(in: CGSize(width: 750, height: 381)).height, 56, accuracy: 2)
+        XCTAssertEqual(controller.sizeThatFits(in: CGSize(width: 750, height: 381)).height, 48, accuracy: 2)
     }
 
     /// Every node VoiceOver could reach under `node`, the views and the elements SwiftUI draws in them.

@@ -142,3 +142,7 @@
 .sidebar .rp-show:focus-visible, .sidebar .rp-act:focus-visible, .sidebar .rp-level:focus-visible, .sidebar .rp-more:focus-visible, .sidebar .rp-fold:focus-visible, .sidebar .rp-details:focus-visible, .sidebar .rp-foldall:focus-visible {
   outline: var(--focus-largeur) solid var(--focus); outline-offset: -2px;
 }
+
+/* macOS « Différencier sans la couleur »: a high memory has a dashed ring around the gauge, a very high one a double ring. */
+:root[data-differentiate] .sidebar .footer .rg-gauge.high:not(:focus-visible) { outline: 2px dashed var(--attention); outline-offset: -2px; }
+:root[data-differentiate] .sidebar .footer .rg-gauge.very-high:not(:focus-visible) { outline: 3px double var(--danger); outline-offset: -2px; }

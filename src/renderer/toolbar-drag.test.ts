@@ -12,7 +12,7 @@ import { mount, type Mounted } from './dom.test-support'
 
 const holder = vi.hoisted(() => ({ layout: undefined as unknown, sent: [] as unknown[], clicks: [] as string[], closed: 0 }))
 vi.mock('./api', () => ({
-  api: () => ({ showMenu: () => undefined, openOverlay: () => void holder.clicks.push('site'), closeOverlay: () => void holder.closed++, nav: () => void holder.clicks.push('reload'), dispatch: (action: unknown) => void holder.sent.push(action) }),
+  api: () => ({ showMenu: () => undefined, openOverlay: () => void holder.clicks.push('downloads'), closeOverlay: () => void holder.closed++, nav: () => void holder.clicks.push('reload'), dispatch: (action: unknown) => void holder.sent.push(action) }),
   useSnapshot: () => ({ private: false, state: { settings: { toolbarLayout: holder.layout } } })
 }))
 vi.mock('./tooltip', () => ({ hideTooltip: () => undefined, tipProps: () => ({}) }))
@@ -26,7 +26,7 @@ const space = { id: 's', name: 'Travail', emoji: '💼', theme: defaultTheme(), 
 const runtime: RuntimeState = { tabs: {}, canGoBack: true, canGoForward: true }
 
 // The bar with the eight buttons of board TB02 taken off: these tests are about the drag itself.
-const SHORT: ToolbarLayout = { order: defaultToolbarLayout().order, hidden: ['capture', 'downloads', 'split', 'reader', 'floating', 'translate', 'annotate', 'share'] }
+const SHORT: ToolbarLayout = { order: defaultToolbarLayout().order, hidden: ['capture', 'split', 'reader', 'floating', 'translate', 'annotate', 'share'] }
 
 let mounted: Mounted | null = null
 const bar = (arrange = true, more: { sidebarVisible?: boolean; sidebarRight?: boolean } = {}): HTMLElement => (mounted = mount(createElement(Toolbar, { layout: holder.layout as ToolbarLayout, space, current: tab, runtime, sidebarVisible: true, fullUrl: false, draggable: false, arrange, ...more }))).container
@@ -35,7 +35,7 @@ const sent = () => holder.sent.map((action) => (action as { patch: { toolbarLayo
 const said = () => mounted!.container.querySelector('[role="status"]')!.textContent
 
 // happy-dom lays nothing out: the boxes of the bar are given by what each element is.
-const BOXES: [string, number, number][] = [['.page-toolbar, .tbs-strip', 0, 600], ['.tb-reload, [data-slot="reload"]', 70, 28], ['.tb-purge, [data-slot="purge"]', 104, 28], ['[data-slot="address"]', 150, 300], ['[data-slot="site"]', 480, 28], ['[data-slot="extensions"]', 520, 28], ['[data-fixed]', 10, 40]]
+const BOXES: [string, number, number][] = [['.page-toolbar, .tbs-strip', 0, 600], ['.tb-reload, [data-slot="reload"]', 70, 28], ['.tb-purge, [data-slot="purge"]', 104, 28], ['[data-slot="address"]', 150, 300], ['[data-slot="downloads"]', 480, 28], ['[data-slot="extensions"]', 520, 28], ['[data-fixed]', 10, 40]]
 const boxOf = (element: Element) => {
   if (element.matches('[aria-label="Afficher la barre latérale"]')) return { left: 560, right: 590, top: 0, bottom: 40 } as DOMRect
   // The palette stands under the bar of the sheet.
@@ -86,7 +86,7 @@ describe('dragging in the bar', () => {
     expect(sent()).toEqual([])
     pointer(window, 'pointerup', 500)
     click(reload(root))
-    expect(sent().map((l) => l.order)).toEqual([['nav', 'purge', 'address', 'site', 'reload', 'extensions', 'capture', 'downloads', 'split', 'reader', 'floating', 'translate', 'annotate', 'share']])
+    expect(sent().map((l) => l.order)).toEqual([['nav', 'purge', 'address', 'downloads', 'reload', 'extensions', 'capture', 'split', 'reader', 'floating', 'translate', 'annotate', 'share']])
     expect(holder.clicks).toEqual([])
     expect(said()).toBe('Actualiser posé en position 3.')
     expect(document.querySelector('.tb-ghost')).toBeNull()
@@ -132,7 +132,7 @@ describe('dragging in the bar', () => {
     pointer(window, 'pointermove', 84, 120)
     expect(document.querySelector('.tb-ghost.remove')!.textContent).toContain('Retirer')
     pointer(window, 'pointerup', 84, 120)
-    expect(sent().map((l) => l.hidden)).toEqual([['reload', 'capture', 'downloads', 'split', 'reader', 'floating', 'translate', 'annotate', 'share']])
+    expect(sent().map((l) => l.hidden)).toEqual([['reload', 'capture', 'split', 'reader', 'floating', 'translate', 'annotate', 'share']])
     expect(said()).toBe('Actualiser retiré de la barre.')
   })
 
@@ -203,14 +203,14 @@ describe('the sheet', () => {
     click(chip(root))
     expect(said()).toBe('Actualiser, déplacement. Position 1 sur 4. Flèches gauche et droite pour déplacer, Espace pour poser, Échap pour annuler.')
     key(chip(root), 'ArrowRight')
-    expect(said()).toBe('Position 2 sur 4, après Vider le cache du site et recharger.')
+    expect(said()).toBe('Position 2 sur 4, après Vider le cache et recharger.')
     key(chip(root), 'ArrowRight')
     expect(said()).toBe('Position 2 sur 4, après Adresse.')
     key(chip(root), 'ArrowRight')
-    expect(said()).toBe('Position 3 sur 4, après Infos et protection du site.')
+    expect(said()).toBe('Position 3 sur 4, après Téléchargements.')
     expect(sent()).toEqual([])
     click(chip(root))
-    expect(sent().map((l) => l.order)).toEqual([['nav', 'purge', 'address', 'site', 'reload', 'extensions', 'capture', 'downloads', 'split', 'reader', 'floating', 'translate', 'annotate', 'share']])
+    expect(sent().map((l) => l.order)).toEqual([['nav', 'purge', 'address', 'downloads', 'reload', 'extensions', 'capture', 'split', 'reader', 'floating', 'translate', 'annotate', 'share']])
     expect(said()).toBe('Actualiser posé en position 3.')
   })
 
@@ -235,7 +235,7 @@ describe('the sheet', () => {
   })
 
   it('marks nothing as removed while a button of the palette is still over it', () => {
-    holder.layout = { order: defaultToolbarLayout().order, hidden: ['reload', 'capture', 'downloads', 'split', 'reader', 'floating', 'translate', 'annotate', 'share'] }
+    holder.layout = { order: defaultToolbarLayout().order, hidden: ['reload', 'capture', 'split', 'reader', 'floating', 'translate', 'annotate', 'share'] }
     const root = sheet()
     pointer([...root.querySelectorAll('.tbs-strip button')].find((b) => b.textContent === 'Actualiser')!, 'pointerdown', 84, 220)
     pointer(window, 'pointermove', 100, 220)
@@ -243,7 +243,7 @@ describe('the sheet', () => {
     expect(document.querySelector('.tb-ghost-word')).toBeNull()
     pointer(window, 'pointermove', 100, 20)
     pointer(window, 'pointerup', 100, 20)
-    expect(sent().map((l) => l.hidden)).toEqual([['capture', 'downloads', 'split', 'reader', 'floating', 'translate', 'annotate', 'share']])
+    expect(sent().map((l) => l.hidden)).toEqual([['capture', 'split', 'reader', 'floating', 'translate', 'annotate', 'share']])
   })
 
   it('puts the button back when the focus goes elsewhere, not when a moved row loses it to nothing', () => {
@@ -260,7 +260,7 @@ describe('the sheet', () => {
   })
 
   it('says at the pickup from the palette that the button comes from it', () => {
-    holder.layout = { order: defaultToolbarLayout().order, hidden: ['reload', 'capture', 'downloads', 'split', 'reader', 'floating', 'translate', 'annotate', 'share'] }
+    holder.layout = { order: defaultToolbarLayout().order, hidden: ['reload', 'capture', 'split', 'reader', 'floating', 'translate', 'annotate', 'share'] }
     const root = sheet()
     pointer([...root.querySelectorAll('.tbs-strip button')].find((b) => b.textContent === 'Actualiser')!, 'pointerdown', 84, 220)
     act(() => void vi.advanceTimersByTime(200))
@@ -268,7 +268,7 @@ describe('the sheet', () => {
   })
 
   it('gives the focus to the button added from the palette', () => {
-    holder.layout = { order: defaultToolbarLayout().order, hidden: ['reload', 'capture', 'downloads', 'split', 'reader', 'floating', 'translate', 'annotate', 'share'] }
+    holder.layout = { order: defaultToolbarLayout().order, hidden: ['reload', 'capture', 'split', 'reader', 'floating', 'translate', 'annotate', 'share'] }
     const root = sheet()
     const offered = [...root.querySelectorAll<HTMLButtonElement>('.tbs-strip button')].find((b) => b.textContent === 'Actualiser')!
     offered.focus()
@@ -280,7 +280,7 @@ describe('the sheet', () => {
   })
 
   it('adds a button back from the palette', () => {
-    holder.layout = { order: defaultToolbarLayout().order, hidden: ['reload', 'capture', 'downloads', 'split', 'reader', 'floating', 'translate', 'annotate', 'share'] }
+    holder.layout = { order: defaultToolbarLayout().order, hidden: ['reload', 'capture', 'split', 'reader', 'floating', 'translate', 'annotate', 'share'] }
     const root = sheet()
     click([...root.querySelectorAll('.tbs-strip button')].find((b) => b.textContent === 'Actualiser')!)
     expect(sent()).toEqual([SHORT])

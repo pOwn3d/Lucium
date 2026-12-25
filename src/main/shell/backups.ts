@@ -7,7 +7,7 @@ import type { SidebarState } from '@shared/model'
 import { backupPlan } from '@shared/backup-settings'
 import type { ClosedPagesScope } from '@shared/closed-history'
 import { profileOfSpace } from '@shared/profiles'
-import { copyAfterForgetting, copyDataOf, copyFingerprint, hasSessionContent, holdsRestorableContent, isBackupId, type BackupListing, type BackupRestoreResult, type CopyReason, type SessionCopyData } from '@shared/session-backups'
+import { copyAfterErasingProfiles, copyAfterForgetting, copyDataOf, copyFingerprint, hasSessionContent, holdsRestorableContent, isBackupId, type BackupListing, type BackupRestoreResult, type CopyReason, type SessionCopyData } from '@shared/session-backups'
 import type { BackupFiles } from '../backup-store'
 import { reportPersistenceNotice } from '../persistence-notices'
 import type { FeatureGates } from './feature-gate'
@@ -153,6 +153,16 @@ export class SessionBackups {
     const currentSpaces = new Set(state.spaces.filter((space) => profileOfSpace(state, space.id) === scope.profileId).map((space) => space.id))
     const result = this.deps.files.edit((text) => copyAfterForgetting(text, scope, currentSpaces))
     if (result.left > 0) console.error(`[backups] ${result.left} copy(ies) of the session could not be cleaned of the pages of the closed tabs and still hold them`)
+    return result
+  }
+
+  /**
+   * Takes out of every copy on disk the tabs and the archive of whole profiles (« Nouvelle identité », a profile deleted). Answers like `forgetPages`.
+   */
+  forgetProfiles(profileIds: ReadonlySet<string>, currentSpaces: ReadonlySet<string>): { rewritten: number; left: number } {
+    const result = this.deps.files.edit((text) => copyAfterErasingProfiles(text, profileIds, currentSpaces))
+    if (result.left > 0) console.error(`[backups] ${result.left} copy(ies) of the session could not be cleaned of the erased profiles and still hold their tabs`)
+    this.lastPrint = undefined
     return result
   }
 

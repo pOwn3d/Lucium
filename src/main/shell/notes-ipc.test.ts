@@ -312,7 +312,7 @@ describe('the ways into the notes in the window', () => {
       const browser = new Proxy({ openOverlay: (request: unknown) => void opened.push(request), currentOverlay: () => null } as Record<string, unknown>, {
         get: (target, prop: string) => (prop in target ? target[prop] : () => false)
       })
-      const actions = new Proxy({ windows: () => [], extensions: () => [], sessionStart: 0, window: () => ({}) } as Record<string, unknown>, { get: (target, prop: string) => (prop in target ? target[prop] : () => {}) })
+      const actions = new Proxy({ windows: () => [], extensions: () => [], closedWindows: () => [], sessionStart: 0, window: () => ({}) } as Record<string, unknown>, { get: (target, prop: string) => (prop in target ? target[prop] : () => {}) })
       const items = leaves(buildMenu(browser as never, storeOf(notes), actions as never, options) as unknown as MenuItem[])
       return { item: items.find((i) => i.label === label)!, items, opened }
     }

@@ -1,6 +1,11 @@
 /* « Partager avec … » (SharePicker.tsx): the sheet that lists what a page may share, drawn from the mock-up of docs/maquettes/selecteur-partage/. Tokens only. */
 .share-pick { display: flex; flex-direction: column; padding: 0 var(--sp-4); }
-.sp-help { margin: 0 0 var(--sp-3); color: var(--text-2); font-size: var(--t-s); }
+.share-pick .lu-segmented { align-self: flex-start; background: var(--surface-3); }
+/* Two classes: `.sp-thumb` below says `display: block` and would win over `.sp-tab` alone, leaving the icon at the top. */
+.sp-thumb.sp-tab { display: grid; place-items: center; }
+.sp-site { width: 32px; height: 32px; border-radius: var(--r-s); }
+.sp-letter { display: grid; place-items: center; background: var(--accent-soft); color: var(--accent-text); font-weight: var(--w-semibold); }
+.sp-help { margin: var(--sp-2) 0 var(--sp-3); color: var(--text-2); font-size: var(--t-s); }
 .sp-search { display: flex; align-items: center; gap: var(--sp-2); min-height: var(--target); padding: 0 var(--sp-3); border-radius: var(--r-s); background: var(--surface-3); border: 1px solid var(--line); margin-bottom: var(--sp-3); color: var(--text-2); }
 .sp-search input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--text); font: inherit; min-height: 32px; }
 .sp-search input::placeholder { color: var(--text-2); }
@@ -24,6 +29,10 @@
 .sp-ico { flex: none; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 5px; background: var(--accent-soft); color: var(--accent-text); font-size: var(--t-xs); font-weight: var(--w-semibold); }
 .sp-name { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-s); }
 .sp-sub { display: block; color: var(--text-muted); font-size: var(--t-xs); }
+/* The hover wash takes too much of the contrast of text-3 (design-tokens.test.ts). */
+.sp-item:hover .sp-sub { color: var(--text-2); }
+/* Under the name, never beside it: a badge on the same line cuts the name to a letter. */
+.sp-badges { display: flex; flex-wrap: wrap; gap: var(--sp-1); margin-top: var(--sp-1); }
 .sp-badge { flex: none; font-size: var(--t-xs); padding: 1px 6px; border-radius: 999px; background: var(--info); color: var(--on-accent); }
 .sp-last { background: var(--accent); }
 .sp-here { background: var(--surface-3); color: var(--text); border: 1px solid var(--line-strong); }
@@ -32,6 +41,8 @@
 .sp-empty { text-align: center; padding: var(--sp-5) var(--sp-4); color: var(--text-2); }
 .sp-empty strong { display: block; color: var(--text); font-size: var(--t-l); margin-bottom: var(--sp-2); overflow-wrap: anywhere; }
 .sp-empty .sp-btn { margin-top: var(--sp-3); }
+/* Under the list and outside what scrolls: the line says where the list stops, or a card cut by it reads as lying under the sentence. */
+.sp-scroll + .sp-keys { padding-top: var(--sp-2); border-top: 1px solid var(--line); }
 .sp-keys { margin: var(--sp-3) 0 0; color: var(--text-muted); font-size: var(--t-xs); display: flex; gap: var(--sp-3); flex-wrap: wrap; }
 .sp-chk { display: inline-flex; gap: var(--sp-2); align-items: center; color: var(--text); font-size: var(--t-s); min-height: var(--target); }
 .sp-chk input { width: 16px; height: 16px; accent-color: var(--accent); }

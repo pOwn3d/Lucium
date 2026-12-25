@@ -94,10 +94,10 @@ describe('the table of the features page', () => {
   // the scroll position and the third-party cookies (the cards of the five features added on 21 November 2026), then 147 since the history retention (`fn-history-purge`), the tab overview (`fn-tab-grid`), the bypass of tracking redirects
   // (`fn-bypass-redirects`), safe browsing (`fn-safe-browsing`), the minimum text size (`fn-minimum-font-size`), the tracking pings, the Referer and the
   // HTTPS-only mode (`fn-block-pings`, `fn-trim-referer`, `fn-https-only`), then 151 since the lookalike-address warning, the password-over-http warning, the
-  // warning before a file that can run and the forgetting of unused permissions (`fn-typo-guard`, `fn-warn-insecure-form`, `fn-warn-executable-download`, `fn-forget-unused-permissions`), then 152 since the update switch of Windows (`fn-auto-update-windows`), then 153 with the pause of the background video (`fn-video-load-pause`), then 154 with the JSON formatter (`fn-json-formatter`), then 155 with the JSON viewer (`fn-json-viewer`), then 156 with caret browsing (`fn-caret-browsing`), then 157 with the Dock badge (`fn-dock-badge`), then 158 with the discovery marks (`fn-discover-marks`), then 159 with the strip of local sites (`fn-local-site-strip`), then 160 with the offline copy of « Lire plus tard » (`fn-read-later-offline`), then 158 once the memory gauge (`fn-resource-gauge`) and the extensions row of the site panel (`fn-extensions-page`) were removed from the product, then 160 with the recent files offered to a page (`fn-recent-files`): the site has yet to show them.
-  it('has one scenario per card, 160 of them, with one name per image, made from the id of the card', () => {
+  // warning before a file that can run and the forgetting of unused permissions (`fn-typo-guard`, `fn-warn-insecure-form`, `fn-warn-executable-download`, `fn-forget-unused-permissions`), then 152 since the update switch of Windows (`fn-auto-update-windows`), then 153 with the pause of the background video (`fn-video-load-pause`), then 154 with the JSON formatter (`fn-json-formatter`), then 155 with the JSON viewer (`fn-json-viewer`), then 156 with caret browsing (`fn-caret-browsing`), then 157 with the Dock badge (`fn-dock-badge`), then 158 with the discovery marks (`fn-discover-marks`), then 159 with the strip of local sites (`fn-local-site-strip`), then 160 with the offline copy of « Lire plus tard » (`fn-read-later-offline`), then 158 once the memory gauge (`fn-resource-gauge`) and the extensions row of the site panel (`fn-extensions-page`) were removed from the product, then 160 with the recent files offered to a page (`fn-recent-files`), then 162 with Spotlight and its history (`fn-spotlight`, `fn-spotlight-history`): the site has yet to show them.
+  it('has one scenario per card, 162 of them, with one name per image, made from the id of the card', () => {
     const cards = FEATURE_SCENARIOS.map((s) => s.card)
-    expect(cards).toHaveLength(160)
+    expect(cards).toHaveLength(162)
     expect(new Set(cards).size).toBe(cards.length)
     const names = FEATURE_SCENARIOS.flatMap((s) => (['fr', 'en'] as const).map((lang) => outputName(s.card, lang)))
     expect(new Set(names).size).toBe(names.length)
@@ -107,16 +107,26 @@ describe('the table of the features page', () => {
     }
   })
 
-  // The site is another repository, read from its own checkout: while that checkout has not yet received a card the application lists (its release is
-  // not merged), the comparison says nothing about this change, so it is skipped and not red. A card of the site that the application does not list still fails.
-  const siteLacksACard = (): boolean => siteFound && sitePages.some((page) => {
-    const ids = new Set(parseCards(readFileSync(page, 'utf8')).map((card) => card.id))
-    return FEATURE_SCENARIOS.some((s) => !ids.has(s.card))
-  })
+  // The site is another repository, read from its own checkout: a card the application lists and the site has not received yet (its release is not
+  // merged) is named here, with the date it was noted, and its line goes once the site has it. Any other difference fails.
+  const AWAITED_BY_THE_SITE: ReadonlyArray<{ card: string; since: string }> = [
+    { card: 'fn-spotlight', since: '2026-12-24' },
+    { card: 'fn-spotlight-history', since: '2026-12-24' }
+  ]
+  // The other way round: a text card the site has and this table has no scenario for yet. Each line is a debt, not a rule.
+  const WITHOUT_A_SCENARIO: ReadonlyArray<{ card: string; since: string }> = [{ card: 'fn-message-count-site', since: '2026-12-24' }]
 
-  it.skipIf(!siteFound || siteLacksACard())('covers the cards of both pages of the site, each once, with the feature each card names', () => {
+  it.skipIf(!siteFound)('covers the cards of both pages of the site, each once, with the feature each card names', () => {
+    const awaited = new Set(AWAITED_BY_THE_SITE.map((entry) => entry.card))
     const byCard = (list: ReadonlyArray<{ id: string; feature?: string | undefined }>) => list.map((card) => `${card.id} ${card.feature ?? '-'}`).sort()
-    for (const page of sitePages) expect(byCard(parseCards(readFileSync(page, 'utf8')))).toEqual(byCard(FEATURE_SCENARIOS.map((s) => ({ id: s.card, feature: s.feature }))))
+    for (const page of sitePages) {
+      const parsed = parseCards(readFileSync(page, 'utf8'))
+      const cards = parsed.filter((card) => !WITHOUT_A_SCENARIO.some((entry) => entry.card === card.id))
+      const ids = new Set(cards.map((card) => card.id))
+      // A card awaited that the site now has: its line has to go.
+      expect([...awaited].filter((card) => ids.has(card))).toEqual([])
+      expect(byCard(cards)).toEqual(byCard(FEATURE_SCENARIOS.filter((s) => !awaited.has(s.card)).map((s) => ({ id: s.card, feature: s.feature }))))
+    }
   })
 
   it('reads the cards of the features page, as the redesigned page writes them and as the page before it did', () => {

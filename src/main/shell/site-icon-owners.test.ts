@@ -11,7 +11,7 @@ import { fakeBrowser, methodsOf } from './browser-fake.test-support'
 
 const lookups: Array<Record<string, (...args: unknown[]) => unknown>> = []
 vi.mock('electron', () => new Proxy({}, { get: () => ({}) }))
-vi.mock('../blocking', () => ({ blockingService: () => ({ subscribe: () => () => {}, filter: () => false }) }))
+vi.mock('../blocking', () => ({ blockingService: () => ({ subscribe: () => () => {}, filter: () => false, status: () => 'off' }) }))
 vi.mock('./extension-shims', () => ({ ExtensionShims: class {} }))
 vi.mock('./favicon-service', () => ({
   requestFetch: () => () => undefined,
@@ -76,6 +76,46 @@ describe('who shows an icon, as the engine is told', () => {
     const { owner } = start('main', mine, [theirs, elsewhere])
     expect(owner?.(ICON)).toEqual({ profileId: 'default', pageUrl: 'https://journal.example/chez-moi' })
     expect(owner?.('https://bureau.example/favicon.ico')).toEqual({ profileId: 'default', pageUrl: 'https://bureau.example/app' })
+  })
+})
+
+describe('an icon that may be asked again', () => {
+  it('is told to the interface by every window but a private one', () => {
+    for (const [kind, expected] of [['main', 1], ['secondary', 1], ['private', 0]] as const) {
+      const { fake } = start(kind, stateWith('https://journal.example/article', ICON))
+      const heard = fake.calls.filter((call) => call.name === 'engine.onSiteIconsAgain')
+      expect(heard, kind).toHaveLength(expected)
+      if (expected === 0) continue
+      const published = (): number => fake.calls.filter((call) => call.name === 'publish').length
+      const before = published()
+      ;(heard[0]!.args[0] as (count: number) => void)(3)
+      expect(fake.self['siteIconRetries']).toBe(3)
+      expect(published(), kind).toBe(before + 1)
+    }
+  })
+})
+
+describe('what the snapshot says of the icons', () => {
+  // Guard: the rows ask again only from this field. Without it in the snapshot, the count of the engine never leaves the main process.
+  it('is the count the engine gave, and nothing before it gave one', () => {
+    const { fake } = start('main', stateWith('https://journal.example/article', ICON))
+    Object.assign(fake.self, {
+      mediaPlayers: [],
+      peek: null,
+      sidePanel: null,
+      webPanel: null,
+      toast: null,
+      floatVisible: false,
+      overlayRequest: null,
+      find: null,
+      proxyFailures: {},
+      siteIconRetries: 0,
+      saverOfSnapshot: () => ({})
+    })
+    expect(shell['snapshot']!.call(fake.self)).not.toHaveProperty('iconRetries')
+    const again = fake.calls.find((call) => call.name === 'engine.onSiteIconsAgain')!.args[0] as (count: number) => void
+    again(3)
+    expect(shell['snapshot']!.call(fake.self)).toMatchObject({ iconRetries: 3 })
   })
 })
 

@@ -39,7 +39,9 @@ function movedTab({ privateWindow = false, privateTab = false, littleOpener = nu
     tabNow: shell['tabNow'],
     inheritedContainer: shell['inheritedContainer'],
     openTabFromPage: shell['openTabFromPage'],
-    keepReadProgress: shell['keepReadProgress']
+    keepReadProgress: shell['keepReadProgress'],
+    readerThemesFor: shell['readerThemesFor'],
+    changeReaderTheme: shell['changeReaderTheme']
   })
   if (listed) state = { ...state, readLater: [{ id: 'r1', url: listed, title: 'Article', savedAt: 1 }] }
   const events = shell['pageEvents']!.call(fake.self, created) as PageEvents
@@ -53,6 +55,21 @@ describe('what a page asks for after its tab moved on', () => {
     const w = movedTab({ listed: SECOND })
     w.events.readProgress!(0.5)
     expect(w.dispatched).toEqual([{ type: 'readlater/progress', url: SECOND, profileId: 'default', percent: 50 }])
+  })
+
+  it('a reading theme chosen in its reader is kept for the profile of the tab', () => {
+    const w = movedTab()
+    expect(w.events.readerThemes!()).toEqual({ themes: [], editable: true, chosen: 'auto' })
+    w.events.readerThemeChanged!({ kind: 'choose', ref: 'sepia' })
+    expect(w.dispatched).toEqual([{ type: 'settings/update', patch: { readerThemeByProfile: { default: 'sepia' } } }])
+  })
+
+  it('a private tab or window reads with the themes and keeps nothing', () => {
+    for (const w of [movedTab({ privateTab: true }), movedTab({ privateWindow: true })]) {
+      expect(w.events.readerThemes!()).toEqual({ themes: [], editable: false })
+      w.events.readerThemeChanged!({ kind: 'choose', ref: 'sepia' })
+      expect(w.dispatched).toEqual([])
+    }
   })
 
   it('« Créer un raccourci pour ce site » is for the site the tab shows now', () => {

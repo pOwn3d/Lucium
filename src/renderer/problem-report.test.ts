@@ -13,8 +13,9 @@ import { elementsOf, type Element } from './render.test-support'
 const holder = vi.hoisted(() => ({ snapshot: null as unknown, asked: [] as Array<[string, unknown[]]> }))
 vi.mock('./api', () => ({ api: () => new Proxy({}, { get: (_target, name: string) => (...args: unknown[]) => void holder.asked.push([name, args]) }), useSnapshot: () => holder.snapshot }))
 
-import { ProblemReport, ProblemReportSheet, type ProblemReportSheetProps } from './ProblemReport'
-import { copyReport, loadReport, saveReport } from './problem-report-actions'
+import { ProblemReport, ProblemReportSheet, ReportCopiedSheet, type ProblemReportSheetProps } from './ProblemReport'
+import { copyReport, leaveForSite, loadReport, saveReport } from './problem-report-actions'
+import { PROBLEM_WORDS_MAX, problemWords, reportSize, reportWithWords } from '@shared/problem-report'
 import { frenchSpaces } from '@shared/french-typography'
 
 const REPORT = 'Rapport pour le support de Lucium\nLucium 0.2.12 · Electron 45.0.0\nExtensions (1)\n  uBlock Origin 1.60.0 <script>'
@@ -42,7 +43,9 @@ function sheet(over: Partial<ProblemReportSheetProps> = {}) {
   const calls: string[] = []
   const props: ProblemReportSheetProps = {
     report: { state: 'ready', text: REPORT },
+    words: '',
     notice: null,
+    onWords: () => undefined,
     onCopy: () => void calls.push('copy'),
     onSave: () => void calls.push('save'),
     onSite: () => void calls.push('site'),
@@ -62,25 +65,26 @@ describe('the sheet', () => {
     const { markup } = sheet()
     expect(markup).toMatch(/role="dialog"[^>]*aria-modal="true"/)
     expect(markup).toContain('>Signaler un problème</h2>')
-    expect(markup).toContain(frenchSpaces('Lucium n’envoie rien : relisez-le'))
+    expect(markup).toContain(frenchSpaces('n’envoie rien. Relisez-le'))
     expect(markup).toMatch(/<pre class="pr-text" tabindex="0" aria-label="Rapport à relire avant de le partager">Rapport pour le support de Lucium\nLucium 0\.2\.12 · Electron 45\.0\.0\nExtensions \(1\)\n  uBlock Origin 1\.60\.0 &lt;script&gt;<\/pre>/)
     // What the report holds, said before it is copied or saved.
-    expect(markup).toContain('Aucune page, aucun titre d’onglet, aucun mot de passe.')
+    expect(markup).toContain('Jamais de page, de titre d’onglet ni de mot de passe.')
   })
 
-  it('has « Copier » and « Enregistrer… » on the left of the foot, then « Fermer » and the main action « Ouvrir la page Communauté » (design handoff § 9)', () => {
+  it('has « Copier le rapport » and « Enregistrer… » as buttons on the left of the foot, then « Fermer » and the main action (mock-up BR01)', () => {
     const { buttons } = sheet()
-    expect(buttons.map(text)).toEqual(['Copier', 'Enregistrer…', 'Fermer', 'Ouvrir la page Communauté'])
+    expect(buttons.map(text)).toEqual(['Copier le rapport', 'Enregistrer…', 'Fermer', 'Ouvrir la page Communauté'])
+    expect(buttons.map((button) => String(button.props['className']).includes('secondary'))).toEqual([true, true, true, false])
     // No button is the submit button of the form: Return in the sheet neither copies, saves nor leaves for the site.
     expect(buttons.map((button) => button.props['type'])).toEqual(['button', 'button', 'button', 'button'])
     expect(buttons.map((button) => Boolean(button.props['aria-disabled']))).toEqual([false, false, false, false])
-    // 560 px, with the icon of the report.
-    expect(sheet().markup).toMatch(/data-width="880"/)
+    // 640 px, with the icon of the report.
+    expect(sheet().markup).toMatch(/data-width="640"/)
   })
 
   it('« Copier » copies, « Enregistrer… » saves, the main action goes to the site, and « Fermer » and Escape close', () => {
     const { click, calls, elements } = sheet()
-    click('Copier')
+    click('Copier le rapport')
     click('Enregistrer…')
     click('Ouvrir la page Communauté')
     expect(calls).toEqual(['copy', 'save', 'site'])
@@ -95,7 +99,7 @@ describe('the sheet', () => {
       const { markup, button } = sheet({ report })
       expect(markup, words).toContain(`<p class="pr-wait" role="${role}">${words}</p>`)
       expect(markup).not.toContain('<pre')
-      expect(button('Copier').props['aria-disabled'], words).toBe(true)
+      expect(button('Copier le rapport').props['aria-disabled'], words).toBe(true)
       expect(button('Enregistrer…').props['aria-disabled'], words).toBe(true)
       // The main action and the way out stay.
       expect(button('Ouvrir la page Communauté').props['aria-disabled']).toBeFalsy()
@@ -112,10 +116,10 @@ describe('the sheet', () => {
     setLanguage('en')
     const { markup, buttons } = sheet()
     expect(markup).toContain('>Report a Problem</h2>')
-    expect(markup).toContain('Lucium sends nothing: read it')
-    expect(buttons.map(text)).toEqual(['Copy', 'Save…', 'Close', 'Open the Community Page'])
+    expect(markup).toContain('sends nothing. Read it')
+    expect(buttons.map(text)).toEqual(['Copy Report', 'Save…', 'Close', 'Open the Community Page'])
     expect(markup).toContain('aria-label="Report to read before you share it"')
-    for (const french of ['Signaler', 'Copier', 'Enregistrer', 'Fermer', 'relisez', 'Communauté', 'Dans le rapport']) expect(markup, french).not.toContain(french)
+    for (const french of ['Signaler', 'Copier', 'Enregistrer', 'Fermer', 'relisez', 'Communauté', 'Il contient']) expect(markup, french).not.toContain(french)
   })
 })
 
@@ -179,20 +183,78 @@ describe('« Enregistrer… »', () => {
   const saving = (answer: ProblemReportSave) => ({ saveProblemReport: () => Promise.resolve(answer) })
 
   it('says where the report went, by the name of the file', async () => {
-    expect(await saveReport(saving({ status: 'saved', file: 'lucium-rapport-2026-11-07.txt' }))).toEqual({ text: frenchSpaces('Rapport enregistré : lucium-rapport-2026-11-07.txt'), failed: false })
+    expect(await saveReport(saving({ status: 'saved', file: 'lucium-rapport-2026-11-07.txt' }), '')).toEqual({ text: frenchSpaces('Rapport enregistré : lucium-rapport-2026-11-07.txt'), failed: false })
   })
 
   it('says nothing when the user gave up the dialog', async () => {
-    expect(await saveReport(saving({ status: 'canceled' }))).toBeNull()
+    expect(await saveReport(saving({ status: 'canceled' }), '')).toBeNull()
   })
 
   it('gives the reason the main process found when it could not write', async () => {
-    expect(await saveReport(saving({ status: 'failed', message: frenchSpaces('Enregistrement impossible dans x.txt : disque plein') }))).toEqual({ text: frenchSpaces('Enregistrement impossible dans x.txt : disque plein'), failed: true })
+    expect(await saveReport(saving({ status: 'failed', message: frenchSpaces('Enregistrement impossible dans x.txt : disque plein') }), '')).toEqual({ text: frenchSpaces('Enregistrement impossible dans x.txt : disque plein'), failed: true })
   })
 
   it('says it failed, and logs why, when the channel itself fails', async () => {
-    const notice = await saveReport({ saveProblemReport: () => Promise.reject(new Error('gone')) })
+    const notice = await saveReport({ saveProblemReport: () => Promise.reject(new Error('gone')) }, '')
     expect(notice).toEqual({ text: 'Le rapport n’a pas pu être préparé.', failed: true })
     expect(console.warn).toHaveBeenCalledWith('[report] the report could not be saved:', 'Error')
+  })
+})
+
+describe('« Ce qui s’est passé »', () => {
+  const report = 'Titre\nRien n’a été envoyé.\n\nLucium 1.0'
+
+  it('is a field with its label and its example, and the report under it says its size', () => {
+    const { markup } = sheet({ report: { state: 'ready', text: report } })
+    expect(markup).toContain('>Ce qui s’est passé</label>')
+    expect(markup).toContain('placeholder="Par exemple')
+    expect(markup).toContain(`maxLength="${PROBLEM_WORDS_MAX}"`)
+    expect(markup).toContain(`${frenchSpaces('4 lignes')} · `)
+    expect(reportSize('é\nb')).toEqual({ lines: 2, bytes: 4 })
+  })
+
+  it('goes into the report, under its two first lines, and changes nothing when empty', () => {
+    expect(reportWithWords(report, '  la page se fige  ')).toBe('Titre\nRien n’a été envoyé.\n\nCe qui s’est passé\nla page se fige\n\nLucium 1.0')
+    expect(reportWithWords(report, '  ')).toBe(report)
+    expect(sheet({ report: { state: 'ready', text: report }, words: 'la page se fige' }).markup).toContain('la page se fige\n\nLucium 1.0</pre>')
+  })
+
+  it('takes a text of the length of the field only', () => {
+    expect(problemWords('a\r\nb\u0000')).toBe('a\nb')
+    expect(problemWords('x'.repeat(PROBLEM_WORDS_MAX + 1))).toBeNull()
+    expect(problemWords(42)).toBeNull()
+  })
+})
+
+describe('« Ouvrir la page Communauté »', () => {
+  const bridge = (accepts: boolean) => {
+    const done: string[] = []
+    return { done, writeClipboardText: (value: string) => (done.push(`copy:${value}`), Promise.resolve(accepts)), closeOverlay: () => void done.push('close'), openProblemSite: () => void done.push('site') }
+  }
+
+  it('copies, then opens the page, and keeps the sheet to say so', async () => {
+    const b = bridge(true)
+    expect(await leaveForSite(b, 'R')).toEqual({ copied: true, notice: null })
+    expect(b.done).toEqual(['copy:R', 'site'])
+  })
+
+  it('stays, and says why, when the clipboard refuses', async () => {
+    const b = bridge(false)
+    const left = await leaveForSite(b, 'R')
+    expect(left.copied).toBe(false)
+    expect(left.notice?.failed).toBe(true)
+    expect(b.done).toEqual(['copy:R'])
+  })
+
+  it('then says « Rapport copié », with « Copier encore » and « Terminé »', () => {
+    const calls: string[] = []
+    const element = createElement(ReportCopiedSheet, { notice: null, onAgain: () => void calls.push('again'), onClose: () => void calls.push('done') })
+    const markup = renderToStaticMarkup(element)
+    expect(markup).toContain('>Rapport copié</h2>')
+    expect(markup).toContain('(⌘V)')
+    const buttons = elementsOf(element).filter((one) => one.type === 'button')
+    expect(buttons.map(text)).toEqual(['Copier encore', 'Terminé'])
+    for (const one of buttons) (one.props['onClick'] as () => void)()
+    expect(calls).toEqual(['again', 'done'])
   })
 })

@@ -31,7 +31,7 @@ import { lastActiveFrom, roundActiveAt, todayMoves, TODAY_TAB_KIND } from './syn
 export type PatchKind = 'space' | 'folder' | 'tab' | 'todayTab' | 'favorite' | 'archived'
 
 /** The settings a patch may set: the closed list of §10.3. A key outside it is ignored, whatever the patch says. */
-export const SYNCED_SETTING_KEYS = ['httpsUpgrade', 'sendGpc', 'stripTrackingParams', 'stripCopiedLinks', 'protectionBaseline', 'autoArchiveHours', 'searchUrlTemplate', 'profileNames'] as const
+export const SYNCED_SETTING_KEYS = ['httpsUpgrade', 'sendGpc', 'stripTrackingParams', 'stripCopiedLinks', 'protectionBaseline', 'autoArchiveHours', 'searchUrlTemplate', 'profileNames', 'readerThemes'] as const
 
 export interface PatchUpsert {
   kind: PatchKind

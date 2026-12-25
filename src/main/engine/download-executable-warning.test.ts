@@ -32,6 +32,8 @@ interface Options {
   resumed?: boolean
   /** A download of a private window or of a container. */
   inScope?: boolean
+  /** The answer of the « save as » box: the question of the place is asked when it is given. */
+  ask?: (request: unknown) => Promise<unknown>
 }
 
 function download(options: Options = {}) {
@@ -39,7 +41,7 @@ function download(options: Options = {}) {
   const ses = { on: (name: string, given: DownloadListener) => void (name === 'will-download' && (listener = given)) }
   const staging = { allocate: vi.fn(() => waiting), moveOut: vi.fn(), release: vi.fn(), contains: () => true }
   const filename = options.filename ?? 'setup.pkg'
-  const policy = { ask: null, openUnsaved: false, ...(options.confirm === undefined ? {} : { confirmExecutable: options.confirm }) }
+  const policy = { ask: options.ask ?? null, openUnsaved: false, ...(options.confirm === undefined ? {} : { confirmExecutable: options.confirm }) }
   const engine = Object.assign(Object.create(ElectronEngine.prototype) as Record<string, unknown>, {
     pages: new Map(),
     popups: { ownerKeyOf: () => undefined },
@@ -137,6 +139,16 @@ describe('a download that is not stopped', () => {
     expect(confirm).not.toHaveBeenCalled()
     expect(staging.allocate).not.toHaveBeenCalled()
     expect(item.setSavePath).toHaveBeenCalledWith(join(folder, 'setup.pkg'))
+  })
+})
+
+describe('a place for a download that is not a file path', () => {
+  it('cancels the download and leaves the refused string out of the log: it can name a private folder', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const { item } = download({ filename: 'photo.png', mime: 'image/png', ask: async () => 'relative/private-client-name.png' })
+    await vi.waitFor(() => expect(item.cancel).toHaveBeenCalledTimes(1))
+    expect(logged).toHaveBeenCalledWith(expect.stringContaining('is not a file path'))
+    expect(JSON.stringify(logged.mock.calls)).not.toContain('private-client-name')
   })
 })
 

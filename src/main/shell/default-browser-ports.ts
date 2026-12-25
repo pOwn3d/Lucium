@@ -24,6 +24,10 @@ export function systemDefaultBrowserPorts(): DefaultBrowserPorts {
           resolve(stdout.trim() === '' ? null : stdout)
         })
       }),
+    setLinuxWebBrowser: (entry) =>
+      new Promise((resolve, reject) => {
+        execFile('xdg-settings', ['set', 'default-web-browser', entry], { timeout: 5000, windowsHide: true }, (error) => (error ? reject(error) : resolve()))
+      }),
     openSettings: (url) => shell.openExternal(url)
   }
 }

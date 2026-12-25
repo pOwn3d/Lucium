@@ -38,10 +38,11 @@ struct SyncPairingSheet: View {
                     pairingSections
                 }
             }
+            .formColumn()
             .navigationTitle("sync.pairing.title")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                if !isPaired { ToolbarItem(placement: .cancellationAction) { Button("tabs.cancel") { controller.cancelPairing(); dismiss() } } }
+                if !isPaired { ToolbarItem(placement: .cancellationAction) { Button("tabs.cancel") { cancel() } } }
             }
             .task(id: mode) { await openCameraIfNeeded() }
         }
@@ -49,6 +50,13 @@ struct SyncPairingSheet: View {
         // Back from the settings of iOS: the code the camera still sees is worth another try.
         .onChange(of: scenePhase) { _, phase in if phase == .active, failure == .reach(.localNetworkDenied) { scanGate.forget() } }
         .onDisappear { controller.acknowledgePairing() }
+    }
+
+    /// The one « Cancel » of the sheet. While the codes are compared it is also the answer "no": nothing is kept.
+    private func cancel() {
+        if case .comparing = controller.pairingStep { controller.answerComparison(false) }
+        controller.cancelPairing()
+        dismiss()
     }
 
     private var isPaired: Bool {
@@ -132,7 +140,7 @@ struct SyncPairingSheet: View {
     // MARK: The code to compare (§4.6)
 
     /// « Appairer avec « Mac » ? Code : XXXXXX »: shown once the Mac has proved it holds the secret and before anything is kept. A Mac whose code is not the one on the
-    /// real Mac's sheet is not the person's Mac (a QR from a poster, a message): « Annuler » keeps nothing.
+    /// real Mac's sheet is not the person's Mac (a QR from a poster, a message): « Annuler », in the bar, keeps nothing.
     @ViewBuilder private func compareSection(_ proposal: SyncPairingProposal) -> some View {
         Section {
             Text("sync.pairing.compare.title \(proposal.macName)")
@@ -154,10 +162,6 @@ struct SyncPairingSheet: View {
             }
             .buttonStyle(.borderedProminent)
             .tint(AccentFill())
-            Button(role: .cancel) { controller.answerComparison(false) } label: {
-                Text("sync.pairing.compare.cancel").foregroundStyle(.accentText).frame(maxWidth: .infinity, minHeight: 44)
-            }
-            .buttonStyle(.bordered)
         }
     }
 
@@ -250,7 +254,7 @@ struct SyncPairingSheet: View {
             Button { submitTyped() } label: {
                 // Dimmed, the system draws a grey fill: the ink of the accent would be lost on it.
                 Text("sync.pairing.go")
-                    .foregroundStyle(address.isEmpty || code.isEmpty ? AnyShapeStyle(.secondaryText) : AnyShapeStyle(.onAccent))
+                    .foregroundStyle(address.isEmpty || code.isEmpty ? AnyShapeStyle(.tintedSecondaryText) : AnyShapeStyle(.onAccent))
                     .frame(maxWidth: .infinity, minHeight: 44)
             }
             .buttonStyle(.borderedProminent)

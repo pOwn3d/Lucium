@@ -124,8 +124,8 @@ describe('« Ce qui va changer »', () => {
     expect(markup).toContain('3 réglages vont changer')
     expect(markup).toContain(frenchSpaces('<span class="guide-change-label" aria-hidden="true">Mettre en veille les onglets inactifs</span><span class="guide-old" aria-hidden="true">30 min</span>'))
     expect(markup).toContain(frenchSpaces('<span class="sr-only">Geler d’abord les onglets cachés : Jamais, devient 5 min</span>'))
-    // The archive was left as it is: not listed.
-    expect(markup).not.toContain(t('guide.archivage'))
+    // The archive was left as it is: its answer is said, with no line of change under it.
+    expect(markup).toMatch(/data-question="archivage"><span class="guide-item-question">[^<]+<\/span><span class="guide-item-answer">[^<]+<\/span><\/li>/)
     expect(markup).toContain(t('guide.autres-reglages-intacts'))
   })
 
@@ -143,9 +143,18 @@ describe('« Ce qui va changer »', () => {
     expect(markup).not.toContain(`>${t('guide.appliquer')}<`)
   })
 
-  it('in the complete configuration, groups the changes under their category', () => {
+  it('in the complete configuration, sums up the eight answers, changed or not, before « Appliquer »', () => {
     const markup = renderToStaticMarkup(review({ apparence: 'sombre', veille: 'modere' }, undefined, 'all'))
-    expect([...markup.matchAll(/<h4>([^<]+)<\/h4>/g)].map((match) => match[1])).toEqual(['Mon Lucium', 'Onglets et fenêtres'])
+    expect([...markup.matchAll(/data-question="([^"]+)"/g)].map((match) => match[1])).toEqual(['mises-a-jour', 'moteur', 'bloqueur', 'veille', 'liens', 'ou-enregistrer', 'copies', 'apparence'])
+    // An answer that changes nothing is still said.
+    expect(markup).toContain(`<span class="guide-item-answer">${t('guide.moteur-duckduckgo')}</span>`)
+    expect(markup.split('class="guide-change"').length - 1).toBe(3)
+    expect(markup).toContain(`>${t('guide.appliquer')}<`)
+  })
+
+  it('says that a setting that is none of the answers is left as it is', () => {
+    const markup = renderToStaticMarkup(createElement(GuideFlow, { scope: 'all', settings: settingsWith({ sleepAfterMinutes: 15 }), onApply: () => undefined, onClose: () => undefined, initialReview: true }))
+    expect(markup).toContain(`<span class="guide-item-answer">${t('guide.sans-reponse')}</span>`)
   })
 })
 
@@ -155,8 +164,25 @@ describe('the complete configuration', () => {
     const total = askedQuestions(guideQuestionsOf('all'), settingsWith(), {}).length
     expect(markup).toContain(`<h2 class="settings-pane-title" id="pane-heading">${t('guide.configuration-rapide')}</h2>`)
     // The questions of the category of the previous layout « Général » are named as the page that holds them now.
-    expect(markup).toContain(`Pour commencer · </span>Question 1 sur ${total}`)
+    expect(total).toBe(8)
+    expect(markup).toContain('<span class="guide-eyebrow">Pour commencer</span><span>Question 1 sur 8</span>')
+    expect(markup).toContain(frenchSpaces('<span class="guide-duration">Environ 2 min</span>'))
     expect(markup).not.toContain('class="guide-card"')
+  })
+
+  it('says what was answered so far, and keeps « Précédent » off at the first question only', () => {
+    const first = draw('#general/guide')
+    expect(first).toContain(t('guide.deja-repondu-rien'))
+    expect(first).toMatch(/<button type="button" class="button" disabled="">Précédent<\/button>/)
+    const third = renderToStaticMarkup(createElement(GuideFlow, { scope: 'all', settings: settingsWith(), onApply: () => undefined, onClose: () => undefined, initialAt: 2 }))
+    expect(third).toContain(t('guide.deja-repondu', { topics: `${t('guide.mises-a-jour-sujet')}, ${t('guide.moteur-sujet')}` }))
+    expect(third).not.toContain('disabled=""')
+  })
+
+  it('puts the focus on the checked answer, or on the first one when none is checked', () => {
+    const focused = (markup: string): string[] => [...markup.matchAll(/<input type="radio"[^>]*>/g)].filter((match) => match[0].includes('autofocus=""')).map((match) => /value="([^"]+)"/.exec(match[0])![1]!)
+    expect(focused(draw('#tabs', {}, { guide: 'tabs' }))).toEqual(['equilibre'])
+    expect(focused(draw('#tabs', { sleepAfterMinutes: 15 }, { guide: 'tabs' }))).toEqual(['jamais'])
   })
 
   it('is found by the search, under its words and under the ones people use for it', () => {

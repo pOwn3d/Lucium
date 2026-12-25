@@ -95,8 +95,8 @@ final class SidebarTests: BrowserCoreTestCase {
 
     /// Whether the strip at the left edge of the window, half way down, is the white of a page (the bottom bar's layout: the page takes the whole
     /// width) or the tinted ground of the sidebar. The sidebar's rows have no ground of their own, so this point is the colours of the space.
-    private func pageFillsTheLeftEdge(_ image: UIImage, _ size: CGSize) throws -> Bool {
-        let probe = try colour(of: image, at: CGPoint(x: 6, y: size.height * 0.45))
+    private func pageFillsTheLeftEdge(_ image: UIImage, _ size: CGSize, x: CGFloat = 6) throws -> Bool {
+        let probe = try colour(of: image, at: CGPoint(x: x, y: size.height * 0.45))
         return probe.red >= 250 && probe.green >= 250 && probe.blue >= 250
     }
 
@@ -130,7 +130,14 @@ final class SidebarTests: BrowserCoreTestCase {
         try check("ipad-landscape", landscape)
 
         let portrait = try await draw(BrowserScreen(model: model), size: Self.portrait)
-        XCTAssertTrue(try pageFillsTheLeftEdge(portrait, Self.portrait), "an iPad held upright keeps the bar: the page takes the whole width")
+        // Board IP02: upright, the sidebar starts folded and the page's card takes the width, inside its margin of 8 points.
+        XCTAssertTrue(model.usesSidebar)
+        XCTAssertFalse(model.padSidebarShown)
+        XCTAssertTrue(try pageFillsTheLeftEdge(portrait, Self.portrait, x: 20), "folded: nothing of the sidebar beside the page")
+
+        model.padSidebarShown = true
+        let opened = try await draw(BrowserScreen(model: model), size: Self.portrait)
+        XCTAssertFalse(try pageFillsTheLeftEdge(opened, Self.portrait), "opened by hand, the sidebar lies over the left of the page")
 
         let split = CGSize(width: 700, height: 820)
         let narrow = try await draw(BrowserScreen(model: model), size: split, regularWidth: false)
@@ -345,9 +352,11 @@ final class SidebarTests: BrowserCoreTestCase {
     func testOnlyAnIPhoneHasTheSidebarAndTheIPadKeepsItsOwn() async throws {
         let pad = await seededModel(isPhone: false)
         pad.drawerEvent(.pulledOpen)
-        XCTAssertFalse(pad.drawerShown, "the iPad's permanent sidebar and its bar are as they were: nothing slides out from the edge")
+        XCTAssertFalse(pad.drawerShown, "the iPad has its own sidebar: nothing of the iPhone's slides out from the edge")
         let portrait = try await draw(BrowserScreen(model: pad), size: Self.portrait)
-        XCTAssertTrue(try pageFillsTheLeftEdge(portrait, Self.portrait), "an iPad held upright keeps the bottom bar and the whole width for the page")
+        XCTAssertTrue(pad.usesSidebar)
+        XCTAssertFalse(pad.padSidebarShown)
+        XCTAssertTrue(try pageFillsTheLeftEdge(portrait, Self.portrait, x: 20), "an iPad held upright starts with its sidebar folded (board IP02)")
     }
 
     func testWebKitsSwipeBackIsOffOnAnIPhoneAndKeptOnAnIPad() async throws {

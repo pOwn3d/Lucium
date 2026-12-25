@@ -16,14 +16,14 @@ extension EnvironmentValues {
 /// `--accent` of the Mac: the fill of a control, the ring of a selection, a switch.
 struct AccentFill: ShapeStyle {
     func resolve(in environment: EnvironmentValues) -> Color {
-        Color(SpaceAccent.accent(hue: environment.spaceHue, dark: environment.colorScheme == .dark))
+        Color(SpaceAccent.accent(hue: environment.spaceHue, dark: environment.colorScheme == .dark, increasedContrast: environment.colorSchemeContrast == .increased))
     }
 }
 
 /// `--accent-text`: the accent as a tick, a link or an icon on the plain ground.
 struct AccentText: ShapeStyle {
     func resolve(in environment: EnvironmentValues) -> Color {
-        Color(SpaceAccent.text(hue: environment.spaceHue, dark: environment.colorScheme == .dark))
+        Color(SpaceAccent.text(hue: environment.spaceHue, dark: environment.colorScheme == .dark, increasedContrast: environment.colorSchemeContrast == .increased))
     }
 }
 
@@ -46,12 +46,13 @@ extension View {
 private struct SpaceAccentModifier: ViewModifier {
     let hue: Double
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorSchemeContrast) private var contrast
 
     func body(content: Content) -> some View {
         content
             .environment(\.spaceHue, hue)
-            .tint(Color(SpaceAccent.tint(hue: hue, dark: scheme == .dark)))
+            .tint(Color(SpaceAccent.tint(hue: hue, dark: scheme == .dark, increasedContrast: contrast == .increased)))
             // A switch is not text: it keeps the fill accent, as a filled button does (`.tint(AccentFill())`).
-            .toggleStyle(SwitchToggleStyle(tint: Color(SpaceAccent.accent(hue: hue, dark: scheme == .dark))))
+            .toggleStyle(SwitchToggleStyle(tint: Color(SpaceAccent.accent(hue: hue, dark: scheme == .dark, increasedContrast: contrast == .increased))))
     }
 }

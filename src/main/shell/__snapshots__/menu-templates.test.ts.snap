@@ -824,7 +824,7 @@ exports[`the menu bar, as built > for a first launch: one space, no tab, every o
   - accelerator="CmdOrCtrl+L" label="Ouvrir la barre de commandes" click
   - type="separator"
   - accelerator="CmdOrCtrl+Shift+T" enabled=false label="Rouvrir le dernier onglet fermé" click
-  - accelerator=undefined enabled=false label="Rouvrir la dernière fenêtre fermée" click
+  - enabled=false label="Rouvrir une fenêtre fermée"
   - accelerator=undefined enabled=true label="Sessions…" click
   - accelerator=undefined enabled=true label="Enregistrer la session…" click
   - type="separator"
@@ -930,7 +930,7 @@ exports[`the menu bar, as built > for a first launch: one space, no tab, every o
     - type="separator"
     - checked=false enabled=false label="Seulement si l’onglet est visible" type="checkbox" click
   - label="Plus d’actualisation"
-    - accelerator="CmdOrCtrl+Alt+R" enabled=false label="Vider le cache du site et recharger" click
+    - accelerator="CmdOrCtrl+Alt+R" enabled=false label="Vider le cache et recharger" click
     - accelerator=undefined enabled=false label="Effacer les cookies et actualiser" click
     - accelerator=undefined enabled=false label="Effacer le cache et actualiser" click
     - accelerator="CmdOrCtrl+;" enabled=false label="Arrêter le chargement" click
@@ -1033,6 +1033,8 @@ exports[`the menu bar, as built > for a first launch: one space, no tab, every o
   - accelerator="CmdOrCtrl+P" enabled=false label="Imprimer…" click
   - type="separator"
   - accelerator=undefined enabled=false label="Traduire cette page…" click
+  - accelerator=undefined label="Traduire du texte…" click
+  - enabled=false label="Traduire une zone…" click
   - enabled=false label="Image dans l’image" click
   - label="Résumer" visible=false
     - enabled=false label="Résumé court de la page" click
@@ -1153,7 +1155,7 @@ exports[`the menu bar, as built > for a main window put away, with the space on 
   - accelerator="CmdOrCtrl+L" label="Ouvrir la barre de commandes" click(brings back)
   - type="separator"
   - accelerator="CmdOrCtrl+Shift+T" enabled=true label="Rouvrir le dernier onglet fermé" click(brings back)
-  - accelerator=undefined enabled=false label="Rouvrir la dernière fenêtre fermée" click
+  - enabled=false label="Rouvrir une fenêtre fermée"
   - accelerator=undefined enabled=true label="Sessions…" click(brings back)
   - accelerator=undefined enabled=true label="Enregistrer la session…" click(brings back)
   - type="separator"
@@ -1259,7 +1261,7 @@ exports[`the menu bar, as built > for a main window put away, with the space on 
     - type="separator"
     - checked=false enabled=false label="Seulement si l’onglet est visible" type="checkbox" click(brings back)
   - label="Plus d’actualisation"
-    - accelerator="CmdOrCtrl+Alt+R" enabled=false label="Vider le cache du site et recharger" click(brings back)
+    - accelerator="CmdOrCtrl+Alt+R" enabled=false label="Vider le cache et recharger" click(brings back)
     - accelerator=undefined enabled=false label="Effacer les cookies et actualiser" click(brings back)
     - accelerator=undefined enabled=false label="Effacer le cache et actualiser" click(brings back)
     - accelerator="CmdOrCtrl+;" enabled=true label="Arrêter le chargement" click(brings back)
@@ -1381,6 +1383,8 @@ exports[`the menu bar, as built > for a main window put away, with the space on 
   - type="separator"
   - accelerator=undefined enabled=true label="Code QR de cette page" click(brings back)
   - accelerator=undefined label="Traduire en anglais" click(brings back)
+  - accelerator=undefined label="Traduire du texte…" click(brings back)
+  - enabled=true label="Traduire une zone…" click(brings back)
   - enabled=true label="Image dans l’image" click(brings back)
   - label="Surveiller"
     - accelerator=undefined enabled=true label="Surveiller cette page" click(brings back)
@@ -1513,7 +1517,7 @@ exports[`the menu bar, as built > in a private window 1`] = `
   - accelerator="CmdOrCtrl+L" label="Ouvrir la barre de commandes" click
   - type="separator"
   - accelerator="CmdOrCtrl+Shift+T" enabled=true label="Rouvrir le dernier onglet fermé" click
-  - accelerator=undefined enabled=false label="Rouvrir la dernière fenêtre fermée" click
+  - enabled=false label="Rouvrir une fenêtre fermée"
   - accelerator=undefined enabled=false label="Sessions…" click
   - accelerator=undefined enabled=false label="Enregistrer la session…" click
   - type="separator"
@@ -1619,7 +1623,7 @@ exports[`the menu bar, as built > in a private window 1`] = `
     - type="separator"
     - checked=false enabled=true label="Seulement si l’onglet est visible" type="checkbox" click
   - label="Plus d’actualisation"
-    - accelerator="CmdOrCtrl+Alt+R" enabled=true label="Vider le cache du site et recharger" click
+    - accelerator="CmdOrCtrl+Alt+R" enabled=true label="Vider le cache et recharger" click
     - accelerator=undefined enabled=true label="Effacer les cookies et actualiser" click
     - accelerator=undefined enabled=true label="Effacer le cache et actualiser" click
     - accelerator="CmdOrCtrl+;" enabled=true label="Arrêter le chargement" click
@@ -1731,6 +1735,8 @@ exports[`the menu bar, as built > in a private window 1`] = `
   - type="separator"
   - accelerator=undefined enabled=true label="Code QR de cette page" click
   - accelerator=undefined label="Traduire en anglais" click
+  - accelerator=undefined label="Traduire du texte…" click
+  - enabled=true label="Traduire une zone…" click
   - label="Résumer" visible=true
     - enabled=true label="Résumé court de la page" click
     - enabled=true label="Résumer la page" click
@@ -1862,7 +1868,7 @@ exports[`the menu bar, as built > with every optional entry, a Today tab on scre
   - accelerator="CmdOrCtrl+L" label="Ouvrir la barre de commandes" click
   - type="separator"
   - accelerator="CmdOrCtrl+Shift+T" enabled=true label="Rouvrir le dernier onglet fermé" click
-  - accelerator=undefined enabled=false label="Rouvrir la dernière fenêtre fermée" click
+  - enabled=false label="Rouvrir une fenêtre fermée"
   - accelerator=undefined enabled=true label="Sessions…" click
   - accelerator=undefined enabled=true label="Enregistrer la session…" click
   - type="separator"
@@ -1968,7 +1974,7 @@ exports[`the menu bar, as built > with every optional entry, a Today tab on scre
     - type="separator"
     - checked=false enabled=true label="Seulement si l’onglet est visible" type="checkbox" click
   - label="Plus d’actualisation"
-    - accelerator="CmdOrCtrl+Alt+R" enabled=true label="Vider le cache du site et recharger" click
+    - accelerator="CmdOrCtrl+Alt+R" enabled=true label="Vider le cache et recharger" click
     - accelerator=undefined enabled=true label="Effacer les cookies et actualiser" click
     - accelerator=undefined enabled=true label="Effacer le cache et actualiser" click
     - accelerator="CmdOrCtrl+;" enabled=true label="Arrêter le chargement" click
@@ -2090,6 +2096,8 @@ exports[`the menu bar, as built > with every optional entry, a Today tab on scre
   - type="separator"
   - accelerator=undefined enabled=true label="Code QR de cette page" click
   - accelerator=undefined label="Traduire en anglais" click
+  - accelerator=undefined label="Traduire du texte…" click
+  - enabled=true label="Traduire une zone…" click
   - enabled=true label="Image dans l’image" click
   - label="Surveiller"
     - accelerator=undefined enabled=true label="Surveiller cette page" click
@@ -2225,7 +2233,7 @@ exports[`the menu bar, as built > with every optional entry, a pinned tab of a f
   - accelerator="CmdOrCtrl+L" label="Ouvrir la barre de commandes" click
   - type="separator"
   - accelerator="CmdOrCtrl+Shift+T" enabled=true label="Rouvrir le dernier onglet fermé" click
-  - accelerator=undefined enabled=false label="Rouvrir la dernière fenêtre fermée" click
+  - enabled=false label="Rouvrir une fenêtre fermée"
   - accelerator=undefined enabled=true label="Sessions…" click
   - accelerator=undefined enabled=true label="Enregistrer la session…" click
   - type="separator"
@@ -2331,7 +2339,7 @@ exports[`the menu bar, as built > with every optional entry, a pinned tab of a f
     - type="separator"
     - checked=false enabled=false label="Seulement si l’onglet est visible" type="checkbox" click
   - label="Plus d’actualisation"
-    - accelerator="CmdOrCtrl+Alt+R" enabled=true label="Vider le cache du site et recharger" click
+    - accelerator="CmdOrCtrl+Alt+R" enabled=true label="Vider le cache et recharger" click
     - accelerator=undefined enabled=true label="Effacer les cookies et actualiser" click
     - accelerator=undefined enabled=true label="Effacer le cache et actualiser" click
     - accelerator="CmdOrCtrl+;" enabled=true label="Arrêter le chargement" click
@@ -2453,6 +2461,8 @@ exports[`the menu bar, as built > with every optional entry, a pinned tab of a f
   - type="separator"
   - accelerator=undefined enabled=true label="Code QR de cette page" click
   - accelerator=undefined label="Traduire en anglais" click
+  - accelerator=undefined label="Traduire du texte…" click
+  - enabled=true label="Traduire une zone…" click
   - enabled=true label="Image dans l’image" click
   - label="Surveiller"
     - accelerator=undefined enabled=true label="Surveiller cette page" click
@@ -2587,7 +2597,7 @@ exports[`the menu bar, as built > with every optional setting off and windows th
   - accelerator="CmdOrCtrl+L" label="Ouvrir la barre de commandes" click
   - type="separator"
   - accelerator="CmdOrCtrl+Shift+T" enabled=true label="Rouvrir le dernier onglet fermé" click
-  - accelerator=undefined enabled=false label="Rouvrir la dernière fenêtre fermée" click
+  - enabled=false label="Rouvrir une fenêtre fermée"
   - accelerator=undefined enabled=true label="Sessions…" click
   - accelerator=undefined enabled=true label="Enregistrer la session…" click
   - type="separator"
@@ -2693,7 +2703,7 @@ exports[`the menu bar, as built > with every optional setting off and windows th
     - type="separator"
     - checked=false enabled=true label="Seulement si l’onglet est visible" type="checkbox" click
   - label="Plus d’actualisation"
-    - accelerator="CmdOrCtrl+Alt+R" enabled=true label="Vider le cache du site et recharger" click
+    - accelerator="CmdOrCtrl+Alt+R" enabled=true label="Vider le cache et recharger" click
     - accelerator=undefined enabled=true label="Effacer les cookies et actualiser" click
     - accelerator=undefined enabled=true label="Effacer le cache et actualiser" click
     - accelerator="CmdOrCtrl+;" enabled=true label="Arrêter le chargement" click
@@ -2799,6 +2809,8 @@ exports[`the menu bar, as built > with every optional setting off and windows th
   - accelerator="CmdOrCtrl+P" enabled=true label="Imprimer…" click
   - type="separator"
   - accelerator=undefined label="Traduire en anglais" click
+  - accelerator=undefined label="Traduire du texte…" click
+  - enabled=true label="Traduire une zone…" click
   - enabled=true label="Image dans l’image" click
   - label="Résumer" visible=false
     - enabled=true label="Résumé court de la page" click

@@ -309,9 +309,21 @@ describe('the panels moved onto the templates', () => {
     expect(markup).toContain('<h2')
     expect(markup).toContain('Code QR')
     expect(markup).toMatch(/<svg class="qr-code"[^>]*role="img"[^>]*><rect[^>]*><\/rect><path d="M/)
-    expect(markup).toContain('class="muted qr-text" title="https://exemple.org/">https://exemple.org/</p>')
+    expect(markup).toContain('class="muted qr-text" title="https://exemple.org/">exemple.org/</p>')
     expect(markup).toContain('>Fermer</button>')
+    expect(markup).toContain('>Copier l’image</button>')
+    expect(markup).toContain('>Enregistrer…</button>')
     expect(markup).not.toContain('Annuler')
+  })
+
+  it('QrPanel names the page when the address is the one on screen, and leaves 2 modules of white around the code', () => {
+    vi.stubGlobal('window', { lucium: {} })
+    const markup = html(createElement(QrPanel, { text: 'https://exemple.org/', pageTitle: 'Bien nommer ses fichiers' }))
+    expect(markup).toContain('Code QR de la page')
+    expect(markup).toContain('<p class="qr-title">Bien nommer ses fichiers</p>')
+    // Version 2 (25 modules) and 2 modules of margin on each side.
+    expect(markup).toContain('viewBox="0 0 29 29"')
+    expect(markup).toMatch(/d="M2 2h7v1h-7z/)
   })
 
   it('QrPanel draws its code with the stroke of no icon rule: the modules stay crisp filled squares, while the icons of the panel keep their line', () => {

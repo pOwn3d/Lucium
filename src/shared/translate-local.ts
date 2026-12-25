@@ -601,6 +601,8 @@ export interface InstalledPack extends PackRef {
   verified: boolean
   /** The folder of the pack in the models folder: `fr-en`, or `fr-en.glossary` for a glossary kept beside a downloaded model of the same pair. */
   folder: string
+  /** A model that came with the application: read where it is, never removed. */
+  bundled?: boolean
 }
 
 export interface TranslateView {
@@ -636,6 +638,9 @@ export interface TranslateView {
   using: EngineId[]
 }
 
+/** Why a selection was not translated, so that its bubble offers the matching way out. */
+export type SelectionFailure = 'language' | 'install' | 'long' | 'other'
+
 export type TranslateRequest =
   | { action: 'run'; from: string; to: string }
   | { action: 'restore' }
@@ -656,6 +661,10 @@ export type TranslateRequest =
    * (« Autre langue… »). Never opens the panel.
    */
   | { action: 'quick'; to?: string }
+  /** « Réessayer » of the bubble of « Traduire la sélection »: the main process kept the selection, the interface sends none of it. */
+  | { action: 'selection-again' }
+  /** « Choisir la langue… » and « Installer… » of the same bubble: the selection, kept by the main process, opens in « Traduire du texte… ». */
+  | { action: 'selection-window' }
   /** « Toujours traduire <langue> », switched on or off. Refused for a private window or tab (nothing of it is written). */
   | { action: 'always'; language: string; on: boolean }
   /** « Ne jamais traduire ce site », for the site of the page on screen: the main process reads it from the page, the interface never names a site. */
@@ -675,6 +684,8 @@ export function parseTranslateRequest(raw: unknown): TranslateRequest | null {
     case 'refresh':
     case 'packs':
     case 'system-settings':
+    case 'selection-again':
+    case 'selection-window':
       return only() ? ({ action: r['action'] } as TranslateRequest) : null
     case 'remove':
       if (only('from', 'to', 'engine') && (PACK_ENGINES as readonly unknown[]).includes(r['engine']) && isLanguageCode(r['from']) && isLanguageCode(r['to']) && r['from'] !== r['to']) {

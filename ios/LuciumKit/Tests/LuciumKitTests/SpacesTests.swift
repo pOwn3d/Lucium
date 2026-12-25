@@ -42,6 +42,16 @@ struct SpacesTests {
         for emoji in ["🇫🇷", "1️⃣", "👩‍💻", "👍🏽", "✈️"] { #expect(BrowserState.isOneEmoji(emoji), "\(emoji)") }
     }
 
+    @Test(arguments: ["", "   ", " \n\t ", "\u{7}"]) func aFormWithABlankSpaceNameCannotBeSaved(_ name: String) {
+        #expect(!BrowserState.canSaveSpace(name: name, newProfileName: nil))
+        #expect(!BrowserState.canSaveSpace(name: "Projets", newProfileName: name), "a new profile needs a name too")
+    }
+
+    @Test func aFormWithANameCanBeSaved() {
+        #expect(BrowserState.canSaveSpace(name: "  Projets ", newProfileName: nil))
+        #expect(BrowserState.canSaveSpace(name: "Projets", newProfileName: "Travail"))
+    }
+
     @Test func aNameIsCutToTheLimitWithoutControlCharacters() throws {
         var state = twoSpaces()
         let long = String(repeating: "é", count: 80)

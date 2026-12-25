@@ -21,6 +21,14 @@ extension BrowserModel {
         } else if let space = state.spaces.first(where: { $0.id == tab.spaceId }) {
             configuration.websiteDataStore = dataStore(forProfile: space.profileId)
         }
+        let view = makeView(for: tab, configuration: configuration)
+        restore(tab, into: view)
+        return view
+    }
+
+    /// The view of a tab, set up and kept, with nothing loaded in it. The configuration already says where its cookies live: ours (`wake`), or
+    /// WebKit's for a window a page opens (`openWindow`).
+    func makeView(for tab: TabItem, configuration: WKWebViewConfiguration) -> WKWebView {
         // The lists the person's switches and the page ask for (`BrowserModel+Blocker.swift`).
         let attached = blockerLists(for: tab.isBlank ? nil : tab.url)
         for list in attached { ContentBlocker.install(list, on: configuration) }
@@ -29,15 +37,17 @@ extension BrowserModel {
         let view = WKWebView(frame: .zero, configuration: configuration)
         attachedBlockers[ObjectIdentifier(view)] = attached
         navigationPolicy.attach(to: view)
+        view.uiDelegate = pageUI
         // The left edge is the sidebar's on an iPhone: going back is the button of the bottom bar (the iPad keeps WebKit's swipe).
         view.allowsBackForwardNavigationGestures = EdgeDrawer.allowsWebKitBackGesture(isPhone: isPhone)
-        view.isInspectable = true
+        #if DEBUG
+        view.isInspectable = true  // Safari's inspector, in development builds only: a released one would open private and locked pages to it
+        #endif
         // The system's find bar (UIFindInteraction): the entry of the page menu opens it; it also answers ⌘F on an iPad keyboard.
         view.isFindInteractionEnabled = true
         webViews[tab.id] = view
         observe(view, tabId: tab.id)
         view.pageZoom = display(of: tab).zoomFactor
-        restore(tab, into: view)
         return view
     }
 
@@ -71,8 +81,10 @@ extension BrowserModel {
     func free(_ view: WKWebView, tabId: String) {
         observations[tabId] = nil
         navigationPolicy.forget(tab: tabId)
+        answerPanel(tab: tabId, nil)  // the page that waits for it is let go with its answer
         view.stopLoading()
         view.navigationDelegate = nil
+        view.uiDelegate = nil
         attachedBlockers[ObjectIdentifier(view)] = nil
         view.removeFromSuperview()
         webViews[tabId] = nil
@@ -109,7 +121,8 @@ extension BrowserModel {
             facts.append(AwakeTab(id: id, lastShownAt: tab.lastActiveAt ?? 0, isSelected: id == activeTab?.id, isLoading: view.isLoading,
                                   isPlayingMedia: playing[id] ?? false, isCapturing: view.cameraCaptureState != .none || view.microphoneCaptureState != .none,
                                   // A private tab that is freed loses its cookies with its view, and its page state is never kept: it stays awake.
-                                  keepAwake: tab.keepAwake || tab.isPrivate))
+                                  // So does a page that waits for the answer to its dialog.
+                                  keepAwake: tab.keepAwake || tab.isPrivate || pagePanels[id] != nil))
         }
         for id in SleepPlanner.tabsToSleep(facts, cap: effectiveAwakeCap, underPressure: underPressure) { putToSleep(id) }
     }

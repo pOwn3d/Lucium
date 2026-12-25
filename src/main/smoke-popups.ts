@@ -472,7 +472,7 @@ export async function smokePopups(ctx: SmokeContext, check: Check): Promise<void
         await new Promise<void>((resolve) => secure.listen(0, '127.0.0.1', resolve))
         login.wc.loadURL(`https://127.0.0.1:${(secure.address() as AddressInfo).port}/`).catch(() => undefined)
         const certificateText = async () => (await evaluate<string>(login.wc, `document.body ? document.body.innerText : ''`).catch(() => '')) ?? ''
-        check('a popup on a certificate nobody vouches for is shown the page of a tab, not the site', (await waitFor(async () => (await certificateText()).includes('Certificat non valide'), 10_000)) && login.wc.getTitle() !== 'secure', (await certificateText()).slice(0, 160))
+        check('a popup on a certificate nobody vouches for is shown the page of a tab, not the site', (await waitFor(async () => (await certificateText()).includes('Ce site n’a pas pu prouver son identité'), 10_000)) && login.wc.getTitle() !== 'secure', (await certificateText()).slice(0, 160))
         secure.close()
         secure.closeAllConnections()
       } else check('a popup on a certificate nobody vouches for is shown the page of a tab, not the site', false, 'openssl is not there')

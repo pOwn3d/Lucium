@@ -37,6 +37,8 @@ import { siteActions, type SiteActionId } from '@shared/site-actions'
 const SITE_TILES: Record<SiteActionId, { title: () => string; icon: string }> = {
   find: { title: () => t('cmd.rechercher-dans-la-page'), icon: 'search' },
   translate: { title: () => t('translate.translate'), icon: 'translate' },
+  'translate-text': { title: () => t('cmd.traduire-du-texte'), icon: 'translate' },
+  'translate-zone': { title: () => t('cmd.traduire-une-zone'), icon: 'capture-area' },
   capture: { title: () => t('toolbar.capturer'), icon: 'capture' },
   annotate: { title: () => t('toolbar.annoter-la-page-titre'), icon: 'annotate' },
   json: { title: () => t('json-panel.titre'), icon: 'json' },
@@ -161,7 +163,7 @@ export function SitePanel({ closing = false }: { closing?: boolean }) {
   const url = new URL(tab.url)
   const host = hostnameOf(tab.url)
   const untrusted = snapshot.runtime.tabs[tab.id]?.untrustedCertificate === true
-  const connection = connectionState(tab.url, untrusted)
+  const connection = connectionState(tab.url, untrusted || snapshot.runtime.tabs[tab.id]?.certificateRefused === true)
   // The answers remembered for a page of a container are the container's own: the panel shows those, and forgets those.
   const container = tab.container !== undefined && tab.private !== true ? state.settings.containers.find((c) => c.id === tab.container) : undefined
   const answers = (container ? container.permissions?.[url.origin] : state.sitePermissions[url.origin]) ?? {}
@@ -238,13 +240,15 @@ export function SitePanel({ closing = false }: { closing?: boolean }) {
     boosts: boosts.length,
     boostsOn: boosts.filter((b) => b.enabled).length
   }
-  const tiles = siteActions({ url: tab.url, host, privateTab: tab.private === true, privateWindow: snapshot.private === true, settings: state.settings, shareSheet: PLATFORM_FACTS[platformOf(snapshot.platform)].shareSheet, annotateEnabled: snapshot.annotateEnabled === true }).filter((entry): entry is SiteActionId => entry !== 'separator')
+  const tiles = siteActions({ url: tab.url, host, privateTab: tab.private === true, privateWindow: snapshot.private === true, settings: state.settings, shareSheet: PLATFORM_FACTS[platformOf(snapshot.platform)].shareSheet, imageText: PLATFORM_FACTS[platformOf(snapshot.platform)].imageText, annotateEnabled: snapshot.annotateEnabled === true }).filter((entry): entry is SiteActionId => entry !== 'separator')
   const run = (id: SiteActionId) => {
     // The panels replace this one when they open; the share menu and the annotation act on the page itself, so the panel is put away first.
     if (id === 'find') act.openOverlay({ panel: 'find' })
     // The tile opens the same submenu as « Capturer » of the menu ⋯ (area, visible part, whole page): the panel is put away, the menu opens at the pointer.
     else if (id === 'capture') (act.closeOverlay(), act.showMenu({ kind: 'toolbar', id: 'capture' }))
     else if (id === 'translate') act.openOverlay({ panel: 'translate' })
+    else if (id === 'translate-text') void act.translateText({ action: 'open-window' })
+    else if (id === 'translate-zone') act.openOverlay({ panel: 'capture', translate: true })
     else if (id === 'json') act.openOverlay({ panel: 'json' })
     else if (id === 'tweak') act.openOverlay({ panel: 'boost', host })
     else if (id === 'share') (act.closeOverlay(), act.shareSite())

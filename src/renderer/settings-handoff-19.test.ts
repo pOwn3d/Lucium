@@ -1,5 +1,5 @@
 // The rules of the design handoff §§ 19.3, 19.4 and 19.12 for the Settings window, read in the markup the pages draw and in the text of the sheets:
-// the column of 720 px, the « i » for a long help only, the line of a feature in three lines, the guide card with its glyph, the neutral icon of « Retouches »,
+// the column of 720 px, the « i » for a long help only, the line of a feature in three lines, the guide card with its glyph, the plain row of « Retouches »,
 // a choice drawn as a relief and never as a ring, a field whose ring replaces its contour.
 
 import { createElement } from 'react'
@@ -77,17 +77,18 @@ describe('the line of a feature (§ 19.12)', () => {
 describe('« Pour commencer » and « Extensions et outils » (§ 19.12)', () => {
   it('say the guide in one sentence with the glyph sparkle, not a count and a glowing dot', () => {
     const html = page('#home')
-    expect(html).toContain('Les réglages les plus courants, une catégorie à la fois.')
+    expect(html).toContain('Les réglages les plus importants, une question à la fois.')
     expect(html).not.toMatch(/questions au plus/)
     expect(/class="guide-card-mark"[^>]*><span class="lu-icon"/.test(html)).toBe(true)
   })
 
-  it('draw « Retouches » with the neutral glyph brush, no coloured tile', () => {
+  it('draws « Retouches » as a row like the others under its own title, not as a framed warning (planche Q09)', () => {
     const html = page('#tools')
-    const row = /data-setting="boostsEnabled".*?<\/label>|data-setting="boostsEnabled".*?<\/div><\/div>/s.exec(html)![0]
-    expect(row).toContain('pref-icon neutral')
-    expect(row).not.toContain('pref-icon purple')
-    expect(sheet(settingsSheet)).toMatch(/\.pref-icon\.neutral \{ background: transparent; color: var\(--text-2\); \}/)
+    expect(html).toContain('<span class="pref-title">Retouches</span>')
+    const section = html.split('<span class="pref-title">Retouches</span>')[1]!.split('</section>')[0]!
+    expect(section).toContain('data-setting="boostsEnabled"')
+    expect(section).not.toContain('pref-icon')
+    expect(section).not.toContain('with-icons')
   })
 
   it('hide « Rétablir les valeurs par défaut » when nothing changed', () => {

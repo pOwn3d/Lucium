@@ -380,6 +380,17 @@ export class HistoryStore {
     return found.sort(byRecency).map(bare)
   }
 
+  /**
+   * The most recent pages that may leave for the index of the system (shared/spotlight.ts): only those the lock lets be read now, and never
+   * one visited in a space of `locked`, even beside another. With `taggedOnly` (a profile a locked space uses), a page that names no space is left out.
+   */
+  indexable(locked: ReadonlySet<string>, taggedOnly: boolean, limit: number): HistoryEntry[] {
+    const items = [...this.readable().items].filter((entry) =>
+      entry.spaces === undefined || entry.spaces.length === 0 ? !taggedOnly : !entry.spaces.some((id) => locked.has(id))
+    )
+    return firstOf(items, items.length, limit, byRecency).map(bare)
+  }
+
   private derivedOf(entry: HistoryEntry): Derived {
     let known = this.derived.get(entry)
     if (!known) this.derived.set(entry, (known = {}))

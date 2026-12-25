@@ -288,6 +288,7 @@ export const EDIT_ICON = {
   undo: 'M9 7L4 12l5 5M4 12h10a6 6 0 0 1 6 6',
   redo: 'M15 7l5 5-5 5M20 12H10a6 6 0 0 0-6 6',
   clear: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
+  share: 'M12 15V4M8 8l4-4 4 4M5 12v8h14v-8',
   stop: 'M5 12.5l4.500 4.500L19 7.500'
 } as const
 

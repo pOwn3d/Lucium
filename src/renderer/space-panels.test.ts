@@ -244,14 +244,12 @@ describe('the theme panel', () => {
   const f = fixture()
   const panel = (from?: 'space', allOpen = false) => render(f.state, createElement(ThemeEditor, { spaceId: f.work, from, allOpen }))
 
-  it('shows a row of seven ready themes by name, and « Tous les thèmes » closed', () => {
+  it('counts the ready themes, with « Tous les thèmes » closed', () => {
     const markup = panel()
-    expect((markup.match(/class="tp-theme"/g) ?? []).length).toBe(7)
-    expect(markup).toContain('class="tp-pills"')
+    expect(markup).not.toContain('class="tp-theme"')
+    expect(markup).toContain(`<span class="tp-n">${READY_THEMES.length}</span>`)
     expect(markup).toContain('aria-expanded="false"')
-    expect(markup).not.toContain('class="tp-group"')
     expect(markup).toContain('Tous les thèmes')
-    expect(markup).toContain('>Mes thèmes</button>')
   })
 
   it('lists every ready theme once, by dark and light, once « Tous les thèmes » is open', () => {
@@ -272,20 +270,20 @@ describe('the theme panel', () => {
   })
 
   it('draws no sidebar of its own: the real one behind the panel takes the theme under the pointer', () => {
-    const markup = panel()
+    const markup = panel(undefined, true)
     expect(markup).not.toContain('sb-thumb')
-    expect(markup).toContain(frenchSpaces('Survolez un thème : la barre le prend avant le clic.'))
+    expect(markup).toContain(frenchSpaces('title="Survolez un thème : la barre le prend avant le clic."'))
   })
 
   it('puts the colour before the background media', () => {
     const markup = panel()
     expect(markup.indexOf('class="tp-swatches"')).toBeGreaterThan(-1)
-    expect(markup.indexOf('class="tp-swatches"')).toBeLessThan(markup.indexOf('Arrière-plan média'))
+    expect(markup.indexOf('class="tp-swatches"')).toBeLessThan(markup.indexOf('Fond de la barre latérale'))
   })
 
   it('lets the theme panel replace the theme with an image or a video background', () => {
     const markup = panel()
-    expect(markup).toContain('Arrière-plan média')
+    for (const segment of ['Aucun', 'Couleur', 'Image', 'Vidéo']) expect(markup, segment).toContain(`>${segment}</button>`)
   })
 
   it('keeps the advanced controls: the pad, the codes, and none of the gradient (§ 18.3: the window is one flat colour)', () => {
@@ -307,11 +305,10 @@ describe('the theme panel', () => {
     expect(texture?.options.filter((option) => option.selected)).toHaveLength(1)
   })
 
-  it('has one primary button, "Terminé", and says what Escape does', () => {
+  it('has one primary button, "Terminé", with « Annuler » beside it', () => {
     const markup = panel()
     expect((markup.match(/class="tk-btn primary"/g) ?? []).length).toBe(1)
-    expect(markup).toContain(frenchSpaces('Échap annule les changements, « Terminé » les garde.'))
-    expect(markup).toContain('>Réinitialiser</button>')
+    expect(markup).toContain('>Annuler</button>')
     expect(unnamedButtons(markup)).toEqual([])
   })
 

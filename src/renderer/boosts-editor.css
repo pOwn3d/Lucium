@@ -89,10 +89,10 @@
 .bx-tool[aria-pressed='true'] { background: var(--text); color: var(--surface); }
 .bx-tool:disabled { opacity: 0.4; cursor: default; }
 
-/* Four names a row, three rows in view; the fonts after the twelfth are reached by scrolling (no scroll bar, a rule of one row per step). */
+/* Three names a row (whole words), three rows in view; the fonts after the ninth are reached by scrolling (no scroll bar, a rule of one row per step). */
 .bx-fonts {
   box-sizing: border-box; width: 100%; height: 150px; padding: 2px;
-  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 44px; gap: 6px; align-content: start;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 44px; gap: 6px; align-content: start;
   overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; scroll-snap-type: y proximity; scroll-padding-block: 2px;
 }
 .bx-fonts::-webkit-scrollbar { display: none; }
@@ -136,7 +136,7 @@
   flex: 1; min-height: 0; box-sizing: border-box; width: 100%; padding: 12px 14px; border: 0; outline: 0; resize: none; background: transparent; color: var(--text);
   font: var(--w-regular) 12.5px/1.55 var(--mono); white-space: pre; tab-size: 2; overflow: auto; caret-color: var(--accent); user-select: text;
 }
-.bx-text::placeholder { color: var(--text-3); }
+.bx-text::placeholder { color: var(--text-2); }
 /* The way out of the field, where Tab indents: under the code, in the grey of a help text. */
 .bx-keys { flex: none; margin: 0; padding: 6px 14px; border-top: 1px solid var(--line); color: var(--text-2); font: var(--w-regular) var(--t-s)/1.4 var(--font); }
 .bx-warn { flex: none; margin: 0; padding: 8px 14px 10px; background: color-mix(in srgb, var(--warn) 16%, transparent); color: var(--warn-ink); font: var(--w-regular) 12px/1.4 var(--font); user-select: text; }
@@ -182,7 +182,8 @@
 .bx-switch { margin-right: auto; }
 .bx-reset { min-height: 28px; padding: 0 10px; border-radius: var(--r-s); color: var(--text); font-size: var(--t-s); font-weight: var(--w-semibold); }
 .bx-reset:hover:not(:disabled) { background: var(--tile-hover); }
-.bx-reset:disabled { opacity: 0.4; cursor: default; }
+/* Greyed while there is nothing to reset, and still readable (4.5:1). */
+.bx-reset:disabled { color: var(--text-2); cursor: default; }
 
 /* ---- Eraser: the layer is only the panel and the margin of its shadow (ZAP_PANEL), the page below stays clickable ---- */
 .bx-zapping .bx { top: 24px; right: 24px; height: calc(100vh - 48px); max-height: 520px; max-width: none; }

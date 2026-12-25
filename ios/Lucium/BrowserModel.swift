@@ -39,8 +39,20 @@ final class BrowserModel {
     /// what closes it (`EdgeDrawer.isOpen(after:wasOpen:)`, in `LuciumKit`).
     private(set) var drawerShown = false
     var spacesSheetShown = false
-    /// The iPad's permanent sidebar: shown or put away (the button of its header and the keyboard shortcut). Kept here so that a turn or a narrow window does not forget it.
-    var padSidebarShown = true
+    /// The iPad's sidebar: shown or put away (its button, the keyboard shortcut), one choice per orientation, kept on the device (`SidebarPreference`).
+    var sidebarPreference = SidebarPreference() {
+        didSet { if sidebarPreference != oldValue { saveSidebarPreference() } }
+    }
+    /// The orientation and the layout the screen last drew, told by `BrowserScreen`.
+    var padPortrait = false
+    var usesSidebar = false
+    var padSidebarShown: Bool {
+        get { sidebarPreference.isShown(portrait: padPortrait) }
+        set { sidebarPreference.set(newValue, portrait: padPortrait) }
+    }
+    @ObservationIgnored let sidebarFile: URL?
+    /// The row of the two-column settings last looked at, reopened the next time.
+    var settingsLastRow = SettingsRow.searchEngine
     /// The settings screen (`SettingsScreen`), opened by the gear of the bottom bar and of the iPad's sidebar, and the page it opens on (the list when nil).
     var settingsShown = false
     /// The sheet of bookmarks and "Read later" (`KeptPagesScreen`), the list it shows, and the line that tells what keeping a page did (`KeepBanner`).
@@ -92,6 +104,11 @@ final class BrowserModel {
     var loadFailures: [String: LoadFailure] = [:]
     /// The navigation delegate of every web view: the privacy rules of the Mac (docs/ios.md, "Vie privée").
     @ObservationIgnored let navigationPolicy = PrivacyNavigation()
+    /// New windows, dialogs and the camera or microphone a page asks for (`PageUI.swift`).
+    @ObservationIgnored let pageUI = PageUI()
+    var pagePanels: [String: PagePanel] = [:]
+    /// The tabs a page opened itself.
+    @ObservationIgnored var windowTabs: Set<String> = []
 
     /// Whether this is an iPhone. The iPhone has the sidebar that slides out from its left edge and no swipe back of WebKit; the iPad has neither (its
     /// permanent sidebar and its swipe back are as they were). Given by the tests, which play both.
@@ -156,8 +173,10 @@ final class BrowserModel {
          embeddedLists: @escaping @MainActor () throws -> EmbeddedLists? = { try EmbeddedLists.load() },
          pageGuard makePageGuard: @escaping @MainActor (ScriptletTable) throws -> PageGuard? = { table in try PageGuard.load(table: table) },
          store: WKContentRuleListStore = .default(), downloadsDirectory: URL = DownloadsModel.defaultDirectory(),
-         isPhone: Bool = UIDevice.current.userInterfaceIdiom == .phone) {
+         isPhone: Bool = UIDevice.current.userInterfaceIdiom == .phone, sidebarFile: URL? = nil) {
         self.isPhone = isPhone
+        self.sidebarFile = sidebarFile
+        sidebarPreference = Self.sidebarPreference(in: sidebarFile)
         self.downloads = DownloadsModel(directory: downloadsDirectory)
         let initial = state.consistent() ?? Self.defaultState()
         self.state = initial
@@ -183,6 +202,7 @@ final class BrowserModel {
         ensureActiveTab()
         refreshClearWatch()
         navigationPolicy.model = self
+        pageUI.model = self
         downloads.isCovered = { [weak self] space in self?.lock?.covers(space: space) ?? false }
     }
 
@@ -330,6 +350,7 @@ final class BrowserModel {
         sideStore?.remove(for: tab.id)
         thumbnailCache[tab.id] = nil
         thumbnailRevision += 1
+        windowTabs.remove(tab.id)
         state.close(tabId: tab.id)
         ensureActiveTab()
         if wasShown { arrive() } else { scheduleSave() }
@@ -481,7 +502,8 @@ extension BrowserModel {
         if case .loaded(let loaded) = load { state = loaded }
         let model = BrowserModel(state: state, stateFile: file, historyFile: HistoryFile(url: directory.appending(path: HistoryFile.fileName)),
                                  sideStore: TabSideStore(directory: directory.appending(path: TabSideStore.directoryName, directoryHint: .isDirectory)), startup: load,
-                                 awakeCap: awakeCap, rules: rules, embeddedLists: embeddedLists, pageGuard: pageGuard, store: store, downloadsDirectory: downloadsDirectory)
+                                 awakeCap: awakeCap, rules: rules, embeddedLists: embeddedLists, pageGuard: pageGuard, store: store, downloadsDirectory: downloadsDirectory,
+                                 sidebarFile: directory.appending(path: SidebarPreference.fileName))
         if let lock { model.attach(lock) }
         // A state that was found, even one that had to be put aside, means this phone was used before: only a launch with no file at all is a first one.
         let stateWasFound: Bool

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { ShareChoice, ShareSource, ShareStreams } from '@shared/display-media'
-import type { ShareAsk } from './display-media'
+import type { ShareChoice, ShareSource } from '@shared/display-media'
+import type { ShareAnswerStreams, ShareAsk } from './display-media'
 import type { ShareAnswer } from './port-page-events'
 import { nothingToShareNotice, screenAccessNotice, shareFailedNotice } from '@shared/display-media'
 import { createDisplayMediaHandler, type DisplayMediaDeps, type DisplayMediaRequest } from './display-media'
@@ -13,7 +13,7 @@ const SOURCES: ShareSource[] = [
 
 /** A system that lists `SOURCES`, shows a menu whose pick is `pick`, and records everything it was asked. */
 function setup(patch: Partial<DisplayMediaDeps> = {}, pick: (choices: ShareChoice[]) => string | null = () => 'window:5:0', audio = false) {
-  const seen = { warnings: [] as string[], blocked: [] as string[], settings: [] as boolean[], listed: 0, offered: [] as ShareChoice[][], answers: [] as Array<ShareStreams | null>, asks: [] as ShareAsk[] }
+  const seen = { warnings: [] as string[], blocked: [] as string[], settings: [] as boolean[], listed: 0, offered: [] as ShareChoice[][], answers: [] as Array<ShareAnswerStreams | null>, asks: [] as ShareAsk[] }
   const deps: DisplayMediaDeps = {
     platform: 'darwin',
     screenAccess: () => 'granted',
@@ -36,8 +36,8 @@ function setup(patch: Partial<DisplayMediaDeps> = {}, pick: (choices: ShareChoic
     ...patch
   }
   const handler = createDisplayMediaHandler(deps)
-  const run = (request: DisplayMediaRequest = REQUEST, callback?: (streams: ShareStreams | null) => void) =>
-    new Promise<ShareStreams | null>((resolve) => {
+  const run = (request: DisplayMediaRequest = REQUEST, callback?: (streams: ShareAnswerStreams | null) => void) =>
+    new Promise<ShareAnswerStreams | null>((resolve) => {
       handler(request, (streams) => {
         seen.answers.push(streams)
         resolve(streams)
@@ -172,10 +172,10 @@ describe('the answer to getDisplayMedia', () => {
     const asked = { ...REQUEST, audioRequested: true }
     const unticked = setup({ platform: 'win32' }, () => 'screen:1:0', false)
     expect((await unticked.run(asked))?.audio).toBeUndefined()
-    expect(unticked.seen.asks[0]!.audioOffered).toBe(true)
+    expect(unticked.seen.asks[0]!.audioKinds).toEqual(['tab', 'screen'])
     const notAsked = setup({ platform: 'win32' }, () => 'screen:1:0', true)
     expect((await notAsked.run(REQUEST))?.audio).toBeUndefined()
-    expect(notAsked.seen.asks[0]!.audioOffered).toBe(false)
+    expect(notAsked.seen.asks[0]!.audioKinds).toEqual([])
   })
 
   it('remembers the last choice for the next share of the session, and for nothing longer', async () => {
@@ -205,7 +205,7 @@ describe('the answer to getDisplayMedia', () => {
   })
 
   it('logs it, with the origin, when Electron refuses the answer (the frame is gone)', async () => {
-    const calls: Array<ShareStreams | null> = []
+    const calls: Array<ShareAnswerStreams | null> = []
     const { seen, run } = setup()
     const answered = await run(REQUEST, (streams) => {
       calls.push(streams)
@@ -214,5 +214,51 @@ describe('the answer to getDisplayMedia', () => {
     expect(answered).not.toBeNull()
     expect(calls).toHaveLength(1)
     expect(seen.warnings.some((w) => w.includes('could not be delivered') && w.includes('https://meet.example'))).toBe(true)
+  })
+})
+
+describe('sharing one tab', () => {
+  const FRAME = { frame: 'of tab a' }
+  const tabs = [{ id: 'a', title: 'Workshop' }]
+  const withTabs = (patch: Partial<DisplayMediaDeps> = {}): Partial<DisplayMediaDeps> => ({ context: () => ({ tabs }), tabFrame: (id) => (id === 'a' ? FRAME : null), ...patch })
+
+  it('gives the frame of the tab picked, without its sound unless the box was ticked', async () => {
+    const { run } = setup(withTabs(), () => 'tab:a')
+    expect(await run({ ...REQUEST, audioRequested: true })).toEqual({ video: FRAME })
+  })
+
+  it('gives the sound of the tab, still heard here, when the box was ticked', async () => {
+    const { run } = setup(withTabs(), () => 'tab:a', true)
+    expect(await run({ ...REQUEST, audioRequested: true })).toEqual({ video: FRAME, audio: FRAME, enableLocalEcho: true })
+  })
+
+  it('refuses a tab that is gone, or no longer offered, when the answer comes', async () => {
+    const gone = setup(withTabs({ tabFrame: () => null }), () => 'tab:a')
+    expect(await gone.run()).toBeNull()
+    expect(gone.seen.blocked).toEqual([shareFailedNotice()])
+    let calls = 0
+    const moved = setup(withTabs({ context: () => ({ tabs: calls++ === 0 ? tabs : [] }) }), () => 'tab:a')
+    expect(await moved.run()).toBeNull()
+  })
+
+  it('still offers the tabs when macOS does not let the screen be recorded, and says why after a cancel', async () => {
+    for (const access of ['denied', 'restricted'] as const) {
+      const shared = setup(withTabs({ screenAccess: () => access }), () => 'tab:a')
+      expect(await shared.run(), access).toEqual({ video: FRAME })
+      expect(shared.seen.offered[0]!.map((c) => c.id)).toEqual(['tab:a'])
+      expect(shared.seen.asks[0]!.screenBlocked).toBe(true)
+      expect(shared.seen.blocked).toEqual([])
+      if (access === 'restricted') expect(shared.seen.listed).toBe(0)
+      const cancelled = setup(withTabs({ screenAccess: () => access }), () => null)
+      expect(await cancelled.run()).toBeNull()
+      expect(cancelled.seen.blocked).toEqual([screenAccessNotice()])
+      expect(cancelled.seen.settings).toEqual([true])
+    }
+  })
+
+  it('still offers the tabs when the screens and windows cannot be listed, and writes it in the log', async () => {
+    const { seen, run } = setup(withTabs({ listSources: () => Promise.reject(new Error('no list')) }), () => 'tab:a')
+    expect(await run()).toEqual({ video: FRAME })
+    expect(seen.warnings.some((w) => w.includes('could not be listed'))).toBe(true)
   })
 })

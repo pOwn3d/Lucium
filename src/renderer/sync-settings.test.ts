@@ -72,7 +72,7 @@ describe('the row on the page of the files', () => {
     const b = bridge(() => OFF)
     const page = await openPage('#files')
     const entry = page.querySelector('main [data-subpage-entry="sync"]')
-    expect(entry?.querySelector('.pref-label')?.textContent).toBe('Synchronisation')
+    expect(entry?.querySelector('.pref-label')?.textContent).toBe('Avec votre iPhone, sur le réseau local')
     expect(entry?.querySelector('.subpage-state')?.textContent).toBe('Désactivée')
     expect(b.kinds()).toEqual(['status'])
     expect(b.kinds()).not.toContain('open-window')
@@ -92,6 +92,13 @@ describe('the row on the page of the files', () => {
     bridge(() => ({ ...ON, devices: [{ id: 'a', name: 'iPhone', platform: 'ios', pairedAt: 1, lastSessionAt: null }], listening: true }))
     const page = await openPage('#files')
     expect(page.querySelector('main [data-subpage-entry="sync"] .subpage-state')?.textContent).toBe('1 appareil · à l’écoute')
+  })
+
+  it('gives the Macs their own row and state, on macOS', async () => {
+    bridge(() => ON)
+    const page = await openPage('#files')
+    const rows = [...page.querySelectorAll('main [data-subpage-entry="sync"]')]
+    expect(rows.map((row) => row.querySelector('.pref-label')?.textContent)).toEqual(['Avec votre iPhone, sur le réseau local', 'Entre vos Mac, par un dossier'])
   })
 
   it('says it is off by default, in English too', async () => {
@@ -828,7 +835,8 @@ describe('between the Macs, through a folder', () => {
   it('says so on the row of the page of the files, where « Désactivée » would be false', async () => {
     folderBridge(() => view({ enabled: true }, { state: 'ok', at: 1 }))
     const page = await openPage('#files')
-    expect(page.querySelector('main [data-subpage-entry="sync"] .subpage-state')?.textContent).toBe(t('sync.state-folder'))
+    // The iPhone's row stays « Désactivée », which is true of the iPhone; the Macs' row says theirs.
+    expect([...page.querySelectorAll('main [data-subpage-entry="sync"] .subpage-state')].map((state) => state.textContent)).toEqual([t('sync.state-off'), t('settings.sync-activee')])
   })
 
   it('asks for the same least length as the seal does', () => {

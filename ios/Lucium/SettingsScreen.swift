@@ -8,7 +8,6 @@ import SwiftUI
 struct SettingsScreen: View {
     @Bindable var model: BrowserModel
     @State private var path: [SettingsRow]
-    @State private var confirmingReset = false
     @Environment(\.locale) private var locale
 
     init(model: BrowserModel) {
@@ -32,7 +31,7 @@ struct SettingsScreen: View {
             .navigationTitle("settings.title")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("tabs.done") { model.settingsShown = false } } }
-            .navigationDestination(for: SettingsRow.self) { row in page(row) }
+            .navigationDestination(for: SettingsRow.self) { row in SettingsPage(model: model, row: row) }
         }
         .onDisappear { model.settingsStart = nil }
     }
@@ -96,17 +95,7 @@ struct SettingsScreen: View {
             link(row, "sync.title") { Text(model.sync?.settings.enabled == true ? "settings.lock.on" : "settings.lock.off") }
         case .about:
             link(row, "settings.about.title") { EmptyView() }
-        case .reset:
-            // Destructive and one tap away from the list: it asks first, and says what it leaves alone.
-            Button("settings.reset.button", role: .destructive) { confirmingReset = true }
-                .frame(minHeight: 44)
-                .disabled(model.changedSettingsRows.isEmpty)
-                .confirmationDialog("settings.reset.confirm.title", isPresented: $confirmingReset, titleVisibility: .visible) {
-                    Button("settings.reset.confirm.action", role: .destructive) { model.resetSettings() }
-                    Button("tabs.cancel", role: .cancel) {}
-                } message: {
-                    Text("settings.reset.confirm.message \(model.profileTitle)")
-                }
+        case .reset: ResetSettingsButton(model: model)
         }
     }
 
@@ -124,6 +113,15 @@ struct SettingsScreen: View {
                 .frame(minHeight: 44)
         }
     }
+}
+
+/// The page a row opens: pushed by the list of the phone, shown on the right of the iPad's two columns.
+struct SettingsPage: View {
+    @Bindable var model: BrowserModel
+    let row: SettingsRow
+    @Environment(\.locale) private var locale
+
+    var body: some View { page(row) }
 
     @ViewBuilder private func page(_ row: SettingsRow) -> some View {
         switch row {
@@ -143,6 +141,22 @@ struct SettingsScreen: View {
         case .about: AboutScreen(languageCode: locale.language.languageCode?.identifier)
         case .reset: EmptyView()
         }
+    }
+}
+
+/// « Reset the settings »: destructive and one tap away from the list, so it asks first and says what it leaves alone.
+struct ResetSettingsButton: View {
+    @Bindable var model: BrowserModel
+    @State private var confirmingReset = false
+
+    var body: some View {
+        Button("settings.reset.button", role: .destructive) { confirmingReset = true }
+            .frame(minHeight: 44)
+            .disabled(model.changedSettingsRows.isEmpty)
+            .destructiveInk()
+            .adaptiveConfirmation(Text("settings.reset.confirm.title"), isPresented: $confirmingReset,
+                                  choices: { [DialogChoice(Text("settings.reset.confirm.action"), role: .destructive) { model.resetSettings() }] },
+                                  message: Text("settings.reset.confirm.message \(model.profileTitle)"))
     }
 }
 
@@ -237,6 +251,16 @@ struct TabsSettingsScreen: View {
             } footer: {
                 Text("settings.tabs.awake.footer").foregroundStyle(.secondaryText)
             }
+            if !model.isPhone {
+                Section {
+                    Toggle("settings.sidebar.landscape", isOn: $model.sidebarPreference.landscape).frame(minHeight: 44)
+                    Toggle("settings.sidebar.portrait", isOn: $model.sidebarPreference.portrait).frame(minHeight: 44)
+                } header: {
+                    Text("sidebar.title").foregroundStyle(.secondaryText)
+                } footer: {
+                    Text("settings.sidebar.footer").foregroundStyle(.secondaryText)
+                }
+            }
         }
         .navigationTitle("settings.tabs.title")
         .navigationBarTitleDisplayMode(.inline)
@@ -285,12 +309,10 @@ struct HistorySettingsScreen: View {
                 Button("settings.history.clear", role: .destructive) { confirmingClear = true }
                     .frame(minHeight: 44)
                     .disabled(count == 0)
-                    .confirmationDialog("settings.history.clear.title \(model.profileTitle)", isPresented: $confirmingClear, titleVisibility: .visible) {
-                        Button("settings.history.clear.action", role: .destructive) { model.clearHistory() }
-                        Button("tabs.cancel", role: .cancel) {}
-                    } message: {
-                        Text("settings.history.clear.message")
-                    }
+                    .destructiveInk()
+                    .adaptiveConfirmation(Text("settings.history.clear.title \(model.profileTitle)"), isPresented: $confirmingClear,
+                                          choices: { [DialogChoice(Text("settings.history.clear.action"), role: .destructive) { model.clearHistory() }] },
+                                          message: Text("settings.history.clear.message"))
             } footer: {
                 Text("settings.history.count \(count)").foregroundStyle(.secondaryText)
             }
@@ -307,13 +329,23 @@ struct SettingsChoiceRow: View {
     var detail: Text?
     let selected: Bool
     let action: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: Gap.m) {
-                title.foregroundStyle(Color.primary)
-                Spacer(minLength: 8)
-                if let detail { detail.foregroundStyle(Color.secondaryText) }
+                // At the largest sizes the value goes under the name: beside it, it crushed the words.
+                if typeSize.isAccessibilitySize {
+                    VStack(alignment: .leading, spacing: Gap.hair) {
+                        title.foregroundStyle(Color.primary)
+                        if let detail { detail.foregroundStyle(Color.secondaryText) }
+                    }
+                    Spacer(minLength: 8)
+                } else {
+                    title.foregroundStyle(Color.primary)
+                    Spacer(minLength: 8)
+                    if let detail { detail.foregroundStyle(Color.secondaryText) }
+                }
                 if selected { IconView(.check).foregroundStyle(.accentText) }
             }
             .frame(minHeight: 44)

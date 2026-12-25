@@ -10,11 +10,18 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defaultSettings } from '@shared/model'
 import type { TranslateView } from '@shared/translate-local'
 
+const sent = vi.hoisted(() => [] as Array<{ headers?: Record<string, string> }>)
+
 vi.mock('electron', () => ({
   app: { getPath: () => '/real/user-data', getLocale: () => 'fr', getAppPath: () => '/app' },
   BrowserWindow: class {},
   dialog: {},
-  net: { fetch: () => Promise.reject(new Error('the network is not part of this test')) },
+  net: {
+    fetch: (_url: string, init: { headers?: Record<string, string> }) => {
+      sent.push(init)
+      return Promise.reject(new Error('the network is not part of this test'))
+    }
+  },
   shell: { openExternal: () => Promise.resolve() }
 }))
 
@@ -50,6 +57,18 @@ function registered(translationNotice: (selection: boolean) => void = () => unde
   registerTranslateIpc({ handle: () => undefined } as never, () => true, browser as never, store as never, {} as never)
   return access!
 }
+
+describe('the user agent of the downloads', () => {
+  // Mozilla's server answers 406 to the browser's own user agent: no model could be installed.
+  it('is a neutral one, and the other headers of a request stay', async () => {
+    const access = registered()
+    const { deps } = access.get()! as unknown as { deps: { fetch: typeof translateEnvironment.fetch } }
+    const base = { signal: new AbortController().signal, redirect: 'error', credentials: 'omit', cache: 'no-store' } as const
+    await expect(deps.fetch('https://example.invalid/model', base)).rejects.toThrow()
+    await expect(deps.fetch('https://example.invalid/model', { ...base, headers: { range: 'bytes=10-' } })).rejects.toThrow()
+    expect(sent.map((init) => init.headers)).toEqual([{ 'user-agent': 'model-download' }, { range: 'bytes=10-', 'user-agent': 'model-download' }])
+  })
+})
 
 describe('the notice of macOS’s translation', () => {
   it('tells the window whether it was a selection that was translated', () => {

@@ -47,6 +47,28 @@ describe('« Traduire la sélection »', () => {
   })
 })
 
+describe('« Traduire… » (the small window)', () => {
+  it('takes a selection of the page without offering to replace it', async () => {
+    const translateInWindow = vi.fn()
+    const { wc } = await makePage({ events: { menuOptions: options(true), translateInWindow } })
+    itemLabelled(wc.rightClick({ selectionText: ' the cat ' }), t('engine.traduire-dans-une-fenetre'))!.click!()
+    expect(translateInWindow).toHaveBeenCalledWith('the cat', false)
+  })
+
+  it('takes a selection of a field, to be replaced only in the main frame, never from a password, and not with the translation off', async () => {
+    const translateInWindow = vi.fn()
+    const { wc } = await makePage({ events: { menuOptions: options(true), translateInWindow } })
+    const label = t('engine.traduire-dans-une-fenetre')
+    itemLabelled(wc.rightClick({ isEditable: true, selectionText: 'the cat', frame: wc.mainFrame }), label)!.click!()
+    itemLabelled(wc.rightClick({ isEditable: true, selectionText: 'the dog', frame: {} }), label)!.click!()
+    expect(translateInWindow.mock.calls).toEqual([['the cat', true], ['the dog', false]])
+    expect(itemLabelled(wc.rightClick({ isEditable: true, selectionText: 'secret', formControlType: 'input-password', frame: wc.mainFrame }), label)).toBeUndefined()
+    expect(itemLabelled(wc.rightClick({ isEditable: true, selectionText: '  ', frame: wc.mainFrame }), label)).toBeUndefined()
+    const off = await makePage({ events: { menuOptions: options(false), translateInWindow } })
+    expect(itemLabelled(off.wc.rightClick({ selectionText: 'the cat' }), label)).toBeUndefined()
+  })
+})
+
 describe('« Enregistrer la page sous… »', () => {
   it('asks the engine for MHTML for a .mhtml name, and for the complete page otherwise', async () => {
     const { page, wc } = await makePage()

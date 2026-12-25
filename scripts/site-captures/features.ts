@@ -323,7 +323,7 @@ export const FEATURE_SCENARIOS: readonly FeatureScenario[] = [
   // At the foot of the image, as fn-auto-pip, for the same reason.
   setting('fn-scroll-sync', 'scroll-sync', t('Défilement synchronisé des volets', 'Synchronized Scrolling of Panes'), 'tabs', 'scrollSync', { fold: true, label: t('Défilement synchronisé des volets d’une vue scindée', 'Synchronized scrolling of split view panes'), patch: { scrollSync: true }, on: true, why: behaviour, place: 'bottom' }),
   setting('fn-remember-scroll', 'remember-scroll', t('Retrouver la position de défilement des onglets', 'Restore the scroll position of tabs'), 'tabs', 'rememberScroll', { fold: true, patch: { rememberScroll: true }, on: true, why: behaviour }),
-  setting('fn-local-site-strip', 'local-site-strip', t('Bande des sites locaux', 'Strip for local sites'), 'tabs', 'localSiteStrip', { fold: true, on: true, why: 'ne se voit que sous la page d’un site local, que la démonstration n’ouvre pas' }),
+  setting('fn-local-site-strip', 'local-site-strip', t('Bande des sites locaux', 'Strip for local sites'), 'tabs', 'localSiteStrip', { fold: true, why: 'ne se voit que sous la page d’un site local, que la démonstration n’ouvre pas' }),
   setting('fn-mouse-gestures', 'mouse-gestures', t('Gestes de souris', 'Mouse gestures'), 'keyboard', 'mouseGestures', { patch: { mouseGestures: true }, on: true, why: behaviour }),
   setting('fn-caret-browsing', 'caret-browsing', t('Navigation au curseur', 'Caret Browsing'), 'keyboard', 'caretBrowsing', { fold: true, why: 'un curseur de saisie qui clignote dans le texte, qu’une image fixe ne montre pas' }),
   setting('fn-space-swipe', 'space-swipe', t('Balayer à deux doigts pour changer d’espace', 'Swipe with two fingers to switch Spaces'), 'keyboard', 'spaceSwipe', { why: needsHardware }),
@@ -332,7 +332,7 @@ export const FEATURE_SCENARIOS: readonly FeatureScenario[] = [
   setting('fn-page-watch', 'page-watch', t('Surveiller des pages', 'Watch pages'), 'features', 'pageWatch', { why: background }),
   setting('fn-focus-mode', 'focus-mode', t('Mode concentration', 'Focus mode'), 'features', 'focusMode', { patch: { focusMode: true }, on: true, why: behaviour }),
   setting('fn-read-aloud', 'read-aloud', t('Lecture à voix haute', 'Read aloud'), 'features', 'readAloud', { patch: { readAloud: true }, on: true, why: 'se fait entendre, pas voir' }),
-  setting('fn-tab-cycle-recent', 'tab-cycle-recent', t('⌃Tab dans l’ordre d’utilisation récente', '⌃Tab in order of recent use'), 'keyboard', 'tabCycleRecent', { label: t('⌃Tab suit l’ordre d’utilisation récente', '⌃Tab follows the order of recent use'), why: 'le panneau de ⌃Tab ne reste ouvert que tant que la touche est tenue' }),
+  setting('fn-tab-cycle-recent', 'tab-cycle-recent', t('⌃Tab dans l’ordre d’utilisation récente', '⌃Tab in order of recent use'), 'keyboard', 'tabCycleRecent', { label: t('Passer à l’onglet utilisé juste avant', 'Go to the tab used just before'), why: 'le panneau de ⌃Tab ne reste ouvert que tant que la touche est tenue' }),
   setting('fn-drag-to-split', 'drag-to-split', t('Glisser un onglet sur la page pour scinder', 'Drag a tab onto the page to split'), 'tabs', 'dragToSplit', { fold: true, why: 'se voit pendant un glisser-déposer, que l’outil ne fait pas' }),
   shot('fn-tab-search', 'tab-search', t('Recherche d’onglets', 'Tab search'), 'command-bar-tab', t(
     'La barre de commandes (⌘T) retrouve un onglet déjà ouvert, la météo de la semaine, sous « Onglets ouverts »',
@@ -398,7 +398,7 @@ export const FEATURE_SCENARIOS: readonly FeatureScenario[] = [
   setting('fn-warn-insecure-form', 'warn-insecure-form', t('Prévenir avant d’envoyer un mot de passe sans chiffrement', 'Warn before sending a password without encryption'), 'protection', 'warnInsecureForm', { fold: true, on: true, why: network }),
   setting('fn-strip-tracking', 'strip-tracking', t('Retirer les paramètres de suivi des adresses', 'Remove tracking parameters from addresses'), 'protection', 'stripTrackingParams', { on: true, why: network }),
   // The demonstration asks no search engine anything (demo.ts): the row shows the default of the application; nothing is typed while it is on.
-  setting('fn-search-suggestions', 'search-suggestions', t('Suggestions du moteur de recherche', 'Search engine suggestions'), 'navigation', 'searchSuggestions', { label: t('Inclure les suggestions de recherche', 'Include search suggestions'), patch: { searchSuggestions: true }, why: network }),
+  setting('fn-search-suggestions', 'search-suggestions', t('Suggestions du moteur de recherche', 'Search engine suggestions'), 'navigation', 'searchSuggestions', { label: t('Suggestions du moteur pendant la frappe', 'Search engine suggestions while typing'), why: network }),
   setting('fn-theme-to-sites', 'theme-to-sites', t('Donner le thème de l’espace aux pages web', 'Give the Space theme to web pages'), 'appearance', 'allowThemeToSites', { fold: true, patch: { allowThemeToSites: true }, on: true, why: 'n’a d’effet que sur un site qui lit le thème proposé, que la démonstration n’a pas' }),
   setting('fn-screen-share', 'screen-share', t('Partage d’écran ou de fenêtre', 'Screen or window sharing'), 'protection', 'allowScreenShare', { fold: true, why: 'un partage demande un service de visioconférence et l’accord de macOS' }),
   setting('fn-strip-copied-links', 'strip-copied-links', t('Retirer les paramètres de suivi des liens copiés', 'Remove tracking parameters from copied links'), 'protection', 'stripCopiedLinks', { fold: true, on: true, why: 'agit sur le presse-papiers' }),
@@ -441,7 +441,7 @@ export const FEATURE_SCENARIOS: readonly FeatureScenario[] = [
     'Une mini-fenêtre : les horaires du musée ouverts à part, sans quitter l’espace',
     'A mini window: the museum hours opened apart, without leaving the Space'
   )),
-  setting('fn-little-shortcut', 'little-shortcut', t('Raccourci de la mini-fenêtre dans toutes les apps', 'Mini window shortcut in all apps'), 'keyboard', 'littleArcShortcut', { label: t('Raccourci de la mini-fenêtre dans toutes les applications', 'Mini window shortcut in all apps'), why: needsHardware }),
+  setting('fn-little-shortcut', 'little-shortcut', t('Raccourci de la mini-fenêtre dans toutes les apps', 'Mini window shortcut in all apps'), 'keyboard', 'littleArcShortcut', { label: t('Ouvrir une mini-fenêtre', 'Open a mini window'), why: needsHardware }),
   setting('fn-little-archive', 'little-archive', t('Fermer et archiver les mini-fenêtres oubliées', 'Close and archive forgotten mini windows'), 'navigation', 'littleArcArchiveHours', { fold: true, why: background }),
   setting('fn-little-modifier', 'little-modifier', t('Ouvrir un lien dans une mini-fenêtre avec ⌥⌘-clic', 'Open a link in a mini window with ⌥⌘-click'), 'navigation', 'littleArcModifier', { fold: true, patch: { littleArcModifier: true }, on: true, why: behaviour, place: 'bottom' }),
   setting('fn-little-new-tab-links', 'little-new-tab-links', t('Ouvrir en mini-fenêtre les liens qui ouvrent un nouvel onglet', 'Open links that open a new tab in a mini window'), 'navigation', 'littleArcNewTabLinks', { fold: true, why: behaviour }),
@@ -515,8 +515,7 @@ export const FEATURE_SCENARIOS: readonly FeatureScenario[] = [
   setting('fn-tidy-downloads', 'tidy-downloads', t('Épurer le nom des téléchargements', 'Clean up download names'), 'files', 'tidyDownloads', { fold: true, patch: { tidyDownloads: true }, on: true, why: needsDownload }),
   setting('fn-native-hosts', 'native-hosts', t('Hôtes de messagerie native des autres navigateurs', 'Native messaging hosts of other browsers'), 'tools', 'chromeNativeHosts', { fold: true, label: t('Laisser les extensions joindre les programmes installés pour un autre navigateur (messagerie native)', 'Let extensions reach programs installed for another browser (native messaging)'), why: needsExtension }),
   setting('fn-download-pause', 'download-pause', t('Pause et reprise des téléchargements', 'Pause and resume downloads'), 'features', 'downloadPause', { patch: { downloadPause: true }, on: true, why: needsDownload }),
-  setting('fn-recent-files', 'recent-files-offer', t('Proposer mes derniers fichiers quand un site en demande un', 'Offer my latest files when a site asks for one'), 'files', 'offerRecentFiles', {
-    fold: true,
+  setting('fn-recent-files', 'recent-files-offer', t('Proposer mes derniers téléchargements et captures', 'Offer my latest downloads and captures'), 'files', 'offerRecentFiles', {
     patch: { offerRecentFiles: true },
     on: true,
     why: 'la feuille ne s’ouvre qu’au clic sur le champ d’envoi d’une page, avec des fichiers récents : sa ligne en attendant'
@@ -686,6 +685,8 @@ export const FEATURE_SCENARIOS: readonly FeatureScenario[] = [
   // At the foot of the image: the row of the translation under it names Apple (« Traduire d’abord avec macOS »), which the site does not; settings-rows.test.ts.
   setting('fn-battery-saver', 'battery-saver', t('Mode économie de batterie', 'Battery Saver Mode'), 'tools', 'batterySaver', { fold: true, why: 'agit sur batterie, selon l’état du Mac', place: 'bottom' }),
   setting('fn-warn-close-window', 'warn-close-window', t('Avertir avant de fermer une fenêtre de plusieurs onglets', 'Warn before closing a window with several tabs'), 'tabs', 'warnBeforeClosingWindow', { patch: { warnBeforeClosingWindow: true }, on: true, why: 'agit au moment de fermer la fenêtre' }),
+  setting('fn-spotlight', 'spotlight', t('Retrouver onglets et signets dans Spotlight', 'Find tabs and bookmarks in Spotlight'), 'features', 'spotlightIndex', { label: t('Retrouver onglets et signets dans Spotlight', 'Find tabs and bookmarks in Spotlight'), why: 'les résultats sont dessinés par macOS, hors de l’application' }),
+  setting('fn-spotlight-history', 'spotlight-history', t('Ajouter l’historique à Spotlight', 'Add the history to Spotlight'), 'features', 'spotlightHistory', { label: t('Ajouter l’historique à Spotlight', 'Add the history to Spotlight'), why: 'les résultats sont dessinés par macOS, hors de l’application' }),
   setting('fn-applescript', 'applescript', t('Commandes par adresse lucium:// (AppleScript, Raccourcis)', 'lucium:// address commands (AppleScript, Shortcuts)'), 'features', 'urlAutomation', { label: t('Commandes par adresse lucium:// (AppleScript, Raccourcis)', 'Commands by lucium:// address (AppleScript, Shortcuts)'), patch: { urlAutomation: true }, on: true, why: 'les commandes viennent d’une autre application' }),
   direct('fn-whats-new', 'whats-new', t('Nouveautés après une mise à jour', 'What’s new after an update'), t(
     'La feuille des nouveautés de la version, ouverte par Aide › Nouveautés : tous ses changements, lus dans un fichier livré avec l’application',

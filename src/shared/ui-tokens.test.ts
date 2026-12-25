@@ -23,7 +23,7 @@ const ROLE_PAIRS: readonly TokenPair[] = [
   ...text('accent', 'surface', 'fenetre', 'accent-doux'),
   ...text('sur-accent', 'accent'),
   ...control('focus', 'surface', 'fenetre'),
-  ...control('ligne-forte', 'surface'),
+  ...control('ligne-forte', 'surface', 'surface-2'),
   ...text('danger', 'surface', 'danger-doux'),
   ...text('sur-danger', 'danger'),
   ...text('attention', 'surface', 'attention-doux'),
@@ -53,7 +53,7 @@ describe('the tokens of the new interface', () => {
   })
 
   it('cover every pair of the handoff', () => {
-    expect((ROLE_PAIRS.length + SPACE_PAIRS.length * SPACES.length) * SCHEMES.length).toBe(138)
+    expect((ROLE_PAIRS.length + SPACE_PAIRS.length * SPACES.length) * SCHEMES.length).toBe(140)
   })
 
   it('measure the new values, not the old ones of the same name', () => {
@@ -142,7 +142,7 @@ describe('the tokens of the new interface', () => {
   it('leave the six names already taken as they were for every surface that does not carry `lu`', () => {
     const light = values('light', [])
     const dark = values('dark', [])
-    expect([light.get('--surface'), dark.get('--surface'), light.get('--danger'), dark.get('--info')]).toEqual(['#ffffff', '#1e2027', '#c93a2f', '#6ea2ff'])
+    expect([light.get('--surface'), dark.get('--surface'), light.get('--danger'), dark.get('--info')]).toEqual(['#ffffff', '#1e2027', '#b8352b', '#6ea2ff'])
     expect(light.get('--accent')).toMatch(/^hsl\(250 /)
     expect(light.get('--surface-2')).toMatch(/^hsl\(250 /)
     // The ring of the keyboard is the one exception: it takes the value of the handoff everywhere at once (tokens-handoff.test.ts).

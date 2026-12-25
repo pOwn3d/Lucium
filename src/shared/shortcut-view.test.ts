@@ -2,21 +2,10 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { COMMANDS } from './keybindings'
 import { COMMANDS as ALL, effectiveAccelerator, findConflicts } from './keybindings'
 import { LANGUAGES, setLanguage } from './i18n'
-import { BASIC_SHORTCUTS, SEARCH_EXAMPLES, acceleratorWords, commandLabel, conflictAnnouncement, conflictNote, conflictPartners, matchesShortcut, queryWords, quotedNames, resolveConflicts, restoreRemoved, settleConflicts, shortcutSections, withoutConflicts } from './shortcut-view'
+import { SEARCH_EXAMPLES, acceleratorWords, commandLabel, conflictAnnouncement, conflictNote, conflictPartners, matchesShortcut, queryWords, quotedNames, resolveConflicts, restoreRemoved, settleConflicts, shortcutSections, withoutConflicts } from './shortcut-view'
 import { frenchSpaces } from './french-typography'
 
 describe('shortcutSections', () => {
-  it('starts with the seven essentials, in the order they were chosen', () => {
-    const { basics } = shortcutSections('')
-    expect(basics.map((c) => c.id)).toEqual([...BASIC_SHORTCUTS])
-    expect(basics).toHaveLength(7)
-  })
-
-  it('names only commands that exist', () => {
-    const known = new Set(COMMANDS.map((c) => c.id))
-    expect(BASIC_SHORTCUTS.filter((id) => !known.has(id))).toEqual([])
-  })
-
   it('lists every command alphabetically, accents and case aside', () => {
     const { all } = shortcutSections('')
     expect(all).toHaveLength(COMMANDS.length)
@@ -27,9 +16,8 @@ describe('shortcutSections', () => {
     expect(labels.findIndex((l) => l.startsWith('Épingler'))).toBeLessThan(labels.findIndex((l) => l.startsWith('Imprimer')))
   })
 
-  it('shows only the matches while searching, without the essentials', () => {
-    const { basics, all } = shortcutSections('zoom')
-    expect(basics).toEqual([])
+  it('shows only the matches while searching', () => {
+    const { all } = shortcutSections('zoom')
     expect(all.map((c) => c.id).sort()).toEqual(['zoomIn', 'zoomOut'])
   })
 
@@ -39,7 +27,7 @@ describe('shortcutSections', () => {
   })
 
   it('has nothing for a word no command carries', () => {
-    expect(shortcutSections('xyzzy')).toEqual({ basics: [], all: [] })
+    expect(shortcutSections('xyzzy')).toEqual({ all: [] })
   })
 
   it('ignores spaces around the search', () => {

@@ -119,7 +119,7 @@ jobs:
             echo
             echo "Lucium is downloaded from **[lucium.app](https://lucium.app/en/download/)**: macOS, Apple silicon, a disk image signed with a Developer ID and notarized by Apple, built on the maintainer's Mac. It plays protected videos (Widevine, the Electron of castLabs)."
             echo
-            echo 'This Release holds no application: the only files GitHub lists below are the sources of the tag.'
+            echo 'This Release holds no Mac application. The files GitHub lists below are the sources of the tag and, when they have been attached to this version, the unsigned Windows and Linux beta with its own sums.'
             echo
             echo '### SHA-256'
             echo

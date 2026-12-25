@@ -9,8 +9,10 @@ import type { PageWatch, Settings } from '@shared/model'
 import { cleanGestureActions, GESTURE_ACTIONS, GESTURE_STEP_INCREMENT, GESTURE_STEP_MAX, GESTURE_STEP_MIN, GESTURES, gestureChoice, gestureChoiceLabel, gestureShapeLabel, gesturesSummary, type GestureChoice } from '@shared/gestures'
 import { PAGE_WATCH_MAX, pageWatchChoices, watchIntervalLabel, watchStatus } from '@shared/page-watch'
 import { checkSleepHost } from '@shared/sleep'
-import { Check, Group, Row, Subpage, SubpageEntry } from './settings-parts'
+import { Check, Group, Row, Subpage, SubpageEmpty, SubpageEntry } from './settings-parts'
+import { Button } from './ui/controls'
 import { Select } from './ui/Select'
+import { NoExcludedSite } from './KeyExtSettings'
 import { AISettings } from './AISettings'
 import { t } from '@shared/i18n'
 import { settingsPath } from '@shared/settings-path'
@@ -34,18 +36,16 @@ export function MouseGesturesSettings({ snapshot, update, children }: Props & { 
   return (
     <>
       <Group
-        title={t('web-tools-settings.gestes-de-souris')}
-        footnote={
-          settings.mouseGestures
-            ? t('web-tools-settings.maintenez-le-bouton-droit-tracez-le-geste')
-            : t('web-tools-settings.desactive-le-clic-droit-ouvre-toujours-le')
-        }
+        title={t('settings.section-souris')}
         more={settings.mouseGestures ? t('web-tools-settings.maintenez-le-bouton-droit-deplacez-la', { gestures: gesturesSummary(settings.mouseGestureActions) }) : undefined}
       >
         <Check
           settingKey="mouseGestures"
+          wholeHint
           label={t('web-tools-settings.gestes-de-souris')}
-          hint={t('web-tools-settings.un-geste-du-bouton-droit-pour-reculer')} more={t('web-tools-settings.certains-sites-utilisent-le-clic-droit-eux', { settingsPath: settingsPath('mouseGestureSites') })}
+          // What the right button does now stands in the row it is about: how to draw a gesture, or that the menu always opens.
+          hint={`${t('web-tools-settings.un-geste-du-bouton-droit-pour-reculer')} ${t(settings.mouseGestures ? 'web-tools-settings.maintenez-le-bouton-droit-tracez-le-geste' : 'web-tools-settings.desactive-le-clic-droit-ouvre-toujours-le')}`}
+          more={t('web-tools-settings.certains-sites-utilisent-le-clic-droit-eux', { settingsPath: settingsPath('mouseGestureSites') })}
           checked={settings.mouseGestures}
           onChange={(mouseGestures) => update({ mouseGestures })}
         />
@@ -71,6 +71,19 @@ export function MouseGesturesSettings({ snapshot, update, children }: Props & { 
         {/* The sites left out of the gestures and of the Vim keys: one subpage, while either is on. */}
         {(settings.mouseGestures || settings.vimKeys) && <SubpageEntry id="siteexclusions" snapshot={snapshot} />}
       </Group>
+      {!settings.mouseGestures && (
+        <SubpageEmpty id="gestureshapes" icon="sliders" title={t('settings.empty-gestures-title')} text={t('settings.empty-gestures-text')}
+          action={<Button onClick={() => update({ mouseGestures: true })}>{t('settings.empty-gestures-action')}</Button>} />
+      )}
+      {!settings.mouseGestures && !settings.vimKeys && (
+        <SubpageEmpty id="siteexclusions" icon="globe" title={t('settings.empty-siteexclusions-title')} text={t('settings.empty-siteexclusions-text')}
+          action={
+            <>
+              <Button onClick={() => update({ mouseGestures: true })}>{t('settings.empty-gestures-action')}</Button>
+              <Button onClick={() => update({ vimKeys: true })}>{t('settings.empty-siteexclusions-vim')}</Button>
+            </>
+          } />
+      )}
       {settings.mouseGestures && (
         <Subpage id="gestureshapes">
           <Group keys={['mouseGestureActions']} title={t('settings.sub-gestureshapes')}>
@@ -91,11 +104,6 @@ export function MouseGesturesSettings({ snapshot, update, children }: Props & { 
       {settings.mouseGestures && (
         <Subpage id="siteexclusions">
         <Group keys={['mouseGestureExcludedHosts']} title={t('web-tools-settings.sites-sans-gestes-de-souris')} footnote={t('web-tools-settings.un-site-de-la-liste-couvre-aussi-ses-sous')}>
-          {hosts.length === 0 && (
-            <div className="pref-row pref-message" role="status">
-              {t('settings.aucun-site')}
-            </div>
-          )}
           {hosts.map((host) => (
             <Row key={host} label={<code>{host}</code>}>
               <button className="link-button" onClick={() => update({ mouseGestureExcludedHosts: hosts.filter((h) => h !== host) })} aria-label={t('settings.retirer-name', { name: host })}>
@@ -106,7 +114,7 @@ export function MouseGesturesSettings({ snapshot, update, children }: Props & { 
           <div className="pref-row pref-form">
             <input
               className="field"
-              placeholder={t('settings.exemple-org')}
+              placeholder={t('settings.site-or-subdomains')}
               aria-label={t('web-tools-settings.site-sans-gestes-de-souris')}
               aria-invalid={verdict !== null && 'error' in verdict}
               value={draft}
@@ -122,6 +130,7 @@ export function MouseGesturesSettings({ snapshot, update, children }: Props & { 
               {verdict.error}
             </div>
           )}
+          {hosts.length === 0 && <NoExcludedSite text={t('settings.no-site-gestures-text')} />}
         </Group>
         </Subpage>
       )}
@@ -181,7 +190,12 @@ export function WebToolsSettings({ snapshot, update }: Props) {
  */
 export function PageWatchesSettings({ snapshot, update }: Props) {
   const { settings } = snapshot.state
-  if (!settings.pageWatch) return null
+  if (!settings.pageWatch) {
+    return (
+      <SubpageEmpty id="pagewatches" icon="watch" title={t('settings.empty-pagewatches-title')} text={t('settings.empty-pagewatches-text')}
+        action={<Button onClick={() => update({ pageWatch: true })}>{t('settings.empty-pagewatches-action')}</Button>} />
+    )
+  }
   return (
     <Subpage id="pagewatches">
     <Group keys={['pageWatches']} title={t('web-tools-settings.pages-surveillees')} footnote={t('web-tools-settings.au-plus-page-watch-max-pages-chacune-relue', { PAGE_WATCH_MAX })} more={t('web-tools-settings.au-plus-page-watch-max-pages-une-lecture-a-la', { PAGE_WATCH_MAX })}>

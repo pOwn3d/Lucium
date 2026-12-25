@@ -60,7 +60,7 @@ function menuOf(state: SidebarState, open: OverlayRequest | null = null) {
     } as Record<string, unknown>,
     { get: (target, prop: string) => (prop in target ? target[prop] : () => false) }
   )
-  const actions = new Proxy({ windows: () => [], extensions: () => [], sessionStart: 0, window: () => ({}) } as Record<string, unknown>, { get: (target, prop: string) => (prop in target ? target[prop] : () => {}) })
+  const actions = new Proxy({ windows: () => [], extensions: () => [], closedWindows: () => [], sessionStart: 0, window: () => ({}) } as Record<string, unknown>, { get: (target, prop: string) => (prop in target ? target[prop] : () => {}) })
   const items = leaves(buildMenu(browser as never, storeOf(state) as never, actions as never) as unknown as Item[])
   return { item: (label: string) => items.find((i) => i.label === label), opened, closed: () => closed }
 }

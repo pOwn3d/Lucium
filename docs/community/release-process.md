@@ -48,7 +48,7 @@ The rule above has **one exception, and only this one**: the Windows installer a
 
 **Conditions.** All of them, each time:
 
-- The files are built by the CI workflows `windows.yml` and `linux.yml`, started by hand on the **tag** of the version (never on `main`; or on [its second tag](#a-second-tag-for-windows-and-linux)), with no secret and no signing step, and each file is **copied, not rebuilt**. `release.yml` still attaches nothing, and `build.yml` still keeps its check builds as artifacts of the run: a test keeps it so (`src/main/release-chain-files.test.ts`). A person (or the maintainer's assistant, [after a go for that version](#the-maintainers-assistant-and-the-go-for-a-version)) attaches the files, with `gh release upload`, after the Release is published.
+- The files are built by the CI workflows `windows.yml` and `linux.yml`, started by hand on the **tag** of the version (never on `main`; or on [its second tag](#a-second-tag-for-windows-and-linux)), with no secret and no code-signing step (the only signature is the [provenance attestation](#provenance-attestation)), and each file is **copied, not rebuilt**. `release.yml` still attaches nothing, and `build.yml` still keeps its check builds as artifacts of the run: a test keeps it so (`src/main/release-chain-files.test.ts`). A person (or the maintainer's assistant, [after a go for that version](#the-maintainers-assistant-and-the-go-for-a-version)) attaches the files, with `gh release upload`, after the Release is published.
 - Each file is named `…-beta-unsigned.<ext>`, and a sums file lists them (`SHA256SUMS` for 1.1.4, `SHA256SUMS.txt` since 1.1.10). Each sum is checked against the log of the CI run that built the file and against the digest GitHub computes for the upload.
 - The Release notes say, in a section of their own and without removing anything the workflow wrote, that Windows and Linux are a beta and unsigned.
 - The download page of the site shows the same sums, the warning of SmartScreen and the fact that updates are done by hand ([docs/plateformes.md](../plateformes.md), section 8.3, « Pour refaire une bêta »).
@@ -86,6 +86,7 @@ These are the steps of the Mac. What Windows and Linux add, and when, is in [One
 1. **Check the state.** The required checks of `main` are green. Run the **Smoke (macOS)** workflow manually on the commit the version starts from, and read the result: it is the one macOS workflow of the engine checks ([smoke-macos.yml](../../.github/workflows/smoke-macos.yml): unit tests on macOS, `pnpm test:engine`, `pnpm compat:compare` against `compat/baseline-*.json`, `pnpm test:engine:webstore`, `pnpm test:engine:extwindows`, `pnpm package`, on macOS runners on Apple silicon, with the standard Electron; the chain is cut over several of them, and the job *Verdict of every machine* fails when a suite did not run). The runner has a screen of 1024 × 768 at scale 1, so the suites that still cannot pass there, named in `compat/runner-limits.json`, are not run by that workflow (the step *Verdict of the chain* lists them with their reason): they are judged at step 6, on the Mac. It starts by hand (Actions tab > *Smoke (macOS)* > *Run workflow*), every night and on every pushed tag `v*`, so the tag of the version gets a second run of it. Read the last night of the end-to-end tests too (workflow **E2E**), or start it by hand if the commit is newer than the night. Both open windows and never have to run on the maintainer's Mac.
 2. **Decide the version.** Breaking change of the state file, settings or shortcuts: raise the minor (below 1.0.0). Otherwise the patch.
 3. **Prepare the changelog.** First assemble the release notes of [changelog.d/](../../changelog.d/README.md): `node scripts/changelog-assemble.mjs` (`--dry-run` to read the result first) adds them to the topmost section when it says `Unreleased`, else to a new `## [Unreleased]`, and removes the files; it writes nothing if one is wrong. Read both changelogs: `changelog.d/en/` and `changelog.d/fr/` must be empty in the release commit. Then, in [CHANGELOG.md](../../CHANGELOG.md) and [CHANGELOG.fr.md](../../CHANGELOG.fr.md), the topmost section becomes `## [X.Y.Z] - YYYY-MM-DD`: replace `Unreleased` by the date in the heading of the version being prepared (`## [1.0.0] - Unreleased`), or rename `## [Unreleased]` when the changes were gathered there. Update the links at the bottom, and the table of supported versions in [SECURITY.md](../../SECURITY.md) (the new version is the one supported; the previous one is not). The release workflow **fails if the section for the version is missing or empty**; the notes of the update feed are the first paragraph of the French section.
+   **Update the block list of extensions** ([extension-blocklist-data.ts](../../src/shared/extension-blocklist-data.ts)) before the notes are assembled. Look for a report published since the last version by a researcher or vendor who names the extensions as malicious (not merely risky) and prints their identifiers. Open the report itself, not an article about it, and copy the identifiers by program or by paste, never by hand or from memory. Add them as a new group with the author, the date, the address and the day of the copy, give the reason that fits, adjust the count in `extension-blocklist.test.ts`, and cite the source in the release notes. Remove an identifier whose report is withdrawn or whose extension was proven clean. No new entry is a normal result; Lucium never downloads the list.
 4. **Bump the version** in `package.json` (`"version": "X.Y.Z"`). The workflow fails if the tag and this version differ.
 5. **Open the pull request** `chore(release): vX.Y.Z` with those files, and merge it once its required checks pass: a release commit reaches `main` like any other change ([GOVERNANCE.md](../../GOVERNANCE.md#the-rules-of-main)).
 6. **Run the engine suites on the merged commit**, on a Mac that is not in use (they open windows for a long while): `pnpm test:engine:release`. It runs the chain, its comparison with the reference of the engine, and the two suites that run apart, then writes `out-engine/release-run.json` with the commit and the result of each. The publication reads that record and refuses a version whose suites did not pass on the commit it was built from ([The conditions of a publication](#the-conditions-of-a-publication)). It starts nothing while a tracked file is modified, or while a file Git does not track lies in `src/`, `resources/`, `native/` or `build/`.
@@ -185,7 +186,7 @@ mkdir beta-X.Y.Z && cd beta-X.Y.Z                 # a new folder, outside the re
 gh run download <linux run> -n lucium-linux-x64-UNSIGNED-check-build -n lucium-linux-arm64-UNSIGNED-check-build
 ```
 
-With two artifacts named, `gh run download` puts each in a folder of its own, named after the artifact: take the five files out of them before anything else, so that they sit beside the Windows installer:
+With two artifacts named, `gh run download` puts each in a folder of its own, named after the artifact: take the five files out of them before anything else, so that they sit beside the Windows installers:
 
 ```sh
 mv lucium-linux-*-UNSIGNED-check-build/* .
@@ -199,6 +200,7 @@ The artifacts are **kept 7 days**: copy them at once. `build.yml`, which the tag
   ```sh
   gh api repos/pOwn3d/Lucium/actions/runs/<windows run>/artifacts --jq '.artifacts[] | "\(.id) \(.name) \(.digest)"'
   gh api repos/pOwn3d/Lucium/actions/artifacts/<id of lucium-win-UNSIGNED-check-build>/zip > win.zip
+  # ARM64: the same three lines with lucium-win-arm64-UNSIGNED-check-build, into win-arm64.zip
   shasum -a 256 win.zip                           # must be the digest above
   unzip win.zip && shasum -a 256 Lucium-Setup-*.exe
   ```
@@ -213,20 +215,36 @@ for file in *-UNSIGNED-check-build.*; do
   mv -n "$file" "$name"
 done
 shasum -a 256 *-beta-unsigned.* > SHA256SUMS.txt
-wc -l SHA256SUMS.txt                              # 6
+wc -l SHA256SUMS.txt                              # 7
 ```
 
-There are six files: the Windows installer, a `.deb` and an AppImage for x64 and for arm64, and an `.rpm` for x64.
+There are seven files: the two Windows installers (x64 and arm64), a `.deb` and an AppImage for x64 and for arm64, and an `.rpm` for x64.
+
+### Provenance attestation
+
+Decided by the maintainer on 25 December 2026. On a **tag**, `windows.yml` and `linux.yml` each end their build with the job `attest` (`Attestation (Windows)`, `Attestation (Linux)`): GitHub records, for the SHA-256 of each of the seven files, the workflow, the commit and the tag that built it. It is **not code signing**: SmartScreen warns as before, and no secret and no certificate is involved. On a pull request, a nightly run or a branch the job is skipped. Two sorts of files have **no attestation**, and none is asked of them (their sums are checked as above):
+
+- the files of a tag made before the job was added, which holds the older workflows: `git show <tag>:.github/workflows/linux.yml | grep -c actions/attest` prints `0` (it does for `v1.1.28`);
+- the packages taken from the runs of the version pull request ([plateformes.md](../plateformes.md), section 8.3, « Pour refaire une bêta », in French), where the job is skipped.
+
+Every other file is checked, once renamed (the attestation is bound to the content, not to the name):
+
+```sh
+gh attestation verify <file> --repo pOwn3d/Lucium --source-ref refs/tags/vX.Y.Z \
+  --signer-workflow pOwn3d/Lucium/.github/workflows/linux.yml      # windows.yml for the .exe
+```
+
+Such a file that does not pass is not attached to the Release. If only the attestation job failed, run it again (`gh run rerun <run> --failed`) while the artifacts are still there (7 days). Each attestation is also written in the public log of Sigstore and cannot be erased from it, including that of a build that is never published.
 
 ### Checks before anything is offered
 
 - Both runs are on the commit of the tag. In `windows.yml` the installer job (silent install, registry, uninstall) is green; in `linux.yml` both package jobs are (the `.deb` installed and started, the AppImage started) and so is `Fedora (x64)` (the `.rpm` installed and started). The E2E jobs are read.
-- Six files, each with the version in its name, each with a checked sum.
+- Seven files, each with the version in its name, each with a checked sum and, unless it is one that [has none](#provenance-attestation), a verified attestation.
 - On a machine or a virtual machine, for each file: install over the previous version, check the About window, tabs and settings kept ([docs/plateformes.md](../plateformes.md), section 8.5, in French). Write what was **not** tried.
 
 ### Update feeds
 
-From a checkout of the tag, with the engine record of that commit, one command per file ([Publishing the installers of Windows and Linux](#publishing-the-installers-of-windows-and-linux)): the six systems are `win32-x64`, `linux-x64-rpm`, `linux-x64-deb`, `linux-x64-appimage`, `linux-arm64-deb`, `linux-arm64-appimage`.
+From a checkout of the tag, with the engine record of that commit, one command per file ([Publishing the installers of Windows and Linux](#publishing-the-installers-of-windows-and-linux)): the seven systems are `win32-x64`, `win32-arm64`, `linux-x64-rpm`, `linux-x64-deb`, `linux-x64-appimage`, `linux-arm64-deb`, `linux-arm64-appimage`.
 
 ```sh
 node scripts/publish-update.mjs <folder>/<file> --platform <system> --sha256 <checked sum> --dry-run
@@ -235,27 +253,27 @@ node scripts/publish-update.mjs <folder>/<file> --platform <system> --sha256 <ch
 node scripts/publish-update.mjs <folder>/<file> --platform <system> --sha256 <checked sum> --channel stable
 ```
 
-**Windows has no stable feed**: there is no real x64 PC to try it on (the maintainer's decision of 7 December 2026, and a virtual machine does not replace it), so Windows is updated by hand from the download page.
+**Windows has no stable feed**: there is no real x64 PC to try it on (the maintainer's decision of 7 December 2026, and a virtual machine does not replace it), so Windows is updated by hand from the download page. The same holds for Windows on ARM (`win32-arm64`), whose installer has not been tried on any machine.
 
-The attestation says that the file installs on a real machine and that the update from the previous version works. **Never attest what was not tried**: a system without its trial gets no stable feed, its people update by hand from the download page, and the notes say so. No Windows or Linux feed has been published on the stable channel yet: the first one is a decision to take, not a step to slip in.
+The attestation of a publication (not the [provenance attestation](#provenance-attestation)) says that the file installs on a real machine and that the update from the previous version works. **Never attest what was not tried**: a system without its trial gets no stable feed, its people update by hand from the download page, and the notes say so. No Windows or Linux feed has been published on the stable channel yet: the first one is a decision to take, not a step to slip in.
 
 ### GitHub Release and download pages
 
 1. Publish the draft (step 19), after the stable feeds and after the site serves the disk image.
-2. Right after: `gh release upload vX.Y.Z <the six files> SHA256SUMS.txt`.
+2. Right after: `gh release upload vX.Y.Z <the seven files> SHA256SUMS.txt`.
 3. Edit the notes: add the section "Windows and Linux: beta, unsigned" required by [the conditions](#the-one-exception-the-unsigned-beta-of-windows-and-linux), without removing anything the workflow wrote. Its sentence "This Release holds no application" stays: the new section says that the attached files are an exception to it, and that it is about the Mac download. Compare the digest GitHub shows for each upload with `SHA256SUMS.txt`.
-4. In the repository of the site, in one change: `/telecharger/` and `/en/download/`, the disk image with its size and sum, and the six beta files (`data/site.json`, key `betaPlatforms`) with theirs, the SmartScreen warning and how each system is updated. Try it on the test site, then deploy.
-5. Check every link of both pages, and the feeds: `curl -s https://lucium.app/updates/<folder>/feed.json` names `X.Y.Z` (folders: `darwin-arm64`, `win32-x64`, `linux-x64/appimage`, `linux-x64/deb`, `linux-x64/rpm`, `linux-arm64/appimage`, `linux-arm64/deb`; only those published).
+4. In the repository of the site, in one change: `/telecharger/` and `/en/download/`, the disk image with its size and sum, and the seven beta files (`data/site.json`, key `betaPlatforms`) with theirs, the SmartScreen warning and how each system is updated. Try it on the test site, then deploy.
+5. Check every link of both pages, and the feeds: `curl -s https://lucium.app/updates/<folder>/feed.json` names `X.Y.Z` (folders: `darwin-arm64`, `win32-x64`, `win32-arm64`, `linux-x64/appimage`, `linux-x64/deb`, `linux-x64/rpm`, `linux-arm64/appimage`, `linux-arm64/deb`; only those published).
 
 ### What stays manual, and what is missing
 
-**Manual on purpose** (no workflow signs, publishes or holds a secret): the Mac build, signature and notarization; starting the two workflows on the tag; copying, checking and renaming the files; every feed publication and attestation; the Release upload and notes; the site; the cask.
+**Manual on purpose** (no workflow signs code, publishes or holds a secret): the Mac build, signature and notarization; starting the two workflows on the tag; copying, checking and renaming the files; every feed publication and attestation; the Release upload and notes; the site; the cask.
 
 **Missing**, as read on 5 December 2026. None of it is done by this document:
 
 - `windows.yml` prints no SHA-256 of the installer, although `publish-update.mjs --sha256` expects the sum the run logged.
 - The two workflows do not start on a tag by themselves, keep their artifacts 7 days only, and name the files `UNSIGNED-check-build`: the renaming and `SHA256SUMS.txt` are made by hand.
-- No script gathers and checks the six files, and none checks that the three systems, the feeds, the Release and the download pages name the same version.
+- No script gathers and checks the seven files, and none checks that the three systems, the feeds, the Release and the download pages name the same version.
 - The sums of Windows and Linux are not in the signed annotation of the tag: the files are built after it. `release.yml` reads the Mac's sums only, and its notes say the Release holds no application.
 - Each system takes its own command, trial and attestation. No real x64 Linux machine and no real Windows PC has been used for a trial.
 - Stable feeds of Windows and Linux: none (404). Test feeds: Windows and the AppImage answer, the `.deb` ones do not. The web server of lucium.app has not been shown to serve `.exe`, `.AppImage` and `.deb`.
@@ -499,7 +517,7 @@ What it does, in order:
 2. **Reads [the conditions of a publication](#the-conditions-of-a-publication)** (local, also in a dry run): the archive holds the built app, the build record names its commit, the changelogs carry the date, the engine suites passed on that commit, and, for `stable`, the version waited on the test channel and is attested.
 3. **Writes `dist-drm/feed.json`** with `scripts/make-update-feed.mjs`, given the https folder of the channel being published (not the other channel's: a build seals both addresses, the release file names only the archive of the channel it is published to), and checks that it names the archive, at that address, with its SHA-256 and its size.
    Then it **reads the feed in place** on the server (through `sudo -n`: a refusal stops the publication here, it is not a channel without a feed), before anything is sent, writes in `dist-drm/feed.json` [the versions withdrawn from the channel](#what-a-copy-on-the-withdrawn-version-is-told) (those the feed in place lists and those the journal shows as withdrawn and not published again; the journal is read here on every channel), and stops when the channel already offers this version with another archive (the archive of a version has one name: installing this one would replace the file the feed in place names, and every copy that installs the update would refuse it until the new feed is there; build under a new number, or `--withdraw` the version first), or when it offers a higher version (a publication never goes back: that is what `--withdraw` does). A version before 1.0.0, the first these channels serve, is refused at step 1.
-   Last, it **signs the feed** ([The key of the update feed](#the-key-of-the-update-feed)): the private key is read at this step and at no other, and `dist-drm/feed.json` is written again with its signature. A key that is missing, that other accounts can read, or whose public half is not in `src/main/update-feed-keys.ts` stops the publication here, before anything is sent. A dry run signs too (it shows that the key is there and is the right one) and writes nothing.
+   Last, it **signs the feed** ([The key of the update feed](#the-key-of-the-update-feed)): the private key is read at this step and at no other, and `dist-drm/feed.json` is written again with its signature. A key that is missing, that was left in a plain file, or whose public half is not in `src/main/update-feed-keys.ts` stops the publication here, before anything is sent. A dry run signs too (it shows that the key is there and is the right one) and writes nothing.
 4. **Sends** the archive and the feed to a private folder of the server (`scp`), and compares the SHA-256 computed there (`sha256sum`) with the local one. The folder is made first, by `mktemp -d /tmp/lucium-publish.XXXXXXXXXX`, mode `0700`: no other account of the server can read a copy, or put its own file under the name the next steps install, between the check and the installation. The path the server prints is used only when it is such a folder (`/tmp/lucium-publish.` and ten letters or digits, nothing else); anything else stops the publication before anything is sent. The disk image and its sum go to the same folder.
 5. **Publishes the archive**: first the folder of the channel is made if it does not exist (`sudo -n install -d -o root -g root -m 755`, which is idempotent: a new channel needs no manual step), then the archive is written under a temporary name and renamed, `root:root` `0644`. It is downloaded back from its address and its SHA-256 and size are compared.
 6. **Publishes the disk image and its sum**, when [`scripts/make-dmg.mjs`](#the-disk-image) left `Lucium-<version>-arm64.dmg` and its `.sha256` beside the archive: after the archive, in the same folder, written under a temporary name and renamed the same way. Before anything is sent it checks that the image has its ticket stapled, that the sum is the image's (one line, its name, its SHA-256), and that the image holds the app of the archive: `Lucium-<version>-arm64.dmg.json`, the record `make-dmg.mjs` writes with the image, must name this image and the executable the archive holds (an image left from an earlier build of the same version is refused; so is an image without its record); the copy on the server is hashed, the image is downloaded back from its address and its SHA-256 and size are compared, and the sum read back must be the local one. An image without its sum, or a sum without its image, stops everything before anything is sent. No file, or `--no-dmg`: this step is skipped.
@@ -525,7 +543,7 @@ The script does not refuse to replace an archive of the same name that is alread
 Lot 1 of the automatic updates of Windows and Linux (card 851, after the study of card 819). **Nothing is published by it yet**; the copies of Windows (lot 2) and of Linux (lot 3) read these feeds once published: it is the chain that will write them, on the maintainer's Mac, with the same script, the same key and the same journal as the Mac's.
 
 ```
-node scripts/publish-update.mjs <installer> --platform win32-x64|linux-x64-appimage|linux-x64-deb|linux-x64-rpm|linux-arm64-appimage|linux-arm64-deb --sha256 <sum of the CI run> [--channel test|stable] [--dry-run]
+node scripts/publish-update.mjs <installer> --platform win32-x64|win32-arm64|linux-x64-appimage|linux-x64-deb|linux-x64-rpm|linux-arm64-appimage|linux-arm64-deb --sha256 <sum of the CI run> [--channel test|stable] [--dry-run]
 node scripts/publish-update.mjs --withdraw <version> --platform <system> [--to <version>|none] [--dry-run]
 ```
 
@@ -533,7 +551,7 @@ node scripts/publish-update.mjs --withdraw <version> --platform <system> [--to <
 - **The sum.** `--sha256` is the SHA-256 the CI run logged. The file at hand must have exactly that sum; without the option, or with a sum that is not 64 lowercase hexadecimal digits, nothing is published.
 - **The sources.** There is no build record for a CI build: **a tag is what ties the installer to the sources**: `winlinux-<version>` when it exists ([a second tag](#a-second-tag-for-windows-and-linux)), else `v<version>`. `v<version>` must exist in both cases, and the second tag must descend from it. The tag read names the commit that goes into the journal (a missing tag is refused, not noted as it is for the Mac). The changelogs and the record of the engine run of that commit are read as for the Mac (`--no-engine-run "<reason>"`). What is the Mac's alone is not asked: the notarization ticket, the fuses of the installed app, the disk image.
 - **The feed** is written by `scripts/make-update-feed.mjs --target <system> --kind <kind>`, with `"platform"`, `"arch"` and `"kind"` at its head ([Which system a feed is for](#the-key-of-the-update-feed)), signed with the same key, and checked online for those three words as well as for the installer, its sum and its size. The Mac's feed is written without them, byte for byte as before (`src/main/publish-update-mac-reference.test.ts` keeps what the Mac's publication says, runs, writes and journals).
-- **The folders.** Each system has its own https folder (`updates/win32-x64/`, on `test.lucium.app` and `lucium.app`), and **Linux has one per kind of installer** (`updates/linux-x64/appimage/`, `updates/linux-x64/deb/`, `updates/linux-x64/rpm/`, `updates/linux-arm64/appimage/`, `updates/linux-arm64/deb/`: the decision of 23 November 2026, one kind per feed, so that an AppImage and a .deb never replace each other's feed). The id given to `--platform` is the system and, on Linux, the kind (`linux-x64-appimage`); its folder on the server is in the file of the servers, under `"folders"`: `{ "test": { "host": "…", "folder": "…", "folders": { "win32-x64": "/absolute/folder", "linux-x64-appimage": "/absolute/folder/appimage", "linux-x64-deb": "/absolute/folder/deb" } } }`. `"folder"` stays the Mac's. A system without its entry is refused: its folder is not guessed from the Mac's. The web server of the site must serve `.exe`, `.AppImage` and `.deb` there (the site is another repository, not read here).
+- **The folders.** Each system has its own https folder (`updates/win32-x64/`, `updates/win32-arm64/`, on `test.lucium.app` and `lucium.app`), and **Linux has one per kind of installer** (`updates/linux-x64/appimage/`, `updates/linux-x64/deb/`, `updates/linux-x64/rpm/`, `updates/linux-arm64/appimage/`, `updates/linux-arm64/deb/`: the decision of 23 November 2026, one kind per feed, so that an AppImage and a .deb never replace each other's feed). The id given to `--platform` is the system and, on Linux, the kind (`linux-x64-appimage`); its folder on the server is in the file of the servers, under `"folders"`: `{ "test": { "host": "…", "folder": "…", "folders": { "win32-x64": "/absolute/folder", "linux-x64-appimage": "/absolute/folder/appimage", "linux-x64-deb": "/absolute/folder/deb" } } }`. `"folder"` stays the Mac's. A system without its entry is refused: its folder is not guessed from the Mac's. The web server of the site must serve `.exe`, `.AppImage` and `.deb` there (the site is another repository, not read here).
 - **The journal** is the Mac's, with `"platform"` and `"kind"` on the lines of these systems (a line without them is the Mac's). The lock of the stable channel, the versions listed as withdrawn and the withdrawals are read **per system**: what the test channel shows, or what was withdrawn, for one system says nothing of another.
 - **The attestation** of the stable channel is its own, `Lucium-<version>-<system>.attestation.json` beside the installer (the refusal shows the file to fill in): `"platform"`, then `installsOnARealMachine` and `updateFromPreviousVersion`. Netflix and Touch ID are the Mac's.
 - **The withdrawal** with `--platform` takes the installer of that version out of that system's folder (the folder is listed, and only the files named for that version and system are renamed `*.withdrawn`), goes back to the kept feed only if it names the installer of the earlier version for that system, and adds a line with `"platform"`.
@@ -654,7 +672,7 @@ The server that holds `feed.json` is not the party an installed copy believes. A
 
 It is defined on bytes, not on what a JSON reader makes of them (`src/main/update-feed-signature.ts`): a signed feed ends with `,\n  "signatures": ["…"(, "…")*]\n}\n`, one to four signatures; what was signed is everything before that, followed by `\n}\n`, which is the feed as it was before it was signed. Each signature is the Ed25519 signature (`node:crypto`, no dependency) of exactly those bytes. A copy checks the signatures, then reads **only** the signed bytes.
 
-**Which system a feed is for.** One key signs the feeds of every system, so a signed feed of one system served at the address of another is a valid feed. What keeps a copy from taking it is written in the signed bytes: `"platform"` (`darwin`, `win32`, `linux`), `"arch"` (`arm64`, `x64`) and `"kind"` (the installer the feed names: `zip` for macOS, `nsis` for Windows, `appimage`, `deb` or `rpm` for Linux), as in `{ "currentRelease": "1.2.0", "platform": "win32", "arch": "x64", "kind": "nsis", … }`. A copy refuses a feed that is for another system, that gives part of the three, that names an installer its system does not take, or that gives none of them while the copy is not a Mac; the feeds of macOS written before these keys existed carry none of them and are read as before, by a Mac only. A feed for Windows or Linux must also give the `sha256` (64 lowercase hexadecimal digits) and the `size` of its installer, read by the copy; on every system a `sha256` of another shape makes the feed unreadable. The folders are `updates/darwin-arm64/`, `updates/win32-x64/`, `updates/linux-x64/` and `updates/linux-arm64/`, on `lucium.app` (stable) and `test.lucium.app` (test). The Windows and Linux builds of CI carry the addresses of their own folder (`MAIN_VITE_UPDATE_FEED`, `MAIN_VITE_UPDATE_FEED_TEST`, given by the Build step of `windows.yml` and `linux.yml`, never by a `.env` file), and the client of Windows (lot 2) and of Linux (lot 3) reads them: a Linux copy adds the folder of its own packaging to the address of its system (`…/linux-x64/feed.json` becomes `…/linux-x64/appimage/feed.json` or `…/deb/feed.json`; `src/shared/linux-install.ts`), and takes only a feed of that kind. The publication that writes these feeds exists on the maintainer's Mac only ([Publishing the installers of Windows and Linux](#publishing-the-installers-of-windows-and-linux); `src/shared/update-target.ts` holds the format; cards 850 and 851, lots 0 and 1 of the automatic updates of Windows and Linux). Nothing of it has been published yet.
+**Which system a feed is for.** One key signs the feeds of every system, so a signed feed of one system served at the address of another is a valid feed. What keeps a copy from taking it is written in the signed bytes: `"platform"` (`darwin`, `win32`, `linux`), `"arch"` (`arm64`, `x64`) and `"kind"` (the installer the feed names: `zip` for macOS, `nsis` for Windows, `appimage`, `deb` or `rpm` for Linux), as in `{ "currentRelease": "1.2.0", "platform": "win32", "arch": "x64", "kind": "nsis", … }`. A copy refuses a feed that is for another system, that gives part of the three, that names an installer its system does not take, or that gives none of them while the copy is not a Mac; the feeds of macOS written before these keys existed carry none of them and are read as before, by a Mac only. A feed for Windows or Linux must also give the `sha256` (64 lowercase hexadecimal digits) and the `size` of its installer, read by the copy; on every system a `sha256` of another shape makes the feed unreadable. The folders are `updates/darwin-arm64/`, `updates/win32-x64/`, `updates/win32-arm64/`, `updates/linux-x64/` and `updates/linux-arm64/`, on `lucium.app` (stable) and `test.lucium.app` (test). The Windows and Linux builds of CI carry the addresses of their own folder (`MAIN_VITE_UPDATE_FEED`, `MAIN_VITE_UPDATE_FEED_TEST`, given by the Build step of `windows.yml` and `linux.yml`, never by a `.env` file), and the client of Windows (lot 2) and of Linux (lot 3) reads them: a Linux copy adds the folder of its own packaging to the address of its system (`…/linux-x64/feed.json` becomes `…/linux-x64/appimage/feed.json` or `…/deb/feed.json`; `src/shared/linux-install.ts`), and takes only a feed of that kind. The publication that writes these feeds exists on the maintainer's Mac only ([Publishing the installers of Windows and Linux](#publishing-the-installers-of-windows-and-linux); `src/shared/update-target.ts` holds the format; cards 850 and 851, lots 0 and 1 of the automatic updates of Windows and Linux). Nothing of it has been published yet.
 
 ### The date of a feed, and the replay of an older one
 
@@ -671,43 +689,105 @@ A signed feed stays valid for ever, so someone who controls the network or the s
 | | Where | Who reads it |
 |---|---|---|
 | The public key(s) | `src/main/update-feed-keys.ts`, in the repository; compiled into `app.asar`, which the integrity fuse and the Developer ID signature seal | Every copy. Not a secret |
-| The private key | `~/Library/Application Support/lucium-secrets/feed-key.pem` on the Mac that publishes, mode 600, outside the repository | `scripts/publish-update.mjs` only, at the moment it signs. Never printed, never copied by a script, never read by a coding assistant |
+| The private key | The login keychain of the Mac that publishes (service `lucium-update-feed-key`, account `feed-key`), never a plain file | `scripts/publish-update.mjs` only, at the moment it signs. Never printed, never read by a coding assistant |
+
+The keychain encrypts the key at rest, so a copy of the files or a backup of the disk does not give it away. A program that runs as the maintainer while the keychain is unlocked can still ask `security` for it: that is the price of a publication with no passphrase to type. The publication **refuses to sign while a private key is left in a plain file** of `~/Library/Application Support/lucium-secrets/` (or of the folder `LUCIUM_FEED_KEY_DIR` names).
+
+**A key made as a file** (every key made before 24 December 2026): `node scripts/feed-key.mjs --import` keeps it in the keychain and prints its public key. Check that this is the public key of the list, check your offline backup, then delete the file.
 
 While `src/main/update-feed-keys.ts` holds no key, `scripts/build-drm-release.sh` stops before the build when it is given `--update-feed` or `--notarize`, `pnpm verify:app` fails its check "update feed keys", and `scripts/publish-update.mjs` refuses to sign. After the build, the script and `pnpm verify:app` both look for each key in `app.asar`.
 
 ### Making the key (once)
 
-1. On the Mac that publishes: `node scripts/feed-key.mjs`. It makes the pair, writes the private key (mode 600, in a folder of mode 700), and prints the public key only. It never replaces a key that is there.
-2. Put the public key it prints in the list `UPDATE_FEED_PUBLIC_KEYS` of `src/main/update-feed-keys.ts`, and commit. `node scripts/feed-key.mjs --check` checks the list (it reads no private key); `node scripts/feed-key.mjs --show` prints again the public key of the private key that is there.
+1. On the Mac that publishes: `node scripts/feed-key.mjs`. It makes the pair, keeps the private key in the login keychain, writes no file, and prints the public key only. It never replaces a key that is there.
+2. Put the public key it prints in the list `UPDATE_FEED_PUBLIC_KEYS` of `src/main/update-feed-keys.ts`, and commit. `node scripts/feed-key.mjs --check` checks the list (it reads no private key); `node scripts/feed-key.mjs --show` prints again the public key of each private key of the keychain.
 3. Back the private key up (below) **before** the first publication.
 
 ### Backing it up
 
-A lost private key cannot be made again, and every installed copy then refuses every feed: people would have to download a build with a new key by hand. So keep one copy of `feed-key.pem` away from this Mac: on an encrypted disk kept offline, or printed and locked away. Not in the repository, not in a cloud folder, not in a message, not in a password manager that syncs through a server you do not control. Bring it back with `cp`, then `chmod 600`: the publication refuses a key that other accounts can read. After a change of key, back up the new one and destroy the copies of the one that is gone.
+A lost private key cannot be made again, and every installed copy then refuses every feed: people would have to download a build with a new key by hand. So keep one copy away from this Mac: on an encrypted disk kept offline, or printed and locked away. Not in the repository, not in a cloud folder, not in a message, not in a password manager that syncs through a server you do not control. With the encrypted disk mounted:
+
+```sh
+(
+  set -eu
+  set -o pipefail
+  umask 077
+  out="/Volumes/<encrypted disk>/feed-key.pem"
+  security find-generic-password -s lucium-update-feed-key -a feed-key -w | base64 -D > "$out.new"
+  test -s "$out.new"
+  mv "$out.new" "$out"
+)
+```
+
+To bring it back, copy the file into the folder of the keys, run `node scripts/feed-key.mjs --import`, then delete the copy. After a change of key, back up the new one and destroy the copies of the one that is gone.
 
 ### Changing the key
 
-Planned, with no hurry (a new Mac is not a reason: move the file). A copy carries one key, or two during the change; a feed carries one signature for each private key of the folder (`feed-key.pem`, `feed-key-next.pem`, `feed-key-previous.pem`), and a copy takes it when one of them is by a key it carries.
+Planned, with no hurry (a new Mac is not a reason: bring the key back from its backup). A copy carries one key, or two during the change; a feed carries one signature for each private key of the keychain (`feed-key`, `feed-key-next`, `feed-key-previous`), and a copy takes it when one of them is by a key it carries.
 
-1. `node scripts/feed-key.mjs --next` makes `feed-key-next.pem` and prints its public key. Back it up.
+1. `node scripts/feed-key.mjs --next` makes `feed-key-next` and prints its public key. Back it up.
 2. Add that public key **after** the current one in `UPDATE_FEED_PUBLIC_KEYS` (two keys), commit, build and publish a version, say N. Its feed is signed with both keys. Every copy from N on carries both.
-3. At a later version, once N has had the time to reach the copies: in the folder of the keys, `mv feed-key.pem feed-key-previous.pem` then `mv feed-key-next.pem feed-key.pem`; remove the old public key from the list (one key again), commit, build and publish. The feeds are now signed with the new key and with the previous one, so the copies older than N, which only carry the old key, still take them and update.
-4. When the copies older than N are no longer to be served (a few months), delete `feed-key-previous.pem` and its backups. From then on a copy older than N believes no feed: it must be updated by hand.
+3. At a later version, once N has had the time to reach the copies, the next key becomes the current one. The keys pass through files that are deleted at once. The block stops at the first command that fails: it deletes nothing from the keychain while an earlier `feed-key-previous` is still there (do step 4 of the last change first), and no file before the import went through.
+
+   ```sh
+   (
+     set -eu
+     set -o pipefail
+     dir="${LUCIUM_FEED_KEY_DIR:-$HOME/Library/Application Support/lucium-secrets}"
+     umask 077
+     mkdir -p "$dir"
+     for name in feed-key feed-key-next feed-key-previous; do
+       if [ -e "$dir/$name.pem" ] || [ -L "$dir/$name.pem" ]; then echo "Stopped: $dir/$name.pem is there already"; exit 1; fi
+     done
+     if security find-generic-password -s lucium-update-feed-key -a feed-key-previous > /dev/null 2>&1; then echo "Stopped: the keychain still holds feed-key-previous"; exit 1; fi
+     security find-generic-password -s lucium-update-feed-key -a feed-key -w | base64 -D > "$dir/feed-key-previous.pem"
+     security find-generic-password -s lucium-update-feed-key -a feed-key-next -w | base64 -D > "$dir/feed-key.pem"
+     test -s "$dir/feed-key-previous.pem"
+     test -s "$dir/feed-key.pem"
+     security delete-generic-password -s lucium-update-feed-key -a feed-key > /dev/null
+     security delete-generic-password -s lucium-update-feed-key -a feed-key-next > /dev/null
+     node scripts/feed-key.mjs --import
+     rm "$dir/feed-key.pem" "$dir/feed-key-previous.pem"
+   )
+   ```
+
+   If it stops after writing the files, **do not delete them**: they may be the only copy. When the keychain no longer holds `feed-key`, run `node scripts/feed-key.mjs --import` again, then delete them; when it still holds `feed-key` and `feed-key-next`, delete the files and run the block again. Then remove the old public key from the list (one key again), commit, build and publish. The feeds are now signed with the new key and with the previous one, so the copies older than N, which only carry the old key, still take them and update.
+4. When the copies older than N are no longer to be served (a few months), `security delete-generic-password -s lucium-update-feed-key -a feed-key-previous` and destroy its backups. From then on a copy older than N believes no feed: it must be updated by hand.
 
 Never remove a public key from the list while the feeds are signed by its private key alone: every copy built after that would refuse them. The publication checks this before it sends anything.
 
 ### If the private key is lost
 
-Nothing can be signed, and no installed copy believes a feed any more. Make a new key (`node scripts/feed-key.mjs`, after moving the unusable file away if there is one), put its public key in the list in place of the old one, build, publish, and say on the download page that the copies installed before must be replaced by hand. This is the one case where an update cannot reach the installed copies: it is why the backup exists.
+Nothing can be signed, and no installed copy believes a feed any more. Make a new key (`node scripts/feed-key.mjs`, after `security delete-generic-password -s lucium-update-feed-key -a feed-key` if an unusable one is there), put its public key in the list in place of the old one, build, publish, and say on the download page that the copies installed before must be replaced by hand. This is the one case where an update cannot reach the installed copies: it is why the backup exists.
 
 ### If the private key may have leaked
 
 Alone, the key gives nothing: a signed feed must still reach a copy, from the address sealed into it, over https. With the server as well (or its place on the network), its holder can make the copies believe a feed: offer a version, name a download page of their own, say that a version was withdrawn. They still cannot make "Install" install anything that the team did not sign.
 
 1. **Stop publishing**, and check the server as in [If a signing key or a session is compromised](#if-a-signing-key-or-a-session-is-compromised) (step 2): the feed of each channel must be the one that was published.
-2. In the folder of the keys: `mv feed-key.pem feed-key-previous.pem`, then `node scripts/feed-key.mjs` makes a new `feed-key.pem`. Back the new one up.
+2. Move the leaked key to the name `feed-key-previous`, then make a new `feed-key`. An earlier `feed-key-previous` must be gone first (step 4 of [Changing the key](#changing-the-key)): the block stops otherwise. Back the new key up.
+
+   ```sh
+   (
+     set -eu
+     set -o pipefail
+     dir="${LUCIUM_FEED_KEY_DIR:-$HOME/Library/Application Support/lucium-secrets}"
+     umask 077
+     mkdir -p "$dir"
+     for name in feed-key feed-key-previous; do
+       if [ -e "$dir/$name.pem" ] || [ -L "$dir/$name.pem" ]; then echo "Stopped: $dir/$name.pem is there already"; exit 1; fi
+     done
+     if security find-generic-password -s lucium-update-feed-key -a feed-key-previous > /dev/null 2>&1; then echo "Stopped: the keychain still holds feed-key-previous"; exit 1; fi
+     security find-generic-password -s lucium-update-feed-key -a feed-key -w | base64 -D > "$dir/feed-key-previous.pem"
+     test -s "$dir/feed-key-previous.pem"
+     security delete-generic-password -s lucium-update-feed-key -a feed-key > /dev/null
+     node scripts/feed-key.mjs --import
+     rm "$dir/feed-key-previous.pem"
+     node scripts/feed-key.mjs
+   )
+   ```
 3. Put the new public key in `UPDATE_FEED_PUBLIC_KEYS` **in place of** the leaked one, commit, build and publish a version higher than every published one. Its feed is signed with the new key and with the leaked one: the copies already installed only carry the leaked one, and this is the only way an update reaches them. The new build no longer believes the leaked key.
-4. Keep `feed-key-previous.pem` only for as long as the installed copies need to move to that version; it gives its thief nothing they do not have. Then delete it and its backups.
+4. Keep `feed-key-previous` only for as long as the installed copies need to move to that version; it gives its thief nothing they do not have. Then delete it and its backups.
 5. **Tell people**: a copy that stays on a version built before the change still believes the leaked key. The advisory names the first version that does not.
 
 ## The build Mac and the dependencies
@@ -725,6 +805,8 @@ The lockfile marks four packages as deprecated: `glob` 7.2.3, `inflight` 1.0.6, 
 
 On 16 December 2026 (before 1.1.22), `pnpm audit --prod` still reports no known vulnerability. `pnpm audit` reports 3 moderate advisories, all GHSA-rfgr-cjwv-66j6 on `semver` (a slow regular expression when it parses a range), and counts 23 more as ignored (21 high, 2 moderate). The three come from development dependencies only (`electron-builder` and `electron-vite`), so nothing of them is in the application.
 
+On 25 December 2026 (in 1.1.29), `pnpm audit` and `pnpm audit --prod` report no known vulnerability. `tar` and `semver` are raised by `overrides` in `pnpm-workspace.yaml` (with `node-gyp`, which `tar` 8 needs), and the only advisory still ignored is the one on `glob` 7.2.3. No full packaging by `electron-builder` had been run with these versions when this was written.
+
 Run `pnpm audit` and `pnpm audit --prod` again before a release, and write here what changed.
 
 ## If a signing key or a session is compromised
@@ -739,7 +821,7 @@ Squirrel.Mac installs any build signed by the same team (`src/main/shell/update-
 4. **A new certificate, same team.** Make a new Developer ID Application certificate in the same developer account and set `LUCIUM_SIGN_IDENTITY` to it. The team identifier does not change, so the copies already installed accept the next update. If the developer account itself is lost and a new team must sign, they do not: the update fails for everyone, and people must download the new build by hand from lucium.app. Say so on the download page and in the notes.
 5. **The notary credentials.** Revoke the app-specific password (account.apple.com) or the App Store Connect key that the keychain profile holds, make a new one, and store it again with `xcrun notarytool store-credentials <name>` ([docs/drm.md](../drm.md), section 8). Read the history of the notary service (`xcrun notarytool history`) for submissions that are not yours.
 6. **The EVS session.** Change the password of the EVS account and sign in again (`evs-account`, [docs/drm.md](../drm.md), section 3). A leaked session lets someone get a build of their own signed for Widevine; it does not let them sign as Lucium.
-7. **The key of the update feed.** A stolen Mac or a backup that got out takes `feed-key.pem` with it: follow [If the private key may have leaked](#if-the-private-key-may-have-leaked).
+7. **The key of the update feed.** A stolen Mac or a backup that got out takes the key of the feed with it: follow [If the private key may have leaked](#if-the-private-key-may-have-leaked).
 8. **The key of the tags.** Revoke the key that signs the tags and publish the new one where the old one was published. The sums of a release are trusted because the tag that carries them is signed.
 9. **Publish a version signed with the new certificate**, higher than every version published so far, by the usual steps, and withdraw every version built or published while the key was exposed.
 10. **Tell people.** A security advisory on the repository and a line on the site: what leaked, since when, which versions are safe, what to do (update, or download again). Without an account of what happened, a revoked certificate looks like a broken application.

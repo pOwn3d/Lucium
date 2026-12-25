@@ -18,6 +18,7 @@ export function candidateHint(candidate: Candidate): string {
     case 'bookmark':
       return t('cmd.ouvrir-la-page')
     case 'calc':
+    case 'convert':
       return t('cmd.copier-le-resultat')
     case 'site-search':
       return 'Tab'
@@ -33,6 +34,7 @@ const ACTION_SHORTCUT: Partial<Record<CommandAction, string>> = {
   'pin-toggle': 'pin',
   'toggle-sidebar': 'toggleSidebar',
   'clear-today': 'clearToday',
+  'close-tab': 'closeTab',
   'new-space': 'newSpace',
   find: 'find',
   downloads: 'downloads',
@@ -44,6 +46,7 @@ const ACTION_SHORTCUT: Partial<Record<CommandAction, string>> = {
   capture: 'captureVisible',
   'capture-full': 'captureFull',
   'capture-region': 'captureRegion',
+  'translate-text': 'translateText',
   'clear-site-data': 'clearSiteData',
   'clear-site-cache': 'clearSiteCache',
   'clear-site-now': 'clearSiteDataNow',

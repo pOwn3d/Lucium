@@ -91,3 +91,19 @@ describe('the menu « ⋯ » hangs under its button (design of the refonte, T23)
     expect(asked.drawn.map((menu) => menu.at)).toEqual([undefined, undefined])
   })
 })
+
+describe('the menu of a button of the foot of the sidebar stands above its button', () => {
+  const browser = fakeBrowser({ isPrivate: () => false, windowRect: (r: { x: number; y: number; width: number; height: number }) => ({ x: r.x * 2, y: r.y * 2, width: r.width * 2, height: r.height * 2 }) }).self as never
+  const button = { x: 12, y: 400, width: 26, height: 26 }
+
+  it('opens 8 px above the button, from its left edge', () => {
+    showMenu({ kind: 'part', id: 'archive', anchor: button }, browser, store, win)
+    expect(asked.drawn.map((menu) => menu.at)).toEqual([{ x: 24, y: 792, above: true }])
+  })
+
+  it('opens at the pointer when the request names no usable place (the header and the row « Nouvel onglet »)', () => {
+    showMenu({ kind: 'part', id: 'today' }, browser, store, win)
+    showMenu({ kind: 'part', id: 'archive', anchor: { x: 'left', y: 1, width: 1, height: 1 } as never }, browser, store, win)
+    expect(asked.drawn.map((menu) => menu.at)).toEqual([undefined, undefined])
+  })
+})

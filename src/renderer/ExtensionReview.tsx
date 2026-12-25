@@ -72,18 +72,28 @@ export function ExtensionReview({ request }: { request: ExtensionReviewRequest }
   useEffect(() => listenReviewKeys(window, { box: () => mark.current?.closest<HTMLElement>('.lu-sheet') ?? null, active: () => document.activeElement, refuse: () => act.answerExtensionReview(request.id, false) }), [act, request.id])
 
   const title = mode === 'update' ? t('extension-review.mettre-a-jour-name', { name: review.name }) : mode === 'optional' ? t('extension-review.autoriser-name', { name: review.name }) : t('extension-review.ajouter-name-a-lucium', { name: review.name })
+  const { sites } = review
   const intro =
     mode === 'update'
       ? t('extension-review.la-version-version-demande-des-acces-que-la', { version: review.version })
       : mode === 'optional'
         ? t('extension-review.cette-extension-demande-en-plus-de-ce-qu-elle-a-deja')
-        : t('extension-review.cette-extension-pourra')
-  const nothing = review.permissions.length === 0 && review.sites.scope === 'none'
+        : sites.scope === 'none'
+          ? t('extension-review.cette-extension-pourra')
+          : t('extension-review.elle-pourra-aussi')
+  const nothing = review.permissions.length === 0 && sites.scope === 'none'
+  // Every site is said once, by the answer to the question below. The warning stays when it says something else: what an update adds, or a wide permission.
+  const warning = mode === 'install' && sites.scope === 'all' ? '' : review.warning
   // A refusal is « Refuser » when the sheet asks for a permission (§ 14); an installation or an update keeps « Annuler », since nothing was granted yet.
   const refuseLabel = mode === 'optional' ? t('permissions.refuser') : t('confirm-box.annuler')
-  const allowLabel = mode === 'update' ? t('passwords-panel.mettre-a-jour') : mode === 'optional' ? t('permissions.autoriser') : t('settings.ajouter')
+  const allowLabel = mode === 'update' ? t('passwords-panel.mettre-a-jour') : mode === 'optional' ? t('permissions.autoriser') : t('extension-review.ajouter-l-extension')
   // The level is told by its word, never by its colour alone.
   const levelTag = (level: PermissionLevel) => (level === 'broad' ? <Tag tone="danger">{LEVEL_LABEL.broad}</Tag> : level === 'sensitive' ? <Tag tone="attention">{LEVEL_LABEL.sensitive}</Tag> : null)
+  // The names a manifest writes are for who wants them: they are folded, with the patterns of the sites and the permissions that may be asked for later.
+  const optional = review.optionalCount > 0 ? tp('extension-review.autorisations-facultatives-demandees-plus-tard', review.optionalCount) : ''
+  const listed = sites.scope === 'none' ? [] : sites.patterns
+  const patterns = listed.join('  ') + (sites.scope !== 'none' && sites.count > listed.length ? `  ${t('extension-review.et-count-autres', { count: sites.count - listed.length })}` : '')
+  const details = review.permissions.length > 0 || listed.length > 0 || optional !== ''
 
   return (
     <Sheet
@@ -107,33 +117,55 @@ export function ExtensionReview({ request }: { request: ExtensionReviewRequest }
         <div className="ext-head">
           {request.icon ? <img className="ext-icon" src={request.icon} alt="" width={40} height={40} /> : <div className="ext-icon ext-letter" aria-hidden="true">{review.name.slice(0, 1).toUpperCase()}</div>}
           {/* An extension that asks for more may come from a folder: only the sheets of the store name it. */}
-          <p className="ext-sub">{mode === 'optional' ? t('extension-review.version-version', { version: review.version }) : t('extension-review.version-chrome-web-store', { version: review.version })}</p>
+          <p className="ext-sub">
+            {mode === 'optional'
+              ? t('extension-review.version-version', { version: review.version })
+              : mode === 'install'
+                ? `${t('extension-review.version-chrome-web-store', { version: review.version })} · ${t('extension-review.profil-profile-seulement', { profile: request.profile })}`
+                : t('extension-review.version-chrome-web-store', { version: review.version })}
+          </p>
         </div>
         {review.description && <p className="ext-description">{review.description}</p>}
-        {review.warning && <Banner gravity="danger">{review.warning}</Banner>}
-        <p className="ext-intro">{intro}</p>
-        <ul className="ext-list" aria-label={t('extension-review.autorisations-demandees')}>
-          {review.sites.scope !== 'none' && (
-            <li className={review.sites.scope === 'all' ? 'ext-broad' : 'ext-sensitive'}>
-              <span className="ext-what">{review.sites.line}</span>
-              {levelTag(review.sites.scope === 'all' ? 'broad' : 'sensitive')}
-              {review.sites.scope === 'specific' && review.sites.patterns.length > 0 && (
-                <small className="ext-patterns">
-                  {review.sites.patterns.join('  ')}
-                  {review.sites.count > review.sites.patterns.length ? `  ${t('extension-review.et-count-autres', { count: review.sites.count - review.sites.patterns.length })}` : ''}
-                </small>
-              )}
-            </li>
-          )}
-          {review.permissions.map((permission) => (
-            <li key={permission.id} className={`ext-${permission.level}`}>
-              <span className="ext-what">{permission.label}</span>
-              {levelTag(permission.level)}
-              <small className="ext-patterns">{permission.id}</small>
-            </li>
-          ))}
-          {nothing && <li className="ext-normal">{t('extension-review.aucune-autorisation-particuliere')}</li>}
-        </ul>
+        {warning && <Banner gravity="danger">{warning}</Banner>}
+        {/* An update or a permission asked for later lists only what is added: said first, over the sites too, so that they are not read as the whole list. */}
+        {mode !== 'install' && <p className="ext-intro">{intro}</p>}
+        {sites.scope !== 'none' && (
+          <>
+            {/* A statement and not a choice (decision of the project lead, 24 December 2026): `loadExtension` of Electron 45 takes no limit on the sites, and a box that holds nothing would be worse than none. */}
+            {mode === 'install' && <p className="ext-intro ext-question">{t('extension-review.sur-quels-sites')}</p>}
+            <ul className="ext-list">
+              <li className={sites.scope === 'all' ? 'ext-broad' : 'ext-sensitive'}>
+                <span className="ext-what">{sites.scope === 'all' ? t('extension-review.sur-tous-les-sites') : sites.line}</span>
+                {sites.scope === 'all' && <small className="ext-explain">{t('extension-review.toutes-les-pages-mots-de-passe-compris')}</small>}
+              </li>
+            </ul>
+            <p className="ext-foot ext-limit">{t('extension-review.pas-de-limite-au-clic')}</p>
+          </>
+        )}
+        {(review.permissions.length > 0 || nothing) && (
+          <>
+            {mode === 'install' && <p className="ext-intro">{intro}</p>}
+            <ul className="ext-list" aria-label={t('extension-review.autorisations-demandees')}>
+              {review.permissions.map((permission) => (
+                <li key={permission.id} className={`ext-${permission.level}`}>
+                  <span className="ext-what">{permission.label}</span>
+                  {levelTag(permission.level)}
+                </li>
+              ))}
+              {nothing && <li className="ext-normal">{t('extension-review.aucune-autorisation-particuliere')}</li>}
+            </ul>
+          </>
+        )}
+        {details && (
+          <details className="ext-details">
+            <summary>{review.optionalCount > 0 ? tp('extension-review.details-techniques-facultatives', review.optionalCount) : t('extension-review.details-techniques')}</summary>
+            {review.permissions.map((permission) => (
+              <small key={permission.id} className="ext-patterns">{permission.id}</small>
+            ))}
+            {listed.length > 0 && <small className="ext-patterns">{patterns}</small>}
+            {optional !== '' && <p className="ext-foot">{optional}</p>}
+          </details>
+        )}
         {offered && (
           <div className="ext-proxy">
             <Checkbox label={t('extpage.laisser-piloter-le-proxy')} checked={proxy} onChange={(checked) => setUntickedFor(checked ? null : request.id)} />
@@ -141,13 +173,7 @@ export function ExtensionReview({ request }: { request: ExtensionReviewRequest }
           </div>
         )}
         {request.proxy && request.proxy.heldBy !== null && <p className="ext-foot ext-proxy-held">{t('extpage.proxy-deja-pilote-par-name', { name: request.proxy.heldBy })}</p>}
-        <p className="ext-foot">
-          {[
-            mode === 'install' ? t('extension-review.elle-sera-installee-dans-le-profil-profile', { profile: request.profile }) : '',
-            mode === 'optional' ? t('extension-review.l-autorisation-vaudra-pour-le-profil-profile', { profile: request.profile }) : '',
-            review.optionalCount > 0 ? tp('extension-review.autorisations-facultatives-demandees-plus-tard', review.optionalCount) : ''
-          ].filter((sentence) => sentence !== '').join(' ')}
-        </p>
+        {mode === 'optional' && <p className="ext-foot ext-held">{t('extension-review.l-autorisation-vaudra-pour-le-profil-profile', { profile: request.profile })}</p>}
       </div>
     </Sheet>
   )

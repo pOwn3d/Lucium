@@ -25,7 +25,7 @@ let mounted: Mounted | null = null
 beforeEach(() => {
   setLanguage('fr')
   holder.snapshot = { state: createInitialState({ now: 1, newId: () => 'id' }), runtime: { tabs: {} }, extensions: [], platform: 'darwin' }
-  holder.bridge = { importSources: () => Promise.resolve([SAFARI, CHROME]), openOverlay: () => undefined, closeOverlay: () => undefined, dispatch: () => Promise.resolve() }
+  holder.bridge = { importSources: () => Promise.resolve([SAFARI, CHROME]), openOverlay: () => undefined, closeOverlay: () => undefined, dispatch: () => Promise.resolve(), defaultBrowser: () => Promise.resolve(false) }
 })
 afterEach(() => {
   mounted?.unmount()
@@ -41,13 +41,13 @@ const ruleOf = (css: string, selector: string): string | null => {
 }
 
 describe('the guide when it opens', () => {
-  it('puts the focus on « Suivant » (mockup T01), and gives it back to the main button when « Retour » leaves the page', async () => {
+  it('puts the focus on its main button, and gives it back to it when « Retour » leaves the page', async () => {
     mounted = mount(createElement(FirstLaunchSheet))
     await settle()
-    expect(document.activeElement).toBe(button(mounted.container, t('first-launch.suivant')))
-    await click(button(mounted.container, t('first-launch.suivant')))
+    expect(document.activeElement).toBe(button(mounted.container, t('first-launch.continuer')))
+    await click(button(mounted.container, t('first-launch.continuer')))
     await click(button(mounted.container, t('import-sheet.retour')))
-    expect(document.activeElement).toBe(button(mounted.container, t('first-launch.suivant')))
+    expect(document.activeElement).toBe(button(mounted.container, t('first-launch.continuer')))
   })
 
   it('is the form sheet of 520 px, with the step and its three segments in the header', async () => {
@@ -62,12 +62,12 @@ describe('the guide when it opens', () => {
 })
 
 describe('the cards of step 1', () => {
-  it('say a name only: one for each browser found and one to start empty, the long sentence of a browser is not on its card', async () => {
+  it('say a name and what it brings: one for each browser found but the one of macOS, and one to start empty, the long sentence of a browser is not on its card', async () => {
     mounted = mount(createElement(FirstLaunchSheet))
     await settle()
     const cards = [...mounted.container.querySelectorAll('.fl-card')]
-    expect(cards.map((card) => card.querySelector('.fl-card-name')!.firstChild!.textContent)).toEqual(['Safari', 'Chrome', t('first-launch.commencer-vide')])
-    expect(mounted.container.querySelectorAll('.fl-card .fl-card-text').length).toBe(0)
+    expect(cards.map((card) => card.querySelector('.fl-card-name')!.firstChild!.textContent)).toEqual(['Chrome', t('first-launch.commencer-vide')])
+    expect(cards[0]!.textContent).not.toContain(CHROME.blurb)
   })
 
   it('mark the chosen card once, with the round radio at its left, and only that one', async () => {
@@ -75,53 +75,28 @@ describe('the cards of step 1', () => {
     await settle()
     const marked = () => [...mounted!.container.querySelectorAll('.fl-card')].map((card) => card.classList.contains('chosen'))
     for (const card of mounted.container.querySelectorAll('.fl-card')) expect([...card.children].map((child) => child.className || child.tagName)).toEqual(['INPUT', 'fl-mark', 'fl-card-name'])
-    // Nothing brought is the way in: the last card is the chosen one.
-    expect(marked()).toEqual([false, false, true])
+    // No date of use is known: nothing is chosen for the person, the last card is the chosen one.
+    expect(marked()).toEqual([false, true])
     await click(mounted.container.querySelector<HTMLInputElement>('input[name="first-launch-source"]')!)
-    expect(marked()).toEqual([true, false, false])
-    expect(mounted.container.querySelector('.fl-card.chosen .fl-card-name')?.firstChild?.textContent).toBe('Safari')
+    expect(marked()).toEqual([true, false])
+    expect(mounted.container.querySelector('.fl-card.chosen .fl-card-name')?.firstChild?.textContent).toBe('Chrome')
   })
 
-  /** The help lines of the step itself (the foot of the sheet has one of its own). */
-  const helps = () => [...mounted!.container.querySelectorAll('.lu-sheet-form .lu-help')].map((help) => help.textContent).filter((text) => !text?.includes('Premier lancement'))
-  /** Where the disk access is said: the name of the browser whose card carries each note. */
-  const notes = () => [...mounted!.container.querySelectorAll('.fl-card-note')].map((note) => [note.parentElement!.firstChild!.textContent, note.textContent])
-
-  it('say on the card of Safari, before any choice, that it needs the full disk access, and only once after it is chosen', async () => {
+  it('write what the chosen browser would bring under the list', async () => {
     mounted = mount(createElement(FirstLaunchSheet))
     await settle()
-    const said = () => mounted!.container.querySelector('.lu-sheet-form')!.textContent!.split('Accès complet au disque demandé').length - 1
-    expect(notes()).toEqual([['Safari', 'Accès complet au disque demandé']])
-    expect(said()).toBe(1)
     await click(mounted.container.querySelector<HTMLInputElement>('input[name="first-launch-source"]')!)
-    expect(notes()).toEqual([['Safari', 'Accès complet au disque demandé']])
-    expect(said()).toBe(1)
-    expect(helps()).toEqual([])
-  })
-
-  it('write what another chosen browser would bring under the list', async () => {
-    mounted = mount(createElement(FirstLaunchSheet))
-    await settle()
-    await click(mounted.container.querySelectorAll<HTMLInputElement>('input[name="first-launch-source"]')[1]!)
     expect(mounted.container.querySelector('.fl-what .lu-help')?.textContent).toBe(CHROME.blurb)
-  })
-
-  it('say nothing of the disk when Safari is not listed', async () => {
-    holder.bridge = { ...holder.bridge, importSources: () => Promise.resolve([CHROME]) }
-    mounted = mount(createElement(FirstLaunchSheet))
-    await settle()
-    expect(notes()).toEqual([])
-    expect(helps()).toEqual([])
   })
 })
 
 describe('the foot of the guide', () => {
-  it('draws « Plus tard » as text at the left, so that it does not compete with « Suivant » (mockup T01)', async () => {
+  it('draws « Passer » as text at the left, so that it does not compete with the main button', async () => {
     mounted = mount(createElement(FirstLaunchSheet))
     await settle()
-    const later = button(mounted.container, t('first-launch.plus-tard'))
-    expect(later.classList.contains('text')).toBe(true)
-    expect(later.closest('.lu-foot-start')).not.toBeNull()
+    const skip = button(mounted.container, t('first-launch.passer'))
+    expect(skip.classList.contains('text')).toBe(true)
+    expect(skip.closest('.lu-foot-start')).not.toBeNull()
   })
 })
 

@@ -15,3 +15,6 @@
 .cookie-panel-site { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; margin: 6px 0; }
 
 .cookie-site .pref-control { display: flex; align-items: center; gap: 8px; }
+
+/* macOS « Différencier sans la couleur »: a banner that was hidden is a square, one that was refused stays round. */
+:root[data-differentiate] .tb-cookie-dot:not(.refused) { border-radius: 1px; }

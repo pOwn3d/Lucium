@@ -11,7 +11,9 @@ struct SpaceGradient: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        let opacity = TintContrast.opacity(dark: scheme == .dark, increasedContrast: contrast == .increased, reduceTransparency: reduceTransparency)
-        LinearGradient(colors: colors.map { $0.opacity(opacity) }, startPoint: .topLeading, endPoint: .bottomTrailing)
+        let dark = scheme == .dark
+        let flat = TintContrast.opacity(dark: dark, increasedContrast: contrast == .increased, reduceTransparency: reduceTransparency) == 0
+        LinearGradient(colors: colors.map { $0.opacity(flat ? 0 : TintContrast.opacity(under: HexColor($0, dark: dark), dark: dark)) },
+                       startPoint: .topLeading, endPoint: .bottomTrailing)
     }
 }

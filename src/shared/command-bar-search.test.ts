@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest'
 import { candidateHint, littleCandidates, rankCandidates, scopeSiteFor, type Candidate } from './command-bar'
 import type { HistoryEntry, SidebarState } from './model'
 import { createInitialState, reduce, type Action, type Ctx } from './sidebar'
+import { candidateGroup, groupTitle } from './command-bar-groups'
+import { hasPreview } from './command-bar-preview'
 import { frenchSpaces } from './french-typography'
 
 function build(settings: Partial<SidebarState['settings']> = {}): SidebarState {
@@ -176,6 +178,27 @@ describe('the rows « Rechercher sur … · Tab » are all alive', () => {
     // « yt » stays a bare keyword with the « ! » keywords off (it is the user's own search then), and the other defaults have no row at all.
     expect(siteRows('yo', build({ searchBangs: false })).map((c) => c.keyword)).toEqual(['yt'])
     expect(siteRows('g', build({ searchBangs: false }))).toEqual([])
+  })
+})
+
+describe('unit conversions', () => {
+  it('lead the list with the converted value and copy the number alone', () => {
+    const list = rankCandidates('5 km en m', build())
+    expect(list[0]).toEqual({ kind: 'convert', id: 'convert', label: '= 5000 m', detail: '5 km en m', copy: '5000' })
+    expect(candidateHint(list[0]!)).toBe('Copier le résultat')
+    expect(hasPreview(list[0])).toBe(true)
+    expect(groupTitle(candidateGroup(list[0]!), '5 km en m')).toBe('Conversion')
+  })
+
+  it('follow the switch of the calculator, and stay out of the mini window', () => {
+    expect(kinds(rankCandidates('5 km en m', build({ commandBarCalc: false })))).not.toContain('convert')
+    expect(kinds(littleCandidates('5 km en m', build(), [], []))).not.toContain('convert')
+  })
+})
+
+describe('the Settings of the theme', () => {
+  it.each(['thème', 'theme', 'apparence'])('are offered for « %s »', (query) => {
+    expect(rankCandidates(query, build())).toContainEqual(expect.objectContaining({ kind: 'pane', pane: 'appearance' }))
   })
 })
 

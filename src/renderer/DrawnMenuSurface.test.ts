@@ -43,6 +43,14 @@ describe('the drawn menu in its view', () => {
     expect([box.style.left, box.style.top]).toEqual(['40px', '60px'])
   })
 
+  it('passes on that the menu goes above its button (the foot of the sidebar)', () => {
+    // happy-dom measures 0: the box is given a size, as a real one has.
+    const measured = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ width: 200, height: 100 } as DOMRect)
+    act(() => root.render(createElement(DrawnMenuSurface, { menu: { ...MENU, y: 300, above: true }, choose: vi.fn(), close: vi.fn() })))
+    measured.mockRestore()
+    expect(host.querySelector<HTMLElement>('.drawn-menu-box')!.style.top).toBe('200px')
+  })
+
   it('draws the picture of an entry with its check at the right, and dims the picture while the entry is off (extensions pinned to the bar)', () => {
     const icon = 'data:image/png;base64,iVBORw0KGgo='
     const entries = [{ id: 'p0', type: 'checkbox' as const, checked: true, label: 'Alpha', iconUrl: icon }, { id: 'p1', type: 'checkbox' as const, checked: false, label: 'Beta', iconUrl: icon }, { id: 'p2', type: 'checkbox' as const, checked: true, label: 'Gamma' }]

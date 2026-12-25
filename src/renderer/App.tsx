@@ -24,6 +24,7 @@ import { expandPaneAction } from '@shared/split-expand'
 import { startDrag } from './drag'
 import { SidePanelFrame } from './SidePanelFrame'
 import { LocalSiteStrip } from './LocalSiteStrip'
+import { PdfOcrRoom } from './PdfOcrRoom'
 import { localStripPresent } from '@shared/local-site'
 import { PhoneBar } from './PhoneBar'
 import { PhoneNote } from './PhoneNote'
@@ -162,7 +163,12 @@ export function SplitDividers({ split, tabs, activeId, runtime, draggable, stage
             // Each bar sits right above its own page; one of the top row, at the foot of the row the window keeps above the stage.
             style={{ left: pane.x, width: pane.width, top: pane.y - PANE_BAR_HEIGHT }}
             onSelect={() => tab && void act.dispatch({ type: 'tab/select', id: tab.id })}
-            onClose={() => tab && void act.dispatch({ type: 'split/remove', tabId: tab.id })}
+            onClose={() => {
+              if (!tab) return
+              // Closing the pane of a PDF being read stops the reading.
+              if (runtime.tabs[tab.id]?.pdfOcr?.step === 'reading') act.pdfOcrAction(tab.id, 'stop')
+              void act.dispatch({ type: 'split/remove', tabId: tab.id })
+            }}
             onExpand={() => {
               const action = tab ? expandPaneAction(split, tab.id) : null
               if (action) void act.dispatch(action)
@@ -186,6 +192,18 @@ export function SplitDividers({ split, tabs, activeId, runtime, draggable, stage
         return (
           <div key={`phone-${id}`} className="phone-slot" style={{ left: page.x, top: page.y, width: page.width, height: page.height }}>
             <PhoneNote zoom={phoneZoom} size={phoneSize(runtime.tabs[id]!.phonePreview)} uiScale={uiScale} onLeave={() => act.togglePhonePreview(id)} />
+          </div>
+        )
+      })}
+      {/* A scanned PDF stays inside its pane: the box is the one the shell takes the room from. */}
+      {panes.map((pane, i) => {
+        const id = split.tabIds[i]!
+        const pdfOcr = runtime.tabs[id]?.pdfOcr
+        if (!pdfOcr || spaceLocked) return null
+        const page = paneContent(pane, id === activeId)
+        return (
+          <div key={`pdf-ocr:${id} ${tabs.find((t) => t.id === id)?.url}`} className="pdf-ocr-slot" style={{ left: page.x, top: page.y, width: page.width, height: page.height }}>
+            <PdfOcrRoom tabId={id} state={pdfOcr} width={page.width} split />
           </div>
         )
       })}
@@ -395,11 +413,12 @@ function Shell({ snapshot, systemDark, systemLook }: { snapshot: UiSnapshot; sys
         className={`stage ${showToolbar || right || docked || controls ? 'with-toolbar' : ''}${activeSplit ? ' split-view' : ''}${menuBar ? ' has-menu-bar' : ''}`}
         style={right ? { marginLeft: outer, marginRight: inner } : { marginLeft: inner, marginRight: outer }}
       >
-        {menuBar && <WindowMenuBar key={getLanguage()} />}
+        {/* Siblings keyed by the language need a key of their own each: two equal keys left the bar of the former language under the new one. */}
+        {menuBar && <WindowMenuBar key={`menu-bar:${getLanguage()}`} />}
         {/* Windows, toolbar hidden: the strip above the card is bare, and it drags the window (window-controls.css). */}
         {controls && !showToolbar && !activeSplit && <div className="stage-strip" aria-hidden="true" />}
         {showToolbar && !activeSplit && (
-          <Toolbar key={getLanguage()} space={space} current={current} runtime={runtime} sidebarVisible={sidebarVisible} fullUrl={state.settings.fullUrlInToolbar} layout={state.settings.toolbarLayout} arrange={snapshot.private !== true} draggable={state.settings.dragWindowFromToolbar} zoomMark={zoomMark(state.settings, current?.url)} sidebarRight={right} leading={leading} menu={menuInBar} underControls={controls} badges={state.settings.tabStateBadges} keys={keys} suffixes={suffixes} />
+          <Toolbar key={`toolbar:${getLanguage()}`} space={space} current={current} runtime={runtime} sidebarVisible={sidebarVisible} fullUrl={state.settings.fullUrlInToolbar} layout={state.settings.toolbarLayout} arrange={snapshot.private !== true} draggable={state.settings.dragWindowFromToolbar} zoomMark={zoomMark(state.settings, current?.url)} sidebarRight={right} leading={leading} menu={menuInBar} underControls={controls} badges={state.settings.tabStateBadges} keys={keys} suffixes={suffixes} />
         )}
         {activeSplit && (
           <SplitDividers split={activeSplit} tabs={state.tabs} activeId={current?.id} runtime={runtime} draggable={state.settings.dragWindowFromToolbar} stageLeft={stageLeft} lights={lights} controls={controls} menu={menuInBar} scrollSync={state.settings.scrollSync} synced={snapshot.scrollSyncedSplits?.includes(activeSplit.id) === true} keys={keys} suffixes={suffixes} badges={state.settings.tabStateBadges} uiScale={state.settings.uiScale} spaceLocked={spaceLocked} />
@@ -434,9 +453,13 @@ function Shell({ snapshot, systemDark, systemLook }: { snapshot: UiSnapshot; sys
             onLeave={() => act.togglePhonePreview(current.id)}
           />
         )}
+        {/* A scanned PDF: its banner above the viewer, or the panel of its text beside it (shared/pdf-ocr.ts). */}
+        {current && !spaceLocked && !activeSplit && runtime.tabs[current.id]?.pdfOcr && (
+          <PdfOcrRoom key={`pdf-ocr:${current.id} ${current.url}`} tabId={current.id} state={runtime.tabs[current.id]!.pdfOcr!} />
+        )}
         {/* Under the page of a local site: the shell leaves this room free (shared/local-site.ts). Not where the page is elsewhere. */}
         {current && !spaceLocked && localStripPresent({ settings: state.settings, splits: state.splits, tab: current, runtime: runtime.tabs[current.id] }) && (
-          <LocalSiteStrip key={`${current.id} ${current.url}`} tabId={current.id} url={current.url} />
+          <LocalSiteStrip key={`local-site:${current.id} ${current.url}`} tabId={current.id} url={current.url} />
         )}
         {/* The key that opens a tab, as it is set now; none for a command left without a shortcut. */}
         {!current && !spaceLocked && <EmptyWindow privateWindow={snapshot.private === true} spaceName={space.name} newTabKeys={newTabKeys ? formatAccelerator(newTabKeys, platform) : null} open={(request) => act.openOverlay(request)} />}

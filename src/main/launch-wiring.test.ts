@@ -63,6 +63,8 @@ function leaving(opens: boolean, made: typeof shell = shell) {
     revealCallOf: () => undefined,
     permissionQueue: [],
     authQueue: [],
+    certificateQueue: [],
+    certificateAnswers: new Map(),
     dialogQueue: [],
     reviewQueue: [],
     passphraseQueue: [],
@@ -171,6 +173,8 @@ function sharing(opens: boolean, made: typeof shell = shell) {
     revealCallOf: () => undefined,
     permissionQueue: [],
     authQueue: [],
+    certificateQueue: [],
+    certificateAnswers: new Map(),
     dialogQueue: [],
     reviewQueue: [],
     passphraseQueue: [],
@@ -193,7 +197,7 @@ const SHARE_ASK = {
   platform: 'win32',
   thumbnails: async () => ({})
 }
-const askShare = (self: ReturnType<typeof sharing>) => shellMethods['askShare']!.call(self, 'p1', SHARE_ASK) as Promise<{ id: string; audio: boolean } | null>
+const askShare = (self: ReturnType<typeof sharing>, more: object = {}) => shellMethods['askShare']!.call(self, 'p1', { ...SHARE_ASK, ...more }) as Promise<{ id: string; audio: boolean } | null>
 const shareIdOf = (self: ReturnType<typeof sharing>): string => (self.overlayRequest as Extract<OverlayRequest, { panel: 'share' }>).request.id
 
 describe('« Partager avec … »', () => {
@@ -206,12 +210,23 @@ describe('« Partager avec … »', () => {
     const self = sharing(true)
     const answer = askShare(self)
     const request = (self.overlayRequest as Extract<OverlayRequest, { panel: 'share' }>).request
-    expect(request).toMatchObject({ site: 'meet.example', initialId: 'window:5:0', lastId: 'window:5:0', audioOffered: true })
+    expect(request).toMatchObject({ site: 'meet.example', initialId: 'window:5:0', lastId: 'window:5:0', audioKinds: ['tab', 'screen'] })
     armed()
     shellMethods['answerShare']!.call(self, request.id, 'screen:1:0', true)
     shellMethods['answerShare']!.call(self, request.id, 'window:5:0', false)
     await expect(answer).resolves.toEqual({ id: 'screen:1:0', audio: true })
     expect(self.overlayRequest).toBeNull()
+  })
+
+  it('tells the sheet the space of the tabs and that macOS refuses the screen, and neither when there is nothing to say', () => {
+    const requestOf = (more: object) => {
+      const self = sharing(true)
+      void askShare(self, more)
+      return (self.overlayRequest as Extract<OverlayRequest, { panel: 'share' }>).request
+    }
+    expect(requestOf({ space: 'Perso', screenBlocked: true })).toMatchObject({ space: 'Perso', screenBlocked: true })
+    expect(requestOf({})).not.toHaveProperty('space')
+    expect(requestOf({})).not.toHaveProperty('screenBlocked')
   })
 
   it('refuses the share, so that the engine never waits for good, when no panel opens or another one is open', async () => {
@@ -312,7 +327,7 @@ describe('the sheets of a launch', () => {
     const showWhatsNew = vi.fn()
     const showFirstLaunch = vi.fn()
     const browser = new Proxy({ menuFacts: () => ({ canGoBack: false, canGoForward: false, loading: false, finding: false, scrollSynced: false, saverAsked: false }) } as Record<string, unknown>, { get: (target, prop: string) => (prop in target ? target[prop] : () => false) })
-    const actions = new Proxy({ showWhatsNew, showFirstLaunch, windows: () => [], extensions: () => [], sessionStart: 0, window: () => ({}) } as Record<string, unknown>, { get: (target, prop: string) => (prop in target ? target[prop] : () => {}) })
+    const actions = new Proxy({ showWhatsNew, showFirstLaunch, windows: () => [], extensions: () => [], closedWindows: () => [], sessionStart: 0, window: () => ({}) } as Record<string, unknown>, { get: (target, prop: string) => (prop in target ? target[prop] : () => {}) })
     const state = createInitialState({ now: 1, newId: () => 'home' })
     const items = leaves(buildMenu(browser as never, { get: () => state } as never, actions as never) as never)
     items.find((item) => item.label === t('menu.nouveautes'))!.click!()
@@ -325,7 +340,7 @@ describe('the sheets of a launch', () => {
     const leaves = (items: { label?: string; click?: () => void; submenu?: unknown[] }[]): { label?: string; click?: () => void }[] => items.flatMap((item) => (item.submenu ? leaves(item.submenu as never) : [item]))
     const openOverlay = vi.fn()
     const browser = new Proxy({ openOverlay, menuFacts: () => ({ canGoBack: false, canGoForward: false, loading: false, finding: false, scrollSynced: false, saverAsked: false }) } as Record<string, unknown>, { get: (target, prop: string) => (prop in target ? target[prop] : () => false) })
-    const actions = new Proxy({ windows: () => [], extensions: () => [], sessionStart: 0, window: () => ({}) } as Record<string, unknown>, { get: (target, prop: string) => (prop in target ? target[prop] : () => {}) })
+    const actions = new Proxy({ windows: () => [], extensions: () => [], closedWindows: () => [], sessionStart: 0, window: () => ({}) } as Record<string, unknown>, { get: (target, prop: string) => (prop in target ? target[prop] : () => {}) })
     const state = createInitialState({ now: 1, newId: () => 'home' })
     const items = leaves(buildMenu(browser as never, { get: () => state } as never, actions as never) as never)
     items.find((item) => item.label === t('menu.configuration-rapide'))!.click!()
@@ -334,7 +349,7 @@ describe('the sheets of a launch', () => {
 
   it('are panels the interface cannot ask for', () => {
     const store = { get: () => createInitialState({ now: 1, newId: () => 'home' }) }
-    for (const request of [{ panel: 'welcome' }, { panel: 'whatsnew', sheet: { version: '0.2.0', items: [] } }, { panel: 'leave', request: { id: 'leave-1', site: 'exemple.fr' } }]) {
+    for (const request of [{ panel: 'whatsnew', sheet: { version: '0.2.0', items: [] } }, { panel: 'leave', request: { id: 'leave-1', site: 'exemple.fr' } }]) {
       expect(validOverlay(request, store as never), request.panel).toBe(false)
     }
   })

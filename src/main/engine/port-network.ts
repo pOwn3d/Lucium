@@ -68,6 +68,11 @@ export interface EngineNetwork {
    */
   setSiteIconOwners(find: ((iconUrl: string) => SiteIconOwner | null) | null): void
   /**
+   * Told when an icon refused without cookies is now shown by its page, with the number of times so far: the interface asks the pictures it gave
+   * up on again. Answers the way to stop.
+   */
+  onSiteIconsAgain(listener: (count: number) => void): () => void
+  /**
    * Hands the engine the bytes a lookup of the application already downloaded for an icon (shell/favicon-resolver.ts): they become its copy, and
    * the icon is not asked a second time. False when they are not a picture an icon may be.
    */

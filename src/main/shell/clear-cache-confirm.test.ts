@@ -1,4 +1,4 @@
-// « Vider le cache du site et recharger » asks before it clears anything, whichever way in: the button of the toolbar, the entry of View, ⌥⌘R. The real
+// « Vider le cache et recharger » asks before it clears anything, whichever way in: the button of the toolbar, the entry of View, ⌥⌘R. The real
 // menu and the real methods of the shell run on a stand-in for the window (browser-fake.test-support.ts).
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -62,14 +62,14 @@ function open(answer: number | null | Promise<number>) {
   const menuBrowser = new Proxy({ nav: (command: string) => void shell['nav']!.call(fake.self, command), menuFacts: () => ({ canGoBack: false, canGoForward: false, loading: false, finding: false, scrollSynced: false, saverAsked: false }) } as Record<string, unknown>, {
     get: (target, prop: string) => (prop in target ? target[prop] : () => false)
   })
-  const actions = new Proxy({ windows: () => [], extensions: () => [], sessionStart: 0, window: () => ({}) } as Record<string, unknown>, {
+  const actions = new Proxy({ windows: () => [], extensions: () => [], closedWindows: () => [], sessionStart: 0, window: () => ({}) } as Record<string, unknown>, {
     get: (target, prop: string) => (prop in target ? target[prop] : () => {})
   })
   const menu = (): Item[] => flat(buildMenu(menuBrowser as never, { get: () => state } as never, actions as never) as unknown as Item[])
   const entries = {
     // The button sends the command « purge » (toolbar-layout.test.ts), which the main process hands to `nav`.
     'the button of the toolbar': nav,
-    'the entry of View': () => menu().find((item) => item.label === 'Vider le cache du site et recharger')!.click!(),
+    'the entry of View': () => menu().find((item) => item.label === 'Vider le cache et recharger')!.click!(),
     '⌥⌘R': () => menu().find((item) => item.accelerator === 'CmdOrCtrl+Alt+R')!.click!()
   }
   const goTo = (url: string): void => void (state = { ...state, tabs: state.tabs.map((tab) => (tab.id === id ? { ...tab, url } : tab)) })
@@ -89,7 +89,9 @@ describe('the question before the cache of a site is cleared', () => {
     const { entries, cleared, reload, sheets } = open(1)
     entries[way]()
     await settled()
-    expect(sheets).toEqual([expect.objectContaining({ name: 'clear-cache', title: t('browser.vider-le-cache-question', { host: 'site.example' }), buttons: ['Vider et recharger', 'Annuler'], defaultId: 1, cancelId: 1 })])
+    expect(sheets).toEqual([expect.objectContaining({ name: 'clear-cache', icon: 'cache-clear', title: t('browser.vider-le-cache-question', { host: 'site.example' }), buttons: ['Vider et recharger', 'Annuler'], defaultId: 1, cancelId: 1 })])
+    // Designer's choice 2: no « Ne plus demander » box, the question is asked every time.
+    expect(sheets[0]).not.toHaveProperty('check')
     expect(cleared).not.toHaveBeenCalled()
     expect(reload).not.toHaveBeenCalled()
   })
@@ -124,6 +126,7 @@ describe('the question before the cache of a site is cleared', () => {
     nav()
     await settled()
     expect(box.asked).toEqual([expect.objectContaining({ buttons: ['Vider et recharger', 'Annuler'], defaultId: 1, cancelId: 1 })])
+    expect(box.asked[0]).not.toHaveProperty('checkboxLabel')
     expect(cleared).not.toHaveBeenCalled()
   })
 

@@ -1,16 +1,17 @@
-// « Partager avec … »: what a page may share when it calls getDisplayMedia (a video call), as a sheet of Lucium: the displays and the windows with a picture of
-// each, a search, the keyboard, the box for the sound of the computer where the system gives it. The list shows at once; the pictures come after (the main
+// « Que partager … ? »: what a page may share when it calls getDisplayMedia (a video call), as a sheet of Lucium: one tab (first, by default), one window or
+// a whole display, each said in one sentence, with a search, the keyboard, and the box for the sound (never ticked for the person) where it can be given. The list shows at once; the pictures come after (the main
 // process draws them on request) and a window with none says so. The answer goes to the main process, which checks it again: a source that was not offered
 // is not taken. Closing the sheet (Escape, a click outside) refuses the share. Nothing is stored here: the last choice of the session is kept by the engine.
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { initialChoice, searchChoices, thumbnailIds, type ShareChoice, type SharePickerRequest } from '@shared/display-media'
+import { initialChoice, initialKind, screenAccessNotice, searchChoices, thumbnailIds, SHARE_KINDS, type ShareChoice, type ShareKind, type SharePickerRequest } from '@shared/display-media'
+import { iconSource } from '@shared/site-icon'
 import { commandHeld } from '@shared/keybindings'
 import { PERMISSION_ARM_MS } from '@shared/permissions'
 import { t } from '@shared/i18n'
 import { api } from './api'
 import { usePlatform } from './use-platform'
-import { Button } from './ui/controls'
+import { Button, Segmented } from './ui/controls'
 import { Sheet } from './ui/surfaces'
 import './share-picker.css'
 import { Icon } from './ui/Icon'
@@ -28,11 +29,29 @@ function columnsOf(list: HTMLElement | null): number {
   return Math.max(1, count)
 }
 
+const KIND_LABEL: Record<ShareKind, () => string> = { tab: () => t('share-picker.un-onglet'), window: () => t('share-picker.une-fenetre'), screen: () => t('share-picker.l-ecran-entier') }
+const KIND_HELP: Record<ShareKind, () => string> = { tab: () => t('share-picker.aide-onglet'), window: () => t('share-picker.aide-fenetre'), screen: () => t('share-picker.aide-ecran') }
+const SHARE_LABEL: Record<ShareKind, () => string> = { tab: () => t('share-picker.partager-l-onglet'), window: () => t('share-picker.partager-la-fenetre'), screen: () => t('share-picker.partager-l-ecran') }
+
+/** The first letter of a name, for what has no picture of its own. */
+const letterOf = (label: string): string => Array.from(label)[0]?.toLocaleUpperCase() ?? '▣'
+
+/** The icon of a tab's site (the copy the main process keeps), or its letter. */
+function SiteIcon({ choice }: { choice: ShareChoice }) {
+  const [failed, setFailed] = useState(false)
+  const source = iconSource(choice.icon)
+  return source && !failed ? <img className="sp-site" src={source} alt="" draggable={false} onError={() => setFailed(true)} /> : <span className="sp-site sp-letter">{letterOf(choice.label)}</span>
+}
+
 function ShareCard({ choice, selected, picture, last, loaded, onSelect, onShare }: { choice: ShareChoice; selected: boolean; picture: string | undefined; last: boolean; loaded: boolean; onSelect: () => void; onShare: () => void }) {
   return (
     <li role="presentation">
       <button type="button" role="option" className="sp-item" aria-selected={selected} tabIndex={selected ? 0 : -1} data-share-id={choice.id} onClick={onSelect} onDoubleClick={onShare}>
-        {picture ? (
+        {choice.kind === 'tab' ? (
+          <div className="sp-thumb sp-tab" aria-hidden="true">
+            <SiteIcon choice={choice} />
+          </div>
+        ) : picture ? (
           <img className="sp-thumb" src={picture} alt="" draggable={false} />
         ) : loaded ? (
           <div className="sp-thumb sp-none">{t('share-picker.pas-d-apercu')}</div>
@@ -40,18 +59,22 @@ function ShareCard({ choice, selected, picture, last, loaded, onSelect, onShare 
           <div className="sp-thumb sp-load" aria-hidden="true" />
         )}
         <div className="sp-meta">
-          {choice.kind === 'window' && (
+          {choice.kind !== 'screen' && (
             <span className="sp-ico" aria-hidden="true">
-              {Array.from(choice.label)[0]?.toLocaleUpperCase() ?? '▣'}
+              {letterOf(choice.label)}
             </span>
           )}
           <span className="sp-name" title={choice.label}>
             {choice.label}
             {choice.detail && <span className="sp-sub">{choice.detail}</span>}
           </span>
-          {choice.own === true && <span className="sp-badge sp-here">{t('share-picker.reunion-en-cours')}</span>}
-          {last && <span className="sp-badge sp-last">{t('share-picker.dernier-choix')}</span>}
         </div>
+        {(choice.own === true || last) && (
+          <div className="sp-badges">
+            {choice.own === true && <span className="sp-badge sp-here">{t('share-picker.reunion-en-cours')}</span>}
+            {last && <span className="sp-badge sp-last">{t('share-picker.dernier-choix')}</span>}
+          </div>
+        )}
       </button>
     </li>
   )
@@ -63,7 +86,9 @@ export function SharePicker({ request }: { request: SharePickerRequest }) {
   const [query, setQuery] = useState('')
   const [selectedId, setSelectedId] = useState<string | null>(request.initialId)
   const [pictures, setPictures] = useState<Record<string, string> | null>(null)
-  const [audio, setAudio] = useState(true)
+  // Never ticked for the person: the sound leaves only when they say so.
+  const [audio, setAudio] = useState(false)
+  const [kind, setKind] = useState<ShareKind>(() => initialKind(request.choices))
   const root = useRef<HTMLDivElement>(null)
   const search = useRef<HTMLInputElement>(null)
 
@@ -83,13 +108,21 @@ export function SharePicker({ request }: { request: SharePickerRequest }) {
   }, [act, request])
 
   const shown = useMemo(() => searchChoices(request.choices, query), [request.choices, query])
-  const screens = shown.filter((c) => c.kind === 'screen')
-  const windows = shown.filter((c) => c.kind === 'window' && c.own !== true)
-  const own = shown.filter((c) => c.own === true)
-  const order = useMemo(() => [...screens, ...windows, ...own], [screens, windows, own])
+  const listed = shown.filter((c) => c.kind === kind)
+  // The tab of the meeting stays among the tabs, marked; the window of the meeting has a part of its own.
+  const main = kind === 'window' ? listed.filter((c) => c.own !== true) : listed
+  const own = kind === 'window' ? listed.filter((c) => c.own === true) : []
+  const order = [...main, ...own]
   // A search that hides the selected card leaves the first one selected: Enter always shares what is lit.
   const selected = order.find((c) => c.id === selectedId) ?? order[0] ?? null
-  const audioBox = request.audioOffered && selected?.kind === 'screen'
+  const audioBox = selected !== null && request.audioKinds.includes(selected.kind)
+  const blocked = request.screenBlocked === true && kind !== 'tab'
+  const changeKind = (to: ShareKind) => {
+    setKind(to)
+    setSelectedId(initialChoice(request.choices, request.lastId, to))
+    // A box ticked for one kind says nothing for another (a tab's sound is not the computer's).
+    setAudio(false)
+  }
 
   // The main process ignores an answer for PERMISSION_ARM_MS after the sheet opens (shell/share-picker.ts): the sheet does not send one either, so a
   // key held down or a click that lands as it is drawn shares nothing. Cancel and Escape stay immediate. The wait is counted for each question.
@@ -101,7 +134,7 @@ export function SharePicker({ request }: { request: SharePickerRequest }) {
   }, [request.id])
 
   const share = (choice: ShareChoice | null = selected) => {
-    if (choice && armed) act.answerShare(request.id, choice.id, audioBox && choice.kind === 'screen' && audio)
+    if (choice && armed) act.answerShare(request.id, choice.id, request.audioKinds.includes(choice.kind) && audio)
   }
   const move = (to: ShareChoice | undefined) => {
     if (!to) return
@@ -109,7 +142,7 @@ export function SharePicker({ request }: { request: SharePickerRequest }) {
     root.current?.querySelector<HTMLElement>(`[data-share-id="${CSS.escape(to.id)}"]`)?.focus()
   }
 
-  // The focus starts on the card that is lit (the last choice, else the first display).
+  // The focus starts on the card that is lit (the last tab chosen, else the most recent one).
   useEffect(() => {
     const id = initialChoice(request.choices, request.lastId)
     if (id) root.current?.querySelector<HTMLElement>(`[data-share-id="${CSS.escape(id)}"]`)?.focus()
@@ -118,6 +151,8 @@ export function SharePicker({ request }: { request: SharePickerRequest }) {
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLElement>) => {
     const target = e.target as HTMLElement
+    // The three choices have their own arrows (ui/controls, Segmented).
+    if (target.getAttribute('role') === 'radio') return
     const inSearch = target === search.current
     if ((e.key === 'f' || e.key === 'F') && commandHeld(e.nativeEvent, platform)) {
       e.preventDefault()
@@ -164,12 +199,12 @@ export function SharePicker({ request }: { request: SharePickerRequest }) {
       name="share-picker"
       busy={pictures === null}
       icon="screen-share"
-      title={t('share-picker.titre', { site: request.site })}
+      title={t('share-picker.que-partager', { site: request.site })}
       footStart={
         audioBox ? (
           <label className="sp-chk">
             <input type="checkbox" checked={audio} onChange={(e) => setAudio(e.target.checked)} />
-            {t('share-picker.partager-le-son')}
+            {selected?.kind === 'tab' ? t('share-picker.partager-le-son-de-l-onglet') : t('share-picker.partager-le-son')}
           </label>
         ) : undefined
       }
@@ -180,7 +215,7 @@ export function SharePicker({ request }: { request: SharePickerRequest }) {
           </Button>
           {/* No key drawn in the sheet (design handoff § 4.1 and § 14): the keyboard works as before, its keys are not written. */}
           <Button type="submit" variant="primary" dataAction="share" disabled={selected === null || !armed}>
-            {t('share-picker.partager')}
+            {SHARE_LABEL[selected?.kind ?? kind]()}
           </Button>
         </>
       }
@@ -188,16 +223,21 @@ export function SharePicker({ request }: { request: SharePickerRequest }) {
       onSubmit={() => share()}
     >
     <div ref={root} className="share-pick" onKeyDown={onKeyDown}>
+      <Segmented label={t('share-picker.que-partager-nom')} value={kind} onChange={changeKind} options={SHARE_KINDS.map((value) => ({ value, label: KIND_LABEL[value]() }))} />
       <p className="sp-help" id="sp-sub">
-        {t('share-picker.sous-titre')}
+        {KIND_HELP[kind]()}
       </p>
       <label className="sp-search">
-        <span className="sp-sr">{t('share-picker.rechercher-un-ecran-ou-une-fenetre')}</span>
+        <span className="sp-sr">{kind === 'tab' ? t('share-picker.rechercher-un-onglet') : t('share-picker.rechercher-un-ecran-ou-une-fenetre')}</span>
         <Icon name="search" />
-        <input ref={search} type="search" value={query} placeholder={t('share-picker.rechercher-un-ecran-ou-une-fenetre')} onChange={(e) => setQuery(e.target.value)} />
+        <input ref={search} type="search" value={query} placeholder={kind === 'tab' ? t('share-picker.rechercher-un-onglet') : t('share-picker.rechercher-un-ecran-ou-une-fenetre')} onChange={(e) => setQuery(e.target.value)} />
       </label>
       <div className="sp-scroll">
-        {order.length === 0 ? (
+        {blocked ? (
+          <div className="sp-empty" role="status">
+            {screenAccessNotice()}
+          </div>
+        ) : order.length === 0 && query.trim() !== '' ? (
           <div className="sp-empty" role="status">
             <strong>{t('share-picker.aucun-resultat', { query: query.trim() })}</strong>
             {t('share-picker.aucun-resultat-aide')}
@@ -206,24 +246,13 @@ export function SharePicker({ request }: { request: SharePickerRequest }) {
               {t('share-picker.effacer-la-recherche')}
             </button>
           </div>
+        ) : order.length === 0 ? (
+          <div className="sp-empty" role="status">
+            {t('share-picker.rien-dans-ce-choix')}
+          </div>
         ) : (
           <>
-            {screens.length > 0 && (
-              <>
-                <h4 className="sp-sec">
-                  {t('share-picker.ecrans')} <span>{screens.length}</span>
-                </h4>
-                {cards(screens, t('share-picker.ecrans'))}
-              </>
-            )}
-            {windows.length > 0 && (
-              <>
-                <h4 className="sp-sec">
-                  {t('share-picker.fenetres')} <span>{windows.length}</span>
-                </h4>
-                {cards(windows, t('share-picker.fenetres'))}
-              </>
-            )}
+            {main.length > 0 && cards(main, KIND_LABEL[kind]())}
             {own.length > 0 && (
               <div className="sp-meeting">
                 <h4 className="sp-sec">{t('share-picker.cette-fenetre')}</h4>
@@ -233,12 +262,12 @@ export function SharePicker({ request }: { request: SharePickerRequest }) {
           </>
         )}
       </div>
-      {pictures === null && (
+      {pictures === null && kind !== 'tab' && (
         <p className="sp-keys" role="status">
           {t('share-picker.chargement-des-apercus')}
         </p>
       )}
-      <p className="sp-keys">{t('share-picker.fenetres-privees')}</p>
+      <p className="sp-keys">{kind === 'tab' && request.space !== undefined ? `${t('share-picker.onglets-de-l-espace', { space: request.space })} ${t('share-picker.fenetres-privees')}` : t('share-picker.fenetres-privees')}</p>
     </div>
     </Sheet>
   )

@@ -13,7 +13,7 @@ const CHOICES: ShareChoice[] = [
   { id: 'screen:1:0', kind: 'screen', label: 'Écran entier' },
   { id: 'window:5:0', kind: 'window', label: 'Notes' }
 ]
-const ASK = { site: 'meet.example', choices: CHOICES, initialId: 'screen:1:0', lastId: null, audioOffered: true }
+const ASK = { site: 'meet.example', choices: CHOICES, initialId: 'screen:1:0', lastId: null, audioKinds: ['screen' as const] }
 
 /** A question of the page `p1`, and what it resolved with. */
 function ask(options: { platform?: string; audioRequested?: boolean; thumbnails?: (ids: string[]) => Promise<Record<string, string>>; choices?: ShareChoice[]; pageId?: string; early?: boolean } = {}) {

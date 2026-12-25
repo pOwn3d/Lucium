@@ -37,7 +37,8 @@ export abstract class BrowserSleep extends BrowserContexts {
       loading: info?.loading === true,
       audible: info?.audible === true,
       downloading: [...this.leader.downloadSources.values()].includes(id),
-      capturing: this.pages.get(id)?.usesCapture?.() === true,
+      // A tab shared with a call has to stay loaded: asleep, there is nothing left to capture.
+      capturing: this.pages.get(id)?.usesCapture?.() === true || this.runtime.tabs[id]?.sharedWith !== undefined,
       // Its page is in Lucium's floating window or in the call mini window: on screen there, which the page itself cannot say. Not even « Mettre en veille » takes it.
       floating: this.leader.floatingVideo?.floatingTab() === id || this.leader.callWindow?.tab() === id || this.leader.videoSpace?.tab() === id,
       idleMs: now - (this.idleSince.get(id) ?? now)

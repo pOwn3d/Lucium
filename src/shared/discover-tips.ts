@@ -1,7 +1,7 @@
 // « Découvrir Lucium », the two guides above the cards: the tip of the day and the path « Parcours de découverte » (renderer/DiscoverTip.tsx and
 // DiscoverPath.tsx draw them). Pure: no window, no clock (the caller gives the day), nothing is sent or counted. What they remember is three settings,
 // all kept on this machine and cleaned when the state file is read (shared/sidebar-state.ts): `discoverTip` (the switch, on by default), `discoverTipDay`
-// (the day the tip was put away) and `discoverPath` (the steps of the path that are ticked).
+// (read and kept in the state file, written by nothing since « Astuce suivante » took the place of « Compris ») and `discoverPath` (the steps of the path that are ticked).
 //
 // This file never imports discover.ts at run time, so that the cleaning of the state file can use it without a cycle; the catalogue is handed in.
 
@@ -46,29 +46,21 @@ function dayNumber(day: string): number {
 }
 
 /**
- * The function of the day: the same all day, the next one of the pool the next day, round and round. The pool is the cards that can be tried now
+ * The function of the day: the same all day, the next one of the pool the next day, round and round. `skip` goes that many further (« Astuce suivante »). The pool is the cards that can be tried now
  * (`isOff` leaves out a function switched off, whose button would do nothing). No random draw: the same day shows the same tip on every window, and a test can say which.
  */
-export function discoverTipEntry<E>(entries: readonly E[], day: string, isOff: (entry: E) => boolean, isSeen: (entry: E) => boolean = () => false): E | null {
+export function discoverTipEntry<E>(entries: readonly E[], day: string, isOff: (entry: E) => boolean, isSeen: (entry: E) => boolean = () => false, skip = 0): E | null {
   const on = entries.filter((entry) => !isOff(entry))
   // The cards without a mark come first; once all are marked, the rotation goes on over all of them.
   const unseen = on.filter((entry) => !isSeen(entry))
   const offer = unseen.length > 0 ? unseen : on
-  const n = dayNumber(day)
+  const n = dayNumber(day) + skip
   if (offer.length === 0 || Number.isNaN(n)) return null
   return offer[((n % offer.length) + offer.length) % offer.length]!
 }
 
-/** Whether the tip card is drawn: the switch is on and it was not put away today (« never twice the same day »). */
-export function showTipToday(settings: Pick<Settings, 'discoverTip' | 'discoverTipDay'>, today: string): boolean {
-  return settings.discoverTip === true && cleanDiscoverDay(settings.discoverTipDay) !== cleanDiscoverDay(today)
-}
-
-/** « Compris » and « Essayer » put the tip away for the day. */
-export const putTipAwayPatch = (today: string): Pick<Settings, 'discoverTipDay'> => ({ discoverTipDay: cleanDiscoverDay(today) })
-
-/** The one-click switch of the card (off) and the box of the page (on or off); turning it on forgets the day it was put away, so that it shows at once. */
-export const tipSettingPatch = (on: boolean): Pick<Settings, 'discoverTip' | 'discoverTipDay'> | Pick<Settings, 'discoverTip'> => (on ? { discoverTip: true, discoverTipDay: '' } : { discoverTip: false })
+/** The box « Montrer une astuce à chaque ouverture » of the panel. */
+export const tipSettingPatch = (on: boolean): Pick<Settings, 'discoverTip'> => ({ discoverTip: on })
 
 /** The patch that ticks (or unticks) a step: the list stays clean and in the order of the path. */
 export function tickStepPatch(path: readonly string[], step: string, on: boolean): Pick<Settings, 'discoverPath'> {

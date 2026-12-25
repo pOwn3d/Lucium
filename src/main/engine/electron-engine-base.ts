@@ -222,6 +222,7 @@ export abstract class ElectronEngineBase {
   protected readonly blockExceptionHandlers = new Map<string, (url: string) => void>()
   protected miniOpener: ((url: string, pageId: string) => void) | undefined
   protected problemReporter: ((pageId: string) => (() => void) | undefined) | undefined
+  protected taskManagerOpener: ((pageId: string) => (() => void) | undefined) | undefined
   protected popupPolicy: ((url: string) => boolean) | undefined
   /** The address of the user's web mail service for `mailto:` links, asked at each click; null: the system's mail application. */
   protected mailHandler: () => string | null = () => null
@@ -345,7 +346,7 @@ export abstract class ElectronEngineBase {
   protected privacy: PrivacyOptions | null = null
   /** The proxy of each session (setting "Proxy"): null while the option is off, and then nothing is ever applied. */
   protected proxyPlan: ProxyPlan | null = null
-  protected readonly proxies = new ProxyApplier()
+  protected readonly proxies = new ProxyApplier((ses, held) => webRtcGate.route(ses, held, allWebContents.getAllWebContents()))
   protected readonly ownSessions = new OwnSessions(this.proxies, () => this.proxyPlan?.global ?? null)
   /** The sessions the application asks the network with for itself: they carry `Sec-GPC: 1` while Global Privacy Control is on (own-requests.ts). */
   protected readonly ownRequests = new OwnRequestSigning()

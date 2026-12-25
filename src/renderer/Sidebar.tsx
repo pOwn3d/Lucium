@@ -45,6 +45,7 @@ import { BackgroundVideoControls } from './BackgroundVideoControls'
 import { saverHoldsStill, videoHeldStill } from '@shared/video-load-pause'
 import { useStillPoster } from './builtin-poster'
 import { builtinButtonScrim, drawnBackground } from '@shared/builtin-backgrounds'
+import { colorBackdropTone } from '@shared/theme-background'
 import { DRAG_FAVORITE_TYPE, DRAG_FOLDER_TYPE, DRAG_TYPE, locateInFavorites, locateInFolders, locateInList, setDragGhost } from './sidebar-dnd'
 import { ChevronDownGlyph, PlusGlyph } from './sidebar-icons'
 import { Icon } from './ui/Icon'
@@ -252,7 +253,7 @@ function SpaceBackgroundLayer({ space, className = 'space-background', enabled =
   // No veil of its own over a picture or a video: it shows as it is (card 1763). The only veil is the one of the Fond panel, set by hand or measured when the file was added.
   const style = background.type === 'color' ? { backgroundColor: background.value } : background.veil !== undefined ? ({ '--veil': `${background.veil}%` } as CSSProperties) : undefined
   // The text of the tabs: the space's choice (Clair / Sombre), else the one that reads over the veil colour, else the theme's.
-  const text = background.tone && background.tone !== 'auto' ? background.tone : background.veilColor ? (veilIsDark(background.veilColor) ? 'light' : 'dark') : 'auto'
+  const text = background.tone && background.tone !== 'auto' ? background.tone : background.veilColor ? (veilIsDark(background.veilColor) ? 'light' : 'dark') : background.type === 'color' ? colorBackdropTone(background.value) : 'auto'
   return (
     <span className={`${className} ${background.type} ${background.veilColor ? 'veil' : ''} ${background.veilColor && background.veilShape === 'text' ? 'veil-text' : ''} text-${text}`} style={background.veilColor ? ({ ...(style ?? {}), '--veil-color': background.veilColor } as CSSProperties) : style} aria-hidden="true">
       {/* macOS « Réduire les animations » (or Lucium's) and the battery saver: the video of a space is a still picture. */}
@@ -632,10 +633,11 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
   const key = (command: string): string | undefined => effectiveAccelerator(command, state.settings.keyBindings, platform)
   const newTabKeys = key('newTab')
   // The right click on a part of the sidebar that has a menu of its own (MENUS.md § 1.9 to 1.11): the page of the part is the main process's to build.
-  const showPartMenu = (event: MouseEvent | ReactKeyEvent, id: SidebarPart): void => {
+  const showPartMenu = (event: MouseEvent | ReactKeyEvent, id: SidebarPart, button?: Element): void => {
     event.preventDefault()
     event.stopPropagation()
-    act.showMenu({ kind: 'part', id })
+    // The floating copy is a view of its own: a place measured in it is not a place of the window, so its menu opens at the pointer.
+    act.showMenu({ kind: 'part', id, ...(button && !FLOATING ? { anchor: rectOf(button) } : {}) })
   }
   // The five buttons of the foot share one handler: the button under the pointer says which menu it is (a private window's « + » is a new tab, with no menu).
   const showFootMenu = (event: MouseEvent | ReactKeyEvent): void => {
@@ -643,7 +645,7 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
     if (!hit) return
     if (hit.classList.contains('footer-new-space') && snapshot.private) return
     const part = (['archive', 'history', 'library', 'downloads'] as const).find((name) => hit.classList.contains(`footer-${name}`)) ?? 'newspace'
-    showPartMenu(event, part)
+    showPartMenu(event, part, hit)
   }
   const archiveKeys = key('archive')
   const readLaterKeys = key('readLaterList')
@@ -746,7 +748,7 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
             </button>
             {current && (
               <button className="icon" title={tip(t('toolbar.infos-et-reglages-du-site'), key('siteInfo'))} aria-label={t('toolbar.infos-et-reglages-du-site')} onClick={() => act.openOverlay({ panel: 'site' })}>
-                {CONNECTION_MARKS[connectionState(current.url, runtime.tabs[current.id]?.untrustedCertificate === true)]}
+                {CONNECTION_MARKS[connectionState(current.url, runtime.tabs[current.id]?.untrustedCertificate === true || runtime.tabs[current.id]?.certificateRefused === true)]}
               </button>
             )}
             {current && (

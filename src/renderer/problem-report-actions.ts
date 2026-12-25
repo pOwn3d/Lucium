@@ -9,7 +9,7 @@ import type { ProblemReportSave, ProblemReportView } from '@shared/problem-repor
 /** The part of the bridge (`window.lucium`) the sheet uses. */
 export interface ProblemReportBridge {
   problemReport(): Promise<string | null>
-  saveProblemReport(): Promise<ProblemReportSave>
+  saveProblemReport(words: string): Promise<ProblemReportSave>
   writeClipboardText(text: string): Promise<boolean>
 }
 
@@ -42,14 +42,33 @@ export async function copyReport(bridge: Pick<ProblemReportBridge, 'writeClipboa
 }
 
 /** « Enregistrer… »: null when the user gave up the dialog (nothing to say), else the sentence. */
-export async function saveReport(bridge: Pick<ProblemReportBridge, 'saveProblemReport'>): Promise<ReportNotice | null> {
+export async function saveReport(bridge: Pick<ProblemReportBridge, 'saveProblemReport'>, words: string): Promise<ReportNotice | null> {
   let saved: ProblemReportSave
   try {
-    saved = await bridge.saveProblemReport()
+    saved = await bridge.saveProblemReport(words)
   } catch (error) {
     console.warn('[report] the report could not be saved:', error instanceof Error ? error.name : typeof error)
     return { text: t('problem-report.le-rapport-n-a-pas-pu-etre-prepare'), failed: true }
   }
   if (saved.status === 'canceled') return null
   return saved.status === 'saved' ? { text: t('problem-report.rapport-enregistre-file', { file: saved.file }), failed: false } : { text: saved.message, failed: true }
+}
+
+/**
+ * « Ouvrir la page Communauté »: copies the report, then opens the page, and answers whether the sheet now says « Rapport copié ». A clipboard that
+ * refuses keeps the sheet (and says why): leaving would lose what was written. With no report to copy, the sheet closes and the page opens.
+ */
+export async function leaveForSite(
+  bridge: Pick<ProblemReportBridge, 'writeClipboardText'> & { closeOverlay(): void; openProblemSite(): void },
+  text: string | null
+): Promise<{ copied: boolean; notice: ReportNotice | null }> {
+  if (text === null) {
+    bridge.closeOverlay()
+    bridge.openProblemSite()
+    return { copied: false, notice: null }
+  }
+  const notice = await copyReport(bridge, text)
+  if (notice.failed) return { copied: false, notice }
+  bridge.openProblemSite()
+  return { copied: true, notice: null }
 }

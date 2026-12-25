@@ -13,7 +13,6 @@ const KEPT: Record<string, { count: number; why: string }> = {
   'ResourcePanel.tsx': { count: 1, why: 'the two chevrons of « Tout replier » / « Tout déplier » that close in or open out: the family has no such pair' },
   'AutoReloadMark.tsx': { count: 1, why: 'the ring that fills round the icon of a tab that reloads itself: a measure drawn, not a pictogram' },
   'sidebar-icons.tsx': { count: 8, why: 'folders drawn in the colours of the space, the badges, the filled state marks (floating video, captured), the thaw drop and the loading ring turned by CSS: no equivalent in the family' },
-  'SettingsShortcuts.tsx': { count: 2, why: 'the smile of the empty state (an illustration) and the command key, which the family does not have' },
   'settings-parts.tsx': { count: 3, why: 'the coloured tiles of RowIcon take their drawing as children (a table of pictograms to migrate on their own), the minus sign and the command key have no file' },
   'media-glyphs.tsx': { count: 2, why: 'play and pause are solid by design (a test imposes it)' },
   'MediaPlayer.tsx': { count: 4, why: 'the speaker, solid and struck out, the flying note, and the « 10 » in a circling arrow of the two seek buttons' },

@@ -177,6 +177,8 @@ export function TabGrid({ pictures }: { pictures: Record<string, string> }) {
               const onIconError = () => source && setFailed((known) => new Set(known).add(source))
               const site = hostOf(row.url) || row.url
               const owner = spaceOf(row.spaceId)
+              // The letter of a site stands for its icon. An address that is a number has none: a lone « 1 » reads as a count.
+              const letter = /^\p{L}/u.test(site) ? site[0]!.toUpperCase() : null
               return (
                 <li key={row.id} data-index={i} className={`tg-card${row.current ? ' current' : ''}${row.asleep ? ' asleep' : ''}`} onContextMenu={(e) => { e.preventDefault(); showMenu(row, e.currentTarget) }}>
                   <button
@@ -190,10 +192,10 @@ export function TabGrid({ pictures }: { pictures: Record<string, string> }) {
                     onKeyDown={(e) => onCardKeyDown(e, row, i)}
                   >
                     <span className="tg-pic" aria-hidden="true">
-                      {picture ? <img src={picture} alt="" draggable={false} /> : iconUrl ? <img className="tg-icon" src={iconUrl} alt="" draggable={false} onError={onIconError} /> : <span className="tg-letter">{(site[0] ?? '·').toUpperCase()}</span>}
+                      {picture ? <img src={picture} alt="" draggable={false} /> : iconUrl ? <img className="tg-icon" src={iconUrl} alt="" draggable={false} onError={onIconError} /> : <span className="tg-letter">{letter ?? <SizedIcon name="globe" size={30} />}</span>}
                     </span>
                     <span className="tg-line">
-                      {iconUrl ? <img className="tg-fav" src={iconUrl} alt="" draggable={false} onError={onIconError} /> : <span className="tg-fav tg-fav-letter" aria-hidden="true">{(site[0] ?? '·').toUpperCase()}</span>}
+                      {iconUrl ? <img className="tg-fav" src={iconUrl} alt="" draggable={false} onError={onIconError} /> : <span className="tg-fav tg-fav-letter" aria-hidden="true">{letter ?? <SizedIcon name="globe" size={12} />}</span>}
                       <span className="tg-name">{row.title}</span>
                     </span>
                     <span className="tg-site">

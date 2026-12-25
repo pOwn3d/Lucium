@@ -97,29 +97,20 @@ describe('listStatusLine', () => {
   const state = (patch: Partial<FilterListState> = {}): FilterListState => ({ id: 'easylist', installed: true, updatedAt: at, rules: 85268, error: null, updating: false, ...patch })
 
   it('says when the copy was last checked and how many rules it holds', () => {
-    const line = listStatusLine(state(), true, true)
-    expect(line.text).toMatch(/^Vérifiée le .*2026.* · 85\s?268 règles$/)
-    expect(line.error).toBeUndefined()
+    expect(listStatusLine(state(), true, true)).toMatch(/^Vérifiée le .*2026.* · 85\s?268 règles$/)
   })
 
-  it('shows the failure beside the copy that stays in use', () => {
-    const line = listStatusLine(state({ error: { message: 'Délai dépassé.', at } }), true, true)
-    expect(line.text).toContain('Vérifiée le')
-    expect(line.error).toMatch(/^Échec de la dernière mise à jour \(.*2026.*\)\u00a0: Délai dépassé\. La copie précédente reste utilisée\.$/)
-  })
-
-  it('does not promise a previous copy when there is none', () => {
-    const line = listStatusLine(state({ installed: false, updatedAt: null, rules: null, error: { message: 'Réponse du serveur : 500.', at } }), true, true)
-    expect(line.text).toBe('Pas encore téléchargée.')
-    expect(line.error).not.toContain('copie précédente')
-    expect(line.error).toContain('500')
+  it('keeps the line to the state of the copy after a failure, which `listFailure` tells', () => {
+    const error = { message: 'Délai dépassé.', at }
+    expect(listStatusLine(state({ error }), true, true)).toContain('Vérifiée le')
+    expect(listStatusLine(state({ installed: false, updatedAt: null, rules: null, error }), true, true)).toBe('Pas encore téléchargée.')
   })
 
   it('tells a list that is downloading, one never fetched, one switched off, and an option that is off', () => {
-    expect(listStatusLine(state({ updating: true }), true, true).text).toBe('Téléchargement en cours…')
-    expect(listStatusLine(undefined, true, true).text).toBe('Pas encore téléchargée.')
-    expect(listStatusLine(state(), true, false).text).toBe('Désactivée.')
-    expect(listStatusLine(state(), false, true).text).toContain('option')
+    expect(listStatusLine(state({ updating: true }), true, true)).toBe('Téléchargement en cours…')
+    expect(listStatusLine(undefined, true, true)).toBe('Pas encore téléchargée.')
+    expect(listStatusLine(state(), true, false)).toBe('Désactivée.')
+    expect(listStatusLine(state(), false, true)).toContain('option')
   })
 })
 

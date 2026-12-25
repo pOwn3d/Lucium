@@ -9,7 +9,6 @@ struct CommandBar: View {
     @State private var text: String
     @State private var filter: Filter?
     @FocusState private var focused: Bool
-    @State private var forgetting = HistoryForgetting()
     @Environment(\.locale) private var locale
     @ScaledMetric(relativeTo: .body) private var bodyLine = 22.0
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -74,7 +73,7 @@ struct CommandBar: View {
             .padding(.horizontal, Gap.m)
             .frame(minHeight: large ? 96 : 48)
             .background(.fill.tertiary, in: RoundedRectangle(cornerRadius: Radius.l, style: .continuous))
-            .overlay { RoundedRectangle(cornerRadius: Radius.l, style: .continuous).strokeBorder(.accentFill, lineWidth: Stroke.ring) }
+            .overlay { RoundedRectangle(cornerRadius: Radius.l, style: .continuous).strokeBorder(.accentText, lineWidth: Stroke.ring) }
             if !large { cancelButton }
         }
         .padding(.leading, Gap.l)
@@ -148,13 +147,14 @@ struct CommandBar: View {
 
     private var historyList: some View {
         List {
+            if content.history.isEmpty { emptyHistory }
             ForEach(HistoryDay.group(content.history, calendar: .current, now: model.clock())) { day in
                 Section {
                     ForEach(day.entries) { entry in
                         historyRow(entry)
-                            // No destructive role: the system would take the row away before the person said yes.
-                            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                                Button("command.history.forget") { forgetting.ask(entry) }.tint(.danger)
+                            // One button, and a full swipe deletes at once (board HI01).
+                            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                                Button("history.delete", role: .destructive) { model.forgetHistoryEntry(entry) }.tint(Color.deleting)
                             }
                             .listRowInsets(EdgeInsets(top: 0, leading: Gap.s, bottom: 0, trailing: Gap.s))
                             .listRowSeparator(.hidden)
@@ -166,26 +166,24 @@ struct CommandBar: View {
         }
         .listStyle(.plain)
         .scrollDismissesKeyboard(.interactively)
-        .confirmationDialog("history.forget.title", isPresented: Binding(get: { forgetting.pending != nil }, set: { if !$0 { forgetting.cancel() } }),
-                            titleVisibility: .visible, presenting: forgetting.pending) { entry in
-            // The entry presented, not `forgetting.confirm()` alone: the dialog may clear its binding before the button runs.
-            Button("command.history.forget", role: .destructive) {
-                forgetting.ask(entry)
-                if let confirmed = forgetting.confirm() { model.forgetHistoryEntry(confirmed) }
+    }
+
+    /// An empty history says so, and leads to the setting that keeps it (audit of 24 December 2026, choice 7).
+    @ViewBuilder private var emptyHistory: some View {
+        let nothingTyped = text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        Text(nothingTyped ? "command.history.empty" : "kept.none").font(.subheadline).foregroundStyle(.secondaryText).listRowSeparator(.hidden)
+        if nothingTyped {
+            Button("command.history.settings") {
+                model.commandBarShown = false
+                model.openSettings(on: .history)
             }
-            Button("spaces.cancel", role: .cancel) { forgetting.cancel() }
-        } message: { entry in
-            Text(verbatim: entry.title.isEmpty ? AddressResolver.host(of: entry.url) : entry.title)
+            .frame(minHeight: 44)
+            .foregroundStyle(.accentText)
+            .listRowSeparator(.hidden)
         }
     }
 
-    private func dayTitle(_ day: HistoryDay) -> Text {
-        switch day.label {
-        case .today: Text("history.day.today")
-        case .yesterday: Text("history.day.yesterday")
-        case .date: Text(verbatim: day.start.formatted(Date.FormatStyle(date: .long, time: .omitted).locale(locale)))
-        }
-    }
+    private func dayTitle(_ day: HistoryDay) -> Text { HistoryScreen.dayTitle(day, locale: locale) }
 
     /// The line the Go key runs, first in the list and drawn as the one that is chosen (the tint of a chosen row), as the Mac's bar does.
     @ViewBuilder private func enterRow(_ resolved: ResolvedInput, query: String) -> some View {
@@ -197,7 +195,7 @@ struct CommandBar: View {
                 titleView: host.isEmpty ? nil : AnyView(HostText(host: host))) { model.open(query) }
         case .search:
             header("command.section.search")
-            row(icon: AnyView(plainTile(.search)), title: Text(verbatim: "« \(query) »"), detail: Text(verbatim: model.searchEngineName), selected: false, chosen: true) { model.open(query) }
+            row(icon: AnyView(plainTile(.search)), title: Text(verbatim: "«\u{202f}\(query)\u{202f}»"), detail: Text(verbatim: model.searchEngineName), selected: false, chosen: true) { model.open(query) }
         }
     }
 

@@ -53,6 +53,10 @@ public enum PrivacyRules {
 /// does not write it.
 public enum ProtectionLevel: String, CaseIterable, Sendable {
     case standard, enhanced, strict
+
+    /// The picker of the level is a menu when its names cannot sit side by side: at the accessibility sizes of text, and when the settings match no
+    /// level (`current` is nil), since « Custom » then joins the three and four segments cut it on a phone.
+    public static func pickerIsMenu(current: ProtectionLevel?, largeText: Bool) -> Bool { largeText || current == nil }
 }
 
 /// The privacy settings of a profile, under the names and with the rules of the Mac's `Settings` (`httpsUpgrade`, `sendGpc`, `stripTrackingParams`,

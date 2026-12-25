@@ -29,7 +29,7 @@ const SHEET_FOCUS = [
 
 export interface SheetProps {
   /** 640 for a list (the default), 880 for a large sheet, 520 for a form, 420 to type or confirm; 300 (translation), 420 (phrase of the lock), 440 (first launch) and 460 (update, data of a newer version, permissions of an extension: § 14) are the ones the handoff names. */
-  width?: 300 | 420 | 440 | 460 | 520 | 640 | 880
+  width?: 300 | 340 | 420 | 440 | 460 | 520 | 640 | 760 | 880
   /** A stable name for the checks that drive the window (what the sheet says changes with the language). */
   name?: string
   /** A work is under way: the dialog says so, and the layer then does not close it on a stray Escape or click. */

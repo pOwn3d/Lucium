@@ -355,6 +355,10 @@ export class EphemeralScope implements EphemeralEngine {
   /** A private context keeps no copy of an icon outside its own session (`withInlineFavicons`): nothing of the state is asked for it. */
   setSiteIconOwners(): void {}
 
+  onSiteIconsAgain(): () => void {
+    return () => undefined
+  }
+
   keepSiteIcon(): boolean {
     return false
   }
@@ -462,6 +466,11 @@ export class EphemeralScope implements EphemeralEngine {
 
   async clearCache(): Promise<void> {
     await this.scope.session.clearCache()
+  }
+
+  /** A private context has no profile to count. */
+  async countProfileData(): Promise<{ cookieSites: string[]; cacheBytes: number }> {
+    return { cookieSites: [], cacheBytes: 0 }
   }
 
   async clearProfileData(): Promise<void> {

@@ -53,6 +53,8 @@ public enum LockNotice: Equatable, Sendable {
 public final class LockController {
     public private(set) var session: LockSession
     public private(set) var notice: LockNotice?
+    /// What the authenticator said last, kept so that the settings are drawn again when it changes (read at launch and each time Lucium comes back).
+    private var deviceHasPasscode = true
     /// A prompt is on screen: another is not asked for.
     public private(set) var isAuthenticating = false
     /// The application was locked and has not been asked about since: the screen opens the prompt once when it comes back (not each time it comes
@@ -102,6 +104,12 @@ public final class LockController {
     public var isActive: Bool { session.settings.isActive }
     public func coversScreen(sceneActive: Bool) -> Bool { session.coversScreen(sceneActive: sceneActive) }
 
+    /// A switch that is off cannot be turned on while the device has no passcode; one that is on can always be turned off.
+    public func offersSwitch(isOn: Bool) -> Bool { isOn || deviceHasPasscode }
+
+    /// What the settings say under the switches: the last attempt, else why no lock can be turned on.
+    public var settingsNotice: LockNotice? { notice ?? (deviceHasPasscode ? nil : .noPasscode) }
+
     // MARK: Locking
 
     /// Lucium is left: everything set to be locked is locked, and a prompt that is still open is not honoured when it answers.
@@ -115,7 +123,8 @@ public final class LockController {
     /// The device may have lost its passcode while Lucium was away. With nothing to ask the owner, the lock cannot be opened and protects
     /// nothing: it is turned off (the Mac does the same when its phrase file is gone), and the person is told.
     public func recheckDevice() {
-        guard session.settings.isActive, !authenticator.canCheckOwner() else { return }
+        deviceHasPasscode = authenticator.canCheckOwner()
+        guard session.settings.isActive, !deviceHasPasscode else { return }
         let off = LockSettings()
         if !persist(off) { print("[lock] the lock was turned off in memory only: the file will be corrected at the next change") }
         session.apply(off)

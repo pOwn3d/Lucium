@@ -1,4 +1,4 @@
-// Fichier › « Rouvrir la dernière fenêtre fermée »: greyed out while no closed window can come back and in a private window, and a click that brings the last one back.
+// Fichier › « Rouvrir une fenêtre fermée »: the windows that can come back, the latest first; greyed out when there is none and in a private window.
 // The menu is the real one, with Electron's `Menu` replaced by a function that hands the template back.
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -31,42 +31,45 @@ interface Item {
 
 const ctx = { now: 1_000, newId: ((n) => () => `id${++n}`)(0) }
 
-/** The File menu, with or without a closed window to bring back; what the entry asks is counted. */
-function file(canReopen: boolean, options: { private?: boolean } = {}) {
+/** The File menu with the closed windows given (the latest first); what a click asks is recorded. */
+function file(labels: readonly string[], options: { private?: boolean } = {}) {
   const state = createInitialState(ctx)
-  const asked = { reopened: 0 }
+  const asked: string[] = []
   const browser = new Proxy(
     { menuFacts: () => ({ canGoBack: false, canGoForward: false, loading: false, finding: false, scrollSynced: false, saverAsked: false, sound: 'silent' }) } as Record<string, unknown>,
     { get: (target, prop: string) => (prop in target ? target[prop] : () => false) }
   )
   const actions = new Proxy(
-    { windows: () => [], extensions: () => [], sessionStart: 0, window: () => ({}), canReopenWindow: () => canReopen, reopenWindow: () => void (asked.reopened += 1) } as Record<string, unknown>,
+    { windows: () => [], extensions: () => [], sessionStart: 0, window: () => ({}), closedWindows: () => labels.map((label) => ({ label, reopen: () => void asked.push(label) })), reopenWindow: () => void asked.push('latest') } as Record<string, unknown>,
     { get: (target, prop: string) => (prop in target ? target[prop] : () => {}) }
   )
   const store = { get: () => state } as unknown as Parameters<typeof buildMenu>[1]
   const menus = buildMenu(browser as never, store, actions as never, options as never) as unknown as Item[]
   const items = menus.find((m) => m.label === 'Fichier')!.submenu!
-  return { items, asked, entry: items.find((item) => item.label === 'Rouvrir la dernière fenêtre fermée')! }
+  return { items, asked, entry: items.find((item) => item.label === 'Rouvrir une fenêtre fermée')! }
 }
 
-describe('File › Rouvrir la dernière fenêtre fermée', () => {
-  it('comes right after « Rouvrir le dernier onglet fermé » (what comes back), with no shortcut by default', () => {
-    const { items, entry } = file(true)
+describe('File › Rouvrir une fenêtre fermée', () => {
+  it('comes right after « Rouvrir le dernier onglet fermé », and lists the closed windows in the order given', () => {
+    const { items, entry } = file(['B — 2 onglets', 'A — 1 onglet'])
     const at = items.findIndex((item) => item.label === 'Rouvrir le dernier onglet fermé')
     expect(at).toBeGreaterThan(-1)
     expect(items[at + 1]).toBe(entry)
-    expect(entry.accelerator).toBeUndefined()
+    expect(entry.submenu!.map((item) => item.label)).toEqual(['B — 2 onglets', 'A — 1 onglet'])
   })
 
-  it('is enabled only while a closed window can come back, and never in a private window', () => {
-    expect(file(true).entry.enabled).toBe(true)
-    expect(file(false).entry.enabled).toBe(false)
-    expect(file(true, { private: true }).entry.enabled).toBe(false)
+  it('is disabled when the list is empty, and lists nothing in a private window', () => {
+    expect(file(['A']).entry.enabled).toBe(true)
+    expect(file([]).entry.enabled).toBe(false)
+    const inPrivate = file(['A'], { private: true }).entry
+    expect(inPrivate.enabled).toBe(false)
+    expect(inPrivate.submenu).toEqual([])
   })
 
-  it('brings the last closed window back when it is clicked', () => {
-    const { entry, asked } = file(true)
-    entry.click!()
-    expect(asked.reopened).toBe(1)
+  it('rouvre celle choisie ; la première reste la commande « reopenWindow »', () => {
+    const { entry, asked } = file(['C', 'B', 'A'])
+    entry.submenu![1]!.click!()
+    entry.submenu![0]!.click!()
+    expect(asked).toEqual(['B', 'latest'])
   })
 })

@@ -10,6 +10,7 @@ import { Channel } from '@shared/ipc'
 import { parseTranslateRequest } from '@shared/translate-local'
 import { currentPlatform } from '../platform'
 import { isBuiltApp } from '../runtime'
+import { BundledTranslation, bundledFolder } from '../translate/bundled'
 import { TranslateController } from '../translate/controller'
 import type { Fetch } from '../translate/download'
 import { translationEngines } from '../translate/engines'
@@ -18,6 +19,10 @@ import { systemTranslateHelperPath } from '../translate/system'
 import type { StateStore } from '../store'
 import type { Browser } from './browser'
 import type { ScopedIpc } from './ipc-scope'
+import { registerTextTranslateIpc } from './text-translate-ipc'
+
+// Mozilla's attachment server answers 406 to a browser's user agent. This one names no system, no version and nothing of this installation.
+const DOWNLOAD_USER_AGENT = 'model-download'
 
 /**
  * What the engine test replaces: the network, the folder box, the default folder of the models, the folder of the engine's binary and the helper of
@@ -29,13 +34,24 @@ export const translateEnvironment: {
   chooseFolder: ((win: BrowserWindow) => Promise<string | null>) | null
   defaultDir: (() => string) | null
   engineDir: (() => string) | null
+  /** The folder of the shipped translation files; by default the one of the built application, none from the sources. */
+  bundledDir: (() => string | null) | null
   systemHelper: (() => string | null) | null
 } = {
-  fetch: (url, init) => net.fetch(url, init),
+  fetch: (url, init) => net.fetch(url, { ...init, headers: { ...init.headers, 'user-agent': DOWNLOAD_USER_AGENT } }),
   chooseFolder: null,
   defaultDir: null,
   engineDir: null,
+  bundledDir: null,
   systemHelper: null
+}
+
+/** One for every window: a shipped file found wrong stays set aside for the whole session. */
+let shipped: BundledTranslation | null = null
+function bundledTranslation(): BundledTranslation | null {
+  const dir = translateEnvironment.bundledDir ? translateEnvironment.bundledDir() : bundledFolder({ built: isBuiltApp(), resourcesPath: process.resourcesPath })
+  if (dir === null) return null
+  return shipped?.root === dir ? shipped : (shipped = new BundledTranslation(dir))
 }
 
 /** The helper of the system's translation, looked for at each request (never at start): null when the build has none. */
@@ -82,6 +98,9 @@ export function registerTranslateIpc(ipcMain: ScopedIpc, guard: (sender: WebCont
       },
       engines: translationEngines({ locate: locateSystemHelper, systemVersion: () => process.getSystemVersion() }),
       fetch: (url, init) => translateEnvironment.fetch(url, init),
+      get bundled() {
+        return bundledTranslation()
+      },
       filterEnv: { channel: 'release', os: filterOs() },
       chooseFolder: () => (translateEnvironment.chooseFolder ?? chooseFolderWithBox)(win),
       saveFolder: (path) => browser.dispatch({ type: 'settings/update', patch: { translateModelsDir: path } }),
@@ -92,6 +111,8 @@ export function registerTranslateIpc(ipcMain: ScopedIpc, guard: (sender: WebCont
     })
   // The window reaches the same controller (one-click translation from the page's menu and File, a page translated by itself as it loads).
   browser.useTranslator({ get: () => (store.get().settings.translateLocal ? (controller ??= make()) : null), made: () => controller })
+  // « Traduire du texte… » and the panel of an image or a zone: their own channel, the same controller (made only once a request needs it).
+  registerTextTranslateIpc(ipcMain, guard, browser, store, () => (controller ??= make()))
   ipcMain.handle(Channel.translate, async (e, raw: unknown) => {
     if (!guard(e.sender, Channel.translate)) return null
     const request = parseTranslateRequest(raw)
@@ -101,6 +122,14 @@ export function registerTranslateIpc(ipcMain: ScopedIpc, guard: (sender: WebCont
     }
     // The function being off is checked again by the controller; here only to hold nothing while it is.
     if (!store.get().settings.translateLocal) return null
+    if (request.action === 'selection-again') {
+      await browser.retrySelection()
+      return null
+    }
+    if (request.action === 'selection-window') {
+      browser.openSelectionWindow()
+      return null
+    }
     controller ??= make()
     return controller.handle(request)
   })

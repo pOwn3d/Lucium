@@ -144,7 +144,7 @@ export async function smokeSessions(ctx: SmokeContext, check: Check): Promise<vo
   const at = file.indexOf(listEntry)
   check(
     'File has "Sessions…" and "Enregistrer la session…" together, after the reopen entries and before the separator that precedes "Nouveau profil…"',
-    at >= 0 && file[at + 1] === saveEntry && file[at + 2] === '——' && file[at + 3] === t('menu.nouveau-profil') && file[at - 1] === t('menu.rouvrir-la-derniere-fenetre-fermee'),
+    at >= 0 && file[at + 1] === saveEntry && file[at + 2] === '——' && file[at + 3] === t('menu.nouveau-profil') && file[at - 1] === t('menu.rouvrir-une-fenetre-fermee'),
     file.join(' | ')
   )
   check('both entries are on and have no shortcut of their own (Arc has none)', [listEntry, saveEntry].every((label) => { const item = itemsOf(fileMenu).find((i) => i.label === label); return item?.enabled === true && !item.accelerator }))

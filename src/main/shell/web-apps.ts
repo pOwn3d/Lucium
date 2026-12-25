@@ -1,9 +1,13 @@
 import { copyableUrl } from '@shared/copy-url'
-import { clipboard, dialog, ipcMain, type BrowserWindow, type IpcMainEvent } from 'electron'
+import { clipboard, dialog, ipcMain, type BrowserWindow, type IpcMainEvent, type MenuItemConstructorOptions, type WebContentsView } from 'electron'
 import { Channel, WEB_APP_HEADER_HEIGHT, type LittleCommand, type LittleState } from '@shared/ipc'
-import { littleKeyCommand, type KeyInput } from '@shared/little-bar'
+import { acceleratorOf, littleKeyCommand, type KeyInput } from '@shared/little-bar'
+import { effectiveAccelerator, samePress } from '@shared/keybindings'
+import { siteZoomOf, stepZoom, withSiteZoom } from '@shared/site-zoom'
+import { hostOf } from '@shared/url'
 import { devToolsRequestForKey, type DevToolsRequest } from '@shared/devtools-request'
 import { showHeaderNotice } from './header-notice'
+import { placeButtons, PlacePopovers, registerPlaceWindows, type PlaceWindow } from './extension-places'
 import { copyTextOfImage } from './image-text'
 import { runDevTools } from './devtools-command'
 import { isMainFrameSender } from '@shared/surface-guard'
@@ -37,6 +41,9 @@ interface AppWindow {
   startUrl: string
   /** The space the page came from: a lock on it closes the window. */
   spaceId: string
+  /** The zoom given to the page last (1 until one is). */
+  zoom: number
+  profileId: string
 }
 
 export interface WebAppDeps {
@@ -50,11 +57,20 @@ export interface WebAppDeps {
   /** Creates the BrowserWindow of an application (preload, frame style) and loads its UI. */
   createWindow: (id: string, request: WebAppRequest) => BrowserWindow
   focusMain: () => void
+  /** Pops the menu ⋯ of a window, its right end at `at` (coordinates of the window's content). */
+  popupMenu: (win: BrowserWindow, items: MenuItemConstructorOptions[], at: { x: number; y: number }) => void
+  /** Settings › the permissions the sites were given. */
+  openSitePermissions: () => void
+  /** The view of the popover of the extensions (`ext=1`). */
+  createExtensions: (id: string) => WebContentsView
 }
+
+/** Any http(s) page, whatever its length or its login: what `isWebAppUrl` refuses to keep as an application is still a site the header must name. */
+const isHttpAddress = (url: string): boolean => /^https?:\/\//i.test(url) && URL.canParse(url)
 
 /**
  * Sites in windows of their own ("Ouvrir comme application", setting `webAppWindows`). A window has no sidebar and no toolbar: a thin header
- * with the icon and the name of the site, back, forward and reload, and the page below it, in the session of the space it came from. Created
+ * with the icon and the name of the site, back, reload and a menu ⋯, and the page below it, in the session of the space it came from. Created
  * only while the function is on (the application gates this object), at most `WEB_APPS_MAX` at a time, and closed with the function.
  * Nothing is kept: a closed window leaves no archive, no history entry of its own and no record that it existed.
  */
@@ -68,17 +84,54 @@ export class WebAppWindows {
     if (!app) return
     // Only the window's own UI may drive it, and only through its top frame.
     if (!isMainFrameSender(event)) return void console.warn('[web-app] ignored a command from a subframe')
-    if (typeof command !== 'string' || app.webContentsId !== event.sender.id || shutByLock(Channel.littleAction)) return
+    if (typeof command !== 'string' || (app.webContentsId !== event.sender.id && !this.popovers.owns(app.id, event.sender.id)) || shutByLock(Channel.littleAction)) return
     this.act(app, command as LittleCommand)
   }
 
   constructor(private readonly deps: WebAppDeps) {
     ipcMain.on(Channel.littleAction, this.onAction)
+    this.popovers = new PlacePopovers({
+      engine: deps.engine,
+      state: () => deps.store.get(),
+      trusted: deps.trusted,
+      createView: deps.createExtensions,
+      manage: () => {
+        deps.browser.openOverlay({ panel: 'settings', pane: 'tools', anchor: 'extensions' })
+        deps.focusMain()
+      }
+    })
+    this.unregister = registerPlaceWindows((windowId) => {
+      const app = [...this.windows.values()].find((w) => !w.win.isDestroyed() && w.win.id === windowId)
+      return app && this.placeOf(app)
+    })
+    this.unsubscribe = deps.store.subscribe?.(() => this.pushAll())
+    deps.engine.onExtensionsChanged?.(() => this.pushAll())
+  }
+
+  private readonly popovers: PlacePopovers
+  private readonly unregister: () => void
+  private readonly unsubscribe?: () => void
+  /** The extensions each header last drew: a change of the state that does not touch them sends nothing. */
+  private readonly drawn = new Map<string, string>()
+
+  private placeOf(app: AppWindow): PlaceWindow {
+    return { pageId: app.id, profileId: app.profileId, place: 'app', url: app.state.url, title: app.state.title }
+  }
+
+  private buttons(app: AppWindow): LittleState['extensions'] {
+    return placeButtons({ engine: this.deps.engine, state: () => this.deps.store.get() }, this.placeOf(app))
+  }
+
+  private pushAll(): void {
+    if (this.stopped) return
+    for (const app of this.windows.values()) if (JSON.stringify(this.buttons(app) ?? null) !== this.drawn.get(app.id)) this.push(app)
   }
 
   /** The function was switched off, or the application is quitting: the windows close and nothing listens any more. */
   stop(): void {
     this.stopped = true
+    this.unregister()
+    this.unsubscribe?.()
     ipcMain.removeListener(Channel.littleAction, this.onAction)
     for (const app of [...this.windows.values()]) if (!app.win.isDestroyed()) app.win.close()
     this.windows.clear()
@@ -125,13 +178,19 @@ export class WebAppWindows {
     const update = (patch: PageUpdate): void => {
       const current = this.windows.get(id)
       if (!current || patch.url?.startsWith('chrome-error://')) return
+      const url = patch.url ?? current.state.url
+      // Another site than the one the window was opened on: the header names it, so that a page cannot pass for the application.
+      const outside = isHttpAddress(url) && !staysInApp(current.startUrl, url) ? hostOf(url) : undefined
+      const { outside: _was, ...state } = current.state
       current.state = {
-        ...current.state,
+        ...state,
+        ...(outside ? { outside } : {}),
         url: patch.url ?? current.state.url,
         title: patch.title ?? current.state.title,
         canGoBack: patch.canGoBack ?? current.state.canGoBack,
         canGoForward: patch.canGoForward ?? current.state.canGoForward
       }
+      if (patch.url !== undefined) this.applyZoom(current)
       this.push(current)
     }
     const noop = (): void => {}
@@ -173,10 +232,13 @@ export class WebAppWindows {
       page,
       startUrl: request.url,
       spaceId: request.spaceId,
+      zoom: 1,
+      profileId: request.profileId,
       state: { id, url: request.url, title: request.name, canGoBack: false, canGoForward: false, bar: false, downloads: [], spaces: [], app: { name: request.name, ...(request.icon ? { icon: request.icon } : {}) } }
     }
     this.windows.set(id, app)
     win.on('resize', () => this.layout(app))
+    win.on('blur', () => this.popovers.blurred(id, win))
     win.on('closed', () => this.cleanup(app))
     // The window keeps the name of the site: the title of the header's own page must not replace it.
     win.on('page-title-updated', (event) => event.preventDefault())
@@ -187,6 +249,7 @@ export class WebAppWindows {
     win.webContents.once('did-finish-load', () => this.push(app))
     this.layout(app)
     page.loadURL(request.url)
+    this.applyZoom(app)
     win.show()
     return id
   }
@@ -211,7 +274,16 @@ export class WebAppWindows {
       this.openTools(app, tools)
       return true
     }
-    const command = littleKeyCommand(input, this.deps.store.get().settings.keyBindings, currentPlatform().id)
+    // « Open Location » (⌘L), as the user set it, shows the address here: there is no command bar in this window.
+    const bindings = this.deps.store.get().settings.keyBindings
+    const platform = currentPlatform().id
+    const pressed = acceleratorOf(input, platform)
+    const location = effectiveAccelerator('openLocation', bindings, platform)
+    if (pressed && location && (platform === 'darwin' ? location === pressed : samePress(location, pressed, platform))) {
+      this.act(app, 'address')
+      return true
+    }
+    const command = littleKeyCommand(input, bindings, platform)
     if (!command) return false
     this.act(app, command)
     return true
@@ -231,14 +303,20 @@ export class WebAppWindows {
     if (app.win.isDestroyed()) return
     const { width, height } = app.win.getContentBounds()
     app.page.show({ x: 0, y: WEB_APP_HEADER_HEIGHT, width: Math.max(0, width), height: Math.max(0, height - WEB_APP_HEADER_HEIGHT) })
+    this.popovers.layout(app.id, app.win)
   }
 
   private push(app: AppWindow): void {
     const wc = app.win.webContents
-    if (!app.win.isDestroyed() && !wc.isDestroyed()) wc.send(Channel.littleState, app.state)
+    if (app.win.isDestroyed() || wc.isDestroyed()) return
+    const extensions = this.buttons(app)
+    this.drawn.set(app.id, JSON.stringify(extensions ?? null))
+    wc.send(Channel.littleState, extensions ? { ...app.state, extensions } : app.state)
+    this.popovers.send(this.placeOf(app), app.win, app.state)
   }
 
   private act(app: AppWindow, command: LittleCommand): void {
+    if (this.popovers.handle(command, this.placeOf(app), app.win, app.state)) return
     switch (command) {
       case 'back':
         return app.page.goBack()
@@ -249,16 +327,26 @@ export class WebAppWindows {
       case 'copy-url':
         // Electron 45's clipboard is asynchronous: the tick only shows once the address is really there.
         return void clipboard.writeText(copyableUrl(app.state.url, this.deps.store.get().settings.stripCopiedLinks)).then(
-          () => {
-            app.state = { ...app.state, copiedAt: Date.now() }
-            this.push(app)
-          },
+          () => showHeaderNotice(() => this.windows.get(app.id), (window) => this.push(window), t('panels.adresse-copiee'), { copied: true }),
           (error: unknown) => console.error('[web-app] cannot copy the address:', error instanceof Error ? error.message : String(error))
         )
       case 'open-in-main':
         return this.promote(app)
       case 'close':
         return app.win.close()
+      case 'app-menu':
+        return this.openMenu(app)
+      case 'address':
+        app.state = { ...app.state, addressBar: true }
+        // The keys go to the header: the address is selected there, ready to be copied.
+        app.win.webContents.focus()
+        return this.push(app)
+      case 'address-close': {
+        const { addressBar: _open, ...state } = app.state
+        app.state = state
+        app.page.focus()
+        return this.push(app)
+      }
       // The header listens now: what was sent as its page loaded may have come before it listened.
       case 'ready':
         return this.push(app)
@@ -267,9 +355,50 @@ export class WebAppWindows {
     }
   }
 
-  /** "Ouvrir dans un onglet": the page on screen becomes a tab of the main window and the application window closes. */
+  /** The menu ⋯, under the right end of the header. */
+  private openMenu(app: AppWindow): void {
+    if (app.win.isDestroyed()) return
+    // A window closed, or locked away, while its menu was up does nothing.
+    const still = (run: () => void) => (): void => void (this.windows.get(app.id) === app && !shutByLock(Channel.littleAction) && run())
+    const items: MenuItemConstructorOptions[] = [
+      { label: t('panels.copier-l-adresse'), click: still(() => this.act(app, 'copy-url')) },
+      { label: t('web-apps.ouvrir-dans-lucium'), click: still(() => this.act(app, 'open-in-main')) },
+      { label: t('sidebar.recharger'), click: still(() => this.act(app, 'reload')) },
+      { type: 'separator' },
+      {
+        label: t('web-apps.taille-du-texte'),
+        submenu: [
+          { label: t('menu.zoom-avant'), click: still(() => this.zoom(app, 1)) },
+          { label: t('menu.zoom-arriere'), click: still(() => this.zoom(app, -1)) },
+          { label: t('menu.taille-reelle'), click: still(() => this.zoom(app, 0)) }
+        ]
+      },
+      { label: t('web-apps.autorisations-du-site'), click: still(() => this.deps.openSitePermissions()) }
+    ]
+    this.deps.popupMenu(app.win, items, { x: app.win.getContentBounds().width - 8, y: WEB_APP_HEADER_HEIGHT })
+  }
+
+  /** The zoom is the site's (the setting of the tabs, shared/site-zoom.ts): chosen here, it holds in a tab too. */
+  private zoom(app: AppWindow, step: -1 | 0 | 1): void {
+    const host = hostOf(app.state.url)
+    if (!host) return
+    const zooms = this.deps.store.get().settings.siteZoom
+    const next = step === 0 ? 1 : stepZoom(siteZoomOf(zooms, app.state.url), step)
+    this.deps.browser.dispatch({ type: 'settings/update', patch: { siteZoom: withSiteZoom(zooms, host, next) } })
+    app.zoom = next
+    app.page.setZoom(next)
+  }
+
+  private applyZoom(app: AppWindow): void {
+    const factor = siteZoomOf(this.deps.store.get().settings.siteZoom, app.state.url)
+    if (factor === app.zoom) return
+    app.zoom = factor
+    app.page.setZoom(factor)
+  }
+
+  /** "Ouvrir dans Lucium": the page on screen becomes a tab of the main window and the application window closes. */
   private promote(app: AppWindow): void {
-    if (!isWebAppUrl(app.state.url)) return
+    if (!isHttpAddress(app.state.url)) return
     this.deps.browser.dispatch({ type: 'tab/open', url: app.state.url })
     if (!app.win.isDestroyed()) app.win.close()
     this.deps.focusMain()
@@ -277,6 +406,8 @@ export class WebAppWindows {
 
   private cleanup(app: AppWindow): void {
     if (!this.windows.delete(app.id)) return
+    this.drawn.delete(app.id)
+    this.popovers.close(app.id, app.win)
     this.deps.trusted.delete(app.webContentsId)
     this.deps.windows.delete(app.id)
     this.deps.browser.forgetBlockerCss(app.id)

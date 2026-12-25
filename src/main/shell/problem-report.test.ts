@@ -143,7 +143,7 @@ describe('the three channels', () => {
       ...options.env
     }
     registerProblemReportIpc(ipc, guard, env)
-    const call = (channel: string) => handlers.get(channel)!({ sender: {} as WebContents })
+    const call = (channel: string, ...args: unknown[]) => handlers.get(channel)!({ sender: {} as WebContents }, ...(channel === Channel.saveProblemReport && args.length === 0 ? [''] : args))
     return { env, guard, log, call, trust: (value: boolean) => void (trusted = value), channels: () => [...handlers.keys()].sort() }
   }
 
@@ -195,6 +195,18 @@ describe('the three channels', () => {
     expect(readFileSync(chosen, 'utf8')).toBe(shown)
     expect(readFileSync(chosen, 'utf8')).not.toContain('a line that came after')
     expect(t.env.owner).toHaveBeenCalled()
+  })
+
+  it('writes the person’s own words into the saved report, and refuses anything that is not a text of the field', async () => {
+    const t = setup()
+    await t.call(Channel.problemReport)
+    const chosen = join(dir, 'mots.txt')
+    electron.showSaveDialog.mockResolvedValue({ canceled: false, filePath: chosen })
+    expect(await t.call(Channel.saveProblemReport, 'la page se fige')).toEqual({ status: 'saved', file: 'mots.txt' })
+    expect(readFileSync(chosen, 'utf8')).toContain('Ce qui s’est passé\nla page se fige\n')
+    electron.showSaveDialog.mockClear()
+    for (const words of [42, null, { text: 'x' }, 'x'.repeat(3001)]) expect(await t.call(Channel.saveProblemReport, words), String(words).slice(0, 20)).toMatchObject({ status: 'failed' })
+    expect(electron.showSaveDialog).not.toHaveBeenCalled()
   })
 
   it('saves nothing before a report was given, and for a sender that is not one of the application’s own pages', async () => {

@@ -5,7 +5,8 @@ import type { UiSnapshot } from '@shared/ipc'
 import type { Settings } from '@shared/model'
 import { FOCUS_MINUTES_MAX, FOCUS_MINUTES_MIN, focusState, formatClock, parseClock, startFocusPatch, stopFocusPatch } from '@shared/focus-mode'
 import { t, tp } from '@shared/i18n'
-import { Check, Group, Row, Subpage } from './settings-parts'
+import { Check, Group, Row, Subpage, SubpageEmpty } from './settings-parts'
+import { Button } from './ui/controls'
 import { SiteList } from './KeyExtSettings'
 import { Select } from './ui/Select'
 
@@ -22,7 +23,12 @@ const DAY_KEYS = { 0: 'focus.day-0', 1: 'focus.day-1', 2: 'focus.day-2', 3: 'foc
 
 export function FocusSettings({ snapshot, update }: Props) {
   const { settings } = snapshot.state
-  if (!settings.focusMode) return null
+  if (!settings.focusMode) {
+    return (
+      <SubpageEmpty id="focus" icon="focus" title={t('settings.empty-focus-title')} text={t('settings.empty-focus-text')}
+        action={<Button onClick={() => update({ focusMode: true })}>{t('settings.empty-focus-action')}</Button>} />
+    )
+  }
   const state = focusState(settings, Date.now())
   const lengths = TIMER_CHOICES.includes(settings.focusMinutes as (typeof TIMER_CHOICES)[number]) ? TIMER_CHOICES : [...TIMER_CHOICES, settings.focusMinutes].sort((a, b) => a - b)
   const running = state.active && state.by === 'timer'

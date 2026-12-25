@@ -26,6 +26,7 @@ import { BackgroundVideo, Sidebar } from './Sidebar'
 import { SpaceCustomize } from './SpaceCustomize'
 import { WebToolsSettings } from './WebToolsSettings'
 import { BuiltinBackgroundChoices, SpaceMediaPanel } from './SpaceMediaPanel'
+import { ThemeBackground } from './ThemeBackground'
 import { ThemeEditor } from './ThemeEditor'
 
 type Element = ReactElement<Record<string, unknown>>
@@ -308,13 +309,20 @@ describe('the Pause / Lire control of a video background', () => {
     const paused = { ...video, paused: true }
     for (const node of [createElement(SpaceCustomize, { spaceId: space.id }), createElement(ThemeEditor, { spaceId: space.id })]) {
       holder.dispatched.length = 0
-      const panel = elementsOf(node).find((element) => element.type === SpaceMediaPanel)
+      const panel = elementsOf(node).find((element) => element.type === SpaceMediaPanel || element.type === ThemeBackground)
       expect(panel?.props['forceReduceMotion']).toBe(true)
       ;(panel?.props['onBackgroundChange'] as (background: SpaceBackground) => void)(paused)
       expect(holder.dispatched).toEqual([{ type: 'space/update', id: space.id, patch: { background: paused } }])
     }
   })
 })
+
+/** A video that comes with Lucium, picked in either panel: the choices of « Personnaliser l'espace », or the block of the theme panel. */
+const chooseVideo = (node: ReactElement, filename: string): void => {
+  const found = elementsOf(node).find((element) => element.type === BuiltinBackgroundChoices || element.type === ThemeBackground)!
+  if (found.type === ThemeBackground) (found.props['onMediaChange'] as (media: { filename: string; mimeType: string }) => void)({ filename, mimeType: 'video/mp4' })
+  else (found.props['onChoose'] as (filename: string) => void)(filename)
+}
 
 describe('the videos Lucium comes with, in the panel that chooses the media', () => {
   it('are all offered by name, the one the space has pressed', () => {
@@ -332,8 +340,7 @@ describe('the videos Lucium comes with, in the panel that chooses the media', ()
     holder.snapshot = { state, extensions: [], downloads: [], runtime: { tabs: {} } }
     for (const node of [createElement(SpaceCustomize, { spaceId: space.id }), createElement(ThemeEditor, { spaceId: space.id })]) {
       holder.dispatched.length = 0
-      const choices = elementsOf(node).find((element) => element.type === BuiltinBackgroundChoices)
-      ;(choices?.props['onChoose'] as (filename: string) => void)('lucium-aurores-boreales.mp4')
+      chooseVideo(node, 'lucium-aurores-boreales.mp4')
       expect(holder.dispatched).toEqual([{ type: 'space/update', id: space.id, patch: { background: expect.objectContaining({ type: 'video', value: 'lucium-aurores-boreales.mp4', muted: true, loop: true }) } }])
     }
   })
@@ -345,8 +352,7 @@ describe('the videos Lucium comes with, in the panel that chooses the media', ()
     holder.snapshot = { state: toned, extensions: [], downloads: [], runtime: { tabs: {} } }
     for (const node of [createElement(SpaceCustomize, { spaceId: space.id }), createElement(ThemeEditor, { spaceId: space.id })]) {
       holder.dispatched.length = 0
-      const choices = elementsOf(node).find((element) => element.type === BuiltinBackgroundChoices)
-      ;(choices?.props['onChoose'] as (filename: string) => void)('lucium-temple-brume.mp4')
+      chooseVideo(node, 'lucium-temple-brume.mp4')
       expect(holder.dispatched).toEqual([{ type: 'space/update', id: space.id, patch: { background: { type: 'video', value: 'lucium-temple-brume.mp4', muted: true, loop: true, veilColor: '#0b0c12', veil: 15, textColor: '#ffffff' } } }])
       expect(holder.dispatched).toEqual([{ type: 'space/update', id: space.id, patch: { background: builtinBackground('lucium-temple-brume.mp4') } }])
     }
@@ -366,7 +372,7 @@ describe('the videos Lucium comes with, in the panel that chooses the media', ()
       holder.snapshot = { state: run(state, { type: 'space/update', id: space.id, patch: { background: before } }), extensions: [], downloads: [], runtime: { tabs: {} } }
       for (const node of [createElement(SpaceCustomize, { spaceId: space.id }), createElement(ThemeEditor, { spaceId: space.id })]) {
         holder.dispatched.length = 0
-        const panel = elementsOf(node).find((element) => element.type === SpaceMediaPanel)
+        const panel = elementsOf(node).find((element) => element.type === SpaceMediaPanel || element.type === ThemeBackground)
         ;(panel?.props['onMediaChange'] as (given: typeof media) => void)(media)
         expect(holder.dispatched).toEqual([{ type: 'space/update', id: space.id, patch: { background } }])
       }

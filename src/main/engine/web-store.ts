@@ -469,14 +469,13 @@ export class WebStore {
         await rm(staged, { recursive: true, force: true })
         return deny
       }
+      // Prepared where it was reviewed: a folder whose content scripts cannot be kept off the store never reaches the installed ones.
+      await prepareContentPreludeSafely(files.staged.dir)
       // The reviewed folder moves in as it is: the library then finds it installed and only loads it (no second download).
       const target = extensionDirectory(root, profileId, id)
       await mkdir(profileDirectory(root, profileId), { recursive: true, mode: 0o700 })
       await rm(target, { recursive: true, force: true })
       await rename(staged, target)
-      // The manifest is in the `<version>_0` folder, not in the folder of the extension.
-      const installed = await this.versionFolder(target)
-      if (installed !== null) await prepareContentPreludeSafely(installed)
       // The library loads the extension as soon as this returns: the session must carry the scripts extensions need by then.
       this.host.prepareLoad(profileId)
       // Once the files are in place, and before the library loads them: its worker finds the proxy its own when it starts.
@@ -737,6 +736,14 @@ export class WebStore {
       if (!allowed) return 'declined'
       const folder = files.staged.dir
       const destination = join(extensionDirectory(root, profileId, extensionId), folder.split(sep).pop()!)
+      // Before the installed version is taken out: it is the one that stays when the new one cannot be kept off the store.
+      try {
+        await prepareContentPreludeSafely(folder)
+      } catch (error) {
+        console.error(`[webstore] the update of ${extensionId} in profile ${profileId} is refused, the installed version is kept:`, error)
+        this.host.notify(t('web-store.la-mise-a-jour-n-a-pas-pu-etre-chargee-la-version'))
+        return 'declined'
+      }
       this.host.unload(profileId, extensionId)
       try {
         await rm(destination, { recursive: true, force: true })
@@ -749,7 +756,6 @@ export class WebStore {
         this.host.notify(t('web-store.la-mise-a-jour-n-a-pas-pu-etre-chargee-la-version'))
         return 'declined'
       }
-      await prepareContentPreludeSafely(destination)
       this.host.prepareLoad(profileId)
       try {
         await session.extensions.loadExtension(destination)

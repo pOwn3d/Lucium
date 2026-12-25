@@ -11,11 +11,12 @@ interface Calls {
   queried: string[]
   opened: string[]
   registered: string[]
+  chosen: number
 }
 
 /** Ports of one system; what a test does not set is the system's most usual answer (a built application, nothing registered, Edge as the choice). */
 function ports(platform: PlatformId, set: Partial<DefaultBrowserPorts> = {}): { ports: DefaultBrowserPorts; calls: Calls } {
-  const calls: Calls = { queried: [], opened: [], registered: [] }
+  const calls: Calls = { queried: [], opened: [], registered: [], chosen: 0 }
   return {
     calls,
     ports: {
@@ -25,6 +26,7 @@ function ports(platform: PlatformId, set: Partial<DefaultBrowserPorts> = {}): { 
       setClient: (scheme) => (calls.registered.push(scheme), true),
       queryRegistry: async (key) => (calls.queried.push(key), printed('MSEdgeHTM')),
       linuxWebBrowser: async () => 'lucium.desktop',
+      setLinuxWebBrowser: async () => void calls.chosen++,
       openSettings: async (url) => void calls.opened.push(url),
       ...set
     }
@@ -190,5 +192,31 @@ describe('what the menu entry says once the request is answered', () => {
   it('keeps the macOS wording for a request the system took, and warns when nothing happened', () => {
     expect(defaultBrowserNotice('done')).toEqual({ type: 'info', message: t('app.lucium-est-propose-comme-navigateur-par'), detail: t('app.macos-peut-demander-une-confirmation') })
     expect(defaultBrowserNotice('failed')).toEqual({ type: 'warning', message: t('app.impossible-de-s-enregistrer-comme-navigateur'), detail: t('app.ouvrez-l-application-installee-puis-reessayez') })
+  })
+})
+
+describe('making Lucium the default browser of a Linux desktop', () => {
+  it('asks the desktop too, once the schemes are registered: Xfce does not follow the schemes alone', async () => {
+    const { ports: p, calls } = ports('linux')
+    expect(await makeDefaultBrowser(p)).toBe('done')
+    expect(calls.registered).toEqual(['http', 'https'])
+    expect(calls.chosen).toBe(1)
+  })
+
+  it('says it failed, and logs why, when the desktop refuses the choice', async () => {
+    const warned = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const { ports: p } = ports('linux', { setLinuxWebBrowser: () => Promise.reject(new Error('xdg-settings exited with 2')) })
+    expect(await makeDefaultBrowser(p)).toBe('failed')
+    expect(warned).toHaveBeenCalledWith(expect.stringContaining('[default-browser]'), 'xdg-settings exited with 2')
+  })
+
+  it('does not ask the desktop when a scheme was refused, from a development copy, or on another system', async () => {
+    const refused = ports('linux', { setClient: () => false })
+    expect(await makeDefaultBrowser(refused.ports)).toBe('failed')
+    const dev = ports('linux', { built: false })
+    expect(await makeDefaultBrowser(dev.ports)).toBe('failed')
+    const mac = ports('darwin')
+    expect(await makeDefaultBrowser(mac.ports)).toBe('done')
+    expect([refused.calls.chosen, dev.calls.chosen, mac.calls.chosen]).toEqual([0, 0, 0])
   })
 })

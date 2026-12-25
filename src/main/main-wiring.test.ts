@@ -57,6 +57,49 @@ describe('the start of the main process', { timeout: 30_000 }, () => {
   })
 })
 
+describe('the name the engine’s own requests go by (the Widevine update of the DRM build, docs/drm.md §7)', () => {
+  const OWN = 'Mozilla/5.0 (Macintosh) Lucium/1.1.0 Chrome/156.0.8078.48 Electron/45.5.0 Safari/537.36'
+
+  it('is a plain Chrome before the application is ready, and the default session keeps the application’s own from before the first window', async () => {
+    const before = Object.getOwnPropertyDescriptor(process.versions, 'chrome')
+    Object.defineProperty(process.versions, 'chrome', { value: '156.0.8078.48', configurable: true })
+    const electron = (await import('electron')) as unknown as { app: { userAgentFallback: string } }
+    const { defaultSession } = await import('./engine/engine-constructed.test-support')
+    const fallback = electron.app.userAgentFallback
+    electron.app.userAgentFallback = OWN
+    const { windowsWorld } = await import('./shell/own-windows.test-support')
+    // Electron fixes the user agent of a web contents as it is made: the session must be pinned while no window exists yet.
+    const windowsAtPin: number[] = []
+    const pinned = vi.spyOn(defaultSession, 'setUserAgent').mockImplementation(() => void windowsAtPin.push(windowsWorld.made.length))
+    try {
+      const main = await run()
+      expect(main.world.agentAtReady).toMatch(/ Chrome\/156\.0\.0\.0 Safari\/537\.36$/)
+      expect(main.world.agentAtReady).not.toMatch(/Lucium|Electron/)
+      expect(windowsWorld.made.length).toBeGreaterThan(0)
+      expect(windowsAtPin[0]).toBe(0)
+      // Once for the first window, once again as the engine starts: never anything but the application's own.
+      expect(pinned.mock.calls).toEqual([[OWN], [OWN]])
+    } finally {
+      pinned.mockRestore()
+      electron.app.userAgentFallback = fallback
+      if (before) Object.defineProperty(process.versions, 'chrome', before)
+      else delete (process.versions as unknown as Record<string, unknown>)['chrome']
+    }
+  })
+})
+
+describe('a client certificate', () => {
+  it('is asked of the engine with the signal that withdraws the question once another page was answered', async () => {
+    const main = await run()
+    const { ElectronEngine } = await import('./engine/electron-engine')
+    const asked = vi.spyOn(ElectronEngine.prototype, 'askClientCertificate').mockReturnValue(Promise.resolve('gone'))
+    const contents = { session: {} }
+    for (const listener of main.listeners('select-client-certificate')) listener({ preventDefault: () => undefined }, contents, 'intranet.example:443', [], () => undefined)
+    await vi.waitFor(() => expect(asked).toHaveBeenCalledExactlyOnceWith(contents, 'intranet.example', [], expect.any(AbortSignal)))
+    asked.mockRestore()
+  })
+})
+
 describe('the net for what nobody handled (rejection-log.ts)', () => {
   it('is installed when the application is not run as the engine test, for the rejections and for the exceptions', async () => {
     const main = await run()
@@ -769,6 +812,8 @@ describe('the lock of a space alone, the windows of the extensions and the annot
     const { PageAnnotate } = await import('./shell/page-annotate')
     const extensions = vi.spyOn(ElectronEngine.prototype, 'closeLockedExtensionWindows')
     const annotation = vi.spyOn(PageAnnotate.prototype, 'closeLocked')
+    const { TextTranslateWindow } = await import('./shell/text-translate-window')
+    const translation = vi.spyOn(TextTranslateWindow.prototype, 'closeLocked')
     const lock = (await import('./lock-service')).getLockService()!
     vi.spyOn(lock, 'isSpaceLocked').mockReturnValue(true)
     ;(lock as unknown as { emit(): void }).emit()
@@ -779,5 +824,6 @@ describe('the lock of a space alone, the windows of the extensions and the annot
     vi.spyOn(lock, 'isAppLocked').mockReturnValue(true)
     expect(hidden('a-profile-no-space-has')).toBe(true)
     expect(annotation).toHaveBeenCalledTimes(1)
+    expect(translation).toHaveBeenCalledTimes(1)
   })
 })

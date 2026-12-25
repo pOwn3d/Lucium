@@ -40,6 +40,7 @@ import { AutoReloader } from './auto-reload'
 import { showSystemNotice } from './system-notice'
 import { batterySaver } from './battery-saver'
 import { energyWatch } from './energy-watch'
+import { differentiateOfSnapshot, systemDifferentiate } from './system-differentiate'
 import { scrollBarsOfSnapshot, systemScrollBars } from './system-scroll-bars'
 import { littleShortcutOfSnapshot } from './little-shortcut'
 import { shortcutDeliveryOfSnapshot } from './shortcut-delivery'
@@ -65,6 +66,7 @@ import { processMeter } from './process-meter'
 import { lookAt } from './live-fetch'
 import { liveTokenStore } from './live-tokens-electron'
 import { webAppRequest, type WebAppRequest } from '@shared/web-apps'
+import { placeTabOf } from './extension-places'
 import { addBounded } from '@shared/bounded'
 import { gateWebHardware } from './hardware-gate'
 import { getLockService } from '../lock-service'
@@ -127,9 +129,11 @@ export class Browser extends BrowserLayout {
         // The tab shown in a window: the library only knows the window that last had the focus among those that had a page, which is not always the one clicked.
         activeTabOf: (windowId, profileId) => {
           const shown = [...this.group].find((b) => b.win.id === windowId)?.activeTabFor(profileId)
-          return shown ? this.engine.tabNumberOf(shown.id) : undefined
+          if (shown) return this.engine.tabNumberOf(shown.id)
+          // A mini window or a web application that offers an extension: its popup acts on the page it shows.
+          return placeTabOf({ engine: this.engine, state: () => this.store.get() }, windowId, profileId)
         },
-        hasWindow: (windowId) => [...this.group].some((b) => !b.win.isDestroyed() && b.win.id === windowId),
+        hasWindow: (windowId) => [...this.group].some((b) => !b.win.isDestroyed() && b.win.id === windowId) || placeTabOf({ engine: this.engine, state: () => this.store.get() }, windowId) !== undefined,
         // The lock hides a tab: its space is locked, or the application is. An extension may not capture the sound of it (shared/tab-capture.ts: `targetRefusal`).
         tabLocked: (tabNumber) => {
           const pageId = this.engine.pageIdOfTabNumber(tabNumber)
@@ -213,6 +217,13 @@ export class Browser extends BrowserLayout {
     this.unsubscribeSaver = batterySaver().subscribe(() => this.applySaver())
     this.unsubscribeEnergy = energyWatch().subscribe(() => this.publish())
     this.unsubscribeScrollBars = systemScrollBars().onChange(() => this.publish())
+    this.unsubscribeDifferentiate = systemDifferentiate().onChange(() => this.publish())
+    if (!this.isPrivate()) {
+      this.unsubscribeSiteIcons = this.engine.onSiteIconsAgain((count) => {
+        this.siteIconRetries = count
+        this.publish()
+      })
+    }
     if (!this.isPrivate() && !this.isSecondary()) {
       // The interface draws the icon of a site from the copy the engine keeps of it (engine/site-icons.ts). For an icon no page of this run declared (a tab
       // restored and not loaded yet, a favourite, a bookmark), the engine asks here which profile shows it: this window first, then the others of the group.
@@ -485,6 +496,8 @@ export class Browser extends BrowserLayout {
     this.unsubscribeSaver?.()
     this.unsubscribeEnergy?.()
     this.unsubscribeScrollBars?.()
+    this.unsubscribeDifferentiate?.()
+    this.unsubscribeSiteIcons?.()
     this.pageWatcher?.stop()
     this.stopWatchingScreen()
     this.unsubscribeBlocking?.()
@@ -521,6 +534,9 @@ export class Browser extends BrowserLayout {
     this.permissionPages.clear()
     for (const { resolve } of this.authAnswers.values()) resolve(null)
     this.authAnswers.clear()
+    // The window goes with its pages: nothing is said to the servers that wait.
+    for (const { resolve } of this.certificateAnswers.values()) resolve('gone')
+    this.certificateAnswers.clear()
     for (const answer of this.reviewAnswers.values()) answer(false)
     this.reviewAnswers.clear()
     this.reviewShown.clear()
@@ -566,6 +582,8 @@ export class Browser extends BrowserLayout {
       ...this.videoPauseOfSnapshot(),
       // The system always shows the scroll bars: the lists that hide theirs draw them (shared/scroll-bars.ts).
       ...scrollBarsOfSnapshot(),
+      ...differentiateOfSnapshot(),
+      ...(this.siteIconRetries > 0 ? { iconRetries: this.siteIconRetries } : {}),
       // The build carries a test update channel (a second sealed address): the Settings offer the choice only then.
       ...testChannelOfSnapshot(),
       ...updatesByHandOfSnapshot(),

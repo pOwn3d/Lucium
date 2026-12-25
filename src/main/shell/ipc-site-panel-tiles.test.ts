@@ -38,9 +38,9 @@ describe('the tile « Annoter la page »', () => {
 })
 
 describe('the tile « Partager »', () => {
-  it('opens the share menu of the page on screen, for the window that asked, with the store of the main process', () => {
+  it('opens the share menu of the page on screen, for the window that asked, with its browser and the store of the main process', () => {
     sendFrom(1, Channel.shareSite)
-    expect(done.shared).toEqual([[store, win]])
+    expect(done.shared).toEqual([[browser.self, store, win]])
   })
 
   it('is ignored from a page that is no surface of ours', () => {

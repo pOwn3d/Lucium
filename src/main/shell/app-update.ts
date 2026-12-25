@@ -29,7 +29,7 @@ import { compareVersions } from '@shared/versions'
 import { packageFileName, packageInstallCommand, type PackageFormat } from '@shared/linux-install'
 import { installerClaim, type InstallerDownload } from '../update-installer-file'
 import { failureReason } from './windows-update'
-import { discardStagedUpdate, LUCIUM_BUNDLE_ID, systemStaging } from './squirrel-staging'
+import { discardStagedUpdate, LUCIUM_BUNDLE_ID, stagedVersion, systemStagedRead, systemStaging } from './squirrel-staging'
 
 /** What the installer uses of Electron's autoUpdater. */
 export interface NativeUpdater {
@@ -88,6 +88,11 @@ export interface UpdateInstallerDeps {
    * cannot be dropped, and says so.
    */
   discard?: () => Promise<void>
+  /**
+   * The version of the application Squirrel staged, null when it cannot be read. Squirrel reads the feed itself, without the signature Lucium
+   * checks: what it staged must be the version the signed feed offered, or it is dropped. Absent, the name Squirrel gives is taken.
+   */
+  staged?: () => Promise<string | null>
   /**
    * What must be done before Squirrel replaces the application (the custom icon taken off the bundle, app-icon.ts): waited for before « Installer et
    * relancer » and before the quit that installs a downloaded update (update-quit-check.ts). It never stops the installation: a failure is written to
@@ -232,18 +237,40 @@ export class UpdateInstaller implements Installer {
       else this.deps.report(reason)
     })
     updater.on('update-downloaded', (_event: unknown, _notes: unknown, releaseName: unknown) => {
-      this.ready = true
-      // Squirrel reads the feed again at the click: what it downloaded may be newer than the offer read earlier (`asked`).
-      const downloaded = downloadedVersion(releaseName)
-      if (downloaded === null) {
-        const named = typeof releaseName === 'string' ? JSON.stringify(releaseName.slice(0, 60)) : 'none'
-        this.deps.log?.(`[update] the downloaded update names no readable version (release name: ${named}): the version the user was offered (${this.asked || 'none'}) stands for it`)
-      }
-      this.readyAs = downloaded ?? this.asked
-      this.finish({ kind: 'downloaded' })
+      if (!this.deps.staged) return this.accept(releaseName, null)
+      void this.deps
+        .staged()
+        .then(async (version) => {
+          if (version === null || this.asked === '' || compareVersions(version, this.asked) === 0) return this.accept(releaseName, version)
+          this.deps.log?.(`[update] the staged application is ${JSON.stringify(version.slice(0, 32))}, not the ${this.asked} that was offered: it is dropped`)
+          try {
+            if (!this.deps.discard) throw new Error('this run has no way to take back what Squirrel staged')
+            await this.deps.discard()
+          } catch (error) {
+            this.deps.log?.(`[update] what Squirrel staged could not be removed, it may be installed when Lucium ends: ${error instanceof Error ? error.message : String(error)}`)
+          }
+          this.finish({ kind: 'failed', reason: t('app-update.la-version-telechargee-n-est-pas-celle-proposee') })
+        })
+        .catch((error: unknown) => {
+          this.deps.log?.(`[update] the staged application could not be checked: ${error instanceof Error ? error.message : String(error)}`)
+          this.finish({ kind: 'failed', reason: installFailureReason(error as InstallError) })
+        })
     })
     updater.on('update-not-available', () => this.finish({ kind: 'not-available' }))
     updater.on('before-quit-for-update', () => this.deps.prepareQuit())
+  }
+
+  /** The download is kept: it is named after the staged application when it was read, else as Squirrel names it, else as it was asked. */
+  private accept(releaseName: unknown, staged: string | null): void {
+    this.ready = true
+    // Without the staged application: Squirrel reads the feed again at the click, and may name a version newer than the offer read earlier (`asked`).
+    const downloaded = staged ?? downloadedVersion(releaseName)
+    if (downloaded === null) {
+      const named = typeof releaseName === 'string' ? JSON.stringify(releaseName.slice(0, 60)) : 'none'
+      this.deps.log?.(`[update] the downloaded update names no readable version (release name: ${named}): the version the user was offered (${this.asked || 'none'}) stands for it`)
+    }
+    this.readyAs = downloaded ?? this.asked
+    this.finish({ kind: 'downloaded' })
   }
 
   private finish(outcome: DownloadOutcome): void {
@@ -282,6 +309,7 @@ export function createUpdateInstaller(feed: () => string | null, prepareQuit: ()
     prepareQuit,
     beforeInstall,
     discard: () => discardStagedUpdate(systemStaging(LUCIUM_BUNDLE_ID)),
+    staged: () => stagedVersion(systemStagedRead(LUCIUM_BUNDLE_ID)),
     report: (reason) =>
       void dialog.showMessageBox({ type: 'warning', message: t('app-update.la-mise-a-jour-n-a-pas-pu-etre-installee'), detail: reason }).catch((error: unknown) => console.error('[update] the failure could not be shown:', error)),
     log: (line) => console.warn(line)

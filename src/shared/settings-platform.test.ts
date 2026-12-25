@@ -34,7 +34,7 @@ describe.each(['win32', 'linux'])('settings without effect on %s', (platform) =>
   })
 
   it('asks the translation without offering the one of the system, and does not write its switch', () => {
-    const question = guideQuestionsOf('all', platform).find((one) => one.id === 'traduction')!
+    const question = guideQuestionsOf('tools', platform).find((one) => one.id === 'traduction')!
     expect(question.answers.map((answer) => answer.id)).toEqual(['modeles', 'non'])
     expect(question.answers[0]).toMatchObject({ recommended: true, patch: { translateLocal: true } })
     expect(question.answers[0]!.patch).not.toHaveProperty('translateSystemEngine')
@@ -89,7 +89,7 @@ describe.each(['darwin', undefined])('on macOS (platform %s)', (platform) => {
   it('keeps every row, count, answer, card and the glass', () => {
     expect(keys.filter((key) => !settingShown(key, platform))).toEqual([])
     expect(allModifiedKeys(changed, undefined, platform)).toEqual(allModifiedKeys(changed))
-    expect(guideQuestionsOf('all', platform).find((one) => one.id === 'traduction')!.answers.map((answer) => answer.id)).toEqual(['macos', 'modeles', 'non'])
+    expect(guideQuestionsOf('tools', platform).find((one) => one.id === 'traduction')!.answers.map((answer) => answer.id)).toEqual(['macos', 'modeles', 'non'])
     expect(discoverEntriesFor(platform ?? 'darwin').map((entry) => entry.id)).toEqual(expect.arrayContaining(CARDS))
     expect(drawnLook(changed, platform)).toBe(changed)
   })

@@ -37,7 +37,7 @@ vi.mock('node:fs', async (original) => {
 })
 
 import { CaptureShelf } from './capture-shelf'
-import { captureActivePage, captureActivePagePortrait, captureSelection, captureSelectionOrTell, deliverCapture, finishAnnotation, saveCapture, saveCaptureAs, type AnnotateHost } from './capture'
+import { captureActivePage, captureActivePagePortrait, captureSelection, captureSelectionOrTell, deliverCapture, finishAnnotation, saveCapture, saveCaptureAs, takeAnnotatedPage, type AnnotateHost } from './capture'
 import { forgetFileLibrary, handleFileLibrary, type FileLibraryEnv } from './file-library'
 import { renderPortrait } from './portrait'
 import { tempDir } from '../temp-dir'
@@ -515,5 +515,42 @@ describe('the buttons under a chosen zone (board B01)', () => {
     expect(existsSync(chosen)).toBe(true)
     expect(clipboardWrite).not.toHaveBeenCalled()
     expect(files()).toEqual([])
+  })
+})
+
+describe('takeAnnotatedPage', () => {
+  const page = (b: ReturnType<typeof browser>) => ({ ...b.host, capture: async () => pngOf(800, 600), capturingPrivately: () => false })
+
+  // Guard: the sheet opens on the held picture, marked as an annotated page, even with the annotation sheet of captures off; nothing is written.
+  it('opens the sheet of the annotated page, only when called, and writes nothing', async () => {
+    const b = browser(false)
+    const open = await takeAnnotatedPage(page(b))
+    expect(b.t.panel).toBeNull()
+    open()
+    expect(b.t.panel).toMatchObject({ panel: 'annotate', drawn: true, width: 800, height: 600 })
+    expect(() => files()).toThrow()
+  })
+
+  // Guard: « les dessins ne sont pas gardés » : copying that picture writes no file.
+  it('copies the picture without keeping a file of it', async () => {
+    const b = browser()
+    ;(await takeAnnotatedPage(page(b)))()
+    const id = (b.t.panel as { id: string }).id
+    expect(await finishAnnotation(b.host, { id, action: 'copy', png: pngOf(800, 600) })).toEqual({ ok: true })
+    expect(clipboardWrite).toHaveBeenCalledTimes(1)
+    expect(() => files()).toThrow()
+  })
+
+  it('tells the person when another panel keeps the place', async () => {
+    const b = browser()
+    b.t.refuseOverlay = true
+    ;(await takeAnnotatedPage(page(b)))()
+    expect(b.t.toasts).toHaveLength(1)
+    expect(b.shelf.holding()).toBe(false)
+  })
+
+  it('rejects when there is no picture', async () => {
+    const b = browser()
+    await expect(takeAnnotatedPage({ ...page(b), capture: async () => null })).rejects.toThrow()
   })
 })

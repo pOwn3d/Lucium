@@ -1,4 +1,5 @@
 import { App } from './App'
+import { IconRetries } from './icon-retries'
 import { mountRoot } from './root'
 import './styles.css'
 import './roles.css'
@@ -13,5 +14,9 @@ lockDocumentDrops()
 // The shell recognises a shortcut held with Option (the switcher of tabs on ⌥A) by the layout the window reads.
 reportKeyboardLayout((characters) => api().keyboardLayout(characters), (listener) => api().onWindowFocus(listener))
 
-mountRoot(<App />)
+mountRoot(
+  <IconRetries>
+    <App />
+  </IconRetries>
+)
 greyDisabledActions()

@@ -12,6 +12,11 @@ describe('the icon of each command of the bar', () => {
     for (const [action, name] of Object.entries(ACTION_ICON_NAMES)) expect(files.has(`lucium-${name}.svg`), `${action} → ${name}`).toBe(true)
   })
 
+  // Design choice 3: every « Vider le cache » shows the broom, the bin is for erasing data.
+  it('is the broom for « Vider le cache et recharger »', () => {
+    expect(ACTION_ICON_NAMES['clear-site-cache']).toBe('cache-clear')
+  })
+
   it('is never the bolt that stood for every command', () => {
     for (const [action, name] of Object.entries(ACTION_ICON_NAMES)) expect(name, action).not.toBe('bolt')
   })

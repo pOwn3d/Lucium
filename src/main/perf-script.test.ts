@@ -37,7 +37,8 @@ const STAND_IN_LIFE_MS = 90_000
  */
 const standIn = (shownDelayMs: number) => `#!${process.execPath}
 import { spawn } from 'node:child_process'
-import { appendFileSync } from 'node:fs'
+import { appendFileSync, existsSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 const scenario = process.env.LUCIUM_PERF_SCENARIO
 const log = (pid) => process.env.PERF_FAKE_LOG && appendFileSync(process.env.PERF_FAKE_LOG, pid + '\\n')
 const children = []
@@ -55,6 +56,10 @@ const stop = () => {
 log(process.pid)
 setTimeout(() => console.log('LUCIUM_PERF_SHOWN 250'), ${shownDelayMs})
 setTimeout(() => {
+  if (scenario === 'startup-profile') {
+    const profile = process.argv.find((arg) => arg.startsWith('--user-data-dir='))?.slice('--user-data-dir='.length)
+    if (!existsSync(join(profile, 'state.json')) || JSON.parse(readFileSync(join(profile, 'state.json'), 'utf8')).tabs.length !== 200) return console.log('LUCIUM_PERF_ERROR no seeded state in the profile')
+  }
   if (scenario === 'tabs-50') return console.log('LUCIUM_PERF_ERROR la page 3 (/p/3) ne s’est pas chargée en 20000 ms')
   start('gpu-process')
   start('utility')
@@ -213,6 +218,13 @@ describe('scripts/perf.mjs: the command line', { timeout: 30_000 }, () => {
 })
 
 describe.runIf(process.platform !== 'win32')('scripts/perf.mjs: a run against a stand-in for the application', { timeout: 90_000 }, () => {
+  it('gives the start-up with a filled profile its state before the application starts', () => {
+    const outcome = perf(['--electron-path', fake, '--only', 'startup-profile', '--startup-runs', '1'])
+    expect(outcome.stderr).not.toContain('no seeded state')
+    expect(outcome.status).toBe(0)
+    expect(JSON.parse(readFileSync(join(outDirOf(outcome), 'latest.json'), 'utf8')).results['startup-profile'].measures.readyMs).toBeGreaterThan(0)
+  }, 60_000)
+
   it('measures the start-up, checks the budget, writes the table and the JSON, and exits 0', () => {
     const outcome = perf(['--electron-path', fake, '--only', 'startup-cold', '--startup-runs', '2'])
     expect(outcome.status, outcome.stderr).toBe(0)

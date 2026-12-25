@@ -75,6 +75,13 @@ extension BrowserModel {
         flushHistory()
     }
 
+    /// Clears what was visited during `span` in the profile on screen, and writes the file at once.
+    func clearHistory(_ span: HistoryClearSpan) {
+        guard history.clear(profileId: historyProfileId, since: span.start(calendar: .current, now: clock())) else { return }
+        historyLastVisit = [:]
+        flushHistory()
+    }
+
     // MARK: The file
 
     func loadHistory() {

@@ -11,17 +11,22 @@
 // The fix is the one the worker already has: a few lines run first in the isolated world of the content scripts make `chrome.storage.sync` the local area and give
 // `chrome.extension` its flag and constants. They are put in the folder of an extension of the Web Store (never of a folder the user loaded by hand) as a file of ours, listed
 // first in each content script entry of its manifest; the manifest as it was is kept next to it, and is what the manifest is made again from when it cannot be
-// read any more. Only node:fs here, so that every rule can be tested against real files.
+// read any more.
+// The same pass keeps every content script of such an extension off the pages of the Chrome Web Store (`exclude_matches`): that is where extensions are
+// installed, and Chrome lets none of them act there. Only node:fs and pure modules here, so that every rule can be tested against real files.
 
 import { constants } from 'node:fs'
 import { copyFile, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { t } from '@shared/i18n'
+import { STORE_ORIGIN } from '@shared/web-store'
 import { writeDurableFileAsync } from '../durable-write'
 
 /** The file of ours, put in the extension's folder. */
 export const PRELUDE_FILE = 'lucium-content-prelude.js'
 /** The manifest as the store delivered it, kept once. */
 export const MANIFEST_BACKUP = 'manifest.json.lucium-original'
+const STORE_EXCLUSION = `${STORE_ORIGIN}/*`
 
 /**
  * What runs first in the isolated world of an extension's content scripts. `chrome.extension` gets the flag extensions expect (no private windows here, so false).
@@ -114,6 +119,27 @@ export function withContentPrelude(manifest: unknown): Record<string, unknown> |
   return changed ? { ...record, content_scripts: next } : null
 }
 
+/**
+ * The manifest with the pages of the store excluded from every content script entry (a stylesheet and a script of the page's own world included), or null
+ * when there is nothing to add. An `exclude_matches` that is not a list is left as it is: the engine refuses such a manifest.
+ */
+export function withStoreExclusion(manifest: unknown): Record<string, unknown> | null {
+  if (typeof manifest !== 'object' || manifest === null) return null
+  const record = manifest as Record<string, unknown>
+  const scripts = record['content_scripts']
+  if (!Array.isArray(scripts)) return null
+  let changed = false
+  const next = scripts.map((entry: unknown) => {
+    if (typeof entry !== 'object' || entry === null) return entry
+    const script = entry as Record<string, unknown>
+    const excluded = script['exclude_matches'] ?? []
+    if (!Array.isArray(excluded) || excluded.includes(STORE_EXCLUSION)) return entry
+    changed = true
+    return { ...script, exclude_matches: [...(excluded as unknown[]), STORE_EXCLUSION] }
+  })
+  return changed ? { ...record, content_scripts: next } : null
+}
+
 /** Whether the manifest already lists the prelude: the folder was prepared, perhaps by an older version of the prelude. */
 function listsPrelude(manifest: unknown): boolean {
   const scripts = typeof manifest === 'object' && manifest !== null ? (manifest as Record<string, unknown>)['content_scripts'] : undefined
@@ -164,22 +190,24 @@ async function readManifest(folder: string, manifestPath: string): Promise<unkno
 }
 
 /**
- * Puts the prelude in the folder of an extension and lists it in its manifest. The file goes first: a manifest never names a file that is not there. The
- * manifest as it was is copied before it is changed. A folder prepared by an older version of the prelude gets the file of today. Answers whether the folder
- * was changed; throws when it cannot be (the caller carries on without the prelude).
+ * Prepares the folder of an extension: the prelude is put in it and listed in its manifest, and its content scripts are kept off the store. The file goes
+ * first: a manifest never names a file that is not there. The manifest as it was is copied before it is changed. A folder prepared by an older version of
+ * the prelude gets the file of today. Answers whether the folder was changed; throws when it cannot be.
  */
 export async function prepareContentPrelude(folder: string): Promise<boolean> {
   const manifestPath = join(folder, 'manifest.json')
   const manifest = await readManifest(folder, manifestPath)
-  const patched = withContentPrelude(manifest)
-  if (patched === null) {
-    if (!listsPrelude(manifest)) return false
+  const withPrelude = withContentPrelude(manifest)
+  const patched = withStoreExclusion(withPrelude ?? manifest) ?? withPrelude
+  let fileWritten = false
+  if (listsPrelude(patched ?? manifest)) {
     const current = await readFile(join(folder, PRELUDE_FILE), 'utf8').catch(() => null)
-    if (current === PRELUDE_SOURCE) return false
-    await writeFile(join(folder, PRELUDE_FILE), PRELUDE_SOURCE, 'utf8')
-    return true
+    if (current !== PRELUDE_SOURCE) {
+      await writeFile(join(folder, PRELUDE_FILE), PRELUDE_SOURCE, 'utf8')
+      fileWritten = true
+    }
   }
-  await writeFile(join(folder, PRELUDE_FILE), PRELUDE_SOURCE, 'utf8')
+  if (patched === null) return fileWritten
   // A manifest that lists no prelude is the one the store delivered: it is the copy to keep, whatever file already has that name (one the
   // package brought with it would otherwise be what the manifest is made again from). Once the prelude is listed somewhere, the copy that
   // exists is the manifest of the store, and stays (the copy refuses to replace it; that refusal is the expected answer).
@@ -190,12 +218,27 @@ export async function prepareContentPrelude(folder: string): Promise<boolean> {
   return true
 }
 
-/** `prepareContentPrelude` for a load that must go on whatever happens: a failure is logged with the folder, and the extension loads as the store delivered it. */
+/** Whether the manifest of the folder, as it is on the disk, keeps every content script off the store. */
+async function keptOffStore(folder: string): Promise<boolean> {
+  try {
+    return withStoreExclusion(parseManifest(await readFile(join(folder, 'manifest.json'), 'utf8'))) === null
+  } catch {
+    // A manifest that cannot be read proves nothing. The caller logs the failure of the preparation, which is the one to report.
+    return false
+  }
+}
+
+/**
+ * `prepareContentPrelude` for a load: a failure is logged with the folder. The extension still loads without the prelude when its content scripts are
+ * already kept off the store. Otherwise this throws and the folder must not be loaded: a package can make the preparation fail on purpose (a folder
+ * under one of the names written here), and would then be free to act on the pages where extensions are installed.
+ */
 export async function prepareContentPreludeSafely(folder: string): Promise<boolean> {
   try {
     return await prepareContentPrelude(folder)
   } catch (error) {
-    console.error(`[prelude] cannot prepare the content scripts of ${folder}; it loads without:`, error)
-    return false
+    console.error(`[prelude] cannot prepare the content scripts of ${folder}:`, error)
+    if (await keptOffStore(folder)) return false
+    throw new Error(t('web-store.les-scripts-ne-peuvent-pas-etre-ecartes-de-la-boutique'), { cause: error })
   }
 }

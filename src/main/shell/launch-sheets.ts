@@ -1,4 +1,4 @@
-// The sheets a launch may open on its own, once the window is up: the first-launch guide of a new profile, else the welcome (N1), and the news of an update (N9). Never both
+// The sheets a launch may open on its own, once the window is up: the first-launch guide of a new profile (N1), and the news of an update (N9). Never both
 // (a first launch has no "before"), never over a state that existed (`newProfile`: no state file at the launch), and nothing here reaches the network: the news are the
 // changelog that the build put in the application.
 
@@ -45,7 +45,7 @@ export interface LaunchHost {
   }
 }
 
-/** This run of the application opened the first-launch guide or the welcome: it is the person's first session (SPEC § 19.5). */
+/** This run of the application opened the first-launch guide: it is the person's first session (SPEC § 19.5). */
 let firstSession = false
 
 /** True during the first session of a new profile: no suggestion is offered then, and the next launch is free of that. */
@@ -60,16 +60,16 @@ export function resetFirstSessionForTest(): void {
  * Opens the sheet this launch calls for, if any, and notes in the state that it was seen.
  *
  * The first-launch guide (FirstLaunchSheet) opens by itself on a new profile, once (decision of 3 November 2026): `firstLaunchDone` is written
- * as soon as the layer has taken the request, with the welcome and the version as seen, so that neither the welcome nor the news follows it at the
+ * as soon as the layer has taken the request, with the version as seen, so that the news does not follow it at the
  * next launch. A sheet the layer did not take is noted as seen by nothing: a flag written for a sheet nobody saw would lose it for good (the next
  * launch of that profile is no first launch). There is no setting for it: a
- * new profile has only the defaults, so a switch could never be turned off before the one launch it would decide. The welcome sheet stays for a new
- * profile whose guide is already noted as shown. An existing profile sees neither by itself (Aide › Premier lancement opens the guide), whatever its file says: a file written
+ * new profile has only the defaults, so a switch could never be turned off before the one launch it would decide. It is the one welcome of the
+ * application. An existing profile does not see it by itself (Aide › Premier lancement opens the guide), whatever its file says: a file written
  * before the flags existed has `welcomeDone` false (the default) and no `lastSeenVersion`, and it is still a profile that was used (decision of 3 November 2026).
  */
-export function showLaunchSheet(host: LaunchHost, version: string): 'welcome' | 'firstlaunch' | 'whatsnew' | 'restore' | null {
+export function showLaunchSheet(host: LaunchHost, version: string): 'firstlaunch' | 'whatsnew' | 'restore' | null {
   const shown = chooseLaunchSheet(host, version)
-  if (shown === 'firstlaunch' || shown === 'welcome') firstSession = true
+  if (shown === 'firstlaunch') firstSession = true
   if (shown !== null || !host.recovery) return shown
   // After an abnormal exit, and only when no other sheet took the launch (the news of an update, a first launch): one sheet at a time.
   const facts = { abnormal: host.recovery.abnormal, newProfile: host.newProfile, appLocked: host.recovery.appLocked(), offerable: host.recovery.abnormal ? host.recovery.offerable() : 0 }
@@ -86,22 +86,14 @@ function openSheet(host: LaunchHost, request: OverlayRequest): boolean {
   return false
 }
 
-function chooseLaunchSheet(host: LaunchHost, version: string): 'welcome' | 'firstlaunch' | 'whatsnew' | null {
+function chooseLaunchSheet(host: LaunchHost, version: string): 'firstlaunch' | 'whatsnew' | null {
   const settings = host.settings()
-  const fresh = settings.lastSeenVersion === ''
-
   if (host.newProfile && !settings.firstLaunchDone) {
     if (!openSheet(host, { panel: 'firstlaunch' })) return null
     host.update({ firstLaunchDone: true, welcomeDone: true, lastSeenVersion: version })
     return 'firstlaunch'
   }
 
-  if (host.newProfile && !settings.welcomeDone && fresh) {
-    // The first launch ever: the version is noted without news, there is nothing it changed.
-    if (!openSheet(host, { panel: 'welcome' })) return null
-    host.update({ welcomeDone: true, lastSeenVersion: version })
-    return 'welcome'
-  }
   const decision = whatsNewDecision({ enabled: settings.whatsNewSheet, last: settings.lastSeenVersion, current: version })
   if (decision === 'none') return null
   if (decision === 'record') {

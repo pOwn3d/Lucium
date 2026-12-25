@@ -628,3 +628,22 @@ describe('the identifier of a document, which Electron does not tell', () => {
     expect(libraryResult(ctx, 'webNavigation.getAllFrames', [frame])).toStrictEqual([{ frameId: 0, url: 'https://a.example/' }])
   })
 })
+
+describe('the hand-over of a tab that is not of the web', () => {
+  it('never lends a local file, the page of another extension or DevTools, so that activeTab cannot capture them', () => {
+    for (const url of ['file:///x.pdf', `chrome-extension://${OTHER}/vault.html`, 'devtools://devtools/x.html', 'view-source:https://a.example/']) {
+      const grants = new ActiveTabGrants()
+      grants.grant(ID, 1, url)
+      const ctx = { extensionId: ID, access: accessOf({ manifest_version: 3, permissions: ['activeTab'] }), grants }
+      expect(canCaptureTab(ctx, { id: 1, url }), url).toBe(false)
+      expect(grants.has(ID, 1, url), url).toBe(false)
+    }
+  })
+
+  it('still lends the pages of the extension itself', () => {
+    const grants = new ActiveTabGrants()
+    const url = `chrome-extension://${ID}/panel.html`
+    grants.grant(ID, 1, url)
+    expect(grants.has(ID, 1, url)).toBe(true)
+  })
+})

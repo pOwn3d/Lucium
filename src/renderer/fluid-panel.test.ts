@@ -55,6 +55,7 @@ const WINDOWS: Record<string, { fluid: true } | { why: string }> = {
   'tab-card.html': { why: 'a card of fixed width beside the sidebar, sized by the shell' },
   'page-annotate-command.html': { why: 'a palette of fixed width opened over the page' },
   'window-share-command.html': { why: 'a palette of fixed width opened over the page' },
+  'translate-text.html': { why: 'two text fields side by side that take the room of the window: what grows and shrinks is the field, the text keeps its size' },
   'window-share-view.html': { why: 'a transparent view of a shared window: it holds no text of the interface' }
 }
 

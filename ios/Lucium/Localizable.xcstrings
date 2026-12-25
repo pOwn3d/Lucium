@@ -614,19 +614,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Remove from history"
+            "value": "Delete from history"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quitar del historial"
+            "value": "Eliminar del historial"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Retirer de l’historique"
+            "value": "Supprimer de l’historique"
           }
         }
       }
@@ -2273,6 +2273,28 @@
         }
       }
     },
+    "conflict.setting.reader-themes": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reading themes"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temas de lectura"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thèmes de lecture"
+          }
+        }
+      }
+    },
     "conflict.setting.search-url-template": {
       "localizations": {
         "en": {
@@ -2674,19 +2696,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cancel"
+            "value": "Stop"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cancelar"
+            "value": "Detener"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Annuler"
+            "value": "Arrêter"
           }
         }
       }
@@ -2708,7 +2730,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vider la liste"
+            "value": "Effacer la liste"
           }
         }
       }
@@ -3272,7 +3294,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aucun signet pour l’instant. Ouvrez une page, puis choisissez « Ajouter aux signets » dans le menu de la page."
+            "value": "Aucun signet pour l’instant. Ouvrez une page, puis choisissez « Ajouter aux signets » dans le menu de la page."
           }
         }
       }
@@ -3418,7 +3440,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vider la liste « À lire plus tard » ?"
+            "value": "Vider la liste « À lire plus tard » ?"
           }
         }
       }
@@ -3440,7 +3462,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rien à lire plus tard. Ouvrez une page, puis choisissez « Lire plus tard » dans le menu de la page : son onglet se ferme et la page vous attend ici."
+            "value": "Rien à lire plus tard. Ouvrez une page, puis choisissez « Lire plus tard » dans le menu de la page : son onglet se ferme et la page vous attend ici."
           }
         }
       }
@@ -3682,7 +3704,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cette page était déjà dans « À lire plus tard ». L’onglet est fermé."
+            "value": "Cette page était déjà dans « À lire plus tard ». L’onglet est fermé."
           }
         }
       }
@@ -3704,7 +3726,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "La liste « À lire plus tard » est pleine : retirez une page pour en ajouter une autre. L’onglet reste ouvert."
+            "value": "La liste « À lire plus tard » est pleine : retirez une page pour en ajouter une autre. L’onglet reste ouvert."
           }
         }
       }
@@ -3726,7 +3748,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enregistré dans « À lire plus tard ». L’onglet est fermé."
+            "value": "Enregistré dans « À lire plus tard ». L’onglet est fermé."
           }
         }
       }
@@ -4831,6 +4853,72 @@
         }
       }
     },
+    "page.panel.field": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your answer"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu respuesta"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre réponse"
+          }
+        }
+      }
+    },
+    "page.panel.title %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Message from %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mensaje de %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Message de %@"
+          }
+        }
+      }
+    },
+    "page.panel.title.page": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Message from the page"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mensaje de la página"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Message de la page"
+          }
+        }
+      }
+    },
     "page.save-pdf": {
       "localizations": {
         "en": {
@@ -4980,7 +5068,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les listes sont dans l’application et ne sont jamais téléchargées ; leurs licences sont dans « Licences et crédits »."
+            "value": "Les listes sont dans l’application et ne sont jamais téléchargées ; leurs licences sont dans « Licences et crédits »."
           }
         }
       }
@@ -5134,7 +5222,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Désactivé par défaut. Quand le dernier onglet d’un site de la liste se ferme ou est archivé, même automatiquement (pas quand il change de site), les cookies, le stockage et les caches du site sont effacés du profil de cet onglet, comme le fait « Effacer les données du site ». Vous en serez déconnecté."
+            "value": "Désactivé par défaut. Quand le dernier onglet d’un site de la liste se ferme ou est archivé, même automatiquement (pas quand il change de site), les cookies, le stockage et les caches du site sont effacés du profil de cet onglet, comme le fait « Effacer les données du site ». Vous en serez déconnecté."
           }
         }
       }
@@ -5376,7 +5464,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ce site est déjà couvert par « %@ »."
+            "value": "Ce site est déjà couvert par « %@ »."
           }
         }
       }
@@ -5706,7 +5794,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "En plus : les bannières de cookies, les paramètres de suivi des adresses que vous ouvrez et le signal « ne pas me suivre »."
+            "value": "En plus : les bannières de cookies, les paramètres de suivi des adresses que vous ouvrez et le signal « ne pas me suivre »."
           }
         }
       }
@@ -5728,7 +5816,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Normal"
+            "value": "Standard"
           }
         }
       }
@@ -6226,7 +6314,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "« Système » suit l’appareil. Avec lui, un espace dont le thème est clair ou sombre garde son propre aspect quand vous y naviguez. Ce choix reste sur cet appareil."
+            "value": "« Système » suit l’appareil. Avec lui, un espace dont le thème est clair ou sombre garde son propre aspect quand vous y naviguez. Ce choix reste sur cet appareil."
           }
         }
       }
@@ -6380,7 +6468,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Effacer l’historique du profil « %@ » ?"
+            "value": "Effacer l’historique du profil « %@ » ?"
           }
         }
       }
@@ -6672,7 +6760,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les pages que vous visitez dans le profil « %@ » sont notées sur cet appareil, pour les retrouver depuis la barre de commandes. Rien n’est noté dans un onglet privé, et l’historique n’est jamais synchronisé avec le Mac."
+            "value": "Les pages que vous visitez dans le profil « %@ » sont notées sur cet appareil, pour les retrouver depuis la barre de commandes. Rien n’est noté dans un onglet privé, et l’historique n’est jamais synchronisé avec le Mac."
           }
         }
       }
@@ -6936,7 +7024,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le moteur du profil « %@ » : il cherche ce que vous saisissez dans la barre d’adresse, dans chaque espace de ce profil. Vos mots ne lui sont envoyés que lorsque vous lancez la recherche."
+            "value": "Le moteur du profil « %@ » : il cherche ce que vous saisissez dans la barre d’adresse, dans chaque espace de ce profil. Vos mots ne lui sont envoyés que lorsque vous lancez la recherche."
           }
         }
       }
@@ -7178,7 +7266,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le moteur de recherche du profil « %@ », la vie privée et le choix de garder l’historique reviennent à leur valeur d’origine. Les pages déjà gardées, le verrouillage, les espaces et la synchronisation ne changent pas."
+            "value": "Le moteur de recherche du profil « %@ », la vie privée et le choix de garder l’historique reviennent à leur valeur d’origine. Les pages déjà gardées, le verrouillage, les espaces et la synchronisation ne changent pas."
           }
         }
       }
@@ -7289,6 +7377,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Navigation"
+          }
+        }
+      }
+    },
+    "settings.section.other": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otros"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autres"
           }
         }
       }
@@ -7618,7 +7728,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les cookies, le stockage et les caches de %@ sont effacés du profil « %@ ». Vous serez déconnecté de ce site."
+            "value": "Les cookies, le stockage et les caches de %@ sont effacés du profil « %@ ». Vous serez déconnecté de ce site."
           }
         }
       }
@@ -7794,7 +7904,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Supprimer « %@ » et ses onglets"
+            "value": "Supprimer « %@ » et ses onglets"
           }
         }
       }
@@ -8608,7 +8718,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Supprimer « %@ » et ses données"
+            "value": "Supprimer « %@ » et ses données"
           }
         }
       }
@@ -8784,7 +8894,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aucun favori pour l’instant. Ouvrez une page, appuyez longuement sur son onglet, puis choisissez « Ajouter aux favoris »."
+            "value": "Aucun favori pour l’instant. Ouvrez une page, appuyez longuement sur son onglet, puis choisissez « Ajouter aux favoris »."
           }
         }
       }
@@ -9009,6 +9119,72 @@
         }
       }
     },
+    "strip.status.failed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not save"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo guardar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible d’enregistrer"
+          }
+        }
+      }
+    },
+    "strip.status.running": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Downloading"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descargando"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Téléchargement en cours"
+          }
+        }
+      }
+    },
+    "strip.status.saved": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved in Downloads"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardado en Descargas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistré dans Téléchargements"
+          }
+        }
+      }
+    },
     "sync.categories.footer": {
       "localizations": {
         "en": {
@@ -9114,7 +9290,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cochez d’abord « Espaces et dossiers » : un onglet archivé est rangé dans un espace."
+            "value": "Cochez d’abord « Espaces et dossiers » : un onglet archivé est rangé dans un espace."
           }
         }
       }
@@ -9146,19 +9322,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eight settings: privacy, automatic archiving, search engine, profile names."
+            "value": "Nine settings: privacy, automatic archiving, search engine, profile names, reading themes."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ocho ajustes: privacidad, archivado automático, motor de búsqueda y nombres de los perfiles."
+            "value": "Nueve ajustes: privacidad, archivado automático, motor de búsqueda, nombres de los perfiles y temas de lectura."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Huit réglages : vie privée, archivage automatique, moteur de recherche, noms des profils."
+            "value": "Neuf réglages : vie privée, archivage automatique, moteur de recherche, noms des profils, thèmes de lecture."
           }
         }
       }
@@ -9268,7 +9444,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cochez d’abord « Espaces et dossiers » : un onglet est rangé dans un espace."
+            "value": "Cochez d’abord « Espaces et dossiers » : un onglet est rangé dans un espace."
           }
         }
       }
@@ -9356,7 +9532,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fermé sur le Mac : « %@ »"
+            "value": "Fermé sur le Mac : « %@ »"
           }
         }
       }
@@ -10388,7 +10564,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Oublier « %@ » ?"
+            "value": "Oublier « %@ » ?"
           }
         }
       }
@@ -10701,28 +10877,6 @@
         }
       }
     },
-    "sync.pairing.compare.cancel": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cancel"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cancelar"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Annuler"
-          }
-        }
-      }
-    },
     "sync.pairing.compare.code": {
       "localizations": {
         "en": {
@@ -10784,7 +10938,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Appairer avec « %@ » ?"
+            "value": "Appairer avec « %@ » ?"
           }
         }
       }
@@ -11004,7 +11158,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Appairé avec « %@ »"
+            "value": "Appairé avec « %@ »"
           }
         }
       }
@@ -11070,7 +11224,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sur le Mac : réglages de Lucium, Synchronisation, « Ajouter un iPhone ». Visez le code QR."
+            "value": "Sur le Mac : réglages de Lucium, Synchronisation, « Ajouter un iPhone ». Visez le code QR."
           }
         }
       }
@@ -11224,7 +11378,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sur le Mac, touchez « Autoriser ». Un code s’affiche alors ici, à comparer avec celui du Mac."
+            "value": "Sur le Mac, touchez « Autoriser ». Un code s’affiche alors ici, à comparer avec celui du Mac."
           }
         }
       }
@@ -11489,28 +11643,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "En attente : Lucium doit être ouvert et déverrouillé sur le Mac."
-          }
-        }
-      }
-    },
-    "sync.status.header": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Status"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Estado"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "État"
           }
         }
       }
@@ -12228,7 +12360,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "« %@ » n’est pas une adresse valide. Vérifiez l’orthographe, ou cherchez ce texte."
+            "value": "« %@ » n’est pas une adresse valide. Vérifiez l’orthographe, ou cherchez ce texte."
           }
         }
       }
@@ -12392,19 +12524,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ can’t be reached because this device isn’t connected to the internet. Check Wi-Fi or mobile data, then try again."
+            "value": "This device is on neither Wi-Fi nor cellular data, so %@ cannot open. Try again once the connection is back."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se puede acceder a %@ porque este dispositivo no está conectado a internet. Revisa el wifi o los datos móviles e inténtalo de nuevo."
+            "value": "Este dispositivo no tiene Wi-Fi ni datos móviles y %@ no puede abrirse. Vuelve a intentarlo cuando regrese la conexión."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ est inaccessible : cet appareil n’est pas connecté à Internet. Vérifiez le Wi-Fi ou les données mobiles, puis réessayez."
+            "value": "Cet appareil n’est connecté ni au Wi-Fi ni aux données cellulaires, et %@ ne peut pas s’ouvrir. Réessayez une fois la connexion revenue."
           }
         }
       }
@@ -12414,19 +12546,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "You’re offline"
+            "value": "No Internet connection"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No tienes conexión"
+            "value": "Sin conexión a Internet"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vous êtes hors ligne"
+            "value": "Pas de connexion à Internet"
           }
         }
       }
@@ -12590,19 +12722,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ sent you round in a circle. Clearing the cookies of this site may fix it."
+            "value": "%@ keeps sending you back to itself. Damaged cookies are often the cause."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ te ha hecho dar vueltas en círculo. Borrar las cookies de este sitio puede arreglarlo."
+            "value": "%@ redirige sin fin a sí misma. Las cookies dañadas suelen ser la causa."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ vous a renvoyé en boucle. Supprimer les cookies de ce site peut résoudre le problème."
+            "value": "%@ renvoie sans fin vers elle-même. Des cookies abîmés en sont souvent la cause."
           }
         }
       }
@@ -12612,19 +12744,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Too many redirects"
+            "value": "This page goes round in circles"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Demasiadas redirecciones"
+            "value": "Esta página da vueltas en círculo"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Trop de redirections"
+            "value": "Cette page tourne en rond"
           }
         }
       }
@@ -12646,7 +12778,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un onglet d’« Aujourd’hui » que vous n’avez pas ouvert pendant ce délai part dans l’archive, dans le profil « %@ ». Les onglets épinglés et les favoris ne sont jamais archivés. Le changement s’applique à la prochaine ouverture de Lucium."
+            "value": "Un onglet d’« Aujourd’hui » que vous n’avez pas ouvert pendant ce délai part dans l’archive, dans le profil « %@ ». Les onglets épinglés et les favoris ne sont jamais archivés. Le changement s’applique à la prochaine ouverture de Lucium."
           }
         }
       }
@@ -13366,19 +13498,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The site’s certificate isn’t trusted"
+            "value": "Connection not secure"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El certificado del sitio no es de confianza"
+            "value": "Conexión no segura"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le certificat du site n’est pas reconnu"
+            "value": "Connexion non sécurisée"
           }
         }
       }
@@ -13388,19 +13520,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ presented a security certificate that this device doesn’t trust: it may be expired, signed by the site itself, or issued for another name. Nothing was loaded."
+            "value": "The certificate of %@ is not recognised. Someone could see or change what you send. Nothing was loaded."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ ha presentado un certificado de seguridad en el que este dispositivo no confía: puede que esté caducado, firmado por el propio sitio o emitido para otro nombre. No se ha cargado nada."
+            "value": "El certificado de %@ no se reconoce. Alguien podría ver o modificar lo que envías. No se ha cargado nada."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ a présenté un certificat de sécurité que cet appareil ne reconnaît pas : il est peut-être expiré, signé par le site lui-même ou émis pour un autre nom. Rien n’a été chargé."
+            "value": "Le certificat de %@ n’est pas reconnu. Quelqu’un pourrait voir ou modifier ce que vous envoyez. Rien n’a été chargé."
           }
         }
       }
@@ -13559,28 +13691,6 @@
         }
       }
     },
-    "history.forget.title": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Remove this page from history?"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "¿Quitar esta página del historial?"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Retirer cette page de l’historique ?"
-          }
-        }
-      }
-    },
     "loadfailure.search %@": {
       "localizations": {
         "en": {
@@ -13598,7 +13708,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rechercher « %@ »"
+            "value": "Rechercher « %@ »"
           }
         }
       }
@@ -13621,6 +13731,666 @@
           "stringUnit": {
             "state": "translated",
             "value": "Autres"
+          }
+        }
+      }
+    },
+    "history.delete": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eliminar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer"
+          }
+        }
+      }
+    },
+    "history.search": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search the history"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscar en el historial"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rechercher dans l’historique"
+          }
+        }
+      }
+    },
+    "history.empty": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No page visited"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ninguna página visitada"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune page visitée"
+          }
+        }
+      }
+    },
+    "history.clear": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Borrar…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Effacer…"
+          }
+        }
+      }
+    },
+    "history.clear.hour": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The last hour"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La última hora"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La dernière heure"
+          }
+        }
+      }
+    },
+    "history.clear.today": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoy"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aujourd’hui"
+          }
+        }
+      }
+    },
+    "history.clear.all": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All history"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todo el historial"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tout l’historique"
+          }
+        }
+      }
+    },
+    "loadfailure.local-device.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Device on the local network unreachable"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dispositivo de la red local inaccesible"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appareil du réseau local injoignable"
+          }
+        }
+      }
+    },
+    "loadfailure.local-device.text %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ does not answer. Check that it and this device are on the same Wi-Fi, and that Lucium may access the local network."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ no responde. Comprueba que está en la misma red Wi-Fi que este dispositivo y que Lucium tiene acceso a la red local."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ne répond pas. Vérifiez que cet appareil et lui sont sur le même Wi-Fi, et que Lucium a l’accès au réseau local."
+          }
+        }
+      }
+    },
+    "share.copy-address": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy address"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copiar la dirección"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copier l’adresse"
+          }
+        }
+      }
+    },
+    "share.copy-markdown": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy address as Markdown"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copiar la dirección en Markdown"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copier l’adresse en Markdown"
+          }
+        }
+      }
+    },
+    "share.qr": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "QR code of the page"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Código QR de la página"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code QR de la page"
+          }
+        }
+      }
+    },
+    "share.qr.failed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This address is too long for a QR code."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta dirección es demasiado larga para un código QR."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette adresse est trop longue pour un code QR."
+          }
+        }
+      }
+    },
+    "share.more": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Más…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plus…"
+          }
+        }
+      }
+    },
+    "settings.search.field": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search settings"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscar un ajuste"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rechercher un réglage"
+          }
+        }
+      }
+    },
+    "settings.sidebar.landscape": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open in landscape"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abierta en horizontal"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouverte en paysage"
+          }
+        }
+      }
+    },
+    "settings.sidebar.portrait": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open in portrait"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abierta en vertical"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouverte en portrait"
+          }
+        }
+      }
+    },
+    "settings.sidebar.footer": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In portrait the sidebar opens over the page and closes once a tab is chosen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En vertical, la barra se abre sobre la página y se cierra al elegir una pestaña."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En portrait, la barre s’ouvre par-dessus la page et se referme dès qu’un onglet est choisi."
+          }
+        }
+      }
+    },
+    "spaces.manage": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit spaces…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Editar espacios…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modifier les espaces…"
+          }
+        }
+      }
+    },
+    "sync.close-ok": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aceptar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        }
+      }
+    },
+    "sync.restore.mac": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore the Mac’s version"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restaurar la versión del Mac"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rétablir la version du Mac"
+          }
+        }
+      }
+    },
+    "command.history.empty": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No page in the history."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ninguna página en el historial."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune page dans l’historique."
+          }
+        }
+      }
+    },
+    "command.history.settings": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "History settings"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajustes del historial"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réglages de l’historique"
+          }
+        }
+      }
+    },
+    "download.failed.connection-lost": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The connection was lost."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se ha perdido la conexión."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La connexion a été perdue."
+          }
+        }
+      }
+    },
+    "download.failed.offline": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This device is not connected to the internet."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este dispositivo no está conectado a internet."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cet appareil n’est pas connecté à Internet."
+          }
+        }
+      }
+    },
+    "download.failed.timed-out": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The site took too long to answer."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El sitio ha tardado demasiado en responder."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le site a mis trop de temps à répondre."
+          }
+        }
+      }
+    },
+    "download.failed.unreachable": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The site cannot be reached."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se puede acceder al sitio."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le site est injoignable."
+          }
+        }
+      }
+    },
+    "loadfailure.details": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Details"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detalles"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Détails"
+          }
+        }
+      }
+    },
+    "privacy.blocker.lists.none": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This copy does not carry the filter lists: the blocker uses its short built-in list."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta copia no lleva las listas de filtros: el bloqueador usa su lista corta integrada."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette copie n’embarque pas les listes de filtres : le bloqueur utilise sa courte liste intégrée."
+          }
+        }
+      }
+    },
+    "sync.status.last %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last exchange: %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Último intercambio: %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dernier échange : %@"
           }
         }
       }

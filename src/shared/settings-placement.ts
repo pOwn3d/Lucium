@@ -25,12 +25,12 @@ export const PAGE_KEYS: ReadonlySet<SettingKey> = new Set<SettingKey>([
   'miniWindowSites',
   // Navigation: Moteur de recherche · Barre de commandes · Liens (the links of other applications: the row of the preset « Liens venus d’autres
   // applications »; their switch waits in the fold)
-  'searchUrlTemplate', 'searchSuggestions', 'commandBarSize', 'commandBarWidthPercent', 'externalLinksInLittleArc', 'modifiedClickBackground',
+  'searchUrlTemplate', 'searchSuggestions', 'commandBarSize', 'externalLinksInLittleArc', 'modifiedClickBackground',
   // Vie privée et sécurité: Protection · Historique et données · Autorisations des sites · Mots de passe et verrouillage. Protection is the preset
   // « Niveau de protection » (settings-presets.ts), a row of no key, with four of the switches it writes under it; its five others wait in the fold.
   'blockAds', 'blockCookieBanners', 'refuseCookieBanners', 'stripTrackingParams', 'reduceFingerprint', 'historyOff', 'autoplayPolicy', 'passwordManager', 'lockEnabled',
   // Téléchargements et fichiers: Où enregistrer · Copies et export
-  'downloadAskWhere', 'autoBackup',
+  'downloadAskWhere', 'offerRecentFiles', 'autoBackup',
   // Extensions et outils: Retouches · Traduction
   'boostsEnabled', 'translateLocal', 'translateTarget',
   // Clavier et souris: Raccourcis dans toutes les applications · Souris et pavé tactile · Raccourcis clavier

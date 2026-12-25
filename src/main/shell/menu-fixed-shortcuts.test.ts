@@ -44,7 +44,7 @@ function entries(state: SidebarState, extensions: Extension[] = []): Item[] {
   const browser = new Proxy({ menuFacts: () => ({ canGoBack: false, canGoForward: false, loading: false, finding: false, scrollSynced: false, saverAsked: false }) } as Record<string, unknown>, {
     get: (target, prop: string) => (prop in target ? target[prop] : () => false)
   })
-  const actions = new Proxy({ windows: () => [], extensions: () => extensions, sessionStart: 0, window: () => ({}) } as Record<string, unknown>, { get: (target, prop: string) => (prop in target ? target[prop] : () => {}) })
+  const actions = new Proxy({ windows: () => [], extensions: () => extensions, closedWindows: () => [], sessionStart: 0, window: () => ({}) } as Record<string, unknown>, { get: (target, prop: string) => (prop in target ? target[prop] : () => {}) })
   const menu = buildMenu(browser as never, { get: () => state } as never, actions as never) as unknown as Item[]
   const flat = (items: Item[]): Item[] => items.flatMap((item) => [item, ...flat(Array.isArray(item.submenu) ? item.submenu : [])])
   return flat(menu)

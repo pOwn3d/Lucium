@@ -1,6 +1,7 @@
 // What happens when the application is asked to quit: the rule of the question ("Avertir avant de quitter") and of the erasure at quit. Pure; the
 // main process wires it (index.ts, `before-quit`) and `shell/system-quit.ts` tells it when the system is the one asking.
 
+import type { AskSheetContent } from './ask-sheet'
 import { confirmButtons, type ConfirmButtons } from './confirm-box'
 import { t, tp } from './i18n'
 import { settingsPath } from './settings-path'
@@ -37,6 +38,25 @@ export function quitStep(facts: QuitFacts): 'go' | 'ask' {
  */
 export function quitClearStep(facts: { system: boolean }): 'wait' | 'defer' {
   return facts.system ? 'defer' : 'wait'
+}
+
+/** From this many pages with input not sent, the quit has its own question; a single page keeps the plain one. */
+export const UNSENT_PAGES_MIN = 2
+
+/** The question of a quit while several pages hold input not sent: their hosts, and « Revenir aux pages » as the safe answer (Return and Escape). */
+export function unsentPagesQuestion(sites: readonly string[]): AskSheetContent {
+  return {
+    name: 'unsent',
+    tone: 'question',
+    icon: 'window',
+    title: tp('leave.quit-pages', sites.length),
+    lines: [...sites],
+    bullets: true,
+    buttons: [t('leave.quit-lucium'), t('leave.back-to-pages')],
+    cancelId: 1,
+    defaultId: 1,
+    safeLast: true
+  }
 }
 
 /** What quitting would lose beyond the windows and tabs, which come back at the next launch. */

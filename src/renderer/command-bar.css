@@ -86,7 +86,7 @@ body:is(.overlay, .little) .palette:not(.cb-little) .palette-input {
   flex: 1; min-width: 0; height: auto; min-height: var(--target); padding: 0; font-size: 17px; font-weight: var(--g-normal); line-height: 1.3; letter-spacing: 0;
   color: var(--texte); caret-color: var(--accent);
 }
-body:is(.overlay, .little) .palette:not(.cb-little) .palette-input::placeholder { color: var(--texte-3); opacity: 1; }
+body:is(.overlay, .little) .palette:not(.cb-little) .palette-input::placeholder { color: var(--texte-2); opacity: 1; }
 /* The button that was a round "i" with no word: it says "Raccourcis" and the key of the sheet when there is one. */
 body:is(.overlay, .little) .palette:not(.cb-little) .palette-info {
   display: inline-flex; align-items: center; gap: 6px; flex: none; width: auto; height: auto; min-height: var(--target); margin: 0; padding: 0 var(--sp-2);
@@ -338,7 +338,7 @@ body:is(.overlay, .little) .palette.cb-little .palette-input {
   height: 23px; padding: 0; font-size: 18px; line-height: 23px; font-weight: 600; letter-spacing: 0;
   color: var(--text); caret-color: var(--accent);
 }
-body:is(.overlay, .little) .palette.cb-little .palette-input::placeholder { color: var(--text-3); opacity: 1; }
+body:is(.overlay, .little) .palette.cb-little .palette-input::placeholder { color: var(--text-2); opacity: 1; }
 
 /* The round "i": a 24 px navy disc in a 26 px hit area, which does not react to the pointer. */
 body:is(.overlay, .little) .palette.cb-little .palette-info {
@@ -413,7 +413,7 @@ body .palette.cb-little .results .chip + .keycap { margin-left: 9px; border: 0; 
 body .palette.cb-little .results li.selected .chip .keycap { display: inline-grid; place-items: center; margin-left: 6px; vertical-align: middle; }
 body .palette.cb-little .palette-head::after { background: var(--line); }
 body .palette.cb-little .palette-input { font-size: 17px; font-weight: 400; color: var(--text); -webkit-app-region: no-drag; }
-body .palette.cb-little .palette-input::placeholder { color: var(--text-3); }
+body .palette.cb-little .palette-input::placeholder { color: var(--text-2); }
 /* No frame round the field (design T10): it always has the focus, the caret says so, as in the main bar. */
 body .palette.cb-little .palette-input:focus-visible { outline: 0; }
 body .palette.cb-little .palette-close {

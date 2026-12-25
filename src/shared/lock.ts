@@ -97,6 +97,7 @@ export function redactForLock(state: SidebarState, view: Pick<LockView, 'appLock
       readLaterFolders: [],
       activeTabBySpace: Object.fromEntries(state.spaces.map((space) => [space.id, null])),
       sitePermissions: {},
+      clientCertificates: [],
       siteVisits: {},
       sidePanelBehavior: {},
       commandBarUsage: {},
@@ -327,7 +328,7 @@ export function canOpenWhileLocked(panel: string, appLocked: boolean): boolean {
 }
 
 /** The panels that stay when the space on screen locks by itself: the interface still answers the application, so a question can still be answered. */
-const PANELS_KEPT_OVER_LOCKED_SPACE: ReadonlySet<string> = new Set(['ask', 'dialog', 'leave', 'permission', 'auth', 'extreview', 'passphrase', 'tabcycle'])
+const PANELS_KEPT_OVER_LOCKED_SPACE: ReadonlySet<string> = new Set(['ask', 'dialog', 'leave', 'permission', 'auth', 'clientcert', 'extreview', 'passphrase', 'tabcycle'])
 
 export function staysOverLockedSpace(panel: string): boolean {
   return PANELS_KEPT_OVER_LOCKED_SPACE.has(panel)
@@ -367,7 +368,7 @@ const REPLACES_SPACES = new Set(['state/restore', 'backup/restore', 'import/reve
  * What `lockRefuses` reads of the state to know the space a new folder lands in: the spaces that exist, and the space of each folder; and the space a work
  * view is always opened in (`workViews`, absent: none is).
  */
-export type FolderPlaces = { spaces: readonly { id: string }[]; folders: readonly { id: string; spaceId: string }[]; workViews?: readonly { id: string; target?: { kind: string; spaceId?: string } }[] }
+export type FolderPlaces = { spaces: readonly { id: string; profileId?: string }[]; folders: readonly { id: string; spaceId: string }[]; workViews?: readonly { id: string; target?: { kind: string; spaceId?: string } }[] }
 const NO_PLACES: FolderPlaces = { spaces: [], folders: [] }
 
 /** Whether an action is refused because a space is locked. `places`: the state, for an action that makes a folder. (While the whole application is locked the interface's messages are refused at the door: see OPEN_WHILE_LOCKED.) */
@@ -377,6 +378,8 @@ export function lockRefuses(action: unknown, lockedSpaces: readonly string[], ac
   if (typeof type !== 'string') return false
   if (REPLACES_SPACES.has(type)) return true
   const locked = (space: unknown): boolean => typeof space === 'string' && lockedSpaces.includes(space)
+  // Handing a profile over changes the profile of its spaces, as `space/update` does: refused while one of them is locked.
+  if (type === 'profile/hand-over') return places.spaces.some((sp) => sp.profileId === id && locked(sp.id))
   // Among the changes of `space/update`, a new profile also loses the pages the tabs were on (they are bound to the session they were made in).
   if (REFUSED_ON_LOCKED_SPACE.has(type)) return locked(id)
   if (CHANGES_SPACE_CONTENT.has(type)) return locked(spaceId === undefined ? activeSpaceId : spaceId)

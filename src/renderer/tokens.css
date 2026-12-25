@@ -58,7 +58,7 @@
   --surface-relief: light-dark(var(--surface), #3a3a60);
   --overlay: light-dark(rgb(255 255 255 / 0.92), rgb(30 32 39 / 0.94));
   --line: light-dark(rgb(20 24 40 / 0.1), rgb(255 255 255 / 0.1));
-  --line-strong: light-dark(#8e8a9c, #7c7a8c); /* = --ligne-forte, the handoff value (written out: the error page does not carry the new block): 3:1 on --surface, for the contour of a control */
+  --line-strong: light-dark(#8a8698, #807e90); /* = --ligne-forte, the handoff value (written out: the error page does not carry the new block): 3:1 on --surface, for the contour of a control */
   --tile: light-dark(rgb(20 24 40 / 0.07), rgb(255 255 255 / 0.09));
   --tile-hover: light-dark(rgb(20 24 40 / 0.11), rgb(255 255 255 / 0.14));
   --tile-active: light-dark(rgb(20 24 40 / 0.16), rgb(255 255 255 / 0.2));
@@ -92,7 +92,7 @@
   /* ---- meaning (not the accent) ---- */
   --ok: light-dark(#166e3c, #4fc47f);
   --warn: light-dark(#8a5000, #f0b24a);
-  --danger: light-dark(#c93a2f, #ff6b5e);
+  --danger: light-dark(#b8352b, #ff6b5e);
   --info: light-dark(#2868d3, #6ea2ff); /* #2a6fdb was 4.4:1 on a window background */
   --mark: light-dark(#ffe58f, #5c4700); /* the ground of the words found in a text: they are in bold too */
   /* text on a tint of the same colour at 16 %: >= 5.7:1 measured */
@@ -147,13 +147,14 @@
 :root {
   --fenetre: light-dark(#F5F4F8, #1E1E25); /* Fond de fenêtre, de panneau, de Réglages */
   --ligne: light-dark(#E4E2EA, #3A3A44); /* Séparateurs, contour des surfaces (décor) */
-  --ligne-forte: light-dark(#8E8A9C, #7C7A8C); /* Contour des champs, interrupteur éteint (≥ 3:1) */
+  --ligne-forte: light-dark(#8A8698, #807E90); /* Contour des champs, interrupteur éteint (≥ 3:1) */
   --voile: light-dark(rgba(20,18,40,.32), rgba(0,0,0,.50)); /* Fond derrière une feuille ou un dialogue */
   --survol: light-dark(rgba(30,28,60,.07), rgba(255,255,255,.08)); /* Survol d'une ligne ou d'un bouton */
   --presse: light-dark(rgba(30,28,60,.12), rgba(255,255,255,.14)); /* Bouton enfoncé, ligne cliquée */
   --texte: light-dark(#1B1A24, #F2F2F6); /* Texte principal */
   --texte-2: light-dark(#4A4757, #CFCDDA); /* Texte secondaire, icônes */
   --texte-3: light-dark(#68657A, #A9A7B7); /* Aides, domaines, heures */
+  --texte-desactive: light-dark(#747182, #9494A0); /* The words of a button that is off: still 4.5:1 on --surface (WCAG asks none, Lucium does) */
   --texte-inverse: light-dark(#F2F2F6, #1B1A24); /* Texte des messages (surface inversée) */
   --inverse: light-dark(#1F1E27, #F2F2F6); /* Fond des messages et info-bulles */
   /* The notices (refonte P10): dark in the light scheme, raised with a rim in the dark one so that they stand out from a dark page. */
@@ -280,12 +281,14 @@
   :root {
     --ligne: var(--ligne-forte);
     --texte-3: var(--texte-2);
+    --texte-desactive: var(--texte-2);
     --focus-largeur: 3px;
   }
 }
 :root[data-contrast='more'] {
   --ligne: var(--ligne-forte);
   --texte-3: var(--texte-2);
+  --texte-desactive: var(--texte-2);
   --focus-largeur: 3px;
 }
 
@@ -375,3 +378,14 @@
 .fp-480 { --fp-nominal: 480px; }
 .fp-400 { --fp-nominal: 400px; }
 .fp-320 { --fp-nominal: 320px; }
+
+/*
+ * Windows at 100 %: the strokes of Segoe UI at 12 px are too thin for ClearType to reach the colour declared (3:1 measured for 5.6:1). The second ink
+ * takes the value of the first second one, in the light scheme only; at 125 % and more nothing changes, nor when more contrast is asked for.
+ */
+@media (resolution: 1dppx) and (not (prefers-contrast: more)) {
+  :root[data-platform='win32']:not([data-contrast='more']) {
+    --texte-3: light-dark(#4A4757, #A9A7B7);
+    --text-3: light-dark(#4A4757, #A9A7B7);
+  }
+}

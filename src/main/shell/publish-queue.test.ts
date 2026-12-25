@@ -231,7 +231,7 @@ describe('the browser publishes through the queue', () => {
   })
 
   it('drops what waited when the browser stops', () => {
-    const maps = ['scopeGuards', 'pages', 'privatePages', 'pageContainer', 'permissionAnswers', 'permissionPages', 'authAnswers', 'reviewAnswers', 'dialogAnswers', 'leaveAnswers', 'passphraseAnswers']
+    const maps = ['scopeGuards', 'pages', 'privatePages', 'pageContainer', 'permissionAnswers', 'permissionPages', 'authAnswers', 'certificateAnswers', 'reviewAnswers', 'dialogAnswers', 'leaveAnswers', 'passphraseAnswers']
     const fake = fakeBrowser({
       ...Object.fromEntries(maps.map((name) => [name, new Map()])),
       ...Object.fromEntries(['passwordView', 'floatTimer', 'splitDrag', 'tabDragExpiry'].map((name) => [name, null])),

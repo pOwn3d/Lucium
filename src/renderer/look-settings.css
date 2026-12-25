@@ -36,3 +36,6 @@
 .import-look-table thead th, .import-look-table tbody th { color: var(--text-2); }
 .import-look-table tr.changed td:last-child { font-weight: 700; }
 .dialog-actions .another { margin-right: auto; }
+
+/* macOS « Différencier sans la couleur »: the chosen accent has a second ring, apart from the first. */
+:root[data-differentiate] .accent-swatches button[aria-checked='true'] { outline: 2px solid var(--text); outline-offset: 4px; }

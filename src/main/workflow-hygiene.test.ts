@@ -102,17 +102,19 @@ describe('every workflow of .github/workflows', () => {
     expect(jobs).toBeGreaterThan(15)
   })
 
-  it('writes only where a job needs it: an issue, the code scanning results, a draft release', () => {
+  it('writes only where a job needs it: an issue, the code scanning results, a draft release, an attestation', () => {
     const writes: Record<string, string[]> = {}
     for (const { file, text } of workflows) {
-      const scopes = [...text.matchAll(/^\s+([a-z-]+): write$/gm)].map((match) => match[1] ?? '').sort()
+      const scopes = [...text.matchAll(/^\s+([a-z-]+): write(?:[ \t]+#.*)?$/gm)].map((match) => match[1] ?? '').sort()
       if (scopes.length > 0) writes[file] = scopes
     }
     expect(writes).toEqual({
       'chromium-watch.yml': ['issues'],
       'codeql.yml': ['security-events'],
+      'linux.yml': ['attestations', 'id-token'],
       'release.yml': ['contents'],
-      'scorecard.yml': ['id-token', 'security-events']
+      'scorecard.yml': ['id-token', 'security-events'],
+      'windows.yml': ['attestations', 'id-token']
     })
   })
 
@@ -561,7 +563,7 @@ describe('.github/workflows/codeql.yml', () => {
     expect([...workflow.matchAll(/^ {10}- language: (.+)$/gm)].map((match) => match[1])).toEqual(['javascript-typescript', 'actions', 'c-cpp', 'swift'])
     // The native pieces are built by their own scripts, with nothing installed from npm.
     expect(workflow).not.toMatch(/pnpm|npm /)
-    for (const build of ['native/vault-xpc/build.sh', 'native/vault-keychain/build.sh', 'native/system-translate/build.sh', 'native/ocr-vision/build.sh']) expect(workflow).toContain(`bash ${build} --arch arm64`)
+    for (const build of ['native/vault-xpc/build.sh', 'native/vault-keychain/build.sh', 'native/system-translate/build.sh', 'native/ocr-vision/build.sh', 'native/spotlight/build.sh']) expect(workflow).toContain(`bash ${build} --arch arm64`)
   })
 })
 
@@ -813,7 +815,8 @@ describe('.github/workflows/ci.yml, the quality checks of a pull request', () =>
     const step = intel.slice(intel.indexOf('- name: Package the Intel application as a folder'))
     expect(step).toContain('pnpm install --frozen-lockfile --ignore-scripts --cpu=arm64,x64\n          pnpm exec electron-builder --mac --dir --x64')
     // The lockfile holds the x64 binary: --cpu=arm64,x64 only makes pnpm fetch it.
-    expect(read('pnpm-lock.yaml')).toContain("'@koromix/koffi-darwin-x64@3.5.0':")
+    const koffi = (JSON.parse(read('package.json')) as { dependencies: Record<string, string> }).dependencies['koffi']
+    expect(read('pnpm-lock.yaml')).toContain(`'@koromix/koffi-darwin-x64@${koffi}':`)
     // No other job installs for another processor.
     expect(ci.match(/--cpu=/g)).toHaveLength(1)
   })
@@ -879,7 +882,7 @@ describe('what `pnpm typecheck` and `pnpm lint` cover', () => {
       expect(included, pattern).toContain(pattern)
     }
     // The scripts left out are named one by one: the measuring benches and the makers of the site's pictures and film.
-    expect(tsconfig('tsconfig.scripts.json').exclude).toEqual(['scripts/compare-browsers.mjs', 'scripts/perf.mjs', 'scripts/readable-bench.mjs', 'scripts/site-captures.mjs', 'scripts/site-film/**/*'])
+    expect(tsconfig('tsconfig.scripts.json').exclude).toEqual(['scripts/compare-browsers.mjs', 'scripts/readable-bench.mjs', 'scripts/site-captures.mjs', 'scripts/site-film/**/*'])
     for (const file of ['tsconfig.e2e.json', 'tsconfig.node.json', 'tsconfig.web.json']) expect(tsconfig(file).exclude, file).toBeUndefined()
   })
 

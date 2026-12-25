@@ -8,6 +8,7 @@ import { savePageFilters } from '@shared/save-page'
 import type { SidebarState } from '@shared/model'
 import { activeProfileId } from '@shared/profiles'
 import { applyLanguage, t } from '@shared/i18n'
+import { closedWindowLabel } from '@shared/closed-windows'
 import { menuKey } from '@shared/menu-state'
 import { dockWorkViews } from '@shared/work-views'
 import { clearHistoryPrompt } from '@shared/history-scope'
@@ -103,13 +104,20 @@ export function installAppMenus(deps: AppMenuDeps): { refreshMenu: () => void } 
       // A private window and a guest window keep nothing of a profile: there is nothing to erase.
       isPrivate: () => target.browser.isPrivate() || target.guest === true,
       // Drawn by Lucium in the window in front; the box of the system when it cannot be shown there.
-      ask: async (options) => {
-        const drawn = target.browser.askSheet(askSheetOf(options, { name: 'clear-all', tone: 'destroy', icon: 'trash', bullets: true }))
-        return (await (drawn ?? dialog.showMessageBox(target.win, options))).response
+      ask: async (options, sheet) => {
+        const asked = askSheetOf(options, { name: 'clear-all', tone: 'destroy', icon: 'trash', bullets: true })
+        // With quantities, the sheet of the period and the boxes; the box of the system keeps the words and the buttons of « Tout effacer ».
+        const drawn = target.browser.askSheet(
+          sheet ? { ...asked, title: t('clear-all.effacer-donnees-titre'), lines: [], bullets: false, buttons: [t('clear-all.effacer'), t('confirm-box.annuler')], cancelId: 1, defaultId: 1, clear: sheet } : asked
+        )
+        if (!drawn) return (await dialog.showMessageBox(target.win, options)).response
+        const answer = await drawn
+        return sheet ? { choice: answer.choice ?? null } : answer.response
       },
-      run: (what, scope) => (what === 'identity' ? target.browser.newIdentity(scope) : target.browser.clearEverything(scope)),
+      counts: (profiles, now) => target.browser.clearCounts(profiles, now),
+      run: (what, scope, kept, request, profiles) => (what === 'identity' ? target.browser.newIdentity(scope, kept, profiles) : target.browser.clearEverything(scope, kept, request, profiles)),
       openWindow: () => void windowManager.newWindow({ commandBar: true }),
-      notify: (message) => target.browser.showToast(message)
+      notify: (message, detail) => target.browser.showToast(message, undefined, undefined, detail ? { detail, whole: true } : {})
     }).catch((error: unknown) => console.error('[clear] cannot ask to clear everything:', error))
   }
   setClearEverythingStarter(startClear)
@@ -160,7 +168,8 @@ export function installAppMenus(deps: AppMenuDeps): { refreshMenu: () => void } 
         window: () => target.win,
         isKeptOnTop: () => isKeptOnTop(target.win),
         keepOnTop: () => void toggleKeptOnTop(target.win),
-        canReopenWindow: () => windowManager.canReopenClosed(),
+        // The titles come from the state of the main window: the tabs of a closed window are handed to it (shared/window-tabs.ts).
+        closedWindows: () => windowManager.reopenableClosed().map((closed) => ({ label: closedWindowLabel(closed, store.get().tabs), reopen: () => void windowManager.reopenClosed(closed) })),
         reopenWindow: () => void windowManager.reopenClosed(),
         sessionStart,
         loadExtension: () => void loadExtensionFromDialog(browser, store, target.win),
@@ -217,10 +226,12 @@ export function installAppMenus(deps: AppMenuDeps): { refreshMenu: () => void } 
   little.onCountChange(installDockMenu)
   // The menu shows shortcuts, spaces, profiles, extensions and the archive of the focused window: rebuild it only when one of them changed.
   const menuKeyOfFocused = (): string => {
+    // What the submenu of the closed windows shows: the list and its labels (a tab may be renamed after its window closed).
+    const closed = `${windowManager.closedRevision()}:${windowManager.reopenableClosed().map((entry) => closedWindowLabel(entry, store.get().tabs)).join('\n')}`
     const target = windowManager.focused()
     // The work views of the Dock are those of the window it opens them in, which may not be the one in front (a private window lists none).
     const dockViews = JSON.stringify(dockWorkViews(dockWindow().store.get()))
-    return `${target.id}|${windowManager.isMainAway()}|${menuKey(shownState(target.store.get(), lock.view()), target.kind === 'private' ? [] : extensionsOfProfile(target.store.get()).map((e) => e.id), target.browser.menuFacts(), sessionStart, `${menuDialogs.isRecordingTrace()}|lock:${lock.isAppLocked()}:${lock.isActive()}:${lock.lockedSpaces().join(',')}:${target.browser.isWindowLocked()}|${windowManager.namesKey()}|dock:${dockViews}|closed:${windowManager.closedCount()}`)}`
+    return `${target.id}|${windowManager.isMainAway()}|${menuKey(shownState(target.store.get(), lock.view()), target.kind === 'private' ? [] : extensionsOfProfile(target.store.get()).map((e) => e.id), target.browser.menuFacts(), sessionStart, `${menuDialogs.isRecordingTrace()}|lock:${lock.isAppLocked()}:${lock.isActive()}:${lock.lockedSpaces().join(',')}:${target.browser.isWindowLocked()}|${windowManager.namesKey()}|dock:${dockViews}|closed:${closed}`)}`
   }
   let shownMenu = menuKeyOfFocused()
   // A rebuild can be asked again while one is running: a native event raised inside `Menu.setApplicationMenu` (Windows resizes the window for the menu bar),

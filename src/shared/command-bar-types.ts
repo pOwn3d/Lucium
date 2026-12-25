@@ -9,6 +9,7 @@ export type CommandAction =
   | 'pin-toggle'
   | 'toggle-sidebar'
   | 'clear-today'
+  | 'close-tab'
   | 'new-space'
   | 'find'
   | 'downloads'
@@ -23,6 +24,8 @@ export type CommandAction =
   | 'capture'
   | 'capture-full'
   | 'capture-region'
+  | 'translate-text'
+  | 'translate-zone'
   | 'new-folder'
   | 'edit-shortcuts'
   | 'clear-site-data'
@@ -131,3 +134,5 @@ export type Candidate =
   | { kind: 'window'; id: string; label: string; detail: string; windowId: string }
   /** The answer of a calculation typed in the bar (shared/calc.ts): choosing it copies `copy` to the clipboard. */
   | { kind: 'calc'; id: string; label: string; detail: string; copy: string }
+  /** A unit conversion typed in the bar (shared/unit-conversion.ts): the number is copied, as for a calculation. */
+  | { kind: 'convert'; id: string; label: string; detail: string; copy: string }

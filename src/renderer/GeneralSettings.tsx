@@ -12,6 +12,7 @@ import { autoUpdateKey } from '@shared/platform'
 import { api } from './api'
 import { FeatureSwitch } from './FeaturesSettings'
 import { MIN_FONT_SIZES } from '@shared/min-font-size'
+import { PageFontRows } from './PageFontRows'
 import { Check, Choice, Group, ROW_ICONS, Row, RowIcon, type DrawsRows } from './settings-parts'
 import { t } from '@shared/i18n'
 import { Select } from './ui/Select'
@@ -275,6 +276,7 @@ export function InterfaceSettings({ snapshot, update }: PaneProps) {
           label={t('settings.taille-minimale-du-texte-des-pages')}
         />
       </Row>
+      <PageFontRows settings={settings} update={update} />
       <Check
         settingKey="forceReduceMotion"
         label={t('settings.toujours-reduire-les-animations')}

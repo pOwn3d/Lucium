@@ -34,3 +34,19 @@ describe('the WebRTC gate', () => {
     expect(p.now()).toBe('default')
   })
 })
+
+describe('a session whose traffic has a route', () => {
+  it('holds its pages, those born after too, and letting go of an extension does not undo it', () => {
+    const gate = new WebRtcGate()
+    const session = {}
+    const first = page(session)
+    const late = page(session)
+    gate.route(session, true, [first.contents])
+    gate.born(late.contents)
+    gate.force(session, 'disable_non_proxied_udp', [first.contents])
+    gate.force(session, null, [first.contents])
+    expect([first.now(), late.now()]).toEqual(['disable_non_proxied_udp', 'disable_non_proxied_udp'])
+    gate.route(session, false, [first.contents])
+    expect(first.now()).toBe('default')
+  })
+})

@@ -283,9 +283,9 @@ async function isoPanelsChecks(ctx: SmokeContext, check: Check, atEnd: (step: ()
   await sleep(500)
 
   // The sheet of sharing, asked for the first time: its title is in the language of the interface from its first frame (LUC-1933).
-  await openPanel({ panel: 'share', request: { id: 'share-language', site: 'meet.example', choices: [], initialId: null, lastId: null, audioOffered: false } }, '[role="dialog"]')
+  await openPanel({ panel: 'share', request: { id: 'share-language', site: 'meet.example', choices: [], initialId: null, lastId: null, audioKinds: [] } }, '[role="dialog"]')
   const shareTitle = await evaluate<string>(ui, `document.querySelector('[role="dialog"] h2')?.textContent ?? ''`)
-  check('share sheet: the title is in the language of the interface at its first opening', shareTitle.replace(/\u00a0/g, ' ') === t('share-picker.titre', { site: 'meet.example' }).replace(/\u00a0/g, ' '), shareTitle)
+  check('share sheet: the title is in the language of the interface at its first opening', shareTitle.replace(/\u00a0/g, ' ') === t('share-picker.que-partager', { site: 'meet.example' }).replace(/\u00a0/g, ' '), shareTitle)
   browser.closeOverlay()
 
   // ---------------------------------------------------------------------------------------------------------------------------
@@ -299,8 +299,8 @@ async function isoPanelsChecks(ctx: SmokeContext, check: Check, atEnd: (step: ()
   // The page actions as `siteActions` lists them for this page (the same pure function the panel and the menu « Plus d'actions » draw from), in that order, without the rules of the menu.
   const tileTitles = await evaluate<string[]>(ui, `[...document.querySelectorAll('.scc-tiles .scc-tile')].map((el) => el.getAttribute('aria-label'))`)
   const tabNow = state().tabs.find((tab) => tab.id === white)!
-  const tileLabels: Record<SiteActionId, string> = { find: 'Rechercher dans la page', capture: t('toolbar.capturer'), translate: 'Traduire', json: 'Formateur JSON', tweak: 'Retoucher ce site', share: 'Partager', annotate: 'Annoter la page', notes: 'Toutes les notes', split: 'Ajouter une vue scindée', qr: 'Code QR de cette page' }
-  const wantedTiles = siteActions({ url: tabNow.url, host: new URL(tabNow.url).hostname, privateTab: tabNow.private === true, privateWindow: browser.snapshot().private === true, settings: state().settings, shareSheet: FACTS.shareSheet, annotateEnabled: browser.snapshot().annotateEnabled === true }).filter((entry): entry is SiteActionId => entry !== 'separator').map((id) => tileLabels[id])
+  const tileLabels: Record<SiteActionId, string> = { find: 'Rechercher dans la page', capture: t('toolbar.capturer'), translate: 'Traduire', 'translate-text': 'Traduire du texte…', 'translate-zone': 'Traduire une zone…', json: 'Formateur JSON', tweak: 'Retoucher ce site', share: 'Partager', annotate: 'Annoter la page', notes: 'Toutes les notes', split: 'Ajouter une vue scindée', qr: 'Code QR de cette page' }
+  const wantedTiles = siteActions({ url: tabNow.url, host: new URL(tabNow.url).hostname, privateTab: tabNow.private === true, privateWindow: browser.snapshot().private === true, settings: state().settings, shareSheet: FACTS.shareSheet, imageText: FACTS.imageText, annotateEnabled: browser.snapshot().annotateEnabled === true }).filter((entry): entry is SiteActionId => entry !== 'separator').map((id) => tileLabels[id])
   check('site panel: the tiles are the page actions of `siteActions` for this page, in its order', JSON.stringify(tileTitles) === JSON.stringify(wantedTiles), JSON.stringify({ tileTitles, wantedTiles }))
   // The panel is made of sections that fold, in the order of the panel: the blocker first; those of the permissions and of the Tweaks only when the site has some.
   // The extensions have no section here (they are in the popover of their own button). The panel remembers which are open.

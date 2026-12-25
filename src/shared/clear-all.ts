@@ -68,11 +68,13 @@ export function clearAllPrompt(state: SidebarState, profileId: string, kind: Cle
     kind === 'identity'
       ? several ? t('clear-all.nouvelle-identite-dans-le-profil-name', { name }) : t('clear-all.nouvelle-identite')
       : several ? t('clear-all.tout-effacer-dans-le-profil-name', { name }) : t('clear-all.tout-effacer-titre')
-  const erased = spared === 0 ? t('clear-all.cookies-connexions-stockage-cache-et-historique-effaces') : tp('clear-all.cookies-connexions-stockage-cache-et-historique-effaces-sauf', spared)
+  const erased = spared === 0 ? t('clear-all.cookies-connexions-stockage-cache-et-historique-effaces', { name }) : tp('clear-all.cookies-connexions-stockage-cache-et-historique-effaces-sauf', spared, { name })
   const parts = [erased]
   if (kind === 'identity') parts.push(t('clear-all.les-onglets-de-ce-profil-se-ferment-et-une-nouvelle'))
   else parts.push(t('clear-all.les-onglets-ouverts-se-rechargent'))
   parts.push(t('clear-all.les-conteneurs-ne-sont-pas-effaces'))
+  parts.push(t('clear-all.les-copies-du-profil-sont-supprimees'))
+  if (kind === 'identity') parts.push(t('clear-all.les-copies-illisibles-sont-supprimees'))
   if (several) parts.push(t('clear-all.effacer-tous-les-profils-etend-l-effacement'))
   return { message, detail: parts.join('\n\n') }
 }
@@ -85,4 +87,61 @@ export function identityActions(state: SidebarState, profileIds: readonly string
   const spaces = new Set(state.spaces.filter((space) => profileIds.includes(space.profileId)).map((space) => space.id))
   const spared = state.spaces.map((space) => space.id).filter((id) => !spaces.has(id))
   return [...state.tabs.filter((tab) => spaces.has(tab.spaceId) && tab.private !== true).map((tab): Action => ({ type: 'tab/close', id: tab.id })), { type: 'archive/clear', keepSpaces: spared }]
+}
+
+// ---------- the sheet of « Effacer les données de navigation »: a period and three boxes ----------
+
+/** The spans the sheet offers: some of those of « Effacer l’historique » (shared/history-range.ts). */
+export const CLEAR_PERIODS = ['hour', 'today', 'week', 'all'] as const
+export type ClearPeriod = (typeof CLEAR_PERIODS)[number]
+
+/** The three boxes. */
+export interface ClearWhat {
+  history: boolean
+  siteData: boolean
+  cache: boolean
+}
+export const CLEAR_EVERYTHING: ClearWhat = { history: true, siteData: true, cache: true }
+
+export interface ClearChoice extends ClearWhat {
+  scope: ClearAllScope
+  period: ClearPeriod
+}
+
+/** A choice on its way to the erasure: `now` is when the sheet counted, so that a period never takes a page visited after it was shown. */
+export type ClearRequest = ClearChoice & { now: number }
+
+export interface ClearCounts {
+  pages: Record<ClearPeriod, number>
+  /** Sites whose cookies go. */
+  cookieSites: number
+  cacheBytes: number
+}
+
+export interface ClearSheetScope extends ClearCounts {
+  scope: ClearAllScope
+  /** « Profil « X » » or « Tous les profils ». */
+  label: string
+  /** The line under the boxes: whose data, and what is spared. */
+  note: string
+}
+
+export interface ClearSheet {
+  scopes: ClearSheetScope[]
+}
+
+/**
+ * The choice the interface sent, or null when it is not one the sheet may answer. The engine has no time bound for cookies nor for the cache
+ * (`clearData` takes none): over a period only the history can go, else more than the period shown would be erased.
+ */
+export function cleanClearChoice(raw: unknown, offered: readonly ClearAllScope[]): ClearChoice | null {
+  if (typeof raw !== 'object' || raw === null) return null
+  const { scope, period, history, siteData, cache } = raw as Record<string, unknown>
+  const named = offered.find((known) => known === scope)
+  const span = CLEAR_PERIODS.find((known) => known === period)
+  if (named === undefined || span === undefined) return null
+  if (typeof history !== 'boolean' || typeof siteData !== 'boolean' || typeof cache !== 'boolean') return null
+  if (!history && !siteData && !cache) return null
+  if (span !== 'all' && (siteData || cache)) return null
+  return { scope: named, period: span, history, siteData, cache }
 }

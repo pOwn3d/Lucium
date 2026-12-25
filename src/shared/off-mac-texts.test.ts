@@ -44,7 +44,11 @@ const NEVER_OFF_MAC = new Set([
   // « Touch ID à chaque remplissage »: its row, its refusal and its line of the security check exist only where the system has Touch ID.
   'passwords-settings.touch-id-a-chaque-remplissage', 'passwords-settings.touch-id-a-chaque-remplissage-aide', 'pwd-touch.remplissage-sans-touch-id', 'security-check.vault-touch-on',
   // The file passed by hand between two Macs: its two entries of the Help menu exist on macOS only (main/shell/menu-bar-app.ts), and nothing else reaches it.
-  'menu.exporter-pour-un-autre-mac'
+  'menu.exporter-pour-un-autre-mac',
+  // The box of the actions of Shortcuts: their addon is loaded on macOS only (main/shell/shortcuts-wiring.ts, shortcuts-wiring.test.ts).
+  'shortcuts.lire-les-onglets',
+  // The foot of the menu « Partager la page », which is shown only where there is a share menu: macOS (main/shell/page-commands.ts).
+  'share-menu.foot'
 ])
 const NEVER_OFF_MAC_FAMILIES = [
   // The translation of macOS, in the panel that has found it.
@@ -92,11 +96,11 @@ describe('the sentences read away from macOS', () => {
     const read = createTranslator('en')
     for (const platform of ['linux', 'win32'] as const) {
       setKeyPlatform(platform)
-      expect(read('welcome.suit-le-mac')).toBe('Follows the system')
+      expect(read('translate.image-footer')).toBe('Translated on this computer. Nothing is sent.')
     }
     for (const platform of ['darwin', undefined] as const) {
       setKeyPlatform(platform)
-      expect(read('welcome.suit-le-mac')).toBe('Follows the Mac')
+      expect(read('translate.image-footer')).toBe('Translated on this Mac. Nothing is sent.')
     }
   })
 
@@ -110,6 +114,28 @@ describe('the sentences read away from macOS', () => {
         expect(placeholdersOf(catalogue[key]!).filter((name) => !placeholdersOf(base!).includes(name)), key).toEqual([])
       }
     }
+  })
+})
+
+// « Aperçu » is the image viewer of macOS: elsewhere the capture opens with whatever the system gives a picture (shell.openPath).
+describe('the capture opened from « Annoter la capture »', () => {
+  afterEach(() => setLanguage('fr'))
+
+  const PREVIEW = { fr: /Aperçu/, en: /Preview/, es: /Vista Previa/ } as const
+
+  it.each(['linux', 'win32'] as const)('is not said to open in Preview on %s, in the three languages', (platform) => {
+    setKeyPlatform(platform)
+    for (const language of ['fr', 'en', 'es'] as const) {
+      setLanguage(language)
+      const read = createTranslator(language)
+      for (const key of ['annotate-sheet.ouvrir-avec-apercu', 'annotate-sheet.ouvre-la-capture-avec-apercu'] as const)
+        expect(read(key), `${language} ${key}`).not.toMatch(PREVIEW[language])
+    }
+  })
+
+  it('is still said to open in Preview on macOS', () => {
+    setKeyPlatform('darwin')
+    for (const language of ['fr', 'en', 'es'] as const) expect(createTranslator(language)('annotate-sheet.ouvrir-avec-apercu'), language).toMatch(PREVIEW[language])
   })
 })
 

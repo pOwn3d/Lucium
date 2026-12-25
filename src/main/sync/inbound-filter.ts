@@ -19,6 +19,7 @@
 //     whatever it names and push the clock of this device out of the reach of every other one, for ever.
 // A refused entity (or tombstone, or list) is dropped, counted and logged: never fatal (§8.5).
 
+import { cleanReaderThemes } from '@shared/reader-theme'
 import { MAX_STRING_BYTES, MAX_TOMBSTONES_PER_SNAPSHOT, STAMP_FUTURE_REFUSE_MS } from './limits'
 import { hasLoneSurrogate } from './messages'
 import { isProfileId } from '@shared/profiles'
@@ -67,6 +68,9 @@ function settingValueProblem(key: string, value: unknown): boolean {
       return !isKnownSearchTemplate(value)
     case 'profileNames':
       return !isObject(value) || Object.keys(value).length > 64 || !Object.entries(value).every(([id, name]) => /^[A-Za-z0-9_-]{1,64}$/.test(id) && typeof name === 'string' && name.length <= PROFILE_NAME_MAX)
+    case 'readerThemes':
+      // Every theme must be one this version would keep: a list it would cut or repair is refused whole.
+      return !Array.isArray(value) || cleanReaderThemes(value).length !== value.length
     default:
       return true
   }

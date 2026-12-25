@@ -253,18 +253,18 @@ async function smokeErrorPages(ctx: SmokeContext, check: Check): Promise<void> {
       const secureUrl = `https://127.0.0.1:${securePort}/`
       const bad = await open(secureUrl)
       // The name of the error is folded under « Détails techniques » (design handoff § 10): it is in the page's text, not in what is drawn.
-      check('an untrusted certificate shows "Certificat non valide"', await showsError(bad.wc) && (await bodyText(bad.wc)).includes('Certificat non valide') && (await evaluate<string>(bad.wc, 'document.body.textContent')).includes('ERR_CERT_AUTHORITY_INVALID'), (await bodyText(bad.wc)).slice(0, 300))
+      check('an untrusted certificate says the site did not prove its identity', await showsError(bad.wc) && (await bodyText(bad.wc)).includes('Ce site n’a pas pu prouver son identité') && (await evaluate<string>(bad.wc, 'document.body.textContent')).includes('ERR_CERT_AUTHORITY_INVALID'), (await bodyText(bad.wc)).slice(0, 300))
       const badText = await bodyText(bad.wc)
       // The details are folded: their text is in the page, not in what is drawn.
       const badAll = await evaluate<string>(bad.wc, 'document.body.textContent')
-      check('...with the certificate details and the choice to go on, marked unsafe', badText.includes('Continuer quand même…') && badAll.includes('Empreinte') && badAll.includes('sha256/'), badAll.slice(0, 500))
+      check('...with the certificate details and the choice to go on, marked unsafe', badText.includes('Avancé') && badAll.includes('(non sécurisé)') && badAll.includes('Empreinte') && badAll.includes('sha256/'), badAll.slice(0, 500))
       check('...and nothing of the site was loaded', !badText.includes('contenu après exception'))
 
       // The same host through another tab, before any exception: still refused.
       const other = await open(secureUrl)
       check('another tab is refused too: nothing is trusted yet', await showsError(other.wc))
 
-      check('a click on "Continuer quand même" loads the site', await clickOn(bad.wc, 'details.confirm > summary') && await clickOn(bad.wc, 'a.proceed') && (await waitFor(() => tabTitle(bad.id) === 'page sécurisée', 10_000)), String(tabTitle(bad.id)))
+      check('a click on "Continuer vers …" under "Avancé" loads the site', await clickOn(bad.wc, 'details.advanced > summary') && await clickOn(bad.wc, 'a.proceed') && (await waitFor(() => tabTitle(bad.id) === 'page sécurisée', 10_000)), String(tabTitle(bad.id)))
       check('...at the address that was asked for', tabUrl(bad.id) === secureUrl, String(tabUrl(bad.id)))
       other.wc.reload()
       check('the exception holds for the host in this session: the other tab now loads', await waitFor(() => tabTitle(other.id) === 'page sécurisée', 10_000), String(tabTitle(other.id)))
@@ -278,25 +278,25 @@ async function smokeErrorPages(ctx: SmokeContext, check: Check): Promise<void> {
       servers.push(impostor)
       const impostorPort = await listen(impostor)
       const changed = await open(`https://127.0.0.1:${impostorPort}/`)
-      check('a different certificate for the same host asks again', await showsError(changed.wc) && (await bodyText(changed.wc)).includes('Certificat non valide'), (await bodyText(changed.wc)).slice(0, 200))
+      check('a different certificate for the same host asks again', await showsError(changed.wc) && (await bodyText(changed.wc)).includes('Ce site n’a pas pu prouver son identité'), (await bodyText(changed.wc)).slice(0, 200))
 
       // A page cannot click for the user: a link to the action without the nonce of the page on screen does nothing.
       await changed.wc.executeJavaScript(`location.href = 'lucium-error:proceed?n=forged'`).catch(() => undefined)
       await sleep(800)
-      const stillBlocked = (await bodyText(changed.wc)).includes('Certificat non valide') && tabTitle(changed.id) !== 'autre certificat'
+      const stillBlocked = (await bodyText(changed.wc)).includes('Ce site n’a pas pu prouver son identité') && tabTitle(changed.id) !== 'autre certificat'
       const retry = await open(`https://127.0.0.1:${impostorPort}/`)
-      check('a forged "continue" link (wrong nonce) changes nothing: the page stays, and no exception was recorded', stillBlocked && (await showsError(retry.wc)) && (await bodyText(retry.wc)).includes('Certificat non valide'), `${tabTitle(changed.id)} | ${(await bodyText(retry.wc)).slice(0, 80)}`)
+      check('a forged "continue" link (wrong nonce) changes nothing: the page stays, and no exception was recorded', stillBlocked && (await showsError(retry.wc)) && (await bodyText(retry.wc)).includes('Ce site n’a pas pu prouver son identité'), `${tabTitle(changed.id)} | ${(await bodyText(retry.wc)).slice(0, 80)}`)
 
       // "Retour" when there is somewhere to go back to.
       const trail = await open(secureUrl)
       await waitFor(() => tabTitle(trail.id) === 'page sécurisée')
       trail.wc.loadURL(`https://127.0.0.1:${impostorPort}/`).catch(() => undefined)
-      check('after a good page, the certificate page offers "Retour"', await showsError(trail.wc) && (await bodyText(trail.wc)).includes('Retour') && !(await bodyText(trail.wc)).includes('Réessayer'), (await bodyText(trail.wc)).slice(-120))
-      check('...and "Retour" goes back to the good page', await clickOn(trail.wc, 'a.button', 'Retour') && (await waitFor(() => tabTitle(trail.id) === 'page sécurisée', 10_000)), String(tabTitle(trail.id)))
+      check('after a good page, the certificate page offers "Revenir en lieu sûr" and "Réessayer"', await showsError(trail.wc) && (await bodyText(trail.wc)).includes('Revenir en lieu sûr') && (await bodyText(trail.wc)).includes('Réessayer'), (await bodyText(trail.wc)).slice(-120))
+      check('...and "Retour" goes back to the good page', await clickOn(trail.wc, 'a.button', 'Revenir en lieu sûr') && (await waitFor(() => tabTitle(trail.id) === 'page sécurisée', 10_000)), String(tabTitle(trail.id)))
 
       // Another host name that reaches the same server is another host.
       const named = await open(`https://localhost:${securePort}/`)
-      check('another host name for the same server asks again', await showsError(named.wc) && (await bodyText(named.wc)).includes('Certificat non valide'), (await bodyText(named.wc)).slice(0, 200))
+      check('another host name for the same server asks again', await showsError(named.wc) && (await bodyText(named.wc)).includes('Ce site n’a pas pu prouver son identité'), (await bodyText(named.wc)).slice(0, 200))
 
       // A private window has its own session: it does not inherit the exception.
       const priv = getWindowManager().openPrivate()
@@ -309,7 +309,7 @@ async function smokeErrorPages(ctx: SmokeContext, check: Check): Promise<void> {
         }
         return undefined
       })()
-      check('a private window does not inherit the exception', !!privWc && (await showsError(privWc)) && (await bodyText(privWc)).includes('Certificat non valide'), privWc ? (await bodyText(privWc)).slice(0, 200) : 'no page')
+      check('a private window does not inherit the exception', !!privWc && (await showsError(privWc)) && (await bodyText(privWc)).includes('Ce site n’a pas pu prouver son identité'), privWc ? (await bodyText(privWc)).slice(0, 200) : 'no page')
       priv.win.close()
       await waitFor(() => getWindowManager().privateWindows().length === 0)
       await getWindowManager().settled()
@@ -341,7 +341,7 @@ async function smokeErrorPages(ctx: SmokeContext, check: Check): Promise<void> {
     check('...the tab keeps its address and is not lost', tabUrl(doomed.id) === liveUrl, String(tabUrl(doomed.id)))
     check('...the page stands where the dead one stood', !!cover && (await evaluate<number>(cover, 'innerWidth')) > 100)
     if (cover) {
-      check('a real click on "Recharger" brings the page back', await clickOn(cover, 'a.button', 'Actualiser') && (await waitFor(async () => (await bodyText(doomed.wc)).includes('page vivante'), 10_000)), await bodyText(doomed.wc))
+      check('a real click on "Recharger" brings the page back', await clickOn(cover, 'a.button', 'Actualiser la page') && (await waitFor(async () => (await bodyText(doomed.wc)).includes('page vivante'), 10_000)), await bodyText(doomed.wc))
       check('...in a new process, with the cover gone', doomed.wc.getOSProcessId() !== pid && (await waitFor(() => coverCount() === coversBefore, 5000)))
     }
     const secondPid = doomed.wc.getOSProcessId()
@@ -579,7 +579,7 @@ async function smokePrivacy(ctx: SmokeContext, check: Check): Promise<void> {
     // A site whose https certificate is not valid: never served in http by itself, the certificate page shows and offers it.
     // `badcert.test` is not a name the test certificate stands for: Chromium's own check refuses it.
     const badCert = await kit.open('http://badcert.test/')
-    check('a site whose https certificate is not valid shows the certificate page, not its http page', await waitFor(async () => (await bodyText(badCert.wc)).includes('Certificat non valide'), 15_000), (await bodyText(badCert.wc)).slice(0, 120))
+    check('a site whose https certificate is not valid shows the certificate page, not its http page', await waitFor(async () => (await bodyText(badCert.wc)).includes('Ce site n’a pas pu prouver son identité'), 15_000), (await bodyText(badCert.wc)).slice(0, 120))
     check('...which offers the http address, on a click only', (await bodyText(badCert.wc)).includes('Ouvrir en HTTP (non sécurisé)'), (await bodyText(badCert.wc)).slice(0, 200))
     await sleepOf(6500)
     check('...and nothing is fetched over http, even after the delay of the upgrade', plainFor('badcert.test') === 0 && kit.url(badCert.id) === 'https://badcert.test/', `http ${plainFor('badcert.test')} ${kit.url(badCert.id)}`)
@@ -625,11 +625,11 @@ async function smokePrivacy(ctx: SmokeContext, check: Check): Promise<void> {
       check('strict hosts: after a restart of the record (memory dropped, the file of the session read as at a launch), the host and its subdomains are held again', files !== null && dropped && readBack, `the store keeps its sessions where this check looks: ${files !== null}; dropped: ${dropped}; read back: ${readBack}`)
       const refused = await kit.open(`https://${STRICT_SUBDOMAIN}/`)
       let shown = ''
-      const errorShown = await waitFor(async () => (shown = await bodyText(refused.wc)).includes('Certificat non valide'), 15_000)
+      const errorShown = await waitFor(async () => (shown = await bodyText(refused.wc)).includes('Ce site n’a pas pu prouver son identité'), 15_000)
       const wayThrough = await evaluate<boolean>(refused.wc, `document.querySelector('a.proceed') !== null`).catch((error: unknown) => `the page did not answer: ${String((error as Error)?.message ?? error)}`)
       check(
         'strict hosts: ...and a certificate refused on a subdomain it covers shows the error page without « Continuer quand même », saying the site requires a secure connection',
-        errorShown && wayThrough === false && shown.includes(t('errpage.site-exige-une-connexion-securisee')) && !shown.includes('Continuer quand même'),
+        errorShown && wayThrough === false && shown.includes(t('errpage.site-exige-une-connexion-securisee')) && !shown.includes('(non sécurisé)'),
         `a way through: ${String(wayThrough)}; ${shown.slice(0, 300)}`
       )
       // Put back: the host withdraws what it asked, and the file no longer holds it.

@@ -228,6 +228,18 @@ export function transferable(views: readonly Uint8Array[]): ArrayBuffer[] {
   return [...buffers]
 }
 
+/** The binary the application came with; else, or when that one is damaged and another was downloaded, the downloaded one. */
+async function engineBinary({ bundled, runtimeDir }: EngineContext): Promise<Uint8Array> {
+  if (bundled && (await bundled.hasRuntime())) {
+    try {
+      return await bundled.readRuntime()
+    } catch (error) {
+      if ((await readRuntimeManifest(runtimeDir)) === null) throw error
+    }
+  }
+  return readRuntime(runtimeDir)
+}
+
 export interface BergamotOptions {
   startWorker?: StartWorker
   /** The glue's text; the vendored file when not given. */
@@ -239,10 +251,10 @@ export function createBergamotEngine(options: BergamotOptions = {}): Translation
   const limits = options.limits ?? BERGAMOT_LIMITS
   return {
     id: 'bergamot',
-    /** Ready once its binary is downloaded (it is checked when it is loaded). */
-    ready: async (context: EngineContext) => (await readRuntimeManifest(context.runtimeDir)) !== null,
+    /** Ready once its binary is there, shipped or downloaded (it is checked when it is loaded). */
+    ready: async (context: EngineContext) => (await context.bundled?.hasRuntime()) === true || (await readRuntimeManifest(context.runtimeDir)) !== null,
     async load(manifest: PackManifest, dir: string, context: EngineContext, signal?: AbortSignal): Promise<EngineModel> {
-      const wasm = await readRuntime(context.runtimeDir)
+      const wasm = await engineBinary(context)
       const files = await readModelFiles(manifest, dir)
       const model = manifest.files.find((file) => file.role === 'model')!
       const glue = await (options.glue ?? loadGlue)()

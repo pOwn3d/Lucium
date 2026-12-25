@@ -1,6 +1,6 @@
-// What differs from one operating system to another, as data and pure functions (docs/plateformes.md). Lucium was written and measured
-// on macOS only; this file is where the other two systems are prepared WITHOUT being tested (no Windows or Linux machine was available):
-// every rule below that is not about macOS is an assumption written down so that a test can hold it, not a measurement.
+// What differs from one operating system to another, as data and pure functions (docs/plateformes.md). Lucium was written and measured on macOS.
+// The CI builds it and runs tests on Windows and Linux (windows.yml, linux.yml, engine-linux-windows.yml), and some of it was tried in virtual
+// machines: a rule below that is not about macOS stays an assumption unless one of those holds it, never a measurement on a real machine.
 //
 // Nothing here reads the real platform: callers hand the platform in (the main process reads `process.platform` once, in
 // main/platform/index.ts), so a test can play any system on any machine. A function called without a platform behaves as on macOS.
@@ -47,8 +47,14 @@ export interface PlatformFacts {
   drawnMenuBar: boolean
   /** The system translates pages itself (Apple's Translation framework, main/translate/engines.ts). */
   systemTranslation: boolean
-  /** The system reads the text of an image (main/ocr/): Vision on macOS, Windows.Media.Ocr on Windows. */
+  /** The text of an image is read on the machine (main/ocr/): Vision on macOS, Windows.Media.Ocr on Windows, the Tesseract the person installed on Linux. */
   imageText: boolean
+  /** The system keeps an index an application may write to, searched from everywhere (Spotlight). */
+  spotlight: boolean
+  /** The text of a scanned PDF can be recognized (main/ocr/pdf-ocr.ts). What is missing on a machine (Tesseract, Poppler) is said there. */
+  pdfText: boolean
+  /** The clicks on the annotated view of a shared window can be sent to that window (main/shell/window-share-native.ts, the Accessibility of macOS). */
+  sharePassThrough: boolean
   /** Links into the system settings (`x-apple.systempreferences:`). */
   settingsLinks: boolean
   /** The system share sheet (`role: 'shareMenu'`). */
@@ -92,6 +98,9 @@ export const PLATFORM_FACTS: Readonly<Record<PlatformId, PlatformFacts>> = {
     drawnMenuBar: false,
     systemTranslation: true,
     imageText: true,
+    spotlight: true,
+    pdfText: true,
+    sharePassThrough: true,
     settingsLinks: true,
     shareSheet: true,
     openUrlEvent: true,
@@ -117,6 +126,9 @@ export const PLATFORM_FACTS: Readonly<Record<PlatformId, PlatformFacts>> = {
     drawnMenuBar: false,
     systemTranslation: false,
     imageText: true,
+    spotlight: false,
+    pdfText: true,
+    sharePassThrough: false,
     settingsLinks: false,
     shareSheet: false,
     openUrlEvent: false,
@@ -142,7 +154,10 @@ export const PLATFORM_FACTS: Readonly<Record<PlatformId, PlatformFacts>> = {
     globalMenuBar: false,
     drawnMenuBar: true,
     systemTranslation: false,
-    imageText: false,
+    imageText: true,
+    spotlight: false,
+    pdfText: true,
+    sharePassThrough: false,
     settingsLinks: false,
     shareSheet: false,
     openUrlEvent: false,
@@ -377,7 +392,9 @@ export function canonicalAccelerator(accelerator: string, platform: PlatformId =
 
 /** The shortcut as the interface shows it: ⇧⌘J on macOS, "Ctrl+Maj+J" elsewhere in French (the Shift key of a French keyboard is "Maj"), "Ctrl+Shift+J" in English. */
 export function formatAcceleratorFor(accelerator: string, platform: PlatformId): string {
-  const parts = accelerator.split('+')
+  // The roles of Electron name their default shortcuts in full (`CommandOrControl+C`, `Control+Y`): same modifiers, same words.
+  const short: Record<string, string> = { CommandOrControl: 'CmdOrCtrl', Control: 'Ctrl', Command: 'Cmd' }
+  const parts = accelerator.split('+').map((part) => short[part] ?? part)
   const key = parts.at(-1)!
   const has = (m: string) => parts.includes(m)
   const arrows: Record<string, string> = { Up: '↑', Down: '↓', Left: '←', Right: '→' }

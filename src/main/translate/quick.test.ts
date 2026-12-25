@@ -566,7 +566,7 @@ describe('« Traduire la sélection » (the bubble of the page menu)', () => {
   it('says there is no model when none is installed', async () => {
     const t = setup({ system: false })
     const result = await t.controller.translateSelection(page(t), ENGLISH[0]!)
-    expect(result).toEqual({ ok: false, message: frenchSpaces(translated('translate.msg-no-route', { pairs: 'en → fr' })) })
+    expect(result).toEqual({ ok: false, message: frenchSpaces(translated('translate.msg-no-route', { pairs: 'en → fr' })), cause: 'install' })
     expect(t.fetched).toEqual([])
   })
 
@@ -583,7 +583,7 @@ describe('« Traduire la sélection » (the bubble of the page menu)', () => {
     const t = setup({ system: false, engines: [broken] })
     glossaryPack(t.root, 'en', 'fr')
     const result = await t.controller.translateSelection(page(t), ENGLISH[0]!)
-    expect(result).toEqual({ ok: false, message: translated('translate.selection-failed') })
+    expect(result).toEqual({ ok: false, message: translated('translate.selection-failed'), cause: 'other' })
     expect(console.warn).toHaveBeenCalledWith('[translate] the selection was not translated:', 'boom')
   })
 
@@ -604,10 +604,10 @@ describe('« Traduire la sélection » (the bubble of the page menu)', () => {
 
   it('refuses a selection that is too long, saying so, and anything while the translation is off', async () => {
     const t = setup()
-    expect(await t.controller.translateSelection(page(t), 'a'.repeat(SELECTION_MAX_CHARS + 1))).toEqual({ ok: false, message: translated('translate.selection-too-long', { max: SELECTION_MAX_CHARS }) })
+    expect(await t.controller.translateSelection(page(t), 'a'.repeat(SELECTION_MAX_CHARS + 1))).toEqual({ ok: false, message: translated('translate.selection-too-long', { max: SELECTION_MAX_CHARS }), cause: 'long' })
     expect(t.translated()).toEqual([])
     // The longest one taken is taken.
-    expect(await t.controller.translateSelection(page(t), `${'the '.repeat(SELECTION_MAX_CHARS / 4 - 1)}cats`)).not.toEqual({ ok: false, message: translated('translate.selection-too-long', { max: SELECTION_MAX_CHARS }) })
+    expect(await t.controller.translateSelection(page(t), `${'the '.repeat(SELECTION_MAX_CHARS / 4 - 1)}cats`)).not.toMatchObject({ cause: 'long' })
     const asked = t.translated().length
     t.settings.translateLocal = false
     expect(await t.controller.translateSelection(page(t), ENGLISH[0]!)).toMatchObject({ ok: false })

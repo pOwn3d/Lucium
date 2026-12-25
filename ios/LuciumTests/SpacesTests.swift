@@ -390,6 +390,12 @@ final class SpacesTests: BrowserCoreTestCase {
         let home = await cookieNames(of: "home")
         XCTAssertEqual(home, ["c"], "the same site in another profile is not touched")
 
+        // Names what is left with its data types: the count below does not say which store WebKit wrote after the erasure (seen once on CI).
+        let left = await WKWebsiteDataStore(forIdentifier: ProfileStore.identifier(for: "work"))
+            .dataRecords(ofTypes: WKWebsiteDataStore.allWebsiteDataTypes())
+            .filter { $0.displayName == "127.0.0.1" }
+            .map { "\($0.displayName) \($0.dataTypes.sorted())" }
+        XCTAssertEqual(left, [], "records of the site left by the first erasure")
         let none = await model.clearSiteData(host: "127.0.0.1")
         XCTAssertEqual(none, 0, "nothing left to erase")
     }

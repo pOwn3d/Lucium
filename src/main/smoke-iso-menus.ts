@@ -10,7 +10,7 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSyn
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
-import { app, BrowserWindow as ElectronWindow, dialog, Menu, nativeImage, shell, webContents, type MenuItem } from 'electron'
+import { app, dialog, Menu, nativeImage, shell, webContents, type MenuItem } from 'electron'
 import { fakeApplications, TEST_BROWSERS } from './importers/app-bundles.test-support'
 import { COMMANDS } from '@shared/keybindings'
 import { littleForms } from '@shared/little-name'
@@ -47,7 +47,7 @@ const MENU_ENTRIES: Record<string, string[]> = {
   'Édition › Parole': ['Commencer la lecture à voix haute', 'Arrêter la lecture à voix haute'],
   'Édition › Format › Police': ['Gras', 'Italique', 'Souligné'],
   Affichage: ['Apparence', 'Masquer la barre latérale', 'Masquer la barre d’outils', 'Replier les dossiers épinglés', 'Actualiser la page', 'Actualisation forcée', 'Plus d’actualisation', 'Vue scindée', 'Taille réelle', 'Zoom avant', 'Zoom arrière', 'Développeur', 'Activer le mode plein écran'],
-  'Affichage › Plus d’actualisation': ['Vider le cache du site et recharger', 'Effacer les cookies et actualiser', 'Effacer le cache et actualiser', 'Arrêter le chargement'],
+  'Affichage › Plus d’actualisation': ['Vider le cache et recharger', 'Effacer les cookies et actualiser', 'Effacer le cache et actualiser', 'Arrêter le chargement'],
   'Affichage › Vue scindée': ['Ajouter une vue scindée', 'Fermer ce volet scindé', 'Séparer la page de la vue scindée', 'Agrandir la vue scindée actuelle'],
   'Affichage › Apparence': ['Automatique', 'Clair', 'Sombre'],
   'Affichage › Développeur': ['Afficher la source', 'Outils de développement', 'Inspecter les éléments', 'Console JavaScript', 'Inspecteur réseau'],
@@ -232,7 +232,9 @@ export async function smokeIsoMenus({ browser, store, engine, history, win, over
     const featuresBefore = Object.fromEntries(Object.keys(withFeatures).map((key) => [key, (state().settings as unknown as Record<string, boolean>)[key]]))
     browser.dispatch({ type: 'settings/update', patch: { keyBindings: Object.fromEntries(unique), ...withFeatures } })
     const shown = new Set(walk(menu().items).map((i) => String(i.accelerator ?? '')))
-    const unhosted = unique.filter(([id, accelerator]) => !NO_MENU_ENTRY.has(id) && !(id === 'share' && !FACTS.shareSheet) && !shown.has(accelerator)).map(([id]) => id)
+    // With no closed window to bring back, the entry is greyed out and has no submenu to hold the shortcut.
+    const noClosedWindow = walk(menu().items).some((i) => i.label === 'Rouvrir une fenêtre fermée' && !i.enabled)
+    const unhosted = unique.filter(([id, accelerator]) => !NO_MENU_ENTRY.has(id) && !(id === 'share' && !FACTS.shareSheet) && !(id === 'reopenWindow' && noClosedWindow) && !shown.has(accelerator)).map(([id]) => id)
     check('every command of the shortcut list is the shortcut of a menu entry (Settings › Shortcuts changes the menu)', unhosted.length === 0, unhosted.join(', '))
     browser.dispatch({ type: 'settings/update', patch: { keyBindings: {}, ...featuresBefore } })
     // The shortcuts of extensions come from their manifests, two of the probes may suggest the same one.
@@ -472,9 +474,8 @@ export async function smokeIsoMenus({ browser, store, engine, history, win, over
     choose('Aide', 'Documentation de Lucium')
     check('Help › Documentation opens the folder of the guides', await waitFor(() => opened.some((p) => p.endsWith('docs') && existsSync(p))), opened.join(', '))
     choose('Aide', 'Raccourcis clavier essentiels')
-    const settingsWindow = () => ElectronWindow.getAllWindows().find((w) => w.getTitle() === 'Réglages')
-    check('Help › Essential Keyboard Shortcuts opens the Settings window', await waitFor(() => settingsWindow() !== undefined, 10_000))
-    settingsWindow()?.close()
+    check('Help › Essential Keyboard Shortcuts opens the sheet of the six', await waitFor(() => browser.currentOverlay()?.panel === 'shortcuts', 10_000))
+    browser.closeOverlay()
 
     // ======================= Help › Record Trace =======================
     const tracePath = join(scratch, 'trace.json')

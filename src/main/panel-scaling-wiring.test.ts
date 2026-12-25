@@ -76,7 +76,7 @@ describe('the layer of panels', () => {
     expect([closed.main.zoom, closed.layer.zoom, closed.floating.zoom]).toEqual([1, 1, 1])
     // At every layout: the layout asks for it.
     const state = createInitialState({ now: 0, newId: () => 'x' })
-    const laidOut = fakeBrowser({ store: { get: () => state }, k: () => 1, toCss: (rect: unknown) => rect, fromCss: (rect: unknown) => rect, frame: () => ({ stage: { x: 0, y: 0, width: 800, height: 600 }, panel: null }), fullscreenTab: null, pages: new Map(), floatVisible: false, overlayRequest: null })
+    const laidOut = fakeBrowser({ store: { get: () => state }, k: () => 1, toCss: (rect: unknown) => rect, fromCss: (rect: unknown) => rect, frame: () => ({ stage: { x: 0, y: 0, width: 800, height: 600 }, panel: null }), fullscreenTab: null, pages: new Map(), floatVisible: false, overlayRequest: null, pageStage: () => ({ x: 0, y: 0, width: 800, height: 600 }) })
     shell['layout']!.call(laidOut.self)
     expect(laidOut.calls.map((call) => call.name)).toContain('syncUiZoom')
   })
@@ -166,7 +166,7 @@ describe('the layer of panels', () => {
     ;(resize.args[1] as () => void)()
     expect(fake.calls.at(-1)!.name).toBe('layout')
     expect(names).toContain('watchScreen')
-    const stopping = fakeBrowser({ scopeGuards: new Map(), pages: new Map(), permissionAnswers: new Map(), authAnswers: new Map(), reviewAnswers: new Map(), dialogAnswers: new Map(), leaveAnswers: new Map(), passphraseAnswers: new Map(), dialogQueue: [], group: new Set() })
+    const stopping = fakeBrowser({ scopeGuards: new Map(), pages: new Map(), permissionAnswers: new Map(), authAnswers: new Map(), certificateAnswers: new Map(), reviewAnswers: new Map(), dialogAnswers: new Map(), leaveAnswers: new Map(), passphraseAnswers: new Map(), dialogQueue: [], group: new Set() })
     shell['stop']!.call(stopping.self)
     expect(stopping.calls.map((call) => call.name)).toContain('stopWatchingScreen')
   })

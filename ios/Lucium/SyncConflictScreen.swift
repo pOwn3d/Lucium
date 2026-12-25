@@ -38,7 +38,7 @@ struct SyncConflictScreen: View {
                 .padding(.bottom, Gap.xs)
                 ForEach(entries, id: \.id) { entry in card(entry) }
                 Button(action: onClose) {
-                    Text(verbatim: word("sync-conflict.ok")).font(.body.weight(.semibold)).frame(maxWidth: .infinity, minHeight: 44).foregroundStyle(.onAccent)
+                    Text("sync.close-ok").font(.body.weight(.semibold)).frame(maxWidth: .infinity, minHeight: 44).foregroundStyle(.onAccent)
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(AccentFill())
@@ -103,7 +103,7 @@ struct SyncConflictScreen: View {
                 .accessibilityAddTraits(open ? [.isSelected] : [])
             } else if let restore = view.restore {
                 Button { onRestore(restore, view.id) } label: {
-                    Text(verbatim: word("sync-conflict.delete-everywhere")).frame(maxWidth: .infinity, minHeight: 44).foregroundStyle(.accentText)
+                    Text(verbatim: word("sync-conflict.delete-everywhere")).frame(maxWidth: .infinity, minHeight: 44).foregroundStyle(Color.danger)
                 }
                 .buttonStyle(.bordered)
             }
@@ -119,7 +119,11 @@ struct SyncConflictScreen: View {
             version("sync-conflict.other-version", valueText(entry.lost))
             if let restore = view.restore {
                 Button { onRestore(restore, view.id) } label: {
-                    Text(verbatim: word("sync-conflict.restore")).frame(maxWidth: .infinity, minHeight: 44).foregroundStyle(.onAccent)
+                    // The button names the version it brings back.
+                    Group {
+                        if view.rows.first(where: { !$0.kept })?.platform == .mac { Text("sync.restore.mac") } else { Text(verbatim: word("sync-conflict.restore")) }
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 44).foregroundStyle(.onAccent)
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(AccentFill())

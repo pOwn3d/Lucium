@@ -39,7 +39,7 @@ function view(kept: boolean) {
     { get: (target, prop: string) => (prop in target ? target[prop] : () => false) }
   )
   const actions = new Proxy(
-    { windows: () => [], extensions: () => [], sessionStart: 0, window: () => ({}), isKeptOnTop: () => kept, keepOnTop: () => void (asked.toggles += 1) } as Record<string, unknown>,
+    { windows: () => [], extensions: () => [], closedWindows: () => [], sessionStart: 0, window: () => ({}), isKeptOnTop: () => kept, keepOnTop: () => void (asked.toggles += 1) } as Record<string, unknown>,
     { get: (target, prop: string) => (prop in target ? target[prop] : () => {}) }
   )
   const store = { get: () => state } as unknown as Parameters<typeof buildMenu>[1]

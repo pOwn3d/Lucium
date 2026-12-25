@@ -289,6 +289,7 @@ const GENERATORS: Generators = {
   'filterlist/remove': (g) => ({ type: 'filterlist/remove', id: `custom-${g.int(4).toString(16).padStart(8, '0')}` }),
   'filterlist/enable': (g) => ({ type: 'filterlist/enable', id: `custom-${g.int(4).toString(16).padStart(8, '0')}`, enabled: g.chance(0.5) }),
   'profile/used': (g) => ({ type: 'profile/used', id: g.pick(PROFILES) }),
+  'profile/hand-over': (g) => ({ type: 'profile/hand-over', id: g.pick(PROFILES), into: g.pick(PROFILES) }),
   // Mostly a profile some space really uses, so that the action changes something in the run (a blind pick among five names rarely meets one).
   'profile/revert-missing': (g) => ({ type: 'profile/revert-missing', ids: [g.chance(0.7) ? g.pick(g.state.spaces.map((space) => space.profileId)) : g.pick(PROFILES)] }),
   'developer/site': (g) => ({ type: 'developer/site', site: g.pick(['a.example', 'b.example']), enabled: g.chance(0.5) }),
@@ -430,6 +431,8 @@ const GENERATORS: Generators = {
   },
   // Mostly values the reducer accepts: drawn evenly, so few pass that a change of the list of actions could leave the run without one.
   'commandbar/put-back': (g) => ({ type: 'commandbar/put-back', profileId: g.chance(0.6) ? 'default' : g.pick(['work', 'gone', '__proto__']), url: `${g.pick(URLS)}${g.int(400)}`, count: g.chance(0.7) ? g.pick([1, 3]) : g.pick([0, -2, 1.5, Number.NaN, 1e12]) }),
+  'client-certificate/remember': (g) => ({ type: 'client-certificate/remember', site: g.pick(['a.example', 'b.example:8443', '']), fingerprint: g.pick(['f1', 'f2']), name: g.text() }),
+  'client-certificate/forget': (g) => ({ type: 'client-certificate/forget', site: g.pick(['a.example', 'b.example:8443', 'none']) }),
   'sidepanel/behavior': (g) => ({ type: 'sidepanel/behavior', extensionId: g.pick(['ext1', 'ext2']), openOnActionClick: g.chance(0.5) }),
   // A visit means something only for a site that holds an answer: the run draws one of them when there is one.
   'permission/visit': (g) => ({ type: 'permission/visit', origin: g.chance(0.8) && Object.keys(g.state.sitePermissions).length > 0 ? g.pick(Object.keys(g.state.sitePermissions)) : `https://o${g.int(30)}.example`, day: g.int(30_000) }),

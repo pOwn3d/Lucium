@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import {
+  aboutVersionLine,
   ABOUT_LICENSE,
   ABOUT_ROWS,
   ABOUT_TARGETS,
@@ -202,6 +203,11 @@ describe('what the About window says of the engine', () => {
     expect(aboutEngine({}, 'linux', null).updatesByHand).toBe(true)
     // The processor is a Mac's alone: « Mac Intel » is never read elsewhere (off-mac-texts.test.ts).
     for (const platform of ['linux', 'win32']) expect(aboutEngine({}, platform, null, 'x64')).not.toHaveProperty('mac')
+    // Windows names its processor too; Linux names none.
+    setLanguage('fr')
+    expect(aboutVersionLine('1.0.0', aboutEngine({}, 'win32', null, 'x64'))).toContain('Windows 64 bits (x64)')
+    expect(aboutVersionLine('1.0.0', aboutEngine({}, 'win32', null, 'arm64'))).toContain('Windows 64 bits (Arm)')
+    expect(aboutEngine({}, 'linux', null, 'x64')).not.toHaveProperty('windows')
     expect(aboutEngine({}, 'win32')).toEqual({ chromium: '', electron: '', platform: 'Windows' })
     // The flags are not part of what a bug report copies.
     expect(aboutReport('0.1.0', aboutEngine({ chrome: '156.0', electron: '45.2' }, 'linux'))).toBe('Lucium 0.1.0 · Chromium 156 · Electron 45 · Linux')

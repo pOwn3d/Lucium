@@ -1,7 +1,7 @@
 // The eight buttons of board TB02 (capture, downloads, split view, reader, floating window, translate, annotate, share). Each runs the command its menu
 // entry runs, and reads the snapshot itself: the memoized bar is not drawn again for a download or a translation.
 
-import { Fragment } from 'react'
+import { Fragment, type CSSProperties } from 'react'
 import type { UiSnapshot } from '@shared/ipc'
 import type { TabItem } from '@shared/model'
 import type { ToolbarKeys, ToolbarSuffixes } from '@shared/keybindings'
@@ -47,6 +47,25 @@ interface Look {
 /** The buttons whose command has a shortcut: their tooltip says it, as the other buttons of the bar do. */
 const COMMANDS: Partial<Record<ActionSlot, keyof ToolbarKeys>> = { split: 'addSplit', annotate: 'annotate', share: 'share' }
 
+/** The downloads still under way, paused ones included. */
+const runningDownloads = (snapshot: UiSnapshot | null | undefined) => (snapshot?.downloads ?? []).filter((download) => download.state === 'progressing')
+
+/** The indicator of a button that is not pinned: drawn while a download runs, never before nor after. */
+export function TransientDownloads({ current, keys, suffixes }: { current: TabItem | undefined; keys: ToolbarKeys; suffixes: ToolbarSuffixes }) {
+  return runningDownloads(useSnapshot()).length === 0 ? null : <ToolbarAction id="downloads" current={current} held={{}} keys={keys} suffixes={suffixes} />
+}
+
+/** The progress of every running download together, under the icon; no figure when one of them does not say its size. */
+function DownloadProgress({ snapshot }: { snapshot: UiSnapshot | null | undefined }) {
+  const running = runningDownloads(snapshot)
+  if (running.length === 0) return null
+  const unknown = running.some((download) => !(download.totalBytes > 0))
+  const received = running.reduce((sum, download) => sum + download.receivedBytes, 0)
+  const total = running.reduce((sum, download) => sum + download.totalBytes, 0)
+  const done = unknown ? '100%' : `${Math.min(100, Math.round((received / total) * 100))}%`
+  return <span className="tb-dl-progress" data-unknown={unknown || undefined} style={{ '--done': done } as CSSProperties} aria-hidden="true" />
+}
+
 export function ToolbarAction({ id, current, held, keys, suffixes }: { id: ActionSlot; current: TabItem | undefined; held: object; keys: ToolbarKeys; suffixes: ToolbarSuffixes }) {
   const snapshot = useSnapshot()
   if (!offeredSlot(id, snapshot)) return null
@@ -69,6 +88,7 @@ export function ToolbarAction({ id, current, held, keys, suffixes }: { id: Actio
         onClick={off ? undefined : (e) => look.run(e.currentTarget)}
       >
         <Icon name={look.icon} />
+        {id === 'downloads' && <DownloadProgress snapshot={snapshot} />}
       </button>
       {off && (
         <span id={words} className="lu-sr">

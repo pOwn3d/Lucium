@@ -14,13 +14,19 @@ export function historyOwnerLine(state: SidebarState, profileId: string): string
 
 /** The confirmation before the history of a profile is erased: `count` pages of `profileId`. */
 export function clearHistoryPrompt(state: SidebarState, profileId: string, count: number): { message: string; detail: string } {
+  const copies = t('clear-all.les-copies-du-profil-sont-supprimees')
   if (knownProfiles(state).length <= 1) {
-    return { message: t('history-scope.effacer-tout-l-historique-de-navigation'), detail: tp('history-scope.count-pages-seront-oubliees-les-onglets', count) }
+    return { message: t('history-scope.effacer-tout-l-historique-de-navigation'), detail: `${tp('history-scope.count-pages-seront-oubliees-les-onglets', count)}\n\n${copies}` }
   }
   return {
     message: t('history-scope.effacer-l-historique-du-profil-name', { name: profileLabel(state.settings, profileId) }),
-    detail: tp('history-scope.count-pages-seront-oubliees-l-historique-des', count)
+    detail: `${tp('history-scope.count-pages-seront-oubliees-l-historique-des', count)}\n\n${copies}`
   }
+}
+
+/** The confirmation before the data of a profile is erased (Settings): it also says that the copies of the profile go. */
+export function clearDataMessage(label: string): string {
+  return `${t('settings-profiles.cookies-connexions-stockage-cache-et-historique', { label })} ${t('clear-all.les-copies-du-profil-sont-supprimees')}`
 }
 
 /**

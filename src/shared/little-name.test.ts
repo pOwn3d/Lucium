@@ -53,7 +53,7 @@ describe('the texts of the interface', () => {
     // The menu, the Dock, the settings, the registry of functions: at least these.
     for (const language of ['fr', 'en'] as const) {
       const keys = named(language).map(([key]) => key)
-      for (const wanted of ['menu.nouvelle-mini-fenetre', 'dock.afficher-les-mini-fenetres', 'dock.fermer-les-mini-fenetres', 'ctx.ouvrir-dans-une-mini-fenetre', 'engine.ouvrir-dans-une-mini-fenetre', 'little-arc-settings.mini-fenetre', 'settings.little-shortcut-on']) {
+      for (const wanted of ['menu.nouvelle-mini-fenetre', 'dock.afficher-les-mini-fenetres', 'dock.fermer-les-mini-fenetres', 'ctx.ouvrir-dans-une-mini-fenetre', 'engine.ouvrir-dans-une-mini-fenetre', 'little-arc-settings.mini-fenetre', 'settings.raccourci-de-la-mini-fenetre-dans-toutes-les-applications']) {
         expect(keys, `${language} ${wanted}`).toContain(wanted)
       }
       expect(keys.length, language).toBeGreaterThanOrEqual(21)

@@ -24,6 +24,8 @@ import { IconButton } from './ui/controls'
 export interface PopoverModel {
   offer: TranslateOffer | null
   sentence: string
+  /** A translated page is headed by its state: what it was translated into, from what, and where. */
+  heading?: { title: string; detail: string }
   /** The main action: translate, show the original, or stop a translation under way. */
   primary: { label: string; request: TranslateRequest } | null
   /** Absent in a private window and on a private tab: their preferences are not written down. */
@@ -42,13 +44,14 @@ export function popoverModel(snapshot: Pick<UiSnapshot, 'state' | 'runtime' | 'p
   const primary =
     offer.state === 'offered'
       ? { label: t('translate.translate'), request: { action: 'quick' } as const }
-      : { label: offer.state === 'working' ? t('translate.stop') : t('translate.show-original'), request: { action: 'restore' } as const }
+      : { label: offer.state === 'working' ? t('translate.stop') : t('translate.voir-original'), request: { action: 'restore' } as const }
   const writes = snapshot.private !== true && tab.private !== true
   const host = translateSiteOf(tab.url)
   return {
     offer,
     sentence,
     primary,
+    ...(offer.state === 'translated' ? { heading: { title: t('translate.bulle-titre', { language: languageName(offer.to) }), detail: t('translate.bulle-sous', { language: languagePhrase(offer.from, 'the') }) } } : {}),
     ...(writes ? { always: { label: t('translate.quick-always', { language: languagePhrase(offer.from, 'the') }), checked: settings.translateAlways.includes(offer.from) } } : {}),
     ...(writes && host !== null ? { never: { checked: neverTranslated(settings.translateNeverSites, tab.url), host } } : {}),
     others: OTHER_LANGUAGES.filter((code) => code !== offer.from && !(offer.state !== 'offered' && code === offer.to))
@@ -83,6 +86,12 @@ export function TranslatePopover({ anchor }: { anchor: PlusAnchor }) {
     }
   }
 
+  const other = model.offer && (
+    <MenuButton className="tp-other" label={t('translate.quick-other-label')} entries={model.others.map((code) => ({ id: code, label: languageName(code) }))} onChoose={(code) => void ask({ action: 'quick', to: code })}>
+      {t('translate.quick-other')}
+    </MenuButton>
+  )
+
   return (
     <AnchoredBubble anchor={anchor} side="bottom" align="end">
       <div ref={root} className="tk-panel translate-pop" role="dialog" aria-modal="true" aria-labelledby={titleId}>
@@ -90,26 +99,31 @@ export function TranslatePopover({ anchor }: { anchor: PlusAnchor }) {
           <span className="tk-glyph" aria-hidden="true">
             <Glyph />
           </span>
-          <h2 id={titleId}>{model.sentence || t('translate.quick-title')}</h2>
+          <h2 id={titleId}>
+            {model.heading?.title ?? (model.sentence || t('translate.quick-title'))}
+            {model.heading && <small>{model.heading.detail}</small>}
+          </h2>
           <IconButton icon="close" label={t('translate.close')} onClick={() => api().closeOverlay()} />
         </header>
         {model.primary && (
           <div className="tp-pair">
-            {model.offer && (
+            {model.offer && !model.heading && (
               <>
                 <span className="tp-lang">{languageName(model.offer.from)}</span>
                 <span aria-hidden="true">→</span>
                 <span className="tp-lang">{languageName(model.offer.to)}</span>
               </>
             )}
-            <button type="button" className="tk-btn primary tp-main" data-autofocus disabled={pending && model.offer?.state === 'offered'} onClick={() => void ask(model.primary!.request)}>
+            <button type="button" className={model.heading ? 'tk-btn tp-main tp-plain' : 'tk-btn primary tp-main'} data-autofocus disabled={pending && model.offer?.state === 'offered'} onClick={() => void ask(model.primary!.request)}>
               {model.primary.label}
             </button>
+            {model.heading && other}
           </div>
         )}
         {/* The engine runs on this computer: said under the button, with a bar while it works. */}
         {model.offer?.state === 'working' && <progress className="tp-progress" aria-label={t('translate.selection-working')} {...(model.offer.percent === undefined ? {} : { value: model.offer.percent, max: 100 })} />}
-        {model.offer && <p className="tp-private">{model.offer.percent === undefined ? t('translate.quick-private') : t('translate.quick-progress', { percent: model.offer.percent })}</p>}
+        {!model.offer && <p className="tp-private">{t('translate.quick-none')}</p>}
+        {model.offer && !model.heading && <p className="tp-private">{model.offer.percent === undefined ? t('translate.quick-private') : t('translate.quick-progress', { percent: model.offer.percent })}</p>}
         <p className="tp-problem" role="status">
           {problem}
         </p>
@@ -128,11 +142,7 @@ export function TranslatePopover({ anchor }: { anchor: PlusAnchor }) {
             <input type="checkbox" role="switch" checked={model.never.checked} aria-description={t('translate.quick-never-site-hint', { host: model.never.host })} onChange={(e) => void ask({ action: 'never-site', on: e.target.checked })} />
           </label>
         )}
-        {model.offer && (
-          <MenuButton className="tp-other" label={t('translate.quick-other-label')} entries={model.others.map((code) => ({ id: code, label: languageName(code) }))} onChoose={(code) => void ask({ action: 'quick', to: code })}>
-            {t('translate.quick-other')}
-          </MenuButton>
-        )}
+        {!model.heading && other}
         <button type="button" className="tk-btn quiet tp-more" onClick={() => api().openOverlay({ panel: 'translate' })}>
           {t('translate.quick-more')}
         </button>

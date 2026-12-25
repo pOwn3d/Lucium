@@ -4,7 +4,7 @@ import { basename, dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ipcMain, webContents, type Session } from 'electron'
 import { t } from '@shared/i18n'
-import { PRELUDE_FILE } from './content-prelude'
+import { MANIFEST_BACKUP, PRELUDE_FILE } from './content-prelude'
 import { STAGING_DIR, STORE_DIR } from './web-store-files'
 import { WebStore, type WebStoreHost, storeSession } from './web-store'
 import { expectMode, onWindows } from '../windows.test-support'
@@ -210,7 +210,27 @@ describe('WebStore: the folders an install writes', () => {
     expect(await beforeInstall.call(w.store, 'default', { id: EXT, frame: { origin: 'https://chromewebstore.google.com' } })).toEqual({ action: 'allow' })
     const folder = join(userData, STORE_DIR, 'default', EXT, '1.0_0')
     expect(existsSync(join(folder, PRELUDE_FILE))).toBe(true)
+    expect(JSON.parse(readFileSync(join(folder, 'manifest.json'), 'utf8')).content_scripts[0].exclude_matches).toEqual(['https://chromewebstore.google.com/*'])
     expect(errors).not.toHaveBeenCalled()
+    errors.mockRestore()
+  })
+
+  it('refuses a package whose content scripts cannot be kept off the store, and leaves nothing installed', async () => {
+    const w = world()
+    ;(webContents as unknown as { fromFrame: () => null }).fromFrame = () => null
+    rmSync(join(userData, STAGING_DIR), { recursive: true, force: true })
+    ;(w.library as unknown as { downloadExtension: (id: string, into: string) => Promise<void> }).downloadExtension = async (id, into) => {
+      const folder = join(into, id, '1.0_0')
+      mkdirSync(join(folder, MANIFEST_BACKUP), { recursive: true })
+      writeFileSync(join(folder, MANIFEST_BACKUP, 'x'), 'x')
+      writeFileSync(join(folder, 'manifest.json'), JSON.stringify(withContentScript('1.0')))
+    }
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const beforeInstall = (w.store as unknown as { beforeInstall: (profileId: string, details: unknown) => Promise<{ action: string }> }).beforeInstall
+    expect(await beforeInstall.call(w.store, 'default', { id: EXT, frame: { origin: 'https://chromewebstore.google.com' } })).toEqual({ action: 'deny' })
+    expect(existsSync(join(userData, STORE_DIR, 'default', EXT))).toBe(false)
+    expect(existsSync(join(userData, STAGING_DIR, 'default', EXT))).toBe(false)
+    expect(w.notify).toHaveBeenCalledExactlyOnceWith(t('web-store.l-installation-a-echoue-message', { message: t('web-store.les-scripts-ne-peuvent-pas-etre-ecartes-de-la-boutique') }))
     errors.mockRestore()
   })
 })
@@ -283,6 +303,7 @@ describe('WebStore: an update the library finds and applies by itself (a schedul
     expect(w.loaded.get(EXT)?.version).toBe('2.0')
     // The manifest the session read when it loaded the new version lists the prelude first.
     expect((w.readAtLoad.at(-1)!['content_scripts'] as Array<{ js: string[] }>)[0]!.js).toEqual([PRELUDE_FILE, 'content.js'])
+    expect((w.readAtLoad.at(-1)!['content_scripts'] as Array<{ exclude_matches: string[] }>)[0]!.exclude_matches).toEqual(['https://chromewebstore.google.com/*'])
     expect(existsSync(join(w.loaded.get(EXT)!.path, PRELUDE_FILE))).toBe(true)
     expect(existsSync(installed.path)).toBe(false)
     expect(report.updated).toEqual(['Exemple'])
@@ -300,6 +321,23 @@ describe('WebStore: an update the library finds and applies by itself (a schedul
     expect(report.updated).toEqual([])
     expect(w.notify).toHaveBeenCalledWith(expect.stringContaining('Exemple'))
     expect(error).toHaveBeenCalledWith(expect.stringContaining(`the update of ${EXT} in profile default did not load`), expect.any(Error))
+    error.mockRestore()
+  })
+
+  it('keeps the installed version when the new one cannot be kept off the store, and says so', async () => {
+    const w = world()
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const installed = await w.install(EXT, withContentScript('1.0'))
+    const trap = join(w.root, EXT, '2.0_0', MANIFEST_BACKUP)
+    mkdirSync(trap, { recursive: true })
+    writeFileSync(join(trap, 'x'), 'x')
+    w.updates.push({ id: EXT, manifest: withContentScript('2.0') })
+    const report = await w.store.checkUpdates()
+    expect(w.loaded.get(EXT)?.path).toBe(installed.path)
+    expect(w.readAtLoad).toHaveLength(1)
+    expect(existsSync(join(w.root, EXT, '2.0_0'))).toBe(false)
+    expect(report.updated).toEqual([])
+    expect(w.notify).toHaveBeenCalledWith(expect.stringContaining('Exemple'))
     error.mockRestore()
   })
 
@@ -339,6 +377,24 @@ describe('WebStore: an update that waited for the user, once they accept it', ()
     expect(w.loaded.get(EXT)?.version).toBe('2.0')
     expect(existsSync(installed.path)).toBe(false)
     expect(w.store.pendingUpdate('default', EXT)).toBeUndefined()
+  })
+
+  it('keeps the installed version when the accepted one cannot be kept off the store, and says so', async () => {
+    const { w, installed } = await waitingUpdate()
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    ;(w.library as unknown as { downloadExtension: (id: string, into: string) => Promise<void> }).downloadExtension = async (id, into) => {
+      const folder = join(into, id, '2.0_0')
+      mkdirSync(join(folder, MANIFEST_BACKUP), { recursive: true })
+      writeFileSync(join(folder, MANIFEST_BACKUP, 'x'), 'x')
+      writeFileSync(join(folder, 'manifest.json'), JSON.stringify(withContentScript('2.0')))
+    }
+    expect(await w.store.reviewUpdate('default', EXT)).toBe('declined')
+    expect(w.loaded.get(EXT)?.path).toBe(installed.path)
+    expect(w.readAtLoad).toHaveLength(1)
+    expect(existsSync(join(w.root, EXT, '2.0_0'))).toBe(false)
+    expect(w.notify).toHaveBeenCalledExactlyOnceWith(t('web-store.la-mise-a-jour-n-a-pas-pu-etre-chargee-la-version'))
+    expect(w.store.pendingUpdate('default', EXT)).toEqual({ version: '2.0' })
+    error.mockRestore()
   })
 
   // Windows: `chmod 500` does not make a folder refuse a new folder there (it only sets the read-only flag, which a folder's contents ignore).

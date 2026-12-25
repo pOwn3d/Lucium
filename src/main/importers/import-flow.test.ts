@@ -214,7 +214,7 @@ describe('confirming', () => {
     const preview = await svc.preview(chrome)
     const done = svc.commit(preview.token!)
     expect(done).toMatchObject({ ok: true, bookmarks: 2, folders: 1, history: 2 })
-    expect(done.message).toMatch(/^Importé depuis Google Chrome\u00a0: 2 onglets épinglés et 1 dossier, 2 pages d’historique\./)
+    expect(done.message).toMatch(/^Importé depuis Google Chrome\u00a0: 2 signets et 1 dossier, 2 pages d’historique\./)
     expect(state.spaces.map((s) => s.name)).toContain('Chrome')
     expect(historyUrls()).toEqual(['https://flow-hist-deux.example/', 'https://flow-hist-un.example/'])
     // The second try finds nothing to confirm and writes nothing more.
@@ -294,7 +294,7 @@ describe('taking an import back', () => {
     expect(done.undoToken).toBeDefined()
     const undone = svc.undo(done.undoToken!)
     expect(undone).toMatchObject({ ok: true, bookmarks: 2, folders: 1, history: 2 })
-    expect(undone.message).toBe(frenchSpaces('Import annulé : 2 onglets épinglés et 1 dossier, 2 pages d’historique retirés.'))
+    expect(undone.message).toBe(frenchSpaces('Import annulé : 2 signets et 1 dossier, 2 pages d’historique retirés.'))
     expect(state).toEqual(stateBefore)
     expect(JSON.stringify(history.search('', 100))).toBe(historyBefore)
   })

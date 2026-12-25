@@ -14,7 +14,7 @@
 .lp-head .tk-search { flex: 1; min-width: 220px; max-width: 240px; margin-left: auto; }
 .lp-head .tk-search:has(:disabled) { opacity: 0.55; }
 .lp-head .tk-search .tk-field { height: 32px; padding-left: 28px; border-color: var(--ligne-forte); border-radius: var(--r-moyen); background: var(--surface); font-size: var(--t-texte); }
-.lp-head .tk-search .tk-field::placeholder { color: var(--texte-3); }
+.lp-head .tk-search .tk-field::placeholder { color: var(--texte-2); }
 .lp-head .tk-search .tk-field:focus { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 .lp-head .tk-search svg { color: var(--texte-2); }
 .lp-head .lp-action { margin-left: auto; white-space: nowrap; }

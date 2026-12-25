@@ -622,6 +622,20 @@
 		} catch (error) {
 			warn("the WebGL protection", error);
 		};
+		// ---- WebGPU ----
+		// `adapter.info` and `device.adapterInfo` are both a GPUAdapterInfo, in a document as in a worker: its getters answer the empty string the
+		// specification gives for "not told", so the card is not named. The features and limits of the adapter are left as they are.
+		try {
+			const proto = cfg.genericGpu ? w.GPUAdapterInfo && w.GPUAdapterInfo.prototype : undefined;
+			if (proto) for (const name of [
+				"vendor",
+				"architecture",
+				"device",
+				"description"
+			]) wrapGetter(proto, name, () => "");
+		} catch (error) {
+			warn("the WebGPU protection", error);
+		};
 		// ---- audio ----
 		try {
 			const noised = new WeakSet();

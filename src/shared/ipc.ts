@@ -1,4 +1,6 @@
 import type { SettledConflict } from './sync-conflicts'
+import type { SelectionFailure } from './translate-local'
+import type { ClientCertRequest } from './client-certificate'
 import type { FileOfferRow } from './file-offer'
 import type { TabCardCommand } from './tab-card'
 import type { SpaceTheme } from './theme'
@@ -98,6 +100,10 @@ export interface LittleState {
   bar: boolean
   /** Set for a site opened as an application (setting `webAppWindows`): the header shows this name and icon instead of the address. */
   app?: { name: string; icon?: string }
+  /** An application window whose page is on another site than the application's: that host, which the header shows. */
+  outside?: string
+  /** An application window shows its read-only address bar (⌘L). */
+  addressBar?: true
   /** When the address was last copied (by the shortcut, from the window itself): the header shows its tick for a moment. */
   copiedAt?: number
   /** A message the header shows for a moment, in place of the title (this window has no toast): what became of « Copy Text from Image ». */
@@ -108,6 +114,10 @@ export interface LittleState {
   bubble?: string
   /** The icon the page declares, for the header (absent: the initial of its address). */
   faviconUrl?: string
+  /** The extensions this window offers (Settings › Extensions): their partition, the number of its tab as extensions know it, and the icons drawn in the header. Absent when none is offered. */
+  extensions?: { partition: string; tab: number; pinned: string[]; offered: string[] }
+  /** Sent to the popover of the extensions only: its rows. */
+  extensionMenu?: { id: string; name: string; active: boolean; iconUrl?: string }[]
   /** The pin "Garder ouvert" is on: the window is left out of the archiving of the forgotten ones. Absent is off (an application window has no pin). */
   kept?: boolean
 }
@@ -125,7 +135,17 @@ export type LittleCommand =
   | 'ready'
   | 'open-in-main'
   | 'close'
+  /** Application window: the menu ⋯, and its read-only address bar, opened and put away. */
+  | 'app-menu'
+  | 'address'
+  | 'address-close'
   | 'move-menu'
+  /** The button of the extensions of this window: a popover of those it offers, and what that popover asks. */
+  | 'extensions-menu'
+  | 'extensions-ready'
+  | 'extensions-close'
+  | 'extensions-manage'
+  | `extension-open:${string}`
   | 'picker-close'
   | 'bubble-close'
   | 'bubble-hold'
@@ -184,8 +204,8 @@ export type CommandBarMode = (typeof COMMAND_BAR_MODES)[number]
 type OverlayPanelRequest =
   /** `page`: what the page card leaves of the window at each side, in CSS pixels, set by the main process so that the card is centred on the page (`pageInsets`). */
   | { panel: 'commandbar'; mode: CommandBarMode; initial: string; page?: { left: number; right: number; top?: number } }
-  /** The sheet of the shortcuts by context (⌘/, setting `shortcutHelp`). */
-  | { panel: 'shortcuts' }
+  /** The sheet of the shortcuts by context (⌘/, setting `shortcutHelp`); with `essentials`, the six to start with (Help menu), whatever that setting. */
+  | { panel: 'shortcuts'; essentials?: true }
   | { panel: 'find' }
   /** Find and Replace: the find field of `find` with a second field and the buttons that rewrite the page's text fields. */
   | { panel: 'findreplace' }
@@ -205,9 +225,9 @@ type OverlayPanelRequest =
   | { panel: 'spaces' }
   /** « Conflit réglé » in the demonstration of the captures (`--demo-state=sync-conflict:settled`): made-up lines of the journal. Main-only: a surface of ours cannot ask for it. */
   | { panel: 'syncconflict'; entries: SettledConflict[]; now: number }
-  | { panel: 'capture' }
+  | { panel: 'capture'; translate?: true }
   /** The sheet that follows a capture when "Annoter les captures" is on: `id` names the picture the main process holds (width and height are its size in pixels). Main-only: a page or the interface cannot ask for it. */
-  | { panel: 'annotate'; id: string; width: number; height: number; private?: true }
+  | { panel: 'annotate'; id: string; width: number; height: number; private?: true; /** The picture of an annotated page: the sheet « Partager la fenêtre annotée ». */ drawn?: true }
   | { panel: 'site'; anchor?: PlusAnchor }
   /** With `anchor` (the icon at the head of the sidebar) and `focus: 'icon'`, the picker alone hangs under it. */
   | { panel: 'space'; spaceId: string; focus?: SpaceEditorFocus; anchor?: PlusAnchor }
@@ -279,6 +299,8 @@ type OverlayPanelRequest =
   /** « Les panneaux vous semblent trop petits ? » (SPEC § 19.5): a notice at the bottom centre of the page area, asked by the main process only (screen-notice.ts); the page stays usable around it. */
   /** A server (or a proxy) asks for a login: the panel answers with `answerAuth`, and closing it without answering cancels the request. */
   | { panel: 'auth'; request: AuthRequest }
+  /** A server asks for a client certificate: the sheet answers with `answerClientCertificate`, and closing it without answering presents none. */
+  | { panel: 'clientcert'; request: ClientCertRequest }
   /** A page called `alert()`, `confirm()` or `prompt()` (`request.kind`): the panel answers with `answerDialog`, and closing it without answering cancels the box. */
   | { panel: 'dialog'; request: DialogRequest }
   /** "Quitter ce site ?": a page on screen holds the navigation the shell started (`beforeunload`). Main-only; the panel answers with `answerLeave`, and closing it without answering is staying. */
@@ -287,8 +309,6 @@ type OverlayPanelRequest =
   | { panel: 'ask'; request: AskSheetRequest }
   /** « Partager avec … »: what to share, asked by a page that calls getDisplayMedia (shared/display-media.ts). Main-only; the panel answers with `answerShare`, and closing it without answering refuses the share. */
   | { panel: 'share'; request: SharePickerRequest }
-  /** The sheet of the first launch: import, appearance, default browser. Main-only (the first launch, Aide › Premier lancement…). */
-  | { panel: 'welcome' }
   /** The sheet of the first launch guide: three-step flow (data detection, appearance, protection summary). Opened on fresh profile or via Aide › Premier lancement…. */
   | { panel: 'firstlaunch' }
   /** What changed in this version, read from the changelog shipped with the application. Main-only (an update, Aide › Nouveautés). */
@@ -325,8 +345,10 @@ type OverlayPanelRequest =
   | { panel: 'certificate' }
   /** Page › Traduire cette page… (only while the function is on): translates the text of the page on screen on this computer. */
   | { panel: 'translate' }
+  /** « Traduire le texte de l'image » and « Traduire une zone… »: the panel of what was read and its translation, kept by the main process (only while the function is on). */
+  | { panel: 'translateimage'; step: number }
   /** « Traduire la sélection » (page menu): the bubble at the place of the click. Main-only: it carries the translated text; no `text` and no `error`: under way. */
-  | { panel: 'translateselection'; anchor: PlusAnchor; text?: string; error?: string; from?: string; to?: string }
+  | { panel: 'translateselection'; anchor: PlusAnchor; text?: string; error?: string; cause?: SelectionFailure; from?: string; to?: string }
   /**
    * The popover of the toolbar button « Traduction de la page » (only while the function is on), hung from the button (`anchor`, window coordinates): translate
    * the page on screen or show its original, « Toujours traduire… », « Ne jamais traduire ce site », another language, the full panel.
@@ -423,7 +445,8 @@ export type MenuTarget =
   | { kind: 'toolbar'; id: 'more'; anchor?: PlusAnchor }
   | { kind: 'toolbar'; id: 'capture'; anchor?: PlusAnchor }
   /** A right click on a part of the sidebar that had no menu (MENUS.md § 1.9 to 1.11): the header « Aujourd'hui », the row « Nouvel onglet », a button of the foot. */
-  | { kind: 'part'; id: SidebarPart }
+  // `anchor`: the button of the foot the menu stands above (CSS pixels of the window); without it the menu opens at the pointer.
+  | { kind: 'part'; id: SidebarPart; anchor?: PlusAnchor }
 
 /** `pause` and `resume` need the setting `downloadPause`; `open-with` the setting `openWithMemory`. */
 export type DownloadCommand = 'open' | 'reveal' | 'cancel' | 'clear' | 'pause' | 'resume' | 'open-with'
@@ -565,6 +588,8 @@ export interface TabCardSnapshot {
 }
 
 export interface UiSnapshot {
+  /** How many times an icon refused without cookies became askable again (engine/site-icons.ts): the pictures given up on are asked again. Absent while none did. */
+  iconRetries?: number
   /** How many times the proxy of an extension failed a page, by profile: the mark of the sidebar blinks at each. */
   proxyFailures?: Record<string, number>
   tabCard?: TabCardSnapshot
@@ -595,6 +620,8 @@ export interface UiSnapshot {
   videoLoadPause?: VideoPauseReason
   /** The system always shows the scroll bars (macOS: Réglages Système › Apparence, shared/scroll-bars.ts): the lists that hide theirs draw them. Absent otherwise. */
   scrollBarsAlways?: true
+  /** The system asks to differentiate without colour (macOS: Réglages Système › Accessibilité, shared/differentiate.ts): states told by a colour gain a shape or a sign. Absent otherwise. */
+  differentiate?: true
   /** This build carries a test update channel (a second address sealed into it, main/shell/update-source.ts): Settings › Général offers « Recevoir les versions de test » only then. Absent otherwise. */
   updateTestChannel?: true
   /** This copy has no update path (a Linux copy that is neither an AppImage nor a .deb: shared/platform.ts, `updatesByHand`): Settings › Général says where to download the latest version instead of showing a switch. Absent otherwise. */

@@ -115,6 +115,6 @@ describe('the pages built on the frame', () => {
   })
   it('give the unsafe connection the colour of a danger', () => {
     const page = renderErrorPage({ kind: 'certificate', url: 'https://x.test/', name: 'ERR_CERT_DATE_INVALID', nonce: 'n2', canGoBack: false, certificate: null })
-    expect(page.body).toContain('<div class="ep-pill danger">')
+    expect(page.body).toContain('<div class="ep-tile danger">')
   })
 })

@@ -59,4 +59,4 @@
 :root[data-shape='sharp'] .shell.outlined .stage::before { border-radius: 5px; }
 :root[data-shape='sharp'] .side-panel-header { border-radius: 5px 5px 0 0; }
 :root[data-shape='sharp'] .lu-message { border-radius: 6px; }
-:root[data-shape='sharp'] :is(.pref-callout, .profile-box) { border-radius: 5px; }
+:root[data-shape='sharp'] .pref-callout { border-radius: 5px; }

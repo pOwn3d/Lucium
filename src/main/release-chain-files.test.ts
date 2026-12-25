@@ -122,7 +122,7 @@ describe('the draft release of .github/workflows/release.yml', () => {
     expect(workflow).toMatch(/echo '### SHA-256'\n[\s\S]*\n\s+cat checksums\.txt\n/)
     expect(workflow).toContain('**[lucium.app](https://lucium.app/en/download/)**')
     expect(workflow).toMatch(/signed with a Developer ID and notarized by Apple/)
-    expect(workflow).toContain('This Release holds no application')
+    expect(workflow).toContain('This Release holds no Mac application')
     expect(workflow).not.toMatch(/not signed or notarized|Unsigned means unsealed/i)
   })
 })

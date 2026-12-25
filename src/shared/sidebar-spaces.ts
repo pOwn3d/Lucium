@@ -8,7 +8,7 @@ import { isSpaceImageName } from './space-image'
 import { isSpaceEmoji, isSpaceMark, spaceEmojiOr } from './space-emoji'
 import { LETTER_COLORS, cleanIconColor, cleanIconLetter, isSpaceIconKind, isFolderColor, isPickerSymbol } from './space-icon'
 import { withWebPanel, withoutWebPanel } from './web-panels'
-import { importedFavorites } from './favorite-scope'
+import { favoriteProfile, importedFavorites } from './favorite-scope'
 import { LIVE_FOLDERS_MAX, isLiveFolder } from './live-folders'
 import { withoutWindowKeys } from './window-tabs'
 import { cleanRetiredProfiles } from './profile-retire'
@@ -333,6 +333,16 @@ export function reduceSpaces(state: SidebarState, action: Action, ctx: Ctx, agai
         tabs: state.tabs.map((t) => (t.folderId === folder.id ? { ...t, folderId: folder.parentId } : t))
       }
     }
+    case 'profile/hand-over': {
+      const { id, into } = action
+      if (!isProfileId(id) || !isProfileId(into) || id === 'default' || id === into) return state
+      return {
+        ...state,
+        spaces: state.spaces.map((space) => (space.profileId === id ? { ...space, profileId: into } : space)),
+        favorites: state.favorites.map((favorite) => (favoriteProfile(favorite) === id ? { ...favorite, profileId: into } : favorite)),
+        workViews: state.workViews.map((view) => (view.profileId === id ? { ...view, profileId: into } : view))
+      }
+    }
     case 'space/update': {
       // The fields below are each checked like the one `space/create` takes: the patch comes from the interface and is never copied whole. A profile id names
       // a storage partition: one that is not a plain id changes nothing at all, whatever else the patch says.
@@ -531,17 +541,19 @@ export function reduceSpaces(state: SidebarState, action: Action, ctx: Ctx, agai
       // Nor does it switch this installation's lock on or off, or change which of its spaces are locked.
       const lock = Object.fromEntries(LOCK_SETTING_KEYS.map((key) => [key, state.settings[key]]))
       const network = { translateModelsDir, proxyEnabled, proxy, dohCustom, dohMode, dohProvider, dohCustomUrl, profiles, containers }
-      // Nor does it decide what Lucium does on its own: reading pages again on a timer, taking addresses from other applications, looking for updates.
+      // Nor does it decide what Lucium does on its own: reading pages again on a timer, taking addresses from other applications, looking for updates,
+      // writing titles into the index of the system.
       // The pages to watch are the file's only while watching is off here: they then wait for the person to turn it on.
-      const { pageWatch, urlAutomation, autoUpdate, windowsAutoUpdate } = state.settings
+      const { pageWatch, urlAutomation, autoUpdate, windowsAutoUpdate, spotlightIndex, spotlightHistory } = state.settings
       const pageWatches = pageWatch ? state.settings.pageWatches : restored.settings.pageWatches
-      const unattended = { pageWatch, pageWatches, urlAutomation, autoUpdate, windowsAutoUpdate }
+      const unattended = { pageWatch, pageWatches, urlAutomation, autoUpdate, windowsAutoUpdate, spotlightIndex, spotlightHistory }
       const kept = { ...restored.settings, ...unattended, extensionPaths, chromeNativeHosts, updateFeedUrl, updateChannel, webStoreInstall, webStoreUpdates, openWithApps, retiredProfileIds, ...network, ...lock }
       // Nor does it run its scripts: as with boost/import, a Tweak that carries JavaScript comes back with the script waiting for the person to turn it on.
       // Nor does it fetch anything through its styles: a Tweak whose CSS would be refused to a shared Tweak (an address to load, a selector that
       // reads what is typed) comes back switched off, its text kept, for the person to read and turn on.
       const boosts = restored.boosts.map((b) => ({ ...b, ...(b.js.trim() !== '' ? { jsEnabled: false } : {}), ...(scanBoostCss(b.css).ok ? {} : { enabled: false }) }))
-      return { ...restored, boosts, sitePermissions, settings: { ...kept, lockedSpaces: cleanLockedSpaces(kept.lockedSpaces, new Set(restored.spaces.map((s) => s.id))) } }
+      // Nor does it choose a certificate to present to a server: the choices « sans redemander » of this installation stay, those of the file are left.
+      return { ...restored, boosts, sitePermissions, clientCertificates: state.clientCertificates, settings: { ...kept, lockedSpaces: cleanLockedSpaces(kept.lockedSpaces, new Set(restored.spaces.map((s) => s.id))) } }
     }
     case 'import/merge': {
       /** The incoming entries whose id is neither known nor already taken by an earlier incoming one. */

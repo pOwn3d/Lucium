@@ -123,7 +123,7 @@ export function helpMenu({ browser, actions, state, platform, acc, alone, kept, 
       // Greyed out in a private window: the panel leads to others that window does not open (shared/private-window.ts).
       { label: t('discover.titre'), ...kept, click: () => browser.openOverlay(DISCOVER_REQUEST) },
       ...withSecondKey('shortcutHelp', { label: t('menu.aide-des-raccourcis'), accelerator: acc('shortcutHelp'), visible: shortcutHelpOn, enabled: shortcutHelpOn, click: toggleOverlay({ panel: 'shortcuts' }) }),
-      { label: t('menu.raccourcis-clavier-essentiels'), click: alone(() => browser.openOverlay({ panel: 'settings', pane: 'keyboard', anchor: 'shortcuts' })) },
+      { label: t('menu.raccourcis-clavier-essentiels'), click: alone(() => browser.openOverlay({ panel: 'shortcuts', essentials: true })) },
       { label: t('menu.documentation-d-lucium'), click: alone(() => actions.openDocumentation('folder')) },
       { label: t('menu.nouveautes'), click: actions.showWhatsNew },
       { label: t('menu.premier-lancement'), click: actions.showFirstLaunch },

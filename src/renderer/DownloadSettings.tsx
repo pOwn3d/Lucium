@@ -37,7 +37,7 @@ export function DownloadSettings({ snapshot, update, leading, children }: { snap
       <Group
         id="downloads"
         title={t('download-settings.telechargements-et-lecture')}
-        footnote={t('download-settings.desactivees-ces-options-ne-changent-rien-aux')} more={t('download-settings.ces-options-sont-facultatives-desactivees')}
+        more={t('download-settings.ces-options-sont-facultatives-desactivees')}
       >
         {leading}
         <Check
@@ -56,13 +56,6 @@ export function DownloadSettings({ snapshot, update, leading, children }: { snap
           onChange={(downloadResume) => update({ downloadResume })}
         />
         <DownloadAskWhereRow snapshot={snapshot} update={update} />
-        <Check
-          settingKey="offerRecentFiles"
-          label={t('download-settings.proposer-mes-derniers-fichiers')}
-          hint={t('download-settings.une-liste-de-vos-derniers-telechargements')}
-          checked={settings.offerRecentFiles}
-          onChange={(offerRecentFiles) => update({ offerRecentFiles })}
-        />
         <Check
           settingKey="warnExecutableDownload"
           label={t('download-settings.prevenir-avant-un-fichier-executable')}
@@ -83,6 +76,18 @@ export function DownloadSettings({ snapshot, update, leading, children }: { snap
           hint={t('download-settings.le-texte-de-la-page-reste-sur-cet-ordinateur')} more={t('download-settings.lire-plus-tard-garde-aussi-le-texte')}
           checked={settings.readLaterOfflineCopy}
           onChange={(readLaterOfflineCopy) => update({ readLaterOfflineCopy })}
+        />
+      </Group>
+
+      <Group title={t('settings.section-demande-fichier')}>
+        <Check
+          settingKey="offerRecentFiles"
+          isNew
+          wholeHint
+          label={t('download-settings.proposer-mes-derniers-fichiers')}
+          hint={t('download-settings.une-liste-de-vos-derniers-telechargements')}
+          checked={settings.offerRecentFiles}
+          onChange={(offerRecentFiles) => update({ offerRecentFiles })}
         />
       </Group>
 

@@ -1,7 +1,7 @@
 // The copies of the icons of sites the interface draws (shared/site-icon.ts). The interface asks for no site: it asks here, by the address the
 // page declared, and gets the copy made of it. A copy is downloaded once, through the session of the profile the icon is shown in: the request
-// has the cookies of that profile and passes its blocker, as the picture would if the page loaded it, and the site learns nothing a visit of
-// the tab would not tell it. Nothing is downloaded for an address nobody is known to show: an icon is one a page of this run declared
+// passes the blocker of that profile, and has its cookies once a page of this run has shown the icon (a tab not loaded yet sends none), as the
+// picture would if the page loaded it: the site learns nothing a visit of the tab would not tell it. Nothing is downloaded for an address nobody is known to show: an icon is one a page of this run declared
 // (`declare`), or one the state names (`owner`), never one the interface merely asks for.
 //
 // A copy lives in memory, and what the session keeps of it lives in the cache of the profile: erasing the profile's data erases it. What comes
@@ -43,6 +43,8 @@ export interface SiteIconDeps {
   owner(iconUrl: string): SiteIconOwner | null
   /** A line for the log. It never holds an address: the log would otherwise list the sites of the tabs. */
   warn(line: string): void
+  /** An icon refused without cookies is now shown by its page: an interface that drew a letter for it may ask again. */
+  askAgain?(): void
   now?(): number
   limits?: Partial<SiteIconLimits>
 }
@@ -93,6 +95,8 @@ export class SiteIconCopies {
   private held = 0
   private readonly declared = new Map<string, SiteIconOwner>()
   private readonly failed = new Map<string, number>()
+  /** Addresses that gave nothing while asked without cookies: the interface draws a letter for them until a page shows them. */
+  private readonly refused = new Map<string, true>()
   private readonly running = new Map<string, Promise<Copy | null>>()
   private active = 0
   private readonly queue: Array<() => void> = []
@@ -106,6 +110,10 @@ export class SiteIconCopies {
   declare(iconUrl: string, owner: SiteIconOwner): void {
     if (!isIconAddress(iconUrl)) return
     setBounded(this.declared, iconUrl, owner, this.limits.declared)
+    // What was refused while only the state named it was asked without cookies: the page shows it now, so it is asked again, with them.
+    if (!this.refused.delete(iconUrl)) return
+    this.failed.delete(iconUrl)
+    this.deps.askAgain?.()
   }
 
   /**
@@ -126,12 +134,15 @@ export class SiteIconCopies {
     return new Response(copy.bytes, { status: 200, headers: { ...HEADERS, 'content-type': copy.type, 'content-length': String(copy.bytes.length) } })
   }
 
-  /** Forgets everything: the data of a profile were erased, and what was copied from its sites goes with them. */
-  clear(): void {
+  /**
+   * Forgets what was copied: data were erased, and what was copied from the sites goes with them. What the pages of this run declared stays: they
+   * are still on screen, and their icon is asked again as they would ask it. Except for a deleted profile: nothing is asked through its session again.
+   */
+  clear(deletedProfileId?: string): void {
     this.copies.clear()
     this.held = 0
-    this.declared.clear()
     this.failed.clear()
+    for (const [iconUrl, owner] of this.declared) if (owner.profileId === deletedProfileId) this.declared.delete(iconUrl)
   }
 
   stats(): { copies: number; bytes: number; declared: number; failed: number; running: number; waiting: number } {
@@ -171,21 +182,29 @@ export class SiteIconCopies {
   }
 
   private async download(address: string, owner: SiteIconOwner): Promise<Copy | null> {
-    const copy = await this.attempt(address, owner)
-    if (copy === 'later') return null
+    // A tab no page of this launch has shown (asleep, restored): the state names its icon, and no cookie goes with the request.
+    const shown = this.declared.has(address)
+    const copy = await this.attempt(address, owner, shown)
+    if (copy !== null && copy !== 'later') return copy
+    if (!shown) {
+      // The page showed it while the request without cookies was running: the interface is still waiting, so it is asked now, with them.
+      const declared = this.declared.get(address)
+      if (declared) return this.download(address, declared)
+      setBounded(this.refused, address, true, this.limits.failures)
+    }
     if (copy === null) setBounded(this.failed, address, this.now(), this.limits.failures)
-    return copy
+    return null
   }
 
   /** The copy, null when the address gives none (it is then left alone for a while), or 'later' when it was not asked at all for want of a place. */
-  private async attempt(address: string, owner: SiteIconOwner): Promise<Copy | null | 'later'> {
+  private async attempt(address: string, owner: SiteIconOwner, shown: boolean): Promise<Copy | null | 'later'> {
     if (!(await this.turn())) return 'later'
     try {
       const signal = AbortSignal.timeout(this.limits.timeoutMs)
       let url = address
       for (let hop = 0; ; hop++) {
         if (!this.hopAllowed(url, owner.pageUrl)) return null
-        const response = await this.deps.fetch(owner.profileId, url, signal, iconCredentials(url, owner.pageUrl))
+        const response = await this.deps.fetch(owner.profileId, url, signal, shown ? iconCredentials(url, owner.pageUrl) : 'omit')
         if (response.status >= 300 && response.status < 400) {
           await response.body?.cancel()
           const next = response.headers.get('location')

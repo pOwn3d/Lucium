@@ -146,3 +146,76 @@ describe('the pill of the reader', () => {
     expect(navigation.cover.disposed).toBe(true)
   })
 })
+
+describe('the reading themes in the reader', () => {
+  const atelier = { id: 'a1', name: 'Atelier', bg: '#EAF2E6', fg: '#20301C', link: '#2E5E1F', font: 'sans', size: 17, lineHeight: 1.6, width: 'wide' } as const
+
+  const opened = async (chosen: 'u:a1' | 'auto' | 'gray' | undefined) => {
+    const changes: unknown[] = []
+    const page = new FakePage()
+    const reader = new ReaderMode(page as never, { win: {} as never, radius: 8, navigate: () => undefined, themes: () => ({ themes: [atelier], editable: true, ...(chosen ? { chosen } : {}) }), themeChanged: (change) => void changes.push(change) })
+    await reader.open()
+    const cover = FakeCover.made.at(-1)!
+    const say = (body: string) => cover.webContents.emit('page-title-updated', {}, `${cover.nonce()}:${body}`)
+    const escape = () => {
+      let prevented = false
+      cover.webContents.emit('before-input-event', { preventDefault: () => (prevented = true) }, { type: 'keyDown', key: 'Escape' })
+      return prevented
+    }
+    return { reader, cover, say, escape, changes }
+  }
+
+  it('opens with the theme the profile chose, its font and width', async () => {
+    const { cover } = await opened('u:a1')
+    expect(cover.loaded.at(-1)).toContain('data-font="sans" data-width="wide" data-theme="u:a1"')
+  })
+
+  it('tells the shell the theme chosen, kept or deleted, and nothing for a theme that could not be read', async () => {
+    const { say, changes } = await opened(undefined)
+    say(JSON.stringify({ font: 'serif', size: 0, width: 'normal', theme: 'sepia', lineHeight: 'normal', letters: 'normal', words: 'normal', focus: 0 }))
+    say(`theme:${JSON.stringify({ save: atelier, use: true, open: false })}`)
+    say('theme:{"delete":"a1","open":true}')
+    say(`theme:${JSON.stringify({ save: { ...atelier, fg: '#8FA88A' }, use: true, open: false })}`)
+    say('theme:{not json')
+    // A message that does not say whether a panel is left open is not one of the page's.
+    say('theme:{"delete":"a1"}')
+    expect(changes).toEqual([{ kind: 'choose', ref: 'sepia' }, { kind: 'save', theme: atelier, use: true }, { kind: 'delete', id: 'a1' }])
+  })
+
+  const choices = (theme: string, size = 0) => JSON.stringify({ font: 'serif', size, width: 'normal', theme, lineHeight: 'normal', letters: 'normal', words: 'normal', focus: 0 })
+
+  it('keeps the theme of one tab when another, still on the old one, changes something else', async () => {
+    const a = await opened('auto')
+    const b = await opened('auto')
+    a.say(choices('sepia'))
+    b.say(choices('auto', 1))
+    expect(a.changes).toEqual([{ kind: 'choose', ref: 'sepia' }])
+    expect(b.changes).toEqual([])
+  })
+
+  it('records a theme chosen in a tab although another tab, opened after it, already shows it', async () => {
+    const a = await opened('auto')
+    await opened('gray')
+    a.say(choices('gray'))
+    expect(a.changes).toEqual([{ kind: 'choose', ref: 'gray' }])
+  })
+
+  it('knows the theme its page shows after one is saved or deleted there', async () => {
+    const { say, changes } = await opened('auto')
+    say(`theme:${JSON.stringify({ save: atelier, use: true, open: false })}`)
+    say(choices('u:a1', 1))
+    say('theme:{"delete":"a1","open":false}')
+    say(choices('auto', 2))
+    expect(changes).toEqual([{ kind: 'save', theme: atelier, use: true }, { kind: 'delete', id: 'a1' }])
+  })
+
+  it('leaves Escape to the page while a popover or a sheet is open', async () => {
+    const { reader, say, escape } = await opened(undefined)
+    say('panel:1')
+    expect(escape()).toBe(false)
+    expect(reader.isOpen()).toBe(true)
+    say('panel:0')
+    expect(escape()).toBe(true)
+    expect(reader.isOpen()).toBe(false)
+  })
+})

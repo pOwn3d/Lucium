@@ -9,7 +9,9 @@ import readabilitySource from '@mozilla/readability/Readability.js?raw'
 import readerableSource from '@mozilla/readability/Readability-readerable.js?raw'
 import { randomBytes } from 'node:crypto'
 import { canRead, cleanArticle, readerDocument } from '@shared/reader'
-import { DEFAULT_READER_PREFS, readerMessage, type ReaderPrefs } from '@shared/reader-pill'
+import { DEFAULT_READER_PREFS, readerMessage, readerOpeningPrefs, type ReaderPrefs } from '@shared/reader-pill'
+import type { ReaderThemeChange, ReaderThemeRef } from '@shared/reader-theme'
+import type { ReaderThemeState } from '@shared/reader-theme-panel'
 import { stepZoom } from '@shared/site-zoom'
 import { PageCover } from './page-cover'
 import type { Bounds } from './types'
@@ -35,7 +37,7 @@ ${readabilitySource}
   }
 })()`
 
-/** The pill's choices (font, size, column, background), kept from one article to the next for as long as the application runs: they are not saved. */
+/** The pill's choices (font, size, column, theme), kept from one article to the next for as long as the application runs. Only the theme is saved, by the shell. */
 let remembered: ReaderPrefs = DEFAULT_READER_PREFS
 
 export type ReaderOutcome = 'opened' | 'closed' | 'unavailable'
@@ -53,6 +55,10 @@ export interface ReaderHost {
   clicked?(): void
   /** How far the article on screen was scrolled, 0 to 1. */
   progress?(share: number): void
+  /** The person's reading themes and the one the page's profile chose (none where nothing is kept); asked each time the reader opens. */
+  themes?(): ReaderThemeState & { chosen?: ReaderThemeRef }
+  /** A theme was chosen, kept or deleted in the reader. */
+  themeChanged?(change: ReaderThemeChange): void
   /** The reader was laid over the page, or taken off it: the toolbar lights its button. */
   shown?(open: boolean): void
 }
@@ -65,6 +71,10 @@ export class ReaderMode {
   private factor = 1
   /** Entering the reader takes a moment (the extraction): a second request meanwhile is the same request. */
   private opening: { document: number; outcome: Promise<'opened' | 'unavailable'> } | null = null
+  /** A popover or a sheet of the reader's page is open: Escape closes it before it closes the reader. */
+  private panelOpen = false
+  /** The theme the reader of this page shows: what a message of the page is compared to. `remembered` is every tab's, and says nothing of this one. */
+  private pageTheme: ReaderThemeRef = 'auto'
   /** Counts the documents the page showed: an article extracted from one is never laid over the next. */
   private documents = 0
 
@@ -151,12 +161,24 @@ export class ReaderMode {
         const message = readerMessage(title, nonce)
         if (message?.kind === 'quit') this.close()
         else if (message?.kind === 'read') this.host.progress?.(message.share)
-        else if (message) remembered = message.prefs
+        else if (message?.kind === 'panel') this.panelOpen = message.open
+        else if (message?.kind === 'theme') {
+          this.panelOpen = message.open
+          this.keepTheme(message.change)
+        } else if (message) {
+          if (message.prefs.theme !== this.pageTheme) this.host.themeChanged?.({ kind: 'choose', ref: message.prefs.theme })
+          this.pageTheme = message.prefs.theme
+          remembered = message.prefs
+        }
       })
       this.cover = cover
       this.factor = 1
+      this.panelOpen = false
+      const look = this.host.themes?.() ?? { themes: [], editable: false }
+      remembered = readerOpeningPrefs(remembered, look.themes, look.chosen)
+      this.pageTheme = remembered.theme
       // The scripts a reader may have: the pill, and the buttons that read aloud while that is switched on. One nonce, drawn for this document, names them.
-      await cover.load(readerDocument(article, url, this.host.readAloud?.() === true ? nonce : undefined, { nonce, prefs: remembered }))
+      await cover.load(readerDocument(article, url, this.host.readAloud?.() === true ? nonce : undefined, { nonce, prefs: remembered, themes: { themes: look.themes, editable: look.editable } }))
       // Closed while its document loaded (the page went elsewhere, Escape): it is gone, and is not said to be open.
       if (this.cover !== cover) return 'unavailable'
       cover.place(this.bounds)
@@ -218,8 +240,17 @@ export class ReaderMode {
     this.close()
   }
 
+  private keepTheme(change: ReaderThemeChange): void {
+    // The page has already done the same: it shows the theme it saves and chooses, and leaves the one it deletes.
+    if (change.kind === 'save' && change.use) this.pageTheme = `u:${change.theme.id}`
+    else if (change.kind === 'delete' && this.pageTheme === `u:${change.id}`) this.pageTheme = 'auto'
+    if (change.kind === 'save' && change.use) remembered = readerOpeningPrefs({ ...remembered, theme: 'auto' }, [change.theme], `u:${change.theme.id}`)
+    else if (change.kind === 'delete' && remembered.theme === `u:${change.id}`) remembered = readerOpeningPrefs(remembered, [], 'auto')
+    this.host.themeChanged?.(change)
+  }
+
   private onKey(event: { preventDefault(): void }, input: Input): void {
-    if (input.type === 'keyDown' && input.key === 'Escape') {
+    if (input.type === 'keyDown' && input.key === 'Escape' && !this.panelOpen) {
       event.preventDefault()
       this.close()
     }

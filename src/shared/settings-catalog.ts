@@ -78,7 +78,7 @@ export const SETTINGS_KEYS = {
   home: ['language', 'interfaceTranslated'],
   // Accessibilité · Interface · Taille des fenêtres et des panneaux · Barre latérale · Fenêtre · Sites web
   appearance: [
-    'uiScale', 'density', 'shape', 'minimumFontSize', 'panelSizes', 'forceReduceMotion', 'forceHighContrast', 'forceReduceTransparency',
+    'uiScale', 'density', 'shape', 'minimumFontSize', 'pageFont', 'pageFontExceptions', 'panelSizes', 'forceReduceMotion', 'forceHighContrast', 'forceReduceTransparency',
     'hoverCards', 'interfaceAppearance', 'accentColor', 'showZoomIndicator', 'fullUrlInToolbar',
     'sidebarRight', 'compactMode', 'mediaPlayer', 'favoriteNames', 'resourceGauge', 'pauseVideoOnLoad',
     'windowVibrancy', 'sidebarOpacity', 'windowBorder', 'cardOutline',
@@ -148,7 +148,9 @@ export const SETTINGS_KEYS = {
     'cookieManager',
     'shortcutHelp',
     'discoverMarks',
-    'urlAutomation'
+    'urlAutomation',
+    'spotlightIndex',
+    'spotlightHistory'
   ],
   // Mises à jour · Icône du Dock · À propos · État de Lucium
   about: ['autoUpdate', 'windowsAutoUpdate', 'updateChannel', 'whatsNewSheet', 'profileCopyBeforeUpdate']
@@ -194,7 +196,7 @@ export const FEATURE_THEMES: readonly FeatureTheme[] = [
   { id: 'tabs', title: 'settings.fonctions-theme-onglets', features: ['tab-tree', 'tab-reminders', 'tab-search', 'tab-grid', 'tab-groups-ext', 'reload-all-button', 'tab-memory', 'work-views'] },
   { id: 'windows', title: 'settings.fonctions-theme-fenetres', features: ['web-panels', 'name-windows', 'independent-windows', 'pwa', 'document-pip', 'dock-badge'] },
   { id: 'separate', title: 'settings.fonctions-theme-separer', features: ['containers', 'private-tabs', 'guest-profile'] },
-  { id: 'bookmarks', title: 'settings.fonctions-theme-signets', features: ['bookmarks', 'live-folders', 'notes'] },
+  { id: 'bookmarks', title: 'settings.fonctions-theme-signets', features: ['bookmarks', 'live-folders', 'notes', 'spotlight', 'spotlight-history'] },
   { id: 'pages', title: 'settings.fonctions-theme-pages-web', features: ['user-scripts', 'qr-code', 'json-formatter', 'json-viewer', 'read-aloud', 'page-watch', 'focus-mode', 'annotate-capture'] },
   { id: 'files', title: 'settings.fonctions-theme-fichiers', features: ['download-pause', 'open-unsaved', 'pdf-with-source'] },
   { id: 'search', title: 'settings.fonctions-theme-recherche', features: ['find-regex'] },
@@ -230,6 +232,8 @@ export const FEATURE_ONLY_SWITCHES = {
  */
 export const NO_CONTROL_KEYS = {
   miniWindowAsked: 'a memory: the sites « Toujours pour ce site ? » was already asked about in the floating window, so that it is asked once',
+  readerThemes: 'the reading themes the person made: created, renamed and removed in the panel of the readable mode, on the page',
+  readerThemeByProfile: 'the reading theme chosen for each profile: chosen in the panel of the readable mode, on the page',
   savedLook: 'a memory: the look kept by « Garder mon apparence » of « Mon Lucium », offered there as a style card',
   autoplayPerSite:
     'deprecated: the switch « Un réglage pour chaque site » of the autoplay was a setting of a setting, which the panel of the site made useless; the choices of the sites now always apply and the panel always offers them, so nothing reads the key, which stays so that an older state file loads and keeps it',
@@ -277,6 +281,7 @@ export const NO_CONTROL_KEYS = {
   siteCopyUnblock: 'the sites where copy, paste and right click are given back, in the site panel (its copy and paste row), kept per site',
   siteUnreadOff: 'the sites whose tabs show no unread count, in the site panel (its Notifications row), kept per site',
   unpinnedExtensions: 'the extension icons taken out of the toolbar, by its own menu',
+  extensionPlaces: 'the mini windows and web applications that offer the button of each extension, ticked in the list of extensions',
   updateFeedUrl: 'no control by design: the address of a feed written by hand, read (by `autoUpdate` and the menu) only by a build that carries no address of its own; the address built into a build is not this setting, and installing follows that one only (main/shell/update-source.ts)',
   updateNotices: 'a memory: the last version the notice of an update offered and how many times, so that a version passed over three times is no longer offered by itself, and a downloaded update dropped at the quit, told at the next launch (shared/auto-update.ts)',
   softwareNoticeMuted: 'a memory: « Ne plus me le dire » on the notice of software rendering; taken back in Settings › État de Lucium, on the row of the graphics acceleration',

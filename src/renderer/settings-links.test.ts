@@ -37,7 +37,7 @@ const LINKS: Readonly<Record<string, Link>> = {
   'about/icon': { from: '« Découvrir Lucium » : la carte « Icône de l’application » (« Régler »)', page: 'appearance', title: 'settings.icone-de-l-application' },
   'about/about': { from: 'chrome://settings/help, chrome://settings/about', page: 'about', title: 'about-settings.a-propos' },
   'tools/extensions': { from: 'Extensions › Gérer les extensions ; le menu d’une extension ; la page des extensions', labels: ['menu.gerer-les-extensions'], page: 'tools', title: 'settings.extensions' },
-  'keyboard/shortcuts': { from: 'Aide › Raccourcis clavier essentiels ; la barre de commandes ; l’aide des raccourcis', labels: ['menu.raccourcis-clavier-essentiels'], page: 'keyboard', title: 'settings.section-raccourcis-clavier' },
+  'keyboard/shortcuts': { from: 'la barre de commandes ; l’aide des raccourcis ; les raccourcis essentiels, aide des raccourcis coupée', page: 'keyboard', title: 'settings.section-raccourcis-clavier' },
   'general/guide': { from: 'Aide › Configuration rapide… ; la feuille d’import ; le premier lancement', page: 'home', title: 'guide.configuration-rapide' },
   'protection/lock': { from: 'le menu d’un espace (Verrouiller l’espace…) ; chrome://settings/passwords, gestionnaire coupé', labels: ['ctx.verrouiller-l-espace-2'], page: 'protection', title: 'lock-settings.verrouillage' },
   'appearance/panelsize': { from: 'la notice de la taille des panneaux (« Régler »)', labels: ['panel-size.regler'], page: 'appearance', title: 'panel-size.titre', fold: true },
@@ -180,6 +180,23 @@ describe('the links that open the Settings at a place', () => {
     expect(css).toMatch(/prefers-reduced-motion: reduce\) \{ \.pref-flash \{ animation: none; background: var\(--accent-doux\); \} \}/)
   })
 
+  it('Escape still goes back from the empty search the shortcuts open on; with words in it, the field keeps the key', async () => {
+    const window = await openAt('keyboard', 'shortcuts')
+    const field = document.activeElement as HTMLInputElement
+    const escape = async (): Promise<void> => {
+      field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+      // The way back changes the address: its `hashchange` comes a task later.
+      await new Promise((resolve) => setTimeout(resolve, 0))
+      await settle()
+    }
+    field.value = 'zoom'
+    await escape()
+    expect(window.querySelector('.subpage-back')).not.toBeNull()
+    field.value = ''
+    await escape()
+    expect(window.querySelector('.subpage-back')).toBeNull()
+  })
+
   for (const [place, link] of Object.entries(LINKS)) {
     it(`${place} (${link.from}) leads to its place`, async () => {
       const [pane, anchor] = place.split('/') as [string, SettingsAnchor]
@@ -192,8 +209,9 @@ describe('the links that open the Settings at a place', () => {
         expect(landed.inFold, 'waits in « Plus de réglages »').toBe(link.fold === true)
         expect(landed.hiddenInFold === true, 'hidden in a closed fold').toBe(false)
       }
-      // The focus is on the title of the place (the guide keeps its own: its first question).
-      if (!FLOW_ANCHORS.has(anchor) && ROW_ANCHORS[anchor] === undefined) expect(landed.focus).toBe(t(link.title))
+      // The focus is on the title of the place (the guide keeps its own: its first question). The shortcuts open on their search instead, with no ring on the title.
+      if (anchor === 'shortcuts') expect(document.activeElement?.getAttribute('aria-label')).toBe(t('settings-shortcuts.rechercher-un-raccourci'))
+      else if (!FLOW_ANCHORS.has(anchor) && ROW_ANCHORS[anchor] === undefined) expect(landed.focus).toBe(t(link.title))
     })
   }
 })

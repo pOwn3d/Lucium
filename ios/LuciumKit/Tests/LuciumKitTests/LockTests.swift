@@ -264,6 +264,35 @@ struct LockControllerTests {
         return (LockController(authenticator: owner, file: file, spaceIds: spaces), box)
     }
 
+    // The switches of the settings.
+
+    @Test func withoutAPasscodeNoLockIsOfferedAndTheSettingsSayWhy() throws {
+        let owner = Owner(hasPasscode: false)
+        let (lock, _) = try controller(owner)
+        #expect(!lock.offersSwitch(isOn: false))
+        #expect(lock.offersSwitch(isOn: true), "a lock that is on can always be turned off")
+        #expect(lock.settingsNotice == .noPasscode)
+    }
+
+    @Test func aPasscodeSetOrRemovedWhileLuciumWasAwayIsSeenWhenItComesBack() throws {
+        let owner = Owner(hasPasscode: false)
+        let (lock, _) = try controller(owner)
+        owner.hasPasscode = true
+        lock.recheckDevice()
+        #expect(lock.offersSwitch(isOn: false))
+        #expect(lock.settingsNotice == nil)
+        owner.hasPasscode = false
+        lock.recheckDevice()
+        #expect(!lock.offersSwitch(isOn: false))
+        #expect(lock.settingsNotice == .noPasscode)
+    }
+
+    @Test func theNoticeOfALockTurnedOffComesBeforeTheReason() throws {
+        let (lock, _) = try controller(Owner(hasPasscode: false), saved: LockSettings(lockApp: true))
+        #expect(lock.settingsNotice == .switchedOffNoPasscode)
+        #expect(!lock.offersSwitch(isOn: lock.lockApp))
+    }
+
     // Opening: the refusal.
 
     @Test func theApplicationStaysLockedWhenTheOwnerIsRefused() async throws {

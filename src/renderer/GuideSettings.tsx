@@ -1,5 +1,5 @@
 // « Régler en quelques questions » in the Settings window: its card on « Pour commencer », the flow it opens in the page (one question at a
-// time, then « Ce qui va changer »), and the row a search finds for the complete configuration. The questions and what they write are in
+// time, then the summary of the answers and of what changes), and the row a search finds for the complete configuration. The questions and what they write are in
 // shared/settings-guide.ts; the flow is only mounted while it is open, so nothing of it runs or listens otherwise.
 
 import { useContext, useEffect, useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
@@ -7,7 +7,7 @@ import type { SettingsPane } from '@shared/ipc'
 import type { Settings } from '@shared/model'
 import { t, tp } from '@shared/i18n'
 import { settingsPaneLabel } from '@shared/settings-catalog'
-import { answerOf, askedQuestions, checkedOf, guidePlan, guideQuestionsOf, profilesKeepingTheirOwn, stepForward, type GuideAnswers, type GuidePlan, type GuidePlanItem, type GuideRecord } from '@shared/settings-guide'
+import { answerOf, askedQuestions, checkedOf, guidePlan, guideQuestionsOf, guideSummary, profilesKeepingTheirOwn, stepForward, type GuideAnswers, type GuidePlan, type GuideRecord, type GuideSummaryItem } from '@shared/settings-guide'
 import './settings-guide.css'
 import { PlatformContext } from './settings-context'
 import { Icon } from './ui/Icon'
@@ -101,7 +101,6 @@ function QuestionStep({ scope, settings, answers, at, onAnswer, onNext, onBack, 
   const platform = useContext(PlatformContext)
   const asked = askedQuestions(guideQuestionsOf(scope, platform), settings, answers)
   const question = asked[at]!
-  const heading = useRef<HTMLHeadingElement>(null)
   const step = useId()
   const name = useId()
   const notes = useId()
@@ -111,8 +110,10 @@ function QuestionStep({ scope, settings, answers, at, onAnswer, onNext, onBack, 
   // The lines under the question are read with it, as its description.
   const described = [question.hint ? `${notes}-hint` : '', held === null ? `${notes}-custom` : '', profiles.length > 0 ? `${notes}-profiles` : ''].filter(Boolean).join(' ')
   const last = at === asked.length - 1
-  // Each question takes the focus: a screen reader reads it, and the arrows move between its answers.
-  useEffect(() => heading.current?.focus(), [question.id])
+  // Each question puts the focus on its checked answer (the first one when none is): the arrows change it, Return is « Suivant », and a screen
+  // reader reads the question as the name of the group.
+  const focused = picked ?? question.answers[0]!.id
+  const answered = asked.slice(0, at).map((one) => t(one.topic))
   const submit = (e: FormEvent) => {
     e.preventDefault()
     onNext()
@@ -120,15 +121,16 @@ function QuestionStep({ scope, settings, answers, at, onAnswer, onNext, onBack, 
   return (
     <form className="guide-step" onSubmit={submit}>
       <p className="guide-progress" id={step}>
-        {scope === 'all' && <span className="guide-eyebrow">{settingsPaneLabel(question.pane)} · </span>}
-        {t('guide.question-n-sur-total', { index: at + 1, total: asked.length })}
+        {scope === 'all' && <span className="guide-eyebrow">{settingsPaneLabel(question.pane)}</span>}
+        <span>{t('guide.question-n-sur-total', { index: at + 1, total: asked.length })}</span>
+        {scope === 'all' && <span className="guide-duration">{t('guide.duree')}</span>}
       </p>
       <div className="guide-bar" role="progressbar" aria-labelledby={step} aria-valuemin={1} aria-valuemax={asked.length} aria-valuenow={at + 1}>
         <span style={{ width: `${((at + 1) / asked.length) * 100}%` }} />
       </div>
-      <fieldset className="guide-question" aria-describedby={described || undefined}>
+      <fieldset key={question.id} className="guide-question" aria-describedby={described || undefined}>
         <legend>
-          <h3 ref={heading} tabIndex={-1} className="guide-question-title">
+          <h3 className="guide-question-title">
             {t(question.title)}
           </h3>
         </legend>
@@ -148,7 +150,7 @@ function QuestionStep({ scope, settings, answers, at, onAnswer, onNext, onBack, 
             const id = `${name}-${answer.id}`
             return (
               <label key={answer.id} className="guide-answer">
-                <input type="radio" name={name} value={answer.id} checked={picked === answer.id} aria-labelledby={`${id}-label`} aria-describedby={`${id}-effect`} onChange={() => onAnswer(question.id, answer.id)} />
+                <input type="radio" name={name} value={answer.id} checked={picked === answer.id} autoFocus={answer.id === focused} aria-labelledby={`${id}-label`} aria-describedby={`${id}-effect`} onChange={() => onAnswer(question.id, answer.id)} />
                 <span className="guide-answer-text">
                   <span id={`${id}-label`} className="guide-answer-label">
                     {t(answer.label)}
@@ -176,66 +178,58 @@ function QuestionStep({ scope, settings, answers, at, onAnswer, onNext, onBack, 
           </button>
         </span>
       </div>
+      {scope === 'all' && <p className="guide-answered">{answered.length === 0 ? t('guide.deja-repondu-rien') : t('guide.deja-repondu', { topics: answered.join(', ') })}</p>}
     </form>
   )
 }
 
-/** One answer that changes something: the question, then each setting, before → after, read by a screen reader as one sentence. */
-function PlanItem({ item }: { item: GuidePlanItem }) {
+/** One question of the summary: its answer, then each setting it changes, before → after, read by a screen reader as one sentence. */
+function SummaryItem({ item }: { item: GuideSummaryItem }) {
   return (
-    <li className="guide-item">
+    <li className="guide-item" data-question={item.question.id}>
       <span className="guide-item-question">{t(item.question.title)}</span>
-      <ul className="guide-changes">
-        {item.changes.map((change) => (
-          <li key={change.row} className="guide-change" data-row={change.row}>
-            <span className="sr-only">{t('guide.changement-lu', { label: change.label, before: change.before, after: change.after })}</span>
-            <span className="guide-change-label" aria-hidden="true">
-              {change.label}
-            </span>
-            <span className="guide-old" aria-hidden="true">
-              {change.before}
-            </span>
-            <span className="guide-arrow" aria-hidden="true">
-              →
-            </span>
-            <span className="guide-new" aria-hidden="true">
-              {change.after}
-            </span>
-          </li>
-        ))}
-      </ul>
+      <span className="guide-item-answer">{item.answer ? t(item.answer.label) : t('guide.sans-reponse')}</span>
+      {item.changes.length > 0 && (
+        <ul className="guide-changes">
+          {item.changes.map((change) => (
+            <li key={change.row} className="guide-change" data-row={change.row}>
+              <span className="sr-only">{t('guide.changement-lu', { label: change.label, before: change.before, after: change.after })}</span>
+              <span className="guide-change-label" aria-hidden="true">
+                {change.label}
+              </span>
+              <span className="guide-old" aria-hidden="true">
+                {change.before}
+              </span>
+              <span className="guide-arrow" aria-hidden="true">
+                →
+              </span>
+              <span className="guide-new" aria-hidden="true">
+                {change.after}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
       <ProfilesNote names={item.profiles} />
     </li>
   )
 }
 
-/** « Ce qui va changer »: the exact list, by category in the complete configuration, then « Appliquer ». */
-function PlanStep({ scope, plan, onBack, onApply, onClose }: { scope: GuideScope; plan: GuidePlan; onBack: () => void; onApply: () => void; onClose: () => void }) {
+/** The summary of every answer, with what changes, then « Appliquer » (or « Fermer » when nothing does). */
+function PlanStep({ plan, summary, onBack, onApply, onClose }: { plan: GuidePlan; summary: GuideSummaryItem[]; onBack: () => void; onApply: () => void; onClose: () => void }) {
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => heading.current?.focus(), [])
-  const panes = scope === 'all' ? [...new Set(plan.items.map((item) => item.question.pane))] : []
   return (
     <div className="guide-step guide-plan">
       <h3 ref={heading} tabIndex={-1} className="guide-question-title">
         {plan.count > 0 ? tp('guide.reglages-vont-changer', plan.count) : t('guide.ce-qui-va-changer')}
       </h3>
       {plan.count === 0 && <p className="guide-hint">{t('guide.rien-ne-change')}</p>}
-      {scope === 'all'
-        ? panes.map((pane) => (
-            <section key={pane} className="guide-plan-pane" aria-label={settingsPaneLabel(pane)}>
-              <h4>{settingsPaneLabel(pane)}</h4>
-              <ul className="guide-items">
-                {plan.items.filter((item) => item.question.pane === pane).map((item) => <PlanItem key={item.question.id} item={item} />)}
-              </ul>
-            </section>
-          ))
-        : plan.count > 0 && (
-            <ul className="guide-items">
-              {plan.items.map((item) => (
-                <PlanItem key={item.question.id} item={item} />
-              ))}
-            </ul>
-          )}
+      <ul className="guide-items">
+        {summary.map((item) => (
+          <SummaryItem key={item.question.id} item={item} />
+        ))}
+      </ul>
       {plan.count > 0 && <p className="guide-hint">{t('guide.autres-reglages-intacts')}</p>}
       <div className="guide-nav">
         <button type="button" className="button" onClick={onBack}>
@@ -309,7 +303,7 @@ export function GuideFlow({ scope, settings, onApply, onClose, initialAt = 0, in
         <p className="guide-flow-title">{t('guide.titre')}</p>
       )}
       {review || !current ? (
-        <PlanStep scope={scope} plan={guidePlan(questions, settings, answers)} onBack={back} onApply={() => onApply(guidePlan(questions, settings, answers))} onClose={onClose} />
+        <PlanStep plan={guidePlan(questions, settings, answers)} summary={guideSummary(questions, settings, answers)} onBack={back} onApply={() => onApply(guidePlan(questions, settings, answers))} onClose={onClose} />
       ) : (
         <QuestionStep
           scope={scope}

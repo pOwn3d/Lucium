@@ -555,6 +555,9 @@ export function launchProblems(result: LaunchResult, name: string, left: { devTo
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
 
+/** The permissions of the system a page can lead the application to ask for: each needs its sentence in Info.plist. */
+const USAGE_KEYS = ['NSLocalNetworkUsageDescription', 'NSCameraUsageDescription', 'NSMicrophoneUsageDescription', 'NSLocationUsageDescription', 'NSLocationWhenInUseUsageDescription']
+
 /** Info.plist as JSON (`plutil -convert json`), or why it cannot be read. */
 function readPlist(file: string, deps: VerifyDeps): { plist: Record<string, unknown> } | { problem: string } {
   if (!existsSync(file)) return { problem: `${file} does not exist` }
@@ -640,6 +643,8 @@ export async function verifyApp(input: VerifyInput, deps: VerifyDeps): Promise<V
     const types = Array.isArray(plist['CFBundleURLTypes']) ? plist['CFBundleURLTypes'] : []
     const schemes = types.flatMap((type) => (isRecord(type) && Array.isArray(type['CFBundleURLSchemes']) ? type['CFBundleURLSchemes'].map(String) : []))
     add(verdict('address schemes', sorted(schemes) === sorted(input.urlSchemes) ? [] : [`CFBundleURLTypes registers ${sorted(schemes)}, expected ${sorted(input.urlSchemes)}`], sorted(schemes)))
+    const unsaid = USAGE_KEYS.filter((key) => typeof plist[key] !== 'string' || plist[key] === '')
+    add(verdict('usage sentences', unsaid.map((key) => `Info.plist lacks ${key} (electron-builder.yml, mac.extendInfo): macOS never asks for that permission, or asks in the words of Electron`), USAGE_KEYS.join(', ')))
     add(verdict('downgrades', plist['ElectronSquirrelPreventDowngrades'] === true ? [] : ['Info.plist lacks ElectronSquirrelPreventDowngrades: an update could install an older build'], 'refused (ElectronSquirrelPreventDowngrades)'))
   }
 

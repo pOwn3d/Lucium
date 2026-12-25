@@ -11,7 +11,13 @@ enum Icon: String {
     case plus = "IconPlus", person = "IconPerson", check = "IconCheck"
     case commands = "icon-commands", pin = "icon-pin", archive = "icon-archive", star = "icon-star", restore = "icon-restore"
     case trash = "icon-trash", rename = "icon-rename", folderPlus = "icon-folder-plus", more = "icon-more", sidebar = "icon-sidebar", download = "icon-download"
+    // The pictures of the error screen (board ER01), chosen by `LoadFailure.iconName`.
+    case errorNotFound = "icon-err-notfound", errorTimeout = "icon-err-timeout", alert = "icon-alert"
+    case errorAddress = "icon-err-address", errorCertificate = "icon-err-cert", errorLocal = "icon-err-local", errorOffline = "icon-err-offline", errorRedirect = "icon-err-redirect"
     case settings = "icon-settings", bookmark = "icon-bookmark", later = "icon-later", history = "icon-history"
+    // The categories of the iPad's settings.
+    case palette = "icon-palette", shield = "icon-shield", key = "icon-key", lock = "icon-lock"
+    case spaces = "icon-spaces", sync = "icon-sync", info = "icon-info", document = "icon-document"
 
     var image: Image { Image(rawValue) }
 }
@@ -50,21 +56,24 @@ struct SiteTile: View {
     let address: String
     var size: CGFloat = 22
     @ScaledMetric(relativeTo: .body) private var factor: CGFloat = 1
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         let host = AddressResolver.host(of: address)
         let letter = TileStyle.letter(forHost: host)
         let size = size * min(factor, 1.5)
         RoundedRectangle(cornerRadius: Radius.tile(size: size), style: .continuous)
-            .fill(letter == nil ? AnyShapeStyle(.fill.tertiary) : AnyShapeStyle(Color("tile-\(TileStyle.colorIndex(forHost: host))")))
+            .fill(letter == nil ? AnyShapeStyle(.fill.tertiary) : AnyShapeStyle(tileColor(host)))
             .frame(width: size, height: size)
             .overlay {
                 if let letter {
-                    Text(verbatim: letter).font(.system(size: size * 0.5, weight: .bold)).foregroundStyle(Color.onTile)
+                    Text(verbatim: letter).font(.system(size: size * 0.5, weight: .bold)).foregroundStyle(Color(TileStyle.ink(on: HexColor(tileColor(host), dark: scheme == .dark))))
                 } else {
                     IconView(.plus, size: size * 0.55).foregroundStyle(.secondaryText)
                 }
             }
             .accessibilityHidden(true)
     }
+
+    private func tileColor(_ host: String) -> Color { Color("tile-\(TileStyle.colorIndex(forHost: host))") }
 }

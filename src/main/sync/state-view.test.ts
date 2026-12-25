@@ -52,8 +52,8 @@ describe('trackedViewOf', () => {
     expect(view.order['favorites:work']).toEqual(['fav2'])
   })
 
-  it('holds the eight settings of the closed list and no other', () => {
-    expect(Object.keys(view.entities['setting'] ?? {}).sort()).toEqual(['autoArchiveHours', 'httpsUpgrade', 'profileNames', 'protectionBaseline', 'searchUrlTemplate', 'sendGpc', 'stripCopiedLinks', 'stripTrackingParams'].sort())
+  it('holds the nine settings of the closed list and no other', () => {
+    expect(Object.keys(view.entities['setting'] ?? {}).sort()).toEqual(['autoArchiveHours', 'httpsUpgrade', 'profileNames', 'readerThemes', 'protectionBaseline', 'searchUrlTemplate', 'sendGpc', 'stripCopiedLinks', 'stripTrackingParams'].sort())
     expect(view.entities['setting']?.['httpsUpgrade']).toEqual({ value: state.settings.httpsUpgrade })
   })
 })

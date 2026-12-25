@@ -570,7 +570,8 @@ describe('the subpages (shared/settings-subpages.ts)', () => {
         }
         expect(row, subpage.id).not.toBeNull()
         expect((row![2] ?? '').split(' ').filter(Boolean), subpage.id).toEqual([...subpage.keys])
-        expect(html.split(`data-subpage-entry="${subpage.id}"`).length - 1, subpage.id).toBe(1)
+        // The synchronisation has one row for the iPhone and, on macOS, one for the Macs (planche Q08).
+        expect(subpage.id === 'sync' ? [1, 2] : [1], subpage.id).toContain(html.split(`data-subpage-entry="${subpage.id}"`).length - 1)
       }
       for (const html of drawingsOf(subpage, other)) expect(html, subpage.id).not.toContain(`data-subpage-entry="${subpage.id}"`)
     }
@@ -630,7 +631,8 @@ describe('the optional features', () => {
       toggled.push(id)
       expect(row, id).toMatch(/<button type="button" class="pref-learn" id="[^"]+" aria-haspopup="dialog" aria-expanded="false" aria-labelledby="[^"]+">.*?<\/button><div class="pref-more-text" id="[^"]+" hidden="">/)
       // The whole description is there when it says more than the line.
-      if (featureLine(feature) !== feature.description) expect(row, id).toContain(`<p>${escaped(feature.description)}</p>`)
+      // A feature that waits for another says so after its description, in the same paragraph.
+      if (featureLine(feature) !== feature.description) expect(row, id).toContain(`<p>${escaped(feature.description)}`)
     }
     // What the rows said in their category before they moved: kept, every word of it (the QR code computed in Lucium, the note of « Cookies par site »).
     expect(rowOf(html, 'qrCode')).toContain(`<p>${escaped(t('web-tools-settings.ajoute-code-qr-de-cette-page-au-menu'))}</p>`)
@@ -765,7 +767,7 @@ describe('where the groups that the engine suites look for sit', () => {
   })
 
   it('Téléchargements et fichiers: the switches of the downloads are in « Téléchargements et lecture » and « Ouverture des fichiers »; the pause, « Ouvrir sans l’enregistrer » and the PDF with the address in « Fonctions en option » › Fichiers', () => {
-    const downloads = switchesOf('files', 'Téléchargements et lecture')
+    const downloads = switchesOf('files', 'Téléchargements')
     const opening = switchesOf('files', 'Ouverture des fichiers')
     for (const label of ['Demander où enregistrer chaque fichier', frenchSpaces('Classer « Lire plus tard » dans des dossiers')]) expect(downloads, label).toContain(label)
     expect(opening).toContain('Mémoriser l’application d’ouverture par type de fichier')

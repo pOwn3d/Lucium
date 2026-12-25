@@ -172,12 +172,12 @@ describe('pictures', () => {
 })
 
 describe('the panel', () => {
-  it('is 632 wide for three entries: 8 of margin on each side, 200 per card and 8 between them; never narrower than 480', () => {
-    expect(cyclePanelWidth(3, 1680)).toBe(494)
+  it('is compact: 560 wide for three entries (cards of 164, 14 between them, 20 at the edges); never narrower than 480', () => {
+    expect(cyclePanelWidth(3, 1680)).toBe(560)
     // Five cards at most on screen: the row scrolls after that.
     expect(cyclePanelWidth(12, 1680)).toBe(cyclePanelWidth(CYCLE_PANEL.visible, 1680))
     expect(cyclePanelWidth(2, 1680)).toBe(CYCLE_PANEL.minWidth)
-    expect(CYCLE_PANEL.head + CYCLE_PANEL.card.height + CYCLE_PANEL.padding * 2 + CYCLE_PANEL.foot).toBe(CYCLE_PANEL.height)
+    expect(CYCLE_PANEL.card.height + CYCLE_PANEL.padding * 2 + CYCLE_PANEL.foot).toBe(CYCLE_PANEL.height)
   })
 
   it('stays inside a narrow window: the cards then scroll', () => {

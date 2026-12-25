@@ -2,6 +2,7 @@
 // erasure of a profile's data), and with a site's history (the site-data panel, its shortcut, the erasure when a site's last tab closes).
 // The real methods of the shell, called on stand-ins (no window); the rules themselves are in shared/closed-history-forget.test.ts.
 
+import { setKeptCopies, type KeptCopies } from '../kept-copies'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createInitialState } from '@shared/sidebar'
 import type { SidebarState } from '@shared/model'
@@ -324,6 +325,19 @@ describe('the history panel names the profile it lists', () => {
     expect(method('forgetHistoryRange').call(self, 'hour', 'default')).toBe(3)
     expect(logs.default.removeBetween).toHaveBeenCalledTimes(1)
     expect(logs.work.removeBetween).not.toHaveBeenCalled()
+  })
+
+  it('leaves the copies of the profile alone for a span, « everything » included: nothing asked to delete them', () => {
+    const forget = vi.fn(() => true)
+    setKeptCopies({ forget } as unknown as KeptCopies)
+    const log = { removeBetween: vi.fn(() => 3), between: vi.fn(() => []) }
+    const self = shell({ isPrivate: () => false, store: { get: state }, history: { of: () => log }, showToast: vi.fn() })
+    try {
+      for (const range of ['hour', 'all']) method('forgetHistoryRange').call(self, range, 'default')
+    } finally {
+      setKeptCopies(null)
+    }
+    expect(forget).not.toHaveBeenCalled()
   })
 
   describe('a span and the purge', () => {

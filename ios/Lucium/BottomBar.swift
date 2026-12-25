@@ -16,14 +16,12 @@ struct BottomBar: View {
         VStack(spacing: Gap.xs) {
             DownloadStrip(downloads: model.downloads)
             if singleRow {
-                // A phone held sideways: one row, the spaces in a menu (board IL01).
+                // A phone held sideways: one row, the spaces and the settings in the « ··· » menu (audit of 24 December 2026, choice 1).
                 HStack(spacing: Gap.hair) {
                     sidebarButton
-                    spacesMenu
-                    backAndForward
                     addressPill
-                    barButton(.settings, label: "settings.title", enabled: true) { model.openSettings() }
-                    PageActionsMenu(model: model)
+                    backAndForward
+                    PageActionsMenu(model: model, holdsBarItems: true)
                     tabsButton.overlay { tabCount }
                 }
             } else {
@@ -42,9 +40,9 @@ struct BottomBar: View {
             }
         }
         .padding(.horizontal, 10)
-        // 56 pt for the single row (board IL01).
-        .padding(.top, singleRow ? 6 : Gap.s)
-        .padding(.bottom, singleRow ? 6 : Gap.xs)
+        // The single row and the home indicator under it take 68 pt (board « iPhone paysage »).
+        .padding(.top, singleRow ? Gap.hair : Gap.s)
+        .padding(.bottom, singleRow ? Gap.hair : Gap.xs)
         .background(.bar)
         .overlay(alignment: .top) { Divider() }
         // Pull the bar up: the tabs come out (card 679). Simultaneous, so that a tap on a button still works; `BarPull` decides which drags count.
@@ -79,25 +77,6 @@ struct BottomBar: View {
     private var tabCount: some View {
         Text(verbatim: "\(model.todayTabs.count)").font(.caption2.weight(.semibold)).dynamicTypeSize(...DynamicTypeSize.large)
             .offset(x: -2, y: 2).allowsHitTesting(false)
-    }
-
-    private var spacesMenu: some View {
-        Menu {
-            // A picker, not buttons: the system draws the check mark on the current space and VoiceOver says it is selected.
-            Picker("spaces.title", selection: Binding(get: { model.activeSpace.id }, set: { model.selectSpace($0) })) {
-                ForEach(model.spaces) { space in Text(verbatim: "\(space.emoji) \(space.name)").tag(space.id) }
-            }
-            .pickerStyle(.inline)
-            .labelsHidden()
-            Divider()
-            Button("spaces.title") { model.spacesSheetShown = true }
-            Button("spaces.private.new") { model.newPrivateTab() }
-        } label: {
-            SpacePastille(space: model.activeSpace, colors: model.colors(of: model.activeSpace), size: 30)
-                .frame(width: 44, height: 44)
-                .contentShape(Rectangle())
-        }
-        .accessibilityLabel(Text("bar.space.of \(model.activeSpace.name)"))
     }
 
     private var addressPill: some View {
@@ -151,7 +130,7 @@ struct BottomBar: View {
     private func barButton(_ icon: Icon, label: LocalizedStringKey, enabled: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) { IconView(icon).frame(width: 44, height: 44).contentShape(Rectangle()) }
             .buttonStyle(.plain)
-            .foregroundStyle(enabled ? Color.primary : Color.secondary.opacity(0.5))
+            .foregroundStyle(enabled ? Color.primary : Color.disabledInk)
             .disabled(!enabled)
             .accessibilityLabel(Text(label))
     }

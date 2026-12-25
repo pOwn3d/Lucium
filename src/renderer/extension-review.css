@@ -19,5 +19,9 @@
 .ext-patterns { grid-column: 1 / -1; font: var(--t-etiquette) / 14px var(--police-code); color: var(--texte-3); overflow-wrap: anywhere; user-select: text; }
 .ext-foot { font-size: var(--t-aide); line-height: 16px; color: var(--texte-3); }
 .ext-foot:empty { display: none; }
+.ext-question { font-weight: var(--g-fort); }
+.ext-explain { grid-column: 1 / -1; font-size: var(--t-aide); line-height: 16px; color: var(--texte-2); }
+.ext-details summary { cursor: default; font-size: var(--t-aide); line-height: 16px; color: var(--texte-3); }
+.ext-details small { display: block; margin-top: var(--e-1); }
 .ext-proxy { display: flex; flex-direction: column; gap: 2px; }
 .ext-proxy small { margin-left: var(--e-6); font-size: var(--t-aide); line-height: 16px; color: var(--texte-2); }

@@ -30,6 +30,8 @@ export interface DefaultBrowserPorts {
   queryRegistry(key: string): Promise<string | null>
   /** Linux: what `xdg-settings get default-web-browser` printed (a desktop entry, `lucium.desktop`), null when it printed nothing; rejects when the program could not be run. */
   linuxWebBrowser(): Promise<string | null>
+  /** Linux: `xdg-settings set default-web-browser <entry>`; rejects when the program could not be run or refused. */
+  setLinuxWebBrowser(entry: string): Promise<void>
   /** `shell.openExternal`. */
   openSettings(url: string): Promise<void>
 }
@@ -110,7 +112,17 @@ export async function makeDefaultBrowser(ports: DefaultBrowserPorts): Promise<De
   }
   // A development copy of Electron never registers (shared/default-browser.ts): the answer is "not done", which the window says.
   const schemes = schemesToRegister(ports.built)
-  return schemes.length > 0 && schemes.map((scheme) => ports.setClient(scheme)).every(Boolean) ? 'done' : 'failed'
+  if (schemes.length === 0 || !schemes.map((scheme) => ports.setClient(scheme)).every(Boolean)) return 'failed'
+  if (ports.platform === 'linux') {
+    // The schemes alone are not the choice of every desktop: Xfce keeps its preferred browser in a store of its own, which `xdg-settings` writes and reads.
+    try {
+      await ports.setLinuxWebBrowser(LINUX_DESKTOP_ENTRY)
+    } catch (error) {
+      console.warn('[default-browser] cannot set the default browser of the desktop:', error instanceof Error ? error.message : String(error))
+      return 'failed'
+    }
+  }
+  return 'done'
 }
 
 /** What the menu entry tells the user once the request is answered. */

@@ -58,7 +58,8 @@ struct InterfaceRolesContrastTests {
     @Test func theValuesAreTheOnesOfTheDesigner() {
         #expect(InterfaceRole.secondaryText.color(dark: false, increasedContrast: false) == Self.hex("#6c6c70"))
         #expect(InterfaceRole.fieldHint.color(dark: false, increasedContrast: false) == Self.hex("#5f5f64"))
-        #expect(InterfaceRole.fieldHint.color(dark: true, increasedContrast: false) == Self.hex("#98989f"))
+        // Lighter than the designer's #98989f, which is 3.7:1 on a field of a lifted cell (card 2149).
+        #expect(InterfaceRole.fieldHint.color(dark: true, increasedContrast: false) == Self.hex("#ababb2"))
         #expect(InterfaceRole.allCases.filter(\.keepsTheSystemColorInDark) == [.secondaryText])
     }
 

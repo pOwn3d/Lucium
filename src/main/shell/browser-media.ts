@@ -1,6 +1,8 @@
 // A layer of the class Browser (browser.ts; the order of the layers: docs/architecture.md). Sound and media: mute, the media player of the
 // sidebar, the volume of a tab.
 
+import { shareableTabs, type ShareTab } from '@shared/display-media'
+import { watchTabShare } from './tab-share'
 import { tabName } from '@shared/model'
 import { MEDIA_PLAYER, addPlayer, prunePlayers, type MediaProbe, type MediaRequest } from '@shared/media-player'
 import { activeTab } from '@shared/sidebar'
@@ -107,6 +109,38 @@ export abstract class BrowserMedia extends BrowserActions {
     // The list of muted sites may have changed while the capture held the page.
     if (by === undefined) this.applySiteMute(tabId)
     this.layout()
+    this.publish()
+  }
+
+  /** The tabs a call in the tab `askingId` may be offered: none from a private window or a locked space. */
+  shareableTabsFor(askingId: string): { space: string; tabs: ShareTab[] } {
+    const owner = this.ownerOf(askingId)
+    if (owner && owner !== this) return owner.shareableTabsFor(askingId)
+    const state = this.store.get()
+    const spaceId = state.tabs.find((tab) => tab.id === askingId)?.spaceId
+    const space = state.spaces.find((item) => item.id === spaceId)
+    if (!space || this.isPrivate() || getLockService()?.lockedSpaces().includes(space.id)) return { space: '', tabs: [] }
+    return { space: space.name, tabs: shareableTabs(state.tabs, askingId, (id) => (this.ownerOf(id) ?? this).pages.has(id)) }
+  }
+
+  /** A tab was picked for a call: its row and its bar say so while it is captured. */
+  tabShared(tabId: string, to: { site: string; tabId: string }): void {
+    const owner = this.ownerOf(tabId) ?? this
+    owner.markShared(tabId, to)
+    watchTabShare({
+      captured: () => (this.ownerOf(tabId) ?? this).pages.get(tabId)?.isBeingCaptured?.() === true,
+      ended: () => (this.ownerOf(tabId) ?? this).markShared(tabId, undefined)
+    })
+    const tab = this.store.get().tabs.find((item) => item.id === tabId)
+    if (tab) this.showToast(t('share-picker.onglet-partage', { title: tabName(tab), site: to.site }))
+  }
+
+  markShared(tabId: string, to: { site: string; tabId: string } | undefined): void {
+    if (this.win.isDestroyed()) return
+    const current = this.runtime.tabs[tabId]
+    if (!current) return
+    const { sharedWith: _was, ...rest } = current
+    this.runtime = { ...this.runtime, tabs: { ...this.runtime.tabs, [tabId]: { ...rest, ...(to ? { sharedWith: to } : {}) } } }
     this.publish()
   }
 

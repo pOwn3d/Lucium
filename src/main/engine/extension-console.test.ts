@@ -81,6 +81,15 @@ describe('the console of the extensions', () => {
     stop()
   })
 
+  it('keeps the line the browser writes when a listener promised an answer and the channel closed before it', () => {
+    const t = setup()
+    const stop = t.watch.start()
+    const message = 'Uncaught (in promise) Error: A listener indicated an asynchronous response by returning true, but the message channel closed before a response was received'
+    t.say(t.profile, { message, level: 3, sourceUrl: `chrome-extension://${A}/background.js`, lineNumber: 47 })
+    expect(t.journal.list().map((e) => [e.level, e.message, e.where])).toEqual([['error', message, 'background.js:47']])
+    stop()
+  })
+
   it('never reads the worker of a site, nor a message that is only verbose', () => {
     const t = setup()
     const stop = t.watch.start()

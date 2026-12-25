@@ -1,7 +1,7 @@
 import { applyDensityShape } from '@shared/density'
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { mountRoot } from './root'
-import { LITTLE_HEADER_HEIGHT, LITTLE_STRIP_HEIGHT, WEB_APP_HEADER_HEIGHT, type LittleState, type UiSnapshot } from '@shared/ipc'
+import { LITTLE_HEADER_HEIGHT, LITTLE_STRIP_HEIGHT, WEB_APP_HEADER_HEIGHT, type LittleCommand, type LittleState, type UiSnapshot } from '@shared/ipc'
 import { littleStrip, littleStripText, littleWindowVars } from '@shared/little'
 import { LITTLE_PICKER, filterSpaces, moveHighlight, openInCommand } from '@shared/little-picker'
 import { trayRows } from '@shared/little-tray'
@@ -30,6 +30,7 @@ import { useSystemDark } from './system-dark'
 import { markPlatform, useControlsOverlay } from './window-controls'
 import './window-controls.css'
 import { iconSource } from '@shared/site-icon'
+import { ExtensionsOfWindow, PlaceExtensions } from './PlaceExtensions'
 
 lockDocumentDrops()
 
@@ -159,6 +160,7 @@ function LittleArc() {
           </button>
         </div>
 
+        <PlaceExtensions id={id} shown={state?.extensions} />
         <div className="la-open">
           <button className="la-open-main" title={space ? t('littlearc.ouvrir-dans-name-o', { name: space.name }) : t('littlearc.ouvrir-dans-la-fenetre-principale-o')} onClick={openHere}>
             <span className="la-open-label">{t('littlearc.ouvrir-dans-la-fenetre')}</span>
@@ -233,10 +235,10 @@ function AppIcon({ name, icon }: { name: string; icon?: string }) {
 }
 
 /**
- * The header of a site opened as an application: its icon and its name, and back, forward, reload, and "Ouvrir dans un onglet". No address
- * field and no sidebar: the window shows one site. It only sends commands (`back`, `forward`, `reload`, `open-in-main`).
+ * The header of a site opened as an application (mock-up WA01): its icon and its name, then back, reload and the menu ⋯. Off the application's
+ * site, the host in an amber pill and « Ouvrir dans Lucium ». ⌘L puts a read-only address bar in place of the name. It only sends commands.
  */
-function WebAppHeader() {
+export function WebAppHeader() {
   const id = new URLSearchParams(location.search).get('id') ?? ''
   const [state, setState] = useState<LittleState | null>(null)
   const act = api()
@@ -248,26 +250,57 @@ function WebAppHeader() {
     api().littleAction(id, 'ready')
     return off
   }, [id])
+  return <WebAppBar state={state} act={(command) => act.littleAction(id, command)} extensions={<PlaceExtensions id={id} shown={state?.extensions} />} />
+}
+
+/** The header drawn from the state of its window. */
+export function WebAppBar({ state, act, extensions }: { state: LittleState | null; act: (command: LittleCommand) => void; extensions?: ReactNode }) {
   const app = state?.app
   return (
     <div className="wa">
       <header className="wa-header" style={{ height: WEB_APP_HEADER_HEIGHT }}>
-        <div className="wa-id" title={state?.url}>
-          <AppIcon name={app?.name ?? ''} icon={app?.icon} />
-          <span className="wa-name">{app?.name ?? ''}</span>
-        </div>
+        {state?.addressBar ? (
+          <div
+            className="wa-address"
+            onKeyDown={(e) => {
+              if (e.key !== 'Escape') return
+              e.preventDefault()
+              act('address-close')
+            }}
+            onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && act('address-close')}
+          >
+            <input className="wa-address-field" readOnly autoFocus value={state.url} aria-label={t('web-apps.adresse')} onFocus={(e) => e.currentTarget.select()} />
+            <button className="wa-button" onClick={() => act('copy-url')}>
+              {t('web-apps.copier')}
+            </button>
+          </div>
+        ) : (
+          <div className="wa-id" title={state?.url}>
+            <AppIcon name={app?.name ?? ''} icon={app?.icon} />
+            <span className="wa-name">{app?.name ?? ''}</span>
+            {state?.outside && (
+              <span className="wa-outside" role="status" aria-label={t('web-apps.hors-du-site', { host: state.outside })}>
+                <SizedIcon name="globe" size={11} />
+                <HostText host={state.outside} />
+              </span>
+            )}
+          </div>
+        )}
+        {state?.outside && (
+          <button className="wa-button" onClick={() => act('open-in-main')}>
+            {t('web-apps.ouvrir-dans-lucium')}
+          </button>
+        )}
+        {extensions}
         <div className="wa-nav">
-          <button className="la-sq" title={t('toolbar.precedent')} aria-label={t('toolbar.precedent')} disabled={!state?.canGoBack} onClick={() => act.littleAction(id, 'back')}>
+          <button className="la-sq" title={t('toolbar.precedent')} aria-label={t('toolbar.precedent')} disabled={!state?.canGoBack} onClick={() => act('back')}>
             <SizedIcon name="chevron-left" size={13} />
           </button>
-          <button className="la-sq" title={t('toolbar.suivant')} aria-label={t('toolbar.suivant')} disabled={!state?.canGoForward} onClick={() => act.littleAction(id, 'forward')}>
-            <SizedIcon name="chevron-right" size={13} />
-          </button>
-          <button className="la-sq" title={t('sidebar.recharger')} aria-label={t('sidebar.recharger')} onClick={() => act.littleAction(id, 'reload')}>
+          <button className="la-sq" title={t('sidebar.recharger')} aria-label={t('sidebar.recharger')} onClick={() => act('reload')}>
             <SizedIcon name="reload" size={13} />
           </button>
-          <button className="la-sq" title={t('littlearc.ouvrir-dans-un-onglet')} aria-label={t('littlearc.ouvrir-dans-un-onglet')} onClick={() => act.littleAction(id, 'open-in-main')}>
-            <SizedIcon name="external" size={14} />
+          <button className="la-sq" title={t('web-apps.menu')} aria-label={t('web-apps.menu')} aria-haspopup="menu" onClick={() => act('app-menu')}>
+            <SizedIcon name="more" size={14} />
           </button>
         </div>
         <HeaderNotice notice={state?.notice} />
@@ -450,12 +483,13 @@ function DownloadsTray() {
 
 // A picker is a view of its own over the window: it must not paint the window's background.
 const isPicker = new URLSearchParams(location.search).has('picker')
+const isExtensions = new URLSearchParams(location.search).has('ext')
 const isTray = new URLSearchParams(location.search).has('tray')
 const barFromQuery = new URLSearchParams(location.search).has('bar')
 const isApp = new URLSearchParams(location.search).has('app')
-if (isPicker) document.body.className = 'little-picker'
+if (isPicker || isExtensions) document.body.className = 'little-picker'
 else if (isTray) document.body.className = 'little-tray'
 
 // The picker, the tray and the header of a web application are pages apart that draw no snapshot: each one learns the language of the interface before its texts are read.
-const apart = isPicker ? <SpacePicker /> : isTray ? <DownloadsTray /> : isApp ? <WebAppHeader /> : null
+const apart = isPicker ? <SpacePicker /> : isExtensions ? <ExtensionsOfWindow /> : isTray ? <DownloadsTray /> : isApp ? <WebAppHeader /> : null
 mountRoot(apart ? <InLanguage>{apart}</InLanguage> : <LittleArc />)

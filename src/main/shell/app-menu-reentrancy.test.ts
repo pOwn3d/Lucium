@@ -49,11 +49,11 @@ function application() {
   const facts = { canGoBack: false, canGoForward: false, loading: false, finding: false, sound: 'silent' as const }
   const browser = new Proxy({ menuFacts: () => ({ ...facts }) } as Record<string, unknown>, { get: (target, prop: string) => (prop in target ? target[prop] : () => false) })
   const target = { id: 'main', kind: 'main', win: { isDestroyed: () => false, isAlwaysOnTop: () => false }, store: view, browser }
-  const windowManager = { focused: () => target, isMainAway: () => false, namesKey: () => '', closedCount: () => 0, canReopenClosed: () => false, reopenClosed: () => null, entries: () => [], onChange: () => () => {} }
+  const windowManager = { focused: () => target, isMainAway: () => false, namesKey: () => '', closedRevision: () => 0, reopenableClosed: () => [], canReopenClosed: () => false, reopenClosed: () => null, entries: () => [], onChange: () => () => {} }
   const lock = { isAppLocked: () => false, isActive: () => false, lockedSpaces: () => [] as string[], view: () => ({ active: false, appLocked: false, lockedSpaces: [], guardedSpaces: [], touchId: false, retryInMs: 0 }), lockNow: () => {} }
   const little = { count: () => 0, onCountChange: () => {}, showAll: () => {}, closeAll: () => {} }
   const engine = { listExtensions: () => [], onExtensionsChanged: () => {}, info: () => ({ name: 'Electron', version: '45', chromium: '150' }) }
-  const { refreshMenu } = installAppMenus({ engine, lock, little, windowManager, store: view, browser, annotateShare: null, pageAnnotate: null, aboutWindow: { open: () => {} }, taskManager: { open: () => {} }, sessionStart: 0 } as never)
+  const { refreshMenu } = installAppMenus({ engine, lock, little, windowManager, store: view, browser, annotateShare: null, pageAnnotate: null, aboutWindow: { open: () => {} }, taskManager: { open: () => {} }, closedWindows: () => [], sessionStart: 0 } as never)
   return { view, facts, refreshMenu }
 }
 

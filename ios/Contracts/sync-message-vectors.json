@@ -3155,7 +3155,8 @@
     "protectionBaseline",
     "autoArchiveHours",
     "searchUrlTemplate",
-    "profileNames"
+    "profileNames",
+    "readerThemes"
   ],
   "settingsNever": [
     "lockEnabled",
@@ -3263,6 +3264,632 @@
       "expect": {
         "accepted": false,
         "reason": "not-synced"
+      }
+    },
+    {
+      "name": "reading themes: a list that is read as it is",
+      "entity": {
+        "kind": "setting",
+        "id": "readerThemes",
+        "fields": {
+          "value": [
+            {
+              "id": "a1",
+              "name": "Atelier",
+              "bg": "#EAF2E6",
+              "fg": "#20301C",
+              "link": "#2E5E1F",
+              "font": "serif",
+              "size": 17,
+              "lineHeight": 1.6,
+              "width": "normal"
+            }
+          ]
+        },
+        "stamps": {}
+      },
+      "expect": {
+        "accepted": true
+      }
+    },
+    {
+      "name": "reading themes: not a list",
+      "entity": {
+        "kind": "setting",
+        "id": "readerThemes",
+        "fields": {
+          "value": {
+            "id": "a1",
+            "name": "Atelier",
+            "bg": "#EAF2E6",
+            "fg": "#20301C",
+            "link": "#2E5E1F",
+            "font": "serif",
+            "size": 17,
+            "lineHeight": 1.6,
+            "width": "normal"
+          }
+        },
+        "stamps": {}
+      },
+      "expect": {
+        "accepted": false,
+        "reason": "invalid-value"
+      }
+    },
+    {
+      "name": "reading themes: an id with a space",
+      "entity": {
+        "kind": "setting",
+        "id": "readerThemes",
+        "fields": {
+          "value": [
+            {
+              "id": "a b",
+              "name": "Atelier",
+              "bg": "#EAF2E6",
+              "fg": "#20301C",
+              "link": "#2E5E1F",
+              "font": "serif",
+              "size": 17,
+              "lineHeight": 1.6,
+              "width": "normal"
+            }
+          ]
+        },
+        "stamps": {}
+      },
+      "expect": {
+        "accepted": false,
+        "reason": "invalid-value"
+      }
+    },
+    {
+      "name": "reading themes: an id too long",
+      "entity": {
+        "kind": "setting",
+        "id": "readerThemes",
+        "fields": {
+          "value": [
+            {
+              "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "name": "Atelier",
+              "bg": "#EAF2E6",
+              "fg": "#20301C",
+              "link": "#2E5E1F",
+              "font": "serif",
+              "size": 17,
+              "lineHeight": 1.6,
+              "width": "normal"
+            }
+          ]
+        },
+        "stamps": {}
+      },
+      "expect": {
+        "accepted": false,
+        "reason": "invalid-value"
+      }
+    },
+    {
+      "name": "reading themes: a blank name",
+      "entity": {
+        "kind": "setting",
+        "id": "readerThemes",
+        "fields": {
+          "value": [
+            {
+              "id": "a1",
+              "name": "   ",
+              "bg": "#EAF2E6",
+              "fg": "#20301C",
+              "link": "#2E5E1F",
+              "font": "serif",
+              "size": 17,
+              "lineHeight": 1.6,
+              "width": "normal"
+            }
+          ]
+        },
+        "stamps": {}
+      },
+      "expect": {
+        "accepted": false,
+        "reason": "invalid-value"
+      }
+    },
+    {
+      "name": "reading themes: a name too long",
+      "entity": {
+        "kind": "setting",
+        "id": "readerThemes",
+        "fields": {
+          "value": [
+            {
+              "id": "a1",
+              "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+              "bg": "#EAF2E6",
+              "fg": "#20301C",
+              "link": "#2E5E1F",
+              "font": "serif",
+              "size": 17,
+              "lineHeight": 1.6,
+              "width": "normal"
+            }
+          ]
+        },
+        "stamps": {}
+      },
+      "expect": {
+        "accepted": false,
+        "reason": "invalid-value"
+      }
+    },
+    {
+      "name": "reading themes: a font of no list",
+      "entity": {
+        "kind": "setting",
+        "id": "readerThemes",
+        "fields": {
+          "value": [
+            {
+              "id": "a1",
+              "name": "Atelier",
+              "bg": "#EAF2E6",
+              "fg": "#20301C",
+              "link": "#2E5E1F",
+              "font": "comic",
+              "size": 17,
+              "lineHeight": 1.6,
+              "width": "normal"
+            }
+          ]
+        },
+        "stamps": {}
+      },
+      "expect": {
+        "accepted": false,
+        "reason": "invalid-value"
+      }
+    },
+    {
+      "name": "reading themes: a width of no list",
+      "entity": {
+        "kind": "setting",
+        "id": "readerThemes",
+        "fields": {
+          "value": [
+            {
+              "id": "a1",
+              "name": "Atelier",
+              "bg": "#EAF2E6",
+              "fg": "#20301C",
+              "link": "#2E5E1F",
+              "font": "serif",
+              "size": 17,
+              "lineHeight": 1.6,
+              "width": "huge"
+            }
+          ]
+        },
+        "stamps": {}
+      },
+      "expect": {
+        "accepted": false,
+        "reason": "invalid-value"
+      }
+    },
+    {
+      "name": "reading themes: a text too small",
+      "entity": {
+        "kind": "setting",
+        "id": "readerThemes",
+        "fields": {
+          "value": [
+            {
+              "id": "a1",
+              "name": "Atelier",
+              "bg": "#EAF2E6",
+              "fg": "#20301C",
+              "link": "#2E5E1F",
+              "font": "serif",
+              "size": 11,
+              "lineHeight": 1.6,
+              "width": "normal"
+            }
+          ]
+        },
+        "stamps": {}
+      },
+      "expect": {
+        "accepted": false,
+        "reason": "invalid-value"
+      }
+    },
+    {
+      "name": "reading themes: a text too big",
+      "entity": {
+        "kind": "setting",
+        "id": "readerThemes",
+        "fields": {
+          "value": [
+            {
+              "id": "a1",
+              "name": "Atelier",
+              "bg": "#EAF2E6",
+              "fg": "#20301C",
+              "link": "#2E5E1F",
+              "font": "serif",
+              "size": 33,
+              "lineHeight": 1.6,
+              "width": "normal"
+            }
+          ]
+        },
+        "stamps": {}
+      },
+      "expect": {
+        "accepted": false,
+        "reason": "invalid-value"
+      }
+    },
+    {
+      "name": "reading themes: lines too tight",
+      "entity": {
+        "kind": "setting",
+        "id": "readerThemes",
+        "fields": {
+          "value": [
+            {
+              "id": "a1",
+              "name": "Atelier",
+              "bg": "#EAF2E6",
+              "fg": "#20301C",
+              "link": "#2E5E1F",
+              "font": "serif",
+              "size": 17,
+              "lineHeight": 1.1,
+              "width": "normal"
+            }
+          ]
+        },
+        "stamps": {}
+      },
+      "expect": {
+        "accepted": false,
+        "reason": "invalid-value"
+      }
+    },
+    {
+      "name": "reading themes: lines too loose",
+      "entity": {
+        "kind": "setting",
+        "id": "readerThemes",
+        "fields": {
+          "value": [
+            {
+              "id": "a1",
+              "name": "Atelier",
+              "bg": "#EAF2E6",
+              "fg": "#20301C",
+              "link": "#2E5E1F",
+              "font": "serif",
+              "size": 17,
+              "lineHeight": 2.1,
+              "width": "normal"
+            }
+          ]
+        },
+        "stamps": {}
+      },
+      "expect": {
+        "accepted": false,
+        "reason": "invalid-value"
+      }
+    },
+    {
+      "name": "reading themes: a colour that is not one",
+      "entity": {
+        "kind": "setting",
+        "id": "readerThemes",
+        "fields": {
+          "value": [
+            {
+              "id": "a1",
+              "name": "Atelier",
+              "bg": "red",
+              "fg": "#20301C",
+              "link": "#2E5E1F",
+              "font": "serif",
+              "size": 17,
+              "lineHeight": 1.6,
+              "width": "normal"
+            }
+          ]
+        },
+        "stamps": {}
+      },
+      "expect": {
+        "accepted": false,
+        "reason": "invalid-value"
+      }
+    },
+    {
+      "name": "reading themes: a signed colour",
+      "entity": {
+        "kind": "setting",
+        "id": "readerThemes",
+        "fields": {
+          "value": [
+            {
+              "id": "a1",
+              "name": "Atelier",
+              "bg": "#EAF2E6",
+              "fg": "#+00000",
+              "link": "#2E5E1F",
+              "font": "serif",
+              "size": 17,
+              "lineHeight": 1.6,
+              "width": "normal"
+            }
+          ]
+        },
+        "stamps": {}
+      },
+      "expect": {
+        "accepted": false,
+        "reason": "invalid-value"
+      }
+    },
+    {
+      "name": "reading themes: a pale text",
+      "entity": {
+        "kind": "setting",
+        "id": "readerThemes",
+        "fields": {
+          "value": [
+            {
+              "id": "a1",
+              "name": "Atelier",
+              "bg": "#EAF2E6",
+              "fg": "#8FA88A",
+              "link": "#2E5E1F",
+              "font": "serif",
+              "size": 17,
+              "lineHeight": 1.6,
+              "width": "normal"
+            }
+          ]
+        },
+        "stamps": {}
+      },
+      "expect": {
+        "accepted": false,
+        "reason": "invalid-value"
+      }
+    },
+    {
+      "name": "reading themes: pale links",
+      "entity": {
+        "kind": "setting",
+        "id": "readerThemes",
+        "fields": {
+          "value": [
+            {
+              "id": "a1",
+              "name": "Atelier",
+              "bg": "#EAF2E6",
+              "fg": "#20301C",
+              "link": "#B9CFB4",
+              "font": "serif",
+              "size": 17,
+              "lineHeight": 1.6,
+              "width": "normal"
+            }
+          ]
+        },
+        "stamps": {}
+      },
+      "expect": {
+        "accepted": false,
+        "reason": "invalid-value"
+      }
+    },
+    {
+      "name": "reading themes: one id twice",
+      "entity": {
+        "kind": "setting",
+        "id": "readerThemes",
+        "fields": {
+          "value": [
+            {
+              "id": "a1",
+              "name": "Atelier",
+              "bg": "#EAF2E6",
+              "fg": "#20301C",
+              "link": "#2E5E1F",
+              "font": "serif",
+              "size": 17,
+              "lineHeight": 1.6,
+              "width": "normal"
+            },
+            {
+              "id": "a1",
+              "name": "Autre",
+              "bg": "#EAF2E6",
+              "fg": "#20301C",
+              "link": "#2E5E1F",
+              "font": "serif",
+              "size": 17,
+              "lineHeight": 1.6,
+              "width": "normal"
+            }
+          ]
+        },
+        "stamps": {}
+      },
+      "expect": {
+        "accepted": false,
+        "reason": "invalid-value"
+      }
+    },
+    {
+      "name": "reading themes: thirteen of them",
+      "entity": {
+        "kind": "setting",
+        "id": "readerThemes",
+        "fields": {
+          "value": [
+            {
+              "id": "t1",
+              "name": "Atelier",
+              "bg": "#EAF2E6",
+              "fg": "#20301C",
+              "link": "#2E5E1F",
+              "font": "serif",
+              "size": 17,
+              "lineHeight": 1.6,
+              "width": "normal"
+            },
+            {
+              "id": "t2",
+              "name": "Atelier",
+              "bg": "#EAF2E6",
+              "fg": "#20301C",
+              "link": "#2E5E1F",
+              "font": "serif",
+              "size": 17,
+              "lineHeight": 1.6,
+              "width": "normal"
+            },
+            {
+              "id": "t3",
+              "name": "Atelier",
+              "bg": "#EAF2E6",
+              "fg": "#20301C",
+              "link": "#2E5E1F",
+              "font": "serif",
+              "size": 17,
+              "lineHeight": 1.6,
+              "width": "normal"
+            },
+            {
+              "id": "t4",
+              "name": "Atelier",
+              "bg": "#EAF2E6",
+              "fg": "#20301C",
+              "link": "#2E5E1F",
+              "font": "serif",
+              "size": 17,
+              "lineHeight": 1.6,
+              "width": "normal"
+            },
+            {
+              "id": "t5",
+              "name": "Atelier",
+              "bg": "#EAF2E6",
+              "fg": "#20301C",
+              "link": "#2E5E1F",
+              "font": "serif",
+              "size": 17,
+              "lineHeight": 1.6,
+              "width": "normal"
+            },
+            {
+              "id": "t6",
+              "name": "Atelier",
+              "bg": "#EAF2E6",
+              "fg": "#20301C",
+              "link": "#2E5E1F",
+              "font": "serif",
+              "size": 17,
+              "lineHeight": 1.6,
+              "width": "normal"
+            },
+            {
+              "id": "t7",
+              "name": "Atelier",
+              "bg": "#EAF2E6",
+              "fg": "#20301C",
+              "link": "#2E5E1F",
+              "font": "serif",
+              "size": 17,
+              "lineHeight": 1.6,
+              "width": "normal"
+            },
+            {
+              "id": "t8",
+              "name": "Atelier",
+              "bg": "#EAF2E6",
+              "fg": "#20301C",
+              "link": "#2E5E1F",
+              "font": "serif",
+              "size": 17,
+              "lineHeight": 1.6,
+              "width": "normal"
+            },
+            {
+              "id": "t9",
+              "name": "Atelier",
+              "bg": "#EAF2E6",
+              "fg": "#20301C",
+              "link": "#2E5E1F",
+              "font": "serif",
+              "size": 17,
+              "lineHeight": 1.6,
+              "width": "normal"
+            },
+            {
+              "id": "t10",
+              "name": "Atelier",
+              "bg": "#EAF2E6",
+              "fg": "#20301C",
+              "link": "#2E5E1F",
+              "font": "serif",
+              "size": 17,
+              "lineHeight": 1.6,
+              "width": "normal"
+            },
+            {
+              "id": "t11",
+              "name": "Atelier",
+              "bg": "#EAF2E6",
+              "fg": "#20301C",
+              "link": "#2E5E1F",
+              "font": "serif",
+              "size": 17,
+              "lineHeight": 1.6,
+              "width": "normal"
+            },
+            {
+              "id": "t12",
+              "name": "Atelier",
+              "bg": "#EAF2E6",
+              "fg": "#20301C",
+              "link": "#2E5E1F",
+              "font": "serif",
+              "size": 17,
+              "lineHeight": 1.6,
+              "width": "normal"
+            },
+            {
+              "id": "t13",
+              "name": "Atelier",
+              "bg": "#EAF2E6",
+              "fg": "#20301C",
+              "link": "#2E5E1F",
+              "font": "serif",
+              "size": 17,
+              "lineHeight": 1.6,
+              "width": "normal"
+            }
+          ]
+        },
+        "stamps": {}
+      },
+      "expect": {
+        "accepted": false,
+        "reason": "invalid-value"
       }
     },
     {

@@ -507,6 +507,7 @@ describe('the ids the interface names', () => {
     [Channel.answerPermission, (id) => [id, true, false], 'answerPermissionFromPanel'],
     [Channel.answerAuth, (id) => [id, { username: 'a', password: 'b' }], 'answerAuth'],
     [Channel.answerDialog, (id) => [id, { value: 'x' }], 'answerDialog'],
+    [Channel.answerClientCertificate, (id) => [id, null, false], 'answerClientCertificate'],
     [Channel.answerLeave, (id) => [id, true], 'answerLeave'],
     [Channel.answerPassphrase, (id) => [id, 'x'], 'answerPassphrase'],
     [Channel.answerExtensionReview, (id) => [id, true], 'answerExtensionReviewFromPanel'],

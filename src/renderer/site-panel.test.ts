@@ -91,14 +91,14 @@ describe('the actions of the site panel', () => {
 
   it('draw them in the order of the menu « Plus d’actions », without its rules, and before the sections', () => {
     const markup = page({ notes: true, notesListButton: true, translateLocal: true, qrCode: true })
-    expect(tileLabels(markup)).toEqual(['Rechercher dans la page', 'Traduire', 'Capturer', 'Annoter la page', 'Retoucher ce site', 'Partager', 'Toutes les notes', 'Ajouter une vue scindée', 'Code QR de cette page'])
+    expect(tileLabels(markup)).toEqual(['Rechercher dans la page', 'Traduire', 'Traduire du texte…', 'Traduire une zone…', 'Capturer', 'Annoter la page', 'Retoucher ce site', 'Partager', 'Toutes les notes', 'Ajouter une vue scindée', 'Code QR de cette page'])
     expect(markup.indexOf('class="scc-tiles"')).toBeGreaterThan(-1)
     expect(markup.indexOf('class="scc-tiles"')).toBeLessThan(markup.indexOf('class="scc-scroll"'))
   })
 
   it('add Traduire and the QR code each by its own switch, and the JSON formatter on the address of a JSON file only (as in the menu)', () => {
     const off = tileLabels(page({ translateLocal: false, jsonFormatter: true, qrCode: false }))
-    for (const label of ['Traduire', 'Formateur JSON', 'Code QR de cette page']) expect(off, label).not.toContain(label)
+    for (const label of ['Traduire', 'Traduire du texte…', 'Traduire une zone…', 'Formateur JSON', 'Code QR de cette page']) expect(off, label).not.toContain(label)
     expect(tileLabels(page({ translateLocal: true, jsonFormatter: true, qrCode: true }))).toEqual(expect.arrayContaining(['Traduire', 'Code QR de cette page']))
     expect(tileLabels(page({ jsonFormatter: true }, { url: 'https://exemple.fr/data.json' }))).toContain('Formateur JSON')
     expect(tileLabels(page({ jsonFormatter: false }, { url: 'https://exemple.fr/data.json' }))).not.toContain('Formateur JSON')
@@ -114,7 +114,7 @@ describe('the actions of the site panel', () => {
   it('are buttons whose accessible name is what they show, with no tooltip, each with an icon that is hidden from screen readers', () => {
     const markup = page({ notes: true, notesListButton: true, translateLocal: true, qrCode: true })
     const tiles = [...markup.matchAll(/<button class="scc-tile"[^>]*>.*?<\/button>/g)].map((m) => m[0])
-    expect(tiles.length).toBe(9)
+    expect(tiles.length).toBe(11)
     for (const tile of tiles) {
       const name = /aria-label="([^"]*)"/.exec(tile)![1]!
       expect(tile, name).not.toMatch(/\stitle=/)

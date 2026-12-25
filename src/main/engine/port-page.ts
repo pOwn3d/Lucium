@@ -122,6 +122,10 @@ export interface PageDocument {
   downloadImages(images: ReadonlyArray<{ reference: string; url: string }>, options?: DownloadOptions): Promise<ImageDownload>
   /** PNG of the visible area (or of `region`, in page coordinates), or of the whole document (capped in height) when `full`. */
   capture(full: boolean, region?: Bounds, onCut?: (maxHeight: number) => void, job?: CaptureJob): Promise<Buffer>
+  /** The size of the page's view, in the coordinates `capture` takes. */
+  viewSize?(): { width: number; height: number }
+  /** Puts `text` in place of the selection of the field that has the focus of the page. */
+  replaceSelection?(text: string): void
   /**
    * A small JPEG of the visible area, `width` wide at most: the picture is scaled and encoded straight from the capture, without the PNG of the
    * whole screen that `capture` encodes (and that a picture made from it decodes again). Empty when the page drew nothing.
@@ -150,6 +154,10 @@ export interface PageScripts {
   runScript(js: string): void
   /** The visible text of the page (what the summary reads), at most maxChars; empty when the page is gone. */
   readText?(maxChars: number): Promise<string>
+  /** Whether this page shows a PDF; nothing of the document is read. */
+  showsPdf?(): Promise<boolean>
+  /** The bytes of the PDF this page shows, from the cache and without a request; null when it is not a PDF (engine/cached-pdf.ts). */
+  cachedPdf?(maxBytes: number): Promise<import('./cached-pdf').CachedPdf | null>
   /** The fields of the form around a point of the page (the form of the field under it, else the page): what the fake data may fill. */
   readFormFields?(x: number, y: number): Promise<FormFieldHint[]>
   /** Writes the values of the fields the plan names; returns how many were written. */
@@ -283,6 +291,8 @@ export interface PageLifecycle {
    * the sweep neither freezes nor frees it. Electron does not say when a capture ends, so the mark lasts until the page goes elsewhere.
    */
   usesCapture?(): boolean
+  /** Whether something captures this page right now: it is what tells that a shared tab is still being sent. */
+  isBeingCaptured?(): boolean
   /** Whether the user picked something to share with this page since its last navigation (it lasts as `usesCapture` does). */
   sharesScreen?(): boolean
   /**

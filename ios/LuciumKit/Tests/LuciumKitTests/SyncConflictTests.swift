@@ -300,7 +300,9 @@ struct SyncConflictTests {
         #expect(SyncConflicts.fieldKeys.count == 28)
         #expect(Set(SyncConflicts.fieldKeys.values).count == 26)
         #expect(SyncConflicts.kindKeys.keys.sorted() == ["archived", "favorite", "folder", "order", "space", "tab", "todayTab"])
-        #expect(SyncConflicts.settingKeys.count == 8)
+        #expect(SyncConflicts.settingKeys.keys.sorted() == [
+            "autoArchiveHours", "httpsUpgrade", "profileNames", "protectionBaseline", "readerThemes", "searchUrlTemplate", "sendGpc", "stripCopiedLinks", "stripTrackingParams",
+        ])
         #expect(SyncConflicts.fieldKeys["constructor"] == nil)
     }
 }

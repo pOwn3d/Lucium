@@ -1,0 +1,12 @@
+/* What a system changes to the text of the interface. `data-platform` is set with the snapshot (window-controls.ts). */
+
+/*
+ * Linux has no interface font of its own that every desktop carries: where Cantarell and Noto Sans are missing, the pages fell back to DejaVu Sans,
+ * wider, and labels were cut. Lucium ships one (Inter, resources/fonts/LICENSES.md), so that widths are those of the other systems.
+ */
+@font-face { font-family: 'Lucium Interface'; src: url('../../resources/fonts/inter.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
+
+:root[data-platform='linux'] {
+  --font: 'Lucium Interface', Cantarell, 'Noto Sans', system-ui, sans-serif;
+  --police: 'Lucium Interface', Cantarell, 'Noto Sans', system-ui, sans-serif;
+}

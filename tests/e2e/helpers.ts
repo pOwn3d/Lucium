@@ -198,9 +198,9 @@ export async function subpagesOf(settings: Page): Promise<string[]> {
   return settings.locator('main.settings-content [data-subpage-entry]').evaluateAll((rows) => rows.map((row) => row.getAttribute('data-subpage-entry') ?? '').filter(Boolean))
 }
 
-/** Opens a subpage of the page shown by its row, as the user does, and waits for what it holds. */
+/** Opens a subpage of the page shown by its row, as the user does, and waits for what it holds. On a Mac two rows lead to « sync »: either one does. */
 export async function openSubpage(settings: Page, id: string): Promise<void> {
-  await settings.locator(`main.settings-content [data-subpage-entry="${id}"] button`).click()
+  await settings.locator(`main.settings-content [data-subpage-entry="${id}"] button`).first().click()
   await settings.locator(`main.settings-content [data-subpage="${id}"]`).first().waitFor()
 }
 
@@ -410,12 +410,12 @@ export async function setSettings(page: Page, patch: Record<string, unknown>): P
 }
 
 /**
- * A first launch greets the user with a sheet in the layer of the panels (WelcomeSheet). It comes a moment after the window: wait for it and
+ * A first launch greets the user with a sheet in the layer of the panels (FirstLaunchSheet). It comes a moment after the window: wait for it and
  * close it, so that what the test opens in that layer (the command bar, a panel) is not replaced by it.
  */
 export async function dismissWelcome(app: ElectronApplication, page: Page): Promise<void> {
   const overlay = await overlayPage(app)
-  const sheet = (): Promise<boolean> => overlay.evaluate(() => document.querySelector('.card.welcome, .card.first-launch, .card.news, [data-sheet="welcome"], [data-sheet="first-launch"], [data-sheet="whats-new"]') !== null)
+  const sheet = (): Promise<boolean> => overlay.evaluate(() => document.querySelector('.card.first-launch, .card.news, [data-sheet="first-launch"], [data-sheet="whats-new"]') !== null)
   try {
     await expect.poll(sheet, { message: 'the sheet of the first launch', timeout: 15_000 }).toBe(true)
   } catch (error) {

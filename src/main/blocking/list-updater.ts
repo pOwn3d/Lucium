@@ -49,6 +49,16 @@ export function describeFailure(error: unknown): string {
   const code = e?.cause?.code
   if (code === 'ENOTFOUND' || code === 'EAI_AGAIN') return t('list-updater.serveur-introuvable-pas-de-connexion')
   if (code === 'ECONNREFUSED' || code === 'ECONNRESET') return t('list-updater.connexion-refusee-ou-interrompue')
+  // Electron's `net.fetch` only says the code of Chromium's network stack.
+  const net = /\bnet::ERR_[A-Z0-9_]+/.exec(String(e?.message))?.[0]
+  if (net === 'net::ERR_INTERNET_DISCONNECTED' || net === 'net::ERR_NAME_NOT_RESOLVED') return t('list-updater.serveur-introuvable-pas-de-connexion')
+  if (net === 'net::ERR_TIMED_OUT') return t('list-updater.delai-depasse')
+  if (net?.startsWith('net::ERR_CONNECTION_')) return t('list-updater.connexion-refusee-ou-interrompue')
+  if (net !== undefined) {
+    // The sentence leaves the code out: the log keeps it for who looks for the cause.
+    console.warn(`[blocking] a filter list could not be downloaded: ${net}`)
+    return t('list-updater.erreur-reseau')
+  }
   return String(e?.message ?? error).slice(0, 200) || t('list-updater.erreur-inconnue')
 }
 

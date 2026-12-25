@@ -18,7 +18,6 @@ vi.mock('./api', () => ({ api: () => holder.bridge, useSnapshot: () => holder.sn
 import { FindReplace } from './FindReplace'
 import { SpaceCreate } from './SpaceCreate'
 import { TaskManager } from './taskmanager'
-import { WelcomeSheet } from './WelcomeSheet'
 
 const refused = (): Promise<never> => Promise.reject(new Error("Error invoking remote method 'x': Error: le processus principal ne répond pas"))
 const state = createInitialState({ now: 1, newId: () => 'id' })
@@ -77,27 +76,6 @@ describe('the sheet of a new space', () => {
     expect(primary().textContent).not.toContain('Création')
     expect(primary().disabled).toBe(false)
     expect(console.error).toHaveBeenCalledWith(expect.stringContaining('the new space could not be created'), expect.any(Error))
-  })
-})
-
-describe('« Définir comme navigateur par défaut » of the welcome', () => {
-  it('is offered again when the question asked after the change fails', async () => {
-    let asked = 0
-    const container = await shown(createElement(WelcomeSheet), {
-      importSources: () => Promise.resolve([]),
-      defaultBrowser: () => (asked++ === 0 ? Promise.resolve(false) : refused()),
-      setDefaultBrowser: () => Promise.resolve('done'),
-      openOverlay: () => undefined,
-      closeOverlay: () => undefined,
-      dispatch: () => Promise.resolve()
-    })
-    const button = (): HTMLButtonElement => [...container.querySelectorAll<HTMLButtonElement>('button')].find((each) => each.textContent === 'Définir comme navigateur par défaut')!
-    // The button of the shared set stays reachable and says it is off with `aria-disabled` (while the answer is awaited).
-    expect(button().getAttribute('aria-disabled')).toBeNull()
-    await click(button())
-    expect(asked).toBe(2)
-    expect(button().getAttribute('aria-disabled')).toBeNull()
-    expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('cannot make Lucium the default browser'), expect.any(Error))
   })
 })
 

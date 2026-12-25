@@ -160,6 +160,21 @@ describe('reopening a closed window', () => {
     expect(manager.reopenClosed()?.name).toBe('w11')
   })
 
+  it('rouvre celle choisie, avec son nom, et laisse les autres', () => {
+    afterEachReset()
+    const { manager, shared } = setup()
+    for (const name of ['a', 'b', 'c']) manager.openWindow({ commandBar: false, restore: { bounds, selection: selectionOf(shared.get()), name } }).win.close()
+    const listed = manager.reopenableClosed()
+    expect(listed.map((entry) => entry.name)).toEqual(['c', 'b', 'a'])
+    expect(listed[0]!.tabCount).toBe(shared.get().tabs.filter((tab) => tab.spaceId === shared.get().activeSpaceId).length)
+    const revision = manager.closedRevision()
+    expect(manager.reopenClosed(listed[1])?.name).toBe('b')
+    expect(manager.closedRevision()).toBeGreaterThan(revision)
+    expect(manager.reopenableClosed().map((entry) => entry.name)).toEqual(['c', 'a'])
+    // A menu older than the list: the entry is gone, nothing opens.
+    expect(manager.reopenClosed(listed[1])).toBeNull()
+  })
+
   it('keeps nothing of a private window, a guest window, or the first window', () => {
     afterEachReset()
     const { manager, shared } = setup()

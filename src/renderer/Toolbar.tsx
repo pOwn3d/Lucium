@@ -1,7 +1,7 @@
 import './cookie-banner.css'
 import { Fragment, memo, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
 import { rectOf } from './anchor'
-import { isActionSlot, ToolbarAction } from './ToolbarAction'
+import { isActionSlot, ToolbarAction, TransientDownloads } from './ToolbarAction'
 import type { RuntimeState, Space, TabItem } from '@shared/model'
 import { connectionIcon, toolbarAddress } from '@shared/toolbar'
 import { sameToolbar } from '@shared/row-equality'
@@ -180,8 +180,15 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
   const address = current ? toolbarAddress(current.url, fullUrl) : { host: '', rest: '' }
   // What stands where the host is read is taken from the address alone, never from the title, which the page writes (`addressLabel`).
   const addressName = current ? address.host || addressLabel(current.url) : ''
-  const insecure = current ? saysNotSecure(current.url, tabInfo?.untrustedCertificate === true) : false
+  const refused = tabInfo?.certificateRefused === true
+  const insecure = current ? saysNotSecure(current.url, tabInfo?.untrustedCertificate === true || refused) : false
   const connection = current ? connectionIcon(current.url, insecure) : null
+  // A page that came without encryption from another machine, or over a certificate that was refused, or let through although it was not valid (`saysNotSecure`): said in words.
+  const insecureWords = (
+    <span className="tb-insecure" title={refused ? t('toolbar.certificat-refuse') : tabInfo?.untrustedCertificate === true ? t('toolbar.certificat-non-valide-accepte') : t('toolbar.connexion-http-sans-chiffrement')}>
+      {t('toolbar.non-securise')}
+    </span>
+  )
   const editAddress = () => act.openOverlay({ panel: 'commandbar', mode: 'current', initial: current ? displayAddress(current.url) : '' })
   // The main process copies (it does not depend on this window having the focus) and says so in a toast; the glyph confirms it too.
   const copy = () => {
@@ -241,20 +248,8 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
         </Fragment>
       )
     }
-    if (id === 'site' && shown(id))
-      return (
-        <Fragment key={id}>
-          <button {...movable(id)} className="tb-button tb-control" aria-label={t('toolbar.infos-et-reglages-du-site')} aria-describedby={bannerMark ? 'tb-cookie-mark' : undefined} {...tip(t('toolbar.infos-et-reglages-du-site'), 'siteInfo')} disabled={!current} onClick={() => act.openOverlay({ panel: 'site' })}>
-            <UiIcon name="shield" />
-            {bannerMark && <span className={`tb-cookie-dot ${bannerMark}`} aria-hidden="true" />}
-          </button>
-          {bannerMark && (
-            <span id="tb-cookie-mark" className="tb-cookie-words">
-              {bannerMark === 'refused' ? t('cookie-banner.badge-refused') : t('cookie-banner.badge-hidden')}
-            </span>
-          )}
-        </Fragment>
-      )
+    // Not pinned, the download indicator is there while a download runs, and only then.
+    if (id === 'downloads' && !shown(id)) return <TransientDownloads key={id} current={current} keys={keys} suffixes={suffixes} />
     if (isActionSlot(id) && shown(id)) return <ToolbarAction key={id} id={id} current={current} held={movable(id)} keys={keys} suffixes={suffixes} />
     return null
   }
@@ -293,10 +288,34 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
             {t('toolbar.navigation-privee')}
           </span>
           {/* The padlock of a page that came over https, the warning of one that did not (`saysNotSecure`): the words « Non sécurisé » come after the address, the icon is never alone. */}
-          {connection && (
-            <span className={`tb-conn ${connection}`} aria-hidden="true">
-              <UiIcon name={connection} />
-            </span>
+          {/* « Infos et réglages du site » is part of the address: the shield, or for a page that is not safe the warning and « Non sécurisé » in words. Hidden by the person, the mark of the connection stands alone again. */}
+          {shown('site') ? (
+            <>
+              <button className="tb-button tb-control" data-insecure={insecure || undefined} aria-label={t('toolbar.infos-et-reglages-du-site')} aria-description={insecure ? t('toolbar.non-securise') : undefined} aria-describedby={bannerMark ? 'tb-cookie-mark' : undefined} {...tip(t('toolbar.infos-et-reglages-du-site'), 'siteInfo')} disabled={!current} onClick={() => act.openOverlay({ panel: 'site' })}>
+                {insecure ? (
+                  <>
+                    <span className="tb-conn warning" aria-hidden="true">
+                      <UiIcon name="warning" />
+                    </span>
+                    {insecureWords}
+                  </>
+                ) : (
+                  <UiIcon name="shield" />
+                )}
+                {bannerMark && <span className={`tb-cookie-dot ${bannerMark}`} aria-hidden="true" />}
+              </button>
+              {bannerMark && (
+                <span id="tb-cookie-mark" className="tb-cookie-words">
+                  {bannerMark === 'refused' ? t('cookie-banner.badge-refused') : t('cookie-banner.badge-hidden')}
+                </span>
+              )}
+            </>
+          ) : (
+            connection && (
+              <span className={`tb-conn ${connection}`} aria-hidden="true">
+                <UiIcon name={connection} />
+              </span>
+            )
           )}
           <button className="tb-url" aria-label={addressName ? t('toolbar.modify-address', { host: addressName }) : t('toolbar.saisir-une-adresse')}>
             {addressName ? (
@@ -308,12 +327,7 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
               <span className="tb-host tb-placeholder">{t('toolbar.rechercher-ou-saisir-une-adresse')}</span>
             )}
           </button>
-          {/* A page that came without encryption from another machine, or over a certificate that was let through although it was not valid (`saysNotSecure`): said in words, and by the warning at the start of the field. */}
-          {insecure && (
-            <span className="tb-insecure" title={tabInfo?.untrustedCertificate === true ? t('toolbar.certificat-non-valide-accepte') : t('toolbar.connexion-http-sans-chiffrement')}>
-              {t('toolbar.non-securise')}
-            </span>
-          )}
+          {!shown('site') && insecure && insecureWords}
           {/* The zoom of the page when it is not at 100 % (a button that puts it back), then the link glyph: « Copier l'adresse ». Both stay at the right of the field. */}
           {zoomMark && <ZoomMark mark={zoomMark} keys={keys.zoomReset} suffix={suffixes.zoomReset} />}
           {shown('link') && (
@@ -332,6 +346,7 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
         <>
           {/* An extension captures the sound of the page on screen: said here, and a click stops it. */}
           {current && tabInfo?.capturedBy !== undefined && <CaptureMark by={tabInfo.capturedBy} tabId={current.id} />}
+          {current && tabInfo?.sharedWith !== undefined && <ShareMark to={tabInfo.sharedWith} />}
           {after.slice(0, split).filter((id) => id !== 'extensions').map(slot)}
           {/* The pinned extension icons stand after the rule, before « Extensions » (design handoff § 6.1 and § 14). */}
           <BarEnd moreActions={moreActions} held={movable('extensions')} extensions={split < after.length} tail={after.slice(split + 1).map(slot)}>
@@ -361,6 +376,16 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
 export const Toolbar = memo(ToolbarView, sameToolbar)
 
 /** An extension is capturing the sound of this page: the ring of a recording, with the name of the extension in its tooltip. A click is « Arrêter la capture du son ». */
+/** This tab is shared with a call (tab sharing): the mark says with which site, and a click goes to the call, where the sharing is stopped. */
+export function ShareMark({ to }: { to: { site: string; tabId: string } }) {
+  const label = t('share-picker.onglet-partage-avec', { site: to.site })
+  return (
+    <button className="tb-button tb-capture" aria-label={label} {...tipProps(label)} onClick={() => void api().dispatch({ type: 'tab/select', id: to.tabId })}>
+      <UiIcon name="screen-share" />
+    </button>
+  )
+}
+
 export function CaptureMark({ by, tabId }: { by: string; tabId: string }) {
   return (
     <button className="tb-button tb-capture" aria-label={t('tab-capture.arreter-la-capture-du-son-par-name', { name: by })} aria-description={t('tab-capture.name-capte-le-son-de-cet-onglet', { name: by })} {...tipProps(t('tab-capture.arreter-la-capture-du-son-par-name', { name: by }))} onClick={() => api().stopTabCapture(tabId)}>

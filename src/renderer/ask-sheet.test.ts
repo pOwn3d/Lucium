@@ -69,3 +69,51 @@ describe('a question whose default button cancels (⌘Q that would lose somethin
     expect(answerAsk).toHaveBeenLastCalledWith('ask-1', 1, false)
   })
 })
+
+describe('the dialog of the pages with input not sent', () => {
+  it('draws « Revenir aux pages » at the right as the main button, with the focus, and two pages of one site as two lines', () => {
+    const { root, button, press } = open({ id: 'ask-3', name: 'unsent', tone: 'question', icon: 'window', title: '2 pages ont des saisies non enregistrées', lines: ['journal.example', 'journal.example'], bullets: true, buttons: ['Quitter Lucium', 'Revenir aux pages'], cancelId: 1, defaultId: 1, safeLast: true })
+    expect([...root.querySelectorAll('footer button')].map((one) => one.textContent)).toEqual(['Quitter Lucium', 'Revenir aux pages'])
+    expect(button('cancel').className).toContain('primary')
+    expect(button('confirm').className).not.toContain('primary')
+    expect(document.activeElement).toBe(button('cancel'))
+    expect(root.querySelectorAll('li')).toHaveLength(2)
+    press('Escape')
+    expect(answerAsk).toHaveBeenLastCalledWith('ask-3', 1, false)
+  })
+})
+
+describe('the sheet of « Effacer les données de navigation »', () => {
+  const scope = { scope: 'profile' as const, label: 'Profil', note: 'Profil « A » seulement.', pages: { hour: 3, today: 9, week: 40, all: 214 }, cookieSites: 12, cacheBytes: 2048 }
+  const sheet: AskSheetRequest = { id: 'ask-3', name: 'clear-all', tone: 'destroy', icon: 'trash', title: 'Effacer les données de navigation ?', lines: [], bullets: false, buttons: ['Effacer', 'Annuler'], cancelId: 1, defaultId: 1, clear: { scopes: [scope] } }
+  const boxes = (root: ParentNode) => [...root.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')]
+
+  it('starts on « Annuler », with the three boxes ticked and their quantities', () => {
+    const { root, button } = open(sheet)
+    expect(document.activeElement).toBe(button('cancel'))
+    expect(boxes(root).map((box) => box.checked)).toEqual([true, true, true])
+    expect(root.textContent).toContain('214')
+    expect(root.textContent).toContain('12')
+  })
+
+  it('sends the choice with « Effacer »', async () => {
+    const { button } = open(sheet)
+    await click(button('confirm'))
+    expect(answerAsk).toHaveBeenCalledWith('ask-3', 0, false, { scope: 'profile', period: 'all', history: true, siteData: true, cache: true })
+  })
+
+  it('sends what is left ticked, not everything', async () => {
+    const { root, button } = open(sheet)
+    await click(boxes(root)[0]!)
+    await click(button('confirm'))
+    expect(answerAsk).toHaveBeenCalledWith('ask-3', 0, false, { scope: 'profile', period: 'all', history: false, siteData: true, cache: true })
+  })
+
+  it('cannot erase nothing', async () => {
+    const { root, button } = open(sheet)
+    for (const box of boxes(root)) await click(box)
+    expect(button('confirm').getAttribute('aria-disabled')).toBe('true')
+    await click(button('confirm'))
+    expect(answerAsk).not.toHaveBeenCalled()
+  })
+})

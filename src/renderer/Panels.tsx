@@ -321,12 +321,12 @@ export function DownloadsPanel() {
 // ---------- Permission prompt ----------
 
 /** The title of a request with the name of the site in the code face (mock-up W02): a look-alike letter shows in it. */
-function siteTitle(title: string, site: string): ReactNode {
+function siteTitle(title: string, site: string, full?: string): ReactNode {
   const at = site === '' ? -1 : title.indexOf(site)
   return at < 0 ? title : (
     <>
       {title.slice(0, at)}
-      <code>{site}</code>
+      <code title={full}>{site}</code>
       {title.slice(at + site.length)}
     </>
   )
@@ -358,6 +358,9 @@ function useLeaveKey(leave: () => void): void {
   }, [])
 }
 
+/** The longest address a permission question writes. */
+const SITE_SHOWN_MAX = 100
+
 /**
  * A site asks for a permission (§ 10): a popover under the address, the page left visible beside it. The title says « {site} veut… » with the icon
  * of what it asks for, one line of help when there is one, the box "Se souvenir pour ce site" (never ticked for the person, and not offered when the
@@ -384,8 +387,13 @@ export function PermissionPrompt({ request }: { request: PermissionRequest }) {
     if (allow && !armed) return
     act.answerPermission(request.id, allow, canRemember && remember)
   }
-  const site = request.origin.replace(/^https?:\/\//, '')
+  const address = request.origin.replace(/^https?:\/\//, '')
+  // The layer has a fixed height: a very long address is cut at its start, so that its end (the domain) and the two answers stay on screen.
+  const site = address.length > SITE_SHOWN_MAX ? `…${address.slice(1 - SITE_SHOWN_MAX)}` : address
   const lead = PERMISSION_LEAD[request.permission]?.()
+  // A tab of a container answers for that container alone: its name is said, so that the answer is not taken for the profile's.
+  const container = useSnapshot()?.state?.settings.containers?.find((one) => one.id === request.container)
+  const body = [lead, container && t('permissions.onglet-de-conteneur', { name: container.name })].filter(Boolean).join(' ')
   return (
     <Popover
       anchor={PERMISSION_ANCHOR}
@@ -394,7 +402,7 @@ export function PermissionPrompt({ request }: { request: PermissionRequest }) {
       wide
       icon={appLinkSchemeOf(request.permission) !== null ? 'external' : (PERMISSION_ICON[request.permission] ?? 'info')}
       tile
-      title={siteTitle(t('permissions.site-veut', { site, what: permissionPhrase(request.permission, request.detail) }), site)}
+      title={siteTitle(t('permissions.site-veut', { site, what: permissionPhrase(request.permission, request.detail) }), site, site === address ? undefined : address)}
       onClose={() => answer(false)}
       foot={
         <>
@@ -409,7 +417,7 @@ export function PermissionPrompt({ request }: { request: PermissionRequest }) {
         </>
       }
     >
-      {lead && <p className="lu-popover-help">{lead}</p>}
+      {body && <p className="lu-popover-help">{body}</p>}
     </Popover>
   )
 }
@@ -787,7 +795,8 @@ export function captureActionsAt(zone: Zone, view: { width: number; height: numb
  * Full-window crosshair: drag to choose what to capture, Escape to cancel. From the keyboard the arrows show a zone in the middle and move it,
  * Shift and the arrows size it, Return takes it (shared/capture-zone.ts); 2 and 3 take the whole page or what is on screen.
  */
-export function RegionCapture() {
+/** `translate`: the zone is read and translated (« Traduire une zone… »), not captured. */
+export function RegionCapture({ translate = false }: { translate?: boolean } = {}) {
   const [start, setStart] = useState<{ x: number; y: number } | null>(null)
   const [end, setEnd] = useState<{ x: number; y: number } | null>(null)
   const [zone, setZone] = useState<Zone | null>(null)
@@ -795,7 +804,7 @@ export function RegionCapture() {
   const snapshot = useSnapshot()
   const platform = platformOf(snapshot?.platform)
   // « Annoter les captures »: every capture goes to the sheet, a zone as soon as it is drawn.
-  const toSheet = snapshot?.state.settings.annotateCapture === true
+  const toSheet = snapshot?.state.settings.annotateCapture === true && !translate
   const act = api()
   const dragged =
     start && end
@@ -813,12 +822,17 @@ export function RegionCapture() {
       tabIndex={0}
       role="dialog"
       aria-modal="true"
-      aria-label={t('panels.zone-a-capturer')}
+      aria-label={translate ? t('translate.zone-title') : t('panels.zone-a-capturer')}
       aria-describedby={hintId}
       ref={(el) => el?.focus()}
       onKeyDown={(e) => {
         // 1 zone (the default), 2 page entière, 3 fenêtre visible: the bar's modes.
         if (e.key === 'Escape') return act.closeOverlay()
+        if (translate && e.key === 'Enter') {
+          if (chosen) void act.translateText({ action: 'zone', rect: chosen })
+          return
+        }
+        if (translate && (e.key === '2' || e.key === '3' || e.key.toLowerCase() === 'c')) return
         if (e.key === '2') return act.captureFullPage()
         if (e.key === '3') return act.captureVisible()
         if (e.key === 'Enter') {
@@ -845,6 +859,8 @@ export function RegionCapture() {
       onMouseUp={() => {
         if (!dragged || dragged.width < 4 || dragged.height < 4) return act.closeOverlay()
         if (toSheet) return act.captureRegion(dragged)
+        // Read at once: there is nothing to choose under a zone to translate.
+        if (translate) return void act.translateText({ action: 'zone', rect: dragged })
         setZone(dragged)
         setStart(null)
         setEnd(null)
@@ -855,19 +871,19 @@ export function RegionCapture() {
           <UiIcon name="capture-area" />
           {/* The sentence, then each key in a capsule with its verb: the whole of it describes the dialog to a screen reader. */}
           <span id={hintId} className="capture-text">
-            <span className="capture-lead">{t('panels.faites-glisser-pour-choisir-la-zone-a-capturer')}</span>
-            {captureKeys(platform).map(([key, verb]) => (
+            <span className="capture-lead">{translate ? t('translate.zone-hint') : t('panels.faites-glisser-pour-choisir-la-zone-a-capturer')}</span>
+            {!translate && captureKeys(platform).map(([key, verb]) => (
               <span className="capture-key" key={verb}>
                 <kbd>{key}</kbd> {verb}
               </span>
             ))}
           </span>
-          <button type="button" className="lu lu-btn secondary capture-full" title={t('panels.capturer-toute-la-page-touche-2')} aria-keyshortcuts="2" onClick={() => act.captureFullPage()}>
+          {!translate && <><button type="button" className="lu lu-btn secondary capture-full" title={t('panels.capturer-toute-la-page-touche-2')} aria-keyshortcuts="2" onClick={() => act.captureFullPage()}>
             {t('panels.page-entiere')}
           </button>
           <button type="button" className="lu lu-btn secondary capture-full" title={t('panels.capturer-l-ecran-touche-3')} aria-keyshortcuts="3" onClick={() => act.captureVisible()}>
             {t('panels.fenetre-visible')}
-          </button>
+          </button></>}
         </div>
       )}
       {box && (
@@ -881,7 +897,7 @@ export function RegionCapture() {
           ))}
         </div>
       )}
-      {chosen && (
+      {chosen && !translate && (
         <div className="lu capture-actions" style={captureActionsAt(chosen, { width: window.innerWidth, height: window.innerHeight })} onMouseDown={(e) => e.stopPropagation()} onMouseUp={(e) => e.stopPropagation()}>
           <button type="button" className="lu lu-btn primary" aria-keyshortcuts={ariaKeyShortcut('C', platform)} onClick={() => take(chosen, 'copy')}>
             <UiIcon name="copy" /> {t('cmd.copier')} <kbd>{commandKey}</kbd>

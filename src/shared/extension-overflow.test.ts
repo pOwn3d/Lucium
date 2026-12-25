@@ -144,9 +144,9 @@ describe('the settings of the extensions bar', () => {
   })
 
   it('repairs what a damaged file holds', () => {
-    const clean = cleanExtensionBarSettings({ extensionOverflow: 3 as unknown as boolean, unpinnedExtensions: 'x' as unknown as string[], extensionDataApis: null as unknown as boolean, userScripts: 'yes' as unknown as boolean })
-    expect(clean).toEqual({ extensionOverflow: true, unpinnedExtensions: [], extensionDataApis: true, userScripts: false })
-    expect(cleanExtensionBarSettings({ extensionOverflow: false, unpinnedExtensions: [id(2)], extensionDataApis: false, userScripts: true })).toEqual({ extensionOverflow: false, unpinnedExtensions: [id(2)], extensionDataApis: false, userScripts: true })
+    const clean = cleanExtensionBarSettings({ extensionOverflow: 3 as unknown as boolean, unpinnedExtensions: 'x' as unknown as string[], extensionDataApis: null as unknown as boolean, userScripts: 'yes' as unknown as boolean, extensionPlaces: { nope: ['app'] } })
+    expect(clean).toEqual({ extensionOverflow: true, unpinnedExtensions: [], extensionDataApis: true, userScripts: false, extensionPlaces: {} })
+    expect(cleanExtensionBarSettings({ extensionOverflow: false, unpinnedExtensions: [id(2)], extensionDataApis: false, userScripts: true, extensionPlaces: { [id(2)]: ['app'] } })).toEqual({ extensionOverflow: false, unpinnedExtensions: [id(2)], extensionDataApis: false, userScripts: true, extensionPlaces: { [id(2)]: ['app'] } })
   })
 })
 

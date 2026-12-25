@@ -16,7 +16,6 @@ vi.mock('./api', () => ({ api: () => new Proxy({}, { get: (_target, name: string
 vi.mock('./use-platform', () => ({ usePlatform: () => 'darwin' }))
 
 import { HomePage } from './SettingsHome'
-import { WelcomeSheet, WelcomeView } from './WelcomeSheet'
 import { WhatsNewSheet, WhatsNewView } from './WhatsNewSheet'
 
 beforeEach(() => {
@@ -43,33 +42,6 @@ describe('« Pour commencer »', () => {
     ;(discover!.props['onClick'] as () => void)()
     expect(holder.asked).toEqual([['openOverlay', [DISCOVER_REQUEST]]])
     expect(buttonsLabelled(elements, 'Voir les fonctions')).toHaveLength(1)
-  })
-})
-
-describe('the welcome of the first launch', () => {
-  const view = (patch: Partial<Parameters<typeof WelcomeView>[0]> = {}) => createElement(WelcomeView, { sources: [], appearance: 'auto', isDefault: true, onImport: noop, onAppearance: noop, onDefault: noop, onClose: noop, ...patch })
-
-  it('offers « Voir ce que Lucium sait faire », a button that asks for the panel', () => {
-    const onDiscover = vi.fn()
-    const [button] = buttonsLabelled(elementsOf(view({ onDiscover })), 'Voir ce que Lucium sait faire')
-    expect(button).toBeDefined()
-    ;(button!.props['onClick'] as () => void)()
-    expect(onDiscover).toHaveBeenCalledTimes(1)
-  })
-
-  it('is given its way by the sheet the application opens: the button asks for the panel', () => {
-    const [shown] = elementsOf(createElement(WelcomeSheet)).filter((element) => element.type === WelcomeView)
-    ;(shown!.props['onDiscover'] as () => void)()
-    expect(holder.asked).toEqual([['openOverlay', [DISCOVER_REQUEST]]])
-  })
-
-  it('leaves the button out when it has nowhere to lead (the sheet drawn alone)', () => {
-    expect(renderToStaticMarkup(view())).not.toContain('Voir ce que Lucium sait faire')
-  })
-
-  it('says it in English too', () => {
-    setLanguage('en')
-    expect(renderToStaticMarkup(view({ onDiscover: noop }))).toContain('See what Lucium can do')
   })
 })
 

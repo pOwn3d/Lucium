@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the text recognition helper (main.swift, with native/shared/caller.swift: the check that the process that starts it is Lucium) as
+# Builds the text recognition helper (main.swift and pdf.swift, with native/shared/caller.swift: the check that the process that starts it is Lucium) as
 # out-native/LuciumOcr.app, the bundle the application carries in Contents/Helpers/ and that src/main/ocr/engines.ts runs, once for an image.
 #
 #   native/ocr-vision/build.sh                   universal (arm64 + x86_64), signed ad hoc with the hardened runtime
@@ -40,7 +40,7 @@ trap 'rm -rf "$work"' EXIT
 
 slices=()
 for target in $targets; do
-  swiftc -O -whole-module-optimization -target "$target-apple-macos$minimum" -o "$work/$executable-$target" "$here/main.swift" "$here/../shared/caller.swift"
+  swiftc -O -whole-module-optimization -target "$target-apple-macos$minimum" -o "$work/$executable-$target" "$here/main.swift" "$here/pdf.swift" "$here/../shared/caller.swift"
   slices+=("$work/$executable-$target")
 done
 

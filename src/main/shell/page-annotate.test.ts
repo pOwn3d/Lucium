@@ -275,6 +275,7 @@ beforeEach(() => {
     target: (window) => [target, other].find((item) => item !== null && item.source === (window ?? focusedWindow)) ?? null,
     focusedSource: () => focusedWindow,
     notice,
+    share: async () => () => undefined,
     watch: (listener) => {
       watchers.add(listener)
       return () => void watchers.delete(listener)
@@ -1334,7 +1335,7 @@ describe('the bar', () => {
     expect(bounds.height).toBe(500 - 24)
     expect(bounds.y).toBe(100 + 12)
     expect(electron.windows[0]!.onTop.at(-1)).toEqual([true, 'floating'])
-    expect(BAR_HEIGHT).toBe(690)
+    expect(BAR_HEIGHT).toBe(728)
   })
 
   // Guard: the bar is on the screen of the shared window, not of the window the user works in: its area is the one given for the shared window.
@@ -2611,5 +2612,57 @@ describe('the lock of the space of the annotated window', () => {
     expect(annotate.isOn()).toBe(false)
     annotate.start()
     expect(annotate.isOn()).toBe(false)
+  })
+})
+
+describe('« Partager… » of the bar', () => {
+  let open: ReturnType<typeof vi.fn>
+  const press = async (sender = electron.windows.at(-1)!.webContents): Promise<void> => {
+    await electron.handlers.get(PAGE_ANNOTATE_CHANNEL.share)!({ sender, senderFrame: sender.mainFrame })
+  }
+
+  beforeEach(async () => {
+    open = vi.fn()
+  })
+
+  // Guard: the picture is taken while the drawings are on the page, then the annotation ends, then the sheet opens.
+  it('takes the picture, ends the annotation, then opens the sheet', async () => {
+    const order: string[] = []
+    annotate.dispose()
+    annotate = new PageAnnotate({ ...deps, share: async () => {
+      order.push(annotate.isOn() ? 'picture-on' : 'picture-off')
+      return () => void order.push(annotate.isOn() ? 'sheet-on' : 'sheet-off')
+    } })
+    annotate.start()
+    await flush()
+    await press()
+    expect(order).toEqual(['picture-on', 'sheet-off'])
+  })
+
+  // Guard: a picture that fails keeps the drawings and tells the person.
+  it('keeps the annotation and says so when the picture fails', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const notice = vi.fn()
+    annotate.dispose()
+    annotate = new PageAnnotate({ ...deps, notice, share: () => Promise.reject(new Error('no picture')) })
+    annotate.start()
+    await flush()
+    await press()
+    expect(annotate.isOn()).toBe(true)
+    expect(notice).toHaveBeenCalledWith(t('capture.la-capture-de-la-page-n-a-pas-pu-etre-faite'))
+    expect(error).toHaveBeenCalled()
+    error.mockRestore()
+  })
+
+  // Guard: only the bar asks for it.
+  it('refuses a sender that is not the bar', async () => {
+    const share = vi.fn(async () => open as unknown as () => void)
+    annotate.dispose()
+    annotate = new PageAnnotate({ ...deps, share })
+    annotate.start()
+    await flush()
+    await press({ id: 999, mainFrame: {}, send: vi.fn() })
+    expect(share).not.toHaveBeenCalled()
+    expect(annotate.isOn()).toBe(true)
   })
 })

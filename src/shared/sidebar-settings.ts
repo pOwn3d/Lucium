@@ -1,5 +1,6 @@
 // A family of the reducer of the sidebar (sidebar.ts composes them in `reduceCore`): the settings, the Tweaks, the sites and the containers.
 
+import { withRememberedCertificate, withoutRememberedCertificate } from './client-certificate'
 import { BOOST_JS_MAX, type ArchivedTab, type SidebarState } from './model'
 import { checkSharedBoost } from './boost-share'
 import { unreadableCode } from './boost-css'
@@ -278,6 +279,14 @@ export function reduceSettings(state: SidebarState, action: Action, ctx: Ctx): S
     }
     case 'boost/delete':
       return { ...state, boosts: state.boosts.filter((b) => b.id !== action.id) }
+    case 'client-certificate/remember': {
+      const list = withRememberedCertificate(state.clientCertificates, { site: action.site, fingerprint: action.fingerprint, name: action.name })
+      return list === state.clientCertificates ? state : { ...state, clientCertificates: list }
+    }
+    case 'client-certificate/forget': {
+      const list = withoutRememberedCertificate(state.clientCertificates, action.site)
+      return list === state.clientCertificates ? state : { ...state, clientCertificates: list }
+    }
     case 'permission/set': {
       // What the interface sends is written as it comes: an origin and a permission that can be keys of a record, an answer that is one.
       if (!isRecordKey(action.origin) || !isRecordKey(action.permission)) return state

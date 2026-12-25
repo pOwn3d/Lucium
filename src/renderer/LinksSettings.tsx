@@ -7,12 +7,14 @@ import { useEffect, useState } from 'react'
 import type { UiSnapshot } from '@shared/ipc'
 import type { LinkRoute, Settings } from '@shared/model'
 import { routeTargetLabel } from '@shared/sessions'
-import { effectiveAccelerator, formatAccelerator } from '@shared/keybindings'
+import { acceleratorKeys, effectiveAccelerator, formatAccelerator } from '@shared/keybindings'
+import { PAGE_TOGGLE_SHORTCUT } from '@shared/page-annotate'
 import { platformOf } from '@shared/platform'
 import { LinksPresetRow } from './CategoryRows'
 import { LittleArcSettings } from './LittleArcSettings'
 import { Check, Choice, Group, Place, Row, Subpage, SubpageEntry, type DrawsRows } from './settings-parts'
 import { Select } from './ui/Select'
+import { Segmented } from './ui/controls'
 import { t } from '@shared/i18n'
 import { isMailHandlerTemplate } from '@shared/mail-handler'
 
@@ -81,13 +83,13 @@ export function LittleShortcutRow({ snapshot, update }: PaneProps) {
   const { settings } = snapshot.state
   const platform = platformOf(snapshot.platform)
   const accelerator = effectiveAccelerator('newLittleArc', settings.keyBindings, platform)
-  const shortcut = accelerator ? formatAccelerator(accelerator, platform) : ''
   const muted = settings.littleArcShortcut && !snapshot.littleShortcutTaken && snapshot.globalShortcutUncertain
   return (
     <Check
       settingKey="littleArcShortcut"
       label={t('settings.raccourci-de-la-mini-fenetre-dans-toutes-les-applications')}
-      hint={accelerator ? withCaution(t(snapshot.littleShortcutTaken ? 'settings.little-shortcut-taken' : 'settings.little-shortcut-on', { shortcut }), muted) : t('settings.la-commande-nouvelle-mini-fenetre-n-a-pas-de-raccourci')}
+      hint={accelerator ? withCaution(t(snapshot.littleShortcutTaken ? 'settings.little-shortcut-taken' : 'settings.little-shortcut-on', { shortcut: accelerator ? formatAccelerator(accelerator, platform) : '' }), muted) : t('settings.la-commande-nouvelle-mini-fenetre-n-a-pas-de-raccourci')}
+      shortcut={acceleratorKeys(accelerator, platform)}
       checked={settings.littleArcShortcut}
       disabled={!accelerator}
       onChange={(littleArcShortcut) => update({ littleArcShortcut })}
@@ -105,6 +107,7 @@ export function AnnotateShortcutRow({ snapshot, update }: PaneProps) {
       label={t('settings.annoter-depuis-toute-application')}
       hint={withCaution(t(snapshot.annotateGlobalTaken ? 'settings.annotate-shortcut-taken' : 'settings.m-annote-la-page-meme-depuis-une-autre'), muted)}
       more={t('settings.annoter-depuis-toute-application-aide')}
+      shortcut={acceleratorKeys(PAGE_TOGGLE_SHORTCUT, platformOf(snapshot.platform))}
       checked={snapshot.state.settings.annotateGlobalShortcut}
       onChange={(annotateGlobalShortcut) => update({ annotateGlobalShortcut })}
     />
@@ -195,13 +198,18 @@ export function LinksSettings({ snapshot, update }: PaneProps) {
           open a new tab, the other setting it writes, is the first option of the mini window, which the note of that group names). */}
       <Group title={t('settings.section-liens')}>
         <LinksPresetRow snapshot={snapshot} update={update} />
-        <Check
+        <Row
           settingKey="modifiedClickBackground"
           label={t('settings.ouvrir-en-arriere-plan-les-liens-ouverts')}
-          hint={t('settings.desactive-l-onglet-s-ouvre-au-premier-plan')}
-          checked={settings.modifiedClickBackground}
-          onChange={(modifiedClickBackground) => update({ modifiedClickBackground })}
-        />
+          hint={t(settings.modifiedClickBackground ? 'settings.active-nouvel-onglet-arriere-plan' : 'settings.desactive-l-onglet-s-ouvre-au-premier-plan')}
+        >
+          <Segmented<'behind' | 'front'>
+            label={t('settings.ouvrir-en-arriere-plan-les-liens-ouverts')}
+            value={settings.modifiedClickBackground ? 'behind' : 'front'}
+            options={[{ value: 'behind', label: t('settings.en-arriere-plan') }, { value: 'front', label: t('settings.au-premier-plan') }]}
+            onChange={(where) => update({ modifiedClickBackground: where === 'behind' })}
+          />
+        </Row>
         {/* The switch alone: the preset row stands for its setting, so this row leaves it the key and keeps its dot and its « Rétablir ». */}
         <Check
           placement="more"

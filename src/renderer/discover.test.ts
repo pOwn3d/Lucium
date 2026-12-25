@@ -77,16 +77,17 @@ describe('the panel', () => {
     const groups = [...host.querySelectorAll('[role="group"][aria-label]')].map((g) => g.getAttribute('aria-label'))
     expect(groups).toEqual(expect.arrayContaining(['Que voulez-vous faire ?', 'Niveau']))
     const pressed = [...host.querySelectorAll('.tk-chip[aria-pressed="true"]')].map((chip) => chip.textContent)
-    expect(pressed).toHaveLength(2)
+    expect(pressed).toHaveLength(1)
+    expect(host.querySelector('[role="group"][aria-label="Niveau"] button[aria-pressed="true"]')?.textContent).toBe('Tous')
     expect(host.querySelector('[role="status"]')?.getAttribute('aria-live')).toBe('polite')
-    expect(status()).toContain('fonctions affichées')
+    expect(status()).toContain('fonctions')
   })
 
   it('shows one card for each function of Lucium, under the heading of its task, each card named by its heading, and says the exact count', () => {
     show()
     expect(cards()).toHaveLength(ALL_DISCOVER_ENTRIES.length)
     expect(ALL_DISCOVER_ENTRIES.length).toBeGreaterThanOrEqual(FEATURES.length)
-    expect(status()).toBe(`${ALL_DISCOVER_ENTRIES.length} fonctions affichées.`)
+    expect(status()).toBe(`${ALL_DISCOVER_ENTRIES.length} fonctions`)
     expect(host.querySelector('.dv-other')).toBeNull()
     expect([...host.querySelectorAll('section.dv-group > h3')].map((h) => h.textContent).slice(0, 6)).toEqual(['Aller plus vite', 'Organiser mes onglets', 'Lire et travailler', 'Garder et capturer', 'Me concentrer', 'Protéger ma vie privée'])
     for (const card of cards()) {
@@ -97,12 +98,12 @@ describe('the panel', () => {
   })
 
   it('has the card of the videos of Lucium on Windows, and counts what it shows', () => {
-    // Two cards less: those of the icon and the glass.
+    // Four cards less: those of the icon, the glass, and the two of Spotlight.
     show({}, 'win32')
-    expect(cards()).toHaveLength(ALL_DISCOVER_ENTRIES.length - 2)
+    expect(cards()).toHaveLength(ALL_DISCOVER_ENTRIES.length - 4)
     expect(cardNamed(t('discover.videos-lucium-nom'))).toBeDefined()
-    expect(status()).toBe(`${ALL_DISCOVER_ENTRIES.length - 2} fonctions affichées.`)
-    expect(host.querySelector('.tk-chip[aria-pressed="true"]')!.textContent).toContain(String(ALL_DISCOVER_ENTRIES.length - 2))
+    expect(status()).toBe(`${ALL_DISCOVER_ENTRIES.length - 4} fonctions`)
+    expect(host.querySelector('.tk-chip[aria-pressed="true"]')!.textContent).toContain(String(ALL_DISCOVER_ENTRIES.length - 4))
   })
 
   it('names each button by its action and its function, so that a list of buttons tells them apart (« Essayer, Captures »)', () => {
@@ -184,7 +185,7 @@ describe('« Essayer »', () => {
   it('does not ask for it when the panel is left by « Régler », « Fermer » or Escape: nothing was tried', () => {
     show()
     click(button(cardNamed('Captures'), 'Régler'))
-    click(button(host.querySelector('footer')!, 'Fermer')!)
+    click(button(host.querySelector('.dv-head')!, 'Fermer')!)
     for (const args of calls('closeOverlay')) expect(args).toEqual([])
     expect(calls('closeOverlay')).toHaveLength(2)
   })
@@ -297,8 +298,8 @@ describe('the keyboard', () => {
 
   it('has a button to close, named, and every control is a real button or field that Tab reaches (no clickable box)', () => {
     show()
-    // « Fermer » in the foot, no « × » in the header (SPEC § 4.6).
-    const close = button(host.querySelector('footer')!, 'Fermer')
+    // « Fermer » in the header, in words and never a « × » (board DC01).
+    const close = button(host.querySelector('.dv-head')!, 'Fermer')
     expect(close).toBeDefined()
     expect(button(host, '')).toBeUndefined()
     click(close!)

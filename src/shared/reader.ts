@@ -6,6 +6,7 @@
 import { escapeHtml } from './error-pages'
 import { READER_SPEECH_STYLE, readerSpeechMarkup, readerSpeechScript } from './read-aloud'
 import { READER_PILL_STYLE, readerPillMarkup, readerPillScript, readerRootAttributes, type ReaderPrefs } from './reader-pill'
+import type { ReaderThemeState } from './reader-theme-panel'
 import { sanitizeArticleHtml } from './reader-sanitize'
 import { t } from './i18n'
 
@@ -106,6 +107,8 @@ article hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 export interface ReaderPill {
   nonce: string
   prefs: ReaderPrefs
+  /** The person's reading themes (none, and nothing to keep, when not given). */
+  themes?: ReaderThemeState
 }
 
 /**
@@ -130,7 +133,7 @@ export function readerDocument(article: ReaderArticle, url: string, speechNonce?
     `<title>${escapeHtml(title)}</title><style>${STYLE}${speech ? READER_SPEECH_STYLE : ''}${pilled ? READER_PILL_STYLE : ''}</style></head><body><main>` +
     `<header>${site ? `<p class="site">${escapeHtml(site)}</p>` : ''}<h1>${escapeHtml(title)}</h1><p class="meta">${meta}${pilled || offline ? '' : ` · ${escapeHtml(t('reader.echap-pour-quitter'))}`}</p>${speech ? readerSpeechMarkup() : ''}</header>` +
     `<article>${sanitizeArticleHtml(article.content, offline)}</article></main>${pilled ? readerPillMarkup(pilled.prefs) : ''}` +
-    `${nonce && pilled ? `<script nonce="${nonce}">${readerPillScript(nonce, pilled.prefs, t('reader.lu-a-percent', { percent: '{percent}' }))}</script>` : ''}` +
+    `${nonce && pilled ? `<script nonce="${nonce}">${readerPillScript(nonce, pilled.prefs, t('reader.lu-a-percent', { percent: '{percent}' }), pilled.themes)}</script>` : ''}` +
     `${nonce && speech ? `<script nonce="${nonce}">${readerSpeechScript()}</script>` : ''}</body></html>`
   )
 }

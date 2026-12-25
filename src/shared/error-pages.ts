@@ -4,16 +4,16 @@
 // address the user asked for, and their buttons are links the engine intercepts (see `parseErrorAction`).
 
 /** Scheme of the action links. The engine cancels the navigation and does the work; the scheme is never loaded. */
-import { ERROR_PAGE_STYLE, errorButton, errorConfirm, errorDetails, errorFrame, errorMore, escapeText, type ErrorTone } from './error-page-template'
+import { ERROR_PAGE_STYLE, errorAdvanced, errorButton, errorDetails, errorFrame, errorMore, escapeText, type ErrorTone } from './error-page-template'
 import { errorIcon } from './error-page-icons'
 import { formatLocale, getLanguage, t } from './i18n'
 import { formatClock } from './focus-mode'
 import type { SafeCategory } from './safe-browsing'
 
 export const ERROR_SCHEME = 'lucium-error:'
-export type ErrorAction = 'retry' | 'proceed' | 'http' | 'back' | 'reload' | 'wait' | 'network-settings' | 'home' | 'copy-address' | 'open-mini-window' | 'toggle-blocker' | 'end-focus' | 'unsafe-continue' | 'unsafe-except' | 'typo-continue' | 'typo-similar' | 'report' | 'stop-proxy'
+export type ErrorAction = 'retry' | 'proceed' | 'http' | 'back' | 'reload' | 'wait' | 'network-settings' | 'home' | 'copy-address' | 'open-mini-window' | 'toggle-blocker' | 'end-focus' | 'unsafe-continue' | 'unsafe-except' | 'typo-continue' | 'typo-similar' | 'report' | 'stop-proxy' | 'tasks'
 
-const ACTIONS: readonly ErrorAction[] = ['retry', 'proceed', 'http', 'back', 'reload', 'wait', 'network-settings', 'home', 'copy-address', 'open-mini-window', 'toggle-blocker', 'end-focus', 'unsafe-continue', 'unsafe-except', 'typo-continue', 'typo-similar', 'report', 'stop-proxy']
+const ACTIONS: readonly ErrorAction[] = ['retry', 'proceed', 'http', 'back', 'reload', 'wait', 'network-settings', 'home', 'copy-address', 'open-mini-window', 'toggle-blocker', 'end-focus', 'unsafe-continue', 'unsafe-except', 'typo-continue', 'typo-similar', 'report', 'stop-proxy', 'tasks']
 
 /** The address of a button. `nonce` is drawn for each page shown and only that page contains it: a site cannot forge a click on it. */
 export function errorActionUrl(action: ErrorAction, nonce: string): string {
@@ -389,8 +389,8 @@ export type ErrorPageModel =
   /** `http`: the address was asked for in http and HTTPS first tried it over https; the page offers to go back to it (never by itself). */
   /** `strict`: the host asked for strict transport security (HSTS), so the page offers no « Continuer quand même », as in the other browsers. */
   | { kind: 'certificate'; url: string; name: string; nonce: string; canGoBack: boolean; certificate: CertificateFacts | null; http?: string; strict?: true }
-  /** `canReport`: the window of the tab can open the sheet of « Signaler un problème… » (a private window and a popup cannot). */
-  | { kind: 'crash'; url: string; reason: string; nonce: string; canReport?: true }
+  /** `canReport`: the window of the tab can open the sheet of « Signaler un problème… » (a private window and a popup cannot). `canOpenTasks`: it has the task manager (a guest window and a popup have not). */
+  | { kind: 'crash'; url: string; reason: string; nonce: string; canReport?: true; canOpenTasks?: true }
   /** A page whose renderer no longer answers (`unresponsive`): laid over it until it answers again, reloaded or waited for. */
   | { kind: 'hung'; url: string; nonce: string }
   /** A document that answered with an error status (404, 503…) and has nothing to show: Chromium would show its own page, Electron leaves a blank one. */
@@ -466,9 +466,6 @@ function button(action: ErrorAction, nonce: string, label: string, className: 'b
 
 /** « Plus d'options » of a page: the links of lesser use, folded. */
 const more = (inner: string): string => errorMore(t('errpage.more-options'), inner)
-
-/** The main button of a page that leaves a risky address: the way back where there is one, otherwise « Réessayer »; `label` names the way back. */
-const backOrRetry = (model: { nonce: string; canGoBack: boolean }, label: string): string => (model.canGoBack ? button('back', model.nonce, label) : button('retry', model.nonce, t('errpage.reessayer')))
 
 function formatDate(seconds: number): string {
   return Number.isFinite(seconds) && seconds > 0 ? new Date(seconds * 1000).toLocaleDateString(formatLocale('en-US'), { day: 'numeric', month: 'long', year: 'numeric' }) : '—'
@@ -611,17 +608,21 @@ export function renderErrorPage(model: ErrorPageModel): ErrorPage {
     )
   }
   if (model.kind === 'crash') {
+    // « killed » is a process ended from outside: most often the system short of memory, which nothing here can prove.
+    const cause = model.reason === 'killed' ? t('errpage.plantee-arretee', { site: host }) : t('errpage.site-ne-s-affiche-plus-reason', { site: host, reason: escapeHtml(describeCrash(model.reason)) })
+    const report = model.canReport ? `<p>${escapeHtml(t('errpage.cela-se-repete'))} ${button('report', model.nonce, t('menu.signaler-un-probleme'), 'link')}</p>` : ''
     return document_(
       site,
       errorFrame({
         tone: 'neutral',
-        label: t('errpage.pill-plantage'),
-        icon: errorIcon('warning'),
+        tile: true,
+        icon: errorIcon('warning', 22),
         title: t('errpage.l-onglet-a-plante'),
-        content:
-          `<p>${t('errpage.site-ne-s-affiche-plus-reason', { site: host, reason: escapeHtml(describeCrash(model.reason)) })}</p>` +
-          `<ul><li>${t('errpage.rechargez-la-page-pour-la-retrouver')}</li><li>${t('errpage.ce-qui-etait-saisi-dans-un-formulaire-et-n')}</li></ul><p class="code">${escapeHtml(model.reason)}</p>`,
-        actions: `${button('reload', model.nonce, t('sidebar.recharger'))}${model.canReport ? button('report', model.nonce, t('menu.signaler-un-probleme'), 'quiet') : ''}`
+        // Only the tabs of other sites are promised untouched: tabs of one site may share a process, and then stop together.
+        content: `<p>${cause} ${escapeHtml(t('errpage.plantee-autres-onglets'))}</p><div class="ep-note">${errorIcon('warning', 16)}<span>${escapeHtml(t('errpage.ce-qui-etait-saisi-dans-un-formulaire-et-n'))}</span></div>`,
+        actions: `${button('reload', model.nonce, t('errpage.actualiser-la-page'))}${model.canOpenTasks ? button('tasks', model.nonce, t('menu.ouvrir-le-gestionnaire-de-taches'), 'quiet') : ''}`,
+        // The name Electron gives the end of the process (« killed », « oom ») is for who asks for it.
+        after: `${technical(`<p class="code">${escapeHtml(model.reason)}</p>`)}${report}`
       })
     )
   }
@@ -648,22 +649,22 @@ export function renderErrorPage(model: ErrorPageModel): ErrorPage {
   // A device of the local network or this machine (a preproduction on `.local`, `localhost`, a private address): the way to open it without this
   // page is said, for the developer who listed it. Never for a site of the internet, where this page is the one to heed.
   const developerHint = bypass && isOwnNetworkUrl(model.url) ? `<p>${escapeHtml(t('errpage.mode-developpeur-pour-un-site-local'))}</p>` : ''
-  // The way to http is the lesser option of the page, under « Plus d'options ». « Continuer quand même » stands beside the safe button and asks
-  // once more before it goes (mockup T04c); whether it is offered at all is unchanged.
+  // Everything that leads on, and everything technical, waits under « Avancé »: the way on is two clicks (unfold, then the words), the safe way one.
   const http = model.http !== undefined ? button('http', model.nonce, t('errpage.ouvrir-en-http-non-securise'), 'link') : ''
-  const proceed = bypass ? errorConfirm(t('errpage.cert-continue'), `<p>${t('errpage.cert-confirm', { site: host })}</p>${button('proceed', model.nonce, t('errpage.cert-confirm-go'), 'proceed')}`) : ''
+  const proceed = bypass ? button('proceed', model.nonce, t('errpage.cert-continuer-vers', { site }), 'proceed') : ''
+  const advanced = `<p>${escapeHtml(describeCertificateError(model.name))}</p>${developerHint}${proceed}${http}${model.certificate ? errorDetails(t('errpage.details-du-certificat'), certificateFacts(model.certificate)) : ''}${technical(`<p class="code">${escapeHtml(model.name)}</p>`)}`
   return document_(
     site,
     errorFrame({
       tone: 'danger',
-      label: t('errpage.cert-title'),
-      icon: errorIcon('shield'),
-      title: t('errpage.le-certificat-de-site-n-est-pas-valable', { site }),
-      address: model.url,
-      content: `<p>${escapeHtml(describeCertificateError(model.name))} ${escapeHtml(t('errpage.cert-text'))}</p>${strictNote}${developerHint}${list([t('errpage.si-vous-avez-tape-l-adresse'), t('errpage.si-l-heure-de-cet-ordinateur-est-fausse'), t('errpage.sinon-mieux-vaut-ne-pas-continuer')])}`,
-      actions: `${backOrRetry({ nonce: model.nonce, canGoBack: model.canGoBack }, t('errpage.cert-back'))}${proceed}`,
-      // The certificate that was refused unfolds above the technical name of the error.
-      after: `${more(http)}${model.certificate ? errorDetails(t('errpage.details-du-certificat'), certificateFacts(model.certificate)) : ''}${technical(`<p class="code">${escapeHtml(model.name)}</p>`)}`
+      tile: true,
+      icon: errorIcon('lock-off', 22),
+      title: t('errpage.cert-titre'),
+      // Why there is no way on stays in sight: a person who looks for it must not be left guessing.
+      content: `<p>${t('errpage.cert-risque', { site: host })}</p>${strictNote}`,
+      // The safe way is there with or without a page to go back to (engine/error-pages.ts then leaves for an empty page).
+      actions: `${button('back', model.nonce, t('errpage.cert-revenir'))}${button('retry', model.nonce, t('errpage.reessayer'), 'quiet')}`,
+      below: `<p class="ep-advice">${escapeHtml(t('errpage.cert-conseil'))}</p>${errorAdvanced(t('errpage.cert-avance'), advanced)}`
     })
   )
 }

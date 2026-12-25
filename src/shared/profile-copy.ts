@@ -15,9 +15,20 @@ export const PROFILE_COPY_MARKER = '.lucium-copy'
 
 const MISSING_HEAD = 'Files that could not be read and are not in this copy:'
 
-/** What the marker holds: the sentence that makes the folder ours, then, for a copy that lacks files, their paths inside the profile (`/` between the parts). */
-export function markerText(missing: readonly string[]): string {
-  const base = 'Lucium profile copy: made before an update; removed by Lucium when older.\n'
+const SOURCE_HEAD = 'Data folder: '
+
+/** The name of the data folder a copy was made from, or null for a copy that does not say (made before 1.1.29). */
+export function markerSource(marker: string): string | null {
+  const line = marker.split('\n').find((each) => each.startsWith(SOURCE_HEAD))
+  return line === undefined ? null : line.slice(SOURCE_HEAD.length)
+}
+
+/**
+ * What the marker holds: the sentence that makes the folder ours, the name of the data folder copied (several may sit beside one copies folder: an
+ * erasure only removes its own), then, for a copy that lacks files, their paths inside the profile (`/` between the parts).
+ */
+export function markerText(missing: readonly string[], source: string): string {
+  const base = `Lucium profile copy: made before an update; removed by Lucium when older.\n${SOURCE_HEAD}${source}\n`
   return missing.length === 0 ? base : `${base}${MISSING_HEAD}\n${missing.join('\n')}\n`
 }
 

@@ -241,7 +241,7 @@ function menuActions(rich: boolean): MenuActions {
     window: () => ({}) as BrowserWindow,
     isKeptOnTop: () => false,
     keepOnTop: () => {},
-    canReopenWindow: () => false,
+    closedWindows: () => [],
     reopenWindow: () => {},
     sessionStart: 0
   }

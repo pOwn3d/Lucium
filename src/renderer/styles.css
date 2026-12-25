@@ -84,7 +84,7 @@ button:disabled { opacity: 0.35; cursor: default; }
   flex: 1; min-width: 0; padding: 20px 0; font-size: 20px; font-weight: 600; letter-spacing: -0.01em; color: var(--text);
   background: transparent; border: 0; outline: 0; user-select: text;
 }
-.palette-input::placeholder { color: var(--text-3); }
+.palette-input::placeholder { color: var(--text-2); }
 .results { list-style: none; margin: 0; padding: 8px; max-height: 420px; overflow-y: auto; }
 .results li { display: flex; gap: 12px; align-items: center; padding: 0 12px; height: 44px; border-radius: 8px; font-size: 14px; font-weight: 600; color: var(--text); }
 .results li.selected { background: var(--accent); color: var(--on-accent); }

@@ -43,7 +43,7 @@ function menuOf(state: SidebarState, options: { private?: boolean } = {}) {
     { dispatch: (action: Action) => void dispatched.push(action), showToast: (text: string) => void toasts.push(text), menuFacts: () => ({ canGoBack: false, canGoForward: false, loading: false, finding: false, scrollSynced: false, saverAsked: false }) } as Record<string, unknown>,
     { get: (target, prop: string) => (prop in target ? target[prop] : () => false) }
   )
-  const actions = new Proxy({ windows: () => [], extensions: () => [], sessionStart: 0, window: () => ({}) } as Record<string, unknown>, { get: (target, prop: string) => (prop in target ? target[prop] : () => {}) })
+  const actions = new Proxy({ windows: () => [], extensions: () => [], closedWindows: () => [], sessionStart: 0, window: () => ({}) } as Record<string, unknown>, { get: (target, prop: string) => (prop in target ? target[prop] : () => {}) })
   const store = { get: () => state } as unknown as Parameters<typeof buildMenu>[1]
   const template = buildMenu(browser as never, store, actions as never, options) as unknown as Item[]
   const entry = find(template, 'Contraste de la page pour ce site')

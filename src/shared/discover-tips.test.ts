@@ -6,9 +6,7 @@ import {
   dayKey,
   discoverTipEntry,
   pathProgress,
-  putTipAwayPatch,
   resetPathPatch,
-  showTipToday,
   tickStepPatch,
   tipSettingPatch
 } from './discover-tips'
@@ -68,28 +66,19 @@ describe('the tip of the day', () => {
   })
 })
 
-describe('when the tip shows', () => {
-  const base = { discoverTip: true, discoverTipDay: '' }
-
-  it('shows by default to someone who has never seen it', () => {
+describe('the switch of the tip and « Astuce suivante »', () => {
+  it('is on by default, and the box writes it', () => {
     expect(defaultSettings().discoverTip).toBe(true)
-    expect(showTipToday(base, '2026-11-22')).toBe(true)
-  })
-
-  it('is not shown a second time the same day once it has been put away', () => {
-    expect(showTipToday({ ...base, discoverTipDay: '2026-11-22' }, '2026-11-22')).toBe(false)
-    expect(showTipToday({ ...base, discoverTipDay: '2026-11-22' }, '2026-11-23')).toBe(true)
-  })
-
-  it('is never shown when the person switched it off', () => {
-    expect(showTipToday({ ...base, discoverTip: false }, '2026-11-22')).toBe(false)
-  })
-
-  it('writes the day it was put away, and the one-click switch', () => {
-    expect(putTipAwayPatch('2026-11-22')).toEqual({ discoverTipDay: '2026-11-22' })
     expect(tipSettingPatch(false)).toEqual({ discoverTip: false })
-    // Turning it back on shows it at once, even on a day it had been put away.
-    expect(tipSettingPatch(true)).toEqual({ discoverTip: true, discoverTipDay: '' })
+    expect(tipSettingPatch(true)).toEqual({ discoverTip: true })
+  })
+
+  it('goes that many tips further than the one of the day, round and round', () => {
+    const list = pool(['a', 'b', 'c'])
+    const at = (skip: number) => discoverTipEntry(list, '2026-11-22', () => false, () => false, skip)!.id
+    expect(new Set([at(0), at(1), at(2)]).size).toBe(3)
+    expect(at(3)).toBe(at(0))
+    expect(at(1)).toBe(discoverTipEntry(list, '2026-11-23', () => false)!.id)
   })
 })
 
