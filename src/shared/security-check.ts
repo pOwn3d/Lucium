@@ -12,7 +12,8 @@ import type { EngineInfo, ExtensionInfo, SettingsPage } from './ipc'
 import { categoryOfKey, type SettingKey } from './settings-catalog'
 import { SETTINGS_PLACES, type SettingsPlace } from './settings-path'
 import type { PermissionDecision, Settings } from './model'
-import { sitesWithAnswers } from './permissions'
+import { ALL_SITES, permissionName, sitesWithAnswers } from './permissions'
+import { PRESETS, presetOf } from './settings-presets'
 
 /** How a line stands: `good` is in order, `check` is worth a look, `info` only says what is. */
 export type CheckStatus = 'good' | 'check' | 'info'
@@ -36,7 +37,7 @@ export interface CheckRow {
 export interface SecurityFacts {
   settings: Settings
   sitePermissions: Readonly<Record<string, Readonly<Record<string, PermissionDecision>>>>
-  extensions: ReadonlyArray<Pick<ExtensionInfo, 'id' | 'enabled' | 'source' | 'update'>>
+  extensions: ReadonlyArray<Pick<ExtensionInfo, 'id' | 'name' | 'enabled' | 'source' | 'update'>>
   engine?: Pick<EngineInfo, 'name' | 'version'>
   /** The system the application runs on (`snapshot.platform`): it says which switch of the automatic check is the person's (shared/platform.ts, `autoUpdateOn`). Absent, the macOS one. */
   platform?: string
@@ -52,6 +53,44 @@ const distinctIds = (extensions: SecurityFacts['extensions']): string[] => [...n
 /** The sites that were allowed a sensitive permission and keep that answer. */
 export function sitesAllowedSensitive(sitePermissions: SecurityFacts['sitePermissions']): number {
   return sitesWithAnswers(sitePermissions as Record<string, Record<string, PermissionDecision>>).filter(([, answers]) => Object.entries(answers).some(([permission, decision]) => decision === 'allow' && SENSITIVE_PERMISSIONS.has(permission))).length
+}
+
+/** One line per extension, whatever the number of profiles that hold a copy of it. */
+function extensionLines(extensions: SecurityFacts['extensions']): CheckRow[] {
+  return distinctIds(extensions).map((id) => {
+    const copies = extensions.filter((extension) => extension.id === id)
+    const on = copies.filter((extension) => extension.enabled).length
+    const key: MessageKey = on === 0 ? 'security-check.ext-line-off' : on === copies.length ? 'security-check.ext-line-on' : 'security-check.ext-line-some'
+    return { id: `ext-item:${id}`, area: 'extensions', status: 'info', text: t(key, { name: copies[0]!.name }) }
+  })
+}
+
+/** The names of what an answer record allows, each once: two permissions of the engine can carry the same name. */
+const allowedNames = (answers: Readonly<Record<string, PermissionDecision>>): string =>
+  [...new Set(Object.entries(answers).filter(([, decision]) => decision === 'allow').map(([permission]) => permissionName(permission)))].join(', ')
+
+/** One line per site that was allowed something: in the profile, for every site at once, and in each container while containers are on. A refusal gives no line. */
+function allowedLines(facts: SecurityFacts): CheckRow[] {
+  const lines: CheckRow[] = []
+  const add = (id: string, key: MessageKey, answers: Readonly<Record<string, PermissionDecision>>, params: Record<string, string> = {}): void => {
+    const permissions = allowedNames(answers)
+    if (permissions !== '') lines.push({ id, area: 'permissions', status: 'info', text: t(key, { ...params, permissions }) })
+  }
+  for (const [site, answers] of Object.entries(facts.sitePermissions)) {
+    if (site !== ALL_SITES) add(`perm-allowed:${site}`, 'security-check.perm-allowed', answers, { site })
+  }
+  add('perm-allowed-all', 'security-check.perm-allowed-all', facts.sitePermissions[ALL_SITES] ?? {})
+  for (const container of facts.settings.tabContainers ? facts.settings.containers : []) {
+    for (const [site, answers] of Object.entries(container.permissions ?? {})) add(`perm-allowed:${container.id}:${site}`, 'security-check.perm-allowed-container', answers, { site, name: container.name })
+  }
+  return lines
+}
+
+/** The level of protection, named as its row of the settings names it; « Personnalisé » when the settings are none of the three. */
+function protectionLevelLine(settings: Settings): CheckRow {
+  const chosen = presetOf(PRESETS.protection, settings)
+  const label = PRESETS.protection.options.find((option) => option.id === chosen)?.label ?? 'settings.personnalise'
+  return { id: 'prot-level', area: 'protection', status: 'info', text: t('security-check.prot-level', { level: t(label) }), where: 'protection' }
 }
 
 /** A line that is in order when a setting is on, and worth a look when it is off. */
@@ -81,9 +120,15 @@ export function securityCheck(facts: SecurityFacts): CheckRow[] {
   if (unpacked.length > 0) rows.push({ id: 'ext-unpacked', area: 'extensions', status: 'check', text: tp('security-check.ext-unpacked', unpacked.length), where: 'extensions' })
   if (waiting.length > 0) rows.push({ id: 'ext-update', area: 'extensions', status: 'check', text: tp('security-check.ext-update', waiting.length), where: 'extensions' })
 
+  rows.push(...extensionLines(facts.extensions))
+
   // Permissions: how many sites keep an answer, how many may use the camera, the microphone, the position or the screen unasked, and the delay that forgets them.
   const remembered = sitesWithAnswers(facts.sitePermissions as Record<string, Record<string, PermissionDecision>>).length
-  rows.push(remembered === 0 ? { id: 'perm-none', area: 'permissions', status: 'good', text: t('security-check.perm-none') } : { id: 'perm-sites', area: 'permissions', status: 'info', text: tp('security-check.perm-sites', remembered) })
+  const allowed = allowedLines(facts)
+  if (remembered > 0) rows.push({ id: 'perm-sites', area: 'permissions', status: 'info', text: tp('security-check.perm-sites', remembered) })
+  else if (allowed.length === 0) rows.push({ id: 'perm-none', area: 'permissions', status: 'good', text: t('security-check.perm-none') })
+  if (allowed.length > 0) rows.push(...allowed)
+  else if (remembered > 0) rows.push({ id: 'perm-allowed-none', area: 'permissions', status: 'good', text: t('security-check.perm-allowed-none') })
   const sensitive = sitesAllowedSensitive(facts.sitePermissions)
   if (sensitive > 0) rows.push({ id: 'perm-sensitive', area: 'permissions', status: 'check', text: tp('security-check.perm-sensitive', sensitive), where: 'sitePermissions' })
   rows.push(
@@ -92,7 +137,8 @@ export function securityCheck(facts: SecurityFacts): CheckRow[] {
       : { id: 'perm-forget', area: 'permissions', status: 'info', text: t('security-check.perm-forget-off'), where: 'forgetUnusedPermissions' }
   )
 
-  // Protection: the blocker and the privacy options, each said on or off.
+  // Protection: the level, then the blocker and the privacy options, each said on or off.
+  rows.push(protectionLevelLine(settings))
   rows.push(switched('protection', adsBlockingOn(settings), 'prot-blocker', 'security-check.prot-blocker-on', 'security-check.prot-blocker-off', 'blockers'))
   rows.push(switched('protection', settings.httpsUpgrade, 'prot-https', 'security-check.prot-https-on', 'security-check.prot-https-off', 'httpsUpgrade'))
   rows.push(switched('protection', settings.blockThirdPartyCookies, 'prot-cookies', 'security-check.prot-cookies-on', 'security-check.prot-cookies-off', 'thirdPartyCookies'))

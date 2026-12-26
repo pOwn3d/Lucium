@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { setKeyPlatform, setLanguage } from './i18n'
 import { defaultSettings, type Settings } from './model'
 import { CHECK_AREAS, SENSITIVE_PERMISSIONS, checksToReview, securityCheck, securityCheckSummary, sitesAllowedSensitive, type SecurityFacts, checkTarget } from './security-check'
+import { PRESETS, presetChange } from './settings-presets'
 
 afterEach(() => {
   setLanguage('fr')
@@ -62,12 +63,12 @@ describe('the lines of the security check', () => {
   it('counts the extensions that are on once each, and flags a folder and a pending update', () => {
     expect(row(securityCheck(facts()), 'ext-none')?.status).toBe('good')
     const extensions: SecurityFacts['extensions'] = [
-      { id: 'a', enabled: true, source: 'store' },
+      { id: 'a', name: 'A', enabled: true, source: 'store' },
       // The same folder extension, loaded in two profiles: one extension.
-      { id: 'b', enabled: true, source: 'unpacked' },
-      { id: 'b', enabled: true, source: 'unpacked' },
-      { id: 'c', enabled: false, source: 'unpacked' },
-      { id: 'd', enabled: true, source: 'store', update: { version: '2.0' } }
+      { id: 'b', name: 'B', enabled: true, source: 'unpacked' },
+      { id: 'b', name: 'B', enabled: true, source: 'unpacked' },
+      { id: 'c', name: 'C', enabled: false, source: 'unpacked' },
+      { id: 'd', name: 'D', enabled: true, source: 'store', update: { version: '2.0' } }
     ]
     const rows = securityCheck(facts({}, { extensions }))
     expect(row(rows, 'ext-count')?.text).toBe('3 extensions sont actives.')
@@ -85,12 +86,59 @@ describe('the lines of the security check', () => {
     } as const
     expect(sitesAllowedSensitive(sitePermissions)).toBe(1)
     const rows = securityCheck(facts({}, { sitePermissions }))
-    expect(row(rows, 'perm-sites')?.text).toBe('3 sites ont une autorisation mémorisée.')
+    expect(row(rows, 'perm-sites')?.text).toBe('3 sites ont une réponse mémorisée, autorisation ou refus.')
     expect(row(rows, 'perm-sensitive')?.status).toBe('check')
     expect(row(securityCheck(facts()), 'perm-none')?.status).toBe('good')
     expect(row(securityCheck(facts()), 'perm-sensitive')).toBeUndefined()
     for (const permission of ['media', 'camera', 'microphone', 'geolocation', 'display-capture']) expect(SENSITIVE_PERMISSIONS.has(permission)).toBe(true)
     expect(SENSITIVE_PERMISSIONS.has('notifications')).toBe(false)
+  })
+
+  it('names each extension once with its state, the switched off ones included', () => {
+    const extensions: SecurityFacts['extensions'] = [
+      { id: 'a', name: 'Alpha', enabled: true, source: 'store' },
+      { id: 'b', name: 'Bravo', enabled: false, source: 'store' },
+      { id: 'c', name: 'Charlie', enabled: true, source: 'unpacked' },
+      { id: 'c', name: 'Charlie', enabled: false, source: 'unpacked' }
+    ]
+    const lines = securityCheck(facts({}, { extensions })).filter((r) => r.id.startsWith('ext-item:'))
+    expect(lines.map((r) => r.text)).toEqual(['Alpha\u00a0: activée.', 'Bravo\u00a0: désactivée.', 'Charlie\u00a0: activée dans certains profils seulement.'])
+    expect(lines.every((r) => r.status === 'info' && r.area === 'extensions')).toBe(true)
+  })
+
+  it('names the sites that were really allowed, with what they were allowed: a refusal is never listed', () => {
+    const sitePermissions = {
+      'https://a.example': { media: 'allow', geolocation: 'deny', 'clipboard-read': 'allow', 'deprecated-sync-clipboard-read': 'allow' },
+      'https://c.example': { geolocation: 'deny' },
+      '*': { notifications: 'allow' }
+    } as const
+    const lines = securityCheck(facts({}, { sitePermissions })).filter((r) => r.id.startsWith('perm-allowed'))
+    expect(lines.map((r) => r.text)).toEqual(['https://a.example peut, sans redemander\u00a0: Caméra et micro, Presse-papiers.', 'Tous les sites peuvent, sans redemander\u00a0: Notifications.'])
+  })
+
+  it('lists what a container allows while containers are on, and says nothing of them while they are off', () => {
+    const containers: Settings['containers'] = [{ id: 'work', name: 'Travail', color: 'red', permissions: { 'https://b.example': { notifications: 'allow' }, 'https://c.example': { media: 'deny' } } }]
+    const on = securityCheck(facts({ tabContainers: true, containers }))
+    expect(on.filter((r) => r.id.startsWith('perm-allowed')).map((r) => r.text)).toEqual(['https://b.example, dans le conteneur Travail, peut, sans redemander\u00a0: Notifications.'])
+    expect(row(on, 'perm-none')).toBeUndefined()
+    const off = securityCheck(facts({ tabContainers: false, containers }))
+    expect(off.some((r) => r.id.startsWith('perm-allowed'))).toBe(false)
+    expect(row(off, 'perm-none')?.text).toBe('Aucun site n’a de réponse mémorisée.')
+  })
+
+  it('writes that no site is allowed when the remembered answers are all refusals', () => {
+    const rows = securityCheck(facts({}, { sitePermissions: { 'https://c.example': { geolocation: 'deny' } } }))
+    expect(row(rows, 'perm-sites')?.text).toBe('1 site a une réponse mémorisée, autorisation ou refus.')
+    expect(row(rows, 'perm-allowed-none')?.text).toBe('Aucun site n’a d’autorisation accordée.')
+  })
+
+  it('says the level of protection that the settings make, for the three levels and for a mix', () => {
+    const level = (over: Partial<Settings>) => row(securityCheck(facts(over)), 'prot-level')?.text
+    const at = (id: 'standard' | 'renforcee' | 'stricte') => presetChange(PRESETS.protection, defaultSettings(), id)?.patch ?? {}
+    expect(level(at('standard'))).toBe('Niveau de protection\u00a0: Standard.')
+    expect(level(at('renforcee'))).toBe('Niveau de protection\u00a0: Renforcée.')
+    expect(level(at('stricte'))).toBe('Niveau de protection\u00a0: Stricte.')
+    expect(level({ blockAds: false, blockTrackers: false })).toBe('Niveau de protection\u00a0: Personnalisé.')
   })
 
   it('says whether the permissions of an unvisited site are forgotten, with the delay', () => {
