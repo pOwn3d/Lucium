@@ -258,6 +258,7 @@ export function defaultSettings(): Settings {
     updateFeedUrl: '',
     updateNotices: { version: '', shown: 0 },
     softwareNoticeMuted: false,
+    softwareDrawing: false,
     httpsUpgrade: true,
     sendGpc: PROTECTION_OF_NEW_PROFILES.sendGpc,
     stripTrackingParams: PROTECTION_OF_NEW_PROFILES.stripTrackingParams,

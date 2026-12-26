@@ -433,6 +433,8 @@ export interface Settings {
   httpsUpgrade: boolean
   /** « Ne plus me le dire » on the notice that Lucium draws without the graphics card (main/shell/software-rendering.ts). */
   softwareNoticeMuted: boolean
+  /** « Dessiner sans la carte graphique » (main/engine/software-drawing.ts): taken at the next launch. Off; this machine's own, never synchronized. */
+  softwareDrawing: boolean
   /** Send `Sec-GPC: 1` with every request (Global Privacy Control). */
   sendGpc: boolean
   /** Remove the known tracking parameters (`utm_*`, `fbclid`, `gclid`…) from the addresses a navigation goes to. */

@@ -6776,6 +6776,8 @@ export const fr = {
   'web-tools-settings.a-20-de-batterie-ou-moins-ou-a-la-demande': 'À 20 % de batterie ou moins, ou à la demande, Lucium met en pause ce qui consomme.',
   'web-tools-settings.image-fixe-en-economie': 'Image fixe quand l’énergie est économisée',
   'web-tools-settings.image-fixe-en-economie-aide': 'Mode économie d’énergie du Mac, batterie faible ou mode économie de batterie. Désactivé, la vidéo continue de tourner.',
+  'web-tools-settings.dessiner-sans-carte-graphique': 'Dessiner sans la carte graphique',
+  'web-tools-settings.dessiner-sans-carte-graphique-aide': 'Au prochain lancement. Utile si l’affichage est abîmé ; les pages et les vidéos sont alors plus lentes.',
   'web-tools-settings.image-fixe-en-economie-aide.hors-mac': 'Mode économie de batterie. Désactivé, la vidéo continue de tourner.',
   'web-tools-settings.site-sans-gestes-de-souris': 'Site sans gestes de souris',
   'web-tools-settings.sites-sans-gestes-de-souris': 'Sites sans gestes de souris',

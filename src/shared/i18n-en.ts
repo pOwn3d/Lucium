@@ -6766,6 +6766,8 @@ export const en: Record<MessageKey, string> = {
   'web-tools-settings.a-20-de-batterie-ou-moins-ou-a-la-demande': 'At 20% battery or less, or on demand, Lucium pauses what uses power.',
   'web-tools-settings.image-fixe-en-economie': 'Still image while saving energy',
   'web-tools-settings.image-fixe-en-economie-aide': 'Low Power Mode of the Mac, low battery or the battery saver. Off, the video keeps playing.',
+  'web-tools-settings.dessiner-sans-carte-graphique': 'Draw without the graphics card',
+  'web-tools-settings.dessiner-sans-carte-graphique-aide': 'From the next launch. Helps when the display is broken; pages and videos are slower.',
   'web-tools-settings.image-fixe-en-economie-aide.hors-mac': 'The battery saver. Off, the video keeps playing.',
   'web-tools-settings.site-sans-gestes-de-souris': 'Site without mouse gestures',
   'web-tools-settings.sites-sans-gestes-de-souris': 'Sites without mouse gestures',

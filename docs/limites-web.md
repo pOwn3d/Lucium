@@ -28,10 +28,19 @@ Les extensions ont leur propre page : [extensions-compatibilite.md](extensions-c
 
 | Écart | Raison | État |
 |---|---|---|
-| On partage un écran ou une fenêtre, pas un onglet seul. | Du moteur : le sélecteur du système fait planter Electron 45, Lucium propose donc sa propre liste (`docs/architecture.md`). | Mesuré. |
-| Pas de son partagé sur macOS. | Du moteur : Electron ne donne le son d'un écran que sur Windows. | Lu dans le code. |
+| On partage un onglet, une fenêtre ou un écran depuis la liste de Lucium, pas depuis celle du système. Les onglets proposés sont ceux de l'espace de la page, chargés et non privés ; sous Linux avec Wayland, pas d'onglet. | Du moteur : le sélecteur du système fait planter Electron 45 (`docs/architecture.md`). | Lu dans le code. |
+| Le son accompagne un onglet (partout) ou un écran entier (Windows) ; jamais une fenêtre, ni un écran sur macOS. | Du moteur : Electron ne donne le son d'un écran que sur Windows. | Lu dans le code. |
 | Pas d'envoi d'un onglet vers un téléviseur ou une enceinte (Cast). Aucune entrée de menu ne le propose. | Du moteur : le routeur Cast de Chromium n'est pas inclus dans Electron. Pour afficher une page sur un autre écran, utilisez la recopie d'écran de macOS (Centre de contrôle › Recopie de l'écran). | Lu dans le code. |
 | Pas de bouton AirPlay sur les vidéos des pages : une page ne peut pas envoyer sa vidéo à un appareil AirPlay. | Du moteur : Chromium ne propose pas AirPlay. Utilisez la recopie d’écran de macOS (Centre de contrôle › Recopie de l’écran). | Lu dans le code. |
+
+## API de capacités, images et ressources
+
+| Écart | Raison | État |
+|---|---|---|
+| Manettes (Gamepad), Web Share, Contact Picker : Lucium n'ajoute rien. L'accès aux fichiers et aux dossiers (File System Access) passe par la question de Lucium. | Du moteur. La présence des API dans une page n'est pas encore mesurée (`engine-facts`, mesure 96) ; une API présente peut ne rien faire. | Non mesuré. |
+| La cadence d'images des pages n'est pas réduite sur batterie. L'économiseur coupe les animations CSS, endort les onglets plus tôt et fige les fonds vidéo. | Du moteur : Electron 45 ne règle la cadence (`setFrameRate`) que pour un rendu hors écran. | Supposé d'après l'API, non essayé. |
+| Pas de plafond de processeur ni de mémoire. Le nombre d'onglets éveillés se plafonne, et les onglets s'endorment quand la mémoire manque. | Electron ne propose pas de plafond ; forcer celui de la mémoire ferait planter des pages. | Lu dans le code. |
+| Ni choix de la carte graphique ni choix du rendu (ANGLE). Seul réglage : « Dessiner sans la carte graphique », éteint par défaut, pris au lancement suivant. | Non fait. Electron documente deux commutateurs, `force_high_performance_gpu` et `force_low_power_gpu`, qui n'agissent que sur une machine à plusieurs cartes graphiques : un Mac Apple Silicon n'en a qu'une ; un Mac Intel, un PC Windows ou Linux peuvent en avoir deux, et le choix n'y a été ni codé ni essayé. Pour ANGLE, la documentation d'Electron ne liste aucun commutateur, et aucun n'a été essayé. | Commutateurs lus dans la [documentation d'Electron](https://www.electronjs.org/docs/latest/api/command-line-switches), non essayés ; réglage non essayé dans une vraie fenêtre. |
 
 ## Appels (WebRTC : Meet, Zoom…)
 

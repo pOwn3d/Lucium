@@ -542,6 +542,7 @@
       "shown": 0
     },
     "softwareNoticeMuted": false,
+    "softwareDrawing": false,
     "httpsUpgrade": true,
     "sendGpc": true,
     "stripTrackingParams": true,

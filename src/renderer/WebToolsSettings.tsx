@@ -195,6 +195,13 @@ export function WebToolsSettings({ snapshot, update }: Props) {
           onChange={(saverStillVideo) => update({ saverStillVideo })}
         />
       )}
+      <Check
+        settingKey="softwareDrawing"
+        label={t('web-tools-settings.dessiner-sans-carte-graphique')}
+        hint={t('web-tools-settings.dessiner-sans-carte-graphique-aide')}
+        checked={settings.softwareDrawing}
+        onChange={(softwareDrawing) => update({ softwareDrawing })}
+      />
     </Group>
   )
 }

@@ -160,6 +160,8 @@ export interface SoftwareRenderingDeps extends Pick<SoftwareRestartDeps, 'system
   argv: readonly string[]
   watch: Pick<RenderingWatch, 'onSoftware'>
   settings: () => Pick<Settings, 'softwareNoticeMuted' | 'restoreWindows'>
+  /** Whether the notice stays silent; absent: « Ne plus me le dire » alone decides. */
+  muted?: () => boolean
 }
 
 /** Ties the notice to the watch; answers the restart, which shell/quit-flow.ts tells of its question. */
@@ -167,7 +169,7 @@ export function installSoftwareRendering(deps: SoftwareRenderingDeps): SoftwareR
   const { app, argv, log } = deps
   const restart = new SoftwareRestart({ app, args: argv.slice(1), system: deps.system, updateWaiting: deps.updateWaiting, log })
   const notice = new SoftwareNotice({
-    muted: () => deps.settings().softwareNoticeMuted,
+    muted: deps.muted ?? (() => deps.settings().softwareNoticeMuted),
     mute: deps.mute,
     noticeWindow: deps.noticeWindow,
     restoreWindows: () => deps.settings().restoreWindows,
