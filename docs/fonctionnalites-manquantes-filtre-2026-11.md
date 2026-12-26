@@ -86,14 +86,14 @@ Cœur du projet : toutes ces fonctions sont locales ou, si elles demandent le r�
 | Bouton « tout effacer » en un clic avec sites exclus (Fire Button) | Lucium a ⇧⌘X par site, pas de bouton global *(à vérifier)*. | DuckDuckGo | https://duckduckgo.com/duckduckgo-help-pages/company/how-does-duckduckgo-protect-privacy ; ✓ https://spreadprivacy.com/introducing-duckduckgo-for-mac/ |
 | Verrouillage des fenêtres privées (Touch ID pour les rouvrir) | Touch ID est déjà décidé pour le coffre ; même mécanisme, local. | Safari | https://support.apple.com/105028 |
 | Effacement de l'historique par plage de temps (dernière heure, jour, semaine) | Aucune plage trouvée dans l'interface ; manque simple et local. | Chrome, Firefox, Safari, Edge | https://support.google.com/chrome/answer/95606 *(page voisine : à compléter)* |
-| Suppression automatique des cookies à la sortie, pour tous les sites | Lucium efface les sites d'une liste ; l'option « tous » est locale. | Firefox | https://support.mozilla.org/bs/kb/recommended-firefox-privacy-and-security-settings-families |
+| Suppression automatique des cookies à la sortie, pour tous les sites | **Déjà là**, vérifié le 26 décembre 2026 : Réglages › Vie privée et sécurité › « Effacer certains sites en partant » : les trois cases « Effacer à la fermeture du dernier onglet du site », « Aussi à la fermeture de Lucium » et « Tous les sites », éteintes par défaut (`siteDataClearOnQuitAll`). | Firefox | https://support.mozilla.org/bs/kb/recommended-firefox-privacy-and-security-settings-families |
 | Durée de conservation de l'historique (purge automatique à 30/90 jours) | Lucium a `history-days.ts` (affichage) ; aucune purge par délai trouvée. | Chrome (Activity Controls), Vivaldi, Firefox | https://vivaldi.com/features/privacy-security/ |
 
 ## 6. Réseau
 
 | Fonction | Pourquoi elle correspond au projet | Navigateur(s) qui l'ont | Source |
 |---|---|---|---|
-| Encrypted Client Hello (ECH) | Complète le DNS chiffré de Lucium ; aucune trace dans Lucium. | Firefox, Chrome | https://blog.mozilla.org/products/firefox/encrypted-hello/ |
+| Encrypted Client Hello (ECH) | Fait par le moteur (Chromium), pas par Lucium : rien à coder tant qu'une mesure ne montre pas qu'il manque. Activité sur une vraie connexion non mesurée ([limites-web.md](limites-web.md), ligne 39). | Firefox, Chrome | https://blog.mozilla.org/products/firefox/encrypted-hello/ |
 | Mode « HTTPS seul » sans repli, avec exceptions | Lucium retombe en HTTP avec un avis après 5 s ; un mode strict est un choix de l'utilisateur. | Firefox | https://support.mozilla.org/kb/https-only-mode-firefox |
 | Avertissement sur contenu mixte et formulaire non sécurisé | Alerte avant d'envoyer un mot de passe en clair ; Lucium n'a que le bandeau « non sécurisé » *(à vérifier)*. | Chrome, Firefox, Edge | https://support.microsoft.com/en-us/edge/learn-about-security-features-in-microsoft-edge |
 | Niveaux de protection DoH (décider, repli, refus de repli) | Lucium a un DNS chiffré personnalisé, sans niveaux ni refus de repli *(à vérifier)*. | Firefox | https://blog.mozilla.org/products/firefox/encrypted-hello/ |
