@@ -244,13 +244,13 @@ export async function smokeCapture(ctx: SmokeContext, check: Check): Promise<voi
     const tools = await evaluate<string[]>(ui, `[...document.querySelectorAll('[aria-label="Outil"] button')].map((b) => b.textContent.trim())`)
     check('sheet: five tools, in French', JSON.stringify(tools) === JSON.stringify(Object.values(ANNOTATE_TOOL_LABELS)), JSON.stringify(tools))
     const actions = await evaluate<string[]>(ui, `[...document.querySelectorAll('.annotate-actions button')].map((b) => b.textContent.trim())`)
-    // In the order of the sheet: the way to the library, giving up, then the choices, « Copier » last (the main one).
+    // In the order of the sheet: giving up at the left, the way to the library, « ⋯ » (no text) and what it holds, then « Copier » last (the main one).
     const abandonLabel = t('annotate-sheet.abandonner')
     const copyLabel = t('cmd.copier')
     const saveLabel = t('panels.capture-enregistrer')
     const shareLabel = t('menu.partager')
-    const expected = [t('annotate-sheet.ouvrir-dans-la-bibliotheque'), abandonLabel, ...(FACTS.shareSheet ? [shareLabel] : []), t('annotate-sheet.ouvrir-avec-apercu'), saveLabel, copyLabel]
-    check('sheet: Ouvrir dans la Bibliothèque, Abandonner, Partager…, Ouvrir avec Aperçu, Enregistrer… and Copier', JSON.stringify(actions) === JSON.stringify(expected), JSON.stringify(actions))
+    const expected = [abandonLabel, t('annotate-sheet.ouvrir-dans-la-bibliotheque'), '', ...(FACTS.shareSheet ? [shareLabel] : []), t('annotate-sheet.ouvrir-avec-apercu'), saveLabel, copyLabel]
+    check('sheet: Abandonner, Ouvrir dans la Bibliothèque, « ⋯ » (Partager…, Ouvrir avec Aperçu), Enregistrer… and Copier', JSON.stringify(actions) === JSON.stringify(expected), JSON.stringify(actions))
     const W = box!.width
     const H = box!.height
     const corner = await sheetPixels(Math.floor(W * 0.8), Math.floor(H * 0.8), 6, 6)
@@ -408,6 +408,8 @@ export async function smokeCapture(ctx: SmokeContext, check: Check): Promise<voi
       // Partager…: saved first, then the menu opens on the file.
       shareCalls = 0
       check('share: a new capture opens the sheet again', (await shoot(() => captureActivePage(browser, false))) === null && (await waitSheet()))
+      // « Partager… » is under « ⋯ ».
+      await press('.annotate-actions [data-action="more"]')
       check('share: Partager… closes the sheet and opens the share menu', (await press('.annotate-actions button', shareLabel)) && (await waitFor(() => browser.currentPanel() === null && shareCalls === 1, 8000)), String(shareCalls))
       check('share: the picture was saved for it', files().filter(isAnnotated).length === 2, JSON.stringify(files()))
     } else {

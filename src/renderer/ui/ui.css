@@ -62,6 +62,7 @@
 .lu-gauge { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--e-1); }
 .lu-gauge span { height: 4px; border-radius: 2px; background: var(--ligne); }
 .lu-gauge span.on { background: var(--succes); }
+.lu-strength { margin: 0; font-size: var(--t-aide); color: var(--texte-2); }
 .lu-rule { display: flex; align-items: center; gap: var(--e-1); min-height: 18px; font-size: var(--t-aide); color: var(--texte-3); }
 .lu-rule.met { color: var(--succes); }
 

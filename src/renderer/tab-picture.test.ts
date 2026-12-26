@@ -70,7 +70,9 @@ describe('Modifier l’onglet and the picture of a tab', () => {
       const elements = expandedElements(createElement(TabEditor, { tabId }))
       if (pass === 0) {
         const siteIcon = elements.find((element) => element.type === 'button' && element.props['children'] === 'Reprendre l’icône du site')
-        expect(siteIcon!.props['disabled']).toBe(false)
+        // Offered while there is something to take back.
+        expect(siteIcon).toBeDefined()
+        expect(siteIcon!.props['className']).toContain('tab-editor-reset')
         ;(siteIcon!.props['onClick'] as () => void)()
       } else (elements.find((element) => element.type === Sheet)!.props['onSubmit'] as () => void)()
       return null

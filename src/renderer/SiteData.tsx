@@ -399,14 +399,14 @@ function SiteDataSheet({ snapshot, initial }: { snapshot: UiSnapshot; initial: S
             <button ref={ctaRef} type="button" className="sd-cta" aria-busy={busy} disabled={busy} onClick={press}>
               <StrokeGlyph parts={busy ? SHEET_ICONS.busy : SHEET_ICONS.trash} stroke={busy ? 2.5 : 2} />
               <span className="sd-cta-label">{busy ? t('site-data.effacement') : t('site-data.effacer-les-donnees')}</span>
-              {quickKeys && acceleratorKeys(quickKeys, platform).length > 0 && (
-                <span className="sd-keys" aria-hidden="true" title={t('site-data.raccourci-sans-la-feuille', { keys: formatAccelerator(quickKeys, platform) })}>
-                  {acceleratorKeys(quickKeys, platform).map((key, i) => (
-                    <kbd key={i}>{key}</kbd>
-                  ))}
-                </span>
-              )}
             </button>
+            {quickKeys && acceleratorKeys(quickKeys, platform).length > 0 && (
+              <span className="sd-keys" aria-hidden="true" title={t('site-data.raccourci-sans-la-feuille', { keys: formatAccelerator(quickKeys, platform) })}>
+                {acceleratorKeys(quickKeys, platform).map((key, i) => (
+                  <kbd key={i}>{key}</kbd>
+                ))}
+              </span>
+            )}
           </div>
         </div>
       )}

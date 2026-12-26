@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent }
 import { MenuButton } from './ui/MenuButton'
 import { historyOwnerLine } from '@shared/history-scope'
 import { HISTORY_RANGES, HISTORY_RANGE_TEXTS, isHistoryRange } from '@shared/history-range'
-import { RANGE_UNDO, historyDays, historyList, visitTime, type HistoryFilter, type HistoryList as HistoryRows } from '@shared/history-days'
+import { RANGE_UNDO, historyDays, historyList, historySites, visitTime, type HistoryFilter, type HistoryList as HistoryRows } from '@shared/history-days'
 import type { HistoryEntry } from '@shared/model'
 import { activeProfileId } from '@shared/profiles'
 import type { PlusAnchor } from '@shared/plus-menu'
@@ -68,6 +68,8 @@ interface HistoryViewProps {
 /** The pages of the filter shown, as the panel draws them from what the search found. */
 export function HistoryView({ list, query, now = Date.now(), onOpen, onForget }: HistoryViewProps) {
   const { alive, rows } = list
+  // The sites opened among those gathered, by day.
+  const [opened, setOpened] = useState<ReadonlySet<string>>(new Set())
   if (alive.length === 0) {
     return query ? <ListEmpty icon={<UiIcon name="search" size={20} />} title={t('manage-panels.aucun-resultat')} /> : <ListEmpty icon={<UiIcon name="history" size={20} />} title={t('empty.history.title')} hint={t('empty.history.text')} />
   }
@@ -95,12 +97,30 @@ export function HistoryView({ list, query, now = Date.now(), onOpen, onForget }:
       </div>
     )
   }
+  // The place of a page is its place among the lines drawn, the lines of the sites included: the focus goes back there when it is forgotten.
   let index = 0
   return (
     <div className="hist-pages">
       {historyDays(rows, now).map((day) => (
         <ListGroup key={day.key} title={day.label}>
-          {day.rows.map((entry) => row(entry, index++))}
+          {historySites(day.rows, hostOf).flatMap((site) => {
+            if (site.rows.length === 1) return [row(site.rows[0]!, index++)]
+            const key = `${day.key}|${site.host}`
+            const open = opened.has(key)
+            index++
+            const line = (
+              <ListRow
+                key={key}
+                icon={<UiIcon name={open ? 'chevron' : 'chevron-right'} />}
+                title={site.host}
+                subtitle={tp('manage-panels.visites', site.rows.length)}
+                meta={`${visitTime(site.first, false)} – ${visitTime(site.last, false)}`}
+                hint={t(open ? 'manage-panels.replier-le-site' : 'manage-panels.deplier-le-site', { site: site.host })}
+                onOpen={() => setOpened((current) => new Set(open ? [...current].filter((other) => other !== key) : [...current, key]))}
+              />
+            )
+            return open ? [line, ...site.rows.map((entry) => row(entry, index++))] : [line]
+          })}
         </ListGroup>
       ))}
     </div>
@@ -205,9 +225,9 @@ function HistoryList({ profileId, clearRange, find }: { profileId: string; clear
     const target = event.target as HTMLElement
     const item = target.closest('li.lp-row')
     if (!item || !target.classList.contains('lp-main')) return
-    // Across the groups of the days: the place of the row among all the rows of the list.
+    // The page of a line is told by its address (the hint of the line): the line of a site has none.
     const index = Array.from(event.currentTarget.querySelectorAll('.hist-pages li.lp-row')).indexOf(item)
-    const entry = rows[index]
+    const entry = rows.find((one) => one.url === target.getAttribute('title'))
     if (!entry) return
     if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
       event.preventDefault()
@@ -615,10 +635,13 @@ export function TabEditor({ tabId, focus = 'name', anchor }: { tabId: string; fo
       onCancel={() => act.closeOverlay()}
       primary={{ label: t('templates.enregistrer') }}
       onSubmit={save}
+      // Offered only when there is something to take back: a greyed link read as a faded one.
       footStart={
-        <button type="button" className="tk-btn quiet" disabled={!shownIcon && !pictured} onClick={() => setIcon('')}>
-          {t('manage-panels.reprendre-l-icone-du-site')}
-        </button>
+        shownIcon || pictured ? (
+          <button type="button" className="tk-btn quiet tab-editor-reset" onClick={() => setIcon('')}>
+            {t('manage-panels.reprendre-l-icone-du-site')}
+          </button>
+        ) : undefined
       }
     >
       <SheetField label={t('templates.nom')} help={t('manage-panels.laissez-vide-pour-reprendre-le-titre-de-la-page')}>

@@ -21,3 +21,6 @@
 .auto-reload .auto-reload-fields input.tk-field { flex: 1; min-width: 0; }
 .auto-reload .auto-reload-fields .auto-reload-unit { flex: none; width: 120px; }
 .auto-reload .auto-reload-fields .auto-reload-unit .lu-select-btn { width: 100%; }
+.auto-reload .auto-reload-pills { display: flex; flex-wrap: wrap; gap: var(--e-1); }
+.auto-reload .auto-reload-pill { min-height: 28px; padding: 0 var(--e-3); border: 1px solid var(--ligne); border-radius: 999px; background: var(--surface); color: var(--texte); font: inherit; }
+.auto-reload .auto-reload-pill[aria-pressed='true'] { border-color: var(--accent); background: var(--accent-doux); }

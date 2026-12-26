@@ -38,6 +38,7 @@ import { copySelection, exportPage, savePage, type MarkdownTarget } from './mark
 import { LIVE_START_DELAY_MS } from '@shared/live-folders'
 import { getPasswordService, type PasswordWindow } from './password-service'
 import { t } from '@shared/i18n'
+import { formatBytes } from '@shared/cookies'
 import { devToolsTarget, type DevToolsRequest } from '@shared/devtools-request'
 import { TOAST_DONE_MS, toastDurationMs } from '@shared/toast'
 import { isCardNotice } from '@shared/message-queue'
@@ -329,7 +330,7 @@ export abstract class BrowserCommands extends BrowserOverlay {
     this.cacheAsking = true
     let confirmed: boolean
     try {
-      confirmed = await this.confirmClearSiteCache(host)
+      confirmed = await this.confirmClearSiteCache(host, await this.profileCacheBytes(tab, space?.profileId ?? 'default'))
     } catch (error) {
       console.error(`[cache] cannot ask before clearing the cache of the site of ${tab.id}:`, error)
       return
@@ -360,12 +361,27 @@ export abstract class BrowserCommands extends BrowserOverlay {
     this.pages.get(tab.id)?.reloadIgnoringCache()
   }
 
+  /**
+   * The room the HTTP cache of the profile takes. Electron measures no cache by site: the figure is that of the whole profile, and the question
+   * says so. Null when it cannot be read, or reads 0 (a private or container context has no profile to count): the question is
+   * then asked without it.
+   */
+  private async profileCacheBytes(tab: TabItem, profileId: string): Promise<number | null> {
+    try {
+      const { cacheBytes } = await this.engineOf(tab).countProfileData(profileId, [], false)
+      return cacheBytes > 0 ? cacheBytes : null
+    } catch (error) {
+      console.warn('[cache] cannot measure the cache of the profile:', error)
+      return null
+    }
+  }
+
   /** « Vider et recharger » / « Annuler », drawn in this window; the box of the system when it cannot be shown there. Return and Escape answer « Annuler ». */
-  private async confirmClearSiteCache(host: string): Promise<boolean> {
+  private async confirmClearSiteCache(host: string, cacheBytes: number | null): Promise<boolean> {
     const options = {
       type: 'question' as const,
       message: t('browser.vider-le-cache-question', { host }),
-      detail: t('browser.vider-le-cache-detail'),
+      detail: cacheBytes === null ? t('browser.vider-le-cache-detail') : `${t('browser.vider-le-cache-detail')}\n\n${t('browser.vider-le-cache-taille', { size: formatBytes(cacheBytes) })}`,
       ...confirmButtons(t('browser.vider-le-cache-confirmer'), t('confirm-box.annuler'), true)
     }
     const drawn = this.askSheet(askSheetOf(options, { name: 'clear-cache', tone: 'question', icon: 'cache-clear', bullets: false }))

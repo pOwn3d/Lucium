@@ -9,7 +9,7 @@ import type { HistoryEntry, PermissionRequest } from '@shared/model'
 import { createInitialState, reduce, type Action } from '@shared/sidebar'
 import { historyList } from '@shared/history-days'
 import { PERMISSION_ARM_MS } from '@shared/permissions'
-import { setLanguage } from '@shared/i18n'
+import { setLanguage, t } from '@shared/i18n'
 
 const ctx = { now: 1, newId: ((n = 0) => () => `id${++n}`)() }
 const state = [{ type: 'tab/open', url: 'https://a.example.org/page' }, { type: 'favorite/add', url: 'https://fav.example.org/', title: 'Fav' }].reduce((acc, action) => reduce(acc, action as Action, ctx), createInitialState(ctx))
@@ -67,10 +67,10 @@ describe('the small editors', () => {
     expect(html(createElement(WindowName, {}))).toMatch(/^<div class="lu lu-scrim"><form class="lu lu-sheet sh[^"]*"/)
   })
 
-  it('the automatic reload keeps its "Désactiver" on the left, greyed out while nothing is on', () => {
+  it('the automatic reload has no "Désactiver" while nothing is on, and its button says what it will do', () => {
     const markup = html(createElement(AutoReloadPanel, { tabId }))
-    expect(markup).toMatch(/<button type="button" class="tk-btn quiet danger" disabled="">Désactiver<\/button>/)
-    expect(markup).toContain('>Activer</button>')
+    expect(markup).not.toContain('Désactiver')
+    expect(markup).toContain(`>${t('auto-reload-panel.actualiser-toutes-les', { duration: t('auto-reload-panel.court-s', { count: 30 }) })}</button>`)
   })
 })
 

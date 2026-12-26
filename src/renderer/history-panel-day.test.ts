@@ -80,3 +80,38 @@ describe('a history longer than the panel loads', () => {
     expect([...container.querySelectorAll('.tk-status')].map((one) => one.textContent)).not.toContain(notice())
   })
 })
+
+// The lines of the sites are drawn among the pages: the keys act on the page of the line, not on the one at the same place in the list found.
+describe('the keys on a page of an unfolded site', () => {
+  const visit = (url: string, age: number): HistoryEntry => ({ url, title: url, visitCount: 1, lastVisitAt: NOW - age })
+  const found = [visit('https://a.example/1', 0), visit('https://b.example/', 1), visit('https://a.example/2', 2)]
+
+  async function unfolded() {
+    const view = await panel(found)
+    const dispatch = vi.fn(async () => undefined)
+    ;(window as unknown as { lucium: Partial<LuciumApi> }).lucium.dispatch = dispatch
+    const lines = () => [...view.container.querySelectorAll<HTMLElement>('.hist-pages .lp-main')]
+    const addresses = () => lines().map((line) => line.getAttribute('title'))
+    await click(lines()[0]!)
+    const press = async (address: string, key: string, init: KeyboardEventInit = {}) => {
+      const line = lines().find((one) => one.getAttribute('title') === address)!
+      await settle(() => void line.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init })))
+    }
+    return { dispatch, addresses, press }
+  }
+
+  it('⌘↩ opens that page behind', async () => {
+    const { dispatch, press } = await unfolded()
+    await press('https://a.example/1', 'Enter', { metaKey: true })
+    expect(dispatch.mock.calls).toEqual([[{ type: 'tab/open', url: 'https://a.example/1', background: true }]])
+  })
+
+  it('⌫ forgets that page and no other', async () => {
+    const { addresses, press } = await unfolded()
+    expect(addresses()).toContain('https://a.example/1')
+    await press('https://a.example/1', 'Backspace')
+    expect(addresses()).not.toContain('https://a.example/1')
+    expect(addresses()).toContain('https://a.example/2')
+    expect(addresses()).toContain('https://b.example/')
+  })
+})

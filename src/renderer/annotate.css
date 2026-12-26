@@ -9,6 +9,10 @@
 .annotate-size { font-size: var(--t-s); color: var(--text-2); font-variant-numeric: tabular-nums; }
 .annotate-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 14px; }
 .annotate-group { display: flex; align-items: center; gap: 4px; }
+/* Tools, colour, thickness, history: a rule between two groups; the tools are one segmented control. */
+.annotate-group + .annotate-group { padding-left: 14px; border-left: 1px solid var(--line-strong); }
+.annotate-tools { gap: 0; padding: 2px; border-radius: 10px; background: var(--hover); }
+.annotate-tools .annotate-tool:not(.on):not(:hover) { background: transparent; }
 .annotate-tool { padding: 5px 10px; border-radius: 8px; font-size: 13px; background: var(--hover); }
 .annotate-tool:hover:not(:disabled) { background: var(--active); }
 .annotate-tool.on { background: var(--accent); color: var(--on-accent); }
@@ -39,3 +43,4 @@
 
 /* The sheet « Partager la fenêtre annotée »: the whole picture, small. */
 .annotated-share .annotated-share-picture { display: block; width: 100%; max-height: 220px; object-fit: contain; border-radius: var(--r-s); background: var(--surface-2); }
+.annotate-actions .annotate-abandon { flex: none; margin: 0; }

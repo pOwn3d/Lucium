@@ -169,6 +169,8 @@ describe('the foot of the site panel', () => {
   it('holds the state of the connection only: no « Réglages du site… » link and no « Effacer ? » button (both exist elsewhere)', () => {
     const markup = page()
     expect(markup).toContain('class="scc-footer"')
+    // The state of the connection is read first, before the actions of the panel.
+    expect(markup.indexOf('class="scc-footer"')).toBeLessThan(markup.indexOf('class="scc-tiles"'))
     expect(markup).toContain('class="scc-secure')
     expect(markup).not.toContain('scc-site-settings')
     expect(markup).not.toContain('scc-more')

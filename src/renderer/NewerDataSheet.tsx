@@ -26,7 +26,7 @@ export function NewerDataSheet({ writer, running }: { writer: string; running: s
       title={t('newer-data.titre', { version: writer })}
       onCancel={() => act.closeOverlay()}
       footStart={
-        <Button variant="text" onClick={() => act.revealNewerDataCopy()}>
+        <Button variant="secondary" onClick={() => act.revealNewerDataCopy()}>
           {t(revealCopyKey(platform))}
         </Button>
       }
