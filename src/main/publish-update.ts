@@ -300,6 +300,8 @@ export interface PublishOptions {
   minTestHours: string | null
   /** `--security-fix "<reason>"`: the stable channel without the wait; the reason goes to the journal. */
   securityFix: string | null
+  /** `--security-version X.Y.Z`: written in the feed as `security`, the first version that fixes a flaw that is being exploited; `none` takes it off. */
+  securityVersion: string | null
   /** `--platform <system>`: the system the file is the installer of (win32-x64, win32-arm64, linux-x64, linux-arm64); null for the Mac, which publishes as it always did. */
   platform: string | null
   /** `--sha256 <sum>`, with `--platform`: the SHA-256 of the installer as the CI run logged it, compared with the file at hand. */
@@ -320,6 +322,7 @@ const VALUE_OPTIONS = {
   '--attestation': 'attestation',
   '--min-test-hours': 'minTestHours',
   '--security-fix': 'securityFix',
+  '--security-version': 'securityVersion',
   '--withdraw': 'withdraw',
   '--to': 'to',
   '--platform': 'platform',
@@ -370,6 +373,7 @@ export function parsePublishArgs(args: string[]): ParsedArgs {
     attestation: null,
     minTestHours: null,
     securityFix: null,
+    securityVersion: null,
     withdraw: null,
     to: null,
     platform: null,
@@ -420,6 +424,7 @@ export function parsePublishArgs(args: string[]): ParsedArgs {
       ['--attestation', 'attestation'],
       ['--min-test-hours', 'minTestHours'],
       ['--security-fix', 'securityFix'],
+      ['--security-version', 'securityVersion'],
       ['--sha256', 'sha256']
     ] as const
     for (const [flag, key] of ofThePublication) {
@@ -459,6 +464,8 @@ export interface PublishInput {
   minTestHours: number
   /** The reason the stable channel is reached without the wait, or null. */
   securityFix: string | null
+  /** `--security-version`: the first version that fixes a flaw that is being exploited, or `none`; absent, the feed keeps what the one in place says. */
+  securityVersion?: string
   /** The processor of the Mac build (`x64` for `--platform darwin-x64`); absent for the Apple silicon one, as it always was. It names the archive, the image, the records and the journal lane. */
   arch?: MacArch
   /** Set for the installer of Windows or Linux (`archive` is then that installer; the Mac's `app`, `installedApp`, `buildLog` and `buildRecord` are not read). Absent for the Mac. */
@@ -508,6 +515,10 @@ export function resolveInput(
   if (options.channel === TEST_CHANNEL && (options.securityFix !== null || options.minTestHours !== null)) {
     return { ok: false, message: `--security-fix and --min-test-hours are about the wait before the stable channel: they mean nothing on the channel "${TEST_CHANNEL}"` }
   }
+  // A copy marks its notice urgent only when the version offered carries the fix: a later one would be written and never believed.
+  if (options.securityVersion !== null && options.securityVersion !== NO_SECURITY && (!PLAIN_VERSION.test(options.securityVersion) || compareDotted(options.securityVersion, env.version) > 0)) {
+    return { ok: false, message: `--security-version is the first version that carries the fix, three numbers, ${env.version} or lower, or "${NO_SECURITY}" (got ${options.securityVersion})` }
+  }
   const arch = macArchOfPlatform(options.platform)
   if (options.platform !== null && arch === 'arm64') return resolveInstallerInput(options, options.platform, choice.channel, env, waited.hours)
   const archive = options.archive ? resolve(env.cwd, options.archive) : join(env.root, 'dist-drm', archiveNameOf(env.version, arch))
@@ -533,6 +544,7 @@ export function resolveInput(
       attestation: options.attestation ? resolve(env.cwd, options.attestation) : beside(attestationNameOf(env.version, arch)),
       minTestHours: waited.hours,
       securityFix: options.securityFix?.trim() ?? null,
+      ...(options.securityVersion === null ? {} : { securityVersion: options.securityVersion }),
       ...(arch === 'x64' ? { arch } : {})
     }
   }
@@ -576,6 +588,7 @@ function resolveInstallerInput(
       attestation: options.attestation ? resolve(env.cwd, options.attestation) : join(dirname(archive), installerAttestationNameOf(env.version, id)),
       minTestHours,
       securityFix: options.securityFix?.trim() ?? null,
+      ...(options.securityVersion === null ? {} : { securityVersion: options.securityVersion }),
       target: { id, kind: kind.kind, sha256: options.sha256 }
     }
   }
@@ -988,6 +1001,32 @@ export function feedWithWithdrawn(text: string, versions: readonly string[], red
       ? rest
       : { ...rest, expires: feedDate(new Date(redated.getTime() + FEED_VALIDITY_DAYS * 86_400_000)), releases: redatedReleases(rest['releases'], rest['currentRelease'], redated) }
   return `${JSON.stringify(versions.length > 0 ? { ...dated, [WITHDRAWN_KEY]: versions } : dated, null, 2)}\n`
+}
+
+/** The key of the release file that names the fix of an exploited flaw (shared/update-check.ts, `securityFixVersion`). */
+const SECURITY_KEY = 'security'
+
+/** The value of `--security-version` that takes the key off the feed. */
+const NO_SECURITY = 'none'
+
+/** The `security` version a feed carries, or null: the same plain version the installed copies accept, and nothing else. */
+export function securityOfFeed(text: string): string | null {
+  let feed: unknown
+  try {
+    feed = JSON.parse(text)
+  } catch {
+    // No feed, or one that is no JSON: it carries nothing. `readWithdrawn` and the checks of the feed in place say what is wrong with it.
+    return null
+  }
+  const fix = isRecord(feed) ? feed[SECURITY_KEY] : null
+  return typeof fix === 'string' && /^\d+(?:\.\d+){0,3}$/.test(fix) ? fix : null
+}
+
+/** The feed `text` with `version` as its `security` key, everything else kept, written as scripts/make-update-feed.mjs writes a feed. */
+export function feedWithSecurity(text: string, version: string): string {
+  const feed: unknown = JSON.parse(text)
+  if (!isRecord(feed)) throw new Error('the feed is not an object')
+  return `${JSON.stringify({ ...feed, [SECURITY_KEY]: version }, null, 2)}\n`
 }
 
 /** The date as Squirrel parses it and as update-feed-file.ts writes it: "2026-11-06T09:00:00Z", with no fraction of a second. */
@@ -1655,6 +1694,12 @@ export async function publish(input: PublishInput, deps: PublishDeps): Promise<P
     }
     // The versions withdrawn from this channel, which the feed lists for the copies that still run one (step 3b fills it).
     let carried: string[] = []
+    // The fix of an exploited flaw the feed names: the one asked for now, or the one the feed in place already names (step 3b), the higher of the two.
+    let security = input.securityVersion === undefined || input.securityVersion === NO_SECURITY ? null : input.securityVersion
+    const finalFeed = (): string => {
+      const listed = carried.length > 0 ? feedWithWithdrawn(made.stdout, carried) : made.stdout
+      return security === null ? listed : feedWithSecurity(listed, security)
+    }
 
     // 3b. What the channel offers now, read before anything is sent or replaced: see `replacementProblem`.
     const readInPlace = readFeedCommand(input.channel, input.sshKey)
@@ -1682,16 +1727,33 @@ export async function publish(input: PublishInput, deps: PublishDeps): Promise<P
       const journalText = deps.exists(input.journal) ? readOrFail(input.journal, 'the journal') : ''
       const inJournal = gate.withdrawnOn({ entries: gate.readJournal(journalText).entries, withdrawals: gate.readWithdrawals(journalText), channel: input.channelName, ...(target ? { platform: target.id } : macLane) })
       carried = withdrawnList([...listed.versions, ...inJournal], input.version)
-      if (carried.length > 0) {
-        deps.writeText(feedFile, feedWithWithdrawn(made.stdout, carried))
-        ok(`${feedFile} written again with the versions withdrawn from this channel (${carried.join(', ')}): a copy that runs one of them is told so`)
+      // Carried like the list above, or the next publication would drop the urgency for the copies that are still below the fix.
+      if (inPlaceSigned === null && input.securityVersion === undefined && securityOfFeed(inPlace.stdout) !== null) say('  warning: the feed in place names the fix of an exploited flaw but carries no signature by a key of the feed: it is not carried; give --security-version if it still holds')
+      const keptFix = input.securityVersion === NO_SECURITY ? null : securityOfFeed(inPlaceSigned ?? '')
+      if (keptFix !== null) {
+        // After a withdrawal the next version may be the older code under a new number: inheriting the mention would announce a fix it does not
+        // hold, dropping it would end the urgency without a word. Only the maintainer knows, so the option says it.
+        const withdrawnFix = carried.includes(keptFix)
+        const offered = offeredNow?.version ?? input.version
+        if (keptFix !== input.version && (withdrawnFix || compareDotted(offered, keptFix) < 0)) {
+          if (input.securityVersion === undefined) {
+            const why = withdrawnFix ? `${keptFix} was withdrawn from this channel` : `the channel is at ${offered}, below it`
+            fail(`the feed in place says ${keptFix} fixes a flaw that is being exploited, and ${why}: ${input.version} may not hold the fix, so nothing is sent. Run again with --security-version <the first version that carries the fix, ${input.version} or lower> if it does, with --security-version ${NO_SECURITY} if it does not`)
+          }
+        } else if (security === null || compareDotted(keptFix, security) > 0) security = keptFix
       }
+      if (carried.length > 0) {
+        deps.writeText(feedFile, finalFeed())
+        ok(`${feedFile} written again with the versions withdrawn from this channel (${carried.join(', ')}): a copy that runs one of them is told so`)
+      } else if (security !== null && !dryRun) deps.writeText(feedFile, finalFeed())
+      if (input.securityVersion === NO_SECURITY) ok(`the feed names no fix of an exploited flaw (--security-version ${NO_SECURITY})`)
+      if (security !== null) ok(`the feed says ${security} fixes a flaw that is being exploited: a copy below it is told the update is urgent`)
     } else say('  --  then the version and the SHA-256 that feed names are compared with this archive: the same version with another archive, or a higher version, stops everything here; and the versions withdrawn from the channel (the feed in place, the journal) are written in the feed')
 
     // 3c. The signature, once the feed says all it will say: a copy believes a feed only when a key it carries signed it. The private key is read
     // here and nowhere else; a key that is missing, or that the builds do not carry the public half of, stops everything before anything is sent.
     begin('Sign the feed', [], false)
-    const signedFeed = deps.feedKeys.sign(carried.length > 0 ? feedWithWithdrawn(made.stdout, carried) : made.stdout)
+    const signedFeed = deps.feedKeys.sign(finalFeed())
     if (!signedFeed.ok) fail(`the feed is not signed, so nothing is sent:\n    ${signedFeed.problem}`)
     ok(`signed with ${signedFeed.keys} key(s): the installed copies read only what was signed`)
     if (dryRun) say(`  --  ${feedFile} is not written in a dry run`)
@@ -2069,7 +2131,13 @@ export async function withdraw(input: WithdrawInput, deps: Pick<PublishDeps, 'sa
         offered = 'earlier version'
         wentBackTo = to
       }
-      if (writeFeed(feedWithWithdrawn(keptSource, list, deps.now()), release, list, `the feed of ${to} was not put back`, `the one of ${to}`, wentBack)) {
+      // The urgency follows the channel back: the kept feed predates the fix, and the next publication only reads the feed in place.
+      const inPlaceSigned = deps.feedKeys.signedPart(current.stdout)
+      if (inPlaceSigned === null && securityOfFeed(current.stdout) !== null) say('  warning: the feed in place names the fix of an exploited flaw but carries no signature by a key of the feed: it is not carried; give --security-version again at the next publication')
+      const fix = securityOfFeed(inPlaceSigned ?? '')
+      const keptFix = securityOfFeed(keptSource)
+      const source = fix !== null && (keptFix === null || compareDotted(fix, keptFix) > 0) ? feedWithSecurity(keptSource, fix) : keptSource
+      if (writeFeed(feedWithWithdrawn(source, list, deps.now()), release, list, `the feed of ${to} was not put back`, `the one of ${to}`, wentBack)) {
         const answer = statusOf(target.archiveUrl)
         if (answer !== '200') fail(`${target.archiveUrl} answers ${answer} and not 200: the feed names an archive that does not answer`)
         ok(`the feed online offers ${to}, lists as withdrawn: ${list.join(', ')}, and its archive answers`)

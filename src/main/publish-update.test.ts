@@ -319,12 +319,12 @@ describe('the file of the servers', () => {
 
 describe('the arguments', () => {
   it('default to the test channel, a real run and nothing else', () => {
-    expect(parsePublishArgs([])).toEqual({ ok: true, options: { archive: null, channel: 'test', dryRun: false, help: false, app: null, installedApp: null, sshKey: null, buildLog: null, config: null, noDmg: false, journal: null, buildRecord: null, engineRun: null, noEngineRun: null, attestation: null, minTestHours: null, securityFix: null, withdraw: null, to: null, platform: null, sha256: null } })
+    expect(parsePublishArgs([])).toEqual({ ok: true, options: { archive: null, channel: 'test', dryRun: false, help: false, app: null, installedApp: null, sshKey: null, buildLog: null, config: null, noDmg: false, journal: null, buildRecord: null, engineRun: null, noEngineRun: null, attestation: null, minTestHours: null, securityFix: null, securityVersion: null, withdraw: null, to: null, platform: null, sha256: null } })
   })
 
   it('read the archive, the flag and the options with a value (separate or after "=")', () => {
     const parsed = parsePublishArgs(['dist-drm/a.zip', '--dry-run', '--channel', 'stable', '--ssh-key=/k', '--app', '/a.app', '--installed-app', '/i.app', '--build-log', '/log', '--config', '/c.json'])
-    expect(parsed).toEqual({ ok: true, options: { archive: 'dist-drm/a.zip', channel: 'stable', dryRun: true, help: false, app: '/a.app', installedApp: '/i.app', sshKey: '/k', buildLog: '/log', config: '/c.json', noDmg: false, journal: null, buildRecord: null, engineRun: null, noEngineRun: null, attestation: null, minTestHours: null, securityFix: null, withdraw: null, to: null, platform: null, sha256: null } })
+    expect(parsed).toEqual({ ok: true, options: { archive: 'dist-drm/a.zip', channel: 'stable', dryRun: true, help: false, app: '/a.app', installedApp: '/i.app', sshKey: '/k', buildLog: '/log', config: '/c.json', noDmg: false, journal: null, buildRecord: null, engineRun: null, noEngineRun: null, attestation: null, minTestHours: null, securityFix: null, securityVersion: null, withdraw: null, to: null, platform: null, sha256: null } })
     expect(parsePublishArgs(['--config=/d.json'])).toMatchObject({ ok: true, options: { config: '/d.json' } })
     expect(parsePublishArgs(['--help'])).toMatchObject({ ok: true, options: { help: true } })
   })
@@ -1902,6 +1902,81 @@ describe('the journal of the publications', () => {
 })
 
 // A copy believes a feed only when a key it carries signed it: the publication signs what it writes, and checks that the web answers those bytes.
+describe('the fix of an exploited flaw named in the feed', () => {
+  const inPlace = (security: unknown): string =>
+    signedFeed(writtenFeed({ currentRelease: '1.0.0', security, releases: [{ version: '1.0.0', updateTo: { version: '1.0.0', url: ARCHIVE_URL.replace(VERSION, '1.0.0'), sha256: OTHER_HASH, size: 7 } }] }))
+  const sent = async (input: Partial<PublishInput>, change: Parameters<typeof world>[0] = {}): Promise<unknown> => {
+    const w = world(change)
+    await publish({ ...INPUT, ...input }, w.deps)
+    return (JSON.parse(TEST_FEED_KEYS.signedPart(w.written[FEED_FILE] as string) as string) as { security?: unknown }).security
+  }
+
+  it('is written in the signed feed when --security-version names it, and absent otherwise', async () => {
+    expect(await sent({ securityVersion: VERSION })).toBe(VERSION)
+    expect(await sent({})).toBeUndefined()
+  })
+
+  it('is carried from the signed feed in place to the next publication, and never lowered', async () => {
+    expect(await sent({}, { results: { 'read-feed': done(inPlace('1.0.0')) } })).toBe('1.0.0')
+    expect(await sent({ securityVersion: VERSION }, { results: { 'read-feed': done(inPlace('1.0.0')) } })).toBe(VERSION)
+    expect(await sent({ securityVersion: '0.9.0' }, { results: { 'read-feed': done(inPlace('1.0.0')) } })).toBe('1.0.0')
+  })
+
+  it('is not taken from a feed nobody signed here, nor when it is no version', async () => {
+    const unsigned = writtenFeed({ currentRelease: '1.0.0', security: '1.0.0', releases: [{ version: '1.0.0', updateTo: { version: '1.0.0', url: ARCHIVE_URL.replace(VERSION, '1.0.0'), sha256: OTHER_HASH, size: 7 } }] })
+    expect(await sent({}, { results: { 'read-feed': done(unsigned) } })).toBeUndefined()
+    const w = world({ results: { 'read-feed': done(unsigned) } })
+    await publish(INPUT, w.deps)
+    expect(w.said.join('\n')).toContain('it is not carried; give --security-version if it still holds')
+    expect(await sent({}, { results: { 'read-feed': done(inPlace('soon')) } })).toBeUndefined()
+  })
+
+  // What the channel holds after a withdrawal: the version offered, the fix its feed still names, the versions it lists as withdrawn.
+  const channel = (offered: string, security: string, withdrawn: string[] = []): Parameters<typeof world>[0] => ({
+    results: {
+      'read-feed': done(
+        signedFeed(writtenFeed({ currentRelease: offered, security, ...(withdrawn.length > 0 ? { withdrawn } : {}), releases: [{ version: offered, updateTo: { version: offered, url: ARCHIVE_URL.replace(VERSION, offered), sha256: offered === VERSION ? HASH : OTHER_HASH, size: offered === VERSION ? SIZE : 7 } }] }))
+      )
+    }
+  })
+  const refused = async (change: Parameters<typeof world>[0]): Promise<void> => {
+    const w = world(change)
+    expect(await publish(INPUT, w.deps)).toMatchObject({ ok: false, step: 'Read what the channel offers now', published: 'nothing', problem: expect.stringMatching(/--security-version none/) })
+    expect(w.kinds()).not.toContain('make-staging')
+  }
+
+  it.each([
+    ['names a withdrawn version, although the version offered is above it', channel('1.0.1', '1.0.0', ['1.0.0'])],
+    ['is above what the channel went back to, whether or not its number is listed as withdrawn', channel('1.0.0', '1.0.1')],
+    ['is above the version that is published again', channel(VERSION, '99.0.0')]
+  ])('is not inherited, nor dropped, without the option when it %s', async (_name, change) => {
+    await refused(change)
+  })
+
+  it('is what the option says when the one in place is in doubt: the value given, even lower, or nothing with "none"', async () => {
+    const back = channel('1.0.0', '1.0.1', ['1.0.1'])
+    expect(await sent({ securityVersion: '1.0.0' }, back)).toBe('1.0.0')
+    expect(await sent({ securityVersion: VERSION }, back)).toBe(VERSION)
+    expect(await sent({ securityVersion: 'none' }, back)).toBeUndefined()
+  })
+
+  it('is taken off by "none", and kept without a question when the version that carries it is published again', async () => {
+    expect(await sent({ securityVersion: 'none' }, { results: { 'read-feed': done(inPlace('1.0.0')) } })).toBeUndefined()
+    expect(await sent({}, channel('1.0.0', VERSION, [VERSION]))).toBe(VERSION)
+  })
+
+  it('takes three numbers, the version published or a lower one, and is no option of a withdrawal', () => {
+    const resolved = (args: string[]): { ok: boolean; message?: string } => {
+      const parsed = parsePublishArgs(args)
+      if (!parsed.ok) return parsed
+      return resolveInput(parsed.options, { cwd: '/repo', root: '/repo', home: '/home/me', version: VERSION, servers: SERVERS })
+    }
+    for (const value of ['soon', '1.0', '99.0.0']) expect(resolved(['--security-version', value]), value).toMatchObject({ ok: false, message: expect.stringMatching(/--security-version is the first version/) })
+    for (const value of [VERSION, 'none']) expect(resolved(['--security-version', value]), value).toMatchObject({ ok: true, input: { securityVersion: value } })
+    expect(parsePublishArgs(['--withdraw', '1.0.1', '--security-version', '1.0.0'])).toMatchObject({ ok: false, message: expect.stringMatching(/--security-version is an option of the publication/) })
+  })
+})
+
 describe('the signature of the feed that is published', () => {
   const refusing = (problem: string): PublishDeps['feedKeys'] => ({ sign: () => ({ ok: false, problem }), signedPart: () => null })
 
