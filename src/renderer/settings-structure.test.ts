@@ -631,11 +631,12 @@ describe('the optional features', () => {
   })
 
   it('draw the switch of each feature to add in « Fonctions en option » only: no category draws its row or its switch any more', () => {
-    for (const id of CATALOGUE_FEATURES) {
-      const feature = featureById(id)
-      for (const pane of SETTINGS_PAGES.filter((candidate) => candidate !== 'features')) {
-        for (const snapshot of variants()) {
-          const html = markup(pane, snapshot)
+    // Each page is drawn once, then asked about every feature: drawing it again for each feature runs past the time limit on a loaded machine.
+    for (const pane of SETTINGS_PAGES.filter((candidate) => candidate !== 'features')) {
+      for (const snapshot of variants()) {
+        const html = markup(pane, snapshot)
+        for (const id of CATALOGUE_FEATURES) {
+          const feature = featureById(id)
           // The one mirror of « Mon Lucium » carries the key of its feature, without its label: the line stays in « Fonctions en option ».
           if (!(pane === 'appearance' && (APPEARANCE_MIRROR_KEYS as readonly string[]).includes(feature.key))) expect(html, `${id} dans ${pane}`).not.toContain(`data-setting="${feature.key}"`)
           expect(html, `${id} dans ${pane}`).not.toContain(`aria-label="${escaped(feature.label)}"`)
