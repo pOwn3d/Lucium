@@ -1,8 +1,15 @@
 // Erasing what a profile holds, and cleaning the profiles no space uses. No Electron here: the session, the history and the open tabs
 // come in through `ProfileEraseDeps`, so each rule is tested with stand-ins (profile-erase.test.ts).
 
+import { TIMED_OUT, withDeadline } from '@shared/deadline'
 import { t, tp } from '@shared/i18n'
 import { forgetTranslations } from './translation-traces'
+
+/**
+ * How long the session may take to erase. It can wait for ever: when macOS asks for the keychain item of the cookies (a build whose signature it
+ * does not know), Chromium's cookie store answers nothing until the person does, `clearData` included.
+ */
+export const ERASE_LIMIT_MS = 60_000
 
 export interface ProfileEraseDeps {
   /** The offline copies of the pages read in the profile's session; answers whether nothing of them is left on disk. */
@@ -28,7 +35,8 @@ export async function eraseProfile(deps: ProfileEraseDeps, profileId: string): P
   // Why the session was not cleared, if it was not.
   let sessionKept: string | null = null
   try {
-    await deps.clearEngine(profileId)
+    // The erasure cannot be stopped: past the limit it may still finish, and the profile, kept listed, can be deleted again.
+    if ((await withDeadline(ERASE_LIMIT_MS, () => deps.clearEngine(profileId))) === TIMED_OUT) throw new Error(t('profile-erase.pas-de-reponse-du-moteur'))
   } catch (error) {
     console.error(`[profile] cannot erase the cookies and storage of profile ${profileId}:`, error)
     sessionKept = String((error as Error)?.message ?? error)
