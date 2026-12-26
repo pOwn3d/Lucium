@@ -201,7 +201,8 @@ if (smoke) {
 }
 
 // macOS delivers links from other apps before the window exists: keep them until the browser is ready. Elsewhere they are in the command line
-// of the first launch (a second launch hands its own to the first one, see 'second-instance').
+// of the first launch, which is also where a person who starts the program with addresses puts them, on every system (a second launch hands its own
+// to the first one, see 'second-instance').
 const pendingExternalUrls = new WaitingLinks(platform.commandLineLinks(process.argv))
 let openExternalUrl: ((url: string) => void) | null = null
 let flushDeferredLinks: () => void = () => {}

@@ -7,6 +7,7 @@
 
 import './styles.css'
 import './settings.css'
+import './forced-colors.css'
 import { t } from '@shared/i18n'
 import { languageFromAddress } from './document-language'
 import type { BarPopover, LaserStyle, PageAnnotateApi, PageAnnotateState, PageBrush, PageColor, PageEdit, PageNote, PageTool } from '@shared/page-annotate'

@@ -3,6 +3,7 @@
 // The stream comes from getDisplayMedia, and the main process grants that window only (main/shell/window-share.ts). Nothing is recorded: the
 // elements live in this page's memory. The brush and the edit commands (undo, redo, clear) come from the command window through the main process.
 
+import './forced-colors.css'
 import { t } from '@shared/i18n'
 import { languageFromAddress } from './document-language'
 import {

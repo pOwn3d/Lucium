@@ -284,17 +284,19 @@ describe('menu, shortcuts and words', () => {
     expect(createPlatform('darwin').settingsLink('disk-access')).toContain('x-apple.systempreferences')
   })
 
-  it('takes the links of the command line only where the system has no event for them', () => {
-    const argv = ['lucium', 'https://example.org/', '--flag']
-    expect(createPlatform('darwin').commandLineLinks(argv)).toEqual([])
+  it('takes every address of the command line of the first launch, on macOS too, as a second launch does', () => {
+    const argv = ['lucium', 'https://example.org/', '--flag', 'http://example.com/a']
+    expect(createPlatform('darwin').commandLineLinks(argv)).toEqual(['https://example.org/', 'http://example.com/a'])
+    expect(createPlatform('linux').commandLineLinks(argv)).toEqual(['https://example.org/', 'http://example.com/a'])
+    argv.splice(3)
     expect(createPlatform('win32').commandLineLinks(argv)).toEqual(['https://example.org/'])
     expect(createPlatform('linux').commandLineLinks(argv)).toEqual(['https://example.org/'])
     // A command by address (`lucium://`) given to the first launch is a link too, as on macOS, where the event brings it.
     expect(createPlatform('linux').commandLineLinks(['lucium', 'lucium://new-tab'])).toEqual(['lucium://new-tab'])
-    expect(createPlatform('darwin').commandLineLinks(['lucium', 'lucium://new-tab'])).toEqual([])
+    expect(createPlatform('darwin').commandLineLinks(['lucium', 'lucium://new-tab'])).toEqual(['lucium://new-tab'])
   })
 
-  it('opens a file handed as a file: address on Windows and Linux, and nothing from the command line on macOS', () => {
+  it('opens a file handed as a file: address on Windows and Linux, and no file: address on macOS', () => {
     const argv = ['lucium', 'file:///home/jane/a.pdf']
     expect(createPlatform('linux').commandLineLinks(argv)).toEqual(['file:///home/jane/a.pdf'])
     expect(createPlatform('win32').commandLineLinks(argv)).toEqual(['file:///home/jane/a.pdf'])

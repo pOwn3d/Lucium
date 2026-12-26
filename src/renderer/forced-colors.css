@@ -90,6 +90,37 @@
   :root .lu-gauge span { outline: 1px solid ButtonText; outline-offset: -1px; }
   :root .lu-gauge span.on { background: Highlight; }
 
+  /* The small windows. About, the floating video, the call window: an edge where a fill made it. */
+  .about-card,
+  .fv-foot,
+  .fv-search { outline: 1px solid CanvasText; outline-offset: -1px; }
+  :root .about-btn,
+  body.call-window .cw-ask button { outline: 1px solid ButtonText; outline-offset: -1px; }
+  /* The floating video draws its progress and its sliders with fills. floating-video.css loads after this sheet in the build: `:root` adds the weight. */
+  .fv-progress { outline: 1px solid CanvasText; }
+  :root .fv-progress i { background: Highlight; }
+  .fv-slider { outline: 1px solid ButtonText; }
+  .fv-seek::-webkit-slider-runnable-track { outline: 1px solid ButtonText; }
+  :root .fv-slider::-webkit-slider-thumb,
+  :root .fv-seek::-webkit-slider-thumb { background: ButtonText; }
+  /* The pressed control of these windows. The focus ring stays the one of the sheet of the window. */
+  :root .fv-icon[aria-pressed='true']:not(:focus-visible),
+  :root .ws-segment button[aria-pressed='true']:not(:focus-visible),
+  :root .ws-tools button[aria-pressed='true']:not(:focus-visible),
+  :root .ws-swatch[aria-pressed='true']:not(:focus-visible),
+  :root .ws-width[aria-pressed='true']:not(:focus-visible),
+  :root .page-annotate-bar [aria-pressed='true']:not(:focus-visible),
+  :root .page-annotate-popover [aria-pressed='true']:not(:focus-visible),
+  :root .settings-window .xp-filters [aria-pressed='true']:not(:focus-visible) { outline: 2px solid Highlight; outline-offset: -2px; }
+  /* The colours of the strokes are what these buttons say: the system must not replace them. The widths are drawn by a fill. */
+  .ws-swatch,
+  .page-annotate-swatch,
+  .page-annotate-dot,
+  .page-annotate-dot-color { forced-color-adjust: none; }
+  :root .ws-width span,
+  :root .page-annotate-line,
+  :root .page-annotate-line-2 { background: CanvasText; }
+
   /* Buttons and links that are drawn without an edge. */
   .settings-window .button { outline: 1px solid ButtonText; outline-offset: -1px; }
   .settings-window .button:disabled { outline-color: GrayText; color: GrayText; }

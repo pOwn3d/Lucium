@@ -14,6 +14,9 @@ import settings from './settings.tsx?raw'
 import littlearc from './littlearc.tsx?raw'
 import taskmanager from './taskmanager.tsx?raw'
 
+const pages = import.meta.glob('./*.html', { query: '?raw', import: 'default', eager: true }) as Record<string, string>
+const scripts = import.meta.glob(['./*.ts', './*.tsx', '!./*.test.ts', '!./*.test.tsx'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>
+
 const code = sheet.replace(/\/\*[\s\S]*?\*\//g, '')
 const BLOCK = /@media \(forced-colors: active\)\s*\{((?:[^{}]*\{[^{}]*\})*)\s*\}/g
 const inside = [...code.matchAll(BLOCK)].map((m) => m[1]!).join('\n')
@@ -65,7 +68,24 @@ const SURFACES: Record<string, { selector: string; does: RegExp }> = {
   'the edge of a switch of the new interface': { selector: ':root .lu-switch {', does: /outline:\s*1px solid ButtonText/ },
   'a switch of the new interface that is on': { selector: ":root .lu-switch[aria-checked='true'] {", does: /background:\s*Highlight/ },
   'a checkbox that is checked': { selector: ":root .lu-check input[type='checkbox']:checked {", does: /background:\s*Highlight/ },
-  'a segment of the gauge of strength that is lit': { selector: ':root .lu-gauge span.on {', does: /background:\s*Highlight/ }
+  'a segment of the gauge of strength that is lit': { selector: ':root .lu-gauge span.on {', does: /background:\s*Highlight/ },
+  // The small windows: About, the floating video, the call window, the bars of the drawing on a shared window and on a page, the Extensions page.
+  'the edge of the cards of About': { selector: '.about-card', does: EDGE },
+  'the edge of a button of About': { selector: ':root .about-btn {', does: /outline:\s*1px solid ButtonText/ },
+  'the edge of the bar of the floating video': { selector: '.fv-foot', does: EDGE },
+  'the played part of the floating video': { selector: '.fv-progress i', does: /background:\s*Highlight/ },
+  // The track of the seek bar is a gradient, which forced colours drop: without an edge only the thumb is left.
+  'the edge of the seek track of the floating video': { selector: '.fv-seek::-webkit-slider-runnable-track', does: /outline:\s*1px solid ButtonText/ },
+  'the thumb of the sliders of the floating video': { selector: '.fv-slider::-webkit-slider-thumb', does: /background:\s*ButtonText/ },
+  'the edge of an answer of the call window': { selector: 'body.call-window .cw-ask button', does: /outline:\s*1px solid ButtonText/ },
+  'the pressed control of the floating video': { selector: ".fv-icon[aria-pressed='true']", does: MARK },
+  'the pressed tool of a shared window': { selector: ".ws-tools button[aria-pressed='true']", does: MARK },
+  'the pressed mode of a shared window': { selector: ".ws-segment button[aria-pressed='true']", does: MARK },
+  'the chosen colour of a shared window': { selector: ".ws-swatch[aria-pressed='true']", does: MARK },
+  'the chosen width of a shared window': { selector: ".ws-width[aria-pressed='true']", does: MARK },
+  'the pressed tool of the drawing on a page': { selector: ".page-annotate-bar [aria-pressed='true']", does: MARK },
+  'the chosen entry of a popover of the drawing on a page': { selector: ".page-annotate-popover [aria-pressed='true']", does: MARK },
+  'the pressed filter of the Extensions page': { selector: ".xp-filters [aria-pressed='true']", does: MARK }
 }
 
 describe('forced-colors.css', () => {
@@ -115,6 +135,19 @@ describe('forced-colors.css', () => {
     expect(source).toContain("import './forced-colors.css'")
   })
 
+  // Every page of the interface, read from the folder: a new window cannot be forgotten.
+  it.each(Object.keys(pages))('is loaded by the script of %s', (page) => {
+    const script = /<script[^>]*\ssrc="\.\/([\w-]+\.tsx?)"/.exec(pages[page]!)?.[1]
+    expect(script, page).toBeDefined()
+    expect(scripts[`./${script}`]).toContain("import './forced-colors.css'")
+  })
+
+  // A colour the user picks for a stroke is the content of its button: replaced by the system, every swatch would look the same.
+  it.each(['.ws-swatch', '.page-annotate-swatch', '.page-annotate-dot', '.page-annotate-dot-color'])('leaves their colour to the swatches %s', (name) => {
+    const kept = rules.filter((r) => /forced-color-adjust:\s*none/.test(r.body)).flatMap((r) => r.selector.split(/\s*,\s*/))
+    expect(kept).toContain(name)
+  })
+
   // A rule of the sheets that load after this one wins on weight (the specificity), not on its place in the media block: a rule that only exists is not enough.
   describe('weighs more than the rules of the other sheets that it must beat', () => {
     const parts = (selector: string) => selector.split(/,(?![^(]*\))/).map((part) => part.trim())
@@ -157,6 +190,15 @@ describe('forced-colors.css', () => {
       const theirs = rulesOfSheet(uiSheet).flatMap((r) => parts(r.selector))
       const lost = mine.flatMap((s) => theirs.filter((t) => `:root ${t}` === s && !heavier(weight(s), weight(t))).map((t) => `${s} [${weight(s)}] does not beat ${t} [${weight(t)}]`))
       expect(lost).toEqual([])
+    })
+
+    // floating-video.css loads after this sheet in the build: at equal weight its white fill wins.
+    it.each(['.fv-progress i', '.fv-slider::-webkit-slider-thumb', '.fv-seek::-webkit-slider-thumb'])('on the fill of the floating video %s', (name) => {
+      const fills = (body: string) => /(?<![-\w])background\s*:/.test(body)
+      const mine = rules.filter((r) => fills(r.body)).flatMap((r) => parts(r.selector)).filter((s) => s.replace(/^:root /, '') === name)
+      const theirs = elsewhere.filter((r) => r.name === './floating-video.css' && fills(r.body)).flatMap((r) => parts(r.selector)).filter((s) => s === name)
+      expect(theirs.length).toBeGreaterThan(0)
+      expect(mine.some((m) => theirs.every((t) => heavier(weight(m), weight(t)))), `${mine.join(', ')} does not beat ${name}`).toBe(true)
     })
 
     it('on every rule that sets the colour of a link-button', () => {

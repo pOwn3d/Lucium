@@ -6,6 +6,7 @@ import { api, useSnapshot } from './api'
 import { FloatingVideoBar } from './FloatingVideoBar'
 import type { FloatingVideoCommand } from '@shared/floating-video'
 import './floating-video.css'
+import './forced-colors.css'
 import { lockDocumentDrops } from './surface'
 
 lockDocumentDrops()

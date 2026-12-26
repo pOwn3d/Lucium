@@ -274,7 +274,7 @@ export function isAbsolutePath(path: string, platform: PlatformId = 'darwin'): b
 /**
  * The web addresses in a command line, and the commands by address (`lucium://open?url=…`, shared/automation-url.ts), which reach the application the
  * way a link does. Elsewhere than macOS, a link another application opens arrives there (a first launch, or the second instance that hands it over);
- * macOS delivers it through an event instead. `fileAddresses` also reads a `file:` address, which only a system other than macOS hands over that way.
+ * macOS delivers it through an event instead, and its command line holds what a person wrote when starting the program. `fileAddresses` also reads a `file:` address, which only a system other than macOS hands over that way.
  */
 export function linksFromArgv(argv: readonly string[], fileAddresses = false): string[] {
   return argv.flatMap((arg) => {
