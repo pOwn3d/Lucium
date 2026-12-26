@@ -6,7 +6,7 @@ public struct SyncDeviceInfo: Equatable, Sendable {
         case mac, ios
         /// A PC that listens like a Mac (carte 1955).
         case windows
-        /// Read ahead of the desktop: a Linux computer still says `mac` until this application is out (card 2158).
+        /// A Linux computer. The desktop sends it from the version after 1.1.29: an older build of this application refuses it.
         case linux
         /// Whether it is a computer that listens (not the iPhone), the side an iPhone pairs with.
         public var listens: Bool { self != .ios }
