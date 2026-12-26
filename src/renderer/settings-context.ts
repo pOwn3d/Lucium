@@ -86,3 +86,9 @@ export type FeatureFilter = 'all' | 'on' | 'off'
  * of a search, an address, another page. Without it (the page drawn alone), the page keeps its own.
  */
 export const FeatureFilterContext = createContext<{ filter: FeatureFilter; choose: (filter: FeatureFilter) => void; view: FeatureView; setView: (view: FeatureView) => void } | null>(null)
+
+/**
+ * Whether the window shows a subpage on its own: a list with nothing anywhere then says so once, as a whole page. Drawn any other way (a search,
+ * « Réglages modifiés »), the lists keep their own lines.
+ */
+export const OwnSubpageContext = createContext(false)

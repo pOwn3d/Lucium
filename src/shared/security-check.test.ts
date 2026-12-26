@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { setKeyPlatform, setLanguage } from './i18n'
 import { defaultSettings, type Settings } from './model'
-import { CHECK_AREAS, SENSITIVE_PERMISSIONS, checksToReview, securityCheck, securityCheckSummary, sitesAllowedSensitive, type SecurityFacts } from './security-check'
+import { CHECK_AREAS, SENSITIVE_PERMISSIONS, checksToReview, securityCheck, securityCheckSummary, sitesAllowedSensitive, type SecurityFacts, checkTarget } from './security-check'
 
 afterEach(() => {
   setLanguage('fr')
@@ -136,5 +136,21 @@ describe('the lines of the security check', () => {
     const before = JSON.stringify(input)
     securityCheck(input)
     expect(JSON.stringify(input)).toBe(before)
+  })
+})
+
+describe('where « Régler… » leads', () => {
+  it('names the page and the setting of a line', () => {
+    expect(checkTarget({ where: 'thirdPartyCookies' })).toEqual({ pane: 'protection', key: 'blockThirdPartyCookies' })
+    expect(checkTarget({ where: 'sendGpc' })).toEqual({ pane: 'protection', key: 'sendGpc' })
+    expect(checkTarget({ where: 'sitePermissions' })).toEqual({ pane: 'protection', sub: 'permissions' })
+  })
+
+  it('names the group, for a place that is no setting', () => {
+    expect(checkTarget({ where: 'extensions' })).toEqual({ pane: 'tools', group: 'extensions' })
+  })
+
+  it('leads nowhere for a line that names no place', () => {
+    expect(checkTarget({})).toBeNull()
   })
 })

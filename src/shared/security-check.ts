@@ -8,7 +8,9 @@ import { systemOffers } from './settings-platform'
 import { autoUpdateKey, autoUpdateOn } from './platform'
 import { adsBlockingOn } from './blocker'
 import { tp, t, type MessageKey } from './i18n'
-import type { EngineInfo, ExtensionInfo } from './ipc'
+import type { EngineInfo, ExtensionInfo, SettingsPage } from './ipc'
+import { categoryOfKey, type SettingKey } from './settings-catalog'
+import { SETTINGS_PLACES, type SettingsPlace } from './settings-path'
 import type { PermissionDecision, Settings } from './model'
 import { sitesWithAnswers } from './permissions'
 
@@ -27,7 +29,7 @@ export interface CheckRow {
   /** One sentence, in the language of the moment. */
   text: string
   /** Where the line is set, when a setting changes it (the id of a place of `SETTINGS_PLACES`, shared/settings-path.ts). */
-  where?: 'protection' | 'blockers' | 'thirdPartyCookies' | 'forgetUnusedPermissions' | 'lock' | 'passwords' | 'extensions' | 'autoUpdate'
+  where?: 'httpsUpgrade' | 'sendGpc' | 'stripTrackingParams' | 'reduceFingerprint' | 'blockers' | 'thirdPartyCookies' | 'forgetUnusedPermissions' | 'lock' | 'passwords' | 'extensions' | 'autoUpdate' | 'sitePermissions'
 }
 
 /** What the lines are read from: the settings, the answers to the sites, the extensions as the interface lists them, and the engine. */
@@ -83,7 +85,7 @@ export function securityCheck(facts: SecurityFacts): CheckRow[] {
   const remembered = sitesWithAnswers(facts.sitePermissions as Record<string, Record<string, PermissionDecision>>).length
   rows.push(remembered === 0 ? { id: 'perm-none', area: 'permissions', status: 'good', text: t('security-check.perm-none') } : { id: 'perm-sites', area: 'permissions', status: 'info', text: tp('security-check.perm-sites', remembered) })
   const sensitive = sitesAllowedSensitive(facts.sitePermissions)
-  if (sensitive > 0) rows.push({ id: 'perm-sensitive', area: 'permissions', status: 'check', text: tp('security-check.perm-sensitive', sensitive) })
+  if (sensitive > 0) rows.push({ id: 'perm-sensitive', area: 'permissions', status: 'check', text: tp('security-check.perm-sensitive', sensitive), where: 'sitePermissions' })
   rows.push(
     settings.forgetUnusedPermissionsDays > 0
       ? { id: 'perm-forget', area: 'permissions', status: 'good', text: t('security-check.perm-forget-on', { days: String(settings.forgetUnusedPermissionsDays) }), where: 'forgetUnusedPermissions' }
@@ -92,11 +94,11 @@ export function securityCheck(facts: SecurityFacts): CheckRow[] {
 
   // Protection: the blocker and the privacy options, each said on or off.
   rows.push(switched('protection', adsBlockingOn(settings), 'prot-blocker', 'security-check.prot-blocker-on', 'security-check.prot-blocker-off', 'blockers'))
-  rows.push(switched('protection', settings.httpsUpgrade, 'prot-https', 'security-check.prot-https-on', 'security-check.prot-https-off', 'protection'))
+  rows.push(switched('protection', settings.httpsUpgrade, 'prot-https', 'security-check.prot-https-on', 'security-check.prot-https-off', 'httpsUpgrade'))
   rows.push(switched('protection', settings.blockThirdPartyCookies, 'prot-cookies', 'security-check.prot-cookies-on', 'security-check.prot-cookies-off', 'thirdPartyCookies'))
-  rows.push(switched('protection', settings.stripTrackingParams, 'prot-params', 'security-check.prot-params-on', 'security-check.prot-params-off', 'protection'))
-  rows.push(switched('protection', settings.sendGpc, 'prot-gpc', 'security-check.prot-gpc-on', 'security-check.prot-gpc-off', 'protection'))
-  rows.push(switched('protection', settings.reduceFingerprint, 'prot-fingerprint', 'security-check.prot-fingerprint-on', 'security-check.prot-fingerprint-off', 'protection'))
+  rows.push(switched('protection', settings.stripTrackingParams, 'prot-params', 'security-check.prot-params-on', 'security-check.prot-params-off', 'stripTrackingParams'))
+  rows.push(switched('protection', settings.sendGpc, 'prot-gpc', 'security-check.prot-gpc-on', 'security-check.prot-gpc-off', 'sendGpc'))
+  rows.push(switched('protection', settings.reduceFingerprint, 'prot-fingerprint', 'security-check.prot-fingerprint-on', 'security-check.prot-fingerprint-off', 'reduceFingerprint'))
 
   // Updates: whether the automatic check is switched on (it makes no request in a build that has no feed address, so the line promises no frequency), and the version that runs.
   // On Windows the line reads that system's own switch, which is off by default: off is a choice there, said without asking for a look.
@@ -115,6 +117,21 @@ export function securityCheck(facts: SecurityFacts): CheckRow[] {
     if (systemOffers('touchId', facts.platform)) rows.push({ id: 'vault-touch', area: 'vault', status: settings.passwordTouchIdOnFill ? 'good' : 'info', text: t(settings.passwordTouchIdOnFill ? 'security-check.vault-touch-on' : 'security-check.vault-touch-off'), where: 'passwords' })
   }
   return rows
+}
+
+/**
+ * Where « Régler… » of a line leads in the window of the Settings: the row of the setting (its page, its subpage and its fold are read from the map), or
+ * the page of a place that is no setting. Null for a line that names no place.
+ */
+export function checkTarget(row: Pick<CheckRow, 'where'>): { pane: SettingsPage; sub?: 'permissions'; key?: SettingKey; group?: string } | null {
+  if (row.where === undefined) return null
+  // The answers remembered for the sites are a subpage of their own: it is opened, rather than one of its rows.
+  if (row.where === 'sitePermissions') return { pane: 'protection', sub: 'permissions' }
+  const place: SettingsPlace = SETTINGS_PLACES[row.where]
+  const pane = place.key !== undefined ? categoryOfKey(place.key) : place.page
+  if (!pane) return null
+  // The list of extensions is a group with an id of its own, which a link lands on; the other places name a setting, or a whole page.
+  return { pane, ...(place.key !== undefined ? { key: place.key } : {}), ...(row.where === 'extensions' ? { group: 'extensions' } : {}) }
 }
 
 /** How many lines are worth a look. */

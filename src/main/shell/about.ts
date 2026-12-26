@@ -39,7 +39,7 @@ export const appliedAboutPanel = (): AboutPanelOptions | null => applied
 export function registerAboutIpc(ipcMain: ScopedIpc, guard: (sender: WebContents, channel: string) => boolean, browser: Browser, win: BrowserWindow, store: StateStore): void {
   ipcMain.handle(Channel.aboutVersion, (e) => (guard(e.sender, Channel.aboutVersion) ? aboutVersion(app.getVersion()) : ''))
   // The About window: the engine under the browser, and the look for a newer version, whose answer is a box of the system on that window.
-  ipcMain.handle(Channel.aboutEngine, (e) => aboutEngine(guard(e.sender, Channel.aboutEngine) ? process.versions : {}, process.platform, currentLinuxInstall().packaging, process.arch, isStorePackage()))
+  ipcMain.handle(Channel.aboutEngine, (e) => aboutEngine(guard(e.sender, Channel.aboutEngine) ? process.versions : {}, process.platform, currentLinuxInstall().packaging, process.arch, isStorePackage(), process.platform === 'darwin' ? process.getSystemVersion() : undefined))
   ipcMain.handle(Channel.aboutCheckUpdates, async (e) => {
     if (!guard(e.sender, Channel.aboutCheckUpdates)) return
     const owner = BrowserWindow.fromWebContents(e.sender)

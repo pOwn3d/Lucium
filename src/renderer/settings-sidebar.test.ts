@@ -13,7 +13,7 @@ import { HOME_MIRROR_KEYS } from '@shared/settings-catalog'
 import { createInitialState, type Action } from '@shared/sidebar'
 import { guidePlan, guideQuestionsOf } from '@shared/settings-guide'
 import { defaultSettings } from '@shared/model'
-import { choose, click, installBridge, mount, settle, type Mounted } from './dom.test-support'
+import { button, click, installBridge, mount, settle, type Mounted } from './dom.test-support'
 import { catalogueFeatures, featuresOn } from './FeaturesPage'
 import { SettingsView } from './SettingsWindow'
 
@@ -102,7 +102,7 @@ describe('« Pour commencer »', () => {
     expect(window.querySelector('main [data-mirror][data-search="protectionLevel"] [role="radiogroup"]')).not.toBeNull()
     // The launch is a preset: its menu shows the option the windows of the last session make with the loading of the tabs.
     expect(window.querySelector<HTMLElement>('main [data-setting="restoreWindows"][data-mirror] [role="combobox"]')!.dataset['value']).toBe('une-fenetre')
-    expect(window.querySelector<HTMLElement>('main [data-setting="interfaceAppearance"][data-mirror] [role="combobox"]')!.dataset['value']).toBe('dark')
+    expect(window.querySelector<HTMLElement>('main [data-setting="interfaceAppearance"][data-mirror] [aria-checked="true"]')!.textContent).toBe('Sombre')
     // The language, the default browser and the import are the page's own.
     expect(window.querySelector('main [data-setting~="language"]:not([data-mirror])')).not.toBeNull()
     expect(window.querySelector('main [data-search="defaultBrowser"]')).not.toBeNull()
@@ -111,7 +111,7 @@ describe('« Pour commencer »', () => {
 
   it('writes the very setting of the category: a mirror is no copy', async () => {
     const window = await open('#home')
-    await choose(window.querySelector<HTMLElement>('main [data-setting="sidebarRight"][data-mirror]')!, 'Côté de la barre latérale', 'true')
+    await click(button(window.querySelector('main [data-setting="sidebarRight"][data-mirror]')!, 'À droite'))
     expect(written()).toEqual([{ sidebarRight: true }])
     // A preset drawn again writes the settings of its option, as in its category.
     await click(window.querySelector<HTMLButtonElement>('main [data-setting="externalLinksInLittleArc"][data-mirror] [role="radio"][data-option="onglet"]')!)
@@ -236,23 +236,21 @@ describe('the addresses of before', () => {
 // « Côté de la barre latérale »: a menu of its two sides (« À gauche », « À droite ») in place of a switch « à droite », writing the same setting.
 describe('the side of the sidebar', () => {
   const row = (window: HTMLElement) => window.querySelector<HTMLElement>('main [data-setting="sidebarRight"]:not([data-mirror])')!
-  const side = (window: HTMLElement) => row(window).querySelector<HTMLElement>('[role="combobox"]')!
-  const sides = (window: HTMLElement) => [...row(window).querySelectorAll<HTMLElement>('[role="option"]')].map((option) => [option.dataset['value'], option.querySelector('.lu-menu-label')?.textContent])
+  const sides = (window: HTMLElement) => [...row(window).querySelectorAll<HTMLElement>('[role="radio"]')].map((each) => `${each.textContent}${each.getAttribute('aria-checked') === 'true' ? '*' : ''}`)
 
-  it('is a menu of its two sides in Apparence, on the side the setting says', async () => {
+  it('is two segments of its sides in Apparence, on the side the setting says', async () => {
     const left = await open('#appearance')
-    expect(sides(left)).toEqual([['false', 'À gauche'], ['true', 'À droite']])
-    expect(side(left).dataset['value']).toBe('false')
-    expect(side(left).getAttribute('aria-label')).toBe('Côté de la barre latérale')
+    expect(sides(left)).toEqual(['À gauche*', 'À droite'])
+    expect(row(left).querySelector('[role="radiogroup"]')!.getAttribute('aria-label')).toBe('Côté de la barre latérale')
     expect(left.querySelector('main [data-setting="sidebarRight"] input[role="switch"]')).toBeNull()
     mounted!.unmount()
     mounted = null
-    expect(side(await open('#appearance', { sidebarRight: true })).dataset['value']).toBe('true')
+    expect(sides(await open('#appearance', { sidebarRight: true }))).toEqual(['À gauche', 'À droite*'])
   })
 
   it('writes the same setting, true on the right and false on the left', async () => {
     const window = await open('#appearance', { sidebarRight: true })
-    await choose(row(window), 'Côté de la barre latérale', 'false')
+    await click(button(row(window), 'À gauche'))
     expect(written()).toEqual([{ sidebarRight: false }])
   })
 

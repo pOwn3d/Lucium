@@ -311,3 +311,9 @@ export function otherUseNotes(id: string, bindings: KeyBindings | undefined, pla
   if (second) notes.push(t('settings-shortcuts.note-second-raccourci', { keys: formatAccelerator(second, platform) }))
   return notes
 }
+
+/** The commands under the name of their group, the groups in the order of the table of commands, each command in the order it came. */
+export function commandGroups(commands: readonly CommandDef[]): Array<{ name: string; commands: CommandDef[] }> {
+  const order = [...new Set(COMMANDS.map((command) => command.group))]
+  return order.map((name) => ({ name, commands: commands.filter((command) => command.group === name) })).filter((group) => group.commands.length > 0)
+}

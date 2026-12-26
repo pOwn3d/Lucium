@@ -5,7 +5,7 @@ import type { ReactNode } from 'react'
 import type { UiSnapshot } from '@shared/ipc'
 import type { Settings } from '@shared/model'
 import { Group, Row, type DrawsRows } from './settings-parts'
-import { Select } from './ui/Select'
+import { Segmented } from './ui/controls'
 import { t } from '@shared/i18n'
 
 /**
@@ -16,8 +16,7 @@ export function SidebarSideRow({ snapshot, update, mirror }: { snapshot: UiSnaps
   const label = t('spaces-settings.placer-la-barre-laterale-a-droite-de-la-fenetre')
   return (
     <Row settingKey="sidebarRight" mirror={mirror} label={label} hint={t('spaces-settings.la-barre-laterale-et-les-panneaux-passent-a')} more={t('spaces-settings.la-fenetre-est-inversee-barre-laterale')}>
-      <Select
-        className="pop"
+      <Segmented<string>
         label={label}
         value={String(snapshot.state.settings.sidebarRight)}
         options={[

@@ -4,10 +4,10 @@
 import type { Density, Shape } from '@shared/density'
 import { Segmented } from './ui/controls'
 import { AccentRow } from './AccentRow'
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { UiSnapshot } from '@shared/ipc'
 import type { Settings } from '@shared/model'
-import { UI_SCALE_MAX, UI_SCALE_MIN, UI_SCALE_STEP } from '@shared/ui-scale'
+import { uiScaleSteps } from '@shared/ui-scale'
 import { autoUpdateKey } from '@shared/platform'
 import { api } from './api'
 import { FeatureSwitch } from './FeaturesSettings'
@@ -15,7 +15,6 @@ import { MIN_FONT_SIZES } from '@shared/min-font-size'
 import { PageFontRows } from './PageFontRows'
 import { Check, Choice, Group, ROW_ICONS, Row, RowIcon, type DrawsRows } from './settings-parts'
 import { t } from '@shared/i18n'
-import { Select } from './ui/Select'
 
 interface PaneProps {
   snapshot: UiSnapshot
@@ -151,34 +150,17 @@ export function UpdatesSettings({ snapshot, update }: PaneProps) {
   )
 }
 
-/** The notches the slider of the interface size shows (SPEC § 8.3): the steps in between stay reachable, as they always were. */
-export const UI_SCALE_NOTCHES = [100, 110, 125, 150] as const
-
-/** The size of the interface: in Mon Lucium › Interface, and again on « Pour commencer » (`mirror`). A slider of 220 px with its value at its right. */
+/** The size of the interface: in Mon Lucium › Interface, and again on « Pour commencer » (`mirror`). Steps, plus the size in force when it is none of them. */
 export function UiScaleRow({ snapshot, update, mirror }: PaneProps & { mirror?: boolean }) {
   const { settings } = snapshot.state
-  const notches = useId()
   return (
     <Row settingKey="uiScale" mirror={mirror} label={t('settings.taille-de-l-interface')} hint={t('settings.agrandit-la-barre-laterale-la-barre-d-outils')} more={t('settings.agrandit-la-barre-laterale-la-barre-d')}>
-      <input
-        type="range"
-        className="ui-scale-slider"
-        aria-label={t('settings.taille-de-l-interface')}
-        min={UI_SCALE_MIN}
-        max={UI_SCALE_MAX}
-        step={UI_SCALE_STEP}
-        list={notches}
-        value={settings.uiScale}
-        onChange={(e) => update({ uiScale: Number(e.target.value) })}
+      <Segmented<string>
+        label={t('settings.taille-de-l-interface')}
+        value={String(settings.uiScale)}
+        options={uiScaleSteps(settings.uiScale).map((n) => ({ value: String(n), label: t('resources.pourcent', { n }) }))}
+        onChange={(value) => update({ uiScale: Number(value) })}
       />
-      <datalist id={notches}>
-        {UI_SCALE_NOTCHES.map((notch) => (
-          <option key={notch} value={notch} />
-        ))}
-      </datalist>
-      <span className="ui-scale-value" aria-live="polite">
-        {t('resources.pourcent', { n: settings.uiScale })}
-      </span>
     </Row>
   )
 }
@@ -222,12 +204,11 @@ export function InterfaceAppearanceRow({ snapshot, update, mirror }: PaneProps &
   const { settings } = snapshot.state
   return (
     <Row settingKey="interfaceAppearance" mirror={mirror} label={t('settings.apparence')} hint={t('settings.clair-sombre-ou-comme-le-mac-pour-les')} more={t('settings.clair-sombre-ou-celle-du-systeme-pour-les')}>
-      <Select<Settings['interfaceAppearance']>
-        className="pop"
+      <Segmented<Settings['interfaceAppearance']>
         label={t('settings.apparence')}
         value={settings.interfaceAppearance}
         options={[
-          { value: 'auto', label: t('menu.automatique') },
+          { value: 'auto', label: t('theme-panel.auto'), name: t('menu.automatique') },
           { value: 'light', label: t('menu.clair') },
           { value: 'dark', label: t('menu.sombre') }
         ]}

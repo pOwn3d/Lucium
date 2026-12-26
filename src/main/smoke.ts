@@ -598,7 +598,8 @@ export async function runEngineSmoke(
   }
   const overlayMouse = (type: 'mouseDown' | 'mouseMove' | 'mouseUp', x: number, y: number) =>
     ui.sendInputEvent({ type, x: Math.round(x), y: Math.round(y), button: 'left', clickCount: 1 } as Electron.MouseInputEvent)
-  // The pad is in the disclosure « Contrôles de couleur avancés », folded when the editor opens: a real click on its title unfolds it.
+  // On the tab « Couleur », the pad is in the disclosure « Contrôles de couleur avancés », folded when the editor opens: a real click on its title unfolds it.
+  await ui.executeJavaScript(`document.querySelector('.theme-pop [data-tab="color"]').click()`)
   const summary = await overlayRect("document.querySelector('.theme-advanced > summary')", true)
   if (summary && !(await ui.executeJavaScript(`document.querySelector('.theme-advanced').open`))) {
     overlayMouse('mouseMove', summary.x + 40, summary.y + summary.height / 2)

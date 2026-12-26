@@ -90,8 +90,10 @@ describe('the theme editor', () => {
       ['copying the colour', () => [...container.querySelectorAll('button')].filter((one) => one.textContent === t('menu.copier'))[0]!],
       ['copying the code of the theme', () => [...container.querySelectorAll('button')].filter((one) => one.textContent === t('menu.copier'))[1]!],
       ['pasting a code', () => button(container, t('menu.coller'))],
-      ['applying the theme to every space', () => button(container, t('theme-panel.appliquer-a-tous-les-espaces'))]
+      ['applying the theme to every space', () => button(container, t('templates.termine'))]
     ]
+    // « Appliquer à tous les espaces » is a box: « Terminé » does it.
+    await click(container.querySelector('.tp-foot input')!)
     for (const [what, find] of actions) {
       warn.mockClear()
       await click(find())
@@ -99,6 +101,27 @@ describe('the theme editor', () => {
       expect(said(container), what).toEqual([t('theme-editor.l-action-n-a-pas-abouti')])
       expect(warn, what).toHaveBeenCalledWith(`[theme] ${what} failed:`, FAILURE)
     }
+  })
+
+  it('says the same when importing a style from the « ⋯ » menu fails', async () => {
+    const container = await editor({ themeCode: () => Promise.reject(FAILURE) })
+    await click(container.querySelector(`[aria-label="${t('theme-panel.autres-actions')}"]`)!)
+    await click([...document.querySelectorAll('[role="menuitem"]')].find((one) => one.textContent === t('theme-styles.importer'))!)
+    await settle()
+    expect(said(container)).toEqual([t('theme-editor.l-action-n-a-pas-abouti')])
+    expect(warn).toHaveBeenCalledWith('[theme] importing a style failed:', FAILURE)
+  })
+
+  it('offers no import of a style once the list is full', async () => {
+    const state = twoSpaces()
+    const theme = state.spaces[0]!.theme
+    const full = { ...state, themeStyles: Array.from({ length: 20 }, (_, n) => ({ id: `s${n}`, name: `Style ${n}`, theme })) }
+    installBridge({ getSnapshot: async () => ({ state: full }) as unknown as UiSnapshot, dispatch: async () => undefined })
+    mounted = mount(createElement(ThemeEditor, { spaceId: state.spaces[0]!.id }))
+    await settle()
+    await click(mounted.container.querySelector(`[aria-label="${t('theme-panel.autres-actions')}"]`)!)
+    const entry = [...document.querySelectorAll('[role="menuitem"]')].find((one) => one.textContent === t('theme-styles.importer'))!
+    expect(entry.getAttribute('aria-disabled') ?? String(entry.hasAttribute('disabled'))).toBe('true')
   })
 
   it('says the same when the colour of the site cannot be read', async () => {

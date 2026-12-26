@@ -3,7 +3,8 @@
 // Every one is off by default and costs nothing while it is off. The autoscroll is drawn with the mouse gestures and the synchronized scrolling with the
 // split view (SettingsCategories.tsx, TabsSettings.tsx).
 
-import { useState, type ReactNode } from 'react'
+import { useContext, useState, type ReactNode } from 'react'
+import { OwnSubpageContext } from './settings-context'
 import type { UiSnapshot } from '@shared/ipc'
 import type { PageWatch, Settings } from '@shared/model'
 import { cleanGestureActions, GESTURE_ACTIONS, GESTURE_STEP_INCREMENT, GESTURE_STEP_MAX, GESTURE_STEP_MIN, GESTURES, gestureChoice, gestureChoiceLabel, gestureShapeLabel, gesturesSummary, type GestureChoice } from '@shared/gestures'
@@ -12,10 +13,23 @@ import { checkSleepHost } from '@shared/sleep'
 import { Check, Group, Row, Subpage, SubpageEmpty, SubpageEntry } from './settings-parts'
 import { Button } from './ui/controls'
 import { Select } from './ui/Select'
+import { api } from './api'
+import { EmptyState } from './ui/surfaces'
 import { NoExcludedSite } from './KeyExtSettings'
 import { AISettings } from './AISettings'
 import { t } from '@shared/i18n'
+import { InputTabs } from './InputTabs'
 import { settingsPath } from '@shared/settings-path'
+
+/** The six shapes in words, beside their arrows. */
+const SHAPE_NAMES = {
+  D: 'settings.geste-bas',
+  U: 'settings.geste-haut',
+  L: 'settings.geste-gauche',
+  R: 'settings.geste-droite',
+  DR: 'settings.geste-bas-droite',
+  UL: 'settings.geste-haut-gauche'
+} as const
 
 interface Props {
   snapshot: UiSnapshot
@@ -86,9 +100,10 @@ export function MouseGesturesSettings({ snapshot, update, children }: Props & { 
       )}
       {settings.mouseGestures && (
         <Subpage id="gestureshapes">
-          <Group keys={['mouseGestureActions']} title={t('settings.sub-gestureshapes')}>
+          <InputTabs current="gestureshapes" />
+          <Group footnote={t('settings.gestes-note')} keys={['mouseGestureActions']} title={t('settings.sub-gestureshapes')}>
             {Object.keys(GESTURES).map((shape) => (
-              <Row key={shape} label={gestureShapeLabel(shape)}>
+              <Row key={shape} label={t('settings.geste-nomme', { arrows: gestureShapeLabel(shape), name: t(SHAPE_NAMES[shape as keyof typeof SHAPE_NAMES]) })}>
                 <Select<GestureChoice>
                   className="pop"
                   label={t('web-tools-settings.action-du-geste', { shape: gestureShapeLabel(shape) })}
@@ -152,7 +167,7 @@ function WatchRow({ watch, update, all, now }: { watch: PageWatch; update: Props
         onChange={(minutes) => update({ pageWatches: all.map((w) => (w.id === watch.id ? { ...w, minutes } : w)) })}
       />
       <button className="link-button" onClick={() => update({ pageWatches: all.filter((w) => w.id !== watch.id) })} aria-label={t('web-tools-settings.ne-plus-surveiller-title', { title: watch.title })}>
-        {t('settings.retirer')}
+        {t('settings.arreter-surveillance')}
       </button>
     </Row>
   )
@@ -190,10 +205,23 @@ export function WebToolsSettings({ snapshot, update }: Props) {
  */
 export function PageWatchesSettings({ snapshot, update }: Props) {
   const { settings } = snapshot.state
+  const own = useContext(OwnSubpageContext)
+  const watchCurrent = snapshot.private ? null : <Button onClick={() => api().watchCurrentPage()}>{t('settings.surveiller-la-page-actuelle')}</Button>
   if (!settings.pageWatch) {
     return (
       <SubpageEmpty id="pagewatches" icon="watch" title={t('settings.empty-pagewatches-title')} text={t('settings.empty-pagewatches-text')}
         action={<Button onClick={() => update({ pageWatch: true })}>{t('settings.empty-pagewatches-action')}</Button>} />
+    )
+  }
+  if (settings.pageWatches.length === 0 && own) {
+    return (
+      <Subpage id="pagewatches">
+        <Group keys={['pageWatches']} title={t('web-tools-settings.pages-surveillees')}>
+          <EmptyState icon="watch" title={t('settings.aucune-page-surveillee-titre')} action={watchCurrent}>
+            {t('web-tools-settings.aucune-page-surveillee-ouvrez-en-une-puis')}
+          </EmptyState>
+        </Group>
+      </Subpage>
     )
   }
   return (
@@ -201,7 +229,7 @@ export function PageWatchesSettings({ snapshot, update }: Props) {
     <Group keys={['pageWatches']} title={t('web-tools-settings.pages-surveillees')} footnote={t('web-tools-settings.au-plus-page-watch-max-pages-chacune-relue', { PAGE_WATCH_MAX })} more={t('web-tools-settings.au-plus-page-watch-max-pages-une-lecture-a-la', { PAGE_WATCH_MAX })}>
       {settings.pageWatches.length === 0 && (
         <div className="pref-row pref-message" role="status">
-          {t('web-tools-settings.aucune-page-surveillee-ouvrez-en-une-puis')}
+          {t('web-tools-settings.aucune-page-surveillee-ouvrez-en-une-puis')} {watchCurrent}
         </div>
       )}
       {settings.pageWatches.map((watch) => (

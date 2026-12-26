@@ -83,7 +83,7 @@ describe('the background look', () => {
   it('remembers for the About window that it found nothing newer', async () => {
     forgetUpdateLooks()
     await launch(profile(), { answer: () => releaseFile('0.2.1') }).updater.check()
-    expect(updateState(null)).toEqual({ kind: 'current' })
+    expect(updateState(null)).toMatchObject({ kind: 'current', automatic: true })
   })
 
   it('offers nothing from a release file that is for another system than the one it runs on', async () => {

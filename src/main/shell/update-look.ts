@@ -4,19 +4,20 @@ import type { AboutUpdateState } from '@shared/about'
 import type { InstallerState } from '@shared/auto-update'
 import type { UpdateOutcome } from '@shared/update-check'
 
-let upToDate = false
+/** The last look of this run that found nothing newer: when it was made, and whether Lucium made it by itself. */
+let upToDate: { checkedAt: number; automatic: boolean } | null = null
 
-/** The outcome of a look, the menu's or the background one. A failed look keeps what was known. */
-export function rememberUpdateLook(kind: UpdateOutcome['kind']): void {
-  if (kind === 'up-to-date') upToDate = true
-  else if (kind === 'available' || kind === 'withdrawn') upToDate = false
+/** The outcome of a look, the menu's or the background one (`automatic`). A failed look keeps what was known. */
+export function rememberUpdateLook(kind: UpdateOutcome['kind'], automatic = false): void {
+  if (kind === 'up-to-date') upToDate = { checkedAt: Date.now(), automatic }
+  else if (kind === 'available' || kind === 'withdrawn') upToDate = null
 }
 
 export function updateState(installer: Pick<InstallerState, 'isReady' | 'readyVersion'> | null): AboutUpdateState {
   if (installer?.isReady()) return { kind: 'ready', version: installer.readyVersion() }
-  return upToDate ? { kind: 'current' } : null
+  return upToDate ? { kind: 'current', ...upToDate } : null
 }
 
 export const forgetUpdateLooks = (): void => {
-  upToDate = false
+  upToDate = null
 }

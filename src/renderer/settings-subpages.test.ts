@@ -288,13 +288,14 @@ describe('the scripts and the lock, whose subpage depends on their switch', () =
   it('opens the security check from the card at the head of the Protection page, says how many points are worth a look, and draws its lines read-only', async () => {
     const window = await open('#protection', { httpsUpgrade: false, sendGpc: false })
     const entry = entryOf(window, 'securitycheck')!
-    expect(entry.closest('.security-card')?.querySelector('.check-status')?.textContent).toMatch(/\d+ points? à relire/)
+    expect(entry.textContent).toMatch(/^Relire les \d+ points$/)
     await andArrive(() => click(entry))
     expect(location.hash).toBe('#protection/securitycheck')
     expect(heading(window)?.textContent).toBe('Vérification de sécurité')
     const page = window.querySelector('main [data-subpage="securitycheck"]')!
     expect(page.textContent).toContain('Les sites ne sont pas ouverts en HTTPS d’abord.')
-    expect(page.querySelector('button, input, select')).toBeNull()
+    expect(page.querySelector('input, select')).toBeNull()
+    expect(new Set([...page.querySelectorAll('button')].map((each) => each.textContent))).toEqual(new Set(['Régler…']))
   })
 
   it('counts the imported scripts on the row of their subpage, under the line of the feature in « Fonctions en option », while it is on', async () => {
