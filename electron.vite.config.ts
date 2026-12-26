@@ -79,6 +79,8 @@ export default defineConfig(({ mode }) => (refuseFeedInEnvFiles(mode), {
           'lent-tab': resolve(__dirname, 'src/preload/lent-tab.ts'),
           // `private-passkeys` runs in the main frame of the pages of the private sessions, only in a build that serves passkeys with Touch ID (src/main/shell/passkeys.ts).
           'private-passkeys': resolve(__dirname, 'src/preload/private-passkeys.ts'),
+          // `private-media` runs in the main frame of the pages of the private sessions: the media controls of the system do not name what they play (src/main/engine/private-media.ts).
+          'private-media': resolve(__dirname, 'src/preload/private-media.ts'),
           // `user-scripts` is registered in the sessions of the profiles where the person allowed an extension to run user scripts, for the pages of the web (src/main/engine/user-scripts-electron.ts).
           'user-scripts': resolve(__dirname, 'src/preload/user-scripts.ts'),
           // `window-share` runs in the command window of the annotated window share only (docs/design/annotation-partage-fenetre.md).
