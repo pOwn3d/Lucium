@@ -20,18 +20,36 @@ public enum SiteData {
         return record == site || site.hasSuffix("." + record) || record.hasSuffix("." + site)
     }
 
-    /// Erases every record `find` names, then asks again: WebKit writes the disk cache in the background, and an entry still being written when the
-    /// removal ran was there again just after it (seen on CI). At most `passes` removals, so that a site that keeps writing does not hold the caller.
-    /// Answers how many records the first pass found.
+    /// How long the store is watched after an erasure, one look after each wait: at once, then at growing intervals, two seconds in all.
+    public static let quietWaits: [Duration] = [.zero, .milliseconds(250), .milliseconds(500), .milliseconds(1250)]
+
+    /// Erases every record `find` names, then keeps looking. WebKit writes the disk cache in the background and names an entry only once it is written:
+    /// a look made right after the removal saw nothing and the entry was there a moment later (seen on CI). So the store is looked at again after each
+    /// of `waits`, even when it looks empty, and what has turned up is removed; a site that keeps writing is removed once per wait, then once more.
+    /// Answers how many records the first look that saw any found: what the person had, not what WebKit wrote back.
     @MainActor
-    public static func eraseUntilGone<Record>(passes: Int = 3, find: @MainActor () async -> [Record], remove: @MainActor ([Record]) async -> Void) async -> Int {
+    public static func eraseUntilGone<Record>(
+        waits: [Duration] = quietWaits,
+        pause: @MainActor (Duration) async -> Void = SiteData.sleep,
+        find: @MainActor () async -> [Record],
+        remove: @MainActor ([Record]) async -> Void
+    ) async -> Int {
         var left = await find()
-        let found = left.count
-        for _ in 0..<passes where !left.isEmpty {
-            await remove(left)
+        var found = left.count
+        for wait in waits {
+            if !left.isEmpty { await remove(left) }
+            await pause(wait)
             left = await find()
+            if found == 0 { found = left.count }
         }
+        if !left.isEmpty { await remove(left) }
         return found
+    }
+
+    /// The wait between two looks. The sleep only throws on cancellation: the looks that are left then follow at once, and still remove what they see.
+    @MainActor
+    public static func sleep(_ wait: Duration) async {
+        _ = try? await Task.sleep(for: wait)
     }
 
     /// Lower case, without the trailing dot of a fully qualified name.

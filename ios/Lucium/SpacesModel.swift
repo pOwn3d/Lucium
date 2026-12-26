@@ -204,7 +204,7 @@ extension BrowserModel {
     /// it erased. The pages of that site that are awake reload, to show themselves signed out rather than as they were.
     func clearSiteData(host: String) async -> Int {
         guard !activeSpaceCovered else { return 0 }
-        return await eraseSiteData(host: host, profileId: activeSpace.profileId)
+        return await eraseSiteData([.init(profileId: activeSpace.profileId, sites: [host])])
     }
 
     /// What the confirmation of « Clear this site's data » runs. When the screen of a loop of redirects of that site is up, its address is loaded again,
@@ -212,21 +212,41 @@ extension BrowserModel {
     func clearSiteDataAndRetry(host: String) async -> Int {
         let tab = activeTab?.id
         let failure = tab.flatMap { loadFailures[$0] }
-        return await LoadFailure.eraseThenReload(failure, host: host, erase: { await clearSiteData(host: host) }) { address in
-            if let tab { navigationPolicy.load(address, tab: tab) }
+        return await LoadFailure.eraseThenReload(failure, host: host, page: { tab.flatMap { webViews[$0]?.url?.absoluteString } },
+                                                 erase: { await clearSiteData(host: host) }) { address in
+            // The erasure lasts two seconds: the tab may have been closed since.
+            if let tab, state.tabs.contains(where: { $0.id == tab }) { navigationPolicy.load(address, tab: tab) }
         }
     }
 
-    /// The erasure itself, for a profile: what `clearSiteData` does for the active space, and what « Effacer à la fermeture » does for each of its sites.
-    func eraseSiteData(host: String, profileId: String) async -> Int {
-        let store = dataStore(forProfile: profileId)
+    /// The erasure itself: what `clearSiteData` does for one site of the active space, and « Effacer à la fermeture » for all of its sites at once
+    /// (`jobs` names hosts, without a port). Every site goes at the first look and the stores are then watched together (`SiteData.eraseUntilGone`):
+    /// the time it takes does not grow with the number of sites.
+    func eraseSiteData(_ jobs: [SiteClearPlanner.Job], waits: [Duration] = SiteData.quietWaits, pause: @MainActor (Duration) async -> Void = SiteData.sleep) async -> Int {
+        typealias Stored = (store: WKWebsiteDataStore, record: WKWebsiteDataRecord)
+        let targets = jobs.map { (store: dataStore(forProfile: $0.profileId), hosts: $0.sites) }
         let types = WKWebsiteDataStore.allWebsiteDataTypes()
         let erased = await SiteData.eraseUntilGone(
-            find: { await store.dataRecords(ofTypes: types).filter { SiteData.recordMatches($0.displayName, host: host) } },
-            remove: { await store.removeData(ofTypes: types, for: $0) })
+            waits: waits,
+            pause: pause,
+            find: { () -> [Stored] in
+                var found: [Stored] = []
+                for (store, hosts) in targets {
+                    let records = await store.dataRecords(ofTypes: types).filter { record in hosts.contains { SiteData.recordMatches(record.displayName, host: $0) } }
+                    found += records.map { (store: store, record: $0) }
+                }
+                return found
+            },
+            remove: { left in
+                for (store, _) in targets {
+                    let records = left.filter { $0.store === store }.map(\.record)
+                    if !records.isEmpty { await store.removeData(ofTypes: types, for: records) }
+                }
+            })
         for (id, view) in webViews {
-            guard let tab = state.tabs.first(where: { $0.id == id }), !tab.isPrivate, state.spaces.first(where: { $0.id == tab.spaceId })?.profileId == profileId,
-                  let site = SiteData.host(of: tab.url), SiteData.recordMatches(site, host: host) else { continue }
+            guard let tab = state.tabs.first(where: { $0.id == id }), !tab.isPrivate, let profileId = state.spaces.first(where: { $0.id == tab.spaceId })?.profileId,
+                  let site = SiteData.host(of: tab.url),
+                  jobs.contains(where: { $0.profileId == profileId && $0.sites.contains { SiteData.recordMatches(site, host: $0) } }) else { continue }
             view.reload()
         }
         return erased
