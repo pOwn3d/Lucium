@@ -1,11 +1,13 @@
 // Settings › Vie privée et sécurité › Vérification de sécurité: what protects the browsing, read again from the settings, the list of extensions and the
 // answers to the sites (shared/security-check.ts). Read-only: no line has a switch, and none writes a setting; the line says where to set it.
 
-import { useContext } from 'react'
+import { useContext, useEffect, useState } from 'react'
 import type { UiSnapshot } from '@shared/ipc'
 import { CHECK_AREAS, checksToReview, securityCheck, securityCheckSummary, type CheckArea, type CheckStatus } from '@shared/security-check'
 import { settingsPath } from '@shared/settings-path'
-import { t, type MessageKey } from '@shared/i18n'
+import { getLanguage, t, type MessageKey } from '@shared/i18n'
+import { blockerIsOn } from '@shared/privacy-dashboard'
+import { api } from './api'
 import { FoldPassContext, SubpageContext } from './settings-context'
 import { Group, Row } from './settings-parts'
 import { Icon } from './ui/Icon'
@@ -39,6 +41,33 @@ function StatusPill({ status, children }: { status: CheckStatus; children: strin
 
 const rowsOf = (snapshot: UiSnapshot) => securityCheck({ settings: snapshot.state.settings, sitePermissions: snapshot.state.sitePermissions, extensions: snapshot.extensions, engine: snapshot.engine, platform: snapshot.platform, updatesByStore: snapshot.updatesByStore })
 
+/** How often the card reads the counters again while it is seen. */
+const REFRESH_MS = 3000
+
+/** What the blocker stopped since Lucium opened, kept in memory by the main process; null while it is off or not read yet. */
+function useBlockedSinceLaunch(on: boolean): { ads: number; banners: number } | null {
+  const [counts, setCounts] = useState<{ ads: number; banners: number } | null>(null)
+  useEffect(() => {
+    if (!on) return setCounts(null)
+    let live = true
+    const read = () => {
+      if (document.hidden) return
+      api()
+        .sessionBlockedByKind()
+        .then((kinds) => live && setCounts(kinds))
+        // The window is closing or the application is locked: the card keeps what it said.
+        .catch((error: unknown) => console.warn('[privacy] the counters since launch could not be read:', error))
+    }
+    read()
+    const timer = setInterval(read, REFRESH_MS)
+    return () => {
+      live = false
+      clearInterval(timer)
+    }
+  }, [on])
+  return counts
+}
+
 /**
  * The card at the head of « Vie privée et sécurité »: how many points are to be read again, and « Relire », which opens the subpage. It is the entry of
  * that subpage (`data-subpage-entry`: the way back gives it the focus again). Drawn on the page only: a search shows the lines of the check themselves.
@@ -46,6 +75,7 @@ const rowsOf = (snapshot: UiSnapshot) => securityCheck({ settings: snapshot.stat
 export function SecurityCard({ snapshot }: { snapshot: UiSnapshot }) {
   const pass = useContext(FoldPassContext)
   const { open } = useContext(SubpageContext)
+  const counts = useBlockedSinceLaunch(pass === 'page' && blockerIsOn(snapshot.state.settings))
   if (pass !== 'page') return null
   const rows = rowsOf(snapshot)
   return (
@@ -54,8 +84,10 @@ export function SecurityCard({ snapshot }: { snapshot: UiSnapshot }) {
         <Icon name="shield-check" />
       </span>
       <div className="security-card-text">
-        <h3 className="security-card-title">{t('security-check.title')}</h3>
-        <div className="security-card-hint">{t('security-check.card-hint')}</div>
+        <h3 className="security-card-title">{t(counts ? 'security-check.card-since-launch' : 'security-check.title')}</h3>
+        <div className="security-card-hint">
+          {counts ? t('security-check.card-blocked', { ads: counts.ads.toLocaleString(getLanguage()), banners: counts.banners.toLocaleString(getLanguage()) }) : t('security-check.card-hint')}
+        </div>
       </div>
       <StatusPill status={checksToReview(rows) === 0 ? 'good' : 'check'}>{securityCheckSummary(rows)}</StatusPill>
       <button type="button" className="button" aria-label={t('security-check.card-open')} onClick={() => open('securitycheck')}>

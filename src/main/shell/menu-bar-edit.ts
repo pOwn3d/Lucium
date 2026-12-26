@@ -12,11 +12,6 @@ import type { MenuBarKit } from './menu-bar-kit'
 export function editMenu({ browser, actions, state, acc, onTab, facts, tabNow, report }: MenuBarKit): MenuItemConstructorOptions {
   const undoArchive = undoableArchive(state(), actions.sessionStart)
   const openFind = (replace: boolean) => browser.openOverlay({ panel: replace ? 'findreplace' : 'find' })
-  const stepFind = (forward: boolean) => {
-    const text = browser.snapshot().find?.text
-    if (text) browser.findInPage(text, { next: true, forward })
-  }
-
   // Edit › Undo: the text of the field being typed in, else the last tab archived.
   const undo = async () => {
     const focused = webContents.getFocusedWebContents()
@@ -53,8 +48,8 @@ export function editMenu({ browser, actions, state, acc, onTab, facts, tabNow, r
         submenu: [
           { label: t('menu.rechercher-2'), accelerator: acc('find'), ...onTab, click: () => openFind(false) },
           { label: t('menu.trouver-et-remplacer'), accelerator: acc('findReplace'), ...onTab, click: () => openFind(true) },
-          { label: t('menu.occurrence-suivante'), accelerator: acc('findNext'), enabled: facts.finding, click: () => stepFind(true) },
-          { label: t('menu.occurrence-precedente'), accelerator: acc('findPrevious'), enabled: facts.finding, click: () => stepFind(false) },
+          { label: t('menu.occurrence-suivante'), accelerator: acc('findNext'), enabled: facts.finding, click: () => browser.stepFind(true) },
+          { label: t('menu.occurrence-precedente'), accelerator: acc('findPrevious'), enabled: facts.finding, click: () => browser.stepFind(false) },
           { label: t('menu.utiliser-la-selection-pour-rechercher'), accelerator: acc('useSelectionToFind'), ...onTab, click: () => void useSelectionToFind(browser).catch(report('use selection to find')) },
           { label: t('menu.aller-a-la-selection'), accelerator: acc('jumpToSelection'), ...onTab, click: () => void jumpToSelection(browser).catch(report('jump to selection')) }
         ]

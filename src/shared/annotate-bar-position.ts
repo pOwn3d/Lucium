@@ -18,11 +18,8 @@ export type BarLayout = (typeof BAR_LAYOUTS)[number]
  */
 export type BarPosition = { kind: 'edge'; edge: BarEdge } | { kind: 'floating'; x: number; y: number; layout: BarLayout }
 
-/**
- * The bar is on the left edge by default: it has always been there (`barBounds` put it on the left edge of the window before the position could be
- * chosen). One line to change if the default is to be the right edge.
- */
-export const DEFAULT_BAR_POSITION: BarPosition = { kind: 'edge', edge: 'left' }
+/** The bar is a row on the top edge by default (UI review of 25 December 2026): grouped tools side by side. A position already saved is kept. */
+export const DEFAULT_BAR_POSITION: BarPosition = { kind: 'edge', edge: 'top' }
 
 /** A floating bar is never saved farther than this from the corner of its window: a damaged file cannot park it out of reach. */
 const FLOATING_MAX = 20_000

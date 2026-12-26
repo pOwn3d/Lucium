@@ -61,7 +61,7 @@ export const SETTINGS_PLACES = {
   webHardware: { key: 'webHardware', group: 'hardware-settings.api-materielles-du-web' },
   passwords: { key: 'passwordManager', group: 'passwords-panel.mots-de-passe' },
   lock: { key: 'lockEnabled', group: 'lock-settings.verrouillage' },
-  blockers: { key: 'blockAds', group: 'settings.bloqueur' },
+  blockers: { key: 'blockAds', group: 'settings.section-protection' },
   autoBackup: { key: 'autoBackup', group: 'backup-settings.copies-automatiques' },
   shortcuts: { key: 'keyBindings' },
   mouseGestureSites: { key: 'mouseGestureExcludedHosts' },
@@ -81,6 +81,7 @@ export const SETTINGS_PLACES = {
   workViews: { key: 'workViewsEnabled' },
   glance: { key: 'peekWithShift' },
   rememberScroll: { key: 'rememberScroll' },
+  videoPill: { key: 'videoPill' },
   compactMode: { key: 'compactMode' },
   siteSearches: { key: 'siteSearches' },
   commandBarSize: { key: 'commandBarSize' }

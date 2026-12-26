@@ -58,6 +58,8 @@ describe('the task manager', () => {
   it('says that a process could not be ended', async () => {
     const container = await shown(createElement(TaskManager), { listProcesses: () => Promise.resolve([row]), killProcess: refused })
     expect(alertOf(container)).toBeUndefined()
+    // Ending a process is offered in the view of the processes.
+    await click([...container.querySelectorAll('.lu-segmented button')].at(-1)!)
     await click(container.querySelector('[data-pid="5"]')!)
     await click([...container.querySelectorAll('.task-actions button')].at(-1)!)
     expect(alertOf(container)).toContain('Le processus n’a pas pu être arrêté')

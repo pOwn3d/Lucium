@@ -273,7 +273,8 @@ export class PageAnnotate {
   /** The window of the first-use hint, beside the bar, while the hint is shown. */
   private tip: BrowserWindow | null = null
   private tipBounds = ''
-  /** The popover open beside the bar (shapes, colour, clear), and the last one that lost the focus. */
+  /** The popover open beside the bar (shapes, colour, options), where on the bar it was asked for, and the last one that lost the focus. */
+  private popoverAnchor = { x: 0, y: 0 }
   private popover: { kind: BarPopover; window: BrowserWindow } | null = null
   private popoverBlurred: { kind: BarPopover; at: number } | null = null
   /** The capsule of the tooltips of the bar, made at the first one. */
@@ -309,13 +310,13 @@ export class PageAnnotate {
       if ((this.fromCommand(event) || this.fromPopover(event)) && isPageEdit(command)) this.edit(command)
     })
     ipcMain.handle(PAGE_ANNOTATE_CHANNEL.laser, (event: IpcMainInvokeEvent, style: unknown): void => {
-      if (this.fromCommand(event) && isLaserStyle(style)) this.setLaser(style)
+      if ((this.fromCommand(event) || this.fromPopover(event)) && isLaserStyle(style)) this.setLaser(style)
     })
     ipcMain.handle(PAGE_ANNOTATE_CHANNEL.stop, (event: IpcMainInvokeEvent): void => {
       if (this.fromCommand(event)) this.stop()
     })
     ipcMain.handle(PAGE_ANNOTATE_CHANNEL.share, async (event: IpcMainInvokeEvent): Promise<void> => {
-      if (this.fromCommand(event)) await this.share()
+      if (this.fromCommand(event) || this.fromPopover(event)) await this.share()
     })
     // The grip of the bar: its drag (a stream of pointer positions, sent not asked), the menu of the positions, and the arrow keys.
     ipcMain.on(PAGE_ANNOTATE_CHANNEL.drag, (event: IpcMainEvent, drag: unknown): void => {
@@ -334,7 +335,10 @@ export class PageAnnotate {
     ipcMain.handle(PAGE_ANNOTATE_CHANNEL.popover, (event: IpcMainInvokeEvent, request: unknown): void => {
       if (!this.fromCommand(event) && !this.fromPopover(event)) return
       if (request === null) this.closePopover(true)
-      else if (this.fromCommand(event) && isBarPopoverRequest(request)) this.togglePopover(request)
+      else if (!isBarPopoverRequest(request)) return
+      else if (this.fromCommand(event)) this.togglePopover(request)
+      // The options open the list of the delays in their place: beside the same button (the popover's own coordinates say nothing about the bar).
+      else if (request.popover === 'timer') this.togglePopover({ popover: 'timer', ...this.popoverAnchor })
     })
     ipcMain.on(PAGE_ANNOTATE_CHANNEL.tip, (event: IpcMainEvent, tip: unknown): void => {
       if (this.fromCommand(event) && (tip === null || isBarTip(tip))) this.showTooltip(tip)
@@ -605,9 +609,9 @@ export class PageAnnotate {
     }
   }
 
-  /** What changes the size of the bar: the looks of the laser while it is the tool, and the note of a page that takes no layer. */
+  /** What changes the size of the bar: the note of a page that takes no layer. */
   private content(): BarContent {
-    return { laser: this.brush.tool === 'laser', note: this.currentNote() !== null }
+    return { note: this.currentNote() !== null }
   }
 
   /**
@@ -880,8 +884,8 @@ export class PageAnnotate {
    * of the session (each page keeps its own history, so ⌘Z restores a page only when it is on screen).
    */
   edit(command: PageEdit): void {
-    if (command === 'clear-all') {
-      for (const page of this.layered.values()) this.tell(page, pageLayerCall('clear'))
+    if (command === 'clear-all' || command === 'restore-all') {
+      for (const page of this.layered.values()) this.tell(page, pageLayerCall(command === 'clear-all' ? 'sweep' : 'restore'))
       return
     }
     if (this.shown) this.tell(this.shown.page, pageLayerCall(command))
@@ -1093,6 +1097,7 @@ export class PageAnnotate {
     const at = this.on && this.bounds && !this.barHidden && !this.drag?.started ? this.deps.placement(this.window) : null
     if (!at || !this.bounds) return
     const kind = request.popover
+    this.popoverAnchor = { x: request.x, y: request.y }
     // Focusable, unlike the hint: the person asked for it, the keyboard goes through its choices, and losing the focus closes it.
     const popover = new BrowserWindow({
       ...popoverBounds(kind, request, this.bounds, this.layout(), at.window, at.area),

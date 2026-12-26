@@ -48,6 +48,7 @@ describe('the task manager of the planche A07', () => {
   })
 
   it('asks before it ends the process of a tab with input not sent, and ends it only on « Arrêter quand même »', async () => {
+    await click(button(mounted!.container, t('taskmanager.processus')))
     await click(mounted!.container.querySelector('tr[data-pid="11"]')!)
     await click(button(mounted!.container, t('taskmanager.mettre-fin-au-processus')))
     expect(kill).toHaveBeenLastCalledWith(11, undefined)

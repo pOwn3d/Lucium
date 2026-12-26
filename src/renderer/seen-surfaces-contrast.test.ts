@@ -642,9 +642,8 @@ describe('the texts of the annotation bar', () => {
         const chosen: Array<[string, Rgba]> = [['the chosen tool', on(CHOSEN)], ['the chosen tool under the pointer', on(`${CHOSEN}:hover:not(:disabled)`)]]
         const parts: Array<[name: string, selector: string, min: number, grounds: Array<[string, Rgba]>]> = [
           // The delay of the timer is inside its button; the note of the state and the name of a style are written on the bar itself.
-          ['delay of the timer', '.page-annotate-timer', AA_TEXT, [theBar, pointed]],
+          ['delay of the automatic clearing', '.page-annotate-timer-delay', AA_TEXT, [['its badge', on('.page-annotate-timer-delay')]]],
           ['note of the state', '.page-annotate-bar p', AA_TEXT, [theBar]],
-          ['name of a style', '.page-annotate-style-name', AA_TEXT, [theBar]],
           ['text of the bar', '.page-annotate-bar', AA_TEXT, [theBar, pointed]],
           ['action that erases', '.page-annotate-popover .page-annotate-danger', AA_TEXT, [theBar]],
           ['key of an item of a popover', '.page-annotate-keycap', AA_TEXT, [['its capsule', on('.page-annotate-keycap')]]],
@@ -652,8 +651,6 @@ describe('the texts of the annotation bar', () => {
           ['dots of the grip', '.page-annotate-grip', AA_CONTROL, [theBar]],
           ['dots of the grip under the pointer', '.page-annotate-bar .page-annotate-grip:hover', AA_CONTROL, [['their strip', on('.page-annotate-bar .page-annotate-grip:hover')]]],
           ['dots of the grip while it is dragged', '.page-annotate-dragging .page-annotate-grip', AA_CONTROL, [['their strip', on('.page-annotate-dragging .page-annotate-grip')]]],
-          ['glyph of the Position button', '.page-annotate-position', AA_CONTROL, [theBar]],
-          ['glyph of the Position button under the pointer', '.page-annotate-bar .page-annotate-position:hover', AA_CONTROL, [['its strip', on('.page-annotate-bar .page-annotate-position:hover')]]],
           ['title of the hint', '.page-annotate-hint', AA_TEXT, [theBar]],
           ['sentence of the hint', '.page-annotate-hint-text', AA_TEXT, [theBar]],
           ['« Compris » of the hint', '.page-annotate-hint-ok', AA_TEXT, [['its button', on('.page-annotate-hint-ok')], ['its button under the pointer', on('.page-annotate-hint-ok:hover')]]]

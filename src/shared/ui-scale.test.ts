@@ -87,10 +87,10 @@ describe('stageMetrics: the page card around which the interface is laid out', (
 describe('findLayerBounds: the layer of the find panel', () => {
   const stage = { x: 323, y: 42, width: 1347, height: 836 }
 
-  it('is the layer the sizes of the find panel are given in at 100 % (300 x 32, 17 under the top of the card, 10 from its right edge)', () => {
+  it('is the layer the sizes of the find panel are given in at 100 % (400 x 52, 17 under the top of the card, 10 from its right edge)', () => {
     const { width, height, top, right, shadow } = FIND_PANEL
     expect(findLayerBounds(stage, FIND_PANEL, 1)).toEqual({ x: stage.x + stage.width - right - width - shadow, y: stage.y + top - shadow, width: width + shadow * 2, height: height + shadow * 2 })
-    expect(findLayerBounds(stage, FIND_PANEL, 1)).toEqual({ x: 1350, y: 49, width: 320, height: 52 })
+    expect(findLayerBounds(stage, FIND_PANEL, 1)).toEqual({ x: 1250, y: 49, width: 420, height: 72 })
     expect(findLayerBounds(stage, FIND_REPLACE_PANEL, 1).height).toBe(FIND_REPLACE_PANEL.height + FIND_REPLACE_PANEL.shadow * 2)
   })
 
@@ -98,7 +98,7 @@ describe('findLayerBounds: the layer of the find panel', () => {
     const layer = findLayerBounds(stage, FIND_PANEL, 1.25)
     const panelRight = layer.x + scaled(FIND_PANEL.shadow + FIND_PANEL.width, 1.25)
     expect(panelRight).toBe(stage.x + stage.width - scaled(FIND_PANEL.right, 1.25))
-    expect(layer.width).toBe(scaled(300, 1.25) + 2 * scaled(10, 1.25))
+    expect(layer.width).toBe(scaled(400, 1.25) + 2 * scaled(10, 1.25))
   })
 })
 

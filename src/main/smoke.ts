@@ -475,7 +475,7 @@ export async function runEngineSmoke(
   browser.dispatch({ type: 'settings/update', patch: { searchUrlTemplate: searchBefore } })
 
   browser.setExtraBlockedHosts(['localhost'])
-  // The one switch « Bloquer les publicités et les traqueurs » writes `blockAds` and its alias `blockTrackers` together (shared/privacy-dashboard.ts): so do these.
+  // Every level of protection writes `blockAds` and its alias `blockTrackers` together (shared/privacy-dashboard.ts): so do these.
   browser.dispatch({ type: 'settings/update', patch: adsBlockingPatch(true) })
   thirdPartyHits = 0
   firstPartyHits = 0
@@ -500,10 +500,11 @@ export async function runEngineSmoke(
   // Every page of the sidebar is there (« Pour commencer », the categories and the two pages apart: settings-catalog.ts), the one asked for selected.
   const shownPages = async () => Number(await inSettings(`document.querySelectorAll('.settings-cat').length`))
   check('it shows the requested pane selected', (await waitFor(() => true)) && (await (async () => { for (let i = 0; i < 30; i++) { if ((await selectedPane()).includes('Vie privée')) return true; await sleep(100) } return false })()) && (await shownPages()) === SETTINGS_CATEGORIES.length, `${await selectedPane()}; ${await shownPages()} pages of ${SETTINGS_CATEGORIES.length}`)
-  // The pane opens with a summary row (« Activée ») that carries the same words: the switch is found by the setting it writes, not by the text of a row.
-  for (let i = 0; i < 40 && !(await inSettings(`!!document.querySelector('.pref-row[data-setting="blockAds"] input[role=switch]')`)); i++) await sleep(100)
-  await inSettings(`document.querySelector('.pref-row[data-setting="blockAds"] input[role=switch]').click()`)
-  check('a switch in the settings window changes the state', await waitFor(() => store.get().settings.blockAds === true && store.get().settings.blockTrackers === true), String(store.get().settings.blockAds))
+  // The blocker has no switch: a level of protection writes it, and its card is found by the setting its row stands for.
+  const level = `document.querySelector('.pref-row[data-setting="blockAds"] [role=radio][data-option="renforcee"]')`
+  for (let i = 0; i < 40 && !(await inSettings(`!!${level}`)); i++) await sleep(100)
+  await inSettings(`${level}.click()`)
+  check('a level of protection chosen in the settings window changes the state', await waitFor(() => store.get().settings.blockAds === true && store.get().settings.blockTrackers === true), String(store.get().settings.blockAds))
   browser.dispatch({ type: 'settings/update', patch: adsBlockingPatch(false) })
   // Profiles pane: create a profile and remove it again, through the real UI. A deleted profile keeps its id taken (its folders may still be on disk): a name of its own, not the one of the profile dialogs checks later.
   browser.openOverlay({ panel: 'settings', pane: 'profiles' })
@@ -798,6 +799,8 @@ export async function runEngineSmoke(
   choose('Aide', 'Dépannage', 'Ouvrir le gestionnaire de tâches')
   const taskWindow = () => ElectronWindow.getAllWindows().find((w) => w.getTitle() === 'Gestionnaire de tâches')
   check('the task manager opens in a window of its own', await waitFor(() => !!taskWindow(), 5000))
+  // « Processus », the third view, lists every process with its type; the view by tab folds Lucium's own.
+  await waitFor(async () => (await taskWindow()?.webContents.executeJavaScript(`(() => { const view = [...document.querySelectorAll('.task-manager .lu-segmented button')].find((b) => b.textContent === 'Processus'); view?.click(); return view !== undefined })()`)) === true, 5000)
   let taskRows = ''
   for (let i = 0; i < 40 && !taskRows.includes('Application'); i++) {
     await sleep(150)

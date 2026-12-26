@@ -8,6 +8,7 @@ import { NO_FIND_TOGGLES, REGEX_ERROR_DETAILS, findCounterText, findHasNoMatch, 
 import { pageColorBehind, popoverSurface } from '@shared/command-bar'
 import { activeTab } from '@shared/sidebar'
 import { opensMenu } from '@shared/menu-key'
+import { effectiveAccelerator, formatAccelerator } from '@shared/keybindings'
 import { spaceGlyph } from '@shared/space-icon'
 import { resolveAppearance, themeHue } from '@shared/theme'
 import { hostnameOf } from '@shared/url'
@@ -47,10 +48,7 @@ const spaceGlyphOf = (space: Space | undefined): string => (space ? spaceGlyph(s
 // ---------- Find in page ----------
 
 
-/** What the whole-words button shows: two letters, underlined, whatever the language. */
-const WORD_FACE = 'ab'
-
-/** The find-in-page panel (300 x 32): magnifier, field, "n/m" counter, previous and next, close. */
+/** The find-in-page panel: magnifier, field, counter, previous and next, case and whole words, close, and the keys under them. */
 export function FindBar() {
   const snapshot = useSnapshot()
   const [text, setText] = useState('')
@@ -72,7 +70,7 @@ export function FindBar() {
   const matches = find?.matches ?? 0
   const noMatch = findHasNoMatch(find)
   const counter = findCounterText(find)
-  // The buttons (case, whole words, accents, ".*") exist only when Settings ask for them; the panel otherwise keeps its default layout.
+  // Case and whole words are always there; the accents and ".*" only when Settings ask for them.
   const available = snapshot?.state.settings.findRegex === true
   const panel = findPanelFor({ findRegex: available })
   const [toggles, setToggles] = useState<FindToggles>(NO_FIND_TOGGLES)
@@ -84,10 +82,16 @@ export function FindBar() {
   }
   const FIND_BUTTONS: Array<{ key: FindToggle; label: string; face: React.ReactNode }> = [
     { key: 'matchCase', label: t('panels.respecter-la-casse'), face: 'Aa' },
-    { key: 'wholeWord', label: t('panels.mots-entiers'), face: <u>{WORD_FACE}</u> },
+    { key: 'wholeWord', label: t('panels.mot-entier'), face: t('panels.mot-entier') },
     { key: 'accents', label: t('panels.distinguer-les-accents'), face: 'é' },
     { key: 'regex', label: t('panels.expression-reguliere'), face: '.*' }
   ]
+  // The keys of « next » and « previous » as the user set them: the line under the field announces them beside Return.
+  const platform = platformOf(snapshot?.platform)
+  const keyOf = (id: 'findNext' | 'findPrevious') => {
+    const accelerator = effectiveAccelerator(id, snapshot?.state.settings.keyBindings ?? {}, platform)
+    return accelerator ? ` ${formatAccelerator(accelerator, platform)}` : ''
+  }
   const step = (forward: boolean) => api().find(text, optionsFor({ next: true, forward }))
   // The arrows must not take the focus from the field: Return keeps stepping after a click on them.
   const keepFocus = (e: React.MouseEvent) => e.preventDefault()
@@ -106,55 +110,56 @@ export function FindBar() {
           }
         }}
       >
-        {/* The field of § 4.2, 28 px: a miss gives it the contour of the danger, and the words « Aucun résultat » say it too (never the colour alone). */}
-        <span className={searching && noMatch ? 'fb-field none' : 'fb-field'}>
-          <span className="fb-icon">
-            <UiIcon name="search" />
+        <div className="fb-row">
+          {/* The field of § 4.2, 28 px: a miss gives it the contour of the danger, and the words « Aucun résultat » say it too (never the colour alone). */}
+          <span className={searching && noMatch ? 'fb-field none' : 'fb-field'}>
+            <span className="fb-icon">
+              <UiIcon name="search" />
+            </span>
+            <input
+              ref={input}
+              className="fb-input"
+              value={text}
+              placeholder={t('panels.rechercher-dans-la-page')}
+              aria-label={t('cmd.rechercher-dans-la-page')}
+              aria-invalid={searching && noMatch ? true : undefined}
+              spellCheck={false}
+              onChange={(e) => {
+                typed.current = true
+                setText(e.target.value)
+                api().find(e.target.value, optionsFor({}))
+              }}
+              onKeyDown={(e) => {
+                if (e.key !== 'Enter') return
+                e.preventDefault()
+                if (searching) step(!e.shiftKey)
+              }}
+            />
           </span>
-          <input
-            ref={input}
-            className="fb-input"
-            value={text}
-            placeholder={t('panels.rechercher-dans-la-page')}
-            aria-label={t('cmd.rechercher-dans-la-page')}
-            aria-invalid={searching && noMatch ? true : undefined}
-            spellCheck={false}
-            onChange={(e) => {
-              typed.current = true
-              setText(e.target.value)
-              api().find(e.target.value, optionsFor({}))
-            }}
-            onKeyDown={(e) => {
-              if (e.key !== 'Enter') return
-              e.preventDefault()
-              if (searching) step(!e.shiftKey)
-            }}
-          />
-        </span>
-        {available &&
-          FIND_BUTTONS.map(({ key, label, face }) => (
-            <button key={key} className="fb-toggle" data-find-toggle={key} title={label} aria-label={label} aria-pressed={toggles[key]} onMouseDown={keepFocus} onClick={() => toggle(key)}>
+          {searching && (
+            <>
+              {/* The counter is drawn; the line under it is the one a screen reader hears (a region that stays in the page, so that its change is announced). */}
+              <span className={find?.error ? 'fb-count fb-error' : noMatch ? 'fb-count fb-none' : 'fb-count'} aria-hidden="true" title={find?.error ? REGEX_ERROR_DETAILS[find.error] : undefined}>
+                {counter}
+              </span>
+              <button className="fb-btn fb-prev" title={t('panels.occurrence-precedente')} aria-label={t('panels.occurrence-precedente')} disabled={matches === 0} onMouseDown={keepFocus} onClick={() => step(false)}>
+                <UiIcon name="arrow-up" />
+              </button>
+              <button className="fb-btn fb-next" title={t('panels.occurrence-suivante')} aria-label={t('panels.occurrence-suivante')} disabled={matches === 0} onMouseDown={keepFocus} onClick={() => step(true)}>
+                <UiIcon name="arrow-down" />
+              </button>
+            </>
+          )}
+          {FIND_BUTTONS.filter(({ key }) => available || key === 'matchCase' || key === 'wholeWord').map(({ key, label, face }) => (
+            <button key={key} className={key === 'wholeWord' ? 'fb-toggle fb-word' : 'fb-toggle'} data-find-toggle={key} title={label} aria-label={label} aria-pressed={toggles[key]} onMouseDown={keepFocus} onClick={() => toggle(key)}>
               {face}
             </button>
           ))}
-        {searching && (
-          <>
-            {/* The counter is drawn; the line under it is the one a screen reader hears (a region that stays in the page, so that its change is announced). */}
-            <span className={find?.error ? 'fb-count fb-error' : noMatch ? 'fb-count fb-none' : 'fb-count'} aria-hidden="true" title={find?.error ? REGEX_ERROR_DETAILS[find.error] : undefined}>
-              {counter}
-            </span>
-            <button className="fb-btn fb-prev" title={t('panels.occurrence-precedente')} aria-label={t('panels.occurrence-precedente')} disabled={matches === 0} onMouseDown={keepFocus} onClick={() => step(false)}>
-              <UiIcon name="arrow-up" />
-            </button>
-            <button className="fb-btn fb-next" title={t('panels.occurrence-suivante')} aria-label={t('panels.occurrence-suivante')} disabled={matches === 0} onMouseDown={keepFocus} onClick={() => step(true)}>
-              <UiIcon name="arrow-down" />
-            </button>
-            <span className="fb-sep" />
-          </>
-        )}
-        <button className="fb-btn fb-close" title={t('panels.fermer-la-recherche-echap')} aria-label={t('panels.fermer-la-recherche-echap')} onClick={() => api().closeOverlay()}>
-          <UiIcon name="close" />
-        </button>
+          <button className="fb-btn fb-close" title={t('panels.fermer-la-recherche-echap')} aria-label={t('panels.fermer-la-recherche-echap')} onClick={() => api().closeOverlay()}>
+            <UiIcon name="close" />
+          </button>
+        </div>
+        <div className="fb-hint">{t('panels.aide-recherche', { next: keyOf('findNext'), previous: keyOf('findPrevious') })}</div>
         <span className="lu-sr fb-status" role="status">
           {searching ? counter : ''}
         </span>

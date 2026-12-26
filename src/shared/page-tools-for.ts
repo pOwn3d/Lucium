@@ -2,15 +2,16 @@
 // one comparison per setting and hands back the shared frozen "none", so that a page with nothing to carry is compared by identity.
 
 import { isCopyUnblocked } from './copy-unblock'
+import { isSiteExcluded } from './sleep'
 import { cleanGestureStep, GESTURE_STEP, gesturesOn } from './gestures'
 import type { Settings } from './model'
 import { NO_PAGE_TOOLS, type PageTools } from './page-tools'
 import { vimKeysOn } from './vim-keys'
 
-type ToolSettings = Pick<Settings, 'autoScroll' | 'mouseGestures' | 'mouseGestureExcludedHosts' | 'mouseGestureStep' | 'scrollSync' | 'rememberScroll' | 'vimKeys' | 'vimKeysExcludedHosts' | 'siteCopyUnblock'>
+type ToolSettings = Pick<Settings, 'autoScroll' | 'mouseGestures' | 'mouseGestureExcludedHosts' | 'mouseGestureStep' | 'scrollSync' | 'rememberScroll' | 'vimKeys' | 'vimKeysExcludedHosts' | 'siteCopyUnblock' | 'videoPill' | 'videoPillHiddenSites'>
 
 /** Whether any tool may be wanted by some page at all (the settings alone): when not, no page is looked at. */
-export const anyToolWanted = (settings: ToolSettings): boolean => settings.autoScroll || settings.mouseGestures || settings.scrollSync || settings.rememberScroll || settings.vimKeys || settings.siteCopyUnblock.length > 0
+export const anyToolWanted = (settings: ToolSettings): boolean => settings.autoScroll || settings.mouseGestures || settings.scrollSync || settings.rememberScroll || settings.vimKeys || settings.siteCopyUnblock.length > 0 || settings.videoPill
 
 /**
  * The tools of a page at `url`: what the settings switched on, minus the gestures and the Vim keys on a site that is left out of them.
@@ -31,6 +32,8 @@ export function pageToolsFor(settings: ToolSettings, url: string, scrollSyncCarr
     scrollSync: settings.scrollSync && scrollSyncCarried,
     vimKeys: vimKeysOn(settings.vimKeys, settings.vimKeysExcludedHosts, url),
     scrollMemory: (settings.rememberScroll || inReadLater) && mayRemember && /^https?:/.test(url),
-    copyUnblock: !privateTab && isCopyUnblocked(settings.siteCopyUnblock, url)
+    copyUnblock: !privateTab && isCopyUnblocked(settings.siteCopyUnblock, url),
+    // Never in a private tab or window (`mayRemember` is false there).
+    videoPill: settings.videoPill && mayRemember && /^(https?|file):/.test(url) && !isSiteExcluded(url, settings.videoPillHiddenSites)
   }
 }

@@ -53,12 +53,21 @@ export abstract class BrowserDialogs extends BrowserBase {
 
   // ---- find in page ----
 
+  /** The options of the last search, which « next » and « previous » of the menu keep. */
+  private lastFindOptions: FindOptions = {}
+
+  /** Edit › Find Next and Previous (⌘G, ⇧⌘G): the same search, one step further, with the options it was made with. */
+  stepFind(forward: boolean): void {
+    if (this.find?.text) this.findInPage(this.find.text, { ...this.lastFindOptions, next: true, forward })
+  }
+
   findInPage(text: string, options: FindOptions): void {
     const page = this.activePage()
     if (!page) return
     // The regular expression, the whole words and the accents are a setting: with it off the options are not honoured, whatever the interface sent.
     const allowed = allowedFindOptions(options, this.store.get().settings)
     this.find = text ? { text, matches: 0, ordinal: 0, ...(allowed.regex ? { regex: true } : {}) } : null
+    this.lastFindOptions = allowed
     page.find(text, allowed)
     this.publish()
   }

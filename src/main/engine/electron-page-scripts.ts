@@ -1,6 +1,9 @@
 // What the page of the engine (electron-page.ts and its layers) runs in a document, with the worlds its scripts live in, its bounds of
 // time and of size, and the small helpers its layers share. Moved out of electron-page.ts as it was.
 
+import { t } from '@shared/i18n'
+import { FLOAT_MARK } from './media-scripts'
+import { videoPillScripts } from '@shared/video-pill'
 import { clipboard, nativeImage } from 'electron'
 import { isInternalPageUrl } from '@shared/internal-page'
 import { isViewSourceUrl } from '@shared/url'
@@ -41,7 +44,13 @@ export const HELD_MENU_FALLBACK_MS = 350
 /** The script's answer to a release counts for the menu that follows it for this long (systems that ask for the menu at the release). */
 export const VERDICT_FRESH_MS = 400
 /** The scripts of each in-page tool. */
-export const TOOL_SCRIPTS: Record<PageToolName, ToolScripts> = { autoScroll: AUTOSCROLL_SCRIPTS, mouseGestures: GESTURE_SCRIPTS, scrollSync: SCROLL_SYNC_SCRIPTS, vimKeys: VIM_KEY_SCRIPTS, scrollMemory: SCROLL_MEMORY_SCRIPTS, copyUnblock: COPY_UNBLOCK_SCRIPTS }
+export const TOOL_SCRIPTS: Record<PageToolName, ToolScripts> = { autoScroll: AUTOSCROLL_SCRIPTS, mouseGestures: GESTURE_SCRIPTS, scrollSync: SCROLL_SYNC_SCRIPTS, vimKeys: VIM_KEY_SCRIPTS, scrollMemory: SCROLL_MEMORY_SCRIPTS, copyUnblock: COPY_UNBLOCK_SCRIPTS, videoPill: videoPillScripts(() => ({
+  label: t('video-pill.label'),
+  help: t(process.platform === 'win32' ? 'video-pill.help-windows' : 'video-pill.help'),
+  hideSite: t('video-pill.hide-site'),
+  hide: t('video-pill.hide'),
+  mark: FLOAT_MARK
+})) }
 
 /** Electron 45's clipboard writes are asynchronous: a failure must be reported, not left as an unhandled rejection. */
 export function copyText(text: string): void {

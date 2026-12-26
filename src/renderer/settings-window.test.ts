@@ -171,10 +171,9 @@ describe('the category shown', () => {
     const fold = /<div [^>]*class="more-settings-body" hidden="">([\s\S]*?)<\/div><\/div><div class="reset-bar">/.exec(markup)?.[1] ?? ''
     expect(markup).toMatch(/<button type="button" class="more-settings-toggle" aria-expanded="false" aria-controls="[^"]+"><span class="more-settings-title">Plus de réglages<\/span>/)
     expect(markup.indexOf('class="more-settings"')).toBeLessThan(markup.indexOf('class="reset-bar"'))
-    // At the top, the level of protection and the switch of the ads under it; the network is on its subpage, whose row is at the top too.
+    // At the top, the level of protection, whose row stands for the blocker; the network is on its subpage, whose row is at the top too.
     expect(top).toContain('data-search="protectionLevel"')
     expect(top).toContain('data-setting="blockAds"')
-    expect(top.indexOf('data-search="protectionLevel"')).toBeLessThan(top.indexOf('data-setting="blockAds"'))
     expect(top).toMatch(/data-setting="dohCustom dohMode dohProvider dohCustomUrl proxyEnabled proxy" data-placement="page" data-subpage-entry="network"/)
     expect(fold).not.toContain('proxyEnabled')
     expect(draw('#protection/network')).toContain('data-setting="proxyEnabled"')

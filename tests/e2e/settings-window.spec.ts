@@ -120,7 +120,7 @@ test.describe('presets', () => {
       const written = (): string => JSON.stringify(presetKeys(preset).map((key) => (onDisk() as unknown as Record<string, unknown>)[key]))
       await openSettingsPage(settings, pageId)
       await waitForStateFile(running.dataDir)
-      const buttons = settings.locator(`main.settings-content ${presetRow} .preset-buttons`)
+      const buttons = settings.locator(`main.settings-content ${presetRow} :is(.preset-buttons, .preset-cards)`)
       await expect(buttons).toHaveAttribute('role', 'radiogroup')
       const start = written()
       for (const option of preset.options) {

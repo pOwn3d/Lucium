@@ -58,7 +58,7 @@ export const INTERFACE_SETTING_KEYS = [
   'translateAlways', 'translateNeverSites', 'translateSystemNoticeSeen', 'extensionOverflow', 'unpinnedExtensions', 'extensionPlaces', 'extensionDataApis', 'extensionTabCapture',
   'userScripts', 'vimKeys', 'vimKeysExcludedHosts', 'tabGroupFolders', 'omniboxKeywords', 'passwordManager', 'passwordTouchIdOnFill', 'passwordNeverSaveHosts',
   'passwordContactFill', 'saverStillVideo', 'qrCode', 'jsonFormatter', 'jsonViewer', 'autoScroll', 'scrollSync', 'rememberScroll', 'workViewsEnabled', 'focusMode', 'focusSites',
-  'focusScheduleOn', 'focusDays', 'focusFrom', 'focusTo', 'focusMinutes', 'focusUntil', 'focusSnoozeUntil', 'mouseGestures', 'mouseGestureExcludedHosts',
+  'focusScheduleOn', 'focusDays', 'focusFrom', 'focusTo', 'focusMinutes', 'focusUntil', 'focusSnoozeUntil', 'mouseGestures', 'mouseGestureExcludedHosts', 'videoPill', 'videoPillHiddenSites',
   'caretBrowsing', 'mouseGestureStep', 'mouseGestureActions', 'pageContentIndex', 'pageIndexExcludedHosts', 'pageIndexOffSpaces', 'pageWatch', 'pageWatches', 'readAloud', 'batterySaver', 'downloadPause',
   'downloadResume', 'downloadAskWhere', 'offerRecentFiles', 'warnExecutableDownload', 'openWithMemory', 'openUnsaved', 'pdfWithSource', 'pdfMargins', 'pdfBackground',
   'useReadLaterFolders', 'readLaterOfflineCopy', 'readableMode', 'siteReadableMode', 'readableToolbarButton', 'windowVibrancy', 'sidebarOpacity',

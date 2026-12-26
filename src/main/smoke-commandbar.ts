@@ -126,15 +126,15 @@ export async function smokeCommandBar(
   const paneIs = (name: string) => waitFor(async () => (await selectedPane()).includes(name), 6000)
   await openBar('raccourcis')
   list = await rows()
-  // The editor of the shortcuts is a subpage of Clavier et souris: the pane entry is named after it, "Réglages › Modifier les raccourcis clavier".
-  check('"raccourcis" offers "Modifier les raccourcis clavier" and "Réglages › Modifier les raccourcis clavier"', list.some((r) => r.label === 'Modifier les raccourcis clavier') && list.some((r) => r.label === 'Réglages › Modifier les raccourcis clavier'), JSON.stringify(list.map((r) => r.label)))
+  // The editor of the shortcuts is a subpage of Clavier et souris: the command and the place of the Settings are both named after it, under « Actions » and « Réglages ».
+  check('"raccourcis" offers "Modifier les raccourcis clavier" as a command and as a place of the Settings', list.filter((r) => r.label === 'Modifier les raccourcis clavier').length === 2, JSON.stringify(list.map((r) => r.label)))
   await choose('Modifier les raccourcis clavier')
   const heading = async () => String(await settingsWindows()[0]?.webContents.executeJavaScript(`document.querySelector('#pane-heading')?.textContent ?? ''`))
   check('"Modifier les raccourcis clavier" opens the Settings on the subpage of the editor in Clavier et souris, and closes the bar', (await waitFor(() => settingsWindows().length === 1)) && (await paneIs('Clavier et souris')) && (await waitFor(async () => (await heading()) === 'Raccourcis clavier', 6000)) && browser.currentPanel() === null, `${await selectedPane()} ${await heading()} panel=${browser.currentPanel()}`)
   await openBar('onglets')
   // A category entry carries the full title of the category ("Onglets et fenêtres"), the sidebar of the window its short name ("Onglets").
-  await choose('Réglages › Onglets et fenêtres')
-  check('"Réglages › Onglets et fenêtres" switches the same window to that category', (await paneIs('Onglets')) && settingsWindows().length === 1, await selectedPane())
+  await choose('Onglets et fenêtres')
+  check('"Onglets et fenêtres", under « Réglages », switches the same window to that category', (await paneIs('Onglets')) && settingsWindows().length === 1, await selectedPane())
   settingsWindows()[0]?.close()
   await waitFor(() => settingsWindows().length === 0)
 

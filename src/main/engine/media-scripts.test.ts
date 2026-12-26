@@ -2,7 +2,7 @@
 // (Netflix does: the user asked for the picture, and gets it).
 
 import { describe, expect, it, vi } from 'vitest'
-import { FRAME_RATE_FIGHT_MAX, frameRateScript, MEDIA_PROBE, mediaSeekScript, PIP_AUTO_CAN_ENTER, PIP_AUTO_ENTER, PIP_CAN_ENTER, PIP_ENTER, PIP_EXIT, VIDEO_CAN_FLOAT } from './media-scripts'
+import { FLOAT_MARK, FRAME_RATE_FIGHT_MAX, frameRateScript, MEDIA_PROBE, mediaSeekScript, PIP_AUTO_CAN_ENTER, PIP_AUTO_ENTER, PIP_CAN_ENTER, PIP_ENTER, PIP_EXIT, VIDEO_CAN_FLOAT } from './media-scripts'
 
 /** A video as the browser has it: the attribute and the property are one thing, and its methods are those of its prototype. */
 class FakeVideoElement {
@@ -113,6 +113,24 @@ function run(script: string, videos: ReturnType<typeof video>[], floating?: unkn
   const result = new Function('document', 'HTMLVideoElement', 'MutationObserver', 'console', `return ${script}`)(document, FakeVideoElement, FakeObserver, { warn })
   return { result, warn, exit, observers: FakeObserver.all }
 }
+
+describe('the video the person pointed at (the menu, the pill over it)', () => {
+  it('floats before the largest one, and is forgotten after', async () => {
+    const large = video({ width: 1920, height: 1080 })
+    const asked = video({ width: 640, height: 360 })
+    asked.setAttribute(FLOAT_MARK)
+    await run(PIP_ENTER, [large, asked]).result
+    expect(asked.requestPictureInPicture).toHaveBeenCalledOnce()
+    expect(large.requestPictureInPicture).not.toHaveBeenCalled()
+    expect(asked.hasAttribute(FLOAT_MARK)).toBe(false)
+  })
+})
+
+describe('the name left on the video pointed at', () => {
+  it('is drawn when the application starts and names no browser: the page can read it', () => {
+    expect(FLOAT_MARK).toMatch(/^data-x[0-9a-f]{18}$/)
+  })
+})
 
 describe('a video that can float', () => {
   it('is one that plays and has its frames, whatever the page says about floating it', () => {

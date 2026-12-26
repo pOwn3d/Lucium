@@ -22,6 +22,18 @@
 .preset-buttons > button:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 2px; }
 .preset-menu { max-width: 100%; align-self: flex-start; }
 
+/* The levels of protection side by side, to compare what each does; one under the other in a narrow window. */
+.preset-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.preset-cards > button { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 4px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--r-m); background: var(--surface); color: var(--text); font: inherit; font-size: var(--t-s); line-height: 15px; text-align: left; cursor: pointer; }
+.preset-cards > button[aria-checked='true'] { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+.preset-cards > button:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 2px; }
+.preset-card-head { display: flex; align-items: center; gap: 6px; font-size: var(--t-m); }
+.preset-card-dot { flex: none; width: 12px; height: 12px; border: 1px solid var(--ligne-forte, var(--text-3)); border-radius: 50%; }
+.preset-cards > button[aria-checked='true'] .preset-card-dot { border: 4px solid var(--accent); }
+.preset-card-advised { padding: 0 6px; border-radius: 4px; background: var(--tile); color: var(--text-2); font-size: var(--t-xs); font-weight: var(--w-semibold); }
+.preset-card-point { display: flex; align-items: flex-start; gap: 4px; }
+.preset-card-point .lu-icon { flex: none; color: var(--text-2); }
+
 .preset-effect { margin: 0 2px; min-height: 15px; font-size: var(--t-s); line-height: 15px; color: var(--text-2); }
 .preset-custom { display: inline-block; margin-right: 4px; padding: 1px 6px; border-radius: 5px; background: var(--accent-soft); color: var(--accent-text); font-size: var(--t-xs); font-weight: var(--w-semibold); }
 

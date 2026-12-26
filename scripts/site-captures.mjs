@@ -1294,10 +1294,10 @@ async function setScene(run, ctx, shot, cleanups) {
       await settings.mouse.move(1, 1)
       return { page: settings }
     }
-    // The page of the privacy holds the switch of the blocker (the guide is on « Pour commencer », which does not).
+    // The page of the privacy holds the levels of protection, which show the blocker: none chosen while it is off (the guide is on « Pour commencer »).
     if (scene.settings.pane === 'protection') {
-      const blocker = settings.locator('[data-setting="blockAds"] input[role="switch"]')
-      await until(async () => (await blocker.isChecked()) === !scene.settings.blockerOff, `l’interrupteur du bloqueur ${scene.settings.blockerOff ? 'éteint' : 'allumé'}`)
+      const chosen = settings.locator('[data-setting="blockAds"] [role="radio"][aria-checked="true"]')
+      await until(async () => (await chosen.count()) === (scene.settings.blockerOff ? 0 : 1), `le niveau de protection ${scene.settings.blockerOff ? 'sans carte choisie' : 'choisi'}`)
     }
     if (scene.settings.guide) {
       // The one entry of the guide, on « Pour commencer »: its questions, those of every category in turn.

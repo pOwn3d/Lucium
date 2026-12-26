@@ -2,12 +2,12 @@
 // kept apart from that script, which runs against the page as soon as it is loaded, so that it can be tested without a window.
 
 import { getKeyPlatform, t, tp } from '@shared/i18n'
-import { BAR_EDGES, type BarEdge, type NudgeDirection } from '@shared/annotate-bar'
+import { BAR_EDGES, dragStarted, type BarEdge, type NudgeDirection } from '@shared/annotate-bar'
 import { AUTO_CLEAR_SECONDS, DEFAULT_AUTO_CLEAR_SECONDS, type AutoClear } from '@shared/annotate-auto-clear'
 import { macKeysFor } from '@shared/key-words'
 import { opensMenu } from '@shared/menu-key'
 import { formatAcceleratorFor, type PlatformId } from '@shared/platform'
-import { BAR_POPOVERS, LASER_STYLES, type BarPopover, PAGE_CLEAR_ALL_PRESS, PAGE_CLEAR_PRESS, PAGE_SHORTCUT, pageKeyAction, type BarDrag, type LaserStyle, type PageAnnotateState, type PageBrush, type PageEdit, type PageMode } from '@shared/page-annotate'
+import { BAR_POPOVERS, LASER_STYLES, type BarPopover, PAGE_CLEAR_ALL_PRESS, PAGE_CLEAR_PRESS, PAGE_SHORTCUT, pageKeyAction, type BarDrag, type LaserStyle, type PageBrush, type PageEdit, type PageMode } from '@shared/page-annotate'
 
 /** The looks of the laser, by name (the dot in the selector shows each one). */
 export const LASER_LABEL: Record<LaserStyle, () => string> = {
@@ -36,10 +36,13 @@ export function laserChips(): LaserChip[] {
   }))
 }
 
-/** The selector of the laser: shown only while the laser is the tool, and naming the look the main process keeps. */
-export function laserSelector(state: Pick<PageAnnotateState, 'brush' | 'laser'>): { hidden: boolean; name: string } {
-  return { hidden: state.brush.tool !== 'laser', name: LASER_LABEL[state.laser]() }
+/** The entries of the menu of the laser: one per look, the one main keeps is checked. */
+export function laserChoices(current: LaserStyle): (LaserChip & { checked: boolean })[] {
+  return laserChips().map((chip) => ({ ...chip, checked: chip.style === current }))
 }
+
+/** A tool is pressed only while drawing: in Cursor mode the page has the pointer, and the Cursor button alone is pressed. */
+export const toolPressed = (mode: PageMode, active: boolean): boolean => mode === 'draw' && active
 
 /**
  * The title of the Cursor button. In draw mode it says what the button does, and how to reach the page for a moment without it (holding Command
@@ -64,9 +67,6 @@ const pressed = (mac: string): string =>
 
 /** The keys of the Cursor button: ⌥⌘P, « Ctrl+Alt+P » away from macOS. */
 export const cursorKeys = (): string => formatAcceleratorFor(PAGE_SHORTCUT, system())
-
-/** The stopwatch of the timer button (24 px grid, thin strokes): its dial, its hand, and the button on its top. */
-export const TIMER_ICON = 'M12 5a8 8 0 1 1 0 16a8 8 0 1 1 0-16M12 9v4l2.5 2.5M10 2.5h4M12 2.5v2.5'
 
 /** The entries of the menu of the timer: off, then each delay; the value in use is checked, the default one of the code is tagged. */
 export function autoClearChoices(current: AutoClear): { value: AutoClear; label: string; tag: string; checked: boolean }[] {
@@ -127,18 +127,19 @@ export function dismissesHint(event: { key: string; shiftKey: boolean; metaKey: 
   return event.key === 'Escape' && !event.shiftKey && !event.metaKey && !event.ctrlKey && !event.altKey
 }
 
-/** What a key pressed on the grip asks for: the menu of the positions, or a step of a floating bar. */
-export type GripKeyAction = { kind: 'menu' } | { kind: 'nudge'; direction: NudgeDirection; large: boolean }
+/** What a key pressed on the grip asks for: the options, the menu of the positions, or a step of a floating bar. */
+export type GripKeyAction = { kind: 'options' } | { kind: 'menu' } | { kind: 'nudge'; direction: NudgeDirection; large: boolean }
 
 const ARROWS: Readonly<Record<string, NudgeDirection>> = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' }
 
 /**
- * The keys of the grip. The menu key, or Shift + F10 (the keys that open the menu of a control), and Return or Space (a Mac keyboard has no menu key) open the
- * menu « Position de la barre »; an arrow moves a floating bar a step, with Shift a larger one. A key with Command, Control or Alt is not the grip's.
+ * The keys of the grip. The menu key, or Shift + F10 (the keys that open the menu of a control) open the menu « Position de la barre »; Return or Space press the grip,
+ * which opens its options (the positions are there too: a Mac keyboard has no menu key); an arrow moves a floating bar a step, with Shift a larger one. A key with Command, Control or Alt is not the grip's.
  */
 export function gripKeyAction(event: { key: string; shiftKey: boolean; metaKey: boolean; ctrlKey: boolean; altKey: boolean }): GripKeyAction | null {
   if (event.metaKey || event.ctrlKey || event.altKey) return null
-  if (opensMenu(event) || event.key === 'Enter' || event.key === ' ') return { kind: 'menu' }
+  if (opensMenu(event)) return { kind: 'menu' }
+  if (event.key === 'Enter' || event.key === ' ') return { kind: 'options' }
   const direction = Object.hasOwn(ARROWS, event.key) ? ARROWS[event.key] : undefined
   return direction ? { kind: 'nudge', direction, large: event.shiftKey } : null
 }
@@ -157,8 +158,14 @@ export interface GripPointer {
  * with Control held (a right click on a Mac, which opens the menu), nor while the annotation is off. The pointer events go through this object, so that the
  * rules are tested without a page.
  */
-export function gripDrag(send: (drag: BarDrag) => void, enabled: () => boolean): { down(event: GripPointer): boolean; move(event: GripPointer): void; up(event: GripPointer): boolean; cancel(event: GripPointer): boolean } {
+export function gripDrag(send: (drag: BarDrag) => void, enabled: () => boolean): { down(event: GripPointer): boolean; move(event: GripPointer): void; up(event: GripPointer): 'click' | 'drop' | null; cancel(event: GripPointer): boolean } {
   let dragging = false
+  // Where the press was, and whether the pointer ever left its neighbourhood: a release without it is a click.
+  let from = { x: 0, y: 0 }
+  let moved = false
+  const track = (event: GripPointer): void => {
+    moved ||= dragStarted(from, { x: event.screenX, y: event.screenY })
+  }
   const at = (phase: BarDrag['phase'], event: GripPointer): void => send({ phase, x: event.screenX, y: event.screenY })
   const finish = (phase: 'end' | 'cancel', event: GripPointer): boolean => {
     if (!dragging) return false
@@ -170,13 +177,20 @@ export function gripDrag(send: (drag: BarDrag) => void, enabled: () => boolean):
     down: (event) => {
       if (event.button !== 0 || event.ctrlKey || !enabled()) return false
       dragging = true
+      from = { x: event.screenX, y: event.screenY }
+      moved = false
       at('start', event)
       return true
     },
     move: (event) => {
-      if (dragging) at('move', event)
+      if (!dragging) return
+      track(event)
+      at('move', event)
     },
-    up: (event) => finish('end', event),
+    up: (event) => {
+      if (dragging) track(event)
+      return finish('end', event) ? (moved ? 'drop' : 'click') : null
+    },
     cancel: (event) => finish('cancel', event)
   }
 }
@@ -223,15 +237,15 @@ export function clearKeys(letterKeys: boolean): { page: string[]; all: string[] 
 export interface PopoverKeyActions {
   choose(next: Partial<PageBrush>): void
   edit(command: PageEdit): void
-  /** Asks before every page is cleared. */
-  confirmClearAll(): void
+  /** Clears every page from the options, which then offer to take it back. */
+  clearEverywhere(): void
   close(): void
 }
 
 /**
  * The keys a popover names act in it: main only hears those of the page, and the popover has the keyboard. The same rule as in the page
  * (`pageKeyAction`, in draw mode: a tool picked brings drawing back), then the popover closes; undo and redo leave it open. In the popover of the
- * two ways to clear, clearing every page asks first, as its button does. Returns whether the key was taken. Escape is the caller's.
+ * options, clearing every page offers to take it back, as its entry does. Returns whether the key was taken. Escape is the caller's.
  */
 export function popoverKey(
   event: { key: string; shiftKey: boolean; metaKey: boolean; ctrlKey: boolean; altKey: boolean },
@@ -246,8 +260,8 @@ export function popoverKey(
     actions.edit(action.command)
     return true
   }
-  if (action.kind === 'edit' && action.command === 'clear-all' && popover === 'clear') {
-    actions.confirmClearAll()
+  if (action.kind === 'edit' && action.command === 'clear-all' && popover === 'options') {
+    actions.clearEverywhere()
     return true
   }
   if (action.kind === 'tool') actions.choose({ tool: action.tool })

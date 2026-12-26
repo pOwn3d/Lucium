@@ -306,3 +306,44 @@ describe('"Rechercher un onglet…", the way into the "Onglets" mode from the ba
     expect(candidatePreview(found, { state: world(), history, now: 1_000_000, mode: 'new', platform: 'darwin' }).chips).toEqual(['Raccourci ⇧⌘A'])
   })
 })
+
+describe('the places of the Settings in the bar', () => {
+  const titles = (query: string) => {
+    const rows = groupCandidates(rankCandidates(query, world(), history, ['thème clair']))
+    return groupStarts(rows).filter((g) => g !== null)
+  }
+
+  it('lead « thème »: the theme of the space and the two rows of the appearance under « Réglages », then the commands, the web search last', () => {
+    const rows = groupCandidates(rankCandidates('thème', world(), history, ['thème clair']))
+    expect(titles('thème')).toEqual(['settings', 'commands', 'web'])
+    expect(groupTitle('settings', 'thème')).toBe('Réglages')
+    expect(rows.filter((c) => candidateGroup(c) === 'settings').map((c) => [c.label, c.detail])).toEqual([
+      ['Thème de l’espace', ''],
+      ['Apparence de Lucium', 'Mon Lucium › Interface'],
+      ['Apparence demandée aux sites', 'Mon Lucium › Apparence des sites']
+    ])
+  })
+
+  it('leave Enter to the search when what is typed only holds a word of a setting', () => {
+    const rows = groupCandidates(rankCandidates('film à thème', world(), history))
+    expect(rows[0]).toMatchObject({ kind: 'open', search: true })
+    expect(rows.some((c) => candidateGroup(c) === 'settings')).toBe(true)
+  })
+
+  it('stay behind an open tab that answers well enough to lead', () => {
+    const base = world()
+    const state = { ...base, tabs: base.tabs.map((t) => (t.url === 'https://musique.local/' ? { ...t, title: 'Thème de la semaine' } : t)) }
+    const rows = groupCandidates(rankCandidates('thème', state, history))
+    expect(rows.slice(0, 2).map(candidateGroup)).toEqual(['tabs', 'settings'])
+  })
+
+  it('never move an address that was typed', () => {
+    const rows = groupCandidates(rankCandidates('theme.com', world(), history))
+    expect(rows[0]).toMatchObject({ kind: 'open', id: 'open' })
+  })
+
+  it('keep the theme of the space among the commands while nothing is typed', () => {
+    const rows = rankCandidates('', world(), history)
+    expect(rows.filter((c) => candidateGroup(c) === 'settings')).toEqual([])
+  })
+})

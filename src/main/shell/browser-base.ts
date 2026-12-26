@@ -698,7 +698,8 @@ export abstract class BrowserBase {
   protected liveAllowHost: ((host: string) => boolean) | null = null
   protected liveStartDelay: number | null = null
   /** Some in-page tool has been on since the pages were last told: the pages are visited when the settings change only then, so that nothing is done while all are off. */
-  protected pageToolsOn = false
+  // True at first: the video pill is on by default, so the pages may carry a tool before the first refresh.
+  protected pageToolsOn = true
   /** What costs something while it runs (the lookup of site icons, the sleep sweep) runs only while its setting is on: see feature-gate.ts. */
   protected readonly gates: FeatureGates
   /** The scriptlets of the blocker and the fingerprint protection for this window's pages; the private context of the window group has its own (see `configurePrivateContext`). */

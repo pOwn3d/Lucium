@@ -42,11 +42,12 @@ function windowWith(outcome: FloatOutcome | null, options: { private?: boolean; 
     ownerOf: () => undefined,
     showToast: (message: string) => void toasts.push(message),
     floatTabVideo: shell['floatTabVideo'],
+    tellFramedVideo: shell['tellFramedVideo'],
     floatingOwner: () => ({ owner: true })
   }
   const fake = fakeBrowser(own)
   own['leader'] = fake.self
-  const float = () => shell['floatTabVideo']!.call(fake.self, 'tab') as Promise<boolean>
+  const float = (framed?: () => Promise<unknown>) => shell['floatTabVideo']!.call(fake.self, 'tab', framed) as Promise<boolean>
   return { float, page, toasts, autoPip, floating }
 }
 
@@ -64,6 +65,24 @@ describe('« Image dans l’image » asked from Lucium', () => {
     expect(await float()).toBe(true)
     expect(page.floatFrameVideo).toHaveBeenCalled()
     expect(toasts).toEqual([t('browser.video-d-un-cadre-fenetre-du-systeme')])
+  })
+
+  it('floats the video of the frame the person chose, without looking at the page’s own, which would float in its place', async () => {
+    const { float, page, toasts, autoPip, floating } = windowWith({ ok: true })
+    const framed = vi.fn(async () => ({ ok: true }))
+    expect(await float(framed)).toBe(true)
+    expect(framed).toHaveBeenCalledOnce()
+    expect(floating!.float).not.toHaveBeenCalled()
+    expect(page.floatFrameVideo).not.toHaveBeenCalled()
+    expect(autoPip.floatedByHand).toHaveBeenCalled()
+    expect(toasts).toEqual([t('browser.video-d-un-cadre-fenetre-du-systeme')])
+  })
+
+  it('floats no video of a frame for a tab of a private window', async () => {
+    const { float } = windowWith({ ok: true }, { private: true })
+    const framed = vi.fn(async () => ({ ok: true }))
+    expect(await float(framed)).toBe(false)
+    expect(framed).not.toHaveBeenCalled()
   })
 
   it('says there is no video when the frame’s has gone too', async () => {

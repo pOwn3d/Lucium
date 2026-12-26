@@ -208,7 +208,9 @@ let placement: { window: Bounds; area: Bounds } | null
 let hintSeen = true
 let hintRemembered = 0
 /** Where the settings say the bar stands (Settings.annotateBar), and what the bar asked them to keep. */
-let barPosition: BarPosition = DEFAULT_BAR_POSITION
+/** The column of most of these tests: the position is set, the default being a row on the top edge. */
+const LEFT_EDGE: BarPosition = { kind: 'edge', edge: 'left' }
+let barPosition: BarPosition = LEFT_EDGE
 const saved: BarPosition[] = []
 /** How many times the bar asked where the window is. */
 let placementCalls = 0
@@ -260,7 +262,7 @@ beforeEach(() => {
   electron.own.value = false
   target = null
   other = null
-  barPosition = DEFAULT_BAR_POSITION
+  barPosition = LEFT_EDGE
   saved.length = 0
   placementCalls = 0
   hintSeen = true
@@ -997,6 +999,29 @@ describe('the page on screen', () => {
     expect(drawn(a.win)).toBe(1)
   })
 
+  // Guard: « Annuler » after « Tout effacer » gives every page back its marks, and only to the pages that had some: an empty page keeps its history as it was
+  // (an undo there would bring back marks cleared long before).
+  it('the undo of the clear of all pages restores each page, and leaves an empty one alone', async () => {
+    const a = fakePage('a')
+    const b = fakePage('b')
+    target = asTarget(a)
+    annotate.start()
+    await flush()
+    stroke(a.win, [10, 10], [200, 200])
+    target = asTarget(b)
+    annotate.sync()
+    await flush()
+    stroke(b.win, [10, 10], [300, 300])
+    fromCommand(PAGE_ANNOTATE_CHANNEL.edit, 'clear')
+    fromCommand(PAGE_ANNOTATE_CHANNEL.edit, 'clear-all')
+    expect(drawn(a.win)).toBe(0)
+    fromCommand(PAGE_ANNOTATE_CHANNEL.edit, 'restore-all')
+    expect(drawn(a.win)).toBe(1)
+    expect(drawn(b.win)).toBe(0)
+    fromCommand(PAGE_ANNOTATE_CHANNEL.edit, 'restore-all')
+    expect(drawn(a.win)).toBe(1)
+  })
+
   // Guard: the clear of the page clears the page on screen only; the clear of all pages clears every page of the session, the one on screen
   // and the ones left. Without the loop over the layered pages, a page left would keep its marks after the clear of all pages.
   it('the clear of the page keeps the other pages; the clear of all pages clears every page of the session', async () => {
@@ -1335,7 +1360,7 @@ describe('the bar', () => {
     expect(bounds.height).toBe(500 - 24)
     expect(bounds.y).toBe(100 + 12)
     expect(electron.windows[0]!.onTop.at(-1)).toEqual([true, 'floating'])
-    expect(BAR_HEIGHT).toBe(728)
+    expect(BAR_HEIGHT).toBe(500)
   })
 
   // Guard: the bar is on the screen of the shared window, not of the window the user works in: its area is the one given for the shared window.
@@ -1623,9 +1648,9 @@ describe('the keys of the page', () => {
 describe('the position of the bar', () => {
   const AREA = { x: 0, y: 0, width: 1440, height: 900 }
   const WINDOW = { x: 200, y: 100, width: 800, height: 500 }
-  const none: BarContent = { laser: false, note: false }
+  const none: BarContent = { note: false }
 
-  async function startBar(position: BarPosition = DEFAULT_BAR_POSITION): Promise<void> {
+  async function startBar(position: BarPosition = LEFT_EDGE): Promise<void> {
     barPosition = position
     target = asTarget(fakePage('a'))
     placement = { window: WINDOW, area: AREA }
@@ -1671,27 +1696,23 @@ describe('the position of the bar', () => {
     expect(lastState().layout).toBe(layout)
   })
 
-  // Guard: a row is sized for the buttons it shows: the looks of the laser widen it while the laser is the tool, and a note makes it taller. Without the
-  // content, the window would cut the looks (or the note) off.
-  it('sizes the row for what it shows: the looks of the laser, and the note', async () => {
-    // A window wide enough for every group on one line, with or without the looks of the laser: they widen the row.
-    const wide = { x: 0, y: 100, width: 1300, height: 500 }
-    barPosition = { kind: 'edge', edge: 'top' }
-    target = asTarget(fakePage('a'))
-    placement = { window: wide, area: AREA }
-    annotate.start()
-    await flush()
+  // Guard: a row keeps its width whatever the tool (the looks of the laser are a menu), and a note makes it taller: without the content, the window would cut it off.
+  it('keeps the row the same size with the laser, and makes it taller for a note', async () => {
+    await startBar({ kind: 'edge', edge: 'top' })
     const plain = barNow()
     fromCommand(PAGE_ANNOTATE_CHANNEL.brush, { tool: 'laser', color: '#e53935', width: 5 })
-    expect(barNow()).toEqual(barBounds({ kind: 'edge', edge: 'top' }, { laser: true, note: false }, wide, AREA))
-    expect(barNow().width).toBeGreaterThan(plain.width)
-    fromCommand(PAGE_ANNOTATE_CHANNEL.brush, { tool: 'pen', color: '#e53935', width: 5 })
     expect(barNow()).toEqual(plain)
     // A page that takes no layer: the note says so, under the buttons.
     target = asTarget(fakePage('b'), 'about:blank')
     annotate.sync()
     await flush()
     expect(barNow().height).toBe(plain.height + BAR_METRICS.row.noteHeight)
+  })
+
+  it('stands as a row on the top edge when nothing was chosen', async () => {
+    await startBar(DEFAULT_BAR_POSITION)
+    expect(barNow()).toEqual(barBounds({ kind: 'edge', edge: 'top' }, none, WINDOW, AREA))
+    expect(lastState()).toMatchObject({ edge: 'top', layout: 'row' })
   })
 
   it('does not place the window again when nothing changed its place', async () => {
@@ -2225,8 +2246,8 @@ describe('the position of the bar', () => {
     it('takes the edge from the menu of the position, and nothing else', async () => {
       await startBar()
       const send = (edge: unknown, sender: number): unknown => electron.handlers.get(PAGE_ANNOTATE_CHANNEL.edge)!(fromMain(sender), edge)
-      await ask({ popover: 'position', x: 20, y: 20 })
-      const id = popover('position')!.webContents.id
+      await ask({ popover: 'options', x: 20, y: 20 })
+      const id = popover('options')!.webContents.id
       await send('top', commandId())
       await send('middle', id)
       await send('top', 999_999)
@@ -2236,14 +2257,28 @@ describe('the position of the bar', () => {
       expect(lastState()).toMatchObject({ edge: 'top', layout: 'row' })
     })
 
-    // Guard: only the bar opens a popover: a popover may close itself, not open another.
-    it('does not let a popover open a popover', async () => {
+    // Guard: the options open the list of the delays in their place, beside the same button; no other popover can open one.
+    it('lets a popover open only the delays, beside the button it came from', async () => {
       await startBar()
       await ask(colors)
       const open = popover('colors')!
-      await ask({ popover: 'clear', x: 20, y: 300 }, open.webContents.id)
-      expect(popover('clear')).toBeUndefined()
+      await ask({ popover: 'laser', x: 20, y: 300 }, open.webContents.id)
+      expect(popover('laser')).toBeUndefined()
       expect(open.destroyed).toBe(false)
+      await ask({ popover: 'timer', x: 0, y: 0 }, open.webContents.id)
+      expect(open.destroyed).toBe(true)
+      expect(popover('timer')!.options).toMatchObject(popoverBounds('timer', { x: 20, y: 300 }, barNow(), 'column', WINDOW, AREA))
+    })
+
+    // Guard: the looks of the laser are chosen in a popover: main takes the choice from it, as from the bar.
+    it('takes the look of the laser from its popover', async () => {
+      await startBar()
+      fromCommand(PAGE_ANNOTATE_CHANNEL.laser, 'net')
+      await ask({ popover: 'laser', x: 20, y: 300 })
+      electron.handlers.get(PAGE_ANNOTATE_CHANNEL.laser)!(fromMain(popover('laser')!.webContents.id), 'lumiere')
+      expect(lastState().laser).toBe('lumiere')
+      electron.handlers.get(PAGE_ANNOTATE_CHANNEL.laser)!(fromMain(999_999), 'discret')
+      expect(lastState().laser).toBe('lumiere')
     })
 
     // Guard: the capsule is a window of its own: without this it stays on the screen after the bar.
@@ -2280,7 +2315,7 @@ describe('the position of the bar', () => {
     const tip = () => load.mock.calls.filter(([, query]) => (query as { view?: string }).view === 'hint').map(([contents]) => electron.windows.find((window) => window.webContents === contents)!).filter((window) => !window.destroyed).at(-1)
     const hint = (): string => PAGE_ANNOTATE_CHANNEL.hint
     const dismiss = (sender = commandId()): unknown => electron.handlers.get(hint())!(fromMain(sender))
-    async function startFirst(position: BarPosition = DEFAULT_BAR_POSITION): Promise<void> {
+    async function startFirst(position: BarPosition = LEFT_EDGE): Promise<void> {
       hintSeen = false
       barPosition = position
       target = asTarget(fakePage('a'))
@@ -2294,7 +2329,7 @@ describe('the position of the bar', () => {
     it('is shown the first time the bar opens, in a window of its own beside the bar, which keeps its size', async () => {
       await startFirst()
       expect(lastState().hint).toBe(true)
-      expect(barNow()).toEqual(barBounds(DEFAULT_BAR_POSITION, none, BIG, BIG_AREA))
+      expect(barNow()).toEqual(barBounds(LEFT_EDGE, none, BIG, BIG_AREA))
       expect(tip()!.bounds.at(-1)).toEqual(hintBounds(barNow(), 'column', BIG, BIG_AREA))
       expect(tip()!.webContents.send.mock.calls.at(-1)![1]).toMatchObject({ hint: true, on: true })
     })
@@ -2368,13 +2403,13 @@ describe('the position of the bar', () => {
 
     it('is not shown once it was seen', async () => {
       hintSeen = true
-      barPosition = DEFAULT_BAR_POSITION
+      barPosition = LEFT_EDGE
       target = asTarget(fakePage('a'))
       placement = { window: BIG, area: BIG_AREA }
       annotate.start()
       await flush()
       expect(lastState().hint).toBe(false)
-      expect(barNow()).toEqual(barBounds(DEFAULT_BAR_POSITION, none, BIG, BIG_AREA))
+      expect(barNow()).toEqual(barBounds(LEFT_EDGE, none, BIG, BIG_AREA))
       expect(hintRemembered).toBe(0)
     })
 
@@ -2396,7 +2431,7 @@ describe('the position of the bar', () => {
       await dismiss()
       expect(hintRemembered).toBe(1)
       expect(lastState().hint).toBe(false)
-      expect(barNow()).toEqual(barBounds(DEFAULT_BAR_POSITION, none, BIG, BIG_AREA))
+      expect(barNow()).toEqual(barBounds(LEFT_EDGE, none, BIG, BIG_AREA))
       // A second « OK » (the page was slow to hide it) changes nothing and remembers nothing more.
       const sends = command().webContents.send.mock.calls.length
       await dismiss()
@@ -2473,7 +2508,7 @@ describe('the position of the bar', () => {
       drag('cancel', home.x + 200, home.y + 200)
       expect(hintRemembered).toBe(1)
       expect(lastState().hint).toBe(false)
-      expect(barNow()).toEqual(barBounds(DEFAULT_BAR_POSITION, none, BIG, BIG_AREA))
+      expect(barNow()).toEqual(barBounds(LEFT_EDGE, none, BIG, BIG_AREA))
     })
 
     // Guard: a position chosen in the menu is the bar placed by the user: the hint is done with, whether the bar moves or not. Opening the menu alone changes nothing (the window
@@ -2496,7 +2531,7 @@ describe('the position of the bar', () => {
       expect(saved).toEqual([])
       expect(hintRemembered).toBe(1)
       expect(lastState().hint).toBe(false)
-      expect(barNow()).toEqual(barBounds(DEFAULT_BAR_POSITION, none, BIG, BIG_AREA))
+      expect(barNow()).toEqual(barBounds(LEFT_EDGE, none, BIG, BIG_AREA))
     })
 
     it('is dismissed by an arrow key on the grip, whether or not the bar moves', async () => {
@@ -2525,7 +2560,7 @@ describe('the position of the bar', () => {
       annotate.start()
       await flush()
       expect(lastState().hint).toBe(false)
-      expect(barNow()).toEqual(barBounds(DEFAULT_BAR_POSITION, none, BIG, BIG_AREA))
+      expect(barNow()).toEqual(barBounds(LEFT_EDGE, none, BIG, BIG_AREA))
     })
 
     it('is gone with the annotation: the state says so', async () => {

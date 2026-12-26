@@ -7,6 +7,12 @@ export type PictureInPictureResult = { entered: true } | { entered: false; reaso
 // The scripts run in a page to find its media and to float its video (Picture in Picture). Text, because they run in the page: each is tested against a made-up document
 // (media-scripts.test.ts), since the engine itself needs a real Electron.
 
+/**
+ * The attribute that names the video the person pointed at (the menu, the pill over it), until a floating window takes it. It is on the page's own
+ * element, which the page can read: its name is drawn when the application starts and says nothing.
+ */
+export const FLOAT_MARK = `data-x${randomBytes(9).toString('hex')}`
+
 // The media of a page: every <video> and <audio> of the document, and of its open shadow trees (a player is often inside a web component).
 // Also check video elements that might be hidden (Google Meet) by not filtering on visibility.
 export const MEDIA_WALK = `const all = []; const walk = (root) => { for (const el of root.querySelectorAll('video, audio')) all.push(el); for (const host of root.querySelectorAll('*')) if (host.shadowRoot) walk(host.shadowRoot) }; walk(document);`
@@ -95,7 +101,8 @@ export const PIP_ENTER = `(() => { ${MEDIA_WALK}
   const label = (v) => v.videoWidth + 'x' + v.videoHeight + ' ' + (v.paused ? 'paused' : 'playing') + ' readyState ' + v.readyState + (v.srcObject ? ' stream' : ' file') + (v.disablePictureInPicture ? ' kept-from-floating' : '')
   const video = videos
     .filter((v) => ${VIDEO_CAN_FLOAT('v')})
-    .sort((a, b) => Number(a.paused) - Number(b.paused) || b.videoWidth * b.videoHeight - a.videoWidth * a.videoHeight)[0]
+    .sort((a, b) => Number(b.hasAttribute('${FLOAT_MARK}')) - Number(a.hasAttribute('${FLOAT_MARK}')) || Number(a.paused) - Number(b.paused) || b.videoWidth * b.videoHeight - a.videoWidth * a.videoHeight)[0]
+  for (const v of videos) v.removeAttribute('${FLOAT_MARK}')
   if (!video) return { entered: false, reason: 'no-video', detail: videos.length + ' video(s) in the document' + (videos.length > 0 ? ': ' + videos.map(label).join('; ') : '') + '; ' + document.querySelectorAll('iframe').length + ' iframe(s) not searched' }
   ${FLOAT_SETTING_THE_PAGE_ASIDE("' (video ' + label(video) + ')'")}
 })()`
@@ -200,3 +207,29 @@ export function frameVolumeScript(volume: number): string {
     }
     return all.length })()`
 }
+
+export type MediaElementAction = { kind: 'play' } | { kind: 'pause' } | { kind: 'mute'; on: boolean } | { kind: 'loop'; on: boolean } | { kind: 'fullscreen' } | { kind: 'mark' }
+
+/**
+ * A command of the menu of a video or an audio player, on the player that was clicked: the one of this address under the point, else the first
+ * of this address (a page that puts something over its player leaves no element at the point). `mark` names the video the floating window takes,
+ * and unnames any other; a video that cannot float is not named (another one would float in its place).
+ * True when a player took it.
+ */
+export const mediaElementScript = (command: MediaElementAction & { tag: 'VIDEO' | 'AUDIO'; src: string; point?: { x: number; y: number } }): string => `(() => { ${MEDIA_WALK}
+  const command = ${JSON.stringify(command)}
+  const same = all.filter((m) => m.tagName === command.tag && (!command.src || m.currentSrc === command.src))
+  const under = command.point && same.find((m) => { const box = m.getBoundingClientRect(); return command.point.x >= box.left && command.point.x <= box.right && command.point.y >= box.top && command.point.y <= box.bottom })
+  const media = under || same[0]
+  if (!media) return false
+  if (command.kind === 'play') Promise.resolve(media.play()).catch((error) => console.warn('[lucium] play was refused', error))
+  else if (command.kind === 'pause') media.pause()
+  else if (command.kind === 'mute') media.muted = command.on
+  else if (command.kind === 'loop') media.loop = command.on
+  else if (command.kind === 'fullscreen') Promise.resolve(media.requestFullscreen()).catch((error) => console.warn('[lucium] full screen was refused', error))
+  else {
+    for (const m of all) m.removeAttribute('${FLOAT_MARK}')
+    if (!(${VIDEO_CAN_FLOAT('media')})) return false
+    media.setAttribute('${FLOAT_MARK}', '')
+  }
+  return true })()`

@@ -27,7 +27,7 @@
 /** An isolated world of its own (the other worlds of Lucium: 4_200_017 to 4_200_099, see `*_WORLD`). */
 export const PAGE_ANNOTATE_WORLD = 4_200_037
 
-export type PageLayerAction = 'mount' | 'show' | 'hide' | 'apply' | 'undo' | 'redo' | 'clear' | 'remove' | 'editing' | 'expire'
+export type PageLayerAction = 'mount' | 'show' | 'hide' | 'apply' | 'undo' | 'redo' | 'clear' | 'sweep' | 'restore' | 'remove' | 'editing' | 'expire'
 
 export interface PageLayerConfig {
   mode: 'draw' | 'pass'
@@ -158,6 +158,8 @@ export function annotateLayer(win: PageLayerWindow, action: PageLayerAction, con
     idleSince: number
     /** The drawing is fading out: the next `expire` clears it, unless activity calls the fade off first. */
     fading: boolean
+    /** What the last `sweep` (clearing every page) took, until `restore` gives it back. */
+    swept?: any[] | null
   }
 
   const current = store[KEY]
@@ -230,6 +232,23 @@ export function annotateLayer(win: PageLayerWindow, action: PageLayerAction, con
   }
   if (action === 'clear') {
     clearMarks(current)
+    active(current)
+    return true
+  }
+  // Clearing every page, and taking it back: a page that had nothing keeps nothing to restore, so that the undo never touches its history.
+  if (action === 'sweep') {
+    current.swept = current.elements.length > 0 ? current.elements.slice() : null
+    clearMarks(current)
+    active(current)
+    return true
+  }
+  if (action === 'restore') {
+    if (current.swept) {
+      pushHistory(current)
+      current.elements = current.swept.concat(current.elements)
+      current.swept = null
+      render(current)
+    }
     active(current)
     return true
   }

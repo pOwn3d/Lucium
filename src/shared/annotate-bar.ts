@@ -30,9 +30,9 @@ export const MIN_WINDOW_WIDTH = 720
 export const BAR_METRICS = {
   /**
    * The column: the width of the window, and the height it asks for (a shorter window scrolls it). Its buttons are squares of `cell`; `head` is the height of
-   * the Options button and the grip under it at its top. The note of a page that takes no layer is a sentence: the column is `wideWidth` while it is shown.
+   * the grip at its top. The note of a page that takes no layer is a sentence: the column is `wideWidth` while it is shown.
    */
-  column: { width: 48, wideWidth: 84, cell: 36, height: 728, noteHeight: 84, head: 46 },
+  column: { width: 48, wideWidth: 84, cell: 36, height: 500, noteHeight: 84, head: 28 },
   /** The height of a button, in both layouts. */
   button: 36,
   row: {
@@ -43,18 +43,14 @@ export const BAR_METRICS = {
     /** The space between two groups on a line, and between two lines. */
     groupGap: 10,
     lineGap: 4,
-    /** The grip and the Position button, and the space between them (in both layouts). */
+    /** The grip, whose click opens the options (both layouts). */
     grip: 28,
-    position: 28,
-    handleGap: 2,
     /** A button with its icon, and the space between two of a group. */
     tool: 36,
     toolGap: 2,
-    /** A button with a chevron (shapes, colour), and one with words (« Effacer », « Terminé »). */
+    /** A button with a chevron (shapes, colour), and one with words (« Terminé »). */
     menu: 46,
     text: 80,
-    /** The three looks of the laser, with the name of the one chosen under them. */
-    styles: 78,
     /** The note under the buttons: two lines of 10 points, with the space above them. */
     noteHeight: 28
   }
@@ -64,9 +60,9 @@ export const BAR_METRICS = {
 export const POPOVER_SIZES: Record<BarPopover, BarSize> = {
   shapes: { width: 200, height: 186 },
   colors: { width: 232, height: 170 },
-  clear: { width: 300, height: 124 },
+  options: { width: 300, height: 390 },
   timer: { width: 300, height: 320 },
-  position: { width: 220, height: 220 }
+  laser: { width: 180, height: 116 }
 }
 
 /** The window of the first-use hint (« Astuce »), a bubble beside the bar (refonte T11), and the space between the two. */
@@ -82,9 +78,8 @@ export interface BarSize {
   height: number
 }
 
-/** What changes the size of the bar while it runs: the laser has its looks to show, a refused page its note. The first-use hint is a window of its own. */
+/** What changes the size of the bar while it runs: a refused page has its note. The first-use hint is a window of its own. */
 export interface BarContent {
-  laser: boolean
   note: boolean
 }
 
@@ -133,14 +128,14 @@ export function dragStarted(from: BarPoint, to: BarPoint): boolean {
 }
 
 /**
- * The groups of the row, in order, with their widths: the head (grip and Position button), pointing (Cursor, Pointer), drawing (pen, highlighter, shapes,
- * eraser, laser), the looks of the laser (only with the laser), the colour and the timer of the automatic clearing, undo and redo, « Effacer » with « Partager… », « Terminé ».
+ * The groups of the row, in order, with their widths: the grip, pointing (Cursor, Pointer), drawing (pen, highlighter, shapes, eraser, laser), the colour
+ * with its thickness, undo and redo, « Terminé ».
  */
-export function rowGroups(content: Pick<BarContent, 'laser'>): number[] {
-  const { grip, position, handleGap, tool, toolGap, menu, text, styles } = BAR_METRICS.row
+export function rowGroups(): number[] {
+  const { grip, tool, toolGap, menu, text } = BAR_METRICS.row
   const pair = 2 * tool + toolGap
   const drawing = 4 * tool + menu + 4 * toolGap
-  return [grip + handleGap + position, pair, drawing, ...(content.laser ? [styles] : []), menu + toolGap + tool, pair, 2 * text + toolGap, text]
+  return [grip, pair, drawing, menu, pair, text]
 }
 
 /**
@@ -185,7 +180,7 @@ export function barSize(layout: BarLayout, content: BarContent, budget: BarSize)
   const { column, button, row } = BAR_METRICS
   if (layout === 'column') return { width: content.note ? column.wideWidth : column.width, height: Math.max(0, Math.min(column.height + (content.note ? column.noteHeight : 0), budget.height)) }
   const frame = (row.padX + row.border) * 2
-  const lines = wrapGroups(rowGroups(content), row.groupGap, Math.max(0, budget.width - frame))
+  const lines = wrapGroups(rowGroups(), row.groupGap, Math.max(0, budget.width - frame))
   const widest = Math.max(...lines.map((line) => lineWidth(line, row.groupGap)))
   const height = lines.length * button + (lines.length - 1) * row.lineGap + (row.padY + row.border) * 2 + (content.note ? row.noteHeight : 0)
   return { width: Math.round(widest + frame), height }
@@ -350,14 +345,11 @@ export function barMetricVars(): Record<string, string> {
     '--pa-cell': `${column.cell}px`,
     '--pa-button-h': `${button}px`,
     '--pa-grip-w': `${row.grip}px`,
-    '--pa-position-w': `${row.position}px`,
-    '--pa-handle-gap': `${row.handleGap}px`,
     '--pa-head-h': `${column.head}px`,
     '--pa-tool-w': `${row.tool}px`,
     '--pa-tool-gap': `${row.toolGap}px`,
     '--pa-menu-w': `${row.menu}px`,
     '--pa-text-w': `${row.text}px`,
-    '--pa-styles-w': `${row.styles}px`,
     '--pa-group-gap': `${row.groupGap}px`,
     '--pa-line-gap': `${row.lineGap}px`,
     '--pa-pad-x': `${row.padX}px`,
