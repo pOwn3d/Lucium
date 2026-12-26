@@ -7,7 +7,7 @@ import { SESSIONS_MAX, SESSION_SPACE_EMOJI, appendSessionTabs, autoSessionName, 
 import { dueReminders, tabReminderOf, tabReminderOutcome, withReminder } from './tab-reminder'
 import { moveReadLater, readLaterItemOf, readLaterOutcome } from './read-later'
 import { LIVE_FOLDERS_MAX, afterFailure, afterLook, cleanLiveSource, defaultLiveName, isLiveFolder, liveText } from './live-folders'
-import { bookmarkAddressProblem, bookmarkOf, bookmarkOutcome, cleanBookmarks, cleanTags, mergeBookmarks, removeTag, renameTag } from './bookmarks'
+import { bookmarkAddressProblem, bookmarkKeywordProblem, bookmarkOf, bookmarkOutcome, cleanBookmarks, cleanTags, mergeBookmarks, removeTag, renameTag } from './bookmarks'
 import { themeHue } from './theme'
 import { favoriteProfile, favoritesOf, withFavoriteAt, withProfileOrder } from './favorite-scope'
 import { profileArchiveHours, profileOfSpace } from './profiles'
@@ -227,7 +227,14 @@ export function reduceLibrary(state: SidebarState, action: Action, ctx: Ctx, aga
         url = patch['url'] as string
       }
       const title = typeof patch['title'] === 'string' && patch['title'].trim() !== '' ? patch['title'] : current.title
-      const [edited] = cleanBookmarks([{ ...current, url, title, tags: patch['tags'] !== undefined ? patch['tags'] : current.tags, note: patch['note'] !== undefined ? patch['note'] : current.note }])
+      let keyword = current.keyword
+      if (typeof patch['keyword'] === 'string') {
+        const typed = patch['keyword'].trim().toLowerCase()
+        // An empty field removes the keyword. A new one that is refused drops the whole edit, as a refused address does.
+        if (typed !== '' && typed !== current.keyword && bookmarkKeywordProblem(state.bookmarks, current.id, typed, state.settings.siteSearches) !== null) return state
+        keyword = typed
+      }
+      const [edited] = cleanBookmarks([{ ...current, keyword, url, title, tags: patch['tags'] !== undefined ? patch['tags'] : current.tags, note: patch['note'] !== undefined ? patch['note'] : current.note }])
       if (!edited || JSON.stringify(edited) === JSON.stringify(current)) return state
       return { ...state, bookmarks: state.bookmarks.map((b) => (b.id === current.id ? edited : b)) }
     }

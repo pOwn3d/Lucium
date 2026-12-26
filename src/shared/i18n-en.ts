@@ -7570,6 +7570,7 @@ export const en: Record<MessageKey, string> = {
   'bookmarks.adresse': 'Address',
   'bookmarks.etiquettes-separees-par-des-virgules': 'Tags (separated by commas)',
   'bookmarks.lecture-outils': 'reading, tools…',
+  'bookmarks.mot-cle': 'Keyword (optional)',
   'bookmarks.note': 'Note',
   'bookmarks.enregistrer': 'Save',
   'bookmarks.annuler': 'Cancel',
