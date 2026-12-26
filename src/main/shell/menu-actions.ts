@@ -12,7 +12,9 @@ import { exportBookmarks } from './bookmarks-export'
 import { exportHistory } from './history-export'
 import { restoredState } from '@shared/sidebar'
 import { downloadPageUrl, feedAnswer, feedFetchInit, updateOutcome, withdrawnVersions, type FeedAnswer } from '@shared/update-check'
-import { UPDATE_NOTICE_MS, droppedUpdateText } from '@shared/auto-update'
+import { UPDATE_NOTICE_MS, droppedUpdateText, expiredFeedText } from '@shared/auto-update'
+import { aboutUrl } from '@shared/about'
+import { expiredSince } from '@shared/update-feed-date'
 import { unreachableFeedReason } from '@shared/update-install'
 import { feedSignatureCheck } from './update-signature'
 import { withFeedFreshness } from './update-fresh'
@@ -97,6 +99,19 @@ async function offerUnpublishedUpdates(win: BrowserWindow, current: string, feed
   if (response === 0) await shell.openExternal(downloadPageUrl(getLanguage()))
 }
 
+/** The feed offers nothing newer but is out of date (`expires`): « up to date » cannot be said, and the released versions are one click away. */
+async function offerReleasedVersions(win: BrowserWindow, current: string, since: number): Promise<void> {
+  const { response } = await dialog.showMessageBox(win, {
+    type: 'warning',
+    message: t('menu-actions.impossible-de-confirmer-que-lucium-est-a-jour'),
+    detail: `${expiredFeedText(since)}\n\n${t('app-update.vous-utilisez-lucium-current', { current })}`,
+    buttons: [t('auto-update.voir-les-versions'), t('app-update.fermer')],
+    defaultId: 0,
+    cancelId: 1
+  })
+  if (response === 0) await shell.openExternal(aboutUrl('news') as string)
+}
+
 /**
  * Lucium → Check for Updates… (and the About window's button): reads the feed, if one is configured, and says what it found. A newer version
  * this run can install (update-source.ts: a built application with a built-in feed) is offered with "Télécharger et installer" (app-update.ts);
@@ -118,13 +133,20 @@ export async function checkForUpdates({ win, browser }: FocusedWindow, settings:
     answer = await readFeed(feed)
   }
   // The update downloaded in this run, when the feed now lists it as withdrawn, is dropped: the sidebar says so before the box of what the feed offers.
+  let droppedText = ''
   if (answer?.ok) {
     const dropped = await updateInstaller()?.dropWithdrawn(withdrawnVersions(answer.json))
-    if (dropped && dropped.kind !== 'kept') browser?.showToast(droppedUpdateText({ version: dropped.version, failed: dropped.kind === 'failed' }), undefined, UPDATE_NOTICE_MS)
+    if (dropped && dropped.kind !== 'kept') droppedText = droppedUpdateText({ version: dropped.version, failed: dropped.kind === 'failed' })
   }
   if (answer && !answer.ok && answer.status === 404 && currentUnpublishedWhenMissing(settings, feed)) return offerUnpublishedUpdates(win, current, feed)
   const outcome = updateOutcome(current, feed, answer, currentFeedTarget())
-  rememberUpdateLook(outcome.kind)
+  const expired = answer?.ok && outcome.kind !== 'failed' ? expiredSince(answer.json, Date.now()) : null
+  rememberUpdateLook(outcome.kind, false, expired !== null)
+  // One notice for both sentences: a second one would take the place of the first. An offer, or a withdrawal, is still shown as it is beside it.
+  const stale = expired !== null && outcome.kind !== 'up-to-date' ? expiredFeedText(expired) : ''
+  if (stale) browser?.showToast([droppedText, stale].filter(Boolean).join(' '), undefined, UPDATE_NOTICE_MS, { whole: true })
+  else if (droppedText) browser?.showToast(droppedText, undefined, UPDATE_NOTICE_MS)
+  if (expired !== null && outcome.kind === 'up-to-date') return offerReleasedVersions(win, outcome.current, expired)
   switch (outcome.kind) {
     case 'not-configured':
       if (updatesByHand(process.platform, currentLinuxInstall().packaging)) return offerManualUpdates(win, current)

@@ -939,6 +939,9 @@ export function readRelease(text: string): ExpectedRelease | null {
   return { version, url, sha256, size }
 }
 
+/** The validity of a feed that is dated again here: the one of update-feed-file.ts (`FEED_VALIDITY_DAYS`, which this module cannot import), kept equal by a test. */
+export const FEED_VALIDITY_DAYS = 90
+
 /** The key of the feed that lists the versions withdrawn from the channel. Lucium reads it (shared/update-check.ts, `withdrawnVersions`); Squirrel ignores it. */
 export const WITHDRAWN_KEY = 'withdrawn'
 
@@ -974,12 +977,16 @@ export function withdrawnList(versions: readonly string[], offered: string): str
  * `redated`, for a withdrawal: the date the feed is written, which becomes the `pub_date` of the release it names. A copy keeps the latest `pub_date` it
  * accepted and refuses an older feed (shared/update-feed-date.ts): the feed that goes back to an earlier version, or that only gains a withdrawn version,
  * would otherwise carry the date of its own publication, before the feed the copies read last, and every one of them would refuse it, the list included.
+ * Its `expires` is counted again from that date: it is a feed written today.
  */
 export function feedWithWithdrawn(text: string, versions: readonly string[], redated?: Date): string {
   const feed: unknown = JSON.parse(text)
   if (!isRecord(feed)) throw new Error('the feed is not an object')
   const rest = Object.fromEntries(Object.entries(feed).filter(([key]) => key !== WITHDRAWN_KEY))
-  const dated = redated === undefined ? rest : { ...rest, releases: redatedReleases(rest['releases'], rest['currentRelease'], redated) }
+  const dated =
+    redated === undefined
+      ? rest
+      : { ...rest, expires: feedDate(new Date(redated.getTime() + FEED_VALIDITY_DAYS * 86_400_000)), releases: redatedReleases(rest['releases'], rest['currentRelease'], redated) }
   return `${JSON.stringify(versions.length > 0 ? { ...dated, [WITHDRAWN_KEY]: versions } : dated, null, 2)}\n`
 }
 
@@ -1027,7 +1034,7 @@ export const FEED_DATE_SLACK_MS = 60_000
 
 /**
  * Why the feed about to be written must not go out, or null: it is dated after the clock of this machine (a wrong `--date`, a clock that is ahead). A copy keeps the
- * latest date it accepted and never reads its own clock, so a date in the future would make it refuse every honest feed published until that date.
+ * latest date it accepted and refuses nothing by its own clock, so a date in the future would make it refuse every honest feed published until that date.
  */
 export function futureProblem(written: string, now: Date): string | null {
   const at = feedDateOf(written)

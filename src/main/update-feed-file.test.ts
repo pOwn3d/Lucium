@@ -5,7 +5,9 @@ import { describe, expect, it } from 'vitest'
 import { SQUIRREL_VERSION, parseFeed as parseFeedOn, updateOutcome as updateOutcomeOn, type FeedAnswer } from '@shared/update-check'
 import type { FeedTarget } from '@shared/update-target'
 import { setLanguage } from '@shared/i18n'
-import { NOTES_MAX, RELEASE_VERSION, notesFromChangelog, releaseFile, releaseProblems, shortNotes, squirrelDate, type ReleaseFacts } from './update-feed-file'
+import { newFeedKeyPair, signFeedText, verifyFeed } from './update-feed-signature'
+import { FEED_VALIDITY_DAYS as REDATED_VALIDITY_DAYS } from './publish-update'
+import { FEED_VALIDITY_DAYS, NOTES_MAX, RELEASE_VERSION, notesFromChangelog, releaseFile, releaseProblems, shortNotes, squirrelDate, type ReleaseFacts } from './update-feed-file'
 
 // The file this writer makes is the one of macOS (it carries no `platform`), read as a Mac reads it.
 const MAC: FeedTarget = { platform: 'darwin', arch: 'arm64' }
@@ -27,6 +29,7 @@ describe('releaseFile', () => {
   it('writes Squirrel.Mac’s release file: the current release, its archive, its digest and size, the date as Squirrel parses it', () => {
     expect(releaseFile(facts())).toEqual({
       currentRelease: '0.2.1',
+      expires: '2027-02-04T09:00:00Z',
       page: 'https://test.lucium.app/telecharger/',
       en: { page: 'https://test.lucium.app/en/download/', notes: 'Lucium 0.2.1.' },
       releases: [
@@ -154,5 +157,20 @@ describe('scripts/make-update-feed.mjs', () => {
     expect(script).toMatch(/'-extract', 'CFBundleShortVersionString'/)
     expect(script).toMatch(/if \(version !== packageVersion\) throw/)
     expect(script).toMatch(/createHash\('sha256'\)/)
+  })
+})
+
+describe('the validity of the feed', () => {
+  it('is written in the signed bytes: `expires`, FEED_VALIDITY_DAYS after the publication', () => {
+    const { privatePem, publicKey } = newFeedKeyPair()
+    const signed = signFeedText(`${JSON.stringify(releaseFile(facts()), null, 2)}\n`, [privatePem])
+    const verified = verifyFeed(new TextEncoder().encode(signed), [publicKey])
+    expect(verified.ok).toBe(true)
+    const read = JSON.parse(new TextDecoder().decode(verified.ok ? verified.signed : new Uint8Array())) as { expires: string; releases: Array<{ updateTo: { pub_date: string } }> }
+    expect(Date.parse(read.expires) - Date.parse(read.releases[0]!.updateTo.pub_date)).toBe(FEED_VALIDITY_DAYS * 86_400_000)
+  })
+
+  it('is the same in the publication, which dates a withdrawal again', () => {
+    expect(REDATED_VALIDITY_DAYS).toBe(FEED_VALIDITY_DAYS)
   })
 })

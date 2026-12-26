@@ -7,9 +7,12 @@ import type { UpdateOutcome } from '@shared/update-check'
 /** The last look of this run that found nothing newer: when it was made, and whether Lucium made it by itself. */
 let upToDate: { checkedAt: number; automatic: boolean } | null = null
 
-/** The outcome of a look, the menu's or the background one (`automatic`). A failed look keeps what was known. */
-export function rememberUpdateLook(kind: UpdateOutcome['kind'], automatic = false): void {
-  if (kind === 'up-to-date') upToDate = { checkedAt: Date.now(), automatic }
+/**
+ * The outcome of a look, the menu's or the background one (`automatic`). A failed look keeps what was known. A feed that is out of date
+ * (`expired`) cannot say « up to date ».
+ */
+export function rememberUpdateLook(kind: UpdateOutcome['kind'], automatic = false, expired = false): void {
+  if (kind === 'up-to-date') upToDate = expired ? null : { checkedAt: Date.now(), automatic }
   else if (kind === 'available' || kind === 'withdrawn') upToDate = null
 }
 
