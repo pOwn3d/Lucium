@@ -145,7 +145,7 @@ export interface Platform {
   importAvailable(sourceId: string): boolean
   browserDataDir(source: SourceFolder, env: PathEnv): string | null
   splitPathList(value: string): string[]
-  /** The links in a command line, for the systems that receive them there; macOS has none (the `open-url` event brings them). */
+  /** The links in the command line of a first launch. macOS also brings the links of other applications by the `open-url` event, and reads no `file:` address here. */
   commandLineLinks(argv: readonly string[]): string[]
 }
 
@@ -227,7 +227,7 @@ export function createPlatform(id: PlatformId, seams: PlatformSeams = {}): Platf
     importAvailable: (sourceId) => sourceAvailable(sourceId, id),
     browserDataDir: (source, env) => browserDataDir(source, id, env),
     splitPathList: (value) => splitPathList(value, id),
-    commandLineLinks: (argv) => (facts.openUrlEvent ? [] : linksFromArgv(argv, true))
+    commandLineLinks: (argv) => linksFromArgv(argv, !facts.openUrlEvent)
   }
 }
 

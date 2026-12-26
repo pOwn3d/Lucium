@@ -5,6 +5,7 @@ import { useSnapshot } from './api'
 import './styles.css'
 import './roles.css'
 import './settings.css'
+import './forced-colors.css'
 import { lockDocumentDrops } from './surface'
 import { useWindowTitle } from './window-title'
 

@@ -239,7 +239,9 @@ L'interface est en **français**, en **anglais** ou en **espagnol** : elle suit
 
 Cinq de ces commandes ont un second raccourci, pour les claviers où le premier ne se tape pas tel quel (⌘[, ⌘] et ⌘/ sur un clavier français) et pour les cas où macOS ou un site l'utilise aussi : ⌃⌘← et ⌃⌘→ (page précédente, page suivante), ⌥⌘K (tous les raccourcis), ⌃⌘X (effacer les données du site), ⌃⌘1–9 (espace n).
 
-Chaque raccourci se change dans *Réglages › Clavier et souris › Raccourcis clavier*. Un clic droit sur un onglet, un espace ou un dossier montre ses options. Pour recevoir les liens des autres applications, choisissez *Lucium › Définir comme navigateur par défaut* (depuis l'application installée seulement). *Lucium › Importer depuis un autre navigateur…* reprend vos données à tout moment.
+Chaque raccourci se change dans *Réglages › Clavier et souris › Raccourcis clavier*. Un clic droit sur un onglet, un espace ou un dossier montre ses options. **Ligne de commande** : une ou plusieurs adresses web données au programme s’ouvrent chacune comme un lien venu d’une autre application, que Lucium soit lancé ou non (sur Mac : `open -a Lucium https://example.org https://example.com`, ou `/Applications/Lucium.app/Contents/MacOS/Lucium` suivi des adresses). Avec *Commandes par adresse* allumé (éteint par défaut), `--new-window` ouvre une fenêtre et `--private-window` une fenêtre privée.
+
+Pour recevoir les liens des autres applications, choisissez *Lucium › Définir comme navigateur par défaut* (depuis l'application installée seulement). *Lucium › Importer depuis un autre navigateur…* reprend vos données à tout moment.
 
 ## Compiler depuis les sources
 

@@ -239,7 +239,9 @@ The interface is in **French**, in **English** or in **Spanish**: it follows the
 
 Five of these commands have a second shortcut, for keyboards where the first cannot be typed as written (⌘[, ⌘] and ⌘/ on a French keyboard) and for when macOS or a website uses it too: ⌃⌘← and ⌃⌘→ (back, forward), ⌥⌘K (every shortcut), ⌃⌘X (clear this site's data), ⌃⌘1–9 (space n).
 
-Every shortcut can be changed in *Settings › Keyboard and mouse › Keyboard shortcuts*. Right-click a tab, a space or a folder for its options. To receive the links of other applications, choose *Lucium › Make Default Browser* (from the installed application only). *Lucium › Import from Another Browser…* brings your data over at any time.
+Every shortcut can be changed in *Settings › Keyboard and mouse › Keyboard shortcuts*. Right-click a tab, a space or a folder for its options. **Command line**: web addresses, one or several, given to the program open each as a link from another application would, whether Lucium is running or not (on a Mac: `open -a Lucium https://example.org https://example.com`, or `/Applications/Lucium.app/Contents/MacOS/Lucium` followed by the addresses). With *Commands by address* on (off by default), `--new-window` opens a window and `--private-window` a private one.
+
+To receive the links of other applications, choose *Lucium › Make Default Browser* (from the installed application only). *Lucium › Import from Another Browser…* brings your data over at any time.
 
 ## Building from the sources
 
