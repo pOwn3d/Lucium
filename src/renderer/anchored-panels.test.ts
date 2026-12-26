@@ -1,5 +1,4 @@
 import { allowLabel } from '@shared/permissions'
-import { t } from '@shared/i18n'
 // The small editors and the permission prompt as bubbles hung from the element that opened them, and the history under its filter:
 // rendered to markup, with the interface's snapshot replaced by a small one (no window). What is measured is what a person finds on screen.
 

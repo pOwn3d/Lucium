@@ -192,6 +192,7 @@ describe('where « Régler… » leads', () => {
     expect(checkTarget({ where: 'thirdPartyCookies' })).toEqual({ pane: 'protection', key: 'blockThirdPartyCookies' })
     expect(checkTarget({ where: 'sendGpc' })).toEqual({ pane: 'protection', key: 'sendGpc' })
     expect(checkTarget({ where: 'sitePermissions' })).toEqual({ pane: 'protection', sub: 'permissions' })
+    expect(checkTarget({ where: 'protection' })).toEqual({ pane: 'protection' })
   })
 
   it('names the group, for a place that is no setting', () => {

@@ -30,7 +30,7 @@ export interface CheckRow {
   /** One sentence, in the language of the moment. */
   text: string
   /** Where the line is set, when a setting changes it (the id of a place of `SETTINGS_PLACES`, shared/settings-path.ts). */
-  where?: 'httpsUpgrade' | 'sendGpc' | 'stripTrackingParams' | 'reduceFingerprint' | 'blockers' | 'thirdPartyCookies' | 'forgetUnusedPermissions' | 'lock' | 'passwords' | 'extensions' | 'autoUpdate' | 'sitePermissions'
+  where?: 'httpsUpgrade' | 'sendGpc' | 'stripTrackingParams' | 'reduceFingerprint' | 'blockers' | 'thirdPartyCookies' | 'forgetUnusedPermissions' | 'lock' | 'passwords' | 'extensions' | 'autoUpdate' | 'sitePermissions' | 'protection'
 }
 
 /** What the lines are read from: the settings, the answers to the sites, the extensions as the interface lists them, and the engine. */
