@@ -137,13 +137,15 @@ describe('the toolbar of a window with the buttons of the system over it', () =>
   it('is the toolbar it always was where the buttons are not: no button ☰, no room, nothing added to the shell', () => {
     for (const platform of ['darwin', 'linux', 'win32']) {
       vi.stubGlobal('navigator', overlayApi(false))
-      const markup = windowWith({}, { platform })
+      // Linux with its menu bar kept (Settings): the bar stands for the button.
+      const kept = { showMenuBar: true }
+      const markup = windowWith(kept, { platform })
       expect(count(markup, MENU), platform).toBe(0)
       expect(count(markup, 'tb-controls-room'), platform).toBe(0)
       expect(markup, platform).not.toContain('--card-gap-right')
       expect(count(markup, 'stage-strip'), platform).toBe(0)
       // With the toolbar hidden the button ☰ is not in the sidebar either: those windows have a menu bar, or the system’s own.
-      expect(count(windowWith({ showToolbar: false }, { platform }), MENU), `${platform}, toolbar hidden`).toBe(0)
+      expect(count(windowWith({ ...kept, showToolbar: false }, { platform }), MENU), `${platform}, toolbar hidden`).toBe(0)
     }
   })
 
@@ -173,7 +175,7 @@ describe('the toolbar of a window with the buttons of the system over it', () =>
     const button = AppMenuButton({ className: 'tb-button' })
     const onClick = button.props.onClick as (event: unknown) => void
     onClick({ currentTarget: { getBoundingClientRect: () => ({ left: 12, bottom: 42 }) } })
-    expect(holder.menuAt).toEqual([{ x: 12, y: 42 }])
+    expect(holder.menuAt).toEqual([{ x: 12, y: 42, short: true }])
     expect(button.props['aria-label']).toBe('Menu de Lucium')
   })
 
@@ -268,7 +270,11 @@ describe('the glass of a window by system', () => {
 describe('the menu bar drawn in the window', () => {
   it('is on Linux, with the page one row lower, and on no other system', () => {
     vi.stubGlobal('navigator', overlayApi(false))
-    const linux = windowWith({}, { platform: 'linux' })
+    // Hidden by default: the button ☰ holds the menus then.
+    const bare = windowWith({}, { platform: 'linux' })
+    expect(count(bare, 'class="window-menu-bar"')).toBe(0)
+    expect(count(bare, MENU)).toBe(1)
+    const linux = windowWith({ showMenuBar: true }, { platform: 'linux' })
     expect(count(linux, 'class="window-menu-bar"')).toBe(1)
     expect(linux).toContain('has-menu-bar')
     for (const platform of ['darwin', 'win32']) expect(windowWith({}, { platform }), platform).not.toContain('menu-bar')

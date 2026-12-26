@@ -23,9 +23,14 @@ const shellMethods = Browser.prototype as unknown as Record<string, (this: unkno
 const FIELD: FormFieldHint = { index: 0, tag: 'input', type: 'email', name: 'email', id: 'email', autocomplete: 'email', placeholder: '', label: 'E-mail', usable: true }
 
 describe('the wiring of the fake-data fill', () => {
+  it('is not offered on a site that is not in Developer Mode', async () => {
+    const { wc } = await makePage({ events: { fakeFill: vi.fn(), developerSite: () => false } })
+    expect(itemLabelled(wc.rightClick({ isEditable: true }), t('fake-fill.menu'))).toBeUndefined()
+  })
+
   it('offers the entry only on an editable field of the main frame of a normal page', async () => {
     const fakeFill = vi.fn()
-    const { wc } = await makePage({ events: { fakeFill } })
+    const { wc } = await makePage({ events: { fakeFill, developerSite: () => true } })
     const entry = itemLabelled(wc.rightClick({ isEditable: true, x: 30, y: 40 }), t('fake-fill.menu'))
     expect(entry).toBeDefined()
     entry!.click!()

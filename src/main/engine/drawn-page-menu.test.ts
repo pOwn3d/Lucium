@@ -51,6 +51,7 @@ describe('the menu of a page drawn by Lucium', () => {
     const menu = drawMenu.mock.calls[0]![0]
     // The page's view is at (200, 50) in the window.
     expect(menu.at).toEqual({ x: 210, y: 70 })
+    expect(menu.within).toEqual({ left: 200, top: 50, right: 1100, bottom: 750 })
     expect(menu.label).toBe(t('menu.menu-de-la-page'))
   })
 

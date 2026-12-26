@@ -583,7 +583,7 @@ export const DISCOVER_ENTRIES: readonly DiscoverEntry[] = [
     name: 'discover.cette-fois-nom',
     summary: 'discover.cette-fois-resume',
     where: 'discover.cette-fois-ou',
-    whereVars: () => ({ button: t('permissions.autoriser-cette-fois') }),
+    whereVars: () => ({ button: t('permissions.autoriser') }),
     keywords: 'autorisation permission camera micro position notification cette fois une fois allow this time once',
     try: { kind: 'hint' },
     setting: { panel: 'settings', pane: 'protection', anchor: 'permissions' },

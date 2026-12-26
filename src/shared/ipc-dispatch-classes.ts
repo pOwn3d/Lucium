@@ -36,14 +36,14 @@ export const AGREEMENT_ACTION_TYPES = ['extension/set-proxy-control', 'extension
 /** The settings the interface writes with `settings/update`, as the settings pages, the guide and the menus do. */
 export const INTERFACE_SETTING_KEYS = [
   'searchUrlTemplate', 'privateSearchUrlTemplate', 'siteSearches', 'linkRoutes', 'mailtoWebHandler', 'mailtoWebHandlerUrl', 'sidebarVisible', 'sidebarWidth', 'sidePanelWidth', 'interfaceAppearance', 'accentColor', 'savedLook',
-  'websiteAppearance', 'peekWithShift', 'littleArcArchiveHours', 'fullUrlInToolbar', 'toolbarLayout', 'showReloadAllButton', 'reloadAllWakes', 'dragWindowFromToolbar',
+  'websiteAppearance', 'peekWithShift', 'littleArcArchiveHours', 'fullUrlInToolbar', 'toolbarLayout', 'showReloadAllButton', 'reloadAllWakes', 'dragWindowFromToolbar', 'showMenuBar',
   'suggestionsNoticeSeen', 'welcomeDone', 'firstLaunchDone', 'arcGuideSeen', 'whatsNewSheet', 'profileCopyBeforeUpdate', 'lastSeenVersion',
   'forceHighContrast', 'forceReduceMotion', 'forceReduceTransparency', 'hoverCards', 'tabCard', 'tabCardImage', 'tabCardActions', 'allowScreenShare', 'showTabMemory', 'dockUnreadBadge', 'tabStateBadges',
   'downloadStatusChip', 'favoriteNames', 'resourceGauge', 'pauseVideoOnLoad', 'showToolbar', 'sidebarRight', 'spaceImages', 'webPanels', 'appIcon',
   'warnBeforeQuitting', 'autoUpdate', 'windowsAutoUpdate', 'updateChannel', 'chromeNativeHosts', 'littleArcShortcut', 'boostsEnabled', 'boostScriptImport',
   'boostSharing', 'tidyPinnedTitles', 'tidyFoldersPosition', 'tidyDownloads', 'blockAds', 'blockTrackers', 'blockCookieBanners', 'refuseCookieBanners', 'cookieBannerSites', 'cookieRefusalNoticeSeen', 'blockCosmetic',
   'disabledFilterLists', 'filterUpdateDays', 'blockExceptions', 'popupExceptions', 'blockMode', 'blockModeSites', 'blockScriptlets', 'reduceFingerprint',
-  'fingerprintStrict', 'fingerprintGenericLocale', 'fingerprintExceptions', 'blockThirdPartyCookies', 'thirdPartyCookieExceptions', 'unwrapRedirects', 'unwrapExceptions', 'safeBrowsing',
+  'fingerprintStrict', 'fingerprintGenericLocale', 'fingerprintExceptions', 'roundedWindow', 'roundedWindowFullscreen', 'blockThirdPartyCookies', 'thirdPartyCookieExceptions', 'unwrapRedirects', 'unwrapExceptions', 'safeBrowsing',
   'safeBrowsingExceptions', 'blockPings', 'trimReferer', 'httpsOnly', 'httpsOnlyExceptions', 'typoGuard', 'warnInsecureForm', 'profileNames',
   'allowThemeToSites', 'keyBindings', 'externalLinksInLittleArc', 'searchSuggestions', 'peekOnExternalLinks', 'autoPictureInPicture', 'autoPictureInPictureCalls',
   'sitePictureInPictureInLucium', 'mediaPlayer', 'autoArchiveHours', 'sleepAfterMinutes', 'sleepAwakeMax', 'sleepFreezeAfterMinutes', 'sleepMode',

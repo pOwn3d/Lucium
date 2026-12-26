@@ -43,30 +43,29 @@ afterEach(() => {
 const mount = (): void => act(() => root.render(createElement(SplitRatios, { splitId, anchor })))
 
 describe('the popover of proportions of a split view', () => {
-  it('is 240 px wide and offers 50/50, 60/40, 70/30 and 1/3, the shares of now chosen', () => {
+  it('is as wide as its content and offers 33/67, 50/50, 60/40 and 70/30, each drawn, the shares of now chosen', () => {
     snapshot = { state: two }
     mount()
     expect(host.querySelector('.lu-popover')!.classList.contains('narrow')).toBe(true)
     // The width the class gives, read from the sheet of the components (happy-dom lays nothing out): one rule, 240 px.
-    expect([...uiSheet.matchAll(/\.lu-popover\.narrow\s*\{([^}]*)\}/g)].map((rule) => rule[1]!.trim())).toEqual(['width: 240px;'])
+    expect(uiSheet).toContain('.lu-popover.narrow:has(.split-ratios) { width: max-content; }')
+    expect(host.querySelector('.split-ratios [role="radiogroup"]')).not.toBeNull()
     const segments = [...host.querySelectorAll<HTMLButtonElement>('[role="radio"]')]
-    expect(segments.map((segment) => segment.textContent)).toEqual(['50/50', '60/40', '70/30', '1/3'])
-    expect(segments.map((segment) => segment.getAttribute('aria-checked'))).toEqual(['true', 'false', 'false', 'false'])
+    expect(segments.map((segment) => segment.textContent)).toEqual(['33/67', '50/50', '60/40', '70/30'])
+    expect(segments.map((segment) => segment.getAttribute('aria-checked'))).toEqual(['false', 'true', 'false', 'false'])
     expect(host.querySelector('[role="radiogroup"]')!.getAttribute('aria-label')).toBe('Proportions des volets')
   })
 
-  // Without it the four choices overran the 240 px on Linux (wider font): « 1/3 » was cut and the popover scrolled sideways.
-  it('shares its width between the four choices, so that none is cut', () => {
-    const rule = (selector: string): string => uiSheet.match(new RegExp(`^${selector.replaceAll('.', '\\.')} \\{([^}]*)\\}`, 'm'))?.[1] ?? ''
-    expect(rule('.lu-popover.narrow .lu-segmented')).toContain('display: flex')
-    const button = rule('.lu-popover.narrow .lu-segmented button')
-    for (const declaration of ['flex: 1 1 auto', 'min-width: 0', 'padding: 0 var(--e-1)']) expect(button).toContain(declaration)
+  // At a fixed width the four choices overran the card on Linux (wider font): the card takes the width of its content, and no segment shrinks.
+  it('cuts none of the four choices: no segment shrinks, and each draws its own share', () => {
+    expect(uiSheet).toMatch(/\.split-ratios \.lu-segmented button \{ flex: 1 0 auto;/)
+    for (const [index, part] of [[1, '33%'], [3, '60%'], [4, '70%']] as const) expect(uiSheet).toContain(`.split-ratios button:nth-child(${index})::before { --part: ${part}; }`)
   })
 
   it('sets the shares of a choice, and swaps the sides', () => {
     snapshot = { state: two }
     mount()
-    act(() => host.querySelectorAll<HTMLButtonElement>('[role="radio"]')[2]!.click())
+    act(() => host.querySelectorAll<HTMLButtonElement>('[role="radio"]')[3]!.click())
     expect(dispatch).toHaveBeenLastCalledWith({ type: 'split/ratios', id: splitId, ratios: [0.7, expect.closeTo(0.3)] })
     const swap = host.querySelector<HTMLButtonElement>('[data-action="split-swap-sides"]')!
     expect(swap.textContent).toBe('Inverser les côtés')

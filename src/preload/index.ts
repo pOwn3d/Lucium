@@ -35,6 +35,7 @@ const api: LuciumApi = {
   showAppMenu: (anchor) => ipcRenderer.invoke(Channel.showAppMenu, anchor),
   setPhonePreview: (id, choice) => ipcRenderer.send(Channel.setPhonePreview, id, choice),
   togglePhonePreview: (id) => ipcRenderer.send(Channel.togglePhonePreview, id),
+  setShieldAt: (x) => ipcRenderer.send(Channel.setShieldAt, x),
   downloadAction: (id, command) => ipcRenderer.send(Channel.downloadAction, id, command),
   dragDownload: (id) => ipcRenderer.send(Channel.dragDownload, id),
   answerPermission: (id, allow, remember) => ipcRenderer.send(Channel.answerPermission, id, allow, remember),
@@ -97,6 +98,11 @@ const api: LuciumApi = {
     const handler = (_e: Electron.IpcRendererEvent, index: number) => listener(index)
     ipcRenderer.on(Channel.cycleIndex, handler)
     return () => ipcRenderer.removeListener(Channel.cycleIndex, handler)
+  },
+  onOpenAppMenu: (listener) => {
+    const handler = () => listener()
+    ipcRenderer.on(Channel.openAppMenu, handler)
+    return () => ipcRenderer.removeListener(Channel.openAppMenu, handler)
   },
   onWindowFocus: (listener) => {
     windowFocusListeners.add(listener)

@@ -27,7 +27,7 @@ describe('splitBarItems', () => {
     const split = s.splits[0]!
     expect(splitBarItems(split, { scrollSync: false, synced: false }).map((item) => item.kind)).toEqual(['ratio', 'ratio', 'ratio', 'swap'])
     expect(splitBarItems(split, { scrollSync: true, synced: false }).map((item) => item.kind)).toEqual(['ratio', 'ratio', 'ratio', 'swap', 'sync'])
-    expect(SPLIT_PRESETS).toEqual([0.3, 0.5, 0.7])
+    expect(SPLIT_PRESETS).toEqual([1 / 3, 0.5, 0.7])
   })
 
   it('shows the button of the ratio the panes have (50 / 50 at first), and none when they are somewhere else', () => {
@@ -36,10 +36,11 @@ describe('splitBarItems', () => {
     expect(pressed(s)).toEqual([0.5])
     expect(pressed(run(ctx, s, { type: 'split/ratios', id: s.splits[0]!.id, ratios: [0.7, 0.3] }))).toEqual([0.7])
     // A drag stops anywhere: within half a percent of a ratio is still that ratio, further is none.
-    expect(pressed(run(ctx, s, { type: 'split/ratios', id: s.splits[0]!.id, ratios: [0.302, 0.698] }))).toEqual([0.3])
+    expect(pressed(run(ctx, s, { type: 'split/ratios', id: s.splits[0]!.id, ratios: [0.335, 0.665] }))).toEqual([1 / 3])
     expect(pressed(run(ctx, s, { type: 'split/ratios', id: s.splits[0]!.id, ratios: [0.4, 0.6] }))).toEqual([])
     // Four percent off a ratio is not that ratio: the button does not claim it.
     expect(pressed(run(ctx, s, { type: 'split/ratios', id: s.splits[0]!.id, ratios: [0.34, 0.66] }))).toEqual([])
+    expect(pressed(run(ctx, s, { type: 'split/ratios', id: s.splits[0]!.id, ratios: [0.3, 0.7] }))).toEqual([])
   })
 
   it('shows "Défilement synchronisé" pressed while the panes scroll together', () => {
@@ -228,8 +229,9 @@ describe('split/restore refuses what is no longer true', () => {
 })
 
 describe('the popover of proportions (SPEC § 18.5)', () => {
-  it('offers 50/50, 60/40, 70/30 and 1/3, in that order', () => {
-    expect(SPLIT_RATIO_CHOICES.map((choice) => choice.label)).toEqual(['50/50', '60/40', '70/30', '1/3'])
+  it('offers 33/67, 50/50, 60/40 and 70/30, in that order, and the bar under the panes only shares of that list', () => {
+    expect(SPLIT_RATIO_CHOICES.map((choice) => choice.label)).toEqual(['33/67', '50/50', '60/40', '70/30'])
+    for (const share of SPLIT_PRESETS) expect(SPLIT_RATIO_CHOICES.map((choice) => choice.first)).toContain(share)
   })
 
   it('sets the share of the first pane of a choice, and shows the choice the panes are on', () => {

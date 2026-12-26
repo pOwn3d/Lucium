@@ -33,12 +33,12 @@ export const DOCK_WIDTH = 52
  * Windows) the strip is there whatever the side of the sidebar: the buttons are always over the card's top right. In a split view (`split`) the row
  * holds the bars of the panes and is exactly as high as them, so that they touch the window's border as they touch their pages.
  */
-export function stageTop(o: { showToolbar: boolean; toolbarLine: boolean; sidebarRight: boolean; docked?: boolean; margin?: number; controls?: boolean; split?: boolean; menuBar?: boolean }): number {
+export function stageTop(o: { showToolbar: boolean; toolbarLine: boolean; sidebarRight: boolean; docked?: boolean; margin?: number; controls?: boolean; split?: boolean; menuBar?: boolean; /** The traffic lights are over the page: the sidebar is at the left and hidden. */ lightsOverPage?: boolean }): number {
   // The menu bar of the window (Linux) takes its row above everything else.
   const margin = (o.margin ?? PAGE_MARGIN) + (o.menuBar === true ? MENU_BAR_HEIGHT : 0)
   const row = o.split === true ? PANE_BAR_HEIGHT : TOOLBAR_BAR_HEIGHT
   if (o.showToolbar) return margin + (o.toolbarLine ? TOOLBAR_HEIGHT : row)
-  return margin + (o.controls === true || o.sidebarRight || o.docked === true ? row : 0)
+  return margin + (o.controls === true || o.sidebarRight || o.docked === true || o.lightsOverPage === true ? row : 0)
 }
 
 export interface FrameInput {
@@ -113,8 +113,7 @@ export function pageInsets(window: { width: number }, stage: { x: number; y: num
  */
 export const NOT_PAGE_CENTRED_PANELS: Readonly<Record<string, string>> = {
   tabgrid: 'full panel on the old frame',
-  shortcut: 'small form on the old frame',
-  auth: 'popover hung from the toolbar'
+  shortcut: 'small form on the old frame'
 }
 
 /**
@@ -134,16 +133,12 @@ export function floatingBox(o: { width: number; height: number; sidebarWidth: nu
 }
 
 /**
- * Whether the traffic lights show and where. With the sidebar at the left they belong to it: shown with it, hidden along with it, inset
- * with the floating copy. At the right they belong to the window (macOS cannot put them on the right) and always show, at the same place. A docked
- * column is a shown sidebar: the lights stay at the window's top left corner, on either side of it.
+ * Where the traffic lights sit. They always show: a hidden sidebar leaves them at the window's top left corner, over the toolbar of the page card (which keeps
+ * clear of them), so that the window can always be closed. With the floating copy of the sidebar they are inset with it.
  */
 export function trafficLightsAt(o: { sidebarVisible: boolean; floating: boolean; sidebarRight: boolean }): { visible: boolean; position: { x: number; y: number } } {
-  if (o.sidebarRight) return { visible: true, position: { ...TRAFFIC_LIGHTS } }
-  return {
-    visible: o.sidebarVisible || o.floating,
-    position: o.floating ? { x: TRAFFIC_LIGHTS.x + FLOATING_INSET, y: TRAFFIC_LIGHTS.y + FLOATING_INSET } : { ...TRAFFIC_LIGHTS }
-  }
+  const inset = !o.sidebarRight && o.floating ? FLOATING_INSET : 0
+  return { visible: true, position: { x: TRAFFIC_LIGHTS.x + inset, y: TRAFFIC_LIGHTS.y + inset } }
 }
 
 /**
@@ -157,16 +152,18 @@ export function lightsRoom(o: { sidebarRight: boolean; x: number; lights?: boole
 /**
  * Where the page card starts, in window coordinates, when the traffic lights are over its toolbar: the sidebar at the right (the card starts after
  * `outer`, what it gives up on the side away from the sidebar: the margin, or the docked panel and its margins), or a column docked at the left (the
- * card starts at its edge). Null when the lights are not over the card: the full sidebar at the left holds them, or hides them with it.
+ * card starts at its edge), or the sidebar hidden at the left (`hiddenAt`: the card then starts a margin from the window's edge). Null when the lights are
+ * not over the card: the full sidebar at the left holds them.
  */
-export function cardLeftUnderLights(o: { sidebarRight: boolean; docked: boolean; outer: number; lights?: boolean }): number | null {
+export function cardLeftUnderLights(o: { sidebarRight: boolean; docked: boolean; outer: number; lights?: boolean; hiddenAt?: number | null }): number | null {
   if (o.lights === false) return null
   if (o.sidebarRight) return o.outer
-  return o.docked ? DOCK_WIDTH : null
+  if (o.docked) return DOCK_WIDTH
+  return o.hiddenAt ?? null
 }
 
 /** The room the toolbar of the page card leaves at its start for the traffic lights (see `cardLeftUnderLights`); 0 when they are not over it. */
-export function toolbarLeading(o: { sidebarRight: boolean; docked: boolean; outer: number; lights?: boolean }): number {
+export function toolbarLeading(o: { sidebarRight: boolean; docked: boolean; outer: number; lights?: boolean; hiddenAt?: number | null }): number {
   const left = cardLeftUnderLights(o)
   return left === null ? 0 : lightsRoom({ sidebarRight: true, x: left })
 }
@@ -187,6 +184,10 @@ export function shownPanelWidth(o: { wanted: number; windowWidth: number; sideWi
   return Math.min(o.wanted, Math.max(PANEL_DRAWN_MIN, Math.round(o.windowWidth - o.sideWidth - o.margin * 2 - PANEL_PAGE_MIN)))
 }
 
+/** Under these window widths (CSS pixels) the full sidebar is drawn at its narrowest, then as the column of icons (`narrowWindowSidebar`, window-sidebar.ts). */
+export const NARROW_SIDEBAR_BELOW = 900
+export const ICON_SIDEBAR_BELOW = 760
+
 /**
  * The width the full sidebar is drawn at: the chosen one, narrowed in a window too small to hold it with a docked panel and a strip of page, never under
  * the narrowest sidebar. A panel open or not, so that opening one does not move the sidebar. `margin` is the window border that is set, on both sides of
@@ -194,6 +195,8 @@ export function shownPanelWidth(o: { wanted: number; windowWidth: number; sideWi
  */
 export function drawnSidebarWidth(wanted: number, windowWidth: number, margin: number): number {
   if (!(windowWidth > 0)) return wanted
+  // A narrow window: the sidebar takes its narrowest width, so that the page fits.
+  if (windowWidth < NARROW_SIDEBAR_BELOW) return Math.min(wanted, SIDEBAR_WIDTH_MIN)
   return Math.min(wanted, Math.max(SIDEBAR_WIDTH_MIN, Math.round(windowWidth - PANEL_DRAWN_MIN - margin * 2 - PANEL_PAGE_MIN)))
 }
 

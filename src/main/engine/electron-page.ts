@@ -487,7 +487,7 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
         return void setImmediate(() => (own !== null && own !== 'cancel' ? callback(own.username, own.password) : callback()))
       }
       const askUser = (): void => {
-        ask({ host: info.host, port: info.port, scheme: info.scheme, realm: info.realm, isProxy: info.isProxy, url: details.url, ...(info.isProxy && isEncryptedProxy(wc.session, info.host, info.port) ? { encryptedProxy: true } : {}) }).then(
+        ask({ host: info.host, port: info.port, scheme: info.scheme, realm: info.realm, isProxy: info.isProxy, url: details.url, ...(info.isProxy && isEncryptedProxy(wc.session, info.host, info.port) ? { encryptedProxy: true } : {}), ...(details.firstAuthAttempt === false ? { refused: true } : {}) }).then(
           (credentials) => (credentials ? callback(credentials.username, credentials.password) : callback()),
           (error: unknown) => {
             // Never the credentials: the message of the error alone.
@@ -893,8 +893,8 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
         }
         separator()
       }
-      // Only in the main frame of a normal page: the coordinates are those of the frame that was clicked.
-      if (events.fakeFill && params.frame === wc.mainFrame && isNormalPage(wc.getURL())) items.push({ label: t('fake-fill.menu'), click: () => events.fakeFill?.(params.x, params.y) })
+      // A tool to test a form: only on a site in Developer Mode, and only in the main frame of a normal page (the coordinates are those of the frame clicked).
+      if (events.fakeFill && events.developerSite?.(wc.getURL()) === true && params.frame === wc.mainFrame && isNormalPage(wc.getURL())) items.push({ label: t('fake-fill.menu'), click: () => events.fakeFill?.(params.x, params.y) })
       if (events.contactFill && events.canFillContact?.() === true && params.frame === wc.mainFrame && eligibleOriginOf(wc.getURL()) !== null) {
         // The address of the page the menu was opened on: one it left for meanwhile gets nothing.
         const clickedUrl = wc.getURL()
@@ -1078,6 +1078,8 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
     return events.drawMenu({
       entries,
       at: { x: bounds.x + params.x, y: bounds.y + params.y },
+      // The menu of a page stays over the page: it never covers the toolbar nor the sidebar.
+      within: { left: bounds.x, top: bounds.y, right: bounds.x + bounds.width, bottom: bounds.y + bounds.height },
       label: t('menu.menu-de-la-page'),
       choose: (id) => {
         const run = actions.get(id)

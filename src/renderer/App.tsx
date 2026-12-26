@@ -1,3 +1,4 @@
+import { useAppMenuKey } from './AppMenuButton'
 import { CallAway } from './CallAway'
 import { useSidebarWidth, useWindowWidth } from './window-width'
 import { activeTab } from '@shared/sidebar'
@@ -39,7 +40,7 @@ import { useSystemDark } from './system-dark'
 import { useSystemLook } from './system-look'
 import { useControlsOverlay } from './window-controls'
 import { WindowMenuBar } from './WindowMenuBar'
-import { sidebarHoldsMenu, stripHoldsMenu, stripUnderControls } from '@shared/window-controls'
+import { menuBarShown, menuButtonNeeded, sidebarHoldsMenu, stripHoldsMenu, stripUnderControls } from '@shared/window-controls'
 import './window-controls.css'
 
 /**
@@ -305,6 +306,7 @@ export function App() {
   const systemDark = useSystemDark()
   const systemLook = useSystemLook()
   useActionClickPanels(snapshot?.state.sidePanelBehavior)
+  useAppMenuKey()
   if (!snapshot || snapshot.state.spaces.length === 0) return null
   // Locked, the window is the lock screen and nothing else (the state it was given is a skeleton). The floating sidebar's own surface stays empty.
   if (snapshot.lock?.appLocked) return FLOATING ? null : <LockScreen snapshot={snapshot} kind="app" systemDark={systemDark} />
@@ -321,7 +323,7 @@ function Shell({ snapshot, systemDark, systemLook }: { snapshot: UiSnapshot; sys
   const sidebarWidth = useSidebarWidth(state.settings.sidebarWidth, FLOATING, pageMargin(state.settings))
   const lights = PLATFORM_FACTS[platformOf(snapshot.platform)].trafficLights
   // Linux: the window draws its menu bar above the page, which starts one row lower (shared/frame-layout.ts `stageTop`).
-  const menuBar = PLATFORM_FACTS[platformOf(snapshot.platform)].drawnMenuBar
+  const menuBar = menuBarShown(PLATFORM_FACTS[platformOf(snapshot.platform)], state.settings)
   const space = state.spaces.find((s) => s.id === state.activeSpaceId) ?? state.spaces[0]!
   const activeId = state.activeTabBySpace[space.id]
   const current = state.tabs.find((t) => t.spaceId === space.id && t.id === activeId)
@@ -389,14 +391,18 @@ function Shell({ snapshot, systemDark, systemLook }: { snapshot: UiSnapshot; sys
   const inner = sidebarVisible ? 0 : margin
   // Where the page card starts, in window coordinates, when the traffic lights are over its toolbar: the sidebar at the right, or docked to a column
   // at the left (the lights stay at the window's top left corner whatever the side of the column).
-  const stageLeft = cardLeftUnderLights({ sidebarRight: right, docked, outer, lights })
-  const leading = toolbarLeading({ sidebarRight: right, docked, outer, lights })
+  // A sidebar hidden at the left leaves them over the card too.
+  const hiddenAt = sidebarVisible ? null : margin
+  const stageLeft = cardLeftUnderLights({ sidebarRight: right, docked, outer, lights, hiddenAt })
+  const leading = toolbarLeading({ sidebarRight: right, docked, outer, lights, hiddenAt })
   // The buttons of the system start `--controls-w` from the window's right edge (window-controls.css); the card ends this far from it, so the toolbar leaves
   // the difference empty. In the style of the shell: the sidebar's row and the panel's header read it too.
   const cardGap = cardRightGap({ sidebarRight: right, sidebarVisible, docked, sidebarWidth, outer, margin })
   const platform = platformOf(snapshot.platform)
   // Windows: the button ☰ starts the sidebar when the full sidebar is on screen, else the toolbar (spec § 14).
-  const menuInBar = controls && !sidebarHoldsMenu({ sidebarVisible, docked, showToolbar })
+  // Where the menus have no bar of their own (Windows, and Linux unless the bar is kept), the button ☰ opens them.
+  const appButton = controls || menuButtonNeeded(PLATFORM_FACTS[platform], state.settings)
+  const menuInBar = appButton && !sidebarHoldsMenu({ sidebarVisible, docked, showToolbar })
   const newTabKeys = effectiveAccelerator('newTab', state.settings.keyBindings, platform)
   // The keys the tooltips of the toolbar show: the shortcuts as they are set now.
   const keys = toolbarKeys(state.settings.keyBindings, platform)
@@ -406,11 +412,17 @@ function Shell({ snapshot, systemDark, systemLook }: { snapshot: UiSnapshot; sys
   return (
     <div className={`shell ${appearance}${look} ${right ? 'sidebar-right' : ''}`} style={controls ? ({ ...style, '--card-gap-right': `${cardGap}px` } as CSSProperties) : style}>
       {sidebar}
+      {/* « Fenêtre à taille arrondie »: the bands around a rounded page, and the line where it stops. */}
+      {snapshot.roundedRooms?.map(({ room, page }, i) => (
+        <div key={i} className="rounded-room" aria-hidden="true" style={{ left: room.x, top: room.y, width: room.width, height: room.height }}>
+          <div style={{ left: page.x - room.x, top: page.y - room.y, width: page.width, height: page.height }} />
+        </div>
+      ))}
       {dock && (
         <SidePanelFrame sites={panelSites} nav={panelNav} lights={lights} name={dock.name} width={panelWidth} margin={margin} panelAtLeft={right} onClose={() => act.closeSidePanel()} onWidth={(sidePanelWidth) => void act.dispatch({ type: 'settings/update', patch: { sidePanelWidth } })} />
       )}
       <main
-        className={`stage ${showToolbar || right || docked || controls ? 'with-toolbar' : ''}${activeSplit ? ' split-view' : ''}${menuBar ? ' has-menu-bar' : ''}`}
+        className={`stage ${showToolbar || right || docked || controls || (lights && !sidebarVisible) ? 'with-toolbar' : ''}${activeSplit ? ' split-view' : ''}${menuBar ? ' has-menu-bar' : ''}`}
         style={right ? { marginLeft: outer, marginRight: inner } : { marginLeft: inner, marginRight: outer }}
       >
         {/* Siblings keyed by the language need a key of their own each: two equal keys left the bar of the former language under the new one. */}

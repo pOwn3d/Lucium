@@ -52,13 +52,7 @@ describe('the keys of a command at the right of its line', () => {
   })
 })
 
-describe('the width slider of the settings', () => {
-  it('has a value cell of 56 px, whatever it says (« Auto », « 70 % »)', () => {
-    const cell = rule(settingsCss, '.ui-scale-value.bar-width-value')
-    expect(cell).toContain('width: 56px')
-    expect(cell).toContain('min-width: 56px')
-  })
-
+describe('a row with « Rétablir » beside its label', () => {
   it('keeps a place for « Rétablir » beside the label, wide enough that nothing moves when it appears', () => {
     const slot = rule(settingsCss, '.pref-reset-slot')
     expect(slot).toMatch(/min-width:\s*64px/)

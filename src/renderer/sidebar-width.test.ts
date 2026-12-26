@@ -31,8 +31,8 @@ describe('the width of the sidebar in the interface', () => {
     resize(1440)
     const probe = drawn(false)
     expect(probe.read()).toBe(420)
-    act(() => resize(600))
-    expect(probe.read()).toBe(300)
+    act(() => resize(899))
+    expect(probe.read()).toBe(200)
     act(() => resize(1024))
     expect(probe.read()).toBe(420)
     probe.done()
@@ -41,7 +41,7 @@ describe('the width of the sidebar in the interface', () => {
   it('leaves the window border that is set on both sides of a docked panel', () => {
     resize(600)
     const probe = drawn(false, 20)
-    expect(probe.read()).toBe(280)
+    expect(probe.read()).toBe(200)
     probe.done()
   })
 

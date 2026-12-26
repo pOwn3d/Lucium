@@ -324,7 +324,16 @@ export class Browser extends BrowserLayout {
         }
       })
     }
-    this.win.on('resize', () => this.layout())
+    let iconsOnly = this.drawnSidebarChoice()?.docked === true
+    this.win.on('resize', () => {
+      // A window made narrow or wide again changes the shape of its sidebar: the interface is told.
+      const now = this.drawnSidebarChoice()?.docked === true
+      this.layout()
+      if (now !== iconsOnly) {
+        iconsOnly = now
+        this.publish()
+      }
+    })
     this.watchScreen()
     // The focus of the window, for the video behind a space: the sidebar's own document loses it to the pages of the window (window-focus.ts).
     const tellFocus = followWindowFocus(this.win, () => [this.win.webContents, this.floating.current()?.webContents])
@@ -612,6 +621,7 @@ export class Browser extends BrowserLayout {
           }
         : null,
       platform: process.platform,
+      ...(this.roundedRooms.length > 0 ? { roundedRooms: this.roundedRooms } : {}),
       ...(Object.keys(this.proxyFailures).length > 0 ? { proxyFailures: { ...this.proxyFailures } } : {}),
       ...(this.floatVisible && this.floatPhase ? { floating: this.floatPhase } : {}),
       ...(this.overlayRequest?.panel === 'plus' ? { plusOpen: true } : {}),
@@ -623,7 +633,7 @@ export class Browser extends BrowserLayout {
       ...this.spaceTabsOfSnapshot(raw, state),
       ...this.windowNamesOfSnapshot(),
       // The sidebar this window chose for itself (its side, docked): the interface places it; absent while it follows the new windows.
-      ...(this.sidebarChoice.side !== undefined || this.sidebarChoice.docked === true ? { windowSidebar: this.sidebarChoice } : {}),
+      ...(this.drawnSidebarChoice()?.side !== undefined || this.drawnSidebarChoice()?.docked === true ? { windowSidebar: this.drawnSidebarChoice() } : {}),
       ...this.memoryGaugeOfSnapshot(lock?.appLocked === true),
       ...this.reloadOfSnapshot()
     } satisfies UiSnapshot, lock), this.themePreview)

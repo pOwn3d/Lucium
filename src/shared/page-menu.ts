@@ -273,6 +273,8 @@ export interface DrawnMenuMessage {
   align?: 'end'
   /** The menu stands over `y` (the top of a button at the foot of the window), even where it would fit below. */
   above?: true
+  /** The box the menu stays in (CSS pixels of the view): the page it was opened on. Without it, the whole view. */
+  within?: Box
   label: string
   /** Settings › Interface, only when not the default: this view draws no snapshot, so it is told (shared/density.ts). */
   density?: Density
@@ -323,15 +325,17 @@ export const MENU_MARGIN = 4
 /**
  * Where the menu opened at `at` goes so that it is never cut (§ 4.5): to the right of and below the pointer, else to its left, and above it when it
  * does not fit below; a menu taller than the window starts at its top (it scrolls). `above`: it stands over `at.y`, from `at.x`, moved in at the right
- * edge so that it stays over its button.
+ * edge so that it stays over its button. `within`: the box it stays in instead of the whole window (the page, for the menu of a page).
  */
-export function placeMenu(at: Point & { align?: 'end'; above?: true }, menu: Size, area: Size, margin = MENU_MARGIN): Point {
-  const right = area.width - margin
-  const bottom = area.height - margin
+export function placeMenu(at: Point & { align?: 'end'; above?: true }, menu: Size, area: Size, margin = MENU_MARGIN, within?: Box): Point {
+  const left = (within?.left ?? 0) + margin
+  const top = (within?.top ?? 0) + margin
+  const right = Math.min(area.width, within?.right ?? area.width) - margin
+  const bottom = Math.min(area.height, within?.bottom ?? area.height) - margin
   let x = at.align !== 'end' && (at.above || at.x + menu.width <= right) ? at.x : at.x - menu.width
   let y = !at.above && at.y + menu.height <= bottom ? at.y : at.y - menu.height
-  x = Math.max(margin, Math.min(x, right - menu.width))
-  y = Math.max(margin, Math.min(y, bottom - menu.height))
+  x = Math.max(left, Math.min(x, right - menu.width))
+  y = Math.max(top, Math.min(y, bottom - menu.height))
   return { x, y }
 }
 

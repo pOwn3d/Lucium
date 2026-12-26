@@ -1,3 +1,4 @@
+import { uiFactor } from '@shared/ui-scale'
 // The state of a window of the browser (every field of the class Browser, and its constructor), and what the layers of browser-*.ts call
 // in one another. The class is cut into layers by responsibility (docs/architecture.md): each layer extends the one below it and adds
 // methods only, so every field is set up here, in the order it always was.
@@ -29,7 +30,7 @@ import { BlankTabWatch } from './blank-tab-watch'
 import { UnreadWatch } from './unread-watch'
 import type { DockBadge } from './dock-badge'
 import type { NamedWindow } from '@shared/window-names'
-import { NO_WINDOW_SIDEBAR, sidebarPlacement, type SidebarPlacement, type WindowSidebar } from '@shared/window-sidebar'
+import { NO_WINDOW_SIDEBAR, sidebarPlacement, narrowWindowSidebar, type SidebarPlacement, type WindowSidebar } from '@shared/window-sidebar'
 import { SidebarTrace, sidebarFacts, type SidebarFacts } from './sidebar-trace'
 import { blockingService } from '../blocking'
 import { BlockerCss } from './blocker-css'
@@ -854,7 +855,13 @@ export abstract class BrowserBase {
 
   /** Where this window's sidebar is and in which shape: its own choice over the setting `sidebarRight` (every layout of the window reads this, not the setting). */
   protected placement(): SidebarPlacement {
-    return sidebarPlacement(this.store.get().settings, this.sidebarChoice)
+    return sidebarPlacement(this.store.get().settings, this.drawnSidebarChoice())
+  }
+
+  /** This window's choice as its width lets it apply (window-sidebar.ts `narrowWindowSidebar`). */
+  protected drawnSidebarChoice(): WindowSidebar {
+    const bounds = this.win.isDestroyed() ? undefined : this.win.getContentBounds?.()
+    return narrowWindowSidebar(this.sidebarChoice, bounds ? bounds.width / uiFactor(this.store.get().settings.uiScale) : 0)
   }
 
   /** The journal of the changes of this window's sidebar and of the touches of its edge (sidebar-trace.ts: the report « Signaler un problème » carries it). */

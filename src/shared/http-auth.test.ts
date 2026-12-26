@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { AUTH_FIELD_MAX, AUTH_REALM_MAX, authRequestOf, authText, credentialsOf, sameChallenge, type AuthChallenge } from './http-auth'
+import { AUTH_FIELD_MAX, AUTH_REALM_MAX, authRequestOf, authText, credentialsOf, sameChallenge, ProxyLoginMemory, proxyLoginScope, type AuthChallenge } from './http-auth'
 import { frenchSpaces } from './french-typography'
 
 const challenge = (patch: Partial<AuthChallenge> = {}): AuthChallenge => ({ host: 'intranet.example', port: 443, scheme: 'basic', realm: 'Zone privée', isProxy: false, url: 'https://intranet.example/doc', ...patch })
@@ -90,5 +90,41 @@ describe('credentialsOf', () => {
     // Each field has its own bound: a short name does not let an endless password through.
     expect(credentialsOf({ username: 'ada', password: 'x'.repeat(AUTH_FIELD_MAX + 1) })).toBeNull()
     expect(credentialsOf({ username: 'a'.repeat(AUTH_FIELD_MAX), password: 'x'.repeat(AUTH_FIELD_MAX) })).toEqual({ username: 'a'.repeat(AUTH_FIELD_MAX), password: 'x'.repeat(AUTH_FIELD_MAX) })
+  })
+})
+
+describe('where the login of a proxy may be remembered', () => {
+  const proxy = authRequestOf('a1', challenge({ isProxy: true, host: 'proxy.example', port: 8080 }))
+  const state = {
+    spaces: [{ id: 's', profileId: 'work' }],
+    tabs: [{ id: 't', spaceId: 's' }, { id: 'p', spaceId: 's', private: true }, { id: 'c', spaceId: 's', container: 'shop' }]
+  }
+  it('is the profile of the tab that asks', () => {
+    expect(proxyLoginScope(state, 't', proxy, false)).toBe('work')
+  })
+  it('is nowhere for a server, a private window, a private tab, a container or a page that is no tab', () => {
+    expect(proxyLoginScope(state, 't', authRequestOf('a2', challenge()), false)).toBeNull()
+    expect(proxyLoginScope(state, 't', proxy, true)).toBeNull()
+    for (const page of ['p', 'c', 'mini']) expect(proxyLoginScope(state, page, proxy, false), page).toBeNull()
+  })
+
+  it('hands a login to every page of the same profile and proxy, as often as it asks', () => {
+    const memory = new ProxyLoginMemory()
+    const login = { username: 'a', password: 'b' }
+    memory.keep('work', proxy, login, 't1')
+    expect(memory.recall('home', proxy, 't2')).toBeNull()
+    expect(memory.recall('work', authRequestOf('a3', challenge({ isProxy: true, host: 'other.example', port: 8080 })), 't2')).toBeNull()
+    // Subresources in flight at once: the same page asks twice, neither being a refusal.
+    for (const page of ['t1', 't2', 't2', 't3']) expect(memory.recall('work', proxy, page), page).toEqual(login)
+  })
+
+  it('forgets a login the proxy refused, only when the refused page was given it', () => {
+    const memory = new ProxyLoginMemory()
+    const login = { username: 'a', password: 'b' }
+    memory.keep('work', proxy, login, 't1')
+    memory.forget('work', proxy, 't9')
+    expect(memory.recall('work', proxy, 't2')).toEqual(login)
+    memory.forget('work', proxy, 't2')
+    expect(memory.recall('work', proxy, 't3')).toBeNull()
   })
 })

@@ -1,4 +1,5 @@
 import type { SettledConflict } from './sync-conflicts'
+import type { RoundedRoom } from './rounded-window'
 import type { SelectionFailure } from './translate-local'
 import type { ClientCertRequest } from './client-certificate'
 import type { FileOfferRow } from './file-offer'
@@ -670,6 +671,8 @@ export interface UiSnapshot {
    * nothing (the setting's side, the full sidebar). `state.settings.sidebarRight` stays the setting, the side of the new windows.
    */
   windowSidebar?: WindowSidebar
+  /** « Fenêtre à taille arrondie »: where bands surround a page, in the window's CSS pixels. Absent: nowhere. */
+  roundedRooms?: RoundedRoom[]
   /**
    * With windows of their own (`independentWindows`), the tabs each space of `state` holds in every window, which this window does not all list:
    * « Gérer les espaces » counts them (deleting a space closes them all). Absent when the window lists every tab, and while a lock hides some.

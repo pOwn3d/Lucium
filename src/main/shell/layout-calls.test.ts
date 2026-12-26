@@ -172,12 +172,13 @@ describe('the page card under the row above it', () => {
   const spaceId = base.activeSpaceId
 
   /** The top of the page card of a window with a page on screen, alone or in a split view. */
-  function stageY(split: boolean): number {
+  function stageY(split: boolean, showMenuBar = false): number {
     const tab = { id: 'a', spaceId, url: 'https://a.example/', title: 'a', pinned: false, createdAt: 1, lastActiveAt: 2 }
     const state = {
       ...base,
       tabs: [tab, { ...tab, id: 'b' }],
       activeTabBySpace: { ...base.activeTabBySpace, [spaceId]: 'a' },
+      settings: { ...base.settings, showMenuBar },
       splits: split ? [{ id: 'sp', tabIds: ['a', 'b'], orientation: 'horizontal', ratios: [0.5, 0.5] }] : []
     } as unknown as SidebarState
     const fake = fakeBrowser({
@@ -200,7 +201,8 @@ describe('the page card under the row above it', () => {
   it('leaves a row for the menu bar where the window draws one (Linux)', () => {
     platform.menuBar = true
     try {
-      expect(stageY(false)).toBe(10 + MENU_BAR_HEIGHT + TOOLBAR_BAR_HEIGHT)
+      expect(stageY(false, true)).toBe(10 + MENU_BAR_HEIGHT + TOOLBAR_BAR_HEIGHT)
+      expect(stageY(false)).toBe(10 + TOOLBAR_BAR_HEIGHT)
     } finally {
       platform.menuBar = false
     }
@@ -226,12 +228,12 @@ describe('a wide sidebar in a narrow window', () => {
   }
 
   it('is drawn narrower, so that the toolbar keeps its room beside a docked panel', () => {
-    expect(stage(600, 1, 360)).toMatchObject({ x: 300, width: 120 })
-    expect(stage(1200, 2, 360)).toMatchObject({ x: 600, width: 240 })
+    expect(stage(600, 1, 360)).toMatchObject({ x: 200, width: 120 })
+    expect(stage(1200, 2, 360)).toMatchObject({ x: 400, width: 240 })
   })
 
   it('is narrowed by the window border that is set, not the default one', () => {
-    expect(stage(600, 1, 360, 20)).toMatchObject({ x: 280, width: 120 })
+    expect(stage(600, 1, 360, 20)).toMatchObject({ x: 200, width: 120 })
   })
 
   it('keeps its chosen width where the window holds it', () => {

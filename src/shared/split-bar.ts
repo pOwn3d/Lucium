@@ -7,8 +7,8 @@ import type { SplitView } from './model'
 import type { Action } from './sidebar'
 import { hasSplitBar } from './split'
 
-/** The share of the first pane of each ratio button. */
-export const SPLIT_PRESETS = [0.3, 0.5, 0.7] as const
+/** The share of the first pane of each ratio button: values of the popover (`SPLIT_RATIO_CHOICES`), so that both controls say the same thing. */
+export const SPLIT_PRESETS = [1 / 3, 0.5, 0.7] as const
 
 /** Two shares are the same preset when they are within half a percent (a drag never lands exactly on a preset). */
 const PRESET_TOLERANCE = 0.005
@@ -40,7 +40,7 @@ export function splitBarAction(split: SplitView, item: SplitBarItem): Action | n
   return null
 }
 
-/** "30 / 70": what a ratio button says. */
+/** "33 / 67": what a ratio button says. */
 export const presetLabel = (first: number): string => `${Math.round(first * 100)} / ${100 - Math.round(first * 100)}`
 
 /** The name of a closed pane in the notice: long titles are cut. */
@@ -63,14 +63,14 @@ export function paneClosedUndo(before: SidebarState, after: SidebarState, action
 }
 
 /**
- * The popover of proportions of a split view of two (SPEC § 18.5): a segmented choice 50/50 · 60/40 · 70/30 · 1/3 (the share of the first pane)
+ * The popover of proportions of a split view of two (SPEC § 18.5): a segmented choice 33/67 · 50/50 · 60/40 · 70/30 (the share of the first pane)
  * and « Inverser les côtés ». It opens from the divider, by a double click or by Enter; a split view of more panes has none.
  */
 export const SPLIT_RATIO_CHOICES = [
+  { value: 'third', first: 1 / 3, label: '33/67' },
   { value: 'half', first: 0.5, label: '50/50' },
   { value: 'sixty', first: 0.6, label: '60/40' },
-  { value: 'seventy', first: 0.7, label: '70/30' },
-  { value: 'third', first: 1 / 3, label: '1/3' }
+  { value: 'seventy', first: 0.7, label: '70/30' }
 ] as const
 
 export type SplitRatioChoice = (typeof SPLIT_RATIO_CHOICES)[number]['value']

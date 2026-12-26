@@ -209,6 +209,7 @@ function rich(): SidebarState {
     showReloadAllButton: true,
     reloadAllWakes: true,
     dragWindowFromToolbar: false,
+    showMenuBar: true,
     suggestionsNoticeSeen: true,
     welcomeDone: false,
     firstLaunchDone: false,
@@ -264,6 +265,8 @@ function rich(): SidebarState {
     blockScriptlets: true,
     reduceFingerprint: true,
     fingerprintStrict: true,
+    roundedWindow: true,
+    roundedWindowFullscreen: false,
     fingerprintGenericLocale: true,
     fingerprintExceptions: ['exemple.org'],
     blockThirdPartyCookies: true,
@@ -336,7 +339,7 @@ function rich(): SidebarState {
     commandBarCalc: false,
     commandBarSize: 'xl',
     commandBarShape: 'wide',
-    commandBarWidthPercent: 65,
+    commandBarWidthPercent: 0,
     tabSearch: false,
     tabGrid: true,
     shortcutHelp: false,
@@ -569,6 +572,7 @@ const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
   spaceImages: bool,
   webPanels: bool,
   dragWindowFromToolbar: bool,
+  showMenuBar: bool,
   suggestionsNoticeSeen: bool,
   welcomeDone: bool,
   firstLaunchDone: bool,
@@ -629,6 +633,8 @@ const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
   cookieBannerSites: (v) => isRecord(v) && keysOf(v).length <= 200 && Object.entries(v).every(([host, choice]) => normalizeBlockHost(host) === host && (choice === 'refuse' || choice === 'hide' || choice === 'leave')),
   reduceFingerprint: bool,
   fingerprintStrict: bool,
+  roundedWindow: bool,
+  roundedWindowFullscreen: bool,
   fingerprintGenericLocale: bool,
   fingerprintExceptions: hostList(200),
   blockThirdPartyCookies: bool,
@@ -1651,23 +1657,13 @@ describe('every setting, given a value that does not fit', () => {
     expect([changed.settings.commandBarSize, changed.settings.commandBarShape]).toEqual(['m', 'tall'])
   })
 
-  it('keeps the width of the command bar as a share of the window to the steps of its slider, and gives back the size in charge for anything else', () => {
+  it('drops the width in percent an older version saved, and keeps the size « Immense » as the largest one left', () => {
     expect(defaults.commandBarWidthPercent).toBe(0)
-    for (const good of [20, 25, 50, 65, 90]) expect(norm({ ...clone(base), settings: { ...defaults, commandBarWidthPercent: good } }).settings.commandBarWidthPercent, String(good)).toBe(good)
-    // Between two steps, out of the range, not a whole number, a string, a list, nothing: 0 (the size is in charge, as it always was).
-    for (const bad of [15, 22, 95, 100, 50.5, NaN, Infinity, -50, '50', true, [], {}, undefined, null]) {
-      const out = norm({ ...clone(base), settings: { ...defaults, commandBarWidthPercent: bad } }).settings
-      expect(out.commandBarWidthPercent, JSON.stringify(bad)).toBe(0)
-    }
-    // A file written before this setting existed has none.
-    const { commandBarWidthPercent: _percent, ...older } = defaults
-    expect(norm({ ...clone(base), settings: older }).settings.commandBarWidthPercent).toBe(0)
-    // And an update from the interface goes through the same cleaning; 0 puts the size back in charge.
-    const set = reduce(norm(clone(base)), { type: 'settings/update', patch: { commandBarWidthPercent: 70 } }, { now: 1, newId: () => 'x' })
-    expect(set.settings.commandBarWidthPercent).toBe(70)
-    expect(reduce(set, { type: 'settings/update', patch: { commandBarWidthPercent: 33 } }, { now: 2, newId: () => 'x' }).settings.commandBarWidthPercent).toBe(0)
-    expect(reduce(set, { type: 'settings/update', patch: { commandBarWidthPercent: 0 } }, { now: 2, newId: () => 'x' }).settings.commandBarWidthPercent).toBe(0)
+    for (const saved of [20, 65, 90, 33, '50', null]) expect(norm({ ...clone(base), settings: { ...defaults, commandBarWidthPercent: saved } }).settings.commandBarWidthPercent, JSON.stringify(saved)).toBe(0)
+    expect(reduce(norm(clone(base)), { type: 'settings/update', patch: { commandBarWidthPercent: 70 } }, { now: 1, newId: () => 'x' }).settings.commandBarWidthPercent).toBe(0)
+    expect(norm({ ...clone(base), settings: { ...defaults, commandBarSize: 'xxl' } }).settings.commandBarSize).toBe('xl')
   })
+
 
   it('keeps the switch of the web hardware APIs off unless the file says true: a wrong value never turns it on', () => {
     expect(defaults.webHardware).toBe(false)

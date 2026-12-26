@@ -16,7 +16,7 @@ describe('sheets and dialogs centred on the page area', () => {
     for (const panel of ['whatsnew', 'workview', 'workviews', 'windowname', 'autoreload', 'tab', 'favorite', 'leave', 'dialog', 'sitedata', 'cookies', 'share', 'passwords']) expect(PAGE_CENTRED_PANELS.has(panel)).toBe(true)
   })
   it('leaves out the panels that hang from a button and the centred ones still on the old frame', () => {
-    for (const panel of ['site', 'downloads', 'plus', 'commandbar', 'shortcut', 'auth', 'tabgrid']) expect(PAGE_CENTRED_PANELS.has(panel)).toBe(false)
+    for (const panel of ['site', 'downloads', 'plus', 'commandbar', 'shortcut', 'tabgrid']) expect(PAGE_CENTRED_PANELS.has(panel)).toBe(false)
   })
   it('centres the lists and the library on the page area too, as the sheets (SPEC § 19.6)', () => {
     for (const panel of ['filelibrary', 'archive', 'history', 'spaces', 'sessions', 'bookmarks', 'notes', 'discover']) expect(PAGE_CENTRED_PANELS.has(panel), panel).toBe(true)
@@ -33,7 +33,9 @@ describe('sheets and dialogs centred on the page area', () => {
       'shortcuts', 'import', 'firstlaunch', 'space', 'spacecreate', 'tidy', 'deadtabs', 'sitedata', 'cookies', 'readlater', 'arcguide', 'restore', 'problemreport',
       'notices', 'newerdata', 'updateoffer', 'qr', 'json', 'certificate', 'clientcert', 'livefolder', 'foldericon', 'translate', 'share', 'dialog', 'leave', 'ask', 'passphrase', 'extreview', 'passwords',
       'whatsnew', 'workview', 'workviews', 'windowname', 'autoreload', 'tab', 'favorite', 'toolbarlayout',
-      'filelibrary', 'archive', 'history', 'spaces', 'sessions', 'bookmarks', 'notes', 'discover', 'syncconflict', 'fileoffer', 'translateimage'
+      'filelibrary', 'archive', 'history', 'spaces', 'sessions', 'bookmarks', 'notes', 'discover', 'syncconflict', 'fileoffer', 'translateimage',
+      // The sign-in of a proxy veils the window, its sheet centred on the page.
+      'auth'
     ]
     expect([...PAGE_CENTRED_PANELS].sort()).toEqual([...expected].sort())
   })

@@ -9,9 +9,9 @@ import { createInitialState } from './sidebar'
 
 /** The numbers of the 15 combinations, written out: [width of the field alone, width with lines, height of the list, preview column]. */
 const TABLE: Record<CommandBarShape, Record<CommandBarSize, [number, number, number, number]>> = {
-  balanced: { s: [560, 630, 333, 219], m: [640, 720, 380, 250], l: [760, 855, 451, 297], xl: [928, 1044, 551, 363], xxl: [1152, 1296, 684, 450] },
-  wide: { s: [672, 756, 266, 263], m: [768, 864, 304, 300], l: [912, 1026, 361, 356], xl: [1114, 1253, 441, 435], xxl: [1382, 1555, 547, 540] },
-  tall: { s: [532, 599, 449, 208], m: [608, 684, 513, 238], l: [722, 812, 609, 282], xl: [882, 992, 744, 344], xxl: [1094, 1231, 923, 428] }
+  balanced: { s: [560, 630, 333, 219], m: [640, 720, 380, 250], l: [760, 855, 451, 297], xl: [928, 1044, 551, 363] },
+  wide: { s: [672, 756, 266, 263], m: [768, 864, 304, 300], l: [912, 1026, 361, 356], xl: [1114, 1253, 441, 435] },
+  tall: { s: [532, 599, 449, 208], m: [608, 684, 513, 238], l: [722, 812, 609, 282], xl: [882, 992, 744, 344] }
 }
 
 describe('the width of the card by size (design handoff § 7)', () => {
@@ -21,11 +21,9 @@ describe('the width of the card by size (design handoff § 7)', () => {
 })
 
 describe('the XXL size for ultra-wide screens', () => {
-  it('is about 1.25 times XL, and a saved "xxl" keeps its meaning while the older words are unchanged', () => {
-    expect(COMMAND_BAR_SIZES).toEqual(['s', 'm', 'l', 'xl', 'xxl'])
-    expect(cleanBarSize('xxl')).toBe('xxl')
-    expect(barBox('xxl', 'balanced', true).width / barBox('xl', 'balanced', true).width).toBeCloseTo(1.25, 1)
-    expect(barBox('xl', 'balanced', false).width).toBe(928)
+  it('has four sizes: a saved "xxl" is no longer one of them', () => {
+    expect(COMMAND_BAR_SIZES).toEqual(['s', 'm', 'l', 'xl'])
+    expect(cleanBarSize('xxl')).toBe('m')
   })
 })
 
@@ -162,7 +160,7 @@ describe('the width of the card: « Auto », or a share of the page area (SPEC �
     expect(barBoxFor('m', 'balanced', 50, 2240)).toMatchObject({ width: 1120, list: 380, scale: 1 })
     expect(barBoxFor('m', 'balanced', 90, 2240).width).toBe(1200)
     expect(barBoxFor('s', 'balanced', 50, 2240).scale).toBe(0.875)
-    expect(barBoxFor('xxl', 'balanced', 50, 2240)).toMatchObject({ width: 1120, scale: 1.8 })
+    expect(barBoxFor('xl', 'balanced', 50, 2240)).toMatchObject({ width: 1120, scale: 1.45 })
     for (const width of [400, 1000, 2240, 6720]) expect(barBoxFor('l', 'balanced', 50, width).scale, String(width)).toBe(1.1875)
   })
 

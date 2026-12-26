@@ -1,7 +1,7 @@
 import { parsePhonePreview } from '@shared/phone-preview'
 import { TaskSnapshot } from './task-snapshot'
 import { totalmem } from 'node:os'
-import { isSiteAddress } from '@shared/site-search'
+import { isSearchAddress } from '@shared/site-search'
 import { cleanSearchFilters } from '@shared/page-index'
 import { isOllamaAddress, listOllamaModels, testOllamaConnection } from '@shared/ollama'
 import { BrowserWindow, clipboard, dialog, ipcMain as electronIpc, net, shell, type WebContents } from 'electron'
@@ -162,9 +162,9 @@ export function validOverlay(request: unknown, store: Pick<StateStore, 'get'>): 
     // Recent notices: the list is the window's own, filled in by the main process whatever the request carries.
     case 'notices':
       return true
-    // "Créer un raccourci pour ce site": the address must be a web address the shortcut can open (https), the title is shown as the name.
+    // "Créer un raccourci pour ce site": the address must be one the shortcut can be kept at (https, or http on this machine), the title is shown as the name.
     case 'shortcut':
-      return isSiteAddress(r.url) && typeof r.title === 'string' && r.title.length <= 200
+      return isSearchAddress(r.url) && typeof r.title === 'string' && r.title.length <= 200
     // The view can be switched off in the settings; a private window has no profile to list the cookies of (see canOpenInPrivate).
     case 'cookies':
       return store.get().settings.cookieManager
@@ -439,6 +439,11 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
     if (choice && shownTab(id)) browser.setPhonePreview(id, choice)
   })
 
+  // A number inside the window, or nothing: it only moves a popover of ours.
+  on<[unknown]>(Channel.setShieldAt, (x) => {
+    if (x === null || (typeof x === 'number' && Number.isFinite(x) && x >= 0 && x <= 100_000)) browser.setShieldAt(x)
+  })
+
   on<[unknown]>(Channel.togglePhonePreview, (id) => {
     if (shownTab(id)) browser.togglePhonePreview(id)
   })
@@ -469,7 +474,7 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
 
   // The credentials stay in this handler's arguments: they are never logged, stored or put in the state.
   on<[string, unknown]>(Channel.answerAuth, (id, credentials) => {
-    if (isId(id)) browser.answerAuth(id, credentialsOf(credentials))
+    if (isId(id)) browser.answerAuth(id, credentialsOf(credentials), false, (credentials as { remember?: unknown } | null)?.remember === true)
   })
 
   // The box « sans redemander » and the certificate are read again by the browser: only a certificate it offered for this question is presented.

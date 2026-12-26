@@ -202,9 +202,15 @@
 /* Its head never shrinks: the help was painted over the address that asks. The body scrolls alone. */
 .lu-popover.wide .lu-popover-head { flex-shrink: 0; }
 .lu-popover.narrow { width: 240px; }
-/* Segments share the narrow card (the four proportions of a split view): at their usual padding a wider font cut the last one. */
-.lu-popover.narrow .lu-segmented { display: flex; }
-.lu-popover.narrow .lu-segmented button { flex: 1 1 auto; min-width: 0; padding: 0 var(--e-1); }
+/* The proportions of a split view: each segment draws its two panes above its figures. The card is as wide as its content, whatever the font (Linux cut the last one). */
+.lu-popover.narrow:has(.split-ratios) { width: max-content; }
+.split-ratios .lu-segmented { display: flex; }
+.split-ratios .lu-segmented button { flex: 1 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--e-1); height: auto; padding: var(--e-1) var(--e-2); }
+.split-ratios button::before { --part: 50%; --volet: var(--texte-3); content: ''; width: 34px; height: 20px; border-radius: 3px; background: linear-gradient(to right, var(--volet) calc(var(--part) - 1px), var(--surface) 0 calc(var(--part) + 1px), var(--ligne) 0); }
+.split-ratios button:nth-child(1)::before { --part: 33%; }
+.split-ratios button:nth-child(3)::before { --part: 60%; }
+.split-ratios button:nth-child(4)::before { --part: 70%; }
+.split-ratios button[aria-checked='true']::before { --volet: var(--accent); }
 .lu-popover-head { display: flex; align-items: center; gap: var(--e-2); min-height: 44px; padding: 0 var(--e-3); }
 .lu-popover-head h2 { flex: 1; min-width: 0; font-size: var(--t-texte); font-weight: var(--g-fort); overflow-wrap: anywhere; }
 /* The icon of a request (§ 10): 18 px, the stroke of the family kept. */

@@ -46,6 +46,7 @@ function twoTabs() {
     certificateAnswers: new Map(),
     authAnswers: new Map(),
     authPages: new Map(),
+    authToRemember: new Set(),
     authCounter: 0,
     dialogQueue: [],
     dialogAnswers: new Map(),
@@ -193,6 +194,53 @@ describe('a login a server asks a tab for', () => {
     // The login is shown; the box is in line behind it.
     expect(w.opened.map((request) => request.panel)).toEqual(['auth'])
     expect((w.fake.self['dialogQueue'] as unknown[]).length).toBe(1)
+  })
+})
+
+describe('a login a proxy asks a tab for', () => {
+  const proxy = { url: 'http://cdn.example/a.png', host: 'proxy.example', port: 8080, realm: 'p', isProxy: true, scheme: 'basic' }
+  const login = { username: 'ada', password: 'the password' }
+  const idOf = (request: OverlayRequest | undefined): string => (request as { request: { id: string } }).request.id
+
+  // Each test has its own proxy: the memory lasts until Lucium quits, for every window.
+  async function answered(host: string, remember: boolean) {
+    const w = twoTabs()
+    w.fake.self['isPrivate'] = () => false
+    const asked = { ...proxy, host }
+    const first = w.call<Promise<unknown>>('authenticate', w.front, asked)
+    await settle()
+    w.call('answerAuth', idOf(w.opened[0]), login, false, remember)
+    expect(await first).toEqual(login)
+    return { w, asked }
+  }
+
+  it('asks again when the box « Se souvenir » was not ticked', async () => {
+    const { w, asked } = await answered('unticked.example', false)
+    void w.call('authenticate', w.front, asked)
+    await settle()
+    expect(w.opened).toHaveLength(2)
+  })
+
+  it('gives a remembered login back to every request, and asks again once the proxy refused it', async () => {
+    const { w, asked } = await answered('ticked.example', true)
+    for (let n = 0; n < 2; n += 1) expect(await w.call<Promise<unknown>>('authenticate', w.front, asked)).toEqual(login)
+    expect(w.opened).toHaveLength(1)
+    void w.call('authenticate', w.front, { ...asked, refused: true })
+    await settle()
+    expect(w.opened).toHaveLength(2)
+  })
+
+  it('answers the requests waiting in line with the login remembered meanwhile', async () => {
+    const w = twoTabs()
+    w.fake.self['isPrivate'] = () => false
+    const asked = { ...proxy, host: 'line.example' }
+    const first = w.call<Promise<unknown>>('authenticate', w.front, asked)
+    const second = w.call<Promise<unknown>>('authenticate', w.front, asked)
+    await settle()
+    w.call('answerAuth', idOf(w.opened[0]), login, false, true)
+    expect(await first).toEqual(login)
+    expect(await second).toEqual(login)
+    expect(w.opened).toHaveLength(1)
   })
 })
 

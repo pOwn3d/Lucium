@@ -64,6 +64,23 @@ export function GuardSettings({ snapshot, update }: { snapshot: UiSnapshot; upda
         <SubpageEntry id="exceptions" snapshot={snapshot} />
       </Group>
 
+      <Group title={t('guard-settings.empreinte-numerique')} footnote={t('guard-settings.rien-n-est-envoye-ni-mesure')}>
+        <Check
+          settingKey="roundedWindow"
+          label={t('guard-settings.fenetre-a-taille-arrondie')}
+          hint={t('guard-settings.la-page-s-affiche-a-une-taille-arrondie')}
+          checked={settings.roundedWindow}
+          onChange={(roundedWindow) => update({ roundedWindow })}
+        />
+        <Check
+          settingKey="roundedWindowFullscreen"
+          label={t('guard-settings.aussi-en-plein-ecran')}
+          checked={settings.roundedWindowFullscreen}
+          disabled={!settings.roundedWindow}
+          onChange={(roundedWindowFullscreen) => update({ roundedWindowFullscreen })}
+        />
+      </Group>
+
       <Subpage id="exceptions">
       <Group keys={['fingerprintExceptions']} title={t('guard-settings.sites-sans-protection-contre-l-empreinte')} footnote={t('web-tools-settings.un-site-de-la-liste-couvre-aussi-ses-sous')} more={t('guard-settings.un-site-de-la-liste-couvre-aussi-ses-sous-domaines')}>
         {exceptions.length === 0 && <Row label={<span className="muted">{t('settings.aucun-site')}</span>} />}

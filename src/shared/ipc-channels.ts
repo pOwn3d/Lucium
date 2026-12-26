@@ -41,6 +41,7 @@ export const Channel = {
   showAppMenu: 'lucium:show-app-menu',
   setPhonePreview: 'lucium:set-phone-preview',
   togglePhonePreview: 'lucium:toggle-phone-preview',
+  setShieldAt: 'lucium:set-shield-at',
   downloadAction: 'lucium:download-action',
   /** A finished download dragged out of the window: its id, never a path. */
   dragDownload: 'lucium:drag-download',
@@ -220,6 +221,7 @@ export const Channel = {
   splitDrag: 'lucium:split-drag',
   splitDrop: 'lucium:split-drop',
   cycleIndex: 'lucium:cycle-index',
+  openAppMenu: 'lucium:open-app-menu',
   windowFocus: 'lucium:window-focus',
   cycleKey: 'lucium:cycle-key',
   keyboardLayout: 'lucium:keyboard-layout',
