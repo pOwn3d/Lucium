@@ -26,7 +26,7 @@ describe('the sites of an extension in the review sheet', () => {
     expect(markup).toContain('Sur quels sites pourra-t-elle agir ?')
     expect(markup).toContain('Sur tous les sites')
     expect(markup).toContain('mots de passe saisis compris')
-    expect(markup).toContain('Lucium ne sait pas la limiter au clic ou à des sites choisis')
+    expect(markup).toContain('Lucium ne peut pas la limiter à certains sites')
     expect(markup).not.toMatch(/type="radio"|role="radio"/)
     // Said once: no red banner repeating it, no « Accès étendu » beside the site line.
     expect(markup).not.toContain('lu-banner')
@@ -44,7 +44,7 @@ describe('the sites of an extension in the review sheet', () => {
       const markup = unfolded(view(manifest, mode))
       expect(markup.includes('Sur quels sites pourra-t-elle agir ?')).toBe(mode === 'install')
       expect(markup).toContain(sites)
-      expect(markup).toContain('Lucium ne sait pas la limiter au clic ou à des sites choisis')
+      expect(markup).toContain('Lucium ne peut pas la limiter à certains sites')
     }
   })
 
@@ -82,5 +82,20 @@ describe('the sites of an extension in the review sheet', () => {
     const markup = view({ permissions: ['storage'] })
     expect(markup).not.toContain('Sur quels sites')
     expect(markup).not.toContain('Lucium ne sait pas la limiter')
+  })
+})
+
+describe('what the review sheet starts on and says last', () => {
+  it.each([['install', EVERYWHERE], ['install', { permissions: ['storage'] }], ['update', EVERYWHERE], ['optional', EVERYWHERE]] as const)('puts the focus on the refusal, never on the yes, and says where to switch the extension off (%s)', (mode, manifest) => {
+    const markup = view(manifest, mode)
+    expect(markup).toMatch(/data-autofocus="true"[^>]*data-action="refuse"/)
+    expect(markup).not.toMatch(/data-autofocus="true"[^>]*data-action="allow"/)
+    expect(markup).toContain('Vous pourrez la désactiver ensuite dans Réglages › ')
+  })
+
+  it('says in one sentence each what an extension of every site can do, and that Lucium cannot limit it', () => {
+    const markup = view(EVERYWHERE)
+    expect(markup).toContain('Elle pourra lire et modifier toutes les pages, mots de passe saisis compris.')
+    expect(markup).toContain('Lucium ne peut pas la limiter à certains sites.')
   })
 })

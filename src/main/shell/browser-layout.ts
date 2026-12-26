@@ -590,7 +590,7 @@ export abstract class BrowserLayout extends BrowserPages {
     return this.fromCss(rect)
   }
 
-  /** Alt on Windows (alt-menu.ts): the ☰ the interface draws is pressed; a menu already open closes; a panel keeps the keyboard. */
+  /** Alt+F or F10 (Windows, Linux; menu.ts): the ☰ the interface draws is pressed; a menu already open closes; a panel keeps the keyboard. */
   openMenuByKey(): void {
     const drawn = drawnMenus()
     if (drawn?.isOpen()) return drawn.close(true)

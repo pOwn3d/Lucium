@@ -43,30 +43,29 @@ function SiteIcon({ choice }: { choice: ShareChoice }) {
   return source && !failed ? <img className="sp-site" src={source} alt="" draggable={false} onError={() => setFailed(true)} /> : <span className="sp-site sp-letter">{letterOf(choice.label)}</span>
 }
 
-function ShareCard({ choice, selected, picture, last, loaded, onSelect, onShare }: { choice: ShareChoice; selected: boolean; picture: string | undefined; last: boolean; loaded: boolean; onSelect: () => void; onShare: () => void }) {
+function ShareCard({ choice, space, selected, picture, last, loaded, onSelect, onShare }: { choice: ShareChoice; space: string | undefined; selected: boolean; picture: string | undefined; last: boolean; loaded: boolean; onSelect: () => void; onShare: () => void }) {
   return (
     <li role="presentation">
       <button type="button" role="option" className="sp-item" aria-selected={selected} tabIndex={selected ? 0 : -1} data-share-id={choice.id} onClick={onSelect} onDoubleClick={onShare}>
-        {choice.kind === 'tab' ? (
-          <div className="sp-thumb sp-tab" aria-hidden="true">
-            <SiteIcon choice={choice} />
-          </div>
-        ) : picture ? (
-          <img className="sp-thumb" src={picture} alt="" draggable={false} />
-        ) : loaded ? (
-          <div className="sp-thumb sp-none">{t('share-picker.pas-d-apercu')}</div>
-        ) : (
-          <div className="sp-thumb sp-load" aria-hidden="true" />
-        )}
+        {/* A tab is a line of the list: the icon of its site, its title, its site and space. No picture of its page is taken or drawn. */}
+        {choice.kind !== 'tab' &&
+          (picture ? (
+            <img className="sp-thumb" src={picture} alt="" draggable={false} />
+          ) : loaded ? (
+            <div className="sp-thumb sp-none">{t('share-picker.pas-d-apercu')}</div>
+          ) : (
+            <div className="sp-thumb sp-load" aria-hidden="true" />
+          ))}
         <div className="sp-meta">
-          {choice.kind !== 'screen' && (
+          {choice.kind === 'tab' && <SiteIcon choice={choice} />}
+          {choice.kind === 'window' && (
             <span className="sp-ico" aria-hidden="true">
               {letterOf(choice.label)}
             </span>
           )}
           <span className="sp-name" title={choice.label}>
             {choice.label}
-            {choice.detail && <span className="sp-sub">{choice.detail}</span>}
+            {(choice.detail || (choice.kind === 'tab' && space)) && <span className="sp-sub">{[choice.detail, choice.kind === 'tab' ? space : undefined].filter(Boolean).join(' · ')}</span>}
           </span>
         </div>
         {(choice.own === true || last) && (
@@ -186,9 +185,9 @@ export function SharePicker({ request }: { request: SharePickerRequest }) {
   }
 
   const cards = (list: ShareChoice[], label: string) => (
-    <ul className="sp-grid" role="listbox" aria-label={label}>
+    <ul className={kind === 'tab' ? 'sp-grid sp-list' : 'sp-grid'} role="listbox" aria-label={label}>
       {list.map((choice) => (
-        <ShareCard key={choice.id} choice={choice} selected={choice.id === selected?.id} picture={pictures?.[choice.id]} last={choice.id === request.lastId} loaded={pictures !== null} onSelect={() => setSelectedId(choice.id)} onShare={() => share(choice)} />
+        <ShareCard key={choice.id} choice={choice} space={request.space} selected={choice.id === selected?.id} picture={pictures?.[choice.id]} last={choice.id === request.lastId} loaded={pictures !== null} onSelect={() => setSelectedId(choice.id)} onShare={() => share(choice)} />
       ))}
     </ul>
   )
