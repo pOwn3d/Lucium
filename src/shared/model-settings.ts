@@ -106,6 +106,8 @@ export interface Settings {
   reloadAllWakes: boolean
   /** The window can be dragged by the toolbar. */
   dragWindowFromToolbar: boolean
+  /** Linux: the bar of menus stays in the window. Off by default: the menus are under the button ☰ and Alt shows the system's bar. */
+  showMenuBar: boolean
   /** The note under the command bar about suggestions being asked of the search engine was read and closed. */
   suggestionsNoticeSeen: boolean
   /**
@@ -250,6 +252,10 @@ export interface Settings {
   reduceFingerprint: boolean
   /** …with the stricter figures (rounded screen, generic graphics card, no list of local fonts). Means nothing while `reduceFingerprint` is off. */
   fingerprintStrict: boolean
+  /** The page takes the room of the nearest rounded size under its own, the rest is bands (shared/rounded-window.ts). Off by default, not turned on by the strict mode. */
+  roundedWindow: boolean
+  /** The same over a page in full screen; only read while `roundedWindow` is on. */
+  roundedWindowFullscreen: boolean
   /**
    * …and, with the strict mode, the generic time zone (UTC) and language (en-US), asked of Chromium for each protected document (see
    * engine/generic-locale.ts). Off by default: the sites then show times in UTC and may answer in English. Means nothing while the strict mode is off.
@@ -885,8 +891,8 @@ export const WINDOW_BORDER_MAX = 20
 export const WINDOW_BORDER_DEFAULT = 10
 
 /** The sizes of the command bar's card, from the smallest (`m` is the size the card always had) and the shapes it can take at a size (see `barBox`, shared/command-bar.ts). */
-export type CommandBarSize = 's' | 'm' | 'l' | 'xl' | 'xxl'
-export const COMMAND_BAR_SIZES: readonly CommandBarSize[] = ['s', 'm', 'l', 'xl', 'xxl']
+export type CommandBarSize = 's' | 'm' | 'l' | 'xl'
+export const COMMAND_BAR_SIZES: readonly CommandBarSize[] = ['s', 'm', 'l', 'xl']
 export type CommandBarShape = 'balanced' | 'wide' | 'tall'
 export const COMMAND_BAR_SHAPES: readonly CommandBarShape[] = ['balanced', 'wide', 'tall']
 /** What a profile that never chose gets, and what a damaged value gives back: the card the bar always had. */

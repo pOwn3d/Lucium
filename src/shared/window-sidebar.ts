@@ -5,6 +5,7 @@
 // Pure rules. The shell keeps the choice of each window (main/shell/browser-commands.ts) and windows.json remembers it with the window, the first one
 // included (window-session.ts); closing a window forgets it. The interface draws the column (renderer/DockedSidebar.tsx, its content: docked-sidebar.ts).
 
+import { ICON_SIDEBAR_BELOW } from './frame-layout'
 import type { Settings } from './model'
 
 export type SidebarSide = 'left' | 'right'
@@ -51,6 +52,14 @@ const isSide = (value: unknown): value is SidebarSide => typeof value === 'strin
 export function sidebarPlacement(settings: Pick<Settings, 'sidebarRight' | 'sidebarVisible'>, own: WindowSidebar | null | undefined): SidebarPlacement {
   const side = isSide(own?.side) ? own.side : null
   return { right: side === null ? settings.sidebarRight : side === 'right', docked: own?.docked === true && settings.sidebarVisible, own: side }
+}
+
+/**
+ * The choice as it applies in a window this wide (CSS pixels): under `ICON_SIDEBAR_BELOW` the sidebar is the column of icons whatever was chosen. Nothing is
+ * written: the window made wide again has its own choice back. The same object when nothing changes.
+ */
+export function narrowWindowSidebar(own: WindowSidebar, windowWidth: number): WindowSidebar {
+  return windowWidth > 0 && windowWidth < ICON_SIDEBAR_BELOW && own.docked !== true ? { ...own, docked: true } : own
 }
 
 /**

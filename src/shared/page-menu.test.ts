@@ -285,6 +285,14 @@ describe('placeMenu', () => {
     expect(placeMenu({ x: 900, y: 700 }, size, area)).toEqual({ x: 660, y: 400 })
   })
 
+  it('stays in the box it is given (the page), never over the toolbar above it nor the sidebar beside it', () => {
+    const page = { left: 260, top: 80, right: 1000, bottom: 800 }
+    // Opened near the top of the page and too tall below the pointer: it would be flipped over the toolbar.
+    expect(placeMenu({ x: 300, y: 250 }, { width: 240, height: 600 }, area, 4, page)).toEqual({ x: 300, y: 84 })
+    // Flipped to the left of the pointer: it stops at the edge of the page.
+    expect(placeMenu({ x: 400, y: 100 }, { width: 700, height: 300 }, area, 4, page)).toEqual({ x: 264, y: 100 })
+  })
+
   it('hangs from a button by its right edge when asked, away from the edge of the window too', () => {
     expect(placeMenu({ x: 700, y: 60, align: 'end' }, size, area)).toEqual({ x: 460, y: 60 })
   })

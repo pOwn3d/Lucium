@@ -48,12 +48,13 @@
 .pk-btn.primary:focus-visible { outline-color: var(--pk-text); outline-offset: 2px; }
 .pk-btn.quiet { background: transparent; border-color: transparent; color: var(--pk-text-2); }
 .pk-btn.quiet:hover { background: var(--pk-tile); color: var(--pk-text); }
-.pk-btn kbd { height: 16px; padding: 0 5px; display: inline-grid; place-items: center; border-radius: 4px; background: color-mix(in srgb, currentColor 16%, transparent); color: inherit; font: 600 10px/1 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; }
+/* The shortcut of « Ouvrir en onglet » stands beside its button, in grey, not inside it. */
+.pk-key { flex: none; height: 16px; padding: 0 5px; display: inline-grid; place-items: center; border-radius: 4px; background: color-mix(in srgb, currentColor 16%, transparent); color: var(--pk-text-2); font: 600 10px/1 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; }
 .pk-btn.split { padding: 0 8px; }
 .pk-btn.close { width: 28px; padding: 0; justify-content: center; }
 /* A narrow card keeps the icon of "Vue scindée" and the keys of the others off: the names stay (the title and the label of each button). */
 @container (max-width: 700px) { .pk-btn-label { display: none; } }
-@container (max-width: 560px) { .pk-btn kbd { display: none; } }
+@container (max-width: 560px) { .pk-key { display: none; } }
 /* Loading: a 2 px line of the accent on the foot of the header, and the button that reloads stops instead. */
 .pk-progress { position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--pk-accent); transform: scaleX(0); transform-origin: left; opacity: 0; transition: opacity 0.2s; pointer-events: none; }
 .pk-progress.on { opacity: 1; animation: pk-run 1.6s ease-in-out infinite; }

@@ -26,7 +26,7 @@ import { pageMargin } from '@shared/window-look'
 import { useSidebarWidth } from './window-width'
 import { actionListKey } from '@shared/extension-overflow'
 import { acceleratorKeys, effectiveAccelerator, formatAccelerator } from '@shared/keybindings'
-import { platformOf } from '@shared/platform'
+import { PLATFORM_FACTS, platformOf } from '@shared/platform'
 import { sidebarPlacement } from '@shared/window-sidebar'
 import { stepSpaceTab } from '@shared/space-menu'
 import type { SidebarPart, UiSnapshot } from '@shared/ipc'
@@ -65,7 +65,7 @@ import { Favicon, FolderBlock, FolderField, Section, SidebarUiContext, SplitRow,
 import { getLanguage, t, tp } from '@shared/i18n'
 import { reloadButtonBusy } from '@shared/reload-all'
 import { proxyMarkedTabs } from '@shared/proxy-mark'
-import { sidebarHoldsMenu } from '@shared/window-controls'
+import { menuButtonNeeded, sidebarHoldsMenu } from '@shared/window-controls'
 import { ProxyPilotMark } from './ProxyPilotMark'
 import './sidebar.css'
 import './sidebar-interactions.css'
@@ -691,7 +691,7 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
         <div className={showToolbar ? 'toolbar' : 'toolbar wraps'}>
           {/* The word « Menu » stands beside it (mock-up W08) unless the row also holds the arrows and the extensions, with the toolbar hidden. */}
           {/* Windows: the button ☰ starts this row while the sidebar is on screen, or when there is no toolbar to hold it (spec § 14; the menu bar is not there). */}
-          {controls && sidebarHoldsMenu({ sidebarVisible, docked: false, showToolbar }) && <AppMenuButton className="icon sidebar-menu" word={showToolbar} />}
+          {(controls || menuButtonNeeded(PLATFORM_FACTS[platformOf(snapshot.platform)], state.settings)) && sidebarHoldsMenu({ sidebarVisible, docked: false, showToolbar }) && <AppMenuButton className="icon sidebar-menu" word={showToolbar} />}
           <button
             className="icon sidebar-toggle"
             title={tip(t('sidebar.masquer-la-barre-laterale'), key('toggleSidebar'))}
@@ -887,6 +887,13 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
                 <span>{t('sidebar.l-historique-n-est-pas-enregistre')}</span>
                 <span>{t('sidebar.les-cookies-sont-effaces-a-la-fermeture')}</span>
                 <span>{t('sidebar.les-telechargements-restent-sur-le-disque')}</span>
+              </div>
+            )}
+            {/* The guest window says what whoever borrows it sees and what stays after it. */}
+            {snapshot.guest && (
+              <div className="guest-note" role="note" aria-label={t('guest-window.titre')}>
+                <b>{t('guest-window.titre')}</b>
+                <span>{t('guest-window.explication')}</span>
               </div>
             )}
             {hasPinned && (

@@ -159,6 +159,15 @@ export const PERMISSION_LAYER = { width: 392, height: 256 }
  */
 export const AUTH_LAYER = { width: PERMISSION_LAYER.width, height: 400 }
 
+/** How far left of the middle of the shield the layer starts, so that the popover hangs from it. */
+const SHIELD_INSET = 34
+
+/** Where the layer of a popover starts across the page card: under the shield of the address when the toolbar told where it is, else centred; inside the card. */
+export function permissionLayerX(stage: { x: number; width: number }, width: number, shield: number | null): number {
+  if (shield === null) return stage.x + Math.round((stage.width - width) / 2)
+  return Math.max(stage.x, Math.min(Math.round(shield) - SHIELD_INSET, stage.x + stage.width - width))
+}
+
 /** What the popover hangs from, in the coordinates of its layer: the strip along its top edge, which is the foot of the toolbar (the address). */
 export const PERMISSION_ANCHOR = { x: 0, y: -4, width: PERMISSION_LAYER.width, height: 4 }
 
@@ -219,11 +228,11 @@ export function mayRemember(origin: string, permission: string): boolean {
 }
 
 /**
- * The text of the « Autoriser » button of the question. A yes the person did not ask to remember is held by the engine for the tab that asked, and goes with its page
- * (tab-answers.ts): when the box could be ticked and is not, the button says so. When the answer is never held (a private tab, a permission asked each time) it is the plain word.
+ * The text of the « Autoriser » button of the question: with the box ticked the yes is kept, and the button says « Toujours ». Without it the yes is held for the
+ * tab that asked and goes with its page (tab-answers.ts), which the box itself says (« sinon : cette fois seulement »).
  */
 export function allowLabel(canRemember: boolean, remember: boolean): string {
-  return canRemember && !remember ? t('permissions.autoriser-cette-fois') : t('permissions.autoriser')
+  return canRemember && remember ? t('permissions.toujours-autoriser') : t('permissions.autoriser')
 }
 
 /** The scheme an `openExternal` request wants to open, as shown in the prompt (`mailto:`), or '' when the address is not one. */

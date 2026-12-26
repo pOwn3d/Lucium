@@ -1,5 +1,5 @@
 // The popover of proportions of a split view of two (SPEC § 18.5), opened from the divider by a double click or by Enter: a segmented choice
-// 50/50 · 60/40 · 70/30 · 1/3 and « Inverser les côtés ». It is drawn in the layer above the pages, hung from the handle of the divider; what each
+// 33/67 · 50/50 · 60/40 · 70/30, each with a drawing of the two panes (ui/ui.css, `.split-ratios`), and « Inverser les côtés ». It is drawn in the layer above the pages, hung from the handle of the divider; what each
 // control does is decided in shared/split-bar.ts.
 
 import { useEffect } from 'react'
@@ -29,7 +29,9 @@ export function SplitRatios({ splitId, anchor }: { splitId: string; anchor: Plus
   const title = t('split-bar.proportions-des-volets')
   return (
     <Popover anchor={anchor} side="right" align="center" narrow title={title} onClose={() => act.closeOverlay()}>
-      <Segmented label={title} options={OPTIONS} value={ratioChoiceOf(split) ?? ''} onChange={(value) => run(ratioChoiceAction(split, value))} />
+      <div className="split-ratios">
+        <Segmented label={title} options={OPTIONS} value={ratioChoiceOf(split) ?? ''} onChange={(value) => run(ratioChoiceAction(split, value))} />
+      </div>
       <Button icon="swap" dataAction="split-swap-sides" onClick={() => run(swapSidesAction(split))}>
         {t('split-bar.inverser-les-cotes')}
       </Button>

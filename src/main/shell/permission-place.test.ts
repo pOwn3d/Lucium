@@ -1,5 +1,5 @@
-// Where the permission bubble and the sign-in go (browser-layout.ts): centred on the page card, below the toolbar, so never over the row of the
-// buttons of the window. The bubble is not hung under the shield of the address bar.
+// Where the permission bubble and the sign-in go (browser-layout.ts): below the toolbar, so never over the row of the buttons of the window:
+// under the shield of the address when the toolbar told where it is, else centred on the page card.
 
 import { describe, expect, it, vi } from 'vitest'
 import { AUTH_LAYER, PERMISSION_LAYER } from '@shared/permissions'
@@ -17,17 +17,29 @@ const shell = methodsOf(Browser.prototype)
 
 const stage = { x: 240, y: 52, width: 1200, height: 900 }
 
-function placed(panel: 'permission' | 'auth') {
+function placed(panel: 'permission' | 'auth', shield: number | null = null, showToolbar = true, isProxy = false) {
   const fake = overlayHost({}, {
+    shieldAt: shield,
+    shieldUnderToolbar: shell['shieldUnderToolbar'],
+    store: { get: () => ({ settings: { showToolbar }, splits: [], tabs: [], spaces: [], activeSpaceId: '', activeTabBySpace: {} }) },
     stageRect: () => stage,
     k: () => 1,
     win: { isDestroyed: () => false, getContentBounds: () => ({ x: 0, y: 0, width: 1450, height: 960 }) }
   })
-  return shell['overlayBounds']!.call(fake.self, { panel }) as { x: number; y: number; width: number; height: number }
+  return shell['overlayBounds']!.call(fake.self, { panel, request: { isProxy } }) as { x: number; y: number; width: number; height: number }
 }
 
 describe('the place of the permission bubble and of the sign-in', () => {
   it.each([['permission', PERMISSION_LAYER], ['auth', AUTH_LAYER]] as const)('%s is centred on the page, at its top edge', (panel, layer) => {
     expect(placed(panel)).toEqual({ x: stage.x + (stage.width - layer.width) / 2, y: stage.y, width: layer.width, height: layer.height })
+  })
+
+  it('gives a proxy’s sign-in the whole window: it is veiled, unlike a site’s request', () => {
+    expect(placed('auth', null, true, true)).toEqual({ x: 0, y: 0, width: 1450, height: 960 })
+  })
+
+  it('hangs under the shield the toolbar told of, and stays centred with the toolbar hidden', () => {
+    expect(placed('permission', 438).x).toBe(404)
+    expect(placed('permission', 438, false).x).toBe(stage.x + (stage.width - PERMISSION_LAYER.width) / 2)
   })
 })

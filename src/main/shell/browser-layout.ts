@@ -26,12 +26,13 @@ import { paneContent, splitLayout, splitPaneStage } from '@shared/split'
 import { PAGE_RADIUS_SHARP, cardRadius } from '@shared/density'
 import { runtimeOfTabs } from '@shared/lock'
 import { withSleepingEntries } from '@shared/sleep'
+import { roundedBounds, type RoundedRoom } from '@shared/rounded-window'
 import { CYCLE_PANEL, cyclePanelWidth } from '@shared/tab-cycle'
 import { toolbarIsLight } from '@shared/toolbar'
-import { appMenuRequest, controlsOverlay } from '@shared/window-controls'
+import { appMenuRequest, controlsOverlay, menuBarShown } from '@shared/window-controls'
 import { pageMargin } from '@shared/window-look'
 import { activeTab, splitFor } from '@shared/sidebar'
-import { AUTH_LAYER, PERMISSION_LAYER } from '@shared/permissions'
+import { AUTH_LAYER, PERMISSION_LAYER, permissionLayerX } from '@shared/permissions'
 import type { Bounds } from '../engine/types'
 import { prefersReducedMotion } from './motion'
 import { batterySaver } from './battery-saver'
@@ -43,6 +44,7 @@ import { BrowserPages } from './browser-pages'
 import { FullscreenNotice } from './fullscreen-notice'
 import { scrollMemory } from '../scroll-memory-store'
 import { drawnMenus } from './drawn-menu'
+import { Channel } from '@shared/ipc-channels'
 import { showDrawnTemplate } from './drawn-context-menu'
 
 export abstract class BrowserLayout extends BrowserPages {
@@ -290,6 +292,19 @@ export abstract class BrowserLayout extends BrowserPages {
     return phoneBounds({ ...pane, y: pane.y + top, height: Math.max(0, pane.height - top) }, this.pageZoomOf(tabId), phoneSize(this.leader.phoneChoices.get(tabId)))
   }
 
+  /** The rooms of the pages laid out rounded, as the interface was last told (`publish`). */
+  protected roundedRooms: RoundedRoom[] = []
+
+  /** Where the page of this tab goes in `room`: rounded when the setting asks for it (shared/rounded-window.ts), and then noted in `rooms`. */
+  private roundedPage(tabId: string, room: Bounds, rooms: RoundedRoom[], fullscreen = false): Bounds {
+    const { roundedWindow, roundedWindowFullscreen } = this.store.get().settings
+    // « Aperçu mobile » gives the page a phone's size already.
+    if (!roundedWindow || (fullscreen && !roundedWindowFullscreen) || (!fullscreen && this.leader.phoneTabs.has(tabId))) return room
+    const page = roundedBounds(room, this.pageZoomOf(tabId))
+    if (page.width !== room.width || page.height !== room.height) rooms.push({ room: this.toCss(room), page: this.toCss(page) })
+    return page
+  }
+
   /** The corners of the page of a tab in preview, those of the phone; undefined outside the preview. */
   protected phoneRadius(tabId: string): number | undefined {
     return this.leader.phoneTabs.has(tabId) ? Math.round(PHONE_RADIUS * this.pageZoomOf(tabId)) : undefined
@@ -354,7 +369,7 @@ export abstract class BrowserLayout extends BrowserPages {
       sideInset: this.cardLeft(sidebarVisible, scaled(side, k)),
       sidebarRight,
       panelWidth: dock === null ? null : scaled(shownPanelWidth({ wanted: dock, windowWidth: width / k, sideWidth: side, margin }), k),
-      top: scaled(stageTop({ showToolbar, toolbarLine: showToolbar && this.toolbarLine(), sidebarRight, docked, margin, controls: currentPlatform().facts.controlsOverlay, split, menuBar: currentPlatform().facts.drawnMenuBar }), k),
+      top: scaled(stageTop({ showToolbar, toolbarLine: showToolbar && this.toolbarLine(), sidebarRight, docked, margin, controls: currentPlatform().facts.controlsOverlay, split, menuBar: menuBarShown(currentPlatform().facts, settings), lightsOverPage: currentPlatform().facts.trafficLights && !sidebarVisible }), k),
       margin: scaled(margin, k),
       panelHeaderHeight: scaled(this.webPanel ? WEB_PANEL_HEADER_HEIGHT : SIDE_PANEL_HEADER_HEIGHT, k)
     })
@@ -463,6 +478,23 @@ export abstract class BrowserLayout extends BrowserPages {
     return toolbarIsLight(appearance)
   }
 
+  /** The middle of the shield of the address, in the window's CSS pixels, as the toolbar last said it; null while it shows none. */
+  private shieldAt: number | null = null
+
+  setShieldAt(x: number | null): void {
+    if (x === this.shieldAt) return
+    this.shieldAt = x
+    if (this.overlayRequest?.panel === 'permission' || this.overlayRequest?.panel === 'auth') this.layout()
+  }
+
+  /** In points; null with no toolbar over the page (hidden, or the strips of a split view). */
+  private shieldUnderToolbar(): number | null {
+    const state = this.store.get()
+    const active = activeTab(state)
+    if (this.shieldAt == null || !state.settings.showToolbar || (active && splitFor(state, active.id))) return null
+    return scaled(this.shieldAt, this.k())
+  }
+
   private overlayBounds(request: OverlayRequest): Bounds {
     const window = this.win.getContentBounds()
     const stage = this.stageRect()
@@ -497,12 +529,13 @@ export abstract class BrowserLayout extends BrowserPages {
         height: CYCLE_PANEL.height + CYCLE_PANEL.shadow * 2
       })
     }
-    if (request.panel === 'permission' || request.panel === 'auth') {
+    // A proxy's sign-in veils the window: it takes the whole of it, as the modal panels below.
+    if (request.panel === 'permission' || (request.panel === 'auth' && !request.request.isProxy)) {
       // The popover under the toolbar (§ 10): the layer starts at the top edge of the page card and is centred on it; it holds the popover and the margin of
       // its shadow. A sign-in is the same popover with two fields, so its layer is taller.
       const layer = request.panel === 'auth' ? AUTH_LAYER : PERMISSION_LAYER
       return {
-        x: stage.x + Math.round((stage.width - f(layer.width)) / 2),
+        x: permissionLayerX(stage, f(layer.width), this.shieldUnderToolbar()),
         y: stage.y,
         width: f(layer.width),
         height: Math.min(f(layer.height), stage.height)
@@ -557,6 +590,13 @@ export abstract class BrowserLayout extends BrowserPages {
     return this.fromCss(rect)
   }
 
+  /** Alt on Windows (alt-menu.ts): the ☰ the interface draws is pressed; a menu already open closes; a panel keeps the keyboard. */
+  openMenuByKey(): void {
+    const drawn = drawnMenus()
+    if (drawn?.isOpen()) return drawn.close(true)
+    if (!this.win.isDestroyed() && !this.overlayRequest) this.win.webContents.send(Channel.openAppMenu)
+  }
+
   /**
    * The button ☰ of the toolbar, or a title of the menu bar drawn in the window: the menu of the application, drawn where the interface says (CSS pixels of
    * the window, read again here: a point outside the window opens nothing). Answers whether a menu opened; `closed` is called when it goes.
@@ -572,11 +612,12 @@ export abstract class BrowserLayout extends BrowserPages {
     if (!asked.field) this.activePage()?.focus()
     return popupApplicationMenu(Menu.getApplicationMenu() as PopupMenu<BrowserWindow> | null, this.win, at, {
       ...(asked.menu === undefined ? {} : { index: asked.menu }),
+      ...(asked.short ? { short: true } : {}),
       contents: webContents.getFocusedWebContents(),
       ...(closed ? { closed } : {}),
       // A menu of the bar has submenus of submenus (MENUS.md § 3): the whole bar under ☰ goes one level further.
       // Opened from a title of the drawn bar with the keyboard: left without a choice (Escape), the interface takes it back, not the page.
-      draw: (template) => showDrawnTemplate(this.win, template, false, at, 4, closed, asked.title ? this.win.webContents : undefined)
+      draw: (template) => showDrawnTemplate(this.win, template, false, at, asked.short ? 5 : 4, closed, asked.title ? this.win.webContents : undefined)
     })
   }
 
@@ -661,11 +702,13 @@ export abstract class BrowserLayout extends BrowserPages {
     const split = active ? splitFor(state, active.id) : undefined
     // Where the pages of the tabs on screen go: the store of the Extensions page is drawn inside one of them.
     const shown = new Map<string, Bounds>()
+    const rooms: RoundedRoom[] = []
+    const placed = (tabId: string, room: Bounds, fullscreen = false): Bounds => (settings.roundedWindow ? this.roundedPage(tabId, room, rooms, fullscreen) : room)
     // A page in HTML full screen fills the window, above everything else (the sidebar, the docked panel and the floating sidebar stay under it or away).
     const fullscreenPage = this.fullscreenTab !== null ? this.pages.get(this.fullscreenTab) : undefined
     if (fullscreenPage) {
       const content = this.win.getContentBounds()
-      fullscreenPage.show({ x: 0, y: 0, width: content.width, height: content.height }, 0)
+      fullscreenPage.show(placed(this.fullscreenTab!, { x: 0, y: 0, width: content.width, height: content.height }, true), 0)
       fullscreenPage.raise()
     } else if (split && this.overlayRequest?.panel === 'splitdrop' && this.overlayRequest.split?.full === false) {
       // The veil of a tab that would join the split view draws a picture of each pane where it was: the pages are put away until the drag ends.
@@ -681,7 +724,7 @@ export abstract class BrowserLayout extends BrowserPages {
         const room = this.paneRoom(id, { x: stage.x + page.x, y: stage.y + page.y, width: page.width, height: page.height })
         // No room at all: the recognized text of a PDF has the whole pane.
         if (room.height === 0) this.pages.get(id)?.hide()
-        else this.pages.get(id)?.show(room, this.phoneRadius(id) ?? scaled(cardRadius(this.store.get().settings.shape, id === active?.id), k))
+        else this.pages.get(id)?.show(placed(id, room), this.phoneRadius(id) ?? scaled(cardRadius(this.store.get().settings.shape, id === active?.id), k))
         shown.set(id, room)
       })
     } else if (this.overlayRequest?.panel === 'splitdrop') {
@@ -690,11 +733,15 @@ export abstract class BrowserLayout extends BrowserPages {
     } else {
       const room = this.pageStage(stage)
       if (room.height === 0) this.activePage()?.hide()
-      else this.activePage()?.show(room, (active ? this.phoneRadius(active.id) : undefined) ?? sharp)
+      else this.activePage()?.show(active ? placed(active.id, room) : room, (active ? this.phoneRadius(active.id) : undefined) ?? sharp)
       if (active) shown.set(active.id, room)
     }
 
     this.storeViews.layout(shown)
+    if ((settings.roundedWindow || rooms.length > 0 || this.roundedRooms.length > 0) && JSON.stringify(rooms) !== JSON.stringify(this.roundedRooms)) {
+      this.roundedRooms = rooms
+      queueMicrotask(() => this.publish())
+    }
 
     const docked = this.sidePanel?.page ?? this.webPanel?.page
     if (docked && frame.panel && !fullscreenPage) docked.show(frame.panel, sharp)
@@ -734,7 +781,8 @@ export abstract class BrowserLayout extends BrowserPages {
     }
     // The notice of the window, over the page at its bottom left (§ 4.9): a view of its own, as big as its stack, made while a notice shows. Under the page in full
     // screen, which fills the window (its notice is said by `fullscreenNotice`).
-    this.layoutMessages(onTop, stage, k, fullscreenPage === undefined)
+    // Over a split view the foot of the page area is above the strip of its bar (shared/split.ts `splitPaneStage`).
+    this.layoutMessages(onTop, split ? this.fromCss(splitPaneStage(this.toCss(stage), split)) : stage, k, fullscreenPage === undefined)
     // Above everything, the page in full screen included: what the page draws cannot cover it, and it never takes the keyboard from the page.
     const fullscreen = state.tabs.find((t) => t.id === this.fullscreenTab)
     const notice = this.fullscreenNotice.follow(fullscreenPage ? this.fullscreenTab : null, fullscreen?.url, this.win.getContentBounds(), this.forcedScheme(fullscreen?.spaceId))

@@ -66,13 +66,14 @@ function twoTabs() {
     usedAt: new Map<string, number>(),
     summaryTabs: new Set<string>(),
     cycleWatching: false,
+    roundedRooms: [],
     publish: vi.fn()
   }
   const fake = fakeBrowser(own)
   own['leader'] = fake.self
   own['group'] = new Set([fake.self])
   // The methods under test are the real ones; the stand-in records any other.
-  for (const name of ['layout', 'pageStage', 'stageRect', 'phoneRoom', 'paneRoom', 'togglePhonePreview', 'setPhonePreview', 'phoneRadius', 'splitPanes', 'toCss', 'fromCss', 'withPhoneMarks', 'regionUnder']) own[name] = shell[name]
+  for (const name of ['layout', 'pageStage', 'stageRect', 'phoneRoom', 'paneRoom', 'togglePhonePreview', 'setPhonePreview', 'phoneRadius', 'splitPanes', 'toCss', 'fromCss', 'withPhoneMarks', 'regionUnder', 'roundedPage']) own[name] = shell[name]
   const call = <T = unknown>(name: string, ...args: unknown[]): T => shell[name]!.call(fake.self, ...args) as T
   const shownAt = (id: string) => pages.get(id)!.show.mock.lastCall?.[0]
   const select = (id: string) => run({ type: 'tab/select', id })
@@ -183,6 +184,29 @@ describe('« Aperçu mobile » in the window', () => {
     expect(w.shownAt(blank)).toMatchObject({ width: 585 })
     // The note beside the phone is told the new width.
     expect(publish).toHaveBeenCalledOnce()
+  })
+
+  // « Fenêtre à taille arrondie »: the pages are laid at a rounded size, which follows their zoom.
+  it('lays the page of the window at a rounded size', () => {
+    const w = twoTabs()
+    w.run({ type: 'settings/update', patch: { roundedWindow: true } })
+    w.zoom.of = 1.25
+    w.call('layout')
+    expect(w.shownAt(w.phone)).toEqual({ x: 400, y: 62, width: 1000, height: 875 })
+  })
+
+  it('places a rounded page again when a tab with no site to keep the zoom for is zoomed', async () => {
+    const w = twoTabs()
+    w.run({ type: 'settings/update', patch: { roundedWindow: true } })
+    w.run({ type: 'tab/open', url: 'about:blank' })
+    const blank = activeTab(w.state())!.id
+    w.pages.set(blank, { show: vi.fn(), raise: vi.fn(), hide: vi.fn(), capture: vi.fn(async () => Buffer.alloc(0)), focus: vi.fn(), viewerZoom: vi.fn(async () => false) } as never)
+    w.own['volatileZoom'] = new Map<string, number>()
+    w.own['applyBoost'] = () => void (w.zoom.of = 1.25)
+    for (const name of ['zoom', 'zoomPage', 'roundedPage']) w.own[name] = methodsOf(Browser.prototype)[name]
+    w.call('zoom', 1)
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(w.shownAt(blank)).toMatchObject({ width: 1000, height: 875 })
   })
 
   it('checks the entry of the View menu for the tab on screen only', () => {

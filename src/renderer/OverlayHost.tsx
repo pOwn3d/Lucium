@@ -340,7 +340,7 @@ export function OverlayHost() {
       case 'permission':
         return <PermissionPrompt key={version} request={request.request} />
       case 'auth':
-        return <AuthPrompt key={version} request={request.request} />
+        return <AuthPrompt key={version} request={request.request} page={request.page} />
       case 'clientcert':
         return <ClientCertificateSheet key={version} request={request.request} />
       case 'extreview':

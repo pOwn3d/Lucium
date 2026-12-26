@@ -93,6 +93,8 @@ const variants = (): UiSnapshot[] => [
   snapshotWith({ tabContainers: true, containers: [{ id: 'c1', name: 'Travail', color: 'blue' }], dohCustom: true, dohProvider: 'custom', openWithMemory: true, openWithApps: { pdf: '/Applications/Preview.app' } } as unknown as Partial<Settings>),
   // Windows: the row of its own update switch is drawn there, and in place of the one of macOS.
   snapshotWith({}, { platform: 'win32' }),
+  // The switch of the menu bar is drawn on Linux alone.
+  snapshotWith({}, { platform: 'linux' }),
   // macOS, said: the row of the copy of the profile before an update is drawn there only.
   snapshotWith({}, { platform: 'darwin' })
 ]

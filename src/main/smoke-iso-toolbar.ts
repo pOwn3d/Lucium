@@ -407,7 +407,7 @@ export async function smokeIsoToolbar(ctx: SmokeContext, check: Check): Promise<
   })
   check('a right click on back lists the history too', rightClick.length === 1 && rightClick[0]!.length === 3, JSON.stringify(rightClick))
 
-  // ---- 5. the sidebar hidden: the bar spans the card, the sidebar button comes first, the traffic lights go ----
+  // ---- 5. the sidebar hidden: the bar spans the card, the sidebar button comes first, after the traffic lights ----
   const darwin = process.platform === 'darwin'
   if (darwin) check('traffic lights: shown with the sidebar, at their rest place', browser.trafficLights().visible === true && browser.trafficLights().position?.x === TRAFFIC_LIGHTS.x && browser.trafficLights().position?.y === TRAFFIC_LIGHTS.y, JSON.stringify(browser.trafficLights().position))
   browser.dispatch({ type: 'settings/update', patch: { sidebarVisible: false } })
@@ -416,7 +416,7 @@ export async function smokeIsoToolbar(ctx: SmokeContext, check: Check): Promise<
   const sidebarButton = await rectByLabel('Afficher la barre latérale')
   const hiddenBack = await rectByLabel('Précédent')
   check('sidebar hidden: the bar takes the room of the sidebar, and its sidebar button comes first, before back', !!hiddenBar && !!bar && hiddenBar.x < bar.x && hiddenBar.width > bar.width && inside(sidebarButton, hiddenBar) && inside(hiddenBack, hiddenBar) && leftOf(sidebarButton, hiddenBack), `${fmt(hiddenBar)} | ${fmt(sidebarButton)} | ${fmt(hiddenBack)}`)
-  if (darwin) check('sidebar hidden: the traffic lights are hidden too (the bar\'s sidebar button takes their place)', browser.trafficLights().visible === false)
+  if (darwin) check('sidebar hidden: the traffic lights stay, over the start of the bar, which leaves them room', browser.trafficLights().visible === true && !!sidebarButton && sidebarButton.x >= 76)
   const hiddenStage = pageViews()[0]?.bounds ?? null
 
   // The pointer at the very left edge brings the floating sidebar, which does not move the card; leaving it takes it away.

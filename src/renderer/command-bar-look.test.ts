@@ -374,15 +374,9 @@ describe('Settings › Barre de commandes › Apparence de la barre de commandes
   const menu = (markup: string, label: string) => dropDown(markup, label)?.options ?? []
   const options = (list: ReturnType<typeof menu>) => list.map((o) => `${o.value}:${o.label}${o.selected ? '*' : ''}`)
 
-  it('has a slider for the width as a share of the window beside the size: « Auto » while none is set, the share and « Rétablir » once it is', () => {
-    const none = draw()
-    expect(none).toContain('data-setting="commandBarWidthPercent"')
-    expect(none).toContain('type="range" class="ui-scale-slider" aria-label="Largeur" min="20" max="90" step="5"')
-    expect(none).toContain('Auto')
-    const set = draw({ commandBarWidthPercent: 65 })
-    expect(set).toMatch(/>65\s%</)
-    expect(set).not.toContain('Selon la taille')
-    expect(set).toContain('Rétablir')
+  it('has no width of its own beside the size: « Taille » says it all, whatever an older version had saved', () => {
+    expect(draw()).not.toContain('data-setting="commandBarWidthPercent"')
+    expect(draw({ commandBarWidthPercent: 65 })).not.toContain('type="range" class="ui-scale-slider" aria-label="Largeur"')
   })
 
   // The sizes are a segmented selector of named steps: the group named `label`, its segments by their words, the chosen one starred.
@@ -391,12 +385,12 @@ describe('Settings › Barre de commandes › Apparence de la barre de commandes
     return [...group.matchAll(/<button[^>]*aria-checked="(true|false)"[^>]*>([^<]*)</g)].map((m) => `${m[2]}${m[1] === 'true' ? '*' : ''}`)
   }
 
-  it('has a group of its own, with the five named sizes and a menu of the three shapes', () => {
+  it('has a group of its own, with the four named sizes and a menu of the three shapes', () => {
     const markup = draw()
     expect(markup).toContain('<span class="pref-title">Barre de commandes</span>')
     expect(markup).toContain('data-setting="commandBarSize"')
     expect(markup).toContain('data-setting="commandBarShape"')
-    expect(segments(markup, 'Taille de la barre de commandes').map((o) => o.replace('*', ''))).toEqual(['Compacte', 'Normale', 'Grande', 'Très grande', 'Maximale'])
+    expect(segments(markup, 'Taille de la barre de commandes').map((o) => o.replace('*', ''))).toEqual(['Compacte', 'Normale', 'Grande', 'Très grande'])
     expect(options(menu(markup, 'Forme de la barre de commandes')).map((o) => o.replace('*', ''))).toEqual(['balanced:Équilibrée', 'wide:Large', 'tall:Haute'])
   })
 
@@ -424,7 +418,7 @@ describe('Settings › Barre de commandes › Apparence de la barre de commandes
     setLanguage('en')
     const markup = draw()
     expect(markup).toContain('<span class="pref-title">Command bar</span>')
-    expect(segments(markup, 'Size of the command bar').map((o) => o.replace('*', ''))).toEqual([t('search-settings.petite-s'), t('search-settings.moyenne-m'), t('search-settings.grande-l'), t('search-settings.tres-grande-xl'), t('search-settings.immense-xxl')])
+    expect(segments(markup, 'Size of the command bar').map((o) => o.replace('*', ''))).toEqual([t('search-settings.petite-s'), t('search-settings.moyenne-m'), t('search-settings.grande-l'), t('search-settings.tres-grande-xl')])
     expect(options(menu(markup, 'Shape of the command bar')).map((o) => o.replace('*', ''))).toEqual(['balanced:Balanced', 'wide:Wide', 'tall:Tall'])
   })
 

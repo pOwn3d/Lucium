@@ -92,13 +92,13 @@ export const SETTINGS_KEYS = {
     'tabStateBadges', 'tidyFoldersPosition',
     'tabCard', 'tabCardImage', 'tabCardActions',
     'dragToSplit', 'scrollSync', 'rememberScroll', 'localSiteStrip', 'autoPictureInPicture', 'autoPictureInPictureCalls', 'sitePictureInPictureInLucium', 'videoPill', 'videoPillHiddenSites', 'miniWindowSites',
-    'restoreWindows', 'dragWindowFromToolbar', 'raiseAllWindows', 'fullscreenOwnSpace', 'warnBeforeClosingWindow', 'warnBeforeQuitting'
+    'restoreWindows', 'dragWindowFromToolbar', 'showMenuBar', 'raiseAllWindows', 'fullscreenOwnSpace', 'warnBeforeClosingWindow', 'warnBeforeQuitting'
   ],
   // Moteur de recherche · Propositions de la barre de commandes · Apparence · Recherches rapides · Recherche dans un site · Mots-clés des extensions
   // · Mini-fenêtre et Coup d’œil · Ouverture des liens
   navigation: [
     'searchUrlTemplate', 'privateSearchUrlTemplate', 'searchSuggestions', 'suggestHistory', 'suggestTabs', 'goToOpenTab', 'suggestArchive', 'suggestReadLater',
-    'commandBarSize', 'commandBarShape', 'commandBarWidthPercent', 'searchBangs', 'commandBarCalc', 'searchDiscovery', 'siteSearches', 'omniboxKeywords',
+    'commandBarSize', 'commandBarShape', 'searchBangs', 'commandBarCalc', 'searchDiscovery', 'siteSearches', 'omniboxKeywords',
     'externalLinksInLittleArc', 'littleArcArchiveHours', 'littleArcNewTabLinks', 'littleArcModifier', 'littleDownloadBubble',
     'peekWithShift', 'peekOnExternalLinks', 'modifiedClickBackground', 'blankLinkBackground', 'linkRoutes', 'mailtoWebHandler', 'mailtoWebHandlerUrl'
   ],
@@ -108,7 +108,7 @@ export const SETTINGS_KEYS = {
     'blockAds', 'blockCookieBanners', 'refuseCookieBanners', 'blockMode', 'blockCosmetic', 'blockExceptions', 'popupExceptions',
     'httpsUpgrade', 'sendGpc', 'stripTrackingParams', 'stripCopiedLinks', 'blockThirdPartyCookies', 'thirdPartyCookieExceptions', 'unwrapRedirects', 'unwrapExceptions', 'safeBrowsing', 'safeBrowsingExceptions',
     'blockPings', 'trimReferer', 'httpsOnly', 'httpsOnlyExceptions', 'typoGuard', 'warnInsecureForm',
-    'blockScriptlets', 'reduceFingerprint', 'fingerprintStrict', 'fingerprintGenericLocale', 'fingerprintExceptions',
+    'blockScriptlets', 'reduceFingerprint', 'fingerprintStrict', 'fingerprintGenericLocale', 'fingerprintExceptions', 'roundedWindow', 'roundedWindowFullscreen',
     'historyOff', 'historyKeepDays', 'pageContentIndex', 'pageIndexExcludedHosts', 'pageIndexOffSpaces', 'siteDataConfirm', 'siteDataNotify', 'siteDataAnimation', 'siteDataClearOnCloseEnabled', 'siteDataClearOnClose', 'siteDataClearOnQuit', 'siteDataClearOnQuitAll', 'clearAllKeepHosts',
     'autoplayPolicy', 'siteAutoplay', 'siteMuted', 'allowScreenShare', 'webHardware', 'forgetUnusedPermissionsDays',
     'lockEnabled', 'lockApp', 'lockTouchId', 'lockPrivateIdle', 'lockedSpaces', 'passwordManager', 'passwordTouchIdOnFill', 'passwordNeverSaveHosts', 'passwordContactFill',
@@ -231,6 +231,7 @@ export const FEATURE_ONLY_SWITCHES = {
  * was never there from one that disappeared; a key is added here only with its reason.
  */
 export const NO_CONTROL_KEYS = {
+  commandBarWidthPercent: 'deprecated: the width of the command bar in percent went into « Taille » (four named sizes); the loaded state always gives 0',
   miniWindowAsked: 'a memory: the sites « Toujours pour ce site ? » was already asked about in the floating window, so that it is asked once',
   readerThemes: 'the reading themes the person made: created, renamed and removed in the panel of the readable mode, on the page',
   readerThemeByProfile: 'the reading theme chosen for each profile: chosen in the panel of the readable mode, on the page',

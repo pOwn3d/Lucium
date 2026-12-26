@@ -328,3 +328,10 @@ describe('the popover of an extension proxy', () => {
     expect(canOpenInPrivate('proxy')).toBe(false)
   })
 })
+
+describe('the sheet of a shortcut for a site', () => {
+  it('opens for a page of this machine in plain http, not for another page in plain http', () => {
+    expect(validOverlay({ panel: 'shortcut', url: 'http://127.0.0.1:8780/', title: 'Atelier' }, store)).toBe(true)
+    expect(validOverlay({ panel: 'shortcut', url: 'http://example.org/', title: 'Exemple' }, store)).toBe(false)
+  })
+})

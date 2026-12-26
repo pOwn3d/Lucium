@@ -8,7 +8,7 @@ import { cleanToolbarLayout, isEarlierToolbarLayout } from './toolbar-layout'
 import { cleanAccent } from './accent'
 import { cleanSavedLook } from './appearance'
 import { cleanOllamaConfig } from './ollama'
-import { NEUTRAL_TINT, BOOST_JS_MAX, BOOST_ZAP_MAX, BOOST_ZOOM_MAX, BOOST_ZOOM_MIN, COMMAND_BAR_SHAPES, COMMAND_BAR_SIZES, cleanBarWidthPercent, SIDEBAR_WIDTH_LEGACY, SIDEBAR_WIDTH_MAX, SIDEBAR_WIDTH_MIN, SIDE_PANEL_WIDTH_MAX, SIDE_PANEL_WIDTH_MIN, STATE_REVISION, STATE_VERSION, WEB_STORE_UPDATES, defaultSettings, type Boost, type BoostInput, type Settings, type SplitView, type SidebarState, type Space, type SiteSearch } from './model'
+import { NEUTRAL_TINT, BOOST_JS_MAX, BOOST_ZAP_MAX, BOOST_ZOOM_MAX, BOOST_ZOOM_MIN, COMMAND_BAR_SHAPES, COMMAND_BAR_SIZES, SIDEBAR_WIDTH_LEGACY, SIDEBAR_WIDTH_MAX, SIDEBAR_WIDTH_MIN, SIDE_PANEL_WIDTH_MAX, SIDE_PANEL_WIDTH_MIN, STATE_REVISION, STATE_VERSION, WEB_STORE_UPDATES, defaultSettings, type Boost, type BoostInput, type Settings, type SplitView, type SidebarState, type Space, type SiteSearch } from './model'
 import { PROTECTION_BASELINE_OF_EARLIER_PROFILES, PROTECTION_OF_EARLIER_PROFILES, type ProtectionDefaults } from './model-defaults'
 import { cleanBoostExtras } from './boost'
 import { cleanContainerRules, cleanContainers, pruneContainers } from './containers'
@@ -519,10 +519,12 @@ export function clampSettings(input: Settings): Settings {
     savedLook: cleanSavedLook(settings.savedLook),
     websiteAppearance: settings.websiteAppearance === 'light' || settings.websiteAppearance === 'dark' ? settings.websiteAppearance : 'auto',
     // A word that is not one of the sizes or shapes of the command bar's card gives back the card it always had.
-    commandBarSize: COMMAND_BAR_SIZES.find((size) => size === settings.commandBarSize) ?? defaults.commandBarSize,
+    // « Immense » (`xxl`) is gone from the four sizes: whoever had it keeps the largest one left.
+    commandBarSize: COMMAND_BAR_SIZES.find((size) => size === ((settings.commandBarSize as string) === 'xxl' ? 'xl' : settings.commandBarSize)) ?? defaults.commandBarSize,
     commandBarShape: COMMAND_BAR_SHAPES.find((shape) => shape === settings.commandBarShape) ?? defaults.commandBarShape,
     // A width that is not a step of the slider (or 0, or nothing) leaves the size in charge: the card the bar always had.
-    commandBarWidthPercent: cleanBarWidthPercent(settings.commandBarWidthPercent) ?? 0,
+    // The width in percent went into « Taille »: a saved one is dropped, the field stays at 0 (« the size in charge »).
+    commandBarWidthPercent: 0,
     sidebarWidth: Math.min(SIDEBAR_WIDTH_MAX, Math.max(SIDEBAR_WIDTH_MIN, Math.round(settings.sidebarWidth))),
     sidePanelWidth: Math.min(SIDE_PANEL_WIDTH_MAX, Math.max(SIDE_PANEL_WIDTH_MIN, Math.round(settings.sidePanelWidth)))
   }

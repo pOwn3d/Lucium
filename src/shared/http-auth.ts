@@ -18,6 +18,8 @@ export interface AuthChallenge {
   url: string
   /** The proxy that asks is an HTTPS one: the login reaches it inside that connection, whatever the page uses. */
   encryptedProxy?: boolean
+  /** This very request was already given a login, and it was refused (Electron's `firstAuthAttempt` is false). */
+  refused?: boolean
 }
 
 /** What the panel shows. `id` ties the answer to the question. */
@@ -30,6 +32,8 @@ export interface AuthRequest {
   isProxy: boolean
   /** False when the connection is not encrypted (http, or a proxy that does not say): what is sent can be read on the way, whatever the scheme. */
   secure: boolean
+  /** The panel offers « Se souvenir jusqu’à la fermeture de Lucium » (a proxy asked from an ordinary tab, see `proxyLoginScope`). */
+  rememberable?: true
 }
 
 export interface Credentials {
@@ -89,4 +93,43 @@ export function credentialsOf(value: unknown): Credentials | null {
   if (!v || typeof v.username !== 'string' || typeof v.password !== 'string') return null
   if (v.username.length > AUTH_FIELD_MAX || v.password.length > AUTH_FIELD_MAX) return null
   return { username: v.username, password: v.password }
+}
+
+/**
+ * Where the login of a proxy may be remembered: the profile of the tab that asks, or null when nothing is to be remembered or handed back. Only a
+ * proxy (never a server's login), and never from a private window, a private tab or a container, whose identity is apart.
+ */
+export function proxyLoginScope(state: { tabs: readonly { id: string; spaceId: string; private?: boolean; container?: string }[]; spaces: readonly { id: string; profileId: string }[] }, pageId: string, request: AuthRequest, privateWindow: boolean): string | null {
+  if (!request.isProxy || privateWindow) return null
+  const tab = state.tabs.find((t) => t.id === pageId)
+  if (!tab || tab.private === true || tab.container) return null
+  return state.spaces.find((space) => space.id === tab.spaceId)?.profileId ?? null
+}
+
+/**
+ * The proxy logins the person asked to be remembered. In memory only: nothing is written, and it is gone when Lucium quits. A login is handed to
+ * every request that asks (a page has several in flight at once); it is forgotten when the proxy refuses it, and the person is asked.
+ */
+export class ProxyLoginMemory {
+  private readonly kept = new Map<string, { credentials: Credentials; given: Set<string> }>()
+
+  private key(scope: string, request: AuthRequest): string {
+    return JSON.stringify([scope, request.host, request.realm, request.scheme])
+  }
+
+  keep(scope: string, request: AuthRequest, credentials: Credentials, pageId: string): void {
+    this.kept.set(this.key(scope, request), { credentials, given: new Set([pageId]) })
+  }
+
+  recall(scope: string, request: AuthRequest, pageId: string): Credentials | null {
+    const entry = this.kept.get(this.key(scope, request))
+    entry?.given.add(pageId)
+    return entry?.credentials ?? null
+  }
+
+  /** A request of `pageId` was refused. A page that was never given the kept login was refused with another one: nothing is forgotten. */
+  forget(scope: string, request: AuthRequest, pageId: string): void {
+    const key = this.key(scope, request)
+    if (this.kept.get(key)?.given.has(pageId)) this.kept.delete(key)
+  }
 }

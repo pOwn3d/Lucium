@@ -495,12 +495,12 @@ describe('an answer for every site', () => {
 })
 
 describe('allowLabel', () => {
-  it('says "this time" when a yes is held for the tab only: the answer could be remembered and the box is not ticked', () => {
-    expect(allowLabel(true, false)).toBe('Autoriser cette fois')
+  it('says « Toujours » when the box is ticked and the yes is kept', () => {
+    expect(allowLabel(true, true)).toBe('Toujours autoriser')
   })
 
-  it('is the plain word once the box is ticked, and when no answer is ever held (private tab, permission asked each time)', () => {
-    expect(allowLabel(true, true)).toBe('Autoriser')
+  it('is the plain word without the tick, and when no answer is ever held (private tab, permission asked each time)', () => {
+    expect(allowLabel(true, false)).toBe('Autoriser')
     expect(allowLabel(false, false)).toBe('Autoriser')
     expect(allowLabel(false, true)).toBe('Autoriser')
   })

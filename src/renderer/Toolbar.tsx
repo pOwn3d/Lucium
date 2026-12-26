@@ -11,6 +11,7 @@ import { addressLabel, saysNotSecure } from '@shared/url'
 import { displayAddress } from '@shared/internal-page'
 import type { ToolbarKeys, ToolbarSuffixes } from '@shared/keybindings'
 import { api, useSnapshot } from './api'
+import { reportShield } from './shield-place'
 import { AppMenuButton } from './AppMenuButton'
 import { ExtensionActions, openExtensionsPopover } from './ExtensionActions'
 import { HostText } from './HostText'
@@ -291,7 +292,7 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
           {/* « Infos et réglages du site » is part of the address: the shield, or for a page that is not safe the warning and « Non sécurisé » in words. Hidden by the person, the mark of the connection stands alone again. */}
           {shown('site') ? (
             <>
-              <button className="tb-button tb-control" data-insecure={insecure || undefined} aria-label={t('toolbar.infos-et-reglages-du-site')} aria-description={insecure ? t('toolbar.non-securise') : undefined} aria-describedby={bannerMark ? 'tb-cookie-mark' : undefined} {...tip(t('toolbar.infos-et-reglages-du-site'), 'siteInfo')} disabled={!current} onClick={() => act.openOverlay({ panel: 'site' })}>
+              <button ref={reportShield} className="tb-button tb-control" data-insecure={insecure || undefined} aria-label={t('toolbar.infos-et-reglages-du-site')} aria-description={insecure ? t('toolbar.non-securise') : undefined} aria-describedby={bannerMark ? 'tb-cookie-mark' : undefined} {...tip(t('toolbar.infos-et-reglages-du-site'), 'siteInfo')} disabled={!current} onClick={() => act.openOverlay({ panel: 'site' })}>
                 {insecure ? (
                   <>
                     <span className="tb-conn warning" aria-hidden="true">

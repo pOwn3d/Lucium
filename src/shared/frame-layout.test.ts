@@ -110,9 +110,9 @@ describe('floatingBox', () => {
 })
 
 describe('trafficLightsAt', () => {
-  it('follows the sidebar at the left: shown with it, hidden with it, inset with the floating copy', () => {
+  it('stays whatever the sidebar at the left does: at rest with it or without it, inset with the floating copy', () => {
     expect(trafficLightsAt({ sidebarVisible: true, floating: false, sidebarRight: false })).toEqual({ visible: true, position: { ...TRAFFIC_LIGHTS } })
-    expect(trafficLightsAt({ sidebarVisible: false, floating: false, sidebarRight: false }).visible).toBe(false)
+    expect(trafficLightsAt({ sidebarVisible: false, floating: false, sidebarRight: false })).toEqual({ visible: true, position: { ...TRAFFIC_LIGHTS } })
     expect(trafficLightsAt({ sidebarVisible: false, floating: true, sidebarRight: false })).toEqual({ visible: true, position: { x: TRAFFIC_LIGHTS.x + FLOATING_INSET, y: TRAFFIC_LIGHTS.y + FLOATING_INSET } })
   })
 
@@ -174,8 +174,8 @@ describe('a sidebar docked to a column of icons (« barre collée »)', () => {
   it('keeps the traffic lights at the window’s top left corner, shown, on either side of the column (a column is a shown sidebar)', () => {
     expect(trafficLightsAt({ sidebarVisible: true, floating: false, sidebarRight: false })).toEqual({ visible: true, position: { ...TRAFFIC_LIGHTS } })
     expect(trafficLightsAt({ sidebarVisible: true, floating: false, sidebarRight: true })).toEqual({ visible: true, position: { ...TRAFFIC_LIGHTS } })
-    // Hidden, the column is not on screen: the lights go with the sidebar at the left, as always.
-    expect(trafficLightsAt({ sidebarVisible: false, floating: false, sidebarRight: false }).visible).toBe(false)
+    // Hidden, the column is not on screen: the lights stay, over the toolbar of the page.
+    expect(trafficLightsAt({ sidebarVisible: false, floating: false, sidebarRight: false }).visible).toBe(true)
   })
 
   it('keeps a bare strip above the page for the lights when the toolbar is hidden, as a mirrored window does', () => {
@@ -299,21 +299,21 @@ describe('the width a docked panel is drawn at', () => {
 
 describe('the width the sidebar is drawn at', () => {
   it('is the chosen one where the window holds it, or where the width of the window is not known', () => {
-    expect(drawnSidebarWidth(420, 720, PAGE_MARGIN)).toBe(420)
+    expect(drawnSidebarWidth(420, 900, PAGE_MARGIN)).toBe(420)
     expect(drawnSidebarWidth(420, 1440, PAGE_MARGIN)).toBe(420)
     expect(drawnSidebarWidth(420, 0, PAGE_MARGIN)).toBe(420)
     expect(drawnSidebarWidth(200, 600, PAGE_MARGIN)).toBe(200)
   })
 
   it('is narrowed in a small window, never under the narrowest width', () => {
-    expect(drawnSidebarWidth(420, 600, PAGE_MARGIN)).toBe(300)
-    expect(drawnSidebarWidth(340, 640, PAGE_MARGIN)).toBe(340)
+    expect(drawnSidebarWidth(420, 899, PAGE_MARGIN)).toBe(200)
+    expect(drawnSidebarWidth(340, 640, PAGE_MARGIN)).toBe(200)
     expect(drawnSidebarWidth(420, 420, PAGE_MARGIN)).toBe(200)
   })
 
   it('counts the window border that is set, on both sides of the panel', () => {
-    expect(drawnSidebarWidth(420, 600, 20)).toBe(280)
-    expect(drawnSidebarWidth(420, 600, 0)).toBe(320)
+    expect(drawnSidebarWidth(420, 600, 20)).toBe(200)
+    expect(drawnSidebarWidth(420, 600, 0)).toBe(200)
   })
 
   it('leaves the page its strip beside a docked panel in the smallest window, whatever the chosen width', () => {

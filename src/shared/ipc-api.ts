@@ -105,10 +105,12 @@ export interface LuciumApi {
    * interface has the keyboard. The main process reads it all again and opens nothing for a point outside the window or a menu that is not one.
    * Answers when the menu closes, or at once when none opened.
    */
-  showAppMenu(anchor: { x: number; y: number; menu?: number; field?: boolean; title?: boolean }): Promise<void>
+  showAppMenu(anchor: { x: number; y: number; menu?: number; field?: boolean; title?: boolean; short?: boolean }): Promise<void>
   /** A click on the toolbar's button « Contraste de la page »: the page of tab `id` goes dark or light, or back to Original (the main process looks at the page and decides). */
   /** « Aperçu mobile » of tab `id`, on or off: its page takes the room of a phone (shared/phone-preview.ts). */
   togglePhonePreview(id: string): void
+  /** Where the shield of the address is (its middle, CSS pixels of the window), so that a question of the page hangs from it; null: there is none. */
+  setShieldAt(x: number | null): void
   /** The phone of a tab in preview, and whether it is turned (planche A08). */
   setPhonePreview(tabId: string, choice: { device: string; landscape: boolean }): void
   downloadAction(id: string, command: DownloadCommand): void
@@ -116,7 +118,7 @@ export interface LuciumApi {
   dragDownload(id: string): void
   answerPermission(id: string, allow: boolean, remember: boolean): void
   /** The sign-in panel's answer: the credentials, or null to cancel. They go to the engine and nowhere else. */
-  answerAuth(id: string, credentials: { username: string; password: string } | null): void
+  answerAuth(id: string, credentials: { username: string; password: string; remember?: boolean } | null): void
   /** The certificate sheet's answer: the fingerprint of the certificate to present, or null to present none. The main process reads both again. */
   answerClientCertificate(id: string, fingerprint: string | null, remember: boolean): void
   /** Opens the certificate manager of the system (macOS and Windows): the interface names no path. */
@@ -476,6 +478,8 @@ export interface LuciumApi {
   keyboardLayout(characters: Record<string, string>): void
   /** The selection of the ⌃Tab panel moved to another entry. */
   onCycleIndex(listener: (index: number) => void): () => void
+  /** Windows: Alt was pressed alone, the interface opens the menu of its ☰. */
+  onOpenAppMenu(listener: () => void): () => void
   /** Whether the window has the focus (another window or application in front, or not): told at once with the last word of the main process, then at each change.
    *  The focus of the interface's own document says less: a page of the window takes it while the window keeps the focus. */
   onWindowFocus(listener: (focused: boolean) => void): () => void

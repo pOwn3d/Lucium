@@ -127,7 +127,8 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 /* « Rétablir » beside the label: its place is kept while it is hidden, so the label and the control never move (SPEC § 8.2). */
 .pref-reset-slot { display: inline-flex; align-items: center; min-width: 64px; min-height: 22px; margin-left: var(--e-2); vertical-align: middle; }
 /* The value of the width slider: a cell of 56 px at the right of the slider, « Auto » or « 70 % ». */
-.ui-scale-value.bar-width-value { flex: none; width: 56px; min-width: 56px; }
+.site-searches-filter { display: flex; margin: 0 0 var(--e-3); }
+.site-searches-filter .lu-search { flex: 1; }
 .pref-reset:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 1px; }
 .pref-check > .pref-reset { margin-left: auto; }
 /* « Réglages modifiés »: under the categories, with the count of what moved */

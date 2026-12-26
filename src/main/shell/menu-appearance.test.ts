@@ -54,7 +54,7 @@ describe('View › Appearance', () => {
     const { groups } = appearanceMenu(createInitialState(ctx))
     expect(groups.map((group) => group.map((item) => item.label))).toEqual([
       [frenchSpaces('Apparence de Lucium'), 'Automatique', 'Clair', 'Sombre'],
-      [frenchSpaces('Apparence demandée aux sites :'), 'Automatique', 'Clair', 'Sombre'],
+      [frenchSpaces('Apparence demandée aux sites'), 'Automatique', 'Clair', 'Sombre'],
       ['Contraste de la page pour ce site']
     ])
     expect(groups[0]![0]!.enabled).toBe(false)
@@ -67,7 +67,7 @@ describe('View › Appearance', () => {
     setLanguage('en')
     try {
       const { groups } = appearanceMenu(createInitialState(ctx), { view: 'View', appearance: 'Appearance' })
-      expect(groups.map((group) => group[0]!.label)).toEqual(['Lucium appearance', 'Appearance websites see:', 'Page Contrast for This Site'])
+      expect(groups.map((group) => group[0]!.label)).toEqual(['Lucium appearance', 'Appearance websites see', 'Page Contrast for This Site'])
       expect(groups[0]!.slice(1).map((item) => item.label)).toEqual(['Automatic', 'Light', 'Dark'])
     } finally {
       setLanguage('fr')

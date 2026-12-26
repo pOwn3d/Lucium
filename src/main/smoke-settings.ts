@@ -264,10 +264,10 @@ export async function smokeSettings(ctx: SmokeContext, check: Check): Promise<vo
       await pressKey(ui, 'Escape')
       check('Escape closes the popover', await waitFor(() => browser.currentOverlay() === null))
 
-      await openPanel({ panel: 'downloads' }, '.dlpop-head .link-button')
-      const clearAll = await waitRect(ui, '.dlpop-head .link-button', 'Tout effacer')
+      await openPanel({ panel: 'downloads' }, '.dlpop-clear')
+      const clearAll = await waitRect(ui, '.dlpop-clear', 'Effacer la liste')
       if (clearAll) await clickRect(ui, clearAll)
-      check('“Tout effacer” removes the finished downloads and the empty list says so', (await waitFor(() => names().length === 0)) && (await textOf(ui, '.dlpop-empty')).includes('Aucun téléchargement'), names().join(','))
+      check('“Effacer la liste” removes the finished downloads and the empty list says so', (await waitFor(() => names().length === 0)) && (await textOf(ui, '.dlpop-empty')).includes('Aucun téléchargement'), names().join(','))
     } finally {
       slow.response?.destroy()
       server.close()

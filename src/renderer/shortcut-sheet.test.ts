@@ -90,7 +90,7 @@ describe('the sheet of a shortcut for a site', () => {
       frenchSpaces('Le mot-clé doit faire 1 à 12 lettres ou chiffres, sans espace ; seule une virgule peut les précéder.'),
       frenchSpaces('Ce mot-clé existe déjà : choisissez-en un autre.'),
       frenchSpaces('Donnez un nom à ce raccourci.'),
-      frenchSpaces('L’adresse doit commencer par https:// et ne pas contenir d’espace.')
+      frenchSpaces('L’adresse doit commencer par https:// (http:// accepté pour une adresse locale : localhost, 127.0.0.1) et ne pas contenir d’espace.')
     ])
     for (const source of [sheetSource, settingsSource]) {
       expect(source).toContain('siteSearchProblemText(problem)')

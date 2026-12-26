@@ -65,6 +65,8 @@ export const GUEST_INHERITED = [
   'reduceFingerprint',
   'fingerprintStrict',
   'fingerprintGenericLocale',
+  'roundedWindow',
+  'roundedWindowFullscreen',
   'httpsUpgrade',
   'sendGpc',
   'stripTrackingParams',

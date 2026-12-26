@@ -31,3 +31,7 @@
 }
 :root[data-motion='reduce'] .floating-shell.in .sidebar { animation: none; }
 :root[data-motion='reduce'] .floating-shell.out .sidebar { animation: none; visibility: hidden; }
+
+/* « Fenêtre à taille arrondie »: over everything of the window (a page in full screen has its bands over the bars too), under the native view of the page. */
+.rounded-room { position: fixed; overflow: hidden; pointer-events: none; z-index: 40; }
+.rounded-room > div { position: absolute; box-shadow: 0 0 0 1px var(--line), 0 0 0 100vmax var(--surface-2); }

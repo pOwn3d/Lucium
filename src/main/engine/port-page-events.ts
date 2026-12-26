@@ -14,7 +14,7 @@ import type { ReaderThemeChange, ReaderThemeRef } from '@shared/reader-theme'
 import type { ReaderThemeState } from '@shared/reader-theme-panel'
 import type { Submission } from '@shared/passwords'
 import type { ShareChoice, ShareTab } from '@shared/display-media'
-import type { DrawnEntry } from '@shared/page-menu'
+import type { DrawnEntry, Box } from '@shared/page-menu'
 import type { PictureInPictureOutcome } from './port-media'
 
 /** What the user answered in the picker of what to share: the source picked, and whether the box for the sound of the computer was left ticked. */
@@ -96,6 +96,8 @@ export interface DrawnPageMenu {
   entries: DrawnEntry[]
   /** Where the pointer was, or the button the menu hangs from, in the coordinates of the window's content. */
   at: { x: number; y: number; align?: 'end'; above?: true }
+  /** The box the menu stays in, in the same coordinates: the page it was opened on. Without it, the whole window. */
+  within?: Box
   /** The name of the menu, for screen readers. */
   label: string
   /** The entry `id` was chosen (the shell checked that the menu has it). */

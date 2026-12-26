@@ -23,7 +23,7 @@ export const BAR_LIST_HEIGHT = 380
 /** How much each size scales the card: `m` is the card as it always was, so nothing moves for someone who never chose. */
 // XXL (about 1.25 times XL) is for ultra-wide screens; the style sheet still keeps the card inside the window.
 // S, M and L give the widths 560, 640 and 760 px of the design handoff (§ 7) for the card alone: 0.875, 1 and 19/16 of 640.
-const SIZE_FACTOR: Readonly<Record<CommandBarSize, number>> = { s: 0.875, m: 1, l: 1.1875, xl: 1.45, xxl: 1.8 }
+const SIZE_FACTOR: Readonly<Record<CommandBarSize, number>> = { s: 0.875, m: 1, l: 1.1875, xl: 1.45 }
 /** How much each shape stretches the width of the card (and of its preview column) and the height of its list, on top of the size. */
 const SHAPE_FACTOR: Readonly<Record<CommandBarShape, { width: number; height: number }>> = {
   balanced: { width: 1, height: 1 },

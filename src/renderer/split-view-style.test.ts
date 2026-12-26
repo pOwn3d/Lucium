@@ -131,7 +131,7 @@ describe('Glance (spec 18.6)', () => {
 
   it('makes « Ouvrir en onglet » its main button, beside « Fermer »', () => {
     const panels = readFileSync(new URL('./Panels.tsx', import.meta.url), 'utf8')
-    expect(panels).toMatch(/<button className="pk-btn primary" onClick=\{\(\) => act\.peekAction\('open-in-tab'\)\}>\s*\{t\('peek\.ouvrir-en-onglet'\)\}/)
+    expect(panels).toMatch(/<button className="pk-btn primary" aria-keyshortcuts=\{[^}]*\} onClick=\{\(\) => act\.peekAction\('open-in-tab'\)\}>\s*\{t\('peek\.ouvrir-en-onglet'\)\}/)
     expect(panels).toMatch(/<button className="pk-btn quiet close" [^>]*aria-label=\{t\('panels\.fermer-l-apercu-echap'\)\}/)
   })
 })

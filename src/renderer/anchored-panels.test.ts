@@ -1,3 +1,5 @@
+import { allowLabel } from '@shared/permissions'
+import { t } from '@shared/i18n'
 // The small editors and the permission prompt as bubbles hung from the element that opened them, and the history under its filter:
 // rendered to markup, with the interface's snapshot replaced by a small one (no window). What is measured is what a person finds on screen.
 
@@ -125,22 +127,16 @@ describe('the permission popover', () => {
     expect(source).toContain('if (allow && !armed) return')
   })
 
-  // The yes of an unticked box is held for the tab that asked and goes with its page: the button names it. A private tab keeps nothing, so its button stays plain.
-  it('names the yes that is held for the tab only: "Autoriser cette fois", in both languages, and the plain word where nothing is held', () => {
-    expect(ask()).toMatch(/class="lu lu-btn secondary"[^>]*>Autoriser cette fois</)
+  // The box says what an unticked yes does (this time only); the button says « Toujours » once it is ticked.
+  it('keeps « Autoriser » while the box is not ticked, and says « Toujours autoriser » once it is', () => {
+    expect(ask()).toMatch(/class="lu lu-btn secondary"[^>]*>Autoriser</)
     expect(ask({ ephemeral: true })).toMatch(/class="lu lu-btn secondary"[^>]*>Autoriser</)
-    expect(ask({ permission: 'openExternal' })).toMatch(/class="lu lu-btn secondary"[^>]*>Autoriser</)
-    setLanguage('en')
-    try {
-      expect(ask()).toMatch(/class="lu lu-btn secondary"[^>]*>Allow this time</)
-    } finally {
-      setLanguage('fr')
-    }
+    expect(allowLabel(true, true)).toBe('Toujours autoriser')
   })
 
   it('offers "Se souvenir pour ce site" never ticked in advance', () => {
     const markup = ask()
-    expect(markup).toContain('<label class="lu lu-check"><input type="checkbox"/>Se souvenir pour ce site</label>')
+    expect(markup).toContain(`<label class="lu lu-check"><input type="checkbox"/>${t('permissions.se-souvenir-sinon-cette-fois')}</label>`)
     expect(markup).not.toContain('checked')
   })
 

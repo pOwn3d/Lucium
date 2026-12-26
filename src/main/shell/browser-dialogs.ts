@@ -6,7 +6,7 @@ import { net } from 'electron'
 import type { FindOptions, OverlayRequest, PassphraseRequest } from '@shared/ipc'
 import type { PermissionRequest } from '@shared/model'
 import { certificateChoicesOf, certificatePickOf, rememberedChoiceOf, type CertificateVerdict, type ClientCertRequest, type OfferedCertificate } from '@shared/client-certificate'
-import { authRequestOf, sameChallenge, type AuthChallenge, type AuthRequest, type Credentials } from '@shared/http-auth'
+import { ProxyLoginMemory, authRequestOf, proxyLoginScope, sameChallenge, type AuthChallenge, type AuthRequest, type Credentials } from '@shared/http-auth'
 import { PROMPT_CANCELLED, type DialogRequest, type PromptAnswer, type PromptRequest } from '@shared/page-dialog'
 import { profileLabel } from '@shared/profiles'
 import type { ExtensionReviewRequest } from '@shared/extension-review'
@@ -29,7 +29,13 @@ import type { ShareAnswer, SharePageAsk } from '../engine/port-page-events'
 import { BrowserBase, type CertificateQuestion } from './browser-base'
 import { settingsPath } from '@shared/settings-path'
 
+/** The proxy logins to remember until Lucium quits, the same for every window. */
+const proxyLogins = new ProxyLoginMemory()
+
 export abstract class BrowserDialogs extends BrowserBase {
+  /** The sign-ins answered with « Se souvenir jusqu’à la fermeture de Lucium », until the answer reaches the question's queue. */
+  private readonly authToRemember = new Set<string>()
+
   /**
    * A page of the window finished loading: when the setting is on, look at what it declares and offer its search once. Nothing is made, read
    * or kept while the setting is off, in a private window (it has no list of its own to add to) or for a tab that is not on screen.
@@ -212,6 +218,14 @@ export abstract class BrowserDialogs extends BrowserBase {
     const owner = this.ownerOf(pageId)
     if (owner && owner !== this) return owner.authenticate(pageId, challenge)
     const request = authRequestOf(`auth-${++this.authCounter}`, challenge)
+    const scope = request.isProxy ? proxyLoginScope(this.store.get(), pageId, request, this.isPrivate()) : null
+    if (scope !== null) {
+      // Only here, as the refusal arrives: by the time its turn comes, a new login may have been remembered.
+      if (challenge.refused) proxyLogins.forget(scope, request, pageId)
+      const kept = proxyLogins.recall(scope, request, pageId)
+      if (kept) return Promise.resolve(kept)
+      request.rememberable = true
+    }
     const slot = this.authPages.get(pageId) ?? { tail: Promise.resolve(), pending: 0, refused: [] }
     this.authPages.set(pageId, slot)
     const waiting = slot.pending++ > 0
@@ -219,8 +233,12 @@ export abstract class BrowserDialogs extends BrowserBase {
       try {
         // The page went (`cancelAuthOf` took its slot away) while this question waited behind another one: nobody is left to log in.
         if (this.authPages.get(pageId) !== slot) return null
+        // Remembered while this request waited in line: it is not asked about.
+        const known = waiting && scope !== null ? proxyLogins.recall(scope, request, pageId) : null
+        if (known) return known
         if (waiting && slot.refused.some((r) => sameChallenge(r, request))) return null
         const credentials = await this.askAuth(request, pageId)
+        if (scope !== null && credentials && this.authToRemember.delete(request.id)) proxyLogins.keep(scope, request, credentials, pageId)
         slot.refused = credentials ? slot.refused.filter((r) => !sameChallenge(r, request)) : [...slot.refused, request]
         return credentials
       } finally {
@@ -241,10 +259,11 @@ export abstract class BrowserDialogs extends BrowserBase {
     })
   }
 
-  /** The sign-in panel's answer: the credentials, or null to cancel. They go to the page's request and are kept nowhere. */
-  answerAuth(id: string, credentials: Credentials | null, fromClose = false): void {
+  /** The sign-in panel's answer: the credentials, or null to cancel. They go to the page's request, and are kept in memory only if a proxy's box was ticked. */
+  answerAuth(id: string, credentials: Credentials | null, fromClose = false, remember = false): void {
     const pending = this.authAnswers.get(id)
     if (!pending) return
+    if (remember && credentials) this.authToRemember.add(id)
     this.authAnswers.delete(id)
     const queued = this.authQueue.findIndex((r) => r.id === id)
     if (queued >= 0) this.authQueue.splice(queued, 1)
