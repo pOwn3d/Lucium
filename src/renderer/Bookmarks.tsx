@@ -1,6 +1,6 @@
 import { useId, useMemo, useRef, useState } from 'react'
 import { BOOKMARK_NOTE_MAX, BOOKMARK_TAG_MAX, BOOKMARK_TITLE_MAX, type Bookmark } from '@shared/model'
-import { bookmarkAddressProblem, cleanTag, filterBookmarks, foldText, parseTagInput, tagCounts } from '@shared/bookmarks'
+import { bookmarkAddressProblem, bookmarkKeywordProblem, cleanTag, filterBookmarks, foldText, parseTagInput, tagCounts } from '@shared/bookmarks'
 import { activeTab } from '@shared/sidebar'
 import { hostOf } from '@shared/url'
 import { readLaterAge } from '@shared/read-later'
@@ -28,6 +28,8 @@ interface Draft {
   note: string
   /** Why the address was refused at the last "Enregistrer": shown under its field until the address is typed again. */
   problem?: string
+  keyword: string
+  keywordProblem?: string
 }
 
 /**
@@ -99,14 +101,18 @@ export function Bookmarks() {
     undo.flush()
     void act.dispatch({ type: 'bookmark/add', tabId: current.id })
   }
-  const beginEdit = (b: Bookmark) => setDraft({ id: b.id, title: b.title, url: b.url, tags: b.tags.join(', '), note: b.note ?? '' })
+  const beginEdit = (b: Bookmark) => setDraft({ id: b.id, title: b.title, url: b.url, tags: b.tags.join(', '), note: b.note ?? '', keyword: b.keyword ?? '' })
   const saveDraft = () => {
     if (!draft) return
     // An address the library refuses would have the whole change dropped: the form stays open and says why, under the field it is about.
     const problem = bookmarkAddressProblem(list, draft.id, draft.url.trim())
     if (problem !== null) return setDraft({ ...draft, problem })
+    const keyword = draft.keyword.trim().toLowerCase()
+    const unchanged = keyword === (list.find((b) => b.id === draft.id)?.keyword ?? '')
+    const keywordProblem = keyword === '' || unchanged ? null : bookmarkKeywordProblem(list, draft.id, keyword, snapshot.state.settings.siteSearches)
+    if (keywordProblem !== null) return setDraft({ ...draft, keywordProblem })
     undo.flush()
-    void act.dispatch({ type: 'bookmark/edit', id: draft.id, patch: { title: draft.title, url: draft.url.trim(), tags: parseTagInput(draft.tags), note: draft.note } })
+    void act.dispatch({ type: 'bookmark/edit', id: draft.id, patch: { title: draft.title, url: draft.url.trim(), tags: parseTagInput(draft.tags), note: draft.note, ...(unchanged ? {} : { keyword }) } })
     setDraft(null)
   }
   const transfer = (op: 'import' | 'export') => {
@@ -161,6 +167,24 @@ export function Bookmarks() {
             {draft.problem && (
               <p id={problemId} className="bookmark-problem" role="alert">
                 {draft.problem}
+              </p>
+            )}
+            <label>
+              {t('bookmarks.mot-cle')}
+              <input
+                className="tk-field"
+                data-field="keyword"
+                spellCheck={false}
+                autoCapitalize="off"
+                aria-invalid={draft.keywordProblem ? true : undefined}
+                aria-describedby={draft.keywordProblem ? `${problemId}-keyword` : undefined}
+                value={draft.keyword}
+                onChange={(e) => setDraft({ ...draft, keyword: e.target.value, keywordProblem: undefined })}
+              />
+            </label>
+            {draft.keywordProblem && (
+              <p id={`${problemId}-keyword`} className="bookmark-problem" role="alert">
+                {draft.keywordProblem}
               </p>
             )}
             <label>

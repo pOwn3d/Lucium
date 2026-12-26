@@ -292,7 +292,8 @@ export function rankCandidates(
       .map(({ a }): Candidate => ({ kind: 'archived', id: `archived:${a.id}`, label: a.title, detail: t('cmd.archived-host', { host: hostOf(a.url) }), archivedId: a.id }))
   )
   if (suggestReadLater) result.push(...readLaterCandidates(q, state))
-  result.push(...bookmarkCandidates(q, state, options.private === true))
+  const bookmarks = bookmarkCandidates(q, state, options.private === true)
+  result.push(...bookmarks)
   const lower = q.toLowerCase()
   const bangPrefix = state.settings.searchBangs ? /^!([a-z0-9_-]{0,30})$/i.exec(q) : null
   if (bangPrefix) {
@@ -376,6 +377,9 @@ export function rankCandidates(
   // A unit conversion follows the same switch and takes the same place: no text is both.
   const converted = state.settings.commandBarCalc ? conversionRow(q) : null
   if (converted) result.unshift({ kind: 'convert', id: 'convert', label: `= ${converted.display}`, detail: converted.expression, copy: converted.copy })
+  // A bookmark keyword typed alone leads everything, so that Enter opens it. A shortcut of the same word keeps its place: it opened before.
+  const keyed = bookmarks[0]
+  if (!home && keyed?.kind === 'bookmark' && keyed.keyword) result.unshift(...result.splice(result.indexOf(keyed), 1))
   return result
 }
 
@@ -404,6 +408,8 @@ export function inlineCompletion(query: string, candidates: readonly Candidate[]
   const typed = query
   // Only a word that could be the start of a host: no spaces, no path, not an address with a scheme.
   if (!typed || /[\s/:?#]/.test(typed)) return null
+  // A bookmark keyword in the first line is what Enter opens: no address is completed over it.
+  if (candidates[0]?.kind === 'bookmark' && candidates[0].keyword) return null
   const best = candidates.find((c) => c.kind === 'tab' || c.kind === 'history' || (c.kind === 'open' && !c.search))
   if (!best || !('url' in best) || typeof best.url !== 'string') return null
   const host = hostOf(best.url).replace(/^www\./, '')

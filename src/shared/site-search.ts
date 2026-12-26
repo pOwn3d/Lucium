@@ -48,11 +48,13 @@ export function siteSearchProblemText(problem: SiteSearchProblem): string {
   }
 }
 
+/** A leading comma is allowed (",net" beside "net"): 1 to 12 letters or digits after it, and nowhere else. */
+export const isKeyword = (value: string): boolean => /^,?[a-z0-9]{1,12}$/i.test(value)
+
 /** What stops a draft from being added, in the order the form is filled in; null when it can be added. */
 export function siteSearchProblem(draft: SiteSearch, existing: readonly SiteSearch[]): SiteSearchProblem | null {
   if (existing.length >= SITE_SEARCHES_MAX) return 'full'
-  // A leading comma is allowed (",net" beside "net"): 1 to 12 letters or digits after it, and nowhere else.
-  if (!/^,?[a-z0-9]{1,12}$/i.test(draft.keyword)) return 'keyword'
+  if (!isKeyword(draft.keyword)) return 'keyword'
   if (existing.some((s) => s.keyword === draft.keyword.toLowerCase())) return 'taken'
   if (draft.name.trim() === '') return 'name'
   if (!isSearchAddress(draft.url)) return 'address'

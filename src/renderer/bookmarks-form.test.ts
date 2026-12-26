@@ -117,6 +117,25 @@ describe('"Enregistrer" in the form of a bookmark', () => {
     expect(passes).toEqual([0, 0, 0, 1, 1, 0])
   })
 
+  it('sends a free keyword, and says under its field why a taken one is not', () => {
+    const save = (keyword: string): Element[] =>
+      rendersOf(4, (pass) => {
+        const elements = expandedElements(createElement(Bookmarks))
+        if (pass === 0) press(by(elements, 'aria-label', t('bookmarks.modifier-name', { name: 'Page 1' })))
+        if (pass === 1) type(by(elements, 'data-field', 'keyword'), keyword)
+        if (pass === 2) press(by(elements, 'data-action', 'save'))
+        return elements
+      })[3]!
+    save(' Depot ')
+    expect(holder.sent).toMatchObject([{ type: 'bookmark/edit', id: 'b1', patch: { keyword: 'depot' } }])
+    holder.sent = []
+    const after = save('gh')
+    expect(holder.sent).toEqual([])
+    const [reason] = alerts(after)
+    expect(reason!.props['children']).toBe(t('settings-profiles.raccourci-taken'))
+    expect(by(after, 'data-field', 'keyword').props).toMatchObject({ value: 'gh', 'aria-invalid': true, 'aria-describedby': reason!.props['id'] })
+  })
+
   it('draws the reason in the ink of an error, which is a role of the tokens', () => {
     expect(bookmarksCss).toMatch(/\.bookmark-problem\s*\{[^}]*color:\s*var\(--danger-ink\)/)
   })

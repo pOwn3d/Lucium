@@ -356,11 +356,17 @@ export function jotCandidate(query: string, state: SidebarState, inPrivateWindow
 /** The bookmarks the query names (every word, in the title, address, note or tags; a "#word" is a tag), the best title first. Only while the library is on, never in a private window. */
 export function bookmarkCandidates(q: string, state: SidebarState, inPrivateWindow: boolean, limit = MAX_BOOKMARKS): Candidate[] {
   if (inPrivateWindow || !state.settings.bookmarkManager) return []
-  return filterBookmarks(state.bookmarks, q)
+  // The keyword typed alone names its bookmark, whatever the title and the address say.
+  const word = q.trim().toLowerCase()
+  const named = word ? state.bookmarks.find((b) => b.keyword === word) : undefined
+  const found = filterBookmarks(state.bookmarks, q)
+    .filter((b) => b !== named)
     .map((b) => ({ b, score: Math.max(matchScore(b.title, q), matchScore(b.url, q)) }))
     .sort(byScore)
+    .map(({ b }) => b)
+  return [...(named ? [named] : []), ...found]
     .slice(0, limit)
-    .map(({ b }): Candidate => ({ kind: 'bookmark', id: `bookmark:${b.id}`, label: b.title, detail: `${t('cmd.signet-host', { host: hostOf(b.url) })}${b.tags.length > 0 ? ` · ${b.tags.map((tag) => `#${tag}`).join(' ')}` : ''}`, bookmarkId: b.id, ...(b.faviconUrl ? { faviconUrl: b.faviconUrl } : {}) }))
+    .map((b): Candidate => ({ kind: 'bookmark', id: `bookmark:${b.id}`, label: b.title, detail: `${t('cmd.signet-host', { host: hostOf(b.url) })}${b.tags.length > 0 ? ` · ${b.tags.map((tag) => `#${tag}`).join(' ')}` : ''}`, bookmarkId: b.id, ...(b === named ? { keyword: true as const } : {}), ...(b.faviconUrl ? { faviconUrl: b.faviconUrl } : {}) }))
 }
 
 /** The saved pages the query names (as a substring of the title or address, not by loose letters), best first: they come after the archive. */
