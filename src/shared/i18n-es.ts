@@ -4238,6 +4238,7 @@ export const es: Record<MessageKey, string> = {
   'profile-erase.impossible-d-effacer-les-cookies-et-le-stockage-reason-et-l-historique': 'No se pudieron borrar las cookies y el almacenamiento ({reason}) ni el historial de este perfil.',
   'profile-erase.impossible-de-nettoyer-les-profils.one': 'No se pudo limpiar {count} perfil: {ids}.',
   'profile-erase.impossible-de-nettoyer-les-profils.other': 'No se pudieron limpiar los perfiles {ids}.',
+  'profile-erase.pas-de-reponse-du-moteur': 'el motor no responde; si el sistema está pidiendo algo en pantalla, respóndalo y vuelva a intentarlo',
   'profile-recovery.il-semble-qu-un-ou-plusieurs-profils-espace': 'No se encuentran uno o varios de tus perfiles en este Mac. Lucium vuelve a usar tu perfil predeterminado para el espacio:',
   'profile-recovery.il-semble-qu-un-ou-plusieurs-profils-espace.hors-mac': 'No se encuentran uno o varios de tus perfiles en este equipo. Lucium vuelve a usar tu perfil predeterminado para el espacio:',
   'profile-recovery.il-semble-qu-un-ou-plusieurs-profils-espaces': 'No se encuentran uno o varios de tus perfiles en este Mac. Lucium vuelve a usar tu perfil predeterminado para los espacios:',

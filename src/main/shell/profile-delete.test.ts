@@ -6,6 +6,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { t } from '@shared/i18n'
 import { createInitialState, reduce, type Action } from '@shared/sidebar'
 import type { SidebarState } from '@shared/model'
 
@@ -27,6 +28,7 @@ vi.mock('electron-chrome-web-store', () => ({}))
 
 const { ElectronEngine } = await import('../engine/electron-engine')
 const { Browser } = await import('./browser')
+const { ERASE_LIMIT_MS } = await import('./profile-erase')
 const engineMethods = ElectronEngine.prototype as unknown as Record<string, (this: unknown, ...args: unknown[]) => unknown>
 const browserMethods = Browser.prototype as unknown as Record<string, (this: unknown, ...args: unknown[]) => unknown>
 
@@ -149,6 +151,30 @@ describe('the window, for a deleted profile', () => {
     expect(state().settings.profileNames).toEqual({ travail: 'Travail' })
     expect(state().settings.retiredProfileIds).toEqual([])
     error.mockRestore()
+  })
+
+  // Seen on a copy signed ad hoc (1.1.29): macOS asks for the keychain item of the cookies, Chromium's cookie store waits for the answer, and
+  // `clearData` neither resolves nor rejects. The deletion then waited for ever: profile still listed, nothing said, nothing logged.
+  it('gives up on an engine that never answers: the profile stays listed and the error says so', async () => {
+    dataFolder()
+    vi.useFakeTimers()
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { fake, state } = windowWithWork()
+    const real = engine()
+    fake['engine'] = Object.assign(real, { deleteProfileData: engineMethods['deleteProfileData']!.bind(real) })
+    holder.sessions.set('persist:profile-travail', { clearData: vi.fn(() => new Promise<never>(() => {})), clearAuthCache: vi.fn(async () => undefined), closeAllConnections: vi.fn(async () => undefined), getStoragePath: () => null })
+    let failure: string | null = null
+    void (browserMethods['deleteProfile']!.call(fake, 'travail') as Promise<void>).catch((thrown: Error) => (failure = thrown.message))
+    await vi.advanceTimersByTimeAsync(ERASE_LIMIT_MS - 1)
+    expect(failure).toBeNull()
+    await vi.advanceTimersByTimeAsync(1)
+    await vi.waitFor(() => expect(failure).not.toBeNull())
+    expect(failure).toContain(t('profile-erase.pas-de-reponse-du-moteur'))
+    expect(state().settings.profileNames).toEqual({ travail: 'Travail' })
+    expect(state().settings.retiredProfileIds).toEqual([])
+    expect(error).toHaveBeenCalledWith('[profile] cannot erase the cookies and storage of profile travail:', expect.any(Error))
+    error.mockRestore()
+    vi.useRealTimers()
   })
 
   it('refuses the default profile and a profile a space uses, and erases nothing', async () => {
