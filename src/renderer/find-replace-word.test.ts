@@ -8,7 +8,7 @@ import { installBridge, mount, type Mounted } from './dom.test-support'
 import { FindReplace } from './FindReplace'
 
 let mounted: Mounted | null = null
-let bridge: { find: ReturnType<typeof vi.fn>; findReplace: ReturnType<typeof vi.fn>; closeOverlay: ReturnType<typeof vi.fn> }
+let bridge: { find: ReturnType<typeof vi.fn>; findReplace: ReturnType<typeof vi.fn>; findEditable: ReturnType<typeof vi.fn>; closeOverlay: ReturnType<typeof vi.fn> }
 
 const field = (at: number): HTMLInputElement => mounted!.container.querySelectorAll('input')[at] as HTMLInputElement
 const type = (input: HTMLInputElement, value: string): void =>
@@ -16,11 +16,11 @@ const type = (input: HTMLInputElement, value: string): void =>
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, value)
     input.dispatchEvent(new Event('input', { bubbles: true }))
   })
-const pill = (): HTMLButtonElement => [...mounted!.container.querySelectorAll<HTMLButtonElement>('.fr-pill')].find((one) => one.textContent === t('find-replace.pastille-mot'))!
+const pill = (): HTMLButtonElement => [...mounted!.container.querySelectorAll<HTMLButtonElement>('.fr-option')].find((one) => one.getAttribute('aria-label') === t('find-replace.pastille-mot'))!
 
 beforeEach(() => {
   setLanguage('fr')
-  bridge = { find: vi.fn(), findReplace: vi.fn(async () => ''), closeOverlay: vi.fn() }
+  bridge = { find: vi.fn(), findReplace: vi.fn(async () => ''), findEditable: vi.fn(async () => true), closeOverlay: vi.fn() }
   installBridge(bridge)
   mounted = mount(createElement(FindReplace))
 })

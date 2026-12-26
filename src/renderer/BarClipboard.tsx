@@ -8,29 +8,22 @@ export function barNoticeText(notice: BarClipNotice | null): string {
   return notice.kind === 'problem' || notice.kind === 'told' ? notice.message : notice.kind === 'copied' ? t('cmd.copie') : notice.kind === 'empty' ? t('cmd.presse-papiers-vide') : t('cmd.colle')
 }
 
-/** One button of the head: its accessible name is the words of its tooltip, drawn above it. It takes no focus from the field when clicked, and is not in the Tab order (Tab on the field is the next filter; the keyboard has the same two commands under « Actions »). */
-function HeadButton({ name, icon, className, forced, onClick }: { name: string; icon: string; className: string; forced?: boolean; onClick: () => void }) {
-  return (
-    <button type="button" tabIndex={-1} className={`cb-head-btn ${className}`} aria-label={name} onMouseDown={(e) => e.preventDefault()} onClick={onClick}>
-      <Icon name={icon} />
-      <span className={forced ? 'cb-tip show' : 'cb-tip'} aria-hidden="true">
-        {name}
-      </span>
-    </button>
-  )
-}
-
 /**
- * « Copier l'adresse » and « Coller et aller », at the right of the field. The first is there only over a page (`onCopy`); the second is always there, and
- * the clipboard is read only when it is clicked.
+ * « Coller et aller », at the right of the field: its accessible name is the words of its tooltip. It takes no focus from the field when clicked and
+ * is not in the Tab order (Tab on the field is the next filter; the keyboard has the same command under « Actions »). The clipboard is read only when
+ * it is clicked. The address of the page is copied with ⌘C, which the foot of the bar says.
  */
-export function BarClipboardButtons({ notice, onCopy, onPasteAndGo }: { notice: BarClipNotice | null; onCopy: (() => void) | null; onPasteAndGo: () => void }) {
-  const copied = notice?.kind === 'copied' && notice.button === true
+export function BarClipboardButtons({ notice, onPasteAndGo }: { notice: BarClipNotice | null; onPasteAndGo: () => void }) {
   const empty = notice?.kind === 'empty'
+  const name = empty ? t('cmd.presse-papiers-vide') : t('cmd.coller-et-aller')
   return (
     <div className="cb-head-actions" role="group" aria-label={t('cmd.presse-papiers')}>
-      {onCopy && <HeadButton name={copied ? t('cmd.copie') : t('cmd.copier-l-adresse')} icon={copied ? 'check' : 'copy'} className={copied ? 'cb-head-copy done' : 'cb-head-copy'} onClick={onCopy} />}
-      <HeadButton name={empty ? t('cmd.presse-papiers-vide') : t('cmd.coller-et-aller')} icon="paste" className="cb-head-paste" forced={empty} onClick={onPasteAndGo} />
+      <button type="button" tabIndex={-1} className="cb-head-btn cb-head-paste" aria-label={name} onMouseDown={(e) => e.preventDefault()} onClick={onPasteAndGo}>
+        <Icon name="paste" />
+        <span className={empty ? 'cb-tip show' : 'cb-tip'} aria-hidden="true">
+          {name}
+        </span>
+      </button>
     </div>
   )
 }

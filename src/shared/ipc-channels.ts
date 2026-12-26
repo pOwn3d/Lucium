@@ -158,6 +158,7 @@ export const Channel = {
   importUndo: 'lucium:import-undo',
   openDiskAccessSettings: 'lucium:open-disk-access-settings',
   findReplace: 'lucium:find-replace',
+  findEditable: 'lucium:find-editable',
   translateText: 'lucium:translate-text',
   /** Local page translation (Page › Traduire cette page…): one request of the panel, one view back (see shared/translate-local.ts). */
   translate: 'lucium:translate',

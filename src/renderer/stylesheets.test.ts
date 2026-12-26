@@ -161,7 +161,8 @@ const MIGRATED: Record<string, { exempt?: RegExp[]; why?: string }> = {
   // Forced colours: system colour keywords only, inside `@media (forced-colors: active)` (forced-colors.test.ts).
   'forced-colors.css': {},
   // Density and shape (canvas X02): lengths only, every rule gated by an attribute of the root (density-shape.test.ts).
-  'density-shape.css': {}
+  'density-shape.css': {},
+  'document-offer.css': {}
 }
 
 /** The sheets that are not in the list, each for its reason: the two that define the colours (roles.css gives the old names the roles), and the split bar, which is checked on its own below. */

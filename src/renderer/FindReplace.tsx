@@ -19,11 +19,30 @@ export function FindReplace() {
   // The last replacement asked could not be made (the request failed): said until another one is asked.
   const [failed, setFailed] = useState(false)
   const input = useRef<HTMLInputElement>(null)
+  // The second line can be folded away.
+  const [replacing, setReplacing] = useState(true)
+  // Whether the page has a field to replace in; the reminder is said only when it has none. Unknown (null) until the page has answered.
+  const [editable, setEditable] = useState<boolean | null>(null)
   const typed = useRef(false)
 
   useEffect(() => {
     input.current?.focus()
     input.current?.select()
+  }, [])
+  useEffect(() => {
+    let stale = false
+    api()
+      .findEditable()
+      .then(
+        (found) => {
+          if (!stale) setEditable(found)
+        },
+        // Unknown: the reminder stays off rather than say something that may be false.
+        (error: unknown) => console.warn('[find] the page could not be asked for its fields:', error instanceof Error ? error.name : typeof error)
+      )
+    return () => {
+      stale = true
+    }
   }, [])
   const known = snapshot?.find?.text
   useEffect(() => {
@@ -58,7 +77,7 @@ export function FindReplace() {
         className="fr"
         role="search"
         aria-label={t('menu.trouver-et-remplacer')}
-        style={{ '--fr-shadow': `${FIND_REPLACE_PANEL.shadow}px`, width: FIND_REPLACE_PANEL.width, height: FIND_REPLACE_PANEL.height } as React.CSSProperties}
+        style={{ '--fr-shadow': `${FIND_REPLACE_PANEL.shadow}px`, width: FIND_REPLACE_PANEL.width, maxHeight: FIND_REPLACE_PANEL.height } as React.CSSProperties}
         onKeyDown={(e) => {
           if (e.key === 'Escape') {
             e.preventDefault()
@@ -67,6 +86,9 @@ export function FindReplace() {
         }}
       >
         <div className="fr-line">
+          <button className="fr-btn fr-fold" title={t('find-replace.afficher-le-remplacement')} aria-label={t('find-replace.afficher-le-remplacement')} aria-expanded={replacing} onClick={() => setReplacing(!replacing)}>
+            <SizedIcon name={replacing ? 'chevron' : 'chevron-right'} size={11} />
+          </button>
           <span className="fr-icon">
             <SizedIcon name="search" size={13} />
           </span>
@@ -88,7 +110,31 @@ export function FindReplace() {
               if (searching) step(!e.shiftKey)
             }}
           />
-          {searching && <span className="fr-count" aria-live="polite">{t('find-replace.position', { current: find?.ordinal ?? 0, total: matches })}</span>}
+          <span className="fr-count" aria-live="polite">{t('find-replace.position', { current: searching ? (find?.ordinal ?? 0) : 0, total: searching ? matches : 0 })}</span>
+          <button
+            className={`fr-btn fr-option ${matchCase ? 'on' : ''}`}
+            title={t('find-replace.respecter-la-casse')}
+            aria-label={t('find-replace.respecter-la-casse')}
+            aria-pressed={matchCase}
+            onClick={() => {
+              setMatchCase(!matchCase)
+              if (searching) act.find(text, { ...options, matchCase: !matchCase })
+            }}
+          >
+            Aa
+          </button>
+          <button
+            className={`fr-btn fr-option fr-word ${wholeWord ? 'on' : ''}`}
+            title={t('find-replace.pastille-mot')}
+            aria-label={t('find-replace.pastille-mot')}
+            aria-pressed={wholeWord}
+            onClick={() => {
+              setWholeWord(!wholeWord)
+              if (searching) act.find(text, { matchCase, ...(wholeWord ? {} : { wholeWord: true }) })
+            }}
+          >
+            ab|
+          </button>
           <button className="fr-btn" title={t('panels.occurrence-precedente')} aria-label={t('panels.occurrence-precedente')} disabled={matches === 0} onMouseDown={(e) => e.preventDefault()} onClick={() => step(false)}>
             <SizedIcon name="chevron-up" size={11} />
           </button>
@@ -99,56 +145,39 @@ export function FindReplace() {
             <SizedIcon name="close" size={10} />
           </button>
         </div>
-        <div className="fr-line">
-          <input
-            className="fr-input fr-replacement"
-            value={replacement}
-            placeholder={t('find-replace.remplacer-par')}
-            aria-label={t('find-replace.remplacer-par-2')}
-            spellCheck={false}
-            onChange={(e) => setReplacement(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key !== 'Enter') return
-              e.preventDefault()
-              void replace(e.altKey)
-            }}
-          />
-          {failed && (
-            <span className="fr-failure" role="alert">
-              {t('find-replace.remplacement-impossible')}
-            </span>
-          )}
-          <button className="fr-text" disabled={!searching || matches === 0} onClick={() => void replace(false)} title={t('find-replace.remplacer-la-prochaine-occurrence')}>
-            {t('find-replace.remplacer')}
-          </button>
-          <button className="fr-text" disabled={!searching || matches === 0} onClick={() => void replace(true)} title={t('find-replace.remplacer-toutes-les-occurrences')} aria-label={t('find-replace.tout-remplacer')}>
-            {matches > 0 ? t('find-replace.tout-nombre', { count: matches }) : t('history-days.tout')}
-          </button>
-        </div>
-        <div className="fr-line fr-options">
-          <button
-            className={`fr-pill ${matchCase ? 'on' : ''}`}
-            aria-label={t('find-replace.respecter-la-casse')}
-            aria-pressed={matchCase}
-            onClick={() => {
-              setMatchCase(!matchCase)
-              if (searching) act.find(text, { ...options, matchCase: !matchCase })
-            }}
-          >
-            {t('find-replace.pastille-casse')}
-          </button>
-          <button
-            className={`fr-pill ${wholeWord ? 'on' : ''}`}
-            aria-pressed={wholeWord}
-            onClick={() => {
-              setWholeWord(!wholeWord)
-              if (searching) act.find(text, { matchCase, ...(wholeWord ? {} : { wholeWord: true }) })
-            }}
-          >
-            {t('find-replace.pastille-mot')}
-          </button>
-          <span className="fr-limit">{t('find-replace.champs-modifiables')}</span>
-        </div>
+        {replacing && (
+          <div className="fr-line">
+            <input
+              className="fr-input fr-replacement"
+              value={replacement}
+              placeholder={t('find-replace.remplacer-par')}
+              aria-label={t('find-replace.remplacer-par-2')}
+              spellCheck={false}
+              onChange={(e) => setReplacement(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key !== 'Enter') return
+                e.preventDefault()
+                void replace(e.altKey)
+              }}
+            />
+            {failed && (
+              <span className="fr-failure" role="alert">
+                {t('find-replace.remplacement-impossible')}
+              </span>
+            )}
+            <button className="fr-text" disabled={!searching || matches === 0} onClick={() => void replace(false)} title={t('find-replace.remplacer-la-prochaine-occurrence')}>
+              {t('find-replace.remplacer')}
+            </button>
+            <button className="fr-text" disabled={!searching || matches === 0} onClick={() => void replace(true)} title={t('find-replace.remplacer-toutes-les-occurrences')} aria-label={t('find-replace.tout-remplacer')}>
+              {matches > 0 ? t('find-replace.tout-nombre', { count: matches }) : t('history-days.tout')}
+            </button>
+          </div>
+        )}
+        {editable === false && (
+          <div className="fr-line fr-options">
+            <span className="fr-limit">{t('find-replace.champs-modifiables')}</span>
+          </div>
+        )}
       </div>
     </div>
   )

@@ -420,3 +420,15 @@ body .palette.cb-little .palette-close {
   position: relative; flex: none; width: 26px; height: 26px; margin-left: -2px; display: grid; place-items: center; color: var(--text-2); -webkit-app-region: no-drag;
 }
 body .palette.cb-little .palette-close:hover { border-radius: var(--r-petit); background: var(--survol); }
+
+/* The completion of an address stays selected (the next letter replaces it) and is drawn as grey text, not as a selection. */
+body:is(.overlay, .little) .palette:not(.cb-little) .palette-input.completing::selection { background: transparent; color: var(--texte-3); }
+body:is(.overlay, .little) .palette:not(.cb-little) .cb-n { font-variant-numeric: tabular-nums; }
+body:is(.overlay, .little) .palette:not(.cb-little) .results li.cb-nothing { display: flex; align-items: center; gap: var(--e-2); color: var(--texte-2); }
+body:is(.overlay, .little) .palette:not(.cb-little) .cb-row-actions { flex: none; margin-left: auto; display: inline-flex; align-items: center; gap: var(--e-2); color: var(--texte-2); font-size: var(--t-aide); white-space: nowrap; }
+
+/* The mini window: the space in a pill of the field, the title cut at its end only, a line of keys at the foot. */
+.palette.cb-little .cb-space-pill { flex: none; padding: 2px 8px; border-radius: 999px; background: var(--tile); color: var(--text-2); font-size: var(--t-xs); white-space: nowrap; }
+.palette.cb-little .results .label { flex: 0 1 auto; max-width: none; min-width: 0; }
+.palette.cb-little .results .detail { flex: none; }
+.palette.cb-little .cb-foot { display: flex; flex: none; gap: var(--sp-3); padding: var(--sp-2) var(--sp-3); border-top: 1px solid var(--line); color: var(--text-2); font-size: var(--t-xs); white-space: nowrap; }

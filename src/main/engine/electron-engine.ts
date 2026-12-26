@@ -1,6 +1,7 @@
 // The engine port implemented with Electron (types.ts is the port). The class ElectronEngine is a chain of layers, one file each, from
 // electron-engine-base.ts to this one (the order: docs/architecture.md); this last one makes the pages and the private contexts.
 
+import { offerFor } from './document-offer'
 import { confinePage } from './confine-page'
 import type { PageConfine } from './port-engine'
 import { existsSync, readdirSync } from 'node:fs'
@@ -67,6 +68,8 @@ export class ElectronEngine extends ElectronEngineDownloads implements Engine {
     if (opts.confine) confinePage(wc, opts.confine)
     // While the JSON viewer is on, the documents of the page are looked at as they load (nothing is bound while it is off).
     this.jsonViewer.attach(wc)
+    // A raw JSON or Markdown file gets a band that offers to lay it out (only those addresses are looked at).
+    wc.on('did-finish-load', () => void offerFor(wc, this.jsonViewer.enabled))
     // A tab dragged onto another window takes its page there: the window, and the one the extension runtime of Lucium sees the tab in (`tabMeta`).
     const relocate = (windowId: string | undefined): BrowserWindow | undefined => {
       const next = this.getWindow(windowId)

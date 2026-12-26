@@ -1,6 +1,7 @@
 // A layer of the class ElectronEngine (electron-engine.ts; the order of the layers: docs/architecture.md). Loading, listing and removing the extensions,
 // their workers and their console.
 
+import { declaredAccess } from '@shared/extensions-popover'
 import { readFileSync } from 'node:fs'
 import { join, resolve, sep } from 'node:path'
 import { app, BrowserWindow, type ServiceWorkerMain, type Session, type WebContents } from 'electron'
@@ -90,7 +91,8 @@ export abstract class ElectronEngineExtensions extends ElectronEngineNetwork {
   }
 
   listExtensions(): ExtensionInfo[] {
-    return [...this.loaded.values()]
+    // The access is read from the manifest in force, which a grant made since the load has widened.
+    return [...this.loaded.entries()].map(([key, info]) => ({ ...info, siteAccess: declaredAccess(this.manifests.get(key) ?? this.known.get(key)?.manifest) }))
   }
 
   listAllExtensions(): ExtensionInfo[] {
@@ -98,7 +100,8 @@ export abstract class ElectronEngineExtensions extends ElectronEngineNetwork {
       const update = this.webStore.pendingUpdate(entry.info.profileId, entry.info.id)
       const granted = this.optionalGrants.granted(entry.info.profileId, entry.info.id)
       const grantedCount = granted.permissions.length + granted.origins.length
-      return { ...(this.loaded.get(key) ?? entry.info), enabled: this.loaded.has(key), ...(update ? { update } : {}), ...(grantedCount > 0 ? { grantedCount } : {}) }
+      const siteAccess = declaredAccess(this.manifests.get(key) ?? entry.manifest)
+      return { ...(this.loaded.get(key) ?? entry.info), siteAccess, enabled: this.loaded.has(key), ...(update ? { update } : {}), ...(grantedCount > 0 ? { grantedCount } : {}) }
     })
   }
 

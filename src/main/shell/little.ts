@@ -697,6 +697,8 @@ export class LittleArc {
         }
         // "go:<text>", from the bar of the first state: what the user typed.
         if (command.startsWith('go:')) return little.state.bar || !little.page ? this.go(little, command.slice(3)) : undefined
+        // "main:<text>", from the bar of the first state (⌘↩): the page opens in the main window and this window, which has no page, goes away.
+        if (command.startsWith('main:')) return little.state.bar ? this.goToMain(little, command.slice(5)) : undefined
         // "goto-tab:<tab id>", from the "Onglets ouverts" of the bar: only a tab that is there and is not a private one.
         const tab = gotoTabTarget(command)
         if (tab) return this.gotoTab(little, tab)
@@ -705,6 +707,14 @@ export class LittleArc {
         if (target && this.deps.store.get().spaces.some((space) => space.id === target)) this.promote(little, target)
       }
     }
+  }
+
+  private goToMain(little: LittleWindow, input: string): void {
+    if (input.trim() === '' || input.length > TAB_URL_MAX) return
+    this.deps.browser.submitUrl(input, 'new')
+    this.cleanup(little, false)
+    if (!little.win.isDestroyed()) little.win.close()
+    this.deps.focusMain()
   }
 
   /** The bar of the first state chose an open tab: the main window goes to it and this window, which has no page, goes away without a trace in the archive. */
