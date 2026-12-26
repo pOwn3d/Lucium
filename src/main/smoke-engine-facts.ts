@@ -7,7 +7,8 @@
 //  - 69  a PDF form: type into the field of a form in the viewer of Chromium, save, and look for the value in the saved file.
 //  - 39  Encrypted Client Hello: one page of a third party (crypto.cloudflare.com) says whether the server name left encrypted. Off unless
 //        LUCIUM_SMOKE_ECH=1: it is the only check that leaves this Mac.
-//  - 73  parallel downloads: does Chromium fetch a file in parts when the resumption of downloads (which switches that feature off) is not on?
+//  - 73  parallel downloads: does Chromium fetch a file in parts when the resumption of downloads (which switches that feature off) is not on,
+//        and is the saved file the one served? The server is slow on purpose: Chromium only splits a download with more than 2 s left.
 // A check is green when the measure could be made, whatever it found; the finding is its detail, and the line LUCIUM_SMOKE_ENGINE_FACTS printed
 // at the end (also kept in the report of the run as `engineFacts`). The tab, the temporary folder of downloads and the server are the only outside
 // world, and all are put back. The pure part is in smoke-engine-facts-kit.ts. `LUCIUM_SMOKE_ONLY=engine-facts` runs this file alone.
@@ -46,7 +47,8 @@ const waitFor = waiterOf(15_000, 100)
 
 const PDF_VIEWER = 'chrome-extension://mhjfbmdgcfjbbpaeojofohoefgiehjai/'
 const MIB = 1024 * 1024
-const BIG = Buffer.alloc(12 * MIB, 7)
+// Patterned, so that a hole or a part written at the wrong place shows when the saved file is compared.
+const BIG = Buffer.from(Uint32Array.from({ length: 6 * MIB }, (_, index) => index).buffer)
 const LAST_MODIFIED = 'Wed, 01 Jan 2025 00:00:00 GMT'
 
 /** Everything the suite found, by measure: kept in the report of the run and printed in one line. */
@@ -93,14 +95,14 @@ export async function smokeEngineFacts(ctx: SmokeContext, check: CheckFn, facts:
       }
       const timer = setInterval(() => {
         if (res.destroyed) return close()
-        const next = Math.min(position + 256 * 1024, to + 1)
+        const next = Math.min(position + 128 * 1024, to + 1)
         res.write(BIG.subarray(position, next))
         position = next
         if (position > to) {
           close()
           res.end()
         }
-      }, 15)
+      }, 50)
       res.on('close', close)
       return
     }
@@ -223,7 +225,8 @@ export async function smokeEngineFacts(ctx: SmokeContext, check: CheckFn, facts:
       page.wc.downloadURL(`${base}/big.bin`)
       const done = await waitFor(() => browser.snapshot().downloads.length > before && ['completed', 'interrupted', 'cancelled'].includes(browser.snapshot().downloads[0]?.state ?? ''), 60_000)
       if (!done) return { ok: false, state: 'unreadable', detail: 'the download did not end in 60 s' }
-      return parallelVerdict({ ranges, mostOpen }, false)
+      const saved = browser.snapshot().downloads[0]!
+      return parallelVerdict({ ranges, mostOpen, intact: saved.state === 'completed' && readFileSync(saved.path).equals(BIG) }, false)
     })
   } finally {
     for (const id of opened.splice(0)) browser.dispatch({ type: 'tab/close', id })

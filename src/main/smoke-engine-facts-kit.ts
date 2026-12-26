@@ -216,6 +216,8 @@ export function echVerdict(text: unknown): FactVerdict {
 export interface DownloadSeen {
   ranges: ReadonlyArray<string | undefined>
   mostOpen: number
+  /** Whether the saved file holds exactly the bytes served. */
+  intact?: boolean
 }
 
 /** Whether Chromium fetched the file in parts (several streams at once, or several different starts), or in one stream. */
@@ -224,5 +226,6 @@ export function parallelVerdict(seen: DownloadSeen, singleStream: boolean): Fact
   const starts = new Set(seen.ranges.map((range) => /^bytes=(\d+)-/.exec(range ?? '')?.[1] ?? 'whole'))
   const facts = `${seen.ranges.length} request(s), ${starts.size} different start(s) [${[...starts].join(', ')}], most streams open at once ${seen.mostOpen}`
   if (seen.ranges.length === 0) return { ok: false, state: 'unreadable', detail: 'the server saw no request' }
+  if (seen.intact === false) return { ok: false, state: 'damaged', detail: `the saved file is not the one served: ${facts}` }
   return { ok: true, state: seen.mostOpen > 1 || starts.size > 1 ? 'parallel' : 'single-stream', detail: facts }
 }
