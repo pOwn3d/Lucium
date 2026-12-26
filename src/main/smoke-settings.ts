@@ -294,10 +294,9 @@ export async function smokeSettings(ctx: SmokeContext, check: Check): Promise<vo
   await section('the shortcuts pane', async () => {
     const wc = await openPane('keyboard', 'Clavier et souris', 'shortcuts')
     await waitRect(wc, '.shortcut-row')
-    check('the list opens on every shortcut, under “Raccourcis par défaut”', (await textOf(wc, '.shortcuts-head')) === 'Raccourcis par défaut')
-    const labels = await evaluate<string[]>(wc, `[...document.querySelectorAll('section[aria-label="Tous les raccourcis"] .shortcut-label')].map((l) => l.firstChild.textContent)`)
-    const sorted = [...labels].sort((a, b) => a.localeCompare(b, 'fr', { sensitivity: 'base' }))
-    check('…alphabetically', labels.length > 30 && JSON.stringify(labels) === JSON.stringify(sorted), labels.slice(0, 4).join(' | '))
+    check('the list opens on every shortcut, by group of commands', (await evaluate<number>(wc, `document.querySelectorAll('.shortcuts-group').length`)) > 1)
+    const groups = await evaluate<string[][]>(wc, `[...document.querySelectorAll('.shortcuts-list section')].map((s) => [...s.querySelectorAll('.shortcut-label')].map((l) => l.firstChild.textContent))`)
+    check('…alphabetically in each group', groups.flat().length > 30 && groups.every((labels) => JSON.stringify(labels) === JSON.stringify([...labels].sort((a, b) => a.localeCompare(b, 'fr', { sensitivity: 'base' })))), groups[0]?.slice(0, 4).join(' | '))
     await setValue(wc, '.shortcuts-search input[type=search]', 'xyzzy')
     check('a search with no match says “Aucun raccourci”', (await waitFor(async () => (await textOf(wc, '.shortcut-empty')) === 'Aucun raccourci')) && (await evaluate<number>(wc, `document.querySelectorAll('.shortcut-row').length`)) === 0)
     await setValue(wc, '.shortcuts-search input[type=search]', 'epingler')

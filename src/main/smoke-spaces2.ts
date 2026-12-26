@@ -24,7 +24,7 @@ import type { Settings } from '@shared/model'
 import { showMenu } from './shell/context-menus'
 import { setImageChooserForTest } from './shell/space-images-electron'
 import type { SmokeContext } from './smoke'
-import { chooseInDropDown, noteCheck, recorderOf, requestAnswered, sleep, steadyValue, tabCardProbe, waiterOf, opensslCommand, FACTS, onMac } from './smoke-kit'
+import { noteCheck, recorderOf, requestAnswered, sleep, steadyValue, tabCardProbe, waiterOf, opensslCommand, FACTS, onMac } from './smoke-kit'
 import { frenchSpaces } from '@shared/french-typography'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
@@ -310,15 +310,15 @@ export async function smokeSpaces2(ctx: SmokeContext, check: Check): Promise<voi
       const off = await waitFor(() => settings()[key] === false, 3000)
       check(`settings: a real click on "${label}…" turns ${key} on, and another off`, on && off)
     }
-    // « Côté de la barre latérale »: a menu « À gauche / À droite » that writes sidebarRight, chosen as a person chooses an entry.
+    // « Côté de la barre latérale »: two segments « À gauche / À droite » that write sidebarRight.
     check('settings: the page appearance is shown', await showPage('appearance'))
-    const sideSelector = '.settings-content .pref-row[data-setting="sidebarRight"]:not([data-mirror]) [role="combobox"]'
+    const sideSelector = '.settings-content .pref-row[data-setting="sidebarRight"]:not([data-mirror]) [role="radiogroup"]'
     const side = `document.querySelector(${JSON.stringify(sideSelector)})`
-    const chooseSide = (value: 'true' | 'false') => evaluate<string>(sw, chooseInDropDown(sideSelector, value))
-    const sideMenu = await evaluate<{ label: string; options: string[]; value: string } | null>(sw, `(() => { const el = ${side}; if (!el) return null; const list = document.getElementById(el.getAttribute('aria-controls') ?? ''); return { label: el.getAttribute('aria-label') ?? '', options: [...(list?.querySelectorAll('[role="option"]') ?? [])].map((o) => o.textContent), value: el.dataset.value ?? '' } })()`)
-    check('settings: « Côté de la barre latérale » is a menu « À gauche / À droite », on the left', sideMenu?.label === 'Côté de la barre latérale' && JSON.stringify(sideMenu.options) === JSON.stringify(['À gauche', 'À droite']) && sideMenu.value === 'false' && settings().sidebarRight === false, JSON.stringify(sideMenu))
-    const right = (await chooseSide('true')) === 'ok' && (await waitFor(() => settings().sidebarRight === true, 3000))
-    const left = (await chooseSide('false')) === 'ok' && (await waitFor(() => settings().sidebarRight === false, 3000))
+    const chooseSide = (label: 'À gauche' | 'À droite') => evaluate<boolean>(sw, `(() => { const b = [...(${side}?.querySelectorAll('[role="radio"]') ?? [])].find((o) => o.textContent === ${JSON.stringify(label)}); b?.click(); return !!b })()`)
+    const sideSegments = await evaluate<{ label: string; options: string[]; checked: string } | null>(sw, `(() => { const el = ${side}; if (!el) return null; const all = [...el.querySelectorAll('[role="radio"]')]; return { label: el.getAttribute('aria-label') ?? '', options: all.map((o) => o.textContent), checked: all.find((o) => o.getAttribute('aria-checked') === 'true')?.textContent ?? '' } })()`)
+    check('settings: « Côté de la barre latérale » shows its two sides, « À gauche » chosen', sideSegments?.label === 'Côté de la barre latérale' && JSON.stringify(sideSegments.options) === JSON.stringify(['À gauche', 'À droite']) && sideSegments.checked === 'À gauche' && settings().sidebarRight === false, JSON.stringify(sideSegments))
+    const right = (await chooseSide('À droite')) && (await waitFor(() => settings().sidebarRight === true, 3000))
+    const left = (await chooseSide('À gauche')) && (await waitFor(() => settings().sidebarRight === false, 3000))
     check('settings: « À droite » turns sidebarRight on, and « À gauche » off', right && left)
     /** The names of the switches of the group titled `title` on the page shown. */
     const switchesIn = (title: string) =>

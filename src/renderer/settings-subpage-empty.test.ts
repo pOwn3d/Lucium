@@ -95,3 +95,25 @@ describe('a subpage whose function is off', () => {
     expect(window.querySelector('.lu-empty')).toBeNull()
   })
 })
+
+describe('a subpage with nothing in it', () => {
+  it('says once that no permission is remembered, and keeps the field that adds an autoplay', async () => {
+    const window = await open('#protection/permissions')
+    expect(window.querySelectorAll('main .lu-empty')).toHaveLength(1)
+    expect(window.textContent).toContain(t('settings.aucune-autorisation-titre'))
+    expect(window.textContent).toContain(t('site-privacy-settings.ajouter-lecture-automatique'))
+    expect(window.textContent).not.toContain(t('site-privacy-settings.aucun-site-au-son-coupe'))
+  })
+
+  it('keeps the three lists as soon as one holds a site', async () => {
+    const window = await open('#protection/permissions', { siteMuted: ['exemple.org'] })
+    expect(window.querySelector('main .lu-empty')).toBeNull()
+    expect(window.textContent).toContain('exemple.org')
+    expect(window.textContent).toContain(t('site-privacy-settings.aucun-site-n-a-de-reglage-propre'))
+  })
+
+  it('shows the watching of pages, on with no page, as a whole empty page', async () => {
+    const window = await open('#features/pagewatches', { pageWatch: true })
+    expect(window.querySelector('main .lu-empty')!.textContent).toContain(t('settings.aucune-page-surveillee-titre'))
+  })
+})

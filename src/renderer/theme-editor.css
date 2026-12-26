@@ -17,20 +17,33 @@
 /* The secondary grey, not a faded accent: at 0.4 opacity the label of a disabled link could not be read. */
 .theme-pop .tp-link:disabled { color: var(--text-3); opacity: 1; cursor: default; } /* opacity: `button:disabled` of styles.css fades it otherwise */
 
-/* the ready themes: a row of named pills, and the whole list once « Tous les thèmes » is open */
-.theme-pop .tp-list { display: grid; gap: 2px; max-height: 232px; overflow-y: auto; scrollbar-width: thin; }
+/* the three tabs */
+.theme-pop .tp-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; padding: 2px; border-radius: var(--r-m); background: var(--tile); }
+.theme-pop .tp-tabs button { min-height: var(--target); padding: 0 var(--sp-2); border: 0; border-radius: var(--r-s); background: transparent; color: var(--text-2); font: inherit; font-size: var(--t-s); cursor: pointer; }
+.theme-pop .tp-tabs button[aria-selected='true'] { background: var(--surface); color: var(--text); font-weight: var(--w-semibold); }
+.theme-pop .tp-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-2); align-content: start; }
+.theme-pop .tp-panel[hidden] { display: none; }
+.theme-pop .tp-mode { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); font-size: var(--t-s); color: var(--text-2); }
+.theme-pop .tp-everywhere { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; font-size: var(--t-s); color: var(--text); }
+
+/* the ready themes: cards, four across, the whole list by light and dark once « Les 20 thèmes » is open */
+.theme-pop .tp-list.all { max-height: 260px; overflow-y: auto; scrollbar-width: thin; }
+.theme-pop .tp-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-2); padding: 2px; }
 .theme-pop .tp-group { margin: var(--sp-2) 6px 2px; font-size: var(--t-s); font-weight: var(--w-semibold); letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-3); }
-.theme-pop .tp-theme { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: var(--sp-2); width: 100%; min-height: var(--target); padding: 2px 6px; border: 0; border-radius: var(--r-s); background: transparent; color: var(--text); font: inherit; font-size: var(--t-s); text-align: left; cursor: pointer; }
-.theme-pop .tp-theme i { width: 20px; height: 20px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--line-strong); }
-.theme-pop .tp-theme span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.theme-pop .tp-theme { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px; width: 100%; min-height: var(--target); padding: var(--sp-2) 4px; border: 1px solid var(--line); border-radius: var(--r-s); background: transparent; color: var(--text); font: inherit; font-size: var(--t-s); text-align: center; cursor: pointer; }
+.theme-pop .tp-theme i { flex: none; width: 34px; height: 24px; border-radius: var(--r-s); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.theme-pop .tp-theme span { max-width: 100%; line-height: 1.2; overflow-wrap: anywhere; }
 .theme-pop .tp-theme small { color: var(--text-3); font-size: var(--t-s); }
 .theme-pop .tp-theme:hover, .theme-pop .tp-theme:focus-visible { background: var(--tile); }
-.theme-pop .tp-theme[aria-pressed='true'] { background: var(--accent-soft); }
+.theme-pop .tp-theme[aria-pressed='true'] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); background: var(--accent-soft); }
+/* A style kept is a line: its pastille, its name, and its two actions beside. */
+.theme-pop .tp-style .tp-theme { flex-direction: row; justify-content: flex-start; padding: 2px 6px; border-color: transparent; text-align: left; }
+.theme-pop .tp-style .tp-theme i { width: 20px; height: 20px; border-radius: 50%; }
+.theme-pop .tp-ready { justify-self: start; display: inline-flex; align-items: center; gap: 4px; }
 /* On a tile or on the tint of the chosen theme, the small word takes the secondary text: the grey of a help text is measured on a plain surface. */
 .theme-pop .tp-theme:hover small, .theme-pop .tp-theme:focus-visible small, .theme-pop .tp-theme[aria-pressed='true'] small { color: var(--text-2); }
 .theme-pop .tp-theme:focus-visible { outline-offset: -2px; }
 .theme-pop .tp-hint { margin: var(--sp-1) 0 0; font-size: var(--t-s); color: var(--text-3); }
-.theme-pop .tp-label .tp-all { display: inline-flex; align-items: center; gap: 4px; margin: 0 0 0 var(--sp-2); }
 /* The background of the bar: the segment, the videos six across with their name under, and the rows of « Lecture ». */
 .theme-pop .tp-videos { display: grid; grid-template-columns: repeat(6, minmax(0, 62px)); gap: 10px; }
 .theme-pop .tp-video { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; padding: 0; border: 0; background: transparent; color: var(--text); font: inherit; cursor: pointer; }
@@ -50,7 +63,6 @@
 @media (prefers-reduced-motion: reduce) { :where(.theme-pop) input[type='checkbox'][role='switch'], :where(.theme-pop) input[type='checkbox'][role='switch']::after { transition: none; } }
 .theme-pop .tp-more summary { min-height: var(--target); display: flex; align-items: center; font-size: var(--t-s); color: var(--text-2); cursor: pointer; }
 .theme-pop p.tp-readability { margin: var(--sp-2) 0 0; padding: 10px var(--sp-3); border-radius: var(--r-s); background: var(--surface-2); font-size: var(--t-s); color: var(--text-2); }
-.theme-pop .tp-links { display: flex; gap: var(--sp-3); }
 
 /* the colour to start from: named swatches, the chosen one ringed in the text colour */
 .theme-pop .tp-swatches { display: flex; flex-wrap: wrap; gap: 6px; }

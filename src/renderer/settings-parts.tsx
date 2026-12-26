@@ -307,21 +307,6 @@ export function SubpageEmpty({ id, icon, title, text, action }: { id: SettingsSu
   )
 }
 
-/**
- * The one mention of a page whose rows are set for the profile of the space on screen (SPEC § 8.3): « Pour le profil « Perso » », in place of the mark
- * every such row used to carry. The other profiles are set in Profils, which the button leads to (`onChange`).
- */
-export function ProfileNote({ name, onChange }: { name: string; onChange: () => void }) {
-  return (
-    <p className="pref-profile" title={t('settings.profile-chip-title')}>
-      <span>{t('settings.profile-note', { name })}</span>
-      <button type="button" className="pref-profile-change" onClick={onChange}>
-        {t('settings.profile-note-change')}
-      </button>
-    </p>
-  )
-}
-
 /** In the results of a search, the way to the row where it lives: "Ouvrir dans Vie privée › Bloqueur". Null outside a search, or outside a category. */
 function OpenIn({ settingKey }: { settingKey?: string }) {
   const { searching, jump } = useContext(SearchingContext)
@@ -362,7 +347,7 @@ interface RowMarks {
   placement?: RowPlacement
   searchKey?: SearchId
   mirror?: boolean
-  /** The row is set for this profile (the one of the space on screen): its page says so once (`ProfileNote`), the row only carries the name. */
+  /** The row is set for this profile (the one of the space on screen): the title bar of the window says so once (`ProfileSelector`), the row only carries the name. */
   profile?: string
   scope?: RowScope
 }

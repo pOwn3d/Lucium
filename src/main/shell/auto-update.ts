@@ -84,7 +84,7 @@ export class AutoUpdater {
     const dropped = await this.dropWithdrawn(answer)
     const told = dropped ? { dropped } : {}
     const outcome = updateOutcome(this.deps.version, feed, answer, this.deps.target ?? currentFeedTarget())
-    rememberUpdateLook(outcome.kind)
+    rememberUpdateLook(outcome.kind, true)
     if (outcome.kind === 'available') {
       // The feed says the flaw is exploited and this version fixes it (shared/update-check.ts): the notice is not held back by the cap.
       const urgent = urgentSecurityFix(answer.ok ? answer.json : null, this.deps.version, outcome.offer.version)

@@ -41,6 +41,8 @@ export const Channel = {
   showAppMenu: 'lucium:show-app-menu',
   setPhonePreview: 'lucium:set-phone-preview',
   togglePhonePreview: 'lucium:toggle-phone-preview',
+  /** « Surveiller la page actuelle » of the Settings: no argument, the main process reads the tab on screen. */
+  watchCurrentPage: 'lucium:watch-current-page',
   downloadAction: 'lucium:download-action',
   /** A finished download dragged out of the window: its id, never a path. */
   dragDownload: 'lucium:drag-download',

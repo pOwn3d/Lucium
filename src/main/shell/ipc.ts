@@ -443,6 +443,11 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
     if (shownTab(id)) browser.togglePhonePreview(id)
   })
 
+  // The button of the Settings: the page is the one the main process has on screen, never one the message names. `watchPage` refuses the rest.
+  on<[]>(Channel.watchCurrentPage, () => {
+    void browser.watchPage(false).catch((error: unknown) => console.error('[page watch] cannot watch the page on screen:', error))
+  })
+
   on<[string, DownloadCommand]>(Channel.downloadAction, (id, command) => {
     if (typeof id !== 'string' || !DOWNLOAD_COMMANDS.has(command)) return
     const path = browser.downloadPath(id)

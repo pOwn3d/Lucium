@@ -66,8 +66,8 @@ export function ThemeStyles({ styles, theme, choose, preview, endPreview }: Them
       .dispatch(naming.id === null ? { type: 'style/add', name, theme } : { type: 'style/rename', id: naming.id, name })
       .catch((error: unknown) => failed('saving a style', error))
   }
-  // The shell owns the dialogs and the files: it answers with the sentence to show (nothing when the person closed the dialog).
-  const file = (request: Extract<ThemeRequest, { kind: 'export-style' | 'import-style' }>) => {
+  // The shell owns the dialogs and the files: it answers with the sentence to show (nothing when the person closed the dialog). Importing is in the « ⋯ » menu of the panel.
+  const file = (request: Extract<ThemeRequest, { kind: 'export-style' }>) => {
     setNotice(null)
     void api()
       .themeCode(request)
@@ -148,11 +148,6 @@ export function ThemeStyles({ styles, theme, choose, preview, endPreview }: Them
         </ul>
       )}
       {full && <p className="tp-hint">{t('theme-styles.la-liste-est-pleine', { max: THEME_STYLES_MAX })}</p>}
-      <div className="tp-links">
-        <button type="button" className="tp-link" disabled={full} onClick={() => file({ kind: 'import-style' })}>
-          {t('theme-styles.importer')}
-        </button>
-      </div>
       {!naming && said}
     </section>
   )

@@ -57,6 +57,7 @@ export const SETTINGS_PLACES = {
   httpsOnly: { key: 'httpsOnly', group: 'privacy-settings.protection-du-reseau' },
   clearOnClose: { key: 'siteDataClearOnClose' },
   autoUpdate: { key: 'autoUpdate' },
+  sitePermissions: { key: 'siteAutoplay' },
   forgetUnusedPermissions: { key: 'forgetUnusedPermissionsDays', group: 'settings.autorisations-memorisees' },
   webHardware: { key: 'webHardware', group: 'hardware-settings.api-materielles-du-web' },
   passwords: { key: 'passwordManager', group: 'passwords-panel.mots-de-passe' },
@@ -75,6 +76,10 @@ export const SETTINGS_PLACES = {
   summary: { page: 'features', group: 'ollama-settings.title' },
   // « Découvrir Lucium » (shared/discover.ts) says where to switch on the functions it presents
   protection: { page: 'protection' },
+  httpsUpgrade: { key: 'httpsUpgrade', group: 'privacy-settings.confidentialite-renforcee' },
+  sendGpc: { key: 'sendGpc', group: 'privacy-settings.confidentialite-renforcee' },
+  stripTrackingParams: { key: 'stripTrackingParams', group: 'privacy-settings.confidentialite-renforcee' },
+  reduceFingerprint: { key: 'reduceFingerprint', group: 'guard-settings.protection-renforcee-des-pages' },
   pageIndex: { key: 'pageContentIndex' },
   historyKeep: { key: 'historyKeepDays' },
   pictureInPicture: { key: 'autoPictureInPicture' },

@@ -114,16 +114,19 @@ export function ReadyStyles({ snapshot, update }: { snapshot: UiSnapshot; update
               <span className="style-summary">{summaryOf(style.look)}</span>
             </button>
           ))}
+        </div>
+        {/* A link, not a fifth card: it keeps a style, it does not apply one. */}
+        <div className="style-keep">
           <button
             type="button"
-            className="style-card keep"
+            className="link-button"
+            title={t('styles.keep-hint')}
             onClick={() => {
               update({ savedLook: current })
               notify?.({ text: t('styles.kept') })
             }}
           >
-            <span className="style-name">{t('styles.keep')}</span>
-            <span className="style-summary">{t('styles.keep-hint')}</span>
+            {t('styles.keep')}
           </button>
         </div>
       </Group>

@@ -71,7 +71,7 @@ describe('the ready styles', () => {
   it('keeps the look of the moment as a style of its own', async () => {
     const patches: unknown[] = []
     const w = open((snapshot) => createElement(ReadyStyles, { snapshot, update: (patch) => void patches.push(patch) }))
-    await click(styleCard(w.container, t('styles.keep')))
+    await click(button(w.container, t('styles.keep')))
     expect(patches).toEqual([{ savedLook: { interfaceAppearance: 'auto', accentColor: 'indigo', sidebarRight: false, density: 'standard', shape: 'round' } }])
   })
 

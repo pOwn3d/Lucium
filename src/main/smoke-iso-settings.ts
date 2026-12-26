@@ -418,7 +418,7 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     const pill = await rectIn(wc, '.shortcut-row .shortcut-key')
     check('a row shows its shortcut in a pill that stays inside the row', !!row && !!pill && pill.width > 0 && inside(pill, row), JSON.stringify({ row, pill }))
     check('an unset shortcut reads “Aucun”', await evaluate<boolean>(wc, `[...document.querySelectorAll('.shortcut-key')].some((k) => k.textContent === 'Aucun')`))
-    check('the column beside it has “Raccourcis personnalisés”, the essentials and the reset button', (await textOf(wc, '.shortcuts-aside h2')) === 'Raccourcis personnalisés' && (await count(wc, '.shortcuts-aside .shortcuts-essentials')) === 1 && (await textOf(wc, '.shortcuts-aside-foot .button')) === 'Tout réinitialiser')
+    check('the column beside it has “Raccourcis personnalisés” and the reset button, the essentials are beside the two tabs', (await textOf(wc, '.shortcuts-aside h2')) === 'Raccourcis personnalisés' && (await count(wc, '.input-tabs .shortcuts-essentials')) === 1 && (await textOf(wc, '.shortcuts-aside-foot .button')) === 'Tout réinitialiser')
 
     // Recording a shortcut with the real keys. The search field of the list, not the one of the window.
     const search = '.shortcuts-search input[type=search]'
@@ -595,20 +595,22 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     browser.dispatch({ type: 'space/update', id: space.id, patch: { theme: { ...originalTheme, baseColors: ['#4f6bd6', '#d6a74f'], harmony: 'complementary', appearance: 'auto', overlay: 'grain', noise: 0.5, intensity: 0.5, angle: 135 } } })
     browser.openOverlay({ panel: 'theme', spaceId: space.id })
     await waitRect(ui, '.theme-pop')
-    // The whole list is behind « Tous les thèmes ».
+    // The whole list is behind the link « Les N thèmes ».
     await waitRect(ui, '.tp-ready')
     await evaluate(ui, `document.querySelector('.tp-ready').click()`)
     await waitFor(async () => (await count(ui, '.tp-theme')) >= 20)
     check('nothing overflows sideways: no horizontal scroll bar', await evaluate<boolean>(ui, `(() => { const p = document.querySelector('.theme-pop'); return p.scrollWidth <= p.clientWidth })()`))
     check('the list holds the ready themes by name, no page and no arrow', (await count(ui, '.tp-theme')) >= 20 && (await count(ui, '.preset-arrow')) === 0 && (await count(ui, '.ready-arrow')) === 0)
-    check('three buttons say the appearance: Auto, Clair, Sombre', (await evaluate<string[]>(ui, `[...document.querySelectorAll('.tp-head .ip-seg button')].map((b) => b.textContent)`)).join() === 'Auto,Clair,Sombre')
+    check('three buttons say the appearance: Auto, Clair, Sombre', (await evaluate<string[]>(ui, `[...document.querySelectorAll('.tp-mode .ip-seg button')].map((b) => b.textContent)`)).join() === 'Auto,Clair,Sombre')
 
     // The three modes.
     for (const [label, mode] of [['Clair', 'light'], ['Sombre', 'dark'], ['Auto', 'auto']] as const) {
-      await clickOn(ui, '.tp-head .ip-seg button', label)
+      await clickOn(ui, '.tp-mode .ip-seg button', label)
       check(`the “${label}” button makes the theme ${mode}`, await waitFor(() => themeOf().appearance === mode, 3000), themeOf().appearance)
     }
 
+    // The colours are on their own tab.
+    await clickOn(ui, '.tp-tabs [data-tab="color"]')
     // A named colour (the strength and the gradient settings are gone with the flat window, § 18.3).
     await clickOn(ui, '.tp-swatch[aria-label="Corail"]')
     check('a click on a named colour gives it to the theme', await waitFor(() => themeOf().baseColors[0] === '#e05d5d', 3000), themeOf().baseColors[0])
@@ -650,6 +652,7 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     check('Escape puts the colours the panel opened with back, and closes it', (await waitFor(() => browser.currentPanel() === null, 3000)) && themeOf().baseColors[0] === '#4f6bd6', JSON.stringify(themeOf().baseColors))
     browser.openOverlay({ panel: 'theme', spaceId: space.id })
     await waitRect(ui, '.theme-pop')
+    await clickOn(ui, '.tp-tabs [data-tab="color"]')
     await clickOn(ui, '.tp-swatch[aria-label="Vert"]')
     await clickOn(ui, '.tp-foot .tk-btn.primary', 'Terminé')
     check('“Terminé” keeps them and closes the panel', (await waitFor(() => browser.currentPanel() === null, 3000)) && themeOf().baseColors[0] === '#5fbe72', JSON.stringify(themeOf().baseColors))

@@ -33,16 +33,24 @@ describe('the security check page', () => {
   })
 
   it('says where a line is set, with the path of the window', () => {
-    expect(render({ httpsUpgrade: false })).toMatch(/Où le régler.{1,3}Réglages › Vie privée et sécurité</)
+    expect(render({ httpsUpgrade: false })).toMatch(/Où le régler.{1,3}Réglages › Vie privée et sécurité › Plus de réglages › Pistage et HTTPS</)
   })
 
   it('leaves out an area that has nothing to say (no vault line while the password manager is off is still a line: it says it is off)', () => {
     expect(render({ passwordManager: false })).toContain('Le gestionnaire de mots de passe est désactivé.')
   })
 
-  it('is read-only: no switch, no button, no field', () => {
+  it('is read-only: no switch and no field, and its only buttons open a place', () => {
     const html = render({ passwordManager: true })
-    expect(html).not.toMatch(/<(button|input|select|textarea)/)
+    expect(html).not.toMatch(/<(input|select|textarea)/)
+    const buttons = [...html.matchAll(/<button[^>]*>([^<]*)<\/button>/g)].map((match) => match[1])
+    expect(buttons.length).toBeGreaterThan(0)
+    expect(new Set(buttons)).toEqual(new Set(['Régler…']))
+  })
+
+  it('puts « Régler… » on every line worth a look and on no other', () => {
+    const html = render({ passwordManager: true })
+    expect([...html.matchAll(/>Régler…</g)]).toHaveLength([...html.matchAll(/check-status check/g)].length)
   })
 
   it('speaks English in an English interface', () => {

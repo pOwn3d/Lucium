@@ -110,20 +110,15 @@ describe('the sidebar', () => {
   })
 
   it('writes the size of the interface as the language writes a percentage', () => {
-    expect(draw('#appearance', { uiScale: 120 })).toContain(`<span class="ui-scale-value" aria-live="polite">${frenchSpaces('120 %')}</span>`)
+    expect(draw('#appearance', { uiScale: 120 })).toContain(`>${frenchSpaces('120 %')}</button>`)
     setLanguage('en')
-    expect(draw('#appearance', { uiScale: 120 })).toContain('<span class="ui-scale-value" aria-live="polite">120%</span>')
+    expect(draw('#appearance', { uiScale: 120 })).toContain('>120%</button>')
   })
 
-  it('draws the size of the interface as a slider of 220 px with the notches 100, 110, 125 and 150 %, its value at the right (SPEC § 8.3)', () => {
-    const markup = draw('#appearance', { uiScale: 120 })
-    const list = /class="ui-scale-slider"[^>]*list="([^"]+)"/.exec(markup)![1]!
-    const notches = new RegExp(`<datalist id="${list.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}">([\\s\\S]*?)</datalist>`).exec(markup)![1]!
-    expect([...notches.matchAll(/value="(\d+)"/g)].map((match) => match[1])).toEqual(['100', '110', '125', '150'])
-    // Every step between them stays reachable: nothing of what the slider offered is taken away.
-    expect(markup).toMatch(/class="ui-scale-slider"[^>]*min="100"[^>]*max="200"[^>]*step="5"/)
-    expect(settingsCss).toMatch(/\.ui-scale-slider \{ width: 220px;/)
-    expect(settingsCss).toMatch(/\.ui-scale-value \{[^}]*font-size: var\(--t-m\)/)
+  it('offers the size of the interface in steps, and keeps a segment for a size set in between', () => {
+    const sizes = (uiScale: number) => [...draw('#appearance', { uiScale }).matchAll(/>(\d{3})\s%<\/button>/g)].map((match) => Number(match[1]))
+    expect(sizes(100)).toEqual([100, 110, 125, 150, 175, 200])
+    expect(sizes(120)).toEqual([100, 110, 120, 125, 150, 175, 200])
   })
 
   it('draws no dot on a category (SPEC § 8.1): one that holds a setting not at its default tells a screen reader how many, in words', () => {
@@ -189,31 +184,22 @@ describe('the category shown', () => {
     }
   })
 
-  it('says whose profile it is on every page that draws a row of the profile on screen, and on no other', () => {
+  it('says whose profile it is once, in the title bar, on every page and nowhere in them', () => {
     for (const pane of SETTINGS_PAGES) {
       const markup = draw(`#${pane}`)
-      // The help of « Clear browsing data » already names the profile.
-      if (pane === 'protection') continue
-      expect(markup.split('class="pref-profile"').length - 1, pane).toBe(markup.includes('data-profile=') ? 1 : 0)
+      expect(markup.split('settings-profile"').length - 1, pane).toBe(1)
+      expect(markup, pane).toContain('aria-label="Pour le profil « Profil par défaut »"'.replace('« ', '«\u00a0').replace(' »', '\u00a0»'))
+      expect(markup, pane).not.toContain('pref-profile')
     }
   })
 
   it('draws the rows each profile keeps on its own in the category of what they do, for the profile on screen, and again in Profils for the one picked', () => {
-    // No mark on the row any more (the old « profil « … » » under its label): the page says it once, at its head (SPEC § 8.3).
-    expect(draw('#navigation')).not.toMatch(/data-setting="searchUrlTemplate"[^>]*>[\s\S]*?<span class="pref-profile" title="[^"]+">profil «\u00a0Profil par défaut\u00a0»<\/span>/)
-    const navigation = draw('#navigation')
-    expect(navigation).toMatch(/<p class="pref-profile" title="[^"]+"><span>Pour le profil\s« Profil par défaut »<\/span><button type="button" class="pref-profile-change">Gérer les profils<\/button><\/p>/)
-    expect(navigation.match(/class="pref-profile"/g)).toHaveLength(1)
-    expect(navigation).toMatch(/data-setting="searchUrlTemplate"[^>]*data-profile="Profil par défaut"/)
-    expect(navigation.indexOf('class="pref-profile"')).toBeLessThan(navigation.indexOf('data-setting="searchUrlTemplate"'))
-    expect(draw('#appearance')).not.toContain('class="pref-profile"')
-    expect(draw('#tabs')).toContain('class="pref-profile"')
+    expect(draw('#navigation')).toMatch(/data-setting="searchUrlTemplate"[^>]*data-profile="Profil par défaut"/)
     expect(draw('#tabs')).toContain('data-setting="autoArchiveHours"')
     expect(draw('#files')).toContain('data-search="downloadFolder"')
     expect(draw('#protection')).toContain('data-search="clearProfileData"')
     const profiles = draw('#profiles')
     expect(profiles).toMatch(/data-setting="searchUrlTemplate" data-placement="page" data-mirror=""/)
-    expect(profiles).not.toContain('class="pref-profile"')
     expect(profiles).not.toContain('data-profile=')
   })
 
@@ -400,6 +386,10 @@ describe('the sheet', () => {
 
 // The Settings can be set dark or light: the appearance was only in the menu bar (Affichage › Apparence). It is in Apparence now.
 describe('the appearances, in Apparence', () => {
+  const segments = (markup: string, label: string) => {
+    const group = markup.split(`role="radiogroup" aria-label="${label}"`)[1]?.split('</div>')[0] ?? ''
+    return [...group.matchAll(/aria-checked="(true|false)"[^>]*>([^<]*)<\/button>/g)].map((match) => ({ checked: match[1] === 'true', label: match[2]! }))
+  }
   const options = (markup: string, label: string) => dropDown(markup, label)?.options.map((o) => `${o.value}:${o.label}`) ?? []
   const chosen = (markup: string, label: string) => dropDown(markup, label)?.options.filter((o) => o.selected).map((o) => `${o.value}:${o.label}`)
 
@@ -407,18 +397,18 @@ describe('the appearances, in Apparence', () => {
     const markup = draw('#appearance')
     expect(markup).toContain('data-setting="interfaceAppearance"')
     expect(markup).toContain('data-setting="websiteAppearance"')
-    expect(options(markup, 'Apparence de Lucium')).toEqual(['auto:Automatique', 'light:Clair', 'dark:Sombre'])
+    expect(segments(markup, 'Apparence de Lucium').map((each) => each.label)).toEqual(['Auto', 'Clair', 'Sombre'])
     expect(options(markup, 'Apparence demandée aux sites')).toEqual(['auto:Automatique', 'light:Clair', 'dark:Sombre'])
   })
 
   it('show the choice that is made, each for its own setting', () => {
     for (const [value, label] of [['auto', 'Automatique'], ['light', 'Clair'], ['dark', 'Sombre']] as const) {
-      expect(chosen(draw('#appearance', { interfaceAppearance: value }), 'Apparence de Lucium')).toEqual([`${value}:${label}`])
+      expect(segments(draw('#appearance', { interfaceAppearance: value }), 'Apparence de Lucium').filter((each) => each.checked).map((each) => each.label)).toEqual([value === 'auto' ? 'Auto' : label])
       expect(chosen(draw('#appearance', { websiteAppearance: value }), 'Apparence demandée aux sites')).toEqual([`${value}:${label}`])
     }
     // One row does not show the other's value.
     const markup = draw('#appearance', { interfaceAppearance: 'auto', websiteAppearance: 'dark' })
-    expect(chosen(markup, 'Apparence de Lucium')).toEqual(['auto:Automatique'])
+    expect(segments(markup, 'Apparence de Lucium').filter((each) => each.checked).map((each) => each.label)).toEqual(['Auto'])
     expect(chosen(markup, 'Apparence demandée aux sites')).toEqual(['dark:Sombre'])
   })
 })

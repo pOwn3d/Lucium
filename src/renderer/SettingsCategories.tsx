@@ -7,7 +7,7 @@ import { tabCycleCaps } from '@shared/key-words'
 import { CookieBannerSettings } from './CookieBannerSettings'
 import { ReadyStyles, ShareLook, SpaceColors } from './LookSettings'
 import { systemOffers } from '@shared/settings-platform'
-import { useState } from 'react'
+import { useContext, useState } from 'react'
 import type { UiSnapshot } from '@shared/ipc'
 import type { Settings } from '@shared/model'
 import type { SettingsPage } from '@shared/ipc'
@@ -54,7 +54,9 @@ import { TranslateSettings } from './TranslateSettings'
 import { MouseGesturesSettings, WebToolsSettings } from './WebToolsSettings'
 import { Check, Choice, Group, Place, ROW_ICONS, Row, RowIcon, Subpage, SubpageEntry } from './settings-parts'
 import { Select } from './ui/Select'
+import { EmptyState } from './ui/surfaces'
 import { t, tp } from '@shared/i18n'
+import { OwnSubpageContext } from './settings-context'
 import { actionName } from './action-name'
 import { LivePreview } from './LivePreview'
 import { settingsPath } from '@shared/settings-path'
@@ -246,9 +248,12 @@ function BlockerCategory({ snapshot, update }: PaneProps) {
  */
 function SitesCategory({ snapshot, update }: PaneProps) {
   const { settings, sitePermissions } = snapshot.state
+  const own = useContext(OwnSubpageContext)
   // The answer for every site is its own line (the menu below), not one of the sites.
   const remembered = sitesWithAnswers(sitePermissions)
   const forNotifications = sitePermissions[ALL_SITES]?.notifications ?? 'ask'
+  // Nothing remembered at all: the page says it once, instead of three empty cards.
+  const nothing = own && remembered.length === 0 && Object.keys(settings.siteAutoplay).length === 0 && settings.siteMuted.length === 0
   return (
     <>
       <AutoplaySettings snapshot={snapshot} update={update} />
@@ -277,20 +282,33 @@ function SitesCategory({ snapshot, update }: PaneProps) {
         </Row>
       </Group>
       <Subpage id="permissions">
-      <Group id="permissions" title={t('settings.sub-permissions')} searchKey="sitePermissions">
-        {remembered.length === 0 && <Row label={<span className="muted">{t('settings.aucune')}</span>} />}
-        {remembered.flatMap(([origin, perms]) =>
-          Object.entries(perms).map(([permission, decision]) => (
-            <Row key={`${origin}/${permission}`} label={t('settings.permission-entry', { origin: origin.replace(/^https?:\/\//, ''), permission: permissionName(permission), decision: decision === 'allow' ? t('settings.autorise') : t('settings.refuse') })}>
-              <button className="link-button" aria-label={actionName(t('settings.oublier'), `${origin.replace(/^https?:\/\//, '')}, ${permissionName(permission)}`)} onClick={() => void api().dispatch({ type: 'permission/set', origin, permission, decision: null })}>
-                {t('settings.oublier')}
-              </button>
-            </Row>
-          ))
-        )}
-      </Group>
-      <SiteAutoplayList snapshot={snapshot} />
-      <SiteMutedList snapshot={snapshot} />
+      {nothing ? (
+        <>
+          <Group id="permissions" keys={['siteMuted']}>
+            <EmptyState icon="shield" title={t('settings.aucune-autorisation-titre')}>
+              {t('settings.aucune-autorisation-texte')}
+            </EmptyState>
+          </Group>
+          <SiteAutoplayList snapshot={snapshot} formOnly />
+        </>
+      ) : (
+        <>
+        <Group id="permissions" title={t('settings.sub-permissions')} searchKey="sitePermissions">
+          {remembered.length === 0 && <Row label={<span className="muted">{t('settings.aucune')}</span>} />}
+          {remembered.flatMap(([origin, perms]) =>
+            Object.entries(perms).map(([permission, decision]) => (
+              <Row key={`${origin}/${permission}`} label={t('settings.permission-entry', { origin: origin.replace(/^https?:\/\//, ''), permission: permissionName(permission), decision: decision === 'allow' ? t('settings.autorise') : t('settings.refuse') })}>
+                <button className="link-button" aria-label={actionName(t('settings.oublier'), `${origin.replace(/^https?:\/\//, '')}, ${permissionName(permission)}`)} onClick={() => void api().dispatch({ type: 'permission/set', origin, permission, decision: null })}>
+                  {t('settings.oublier')}
+                </button>
+              </Row>
+            ))
+          )}
+        </Group>
+        <SiteAutoplayList snapshot={snapshot} />
+        <SiteMutedList snapshot={snapshot} />
+        </>
+      )}
       </Subpage>
     </>
   )

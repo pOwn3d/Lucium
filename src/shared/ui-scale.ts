@@ -8,7 +8,6 @@ import { PAGE_MARGIN, TOOLBAR_BAR_HEIGHT, TOOLBAR_HEIGHT } from './ipc'
 
 export const UI_SCALE_MIN = 100
 export const UI_SCALE_MAX = 200
-export const UI_SCALE_STEP = 5
 
 /**
  * The scale of a saved file, in whole percent between `UI_SCALE_MIN` and `UI_SCALE_MAX`. Anything else gives 100. Below 100 is not offered:
@@ -96,3 +95,9 @@ export function findLayerBounds(stage: Box, panel: { width: number; height: numb
   const f = (n: number) => scaled(n, factor)
   return { x: stage.x + stage.width - f(panel.right) - f(panel.width) - f(panel.shadow), y: stage.y + f(panel.top) - f(panel.shadow), width: f(panel.width) + f(panel.shadow) * 2, height: f(panel.height) + f(panel.shadow) * 2 }
 }
+
+/** The sizes « Taille de l’interface » offers in one click, up to the largest one. */
+export const UI_SCALE_STEPS = [100, 110, 125, 150, 175, 200] as const
+
+/** The steps drawn: a size set in between (an earlier version, the finer slider it had) keeps a segment of its own, and is not lost. */
+export const uiScaleSteps = (current: number): number[] => [...new Set<number>([...UI_SCALE_STEPS, current])].sort((a, b) => a - b)

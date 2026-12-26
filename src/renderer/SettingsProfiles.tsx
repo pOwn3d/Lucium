@@ -2,7 +2,8 @@
 // its own (the engine, the archive delay, the download folder, the clearing of its data) are those of CurrentProfileSettings.tsx, drawn here for the
 // profile picked in the list; the categories draw them for the profile of the space on screen.
 
-import { useState } from 'react'
+import { useContext, useEffect, useState } from 'react'
+import { ProfilePickContext } from './ProfileSelector'
 import { eraseFailureText } from '@shared/history-scope'
 import type { UiSnapshot } from '@shared/ipc'
 import type { Settings } from '@shared/model'
@@ -206,7 +207,11 @@ function MoveSpacesDialog({ snapshot, profileId, onCancel, onConfirm }: { snapsh
 export function ProfilesPane({ snapshot, update, goTo }: PaneProps & { goTo: (target: string) => void }) {
   const { settings, spaces } = snapshot.state
   const ids = knownProfiles(snapshot.state)
+  const picked = useContext(ProfilePickContext)
   const [selected, setSelected] = useState('default')
+  useEffect(() => {
+    if (picked) setSelected(picked.id)
+  }, [picked])
   const [dialog, setDialog] = useState<{ kind: 'create' } | { kind: 'rename' | 'delete'; id: string } | null>(null)
   const [message, setMessage] = useState('')
   // The unused profiles "Nettoyer" found, while the box that asks whether to erase them is open: nothing is erased before its confirmation.

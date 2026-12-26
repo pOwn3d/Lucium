@@ -28,7 +28,6 @@ import { SUBPAGES } from '@shared/settings-subpages'
 import { CategoryContent } from './SettingsCategories'
 import { FoldPassContext, PaneContext, SettingsStateContext, type FoldPass } from './settings-context'
 import { frenchSpaces } from '@shared/french-typography'
-import { dropDown } from './render.test-support'
 
 const ctx = { now: 1, newId: () => 'id' }
 
@@ -765,7 +764,8 @@ describe('where the groups that the engine suites look for sit', () => {
   it('Mon Lucium: « Barre latérale » holds the side of the sidebar, a menu of its two sides, and has no switch for the picture of a space; the web panels are in « Fonctions en option » › Barre latérale et fenêtres', () => {
     const switches = switchesOf('appearance', 'Barre latérale')
     const group = markup('appearance', snapshotWith()).split('<span class="pref-title">Barre latérale</span>')[1]?.split('</section>')[0] ?? ''
-    expect(dropDown(group, 'Côté de la barre latérale')?.options.map((o) => `${o.value}:${o.label}${o.selected ? '*' : ''}`)).toEqual(['false:À gauche*', 'true:À droite'])
+    const sides = [...group.matchAll(/role="radio" aria-checked="(true|false)"[^>]*>([^<]*)<\/button>/g)].map((match) => `${match[2]}${match[1] === 'true' ? '*' : ''}`)
+    expect(sides).toEqual(['À gauche*', 'À droite'])
     expect(switches).not.toContain('Côté de la barre latérale')
     expect(switches.some((label) => label.includes('image pour un espace') || label.includes('olets web'))).toBe(false)
     expect(switchesOf('features', 'Barre latérale et fenêtres')).toContain('Volets web')
