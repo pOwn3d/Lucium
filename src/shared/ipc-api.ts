@@ -376,6 +376,8 @@ export interface LuciumApi {
   firstLaunchConfirm(token: string): Promise<ImportReport>
   /** Replaces text in the editable parts of the current page; resolves to the sentence that says how many were replaced. */
   findReplace(request: ReplaceRequest): Promise<string>
+  /** Whether the page on screen has a field a replacement could write in. */
+  findEditable(): Promise<boolean>
   /** « Traduire du texte… » and the panel of an image or a zone (shared/translate-text.ts). */
   translateText(request: TextTranslateRequest): Promise<TextTranslateReply>
   /** The panel "Traduire cette page": asks the main process for a view of it, or to do one thing (translate, restore, look up or download a model). Null when refused. */
@@ -450,7 +452,7 @@ export interface LuciumApi {
   /** File › Nouvel onglet privé: a blank private tab with the command bar over it. */
   newPrivateTab(): void
   /** The sidebar's « Nouvelle fenêtre privée » button: the same window as File › Nouvelle fenêtre privée. Refused from a private window. */
-  newPrivateWindow(): void
+  newPrivateWindow(url?: string): void
   /** The user-script manager of Settings › Fonctions en option: the list, a script's code, a file to pick, adding, switching on, removing. The answer carries the list as it is now. */
   userScripts(request: UserScriptRequest): Promise<UserScriptReply>
   /** The Extensions page's one request (extension-page.ts); the answer says what was done, or why not. */

@@ -33,6 +33,7 @@ export { type CandidateGroup, candidateGroup, groupCandidates, withPageText, gro
 export { BAR_WIDTH, PREVIEW_WIDTH, BAR_AUTO_PERCENT, BAR_WIDTH_MIN, BAR_WIDTH_MAX, PREVIEW_MIN_BOX, barLayout, BAR_LIST_HEIGHT, cleanBarSize, cleanBarShape, barBox, cleanBarWidthPercent, barBoxFor } from './command-bar-box'
 export { BAR_PASTE_MAX, type PasteResult, pasteIntoBar, textToCopy } from './command-bar-clipboard'
 export { type PreviewKey, type CandidatePreview, type PreviewContext, pageFavicon, candidatePreview, hasPreview } from './command-bar-preview'
+export { EMPTY_ACTIONS, EMPTY_TABS, shortEmptyList, nothingOfYours, withPrivateCommands } from './command-bar-lines'
 export { footReminders, rowSpaceName, type FootReminder, type FootContext } from './command-bar-rows'
 export { COMMAND_BAR_CARD, commandBarHeight, type CardSurface, pageColorBehind, cardSurface, SITE_POPOVER_MOTION, type PopoverSurface, popoverSurface, SPACE_CARD_SHARE, spacePopoverSurface } from './command-bar-surface'
 
@@ -464,7 +465,11 @@ function littleTabs(query: string, state: SidebarState): Candidate[] {
   return rankCandidates(query, seen)
     .filter((c) => c.kind === 'tab')
     .slice(0, LITTLE_TABS)
+    .map((c) => (c.kind === 'tab' ? { ...c, detail: shortHost(c.url) } : c))
 }
+
+/** The domain alone, as the narrow lines of the mini window write it: no port, no « www. ». */
+const shortHost = (url: string): string => hostOf(url).replace(/^www\./, '').replace(/:\d+$/, '')
 
 /**
  * What the bar of the first state of a mini window lists: the open tabs, then the pages visited lately while nothing is typed, or what the
@@ -474,14 +479,14 @@ function littleTabs(query: string, state: SidebarState): Candidate[] {
 export function littleCandidates(query: string, state: SidebarState, history: HistoryEntry[], suggestions: string[]): Candidate[] {
   const tabs = littleTabs(query, state)
   if (!query.trim()) {
-    return [...tabs, ...(state.settings.suggestHistory ? history : []).slice(0, COMMAND_BAR_CARD.listRows).map((h): Candidate => ({ kind: 'history', id: `history:${h.url}`, label: h.title || h.url, detail: hostOf(h.url), url: h.url }))]
+    return [...tabs, ...(state.settings.suggestHistory ? history : []).slice(0, COMMAND_BAR_CARD.listRows).map((h): Candidate => ({ kind: 'history', id: `history:${h.url}`, label: h.title || h.url, detail: shortHost(h.url), url: h.url }))]
   }
   const pages = rankCandidates(query, state, history, suggestions).filter((c) => LITTLE_KINDS.has(c.kind))
   const first = pages[0]
   return first?.kind === 'open' && first.search !== true ? [...pages, ...tabs] : [...tabs, ...pages]
 }
 
-export type LittleGroup = 'tabs' | 'suggestions'
+export type LittleGroup = 'tabs' | 'history' | 'suggestions'
 
 /**
  * The group each row of the bar starts, or null for a row that follows one of its group: the title "Onglets ouverts" stands before the first open
@@ -490,7 +495,7 @@ export type LittleGroup = 'tabs' | 'suggestions'
 export function littleGroupStarts(candidates: readonly Candidate[]): Array<LittleGroup | null> {
   let previous: LittleGroup | null = null
   return candidates.map((c) => {
-    const group: LittleGroup = c.kind === 'tab' ? 'tabs' : 'suggestions'
+    const group: LittleGroup = c.kind === 'tab' ? 'tabs' : c.kind === 'history' ? 'history' : 'suggestions'
     const starts = group !== previous
     previous = group
     return starts ? group : null

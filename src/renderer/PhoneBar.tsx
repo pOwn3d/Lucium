@@ -3,6 +3,7 @@
 // the page smaller means changing its zoom, which Chromium keeps for the whole site, so the other tabs of that site would shrink too.
 
 import { t } from '@shared/i18n'
+import { SizedIcon } from './ui/SizedIcon'
 import './phone-bar.css'
 
 export interface PhoneBarProps {
@@ -40,7 +41,13 @@ export function PhoneBar({ devices, device, landscape = false, zoom, onDevice, o
           ))}
         </div>
       )}
-      {chosen && <p>{t('app.apercu-mobile-le-site-voit', { width: landscape ? chosen.height : chosen.width })}</p>}
+      {/* The sentence in the tooltip of « ⓘ »: a native tooltip is drawn above the page's own view, which a box of the bar would pass under. */}
+      <span className="phone-bar-space" />
+      {chosen && (
+        <span className="phone-bar-info" role="img" tabIndex={0} title={t('app.apercu-mobile-le-site-voit', { width: landscape ? chosen.height : chosen.width })} aria-label={t('app.apercu-mobile-le-site-voit', { width: landscape ? chosen.height : chosen.width })}>
+          <SizedIcon name="info" size={14} />
+        </span>
+      )}
       <button type="button" onClick={onLeave}>
         {t('app.quitter-l-apercu-mobile')}
       </button>

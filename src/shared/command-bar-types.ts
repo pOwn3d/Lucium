@@ -90,6 +90,10 @@ export type CommandAction =
   | 'sidebar-left'
   | 'sidebar-right'
   | 'sidebar-follow'
+  /** The address typed, in a new private window (⌥↵). */
+  | 'open-private-window'
+  /** The private mode of the bar: what is typed is sent to no search engine and opens in a private tab. */
+  | 'private-mode'
 
 export type Candidate =
   /** `search` marks what the user typed when it is a web search rather than an address. */
@@ -126,6 +130,8 @@ export type Candidate =
   | { kind: 'omnibox'; id: string; label: string; detail: string; extensionId: string; text: string }
   /** "Open preferences pane". */
   | { kind: 'pane'; id: string; label: string; detail: string; pane: SettingsPane; /** Where inside the pane the Settings window scrolls to. */ anchor?: SettingsAnchor }
+  /** « Tout voir », at the foot of the short list shown before anything is typed. */
+  | { kind: 'more'; id: string; label: string; detail: string }
   /** `chrome://extensions` typed in the bar: the Extensions page, or the page of one extension when the address names it (`?id=`). */
   | { kind: 'extpage'; id: string; label: string; detail: string; target: ExtensionsTarget }
   /** What a `chrome://` address stands for here (shared/chrome-pages.ts): a panel or a pane of Settings to open, or nothing to open when the address leads nowhere (the label and the detail say so). */

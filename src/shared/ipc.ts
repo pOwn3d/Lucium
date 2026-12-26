@@ -134,6 +134,8 @@ export type LittleCommand =
   /** A view of the window (its header, its tray) listens now: the window sends its state again, which may have come before it listened. */
   | 'ready'
   | 'open-in-main'
+  /** From the bar of the first state (⌘↩): the typed page or address opens in the main window. */
+  | `main:${string}`
   | 'close'
   /** Application window: the menu ⋯, and its read-only address bar, opened and put away. */
   | 'app-menu'
@@ -489,6 +491,8 @@ export interface ExtensionInfo {
   commands?: Array<{ name: string; description: string; accelerator: string | null; label: string }>
   /** `omnibox.keyword` from the manifest, when declared and usable (see omnibox.ts). */
   omniboxKeyword?: string
+  /** The sites the manifest asks for (with what was granted on request), and whether it may act on a page once its button is clicked (`activeTab`). */
+  siteAccess?: { hosts: string[]; activeTab: boolean }
   /** How many permissions and sites the person granted it in this profile on its request, when there are some: the Extensions page reads them again when the number changes. */
   grantedCount?: number
 }

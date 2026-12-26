@@ -7,4 +7,6 @@
 .phone-bar-zoom button { background: transparent; }
 .phone-bar-zoom button[aria-pressed='true'] { background: var(--surface); box-shadow: var(--shadow-s); }
 .phone-bar > b, .phone-bar select, .phone-bar > button { flex: none; }
-.phone-bar p { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; margin: 0; text-align: right; color: var(--text-2); }
+.phone-bar-space { flex: 1; min-width: 0; }
+.phone-bar-info { display: grid; flex: none; place-items: center; width: var(--target); height: var(--target); border-radius: var(--r-s); color: var(--text-2); }
+.phone-bar-info:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 1px; }

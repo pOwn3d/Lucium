@@ -35,5 +35,6 @@ export const ICONS: Record<Candidate['kind'], ReactNode> = {
   convert: glyph('calculator'),
   // The emoji of the space is drawn in a tile (see `lead`), these two have no line icon.
   space: null,
+  more: null,
   move: null
 }

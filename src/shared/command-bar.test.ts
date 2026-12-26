@@ -733,7 +733,7 @@ describe('littleCandidates (the bar of a mini window)', () => {
 
   it('titles the groups where they start: "Onglets ouverts" before the tabs, "Suggestions" before the other pages', () => {
     const rows = littleCandidates('news', state(), [visit('https://news.ycombinator.com/', 'Hacker News')], [])
-    expect(littleGroupStarts(rows).filter((g) => g !== null)).toEqual(['tabs', 'suggestions'])
+    expect(littleGroupStarts(rows).filter((g) => g !== null)).toEqual(['tabs', 'suggestions', 'history'])
     expect(littleGroupStarts(rows)[0]).toBe('tabs')
     expect(littleGroupStarts([])).toEqual([])
   })

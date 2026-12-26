@@ -181,7 +181,7 @@ describe('« Ouvrir ici » on the row of a tab of another space', () => {
   it('is absent for a tab of the space on screen, whose foot keeps « copie ici »', () => {
     const { button, markup } = row(true)
     expect(button).toBeUndefined()
-    expect(markup).toContain('<kbd>⌘↵</kbd> copie ici')
+    expect(markup).toContain('<kbd>⌘↵</kbd> ouvrir une copie dans un nouvel onglet')
     expect(markup).not.toContain('ouvrir ici')
   })
 

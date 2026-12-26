@@ -83,11 +83,11 @@ afterEach(() => {
 describe('the row of the filters (design handoff § 7)', () => {
   const row = (markup: string) => /<div class="cb-chips[^"]*">([\s\S]*?)<\/div><div class="cb-body">/.exec(markup)?.[1] ?? ''
 
-  it('is « Tout », the tabs, the bookmarks, the history and the actions, as plain words, then « Privé » (private tabs are allowed by default)', () => {
+  it('is « Tout », the tabs, the bookmarks, the history and the actions, as plain words, and no « Privé » button (opening in private is an action of the list)', () => {
     const chips = row(bar())
     expect(chips).not.toBe('')
     const words = [...chips.matchAll(/<button[^>]*>([\s\S]*?)<\/button>/g)].map((m) => m[1]!.replace(/<[^>]*>/g, ''))
-    expect(words).toEqual(['Tout', 'Onglets', 'Signets', 'Historique', 'Actions', 'Privé'])
+    expect(words).toEqual(['Tout', 'Onglets', 'Signets', 'Historique', 'Actions'])
     // No mark of the letter that names a genre when it is typed first: the words are the filters.
     expect(/<div class="cb-genres"[^>]*>([\s\S]*?)<\/div>/.exec(chips)?.[1]).not.toContain('<kbd')
   })

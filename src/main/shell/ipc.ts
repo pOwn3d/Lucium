@@ -837,7 +837,10 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
   registerFileLibraryIpc(ipcMain, guard, browser)
   registerPasswordIpc(ipcMain, guard, browser)
   registerCertificateIpc(ipcMain, guard, browser)
-  registerPrivacyIpc(ipcMain, guard, browser, store, () => void getWindowManager().openPrivate({ commandBar: true }))
+  registerPrivacyIpc(ipcMain, guard, browser, store, (url) => {
+    const record = getWindowManager().openPrivate({ commandBar: url === undefined })
+    if (url !== undefined) record.browser.submitUrl(url, 'new')
+  })
   registerHardwareIpc(ipcMain, guard, browser)
   registerClipboardIpc(ipcMain, guard, clipboard)
   registerUsageIpc(ipcMain, guard, browser, store, win)

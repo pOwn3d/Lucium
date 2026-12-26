@@ -84,7 +84,7 @@ describe('the sheet of a new space', () => {
 describe('find and replace', () => {
   it('says that the replacement could not be made, and does not search again as if it had been', async () => {
     const found: unknown[] = []
-    const container = await shown(createElement(FindReplace), { find: (...args: unknown[]) => void found.push(args), findReplace: refused, closeOverlay: () => undefined }, { state, find: { text: 'ancien', matches: 2, ordinal: 1 } })
+    const container = await shown(createElement(FindReplace), { find: (...args: unknown[]) => void found.push(args), findReplace: refused, findEditable: async () => true, closeOverlay: () => undefined }, { state, find: { text: 'ancien', matches: 2, ordinal: 1 } })
     expect(alertOf(container)).toBeUndefined()
     await key(container.querySelector('.fr-replacement')!, { key: 'Enter' })
     expect(alertOf(container)).toBe('Remplacement impossible')

@@ -2,6 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 
 import { t, tp } from '@shared/i18n'
 import { isLeaveKey } from '@shared/panel-keys'
 import { opensMenu } from '@shared/menu-key'
+import { commandHeld } from '@shared/keybindings'
 import { iconSource } from '@shared/site-icon'
 import { hostOf } from '@shared/url'
 import { formatAcceleratorFor, platformOf } from '@shared/platform'
@@ -62,7 +63,9 @@ export function TabGrid({ pictures }: { pictures: Record<string, string> }) {
 
   if (!snapshot || !state || !result) return null
   const { className: hueClass, style } = hueProps(activeSpaceHue(state.spaces, state.activeSpaceId))
-  const chips = [{ id: null as string | null, label: t('tabgrid.tous-les-espaces'), count: result.allSpacesCount }, ...state.spaces.map((s) => ({ id: s.id as string | null, label: `${s.emoji} ${s.name}`.trim(), count: result.spaceCounts[s.id] ?? 0 }))]
+  // The space on screen first, the others after it, « Tous » last.
+  const spaces = [...state.spaces].sort((a, b) => Number(b.id === state.activeSpaceId) - Number(a.id === state.activeSpaceId))
+  const chips = [...spaces.map((s) => ({ id: s.id as string | null, label: `${s.emoji} ${s.name}`.trim(), count: result.spaceCounts[s.id] ?? 0 })), { id: null as string | null, label: t('tabgrid.tous'), count: result.allSpacesCount }]
   const spaceOf = (id: string) => state.spaces.find((s) => s.id === id)
 
   const go = (row: TabSearchRow): void => {
@@ -76,10 +79,20 @@ export function TabGrid({ pictures }: { pictures: Record<string, string> }) {
     const asleep = pinned(row.id)
     void act.dispatch({ type: asleep ? 'tab/close' : 'tab/archive', id: row.id })
     setSaid(t(asleep ? 'tabgrid.onglet-endormi' : 'tabgrid.onglet-archive', { title: row.title }))
+    after(index)
+  }
+  const after = (index: number): void => {
     const next = selectionAfterClose(index, rows.length - 1)
     setSelected(next)
     setFocusCard(rows.length > 1 ? next : null)
     if (rows.length <= 1) input.current?.focus()
+  }
+  // « Fermer » drops the tab without keeping it in the archive; a pinned one is only put to sleep, as « Archiver » does.
+  const discard = (row: TabSearchRow, index: number): void => {
+    if (pinned(row.id)) return close(row, index)
+    void act.dispatch({ type: 'tab/close', id: row.id })
+    setSaid(t('tabgrid.onglet-ferme', { title: row.title }))
+    after(index)
   }
   const move = (to: number): void => {
     setSelected(to)
@@ -111,6 +124,10 @@ export function TabGrid({ pictures }: { pictures: Record<string, string> }) {
     } else if ((e.key === 'Delete' || e.key === 'Backspace') && e.target === e.currentTarget) {
       e.preventDefault()
       close(row, index)
+    } else if (e.key.toLowerCase() === 'w' && commandHeld(e, platform) && !e.shiftKey && !e.altKey) {
+      e.preventDefault()
+      e.stopPropagation()
+      discard(row, index)
     } else if (opensMenu(e)) {
       // The menu of the card, as a right click on it (anchored on the card, whose sheets hang from it).
       e.preventDefault()
@@ -168,6 +185,11 @@ export function TabGrid({ pictures }: { pictures: Record<string, string> }) {
         )}
       </header>
       <div className="tg-body">
+        {scope !== null && rows.length > 0 && spaceOf(scope) && (
+          <p className="tg-section">
+            <b>{spaceOf(scope)!.name}</b> · {t('tabgrid.aujourd-hui-et-epingles')}
+          </p>
+        )}
         {rows.length > 0 ? (
           <ul className="tg-grid" ref={list} aria-label={t('tabgrid.liste-label')}>
             {rows.map((row, i) => {
@@ -199,13 +221,20 @@ export function TabGrid({ pictures }: { pictures: Record<string, string> }) {
                       <span className="tg-name">{row.title}</span>
                     </span>
                     <span className="tg-site">
-                      {owner?.name ?? site}
+                      {scope === null && state.spaces.length > 1 && owner ? `${site} · ${owner.name}` : site}
                       {row.asleep ? ` · ${t('tabsearch.en-veille')}` : ''}
                     </span>
                   </button>
-                  <button type="button" className="tg-close" tabIndex={i === current ? 0 : -1} aria-label={closeLabel(row)} title={closeLabel(row)} onClick={() => close(row, i)}>
-                    <SizedIcon name="close" size={10} />
-                  </button>
+                  <span className="tg-actions">
+                    {!pinned(row.id) && (
+                      <button type="button" className="tg-act" tabIndex={i === current ? 0 : -1} aria-label={closeLabel(row)} title={closeLabel(row)} onClick={() => close(row, i)}>
+                        <Icon name="archive" />
+                      </button>
+                    )}
+                    <button type="button" className="tg-act tg-close" tabIndex={i === current ? 0 : -1} aria-label={pinned(row.id) ? closeLabel(row) : t('tabgrid.fermer-l-onglet', { title: row.title })} title={pinned(row.id) ? closeLabel(row) : t('tabgrid.fermer-l-onglet', { title: row.title })} onClick={() => discard(row, i)}>
+                      <SizedIcon name="close" size={10} />
+                    </button>
+                  </span>
                 </li>
               )
             })}
@@ -229,10 +258,9 @@ export function TabGrid({ pictures }: { pictures: Record<string, string> }) {
       </div>
       <footer className="tg-foot">
         <span className="tg-keys">
-          <kbd>←→↑↓</kbd> {t('tabgrid.touche-parcourir')}
           <kbd>{formatAcceleratorFor('Return', platform)}</kbd> {t('tabgrid.touche-ouvrir')}
           <kbd>{formatAcceleratorFor('Backspace', platform)}</kbd> {t('tabgrid.touche-archiver')}
-          <span>{t('tabgrid.pied-clic-droit')}</span>
+          <kbd>{formatAcceleratorFor('CmdOrCtrl+W', platform)}</kbd> {t('tabgrid.touche-fermer')}
         </span>
         <span className="tg-privacy">
           <SizedIcon name="lock" size={12} />

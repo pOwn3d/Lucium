@@ -17,7 +17,7 @@ import { JSON_VIEW_LIMITS, JSON_VIEW_WORLD, type JsonViewConfig } from '@shared/
 import { JSON_VIEW_PROBE, jsonViewScript, readJsonViewState } from '@shared/json-view-script'
 
 /** The style sheet of the viewer, whole: the roles of the interface, its buttons and fields, then the viewer's own rules. */
-const STYLE = `${tokensCss}\n${primitivesCss}\n${viewCss}`
+export const JSON_VIEW_STYLE = `${tokensCss}\n${primitivesCss}\n${viewCss}`
 
 /** The most the page may take to read and draw a document before the main process stops waiting for its answer. */
 const SHOW_TIMEOUT_MS = 120_000
@@ -50,6 +50,12 @@ export function jsonViewMessages(): Record<string, string> {
     return [[name, t(key as MessageKey)]]
   }
   return Object.fromEntries(MESSAGES.flatMap(words))
+}
+
+/** The script of the viewer for one document, with the words of the interface as it is now. */
+export function jsonViewScriptFor(kind: JsonDocumentKind, name: string): string {
+  const config: JsonViewConfig = { messages: jsonViewMessages(), lang: getLanguage(), kind, ...JSON_VIEW_LIMITS, openLevels: 2, name, sliceMs: 8 }
+  return jsonViewScript(config)
 }
 
 /** The part of a web contents the viewer uses (Electron's `WebContents` fits it): this file stays on the port side and imports nothing of Electron. */
@@ -153,11 +159,10 @@ export class JsonViewer {
     try {
       // The probe is fixed and tiny; the style sheet and the viewer go in only for a page that is a text starting like JSON.
       if ((await wc.executeJavaScriptInIsolatedWorld(JSON_VIEW_WORLD, [{ code: JSON_VIEW_PROBE }])) !== true) return
-      await wc.insertCSS(STYLE)
-      const config: JsonViewConfig = { messages: jsonViewMessages(), lang: getLanguage(), kind: mark.kind, ...JSON_VIEW_LIMITS, openLevels: 2, name: documentName(mark.url), sliceMs: 8 }
+      await wc.insertCSS(JSON_VIEW_STYLE)
       let timer: NodeJS.Timeout | undefined
       const answer = await Promise.race([
-        wc.executeJavaScriptInIsolatedWorld(JSON_VIEW_WORLD, [{ code: jsonViewScript(config) }]) as Promise<unknown>,
+        wc.executeJavaScriptInIsolatedWorld(JSON_VIEW_WORLD, [{ code: jsonViewScriptFor(mark.kind, documentName(mark.url)) }]) as Promise<unknown>,
         new Promise<null>((resolve) => {
           timer = setTimeout(() => resolve(null), SHOW_TIMEOUT_MS)
         })

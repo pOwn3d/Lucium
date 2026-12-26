@@ -1,0 +1,10 @@
+/* The band laid at the head of a raw JSON or Markdown document (main/engine/document-offer.ts), and the Markdown it shows. Roles of tokens.css only. */
+.lo-band { display: flex; position: sticky; top: 0; z-index: 2; box-sizing: border-box; align-items: center; gap: var(--sp-3); margin: -8px -8px 8px; padding: var(--sp-2) var(--sp-3); border-bottom: 1px solid var(--line); background: var(--surface); color: var(--text); font: var(--t-s) var(--font); }
+.lo-band > span { flex: 1; min-width: 0; }
+.lo-band button { min-height: var(--target); padding: 0 var(--sp-3); border: 0; border-radius: var(--r-s); background: var(--tile); color: var(--text); font: inherit; cursor: pointer; }
+.lo-band button.lo-main { background: var(--accent); color: var(--on-accent); }
+.lo-band button:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 1px; }
+.lo-md { max-width: 720px; margin: 24px auto; padding: 0 var(--sp-3); background: var(--surface); color: var(--text); font: var(--t-m)/1.6 var(--font); overflow-wrap: break-word; }
+.lo-md pre { padding: var(--sp-3); border-radius: var(--r-s); background: var(--tile); overflow-x: auto; }
+.lo-md a { color: var(--accent-text); }
+.lo-md th, .lo-md td { padding: 4px 8px; border: 1px solid var(--line); text-align: left; }
