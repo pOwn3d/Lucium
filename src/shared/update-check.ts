@@ -131,8 +131,8 @@ export function withdrawnVersions(raw: unknown): string[] {
 }
 
 /**
- * The first version that carries the fix of a flaw that is being exploited (`security`, Lucium's own key, written into the release file by hand
- * before it is signed; Squirrel ignores it). A plain version, or nothing: any other value (a flag, a number, a text) means the file was not
+ * The first version that carries the fix of a flaw that is being exploited (`security`, Lucium's own key, written into the release file by
+ * `publish-update.mjs --security-version` before it is signed, carried by the later publications; Squirrel ignores it). A plain version, or nothing: any other value (a flag, a number, a text) means the file was not
  * written by the publication, so nothing of it is believed. The file is signed as a whole: the key cannot be added on the way.
  */
 export function securityFixVersion(raw: unknown): string | null {
