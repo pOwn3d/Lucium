@@ -652,7 +652,8 @@ describe('the badge of the timer of the bar', () => {
   it('draws the delay as a badge at the bottom right of the grip, in the accent', () => {
     const rule = /\.page-annotate-timer-delay \{([^}]*)\}/.exec(html)?.[1] ?? ''
     expect(rule).toMatch(/position:\s*absolute/)
-    expect(rule).toMatch(/right:/)
+    // Never past the side of the grip: an overhang widens its scroll box, which the end-to-end check reads as a cut label.
+    expect(rule).toMatch(/right:\s*0;/)
     expect(rule).toMatch(/bottom:/)
     expect(rule).toMatch(/background:\s*var\(--accent-soft\)/)
     expect(rule).toMatch(/color:\s*var\(--accent-text\)/)

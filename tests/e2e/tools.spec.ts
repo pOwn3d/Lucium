@@ -424,6 +424,8 @@ test('annotate-timer: the menu of the delays of the annotation bar sets each del
   await expect(timer).toHaveAccessibleDescription(/^(Effacement automatique\s*:\s*désactivé|Automatic clearing: off)$/)
   await expect(timer).toHaveText('')
   const settings = async () => (await snapshotOf(running.page)).state.settings
+  // The text of the grip is its delay alone, between the line breaks of the markup of its drawing, which a pattern does not collapse.
+  const delay = (seconds: number) => new RegExp(`^\\s*${seconds}\\s*s\\s*$`)
   // A click on the grip opens its options, whose entry of the delays opens their menu in their place; a choice there closes it.
   const pick = async (value: number) => {
     await timer.click()
@@ -435,7 +437,7 @@ test('annotate-timer: the menu of the delays of the annotation bar sets each del
   for (const seconds of [3, 5, 10, 20, 30]) {
     await pick(seconds)
     await expect(timer).toHaveAttribute('data-on', 'true')
-    await expect(timer).toHaveText(new RegExp(`^${seconds}\\s*s$`))
+    await expect(timer).toHaveText(delay(seconds))
     await expect(timer).toHaveAccessibleDescription(new RegExp(`(après ${seconds} secondes sans activité|after ${seconds} seconds without activity)$`))
     await expect.poll(async () => { const now = await settings(); return [now['annotateAutoClear'], now['annotateAutoClearSeconds']] }, { message: `the setting after the choice of ${seconds} s` }).toEqual([true, seconds])
   }
@@ -444,7 +446,7 @@ test('annotate-timer: the menu of the delays of the annotation bar sets each del
   await expect.poll(async () => { const now = await settings(); return [now['annotateAutoClear'], now['annotateAutoClearSeconds']] }).toEqual([false, 30])
   // A change made in the Settings reaches the bar.
   await setSettings(running.page, { annotateAutoClear: true, annotateAutoClearSeconds: 5 })
-  await expect(timer).toHaveText(/^5\s*s$/)
+  await expect(timer).toHaveText(delay(5))
 
   // The row keeps every label whole, and the pictures of the bar, light and dark, with the timer on.
   const cut = await bar.evaluate(() => [...document.querySelectorAll<HTMLElement>('#page-annotate-bar button')].filter((button) => button.offsetParent !== null && button.scrollWidth > button.clientWidth).map((button) => button.id || button.className))
