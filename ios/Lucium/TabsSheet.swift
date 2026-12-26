@@ -328,7 +328,7 @@ struct TabsSheet: View {
                 ForEach(today) { tab in TabRowView(model: model, tab: tab, showsClose: true) }
             } header: {
                 HStack {
-                    sectionTitle(Text("tabs.today \(today.count)"))
+                    sectionTitle(WholeWords("tabs.today \(today.count)"))
                     Spacer()
                     Button("tabs.archive-all") { model.archiveToday() }
                         .font(.footnote.weight(.semibold))
@@ -363,7 +363,7 @@ struct TabsSheet: View {
         Button { path.append(.history) } label: {
             HStack(spacing: Gap.m) {
                 IconView(.history, size: 22).foregroundStyle(.secondaryText)
-                Text("settings.history.title").font(.subheadline)
+                WholeWords("settings.history.title").font(.subheadline)
                 Spacer(minLength: 8)
                 IconView(.chevron, size: 16).foregroundStyle(.secondaryText)
             }
@@ -377,9 +377,7 @@ struct TabsSheet: View {
         Button { model.showKept(model.keptList) } label: {
             HStack(spacing: Gap.m) {
                 IconView(.bookmark, size: 22).foregroundStyle(.secondaryText)
-                Text("kept.title").font(.subheadline)
-                Spacer(minLength: 8)
-                Text("kept.count \(model.bookmarks.count + model.readLaterPages.count)").font(.footnote).foregroundStyle(.secondaryText)
+                libraryWords("kept.title", count: Text("kept.count \(model.bookmarks.count + model.readLaterPages.count)"))
                 IconView(.chevron, size: 16).foregroundStyle(.secondaryText)
             }
             .frame(minHeight: 48)
@@ -392,15 +390,29 @@ struct TabsSheet: View {
         Button { path.append(.archive) } label: {
             HStack(spacing: Gap.m) {
                 IconView(.archive, size: 22).foregroundStyle(.secondaryText)
-                Text("archive.title").font(.subheadline)
-                Spacer(minLength: 8)
-                Text("archive.count \(model.archiveCount)").font(.footnote).foregroundStyle(.secondaryText)
+                libraryWords("archive.title", count: Text("archive.count \(model.archiveCount)"))
                 IconView(.chevron, size: 16).foregroundStyle(.secondaryText)
             }
             .frame(minHeight: 48)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+    }
+
+    /// The name of a row of the library and what it holds: the count goes under the name at the accessibility sizes, where beside it it cut both.
+    @ViewBuilder private func libraryWords(_ title: String.LocalizationValue, count: Text) -> some View {
+        let held = count.font(.footnote).foregroundStyle(.secondaryText)
+        if typeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: Gap.hair) {
+                WholeWords(title).font(.subheadline)
+                held
+            }
+            Spacer(minLength: 8)
+        } else {
+            WholeWords(title).font(.subheadline)
+            Spacer(minLength: 8)
+            held
+        }
     }
 
     private func favoriteLine(_ favorite: Favorite) -> some View {
@@ -420,7 +432,7 @@ struct TabsSheet: View {
         }
     }
 
-    private func sectionTitle(_ text: Text) -> some View {
+    private func sectionTitle(_ text: some View) -> some View {
         text.font(.caption.weight(.semibold)).tracking(0.6).textCase(.uppercase).foregroundStyle(.secondaryText).accessibilityAddTraits(.isHeader)
     }
 

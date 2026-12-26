@@ -239,7 +239,7 @@ final class IOSAudit1129Tests: XCTestCase {
         let view = try source("LoadFailureView.swift")
         let title = try XCTUnwrap(view.range(of: ".accessibilityAddTraits(.isHeader)"))
         let first = try XCTUnwrap(view.range(of: "if typeSize.isAccessibilitySize { buttons }"))
-        let sentence = try XCTUnwrap(view.range(of: "Self.text(failure.kind, site: failure.site))"))
+        let sentence = try XCTUnwrap(view.range(of: "Self.text(failure.kind, site: HostLines.unbroken(failure.site)))"))
         let last = try XCTUnwrap(view.range(of: "if !typeSize.isAccessibilitySize { buttons }"))
         XCTAssertLessThan(title.lowerBound, first.lowerBound)
         XCTAssertLessThan(first.lowerBound, sentence.lowerBound)

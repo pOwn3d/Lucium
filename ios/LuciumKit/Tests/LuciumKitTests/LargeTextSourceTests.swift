@@ -77,7 +77,37 @@ final class LargeTextSourceTests: XCTestCase {
     }
 
     func testTheConfirmationOfANameIsThePreferredAction() throws {
-        XCTAssertTrue(try source("AdaptiveDialogs.swift").contains("Button(confirm) { action() }.keyboardShortcut(.defaultAction)"))
+        let dialogs = try source("AdaptiveDialogs.swift")
+        XCTAssertTrue(dialogs.contains("Button(confirm) { action() }.keyboardShortcut(.defaultAction)"))
+        // Its words are written in the tint: the accent of the space there left them unreadable (NamePromptContrastUITests measures them).
+        XCTAssertTrue(try part("AdaptiveDialogs.swift", from: "private struct NamePrompt", to: "private func presented").contains(".tint(nil)"))
+    }
+
+    /// The labels the audit saw hyphenated at the largest sizes (board 8): each is drawn by `WholeWords` (`WholeWordsTests` measures it).
+    func testTheLabelsWithALongWordKeepItWhole() throws {
+        let labels = [
+            "SettingsScreen.swift": ["} label: { WholeWords(title) }", "wholeDetail: true", "minimumScaleFactor(wholeDetail ? 0.5 : 1)"],
+            "SyncScreen.swift": [#"Toggle(isOn: enabled) { WholeWords("sync.toggle") }"#],
+            "LicensesScreen.swift": [#"WholeWords("licenses.app.summary")"#, "WholeWords(text.label)"],
+            "TabRows.swift": [#"WholeWords("tabs.blank")"#],
+            "TabsSheet.swift": [#"WholeWords("tabs.today \(today.count)")"#, "WholeWords(title).font(.subheadline)", #"libraryWords("kept.title""#,
+                                #"libraryWords("archive.title""#, #"WholeWords("settings.history.title")"#],
+        ]
+        for (name, expected) in labels {
+            let text = try source(name)
+            for label in expected { XCTAssertTrue(text.contains(label), "\(name): \(label)") }
+        }
+    }
+
+    /// The switches of the settings go under their words too: the style set on the screen under the sheet did not reach its pages.
+    func testTheSwitchesOfTheSettingsGoUnderTheirWords() throws {
+        XCTAssertTrue(try part("SettingsScreen.swift", from: "struct SettingsScreen", to: "static func groups").contains(".toggleStyle(LargeTextToggleStyle())"))
+    }
+
+    func testTheTitleOfADialogStopsGrowingBeforeItsWordsAreCut() throws {
+        let dialogs = try source("AdaptiveDialogs.swift")
+        XCTAssertEqual(dialogs.components(separatedBy: ".font(.headline).dialogHeading()").count, 3)
+        XCTAssertTrue(dialogs.contains("func dialogHeading() -> some View { dynamicTypeSize(...DynamicTypeSize.accessibility3) }"))
     }
 
     /// A `lineLimit` of the row goes down to the views inside it: the cuts of a host on two lines were reduced to their first part.

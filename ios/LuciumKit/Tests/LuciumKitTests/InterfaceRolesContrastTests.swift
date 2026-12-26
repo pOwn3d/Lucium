@@ -98,6 +98,8 @@ struct InterfaceRolesContrastTests {
     }
 
     /// The fallback of the catalogue (alerts, anything outside the accent of a space) is the accent of the default hue: one accent, not a blue and a violet.
+    /// In the dark scheme it is that accent a step darker: the system fills the preferred action of an alert with it and writes white on it, in both
+    /// schemes, and white on the lighter accent of the dark scheme was 3.6:1.
     @Test func theAccentOfTheCatalogueIsTheDefaultOne() throws {
         let colors = try #require(Self.json("ios/Lucium/Assets.xcassets/AccentColor.colorset/Contents.json")["colors"] as? [[String: Any]])
         let values = try colors.map { entry -> HexColor in
@@ -105,6 +107,8 @@ struct InterfaceRolesContrastTests {
             func channel(_ name: String) throws -> Int { Int((try #require(Double(parts[name] ?? "")) * 255).rounded()) }
             return try HexColor(red: channel("red"), green: channel("green"), blue: channel("blue"))
         }
-        #expect(values == [SpaceAccent.accent(hue: SpaceAccent.defaultHue, dark: false), SpaceAccent.accent(hue: SpaceAccent.defaultHue, dark: true)])
+        #expect(values == [SpaceAccent.accent(hue: SpaceAccent.defaultHue, dark: false),
+                           SpaceTheme.hex(from: .init(h: SpaceAccent.defaultHue, s: 0.80, l: 0.64))])
+        for fill in values { #expect(TintContrast.ratio(Self.hex("#ffffff"), fill) >= TintContrast.aaText, "white on \(fill)") }
     }
 }

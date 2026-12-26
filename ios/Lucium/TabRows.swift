@@ -70,7 +70,7 @@ struct TabTitle: View {
 
     var body: some View {
         if tab.isBlank {
-            Text("tabs.blank")
+            WholeWords("tabs.blank")
         } else if tab.title.isEmpty {
             HostText(host: AddressResolver.host(of: tab.url))
         } else {

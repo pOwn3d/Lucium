@@ -47,6 +47,12 @@ extension View {
     }
 }
 
+private extension View {
+    /// The title of a dialog stops growing at the third accessibility size (over twice the usual one): past it a long word of a title is wider than the
+    /// sheet and is hyphenated (« synchronisa-tion »). Its title is a `Text` built by the caller, which `WholeWords` cannot read.
+    func dialogHeading() -> some View { dynamicTypeSize(...DynamicTypeSize.accessibility3) }
+}
+
 private extension Binding where Value == Bool {
     /// A flag seen as "a value or none", so that both kinds of dialog are one.
     var asValue: Binding<Bool?> { Binding<Bool?>(get: { wrappedValue ? true : nil }, set: { wrappedValue = $0 != nil }) }
@@ -94,7 +100,7 @@ private struct AdaptiveDialog<Value>: ViewModifier {
             if let presented = value {
                 let choices = choices(presented)
                 VStack(alignment: .leading, spacing: Gap.l) {
-                    title.font(.headline).accessibilityAddTraits(.isHeader)
+                    title.font(.headline).dialogHeading().accessibilityAddTraits(.isHeader)
                     words(presented)
                     ForEach(choices.indices, id: \.self) { index in
                         // The action runs while the value is still there, then the sheet goes.
@@ -131,13 +137,19 @@ private struct NamePrompt: ViewModifier {
     func body(content: Content) -> some View {
         let large = typeSize.isAccessibilitySize
         content
-            .alert(title, isPresented: presented(!large)) {
-                TextField(placeholder, text: $text)
-                // The preferred action of the alert: filled with the accent, so that it does not look like « Cancel ».
-                Button(confirm) { action() }.keyboardShortcut(.defaultAction)
-                Button(cancel, role: .cancel) { shown = false }
-            } message: {
-                if let message { Text(message) }
+            // Held by a view of its own, so that the reset of the tint stays with the alert. The system fills the preferred action with the accent of the
+            // catalogue whatever the tint is, but writes its words in the tint: the accent of the space on screen there left them at 1.85:1.
+            .background {
+                Color.clear
+                    .alert(title, isPresented: presented(!large)) {
+                        TextField(placeholder, text: $text)
+                        // The preferred action of the alert: filled, so that it does not look like « Cancel ».
+                        Button(confirm) { action() }.keyboardShortcut(.defaultAction)
+                        Button(cancel, role: .cancel) { shown = false }
+                    } message: {
+                        if let message { Text(message) }
+                    }
+                    .tint(nil)
             }
             .sheet(isPresented: presented(large)) { sheet }
     }
@@ -149,7 +161,7 @@ private struct NamePrompt: ViewModifier {
     private var sheet: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Gap.l) {
-                Text(title).font(.headline).accessibilityAddTraits(.isHeader)
+                Text(title).font(.headline).dialogHeading().accessibilityAddTraits(.isHeader)
                 if let message { Text(message) }
                 TextField(placeholder, text: $text, prompt: Text(placeholder).foregroundStyle(.fieldHint))
                     .padding(Gap.m)

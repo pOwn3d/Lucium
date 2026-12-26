@@ -29,9 +29,9 @@ struct LicensesScreen: View {
     var body: some View {
         List {
             Section {
-                Text("licenses.app.summary")
+                WholeWords("licenses.app.summary")
                 ForEach(LicenseText.allCases) { text in
-                    NavigationLink(text.title) { LicenseTextScreen(text: text) }
+                    NavigationLink { LicenseTextScreen(text: text) } label: { WholeWords(text.label) }
                 }
             } header: {
                 Text("licenses.app.header").foregroundStyle(.secondaryText)
@@ -92,6 +92,15 @@ enum LicenseText: CaseIterable, Identifiable {
         case .license: "LICENSE"
         case .notice: "NOTICE"
         case .permission: "ADDITIONAL-PERMISSION-APP-STORE.txt"
+        }
+    }
+
+    /// The same key, to be read as words (`WholeWords`).
+    var label: String.LocalizationValue {
+        switch self {
+        case .license: "licenses.text.license"
+        case .notice: "licenses.text.notice"
+        case .permission: "licenses.text.permission"
         }
     }
 
