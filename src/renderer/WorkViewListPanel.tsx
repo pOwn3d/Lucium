@@ -27,6 +27,7 @@ export function WorkViewListPanel() {
       }}
       onMenu={(view, element) => act.showMenu({ kind: 'workview', id: view.id, anchor: rectOf(element) })}
       onSaveCurrent={keepable ? () => void act.openOverlay({ panel: 'workview', splitId: keepable.id }) : undefined}
+      onNew={() => void act.openOverlay({ panel: 'workview', full: true })}
       onClose={() => act.closeOverlay()}
     />
   )

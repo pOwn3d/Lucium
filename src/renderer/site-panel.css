@@ -108,7 +108,7 @@ body.overlay .scc-setting-text strong { font-size: 14px; font-weight: 600; color
 body.overlay .scc-setting-text span { font-size: 12px; font-weight: 500; color: var(--text-2); }
 
 /* A separator, then the state of the connection: the foot holds nothing else (the settings of the site are in the sections above and in Réglages). */
-body.overlay .scc-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: var(--sp-2) var(--sp-1); margin: -5px 1px 0; padding-top: 10px; border-top: 1px solid var(--line-strong); }
+body.overlay .scc-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: var(--sp-2) var(--sp-1); margin: 0 1px; padding-bottom: 10px; border-bottom: 1px solid var(--line-strong); }
 body.overlay .scc-secure { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; min-width: 0; padding: 4px 10px 4px 9px; line-height: 1.25; border-radius: 999px; background: var(--tile); font-size: 13px; font-weight: 700; color: var(--text); }
 body.overlay .scc-secure.safe { background: var(--succes-doux); }
 body.overlay .scc-secure.safe .lu-icon { color: var(--succes); }

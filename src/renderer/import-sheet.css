@@ -25,7 +25,7 @@
 .import .import-category { display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; }
 .import .import-category input { margin: 0; accent-color: var(--accent); }
 .import .import-report { margin: 0 0 6px; font-size: 12px; font-weight: 600; user-select: text; overflow-wrap: anywhere; }
-.import .import-report.ok { color: var(--ok); }
+.import .import-report.ok { color: var(--ok-ink); }
 .import .import-report.failed { color: var(--danger); }
 
 .import .import-missing { font-style: normal; color: var(--muted); font-size: 12px; }
@@ -43,3 +43,7 @@
 .import .import-details[hidden] { display: none; }
 
 .import-again { margin: 0; }
+.import .import-ready { margin: var(--e-1) 0; font-weight: var(--g-fort); color: var(--ok-ink); }
+.import .import-note { margin: 0 0 var(--e-2); font-size: var(--t-aide); color: var(--texte-2); overflow-wrap: anywhere; }
+.import .import-found { margin-left: var(--e-2); padding: 1px var(--e-2); border-radius: 999px; background: var(--succes-doux); color: var(--succes); font-size: var(--t-etiquette); font-weight: var(--g-fort); }
+.import .import-outcomes .link-button { align-self: flex-start; margin: 0; font-size: 12px; }

@@ -25,7 +25,7 @@
 .bookmarks .bookmark-form .bookmark-problem { margin: 4px 0 0; color: var(--danger-ink); font-size: 12px; line-height: 1.4; }
 
 /* The sheet of a live folder (LiveFolderSheet.tsx): the window is the shared Sheet; these rules lay out its body. */
-.livefolder { display: flex; flex-direction: column; gap: var(--sp-3); }
+.livefolder { display: flex; flex-direction: column; gap: var(--sp-3); padding: var(--e-1) var(--e-4) var(--e-2); }
 /* "Suivre": the drop-down sits at the end of its row. It is a div, not a label (a click in the list would reach a label and press the button again). */
 .livefolder .inline-select { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); color: var(--text); font-size: var(--t-m); }
 .livefolder .livefolder-problem { margin: 0; color: var(--danger); font-size: var(--t-s); }

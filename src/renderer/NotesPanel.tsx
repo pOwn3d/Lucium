@@ -524,12 +524,12 @@ export function NotesView(props: NotesViewProps) {
         title={t('notes.notes')}
         count={notes === null ? undefined : shownCount}
         hue={props.hue}
-        search={{
+        // No field to search while there is no note.
+        search={empty ? undefined : {
           value: query,
           onChange: props.onQuery,
           label: t('notes.rechercher-dans-les-notes'),
           // Nothing to look for yet: the field stays, and takes nothing.
-          disabled: empty,
           // Return opens the first note found; with none, it starts a note with what was typed.
           onSubmit: () => {
             const first = sections.page[0] ?? sections.space[0] ?? sections.others[0]

@@ -3,21 +3,24 @@
  * same and what Lucium does not have. Tokens only; the sheet gives the header, the foot and the scrolling of the body.
  */
 .lu-sheet.sh.arc-guide, .lu-popover.sh.arc-guide { width: 880px; max-width: calc(100vw - var(--sp-5)); }
-.arc-guide .ag-columns { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-items: start; gap: var(--sp-5); }
+.arc-guide .ag-columns { display: grid; gap: var(--sp-4); }
 .arc-guide .ag-aside { display: grid; gap: var(--sp-4); }
-@media (max-width: 720px) { .arc-guide .ag-columns { grid-template-columns: minmax(0, 1fr); } }
 .arc-guide .ag-intro, .arc-guide .ag-imported { margin: 0; }
-.arc-guide .ag-imported { padding: var(--sp-2) var(--sp-3); border-radius: var(--r-s); background: var(--tile); font-size: var(--t-m); }
+.arc-guide .ag-imported { display: flex; flex-wrap: wrap; gap: var(--sp-2); padding: 0; list-style: none; }
+.arc-guide .ag-imported li { padding: 2px var(--sp-3); border-radius: 999px; background: var(--succes-doux); color: var(--succes); font-size: var(--t-s); font-weight: var(--w-semibold); }
+.arc-guide .ag-action { display: inline-flex; align-items: center; justify-content: flex-end; gap: var(--sp-2); }
+.arc-guide .ag-where { font-size: var(--t-s); color: var(--text-2); }
+.arc-guide .ag-folded summary { cursor: default; }
 .arc-guide .ag-heading { margin: 0 0 var(--sp-2); font-size: var(--t-s); font-weight: var(--w-semibold); color: var(--text-2); }
 .arc-guide .ag-rows, .arc-guide .ag-absent { list-style: none; display: grid; margin: 0; padding: 0; }
 .arc-guide .ag-absent { gap: var(--sp-2); }
-.arc-guide .ag-row { display: grid; gap: var(--sp-1); padding: var(--sp-2) 0; border-bottom: 1px solid var(--line); }
+.arc-guide .ag-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-1) var(--sp-3); padding: var(--sp-2) 0; border-bottom: 1px solid var(--line); }
 .arc-guide .ag-row:last-child { border-bottom: 0; }
 .arc-guide .ag-names { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-2); margin: 0; font-size: var(--t-m); font-weight: var(--w-semibold); }
 .arc-guide .ag-old { color: var(--text-3); }
 .arc-guide .ag-names b { font-weight: var(--w-semibold); }
 .arc-guide .ag-text { margin: 0; font-size: var(--t-s); line-height: 1.4; color: var(--text-2); user-select: text; }
-.arc-guide .ag-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: var(--sp-1); }
+.arc-guide .ag-actions { grid-area: 1 / 2 / span 2; align-self: center; display: flex; flex-direction: column; align-items: flex-end; gap: var(--sp-2); }
 .arc-guide .ag-absent li { display: grid; gap: 2px; font-size: var(--t-s); line-height: 1.4; }
 .arc-guide .ag-absent b { font-size: var(--t-m); font-weight: var(--w-semibold); }
 .arc-guide .ag-absent span { color: var(--text-2); user-select: text; }

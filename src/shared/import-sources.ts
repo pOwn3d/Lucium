@@ -154,6 +154,8 @@ export interface ImportReport {
   spaceId?: string
   favorites?: number
   splits?: number
+  /** What could not be read, to be shown with the figures (a file not found, a protected folder). Already in `message`. */
+  notes?: string[]
   /** One sentence per thing worth telling after the headline: what was left out and why, what an earlier import already brought, what was not found. */
   details?: string[]
   /** A file asked for was not found where the browser keeps it: the sheet offers the file chooser. */
@@ -252,6 +254,10 @@ export function parseImportRequest(raw: unknown): ImportRequest | null {
 export function canRunImport(source: Pick<ImportSourceInfo, 'categories'> | undefined, ticked: readonly ImportCategory[], busy: boolean): boolean {
   return !busy && source !== undefined && ticked.some((category) => source.categories.includes(category))
 }
+
+/** The browser chosen when the sheet opens: the one used last among those found on this Mac. None otherwise: a guess is not shown as found. */
+export const suggestedSource = (sources: readonly ImportSourceInfo[]): ImportSourceInfo | undefined =>
+  sources.reduce<ImportSourceInfo | undefined>((best, source) => (source.found && source.lastUsed !== undefined && source.lastUsed > (best?.lastUsed ?? 0) ? source : best), undefined)
 
 /** The categories to tick when a browser is chosen: everything it can give that was found (the rest needs the user to point at the file). */
 export const defaultCategories = (source: Pick<ImportSourceInfo, 'categories' | 'missing'>): ImportCategory[] => source.categories.filter((category) => !source.missing?.includes(category))

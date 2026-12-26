@@ -117,10 +117,10 @@
 .sd-sheet .sd-cta:disabled { cursor: progress; opacity: 0.85; }
 .sd-sheet .sd-cta[aria-busy='true'] svg { animation: sd-spin 0.8s linear infinite; }
 .sd-sheet .sd-cta-label { flex: 1; min-width: 0; overflow: hidden; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
-.sd-sheet .sd-keys { display: flex; gap: 3px; }
+.sd-sheet .sd-keys { display: flex; justify-content: flex-end; gap: 3px; margin-top: -4px; }
 .sd-sheet .sd-keys kbd {
   display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 5px;
-  background: color-mix(in srgb, var(--on-accent) 18%, transparent); color: var(--on-accent); font: var(--w-semibold) var(--t-xs) / 1 var(--font);
+  background: var(--surface-2); color: var(--text-2); font: var(--w-semibold) var(--t-xs) / 1 var(--font);
 }
 
 /* The answer: a banner, one card per domain with a chip per type, then « Retour ». */

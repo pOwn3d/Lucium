@@ -3,7 +3,7 @@
 
 import { useId, useRef, type InputHTMLAttributes, type KeyboardEvent, type MouseEvent, type ReactNode, type Ref } from 'react'
 import { t } from '@shared/i18n'
-import { nextSegment, passphraseState } from '@shared/ui-logic'
+import { nextSegment, passphraseState, passphraseStrength } from '@shared/ui-logic'
 import { tipProps } from '../tooltip'
 import { Icon } from './Icon'
 import './ui.css'
@@ -123,6 +123,7 @@ export interface PassphraseFieldsProps {
 /** The two fields of a new passphrase with the gauge and the two rules read live. The caller keeps its main button off with passphraseState(). */
 export function PassphraseFields({ first, second, onFirst, onSecond, labels, maxLength, autoFocus = true }: PassphraseFieldsProps) {
   const state = passphraseState(first, second)
+  const strength = passphraseStrength(state.segments)
   return (
     <div className="lu lu-passphrase">
       <Field type="password" autoComplete="new-password" label={labels.first} value={first} onChange={onFirst} maxLength={maxLength} data-autofocus={autoFocus || undefined} />
@@ -131,6 +132,7 @@ export function PassphraseFields({ first, second, onFirst, onSecond, labels, max
           <span key={segment} className={segment <= state.segments ? 'on' : undefined} />
         ))}
       </div>
+      {strength && <p className="lu-strength">{strength === 'weak' ? t('passphrase.faible') : strength === 'fair' ? t('passphrase.correcte') : t('passphrase.solide')}</p>}
       <p className={state.longEnough ? 'lu-rule met' : 'lu-rule'}>
         {state.longEnough && <Icon name="check" />}
         {labels.rule}

@@ -261,6 +261,21 @@ export function SitePanel({ closing = false }: { closing?: boolean }) {
   return (
     <div className={`scc ${closing ? 'closing' : ''}`} style={style} role="dialog" aria-label={t('site-panel.infos-et-reglages-du-site')}>
       {arrow}
+      <div className="scc-footer">
+        {/* Only http: warns. A page with no connection to judge (a file, about:blank, a page of an extension) says what it is, not that it is unsafe. */}
+        <span className={`scc-secure ${connection === 'insecure' ? 'warning' : connection === 'secure' ? 'safe' : ''}`}>
+          <SizedIcon name={CONNECTION_GLYPHS[connection]} size={14} />
+          {connection === 'secure' ? t('site-panel.securise') : untrusted && connection === 'insecure' ? t('site-panel.non-securise-certificat-accepte') : connection === 'insecure' ? t('site-panel.non-securise') : t('site-panel.page-locale')}
+        </span>
+        {/* The certificate of the page on screen, read by the main process: an https page has one, an http page says it has none. A page of no server has nothing to show. */}
+        {connection !== 'none' && (
+          <button type="button" className="scc-cert" onClick={() => act.openOverlay({ panel: 'certificate' })}>
+            {t('site-panel.certificat')}
+            <SizedIcon name="chevron-right" size={12} />
+          </button>
+        )}
+      </div>
+
       <div className="scc-tiles">
         {tiles.map((id) => (
           <button key={id} className="scc-tile" aria-label={SITE_TILES[id].title()} aria-haspopup={id === 'capture' ? 'menu' : undefined} onClick={() => run(id)}>
@@ -537,20 +552,6 @@ export function SitePanel({ closing = false }: { closing?: boolean }) {
         )}
       </div>
 
-      <div className="scc-footer">
-        {/* Only http: warns. A page with no connection to judge (a file, about:blank, a page of an extension) says what it is, not that it is unsafe. */}
-        <span className={`scc-secure ${connection === 'insecure' ? 'warning' : connection === 'secure' ? 'safe' : ''}`}>
-          <SizedIcon name={CONNECTION_GLYPHS[connection]} size={14} />
-          {connection === 'secure' ? t('site-panel.securise') : untrusted && connection === 'insecure' ? t('site-panel.non-securise-certificat-accepte') : connection === 'insecure' ? t('site-panel.non-securise') : t('site-panel.page-locale')}
-        </span>
-        {/* The certificate of the page on screen, read by the main process: an https page has one, an http page says it has none. A page of no server has nothing to show. */}
-        {connection !== 'none' && (
-          <button type="button" className="scc-cert" onClick={() => act.openOverlay({ panel: 'certificate' })}>
-            {t('site-panel.certificat')}
-            <SizedIcon name="chevron-right" size={12} />
-          </button>
-        )}
-      </div>
     </div>
   )
 }

@@ -16,3 +16,6 @@
   .filelibrary .lp-title { white-space: normal; overflow-wrap: anywhere; }
   .filelibrary .file-name { display: inline; white-space: normal; }
 }
+.filelibrary-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--e-2); margin: 0 var(--e-4) var(--e-3); padding: 0; list-style: none; }
+.filelibrary-cards li { display: flex; flex-direction: column; gap: var(--e-1); padding: var(--e-3); border-radius: var(--r-moyen); background: var(--surface-2); }
+.filelibrary-cards span { font-size: var(--t-aide); color: var(--texte-2); }

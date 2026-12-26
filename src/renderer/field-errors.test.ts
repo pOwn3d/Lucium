@@ -30,16 +30,18 @@ function snapshot(): UiSnapshot {
 
 /** The field named `label` and the alerts of a form, before anything is typed and after `typed` was typed in the field. */
 function typedIn(form: ReactElement, label: string, typed: string): Array<{ field: Element | undefined; alerts: Element[] }> {
+  // A first pass opens a field that is shown on demand (« Ajouter un site… » of the kept cookies); the field is then read before and after typing.
   return rendersOf(
-    2,
+    3,
     (pass) => {
       const elements = expandedElements(form)
+      if (pass === 0) (elements.find((element) => element.props['data-action'] === 'add-kept')?.props['onClick'] as ((event: unknown) => void) | undefined)?.({ preventDefault: () => undefined })
       const field = elements.find((element) => element.type === 'input' && element.props['aria-label'] === label)
-      if (pass === 0) (field?.props['onChange'] as (event: unknown) => void)({ target: { value: typed }, currentTarget: { value: typed } })
+      if (pass === 1) (field?.props['onChange'] as (event: unknown) => void)({ target: { value: typed }, currentTarget: { value: typed } })
       return { field, alerts: elements.filter((element) => element.props['role'] === 'alert') }
     },
     underLevel
-  )
+  ).slice(1)
 }
 
 beforeAll(() => {
