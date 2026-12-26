@@ -4,7 +4,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setLanguage } from '@shared/i18n'
-import { BlockedHostsList } from './Shields'
+import { BlockedHostsList, SiteBlockedHosts } from './Shields'
 
 const render = (hosts: Array<{ host: string; count: number }>): string => renderToStaticMarkup(createElement(BlockedHostsList, { hosts }))
 
@@ -32,5 +32,14 @@ describe('the hosts blocked on a page', () => {
     const html = render([{ host: '<img src=x onerror=alert(1)>', count: 1 }])
     expect(html).not.toContain('<img')
     expect(html).toContain('&lt;img')
+  })
+})
+
+describe('the report of the site', () => {
+  it('has its heading over the hosts, and is not there while it is empty', () => {
+    const markup = renderToStaticMarkup(createElement(SiteBlockedHosts, { hosts: [{ host: 'ads.example', count: 2 }] }))
+    expect(markup).toContain('sur ce site')
+    expect(markup).toContain('ads.example')
+    expect(renderToStaticMarkup(createElement(SiteBlockedHosts, { hosts: [] }))).toBe('')
   })
 })

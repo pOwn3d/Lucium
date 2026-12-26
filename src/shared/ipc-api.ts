@@ -10,7 +10,7 @@ import type { AboutUpdateState } from './about'
 import type { LibraryReply, LibraryRequest } from './file-library'
 import type { LocalSiteAction } from './local-site'
 import type { PdfOcrAction, PdfOcrText } from './pdf-ocr'
-import type { BlockedHost } from './blocked-hosts'
+import type { BlockedReport } from './blocked-hosts'
 import type { OllamaModelList } from './ollama'
 import type { LiveTokenReply, LiveTokenRequest } from './live-token'
 import type { TranslateRequest, TranslateView } from './translate-local'
@@ -339,7 +339,7 @@ export interface LuciumApi {
   /** How many requests the blocker cancelled on a tab since it last navigated. */
   blockedCount(tabId: string): Promise<number>
   /** The hosts the blocker cancelled requests for on a tab since it last navigated, the most blocked first; none for a private tab (the detail of the site panel). */
-  blockedHosts(tabId: string): Promise<BlockedHost[]>
+  blockedHosts(tabId: string): Promise<BlockedReport>
   /** « Afficher le bandeau »: reloads the tab with its cookie banner left alone and the site's recorded answer forgotten, so that the user answers. */
   showCookieBanner(tabId: string): void
   /** How many requests the blocker cancelled on every page since the application started (or since the last reset). */
