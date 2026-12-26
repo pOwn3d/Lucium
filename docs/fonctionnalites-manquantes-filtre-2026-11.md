@@ -203,7 +203,6 @@ Les extensions personnelles sont un objectif du projet (`extensions-strategy`) :
 | Fonction | Pourquoi elle correspond au projet | Navigateur(s) qui l'ont | Source |
 |---|---|---|---|
 | Statistiques d'usage locales (temps par site et par espace) | Reste sur la machine, donc compatible avec « pas de télémétrie » ; **réserve** : le texte « Aucune statistique collectée » (`src/shared/i18n-fr.ts:661`) est à reformuler avant. | Non trouvé ailleurs | Détails : `~/Downloads/Lucium/c737/verif-23-a.md` et `verif-23-b.md` ; `src/shared/privacy-dashboard.ts:1-3` |
-| Notes liées au site entier, rappel automatique sur la page | Les notes d'une page ou d'un espace existent ; l'écart est le lien au site entier. | Vivaldi (notes avec lien de page) | ✓ https://vivaldi.com/desktop/ ; `src/shared/notes.ts:32` |
 
 ## 16. Top 10 final
 
