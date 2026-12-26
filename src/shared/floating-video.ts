@@ -361,6 +361,27 @@ export class BarVisibility {
   }
 }
 
+/** What the choice of the video that floats in Lucium's window reads of each video of the page. */
+export interface FloatChoiceFacts {
+  /** It can float (media-scripts.ts, VIDEO_CAN_FLOAT). */
+  canFloat: boolean
+  paused: boolean
+  /** The size of its frames: the drawn size does not count (a call's feed can be drawn at 0 px). */
+  area: number
+  /** The site's own Picture in Picture button opened the system's window on it. */
+  siteChose: boolean
+  /** The person pointed at it (the menu of the video, the pill over it). */
+  asked: boolean
+}
+
+/**
+ * The video that floats in Lucium's window: the one the site's button chose, whatever it is doing; else, of those that can float, the one the
+ * person pointed at, then one that plays before a paused one, the largest first. Written into the page's script as text (floating-video-scripts.ts): it must use nothing outside itself.
+ */
+export function chooseFloatingVideo<T extends FloatChoiceFacts>(videos: T[]): T | undefined {
+  return videos.find((v) => v.siteChose) ?? videos.filter((v) => v.canFloat).sort((a, b) => Number(b.asked) - Number(a.asked) || Number(a.paused) - Number(b.paused) || b.area - a.area)[0]
+}
+
 /**
  * Whether the system's Picture in Picture window that the site's own button just opened is taken into Lucium's floating window (media bridge, then
  * `Browser.takeSitePictureInPicture`). Not when the setting is off, in a private window (Lucium's window is never made for one), or for a tab whose

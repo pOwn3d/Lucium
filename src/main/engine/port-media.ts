@@ -30,6 +30,13 @@ export interface PageMedia {
   /** "Image dans l'image" of the page's main video, asked by the user; says why nothing floated. */
   floatMainVideo(): Promise<PictureInPictureOutcome>
   /**
+   * Keeps the video the system's Picture in Picture window holds (the site's own button chose it), asked before that window is closed: until
+   * `releaseSiteVideo`, it is the one that floats. False when the page itself does not have it (a frame, a closed shadow tree).
+   */
+  holdSiteVideo?(): Promise<boolean>
+  /** Ends `holdSiteVideo`, so that a later request chooses as usual. False when the kept video had left the page. */
+  releaseSiteVideo?(): Promise<boolean>
+  /**
    * Where the video Lucium's floating window would float is: in the page itself (its document and open shadow trees), only in one of its frames (an
    * embedded player: that one floats in the system's own Picture in Picture window, see `floatFrameVideo`), or nowhere. Asked without a user gesture.
    */

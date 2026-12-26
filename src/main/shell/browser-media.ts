@@ -253,13 +253,20 @@ export abstract class BrowserMedia extends BrowserActions {
     // The site of a call chose which video it floats: taking it into Lucium's window would pick another one, most likely the user's own camera.
     if (page?.usesCapture?.() === true) return
     if (!page || !this.leader.floatingVideo || !takesSitePip({ setting: this.store.get().settings.sitePictureInPictureInLucium, privateWindow: owner.isPrivate(), floatingTab: this.leader.floatingVideo.floatingTab(), tabId })) return
-    // The system's window goes first: the video is then free to be taken into ours (and a protected one goes on playing, it is the same page).
-    await page.setPictureInPicture(false)
-    if (await this.floatTabVideo(tabId)) return
-    // Nothing floated in ours (another video was starting, the page refused): the site's request is not left unanswered.
-    if (this.leader.floatingVideo.floatingTab() !== tabId) {
-      const outcome = await page.floatMainVideo()
-      if (!outcome.ok && outcome.reason !== 'gone' && outcome.reason !== 'already') console.warn(`[pip] the site's Picture in Picture could not be given back (${outcome.reason}): ${outcome.detail ?? ''}`)
+    // Which video the site chose is kept before the system's window closes: the page may hold a larger one that plays (a preview).
+    const held = (await page.holdSiteVideo?.()) === true
+    if (!held) console.warn('[pip] the video the site opened was not found in the page: the usual choice floats')
+    try {
+      // The system's window goes first: the video is then free to be taken into ours (and a protected one goes on playing, it is the same page).
+      await page.setPictureInPicture(false)
+      if (await this.floatTabVideo(tabId)) return
+      // Nothing floated in ours (another video was starting, the page refused): the site's request is not left unanswered.
+      if (this.leader.floatingVideo.floatingTab() !== tabId) {
+        const outcome = await page.floatMainVideo()
+        if (!outcome.ok && outcome.reason !== 'gone' && outcome.reason !== 'already') console.warn(`[pip] the site's Picture in Picture could not be given back (${outcome.reason}): ${outcome.detail ?? ''}`)
+      }
+    } finally {
+      if (held && (await page.releaseSiteVideo?.()) === false) console.warn('[pip] the video the site opened left the page while it was taken over: another may have floated')
     }
   }
 

@@ -114,11 +114,13 @@ describe('« Image dans l’image » asked from Lucium', () => {
   })
 })
 
-function siteButton(options: { setting?: boolean; private?: boolean; floatingTab?: string | null; floatOutcome?: FloatOutcome } = {}) {
+function siteButton(options: { setting?: boolean; private?: boolean; floatingTab?: string | null; floatOutcome?: FloatOutcome; held?: boolean; stayed?: boolean } = {}) {
   const calls: string[] = []
   const page = {
     setPictureInPicture: vi.fn(async (on: boolean) => (calls.push(`system-${on ? 'in' : 'out'}`), true)),
-    floatMainVideo: vi.fn(async () => (calls.push('system-float'), { ok: true }))
+    floatMainVideo: vi.fn(async () => (calls.push('system-float'), { ok: true })),
+    holdSiteVideo: vi.fn(async () => (calls.push('hold'), options.held !== false)),
+    releaseSiteVideo: vi.fn(async () => (calls.push('release'), options.stayed !== false))
   }
   const floating = {
     floatingTab: () => options.floatingTab ?? null,
@@ -144,8 +146,19 @@ describe('the site’s own Picture in Picture button', () => {
   it('leaves the system’s window, then floats the video in Lucium’s', async () => {
     const { take, calls, page } = siteButton()
     await take()
-    expect(calls).toEqual(['system-out', 'lucium'])
+    expect(calls).toEqual(['hold', 'system-out', 'lucium', 'release'])
     expect(page.floatMainVideo).not.toHaveBeenCalled()
+    expect(console.warn).not.toHaveBeenCalled()
+  })
+
+  it('says in the journal that the usual choice floats when the site’s video was not found, or left the page meanwhile', async () => {
+    const missing = siteButton({ held: false })
+    await missing.take()
+    expect(missing.calls).toEqual(['hold', 'system-out', 'lucium'])
+    expect(console.warn).toHaveBeenCalledWith('[pip] the video the site opened was not found in the page: the usual choice floats')
+    vi.mocked(console.warn).mockClear()
+    await siteButton({ stayed: false }).take()
+    expect(console.warn).toHaveBeenCalledWith('[pip] the video the site opened left the page while it was taken over: another may have floated')
   })
 
   it('is left to the system when the setting is off, in a private window, or when the tab already floats in Lucium’s window', async () => {
@@ -159,7 +172,7 @@ describe('the site’s own Picture in Picture button', () => {
   it('gives the system’s window back when Lucium’s refuses and nothing floats', async () => {
     const { take, calls } = siteButton({ floatOutcome: { ok: false, reason: 'busy' } })
     await take()
-    expect(calls).toEqual(['system-out', 'lucium', 'system-float'])
+    expect(calls).toEqual(['hold', 'system-out', 'lucium', 'system-float', 'release'])
   })
 
   it('floats a protected video the same way: the page is lent, not copied (the window takes the page as it is)', async () => {
