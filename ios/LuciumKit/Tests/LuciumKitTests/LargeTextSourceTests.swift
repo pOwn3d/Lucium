@@ -45,6 +45,41 @@ final class LargeTextSourceTests: XCTestCase {
         XCTAssertFalse(try source("CommandBar.swift").contains("detail: Text(verbatim: AddressResolver.host(of:"))
     }
 
+    func testAHostInsideASentenceIsKeptWhole() throws {
+        XCTAssertTrue(try source("DownloadsSheet.swift").contains("download.from \\(HostLines.unbroken(item.source))"))
+        XCTAssertTrue(try source("PrivacySites.swift").contains("HostText(host: site)"))
+        XCTAssertTrue(try source("PrivacySites.swift").contains("add-current \\(HostLines.unbroken(currentSite))"))
+        XCTAssertTrue(try source("PrivacySites.swift").contains("covered \\(HostLines.unbroken(parent))"))
+        XCTAssertTrue(try source("LoadFailureView.swift").contains("local-device.text \\(HostLines.unbroken(failure.site))"))
+        XCTAssertTrue(try source("LoadFailureView.swift").contains("site: HostLines.unbroken(failure.site))"))
+    }
+
+    func testEveryOtherSentenceThatNamesAHostKeepsItWhole() throws {
+        let sentences = [
+            "TabRows.swift": [#"tabs.site-on-screen \(HostLines.unbroken(host))"#],
+            "SpacesSheet.swift": [#"sitedata.erase \(HostLines.unbroken(host))"#, #"sitedata.message \(HostLines.unbroken(host))"#],
+            "PrivacyScreen.swift": [#"privacy.refused.message \(HostLines.unbroken(refusal.host))"#],
+            "PrivacyNavigation.swift": [#"privacy.fallback \(HostLines.unbroken(host))"#],
+            "PageUI.swift": [#"page.panel.title \(HostLines.unbroken(panel.host))"#],
+            "LoadFailureView.swift": ["label(action, site: HostLines.unbroken(failure.site))", "label(second, site: HostLines.unbroken(failure.site))"],
+            "HistoryScreen.swift": ["HostText(host: host)"],
+            "BottomBar.swift": [#"sitedata.menu \(HostLines.unbroken(site))"#],
+            "Sidebar.swift": [#"sitedata.menu \(HostLines.unbroken(site))"#],
+        ]
+        for (name, expected) in sentences {
+            let text = try source(name)
+            for sentence in expected { XCTAssertTrue(text.contains(sentence), "\(name): \(sentence)") }
+        }
+    }
+
+    func testDoneIsNeverHyphenatedInTheRowsOfTheTabs() throws {
+        XCTAssertEqual(try source("TabsSheet.swift").components(separatedBy: #"Text("tabs.done").fontWeight(.semibold).wholeWord()"#).count, 3)
+    }
+
+    func testTheConfirmationOfANameIsThePreferredAction() throws {
+        XCTAssertTrue(try source("AdaptiveDialogs.swift").contains("Button(confirm) { action() }.keyboardShortcut(.defaultAction)"))
+    }
+
     /// A `lineLimit` of the row goes down to the views inside it: the cuts of a host on two lines were reduced to their first part.
     func testNoLineLimitReducesAHostToItsFirstPart() throws {
         XCTAssertTrue(try source("HostText.swift").contains("Text(verbatim: lines).lineLimit(nil).fixedSize()"))

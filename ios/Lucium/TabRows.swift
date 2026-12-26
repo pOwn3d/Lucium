@@ -56,7 +56,7 @@ struct TabRowView: View {
         if tab.isBlank {
             if shown { Text("tabs.on-screen").lineLimit(sentenceLines) }
         } else if shown {
-            Text("tabs.site-on-screen \(host)").lineLimit(sentenceLines)
+            Text("tabs.site-on-screen \(HostLines.unbroken(host))").lineLimit(sentenceLines)
         } else {
             HostText(host: host)
         }

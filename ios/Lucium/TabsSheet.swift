@@ -102,7 +102,7 @@ struct TabsSheet: View {
                         .foregroundStyle(.accentText)
                         .accessibilityLabel(Text("tabs.new"))
                 }
-                Button { model.tabsSheetShown = false } label: { Text("tabs.done").fontWeight(.semibold).frame(minHeight: 44).contentShape(Rectangle()) }
+                Button { model.tabsSheetShown = false } label: { Text("tabs.done").fontWeight(.semibold).wholeWord().frame(minHeight: 44).contentShape(Rectangle()) }
                     .buttonStyle(.plain)
             }
             if !layout.searchInTopBar { searchBox }
@@ -448,7 +448,7 @@ struct TabsSheet: View {
             }
             .buttonStyle(.plain)
             Button { model.tabsSheetShown = false } label: {
-                Text("tabs.done").fontWeight(.semibold)
+                Text("tabs.done").fontWeight(.semibold).wholeWord()
                     .padding(.horizontal, 18)
                     .frame(maxWidth: large ? .infinity : nil, minHeight: 46)
                     .background(Color(.systemBackground), in: RoundedRectangle(cornerRadius: Radius.l, style: .continuous))

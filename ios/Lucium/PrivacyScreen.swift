@@ -151,7 +151,7 @@ private struct PrivacyPromptsModifier: ViewModifier {
             .adaptiveAlert(Text("privacy.refused.title"), presenting: $model.privacyPrompts.refusal, close: "privacy.refused.back") { refusal in
                 [DialogChoice(Text("privacy.refused.http"), role: .destructive) { model.navigationPolicy.continueOverHttp(refusal) }]
             } message: { refusal in
-                Text("privacy.refused.message \(refusal.host)")
+                Text("privacy.refused.message \(HostLines.unbroken(refusal.host))")
             }
     }
 }

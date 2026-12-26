@@ -134,7 +134,7 @@ struct PagePanelView: View {
                 VStack(alignment: .leading, spacing: Gap.m) {
                     // The site that speaks is named, so that a page cannot pass its words for Lucium's.
                     Group {
-                        if panel.host.isEmpty { Text("page.panel.title.page") } else { Text("page.panel.title \(panel.host)") }
+                        if panel.host.isEmpty { Text("page.panel.title.page") } else { Text("page.panel.title \(HostLines.unbroken(panel.host))") }
                     }
                     .font(.headline)
                     .accessibilityAddTraits(.isHeader)
