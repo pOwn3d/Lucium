@@ -660,6 +660,15 @@ describe('the badge of the timer of the bar', () => {
   })
 })
 
+describe('the colour button of the row', () => {
+  // Its three marks are wider than the button: the line gives way, not the dot (an oval) nor the turned chevron, whose corner passed the edge.
+  it('keeps its dot round and its chevron inside', () => {
+    const rule = /\.page-annotate-bar\[data-layout='row'\] #page-annotate-color \.page-annotate-dot-color,\s*\.page-annotate-bar\[data-layout='row'\] #page-annotate-color \.page-annotate-chevron \{([^}]*)\}/.exec(html)?.[1] ?? ''
+    expect(rule).toMatch(/flex:\s*none;/)
+    expect(html).toMatch(/\[data-layout='row'\] #page-annotate-color \.page-annotate-chevron \{\s*margin-right:\s*2px;/)
+  })
+})
+
 describe('the menu of the clearings', () => {
   it('says that ⌘Z takes a clearing back, under the two entries', () => {
     const script = readFileSync(join(__dirname, 'page-annotate-command.ts'), 'utf8')

@@ -559,6 +559,18 @@
       .page-annotate-bar[data-layout='row'] .page-annotate-group > .page-annotate-menu {
         width: var(--pa-menu-w);
       }
+      .page-annotate-bar[data-layout='row'] .page-annotate-group > #page-annotate-color {
+        gap: 2px;
+      }
+      /* The dot, the line and the chevron of the colour button are wider than it: the line alone gives way. */
+      .page-annotate-bar[data-layout='row'] #page-annotate-color .page-annotate-dot-color,
+      .page-annotate-bar[data-layout='row'] #page-annotate-color .page-annotate-chevron {
+        flex: none;
+      }
+      /* The chevron is a turned square: its corner passes its own box. */
+      .page-annotate-bar[data-layout='row'] #page-annotate-color .page-annotate-chevron {
+        margin-right: 2px;
+      }
       .page-annotate-bar[data-layout='row'] .page-annotate-group > .page-annotate-text {
         width: var(--pa-text-w);
       }
