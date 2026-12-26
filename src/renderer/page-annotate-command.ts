@@ -349,7 +349,10 @@ function renderPopover(kind: BarPopover): void {
         edit('clear')
         closePopover()
       }),
-      menuItem(t('page-annotate.effacer-tout'), keys.all, clearEverywhere, 'page-annotate-item page-annotate-danger'),
+      menuItem(t('page-annotate.effacer-tout'), keys.all, clearEverywhere, 'page-annotate-item page-annotate-danger')
+    )
+    menuNote(box, t('page-annotate.effacer-annulable', { keys: historyKeys().undo }))
+    box.append(
       menuItem(autoClearButton(state.autoClear).label, [], () => void api.openPopover({ popover: 'timer', x: 0, y: 0 }), 'page-annotate-item page-annotate-separated'),
       menuItem(t('menu.partager'), [], () => {
         void api.share()

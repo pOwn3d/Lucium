@@ -658,3 +658,18 @@ describe('the badge of the timer of the bar', () => {
     expect(rule).toMatch(/color:\s*var\(--accent-text\)/)
   })
 })
+
+describe('the menu of the clearings', () => {
+  it('says that ⌘Z takes a clearing back, under the two entries', () => {
+    const script = readFileSync(join(__dirname, 'page-annotate-command.ts'), 'utf8')
+    const all = script.indexOf("menuItem(t('page-annotate.effacer-tout')")
+    const note = script.indexOf("menuNote(box, t('page-annotate.effacer-annulable', { keys: historyKeys().undo }))")
+    expect(note).toBeGreaterThan(all)
+    expect(note).toBeLessThan(script.indexOf('menuItem(autoClearButton(', all))
+    for (const language of ['fr', 'en', 'es'] as const) {
+      setLanguage(language)
+      expect(t('page-annotate.effacer-annulable', { keys: '⌘Z' })).toContain('⌘Z')
+    }
+    setLanguage('fr')
+  })
+})

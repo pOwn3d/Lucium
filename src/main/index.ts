@@ -54,7 +54,6 @@ import { setKeyPlatform, t } from '@shared/i18n'
 import { platformOf } from '@shared/platform'
 import { firstControlsOverlay } from '@shared/window-controls'
 import { WaitingLinks } from '@shared/waiting-links'
-import { followAltMenu } from './shell/alt-menu'
 import { followSpellChecking, holdSpellDictionaries } from './shell/page-commands'
 import { MAIN_WINDOW_ID } from './shell/windows'
 import { OnDemandView } from './shell/on-demand-view'
@@ -251,11 +250,6 @@ watchClientCertificates(app, {
 // (the default one, the partitions of the profiles and containers, the private windows') is made without a language until the user switches the checker on
 // in Edit › Spelling and Grammar, so nothing leaves the machine before that (shell/page-commands.ts). It has to be heard before the application is ready.
 holdSpellDictionaries()
-
-// Windows: Alt alone opens the menu of ☰ in the window in front (shell/alt-menu.ts). Listened to from here, so that every view is heard; what it
-// opens is known once the windows are made.
-let openMenuByKey: () => void = () => {}
-followAltMenu(() => openMenuByKey())
 
 // The stand-in resources of the blocker's extended rules are served under a scheme of their own (a redirect to `data:` is aborted by Chromium).
 // The name has to be declared before the application is ready, and `secure` so that a page on https may load it (no mixed content). This only
@@ -460,7 +454,6 @@ async function main(): Promise<void> {
   // Every window that shows a browser: the main one, and the private ones opened from it (File › New Private Window); made in shell/windows-wiring.ts.
   const windowManager = createWindowManager({ engine, sharedStore, views, history, windows, webPreferences, platform, load, floatingSidebar, messageView, tabCardView, settings, little })
   windowManager.registerMain(win, browser, store)
-  openMenuByKey = () => windowManager.list().find((record) => record.win.isFocused())?.browser.openMenuByKey()
   // The picker of what to share never offers a private window of Lucium (read each time a share is asked, the windows come and go).
   engine.setShareExclusions(() => privateWindowNumbers(windowManager.privateWindows().map(({ win: privateWin }) => privateWin)))
   // The first exception nothing caught is told in the window the user works in, with the way to its lines (Settings › À propos et mises à jour › Plus de réglages › État de Lucium).

@@ -37,10 +37,10 @@ const yes = () => mounted!.container.querySelector<HTMLButtonElement>('[data-act
 const greyed = () => yes().getAttribute('aria-disabled') === 'true'
 
 describe('the yes of the extension review', () => {
-  it('is greyed and sends nothing until the optional permission has been on screen for the wait, and keeps the focus', async () => {
+  it('is greyed and sends nothing until the optional permission has been on screen for the wait, the focus staying on the refusal', async () => {
     mounted = mount(createElement(ExtensionReview, { request: request('r1', 'optional') }))
     expect(greyed()).toBe(true)
-    expect(document.activeElement).toBe(yes())
+    expect(document.activeElement).toBe(mounted.container.querySelector('[data-action="refuse"]'))
     await wait(PERMISSION_ARM_MS - 1)
     expect(greyed()).toBe(true)
     await click(yes())

@@ -10,9 +10,20 @@ export const AppMenuIcon = () => (
   </svg>
 )
 
-/** Alt on Windows (main/shell/alt-menu.ts): the ☰ on screen is pressed, so that the menu opens where a click would open it. */
+/**
+ * Alt+F or F10 (Windows, Linux; main/shell/menu.ts): the ☰ on screen is pressed, so that the menu opens where a click would open it. Without a ☰, the
+ * first title of the menu bar drawn in the window is; with neither (both bars hidden), the menu opens at the top of the window.
+ */
 export function useAppMenuKey(): void {
-  useEffect(() => api().onOpenAppMenu(() => document.querySelector<HTMLButtonElement>('.app-menu-button')?.click()), [])
+  useEffect(
+    () =>
+      api().onOpenAppMenu(() => {
+        const button = document.querySelector<HTMLButtonElement>('.app-menu-button') ?? document.querySelector<HTMLButtonElement>('.window-menu-titles button')
+        if (button) button.click()
+        else void api().showAppMenu({ x: 8, y: 8, short: true })
+      }),
+    []
+  )
 }
 
 /**

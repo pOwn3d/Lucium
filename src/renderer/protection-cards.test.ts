@@ -1,10 +1,9 @@
 // @vitest-environment happy-dom
-// The head of « Vie privée et sécurité »: the three levels of protection as cards that say what each does, one advised, and the card that counts what the
-// blocker stopped since Lucium opened (nothing is recorded: the counters are those the main process keeps in memory).
+// The head of « Vie privée et sécurité »: the three levels of protection as cards that say what each does, one advised, and the card that names the
+// protections that are on (no figure).
 
 import { act, createElement } from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { frenchSpaces } from '@shared/french-typography'
 import { setLanguage } from '@shared/i18n'
 import type { UiSnapshot } from '@shared/ipc'
 import { createInitialState } from '@shared/sidebar'
@@ -44,15 +43,16 @@ describe('the card of the security', () => {
     return mounted.container.textContent!
   }
 
-  it('says what was stopped since Lucium opened', async () => {
-    const said = await card(true)
-    expect(said).toContain(frenchSpaces('Depuis l’ouverture sur ce Mac'))
-    expect(said.replace(/\s/g, ' ')).toContain('publicités et traqueurs 1 284, bandeaux de cookies 312')
+  it('names what is on, with no figure of what was stopped, even when the main process has some', async () => {
+    const said = (await card(true)).replace(/\s/g, ' ')
+    expect(said).toContain('Protections actives')
+    expect(said).toContain('publicités et traqueurs · bannières de cookies')
+    expect(said).not.toMatch(/1 ?284|312/)
   })
 
-  it('counts nothing while the blocker is off', async () => {
+  it('leaves the blocker out of the names while it is off', async () => {
     const said = await card(false)
-    expect(said).not.toContain('Depuis l’ouverture')
-    expect(said).toContain('Vérification de sécurité')
+    expect(said).not.toContain('publicités et traqueurs')
+    expect(said).not.toContain('bannières de cookies')
   })
 })
