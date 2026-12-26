@@ -295,10 +295,10 @@ export abstract class ElectronPageMedia extends ElectronPageContent {
     return answers.some(Boolean) ? 'frame' : 'none'
   }
 
-  async floatFrameVideo(): Promise<PictureInPictureOutcome> {
+  async floatFrameVideo(only?: Electron.WebFrameMain): Promise<PictureInPictureOutcome> {
     if (this.gone) return { ok: false, reason: 'gone' }
     let refused: string | undefined
-    for (const frame of this.liveFrames().slice(1, 1 + FLOAT_FRAMES_MAX)) {
+    for (const frame of only ? [only] : this.liveFrames().slice(1, 1 + FLOAT_FRAMES_MAX)) {
       try {
         // The user asked (a click in the menu): the script runs with a gesture in that frame, which requestPictureInPicture() needs there.
         const result = (await this.ownPictureInPicture(() => withTimeout(frame.executeJavaScript(PIP_ENTER, true), PIP_TIMEOUT_MS))) as PictureInPictureResult | 'timeout'

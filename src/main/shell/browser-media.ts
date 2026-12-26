@@ -9,7 +9,7 @@ import { activeTab } from '@shared/sidebar'
 import { hostOf } from '@shared/url'
 import { takesSitePip } from '@shared/floating-video'
 import { nameShown, openDetailsLabel, refusedNotice, startedNotice, stopLabel } from '@shared/tab-capture'
-import type { Page, TabCaptureEvent } from '../engine/types'
+import type { Page, PictureInPictureOutcome, TabCaptureEvent } from '../engine/types'
 import { t } from '@shared/i18n'
 import type { FloatingOwner, FloatingVideo } from './floating-video'
 import type { CallOwner, CallWindow } from './call-window'
@@ -175,13 +175,15 @@ export abstract class BrowserMedia extends BrowserActions {
    * Floats the video of a tab (the menu, the button of the media player): in Lucium's window when the video is in the page itself; in the system's
    * window when it is in a frame of the page (an embedded player, which Lucium's window cannot bring forward: the user is told), or when Lucium's
    * window cannot take the page (logged). Never for a tab of a private window. True when a video floats.
+   * `framed` floats a video of a frame chosen by the person: the page itself is then not looked at, whose own video would float in its place.
    */
-  async floatTabVideo(tabId: string): Promise<boolean> {
+  async floatTabVideo(tabId: string, framed?: () => Promise<PictureInPictureOutcome>): Promise<boolean> {
     const owner = this.ownerOf(tabId) ?? this
     const page = owner.pages.get(tabId)
     if (!page || owner.isPrivate()) return false
     // A tab in a call goes whole into the call mini window: one video of it would most likely be the user's own camera. Not a private tab, which never goes there.
     if (page.usesCapture?.() === true && this.callChoices().some((call) => call.tabId === tabId)) return this.openCall(tabId)
+    if (framed) return this.tellFramedVideo(await framed())
     const floating = this.leader.floatingVideo
     if (floating) {
       const outcome = await floating.float(owner.floatingOwner(), tabId, page)
@@ -196,17 +198,7 @@ export abstract class BrowserMedia extends BrowserActions {
         this.showToast(t('browser.aucune-video-a-faire-flotter'))
         return false
       }
-      if (outcome.reason === 'frame') {
-        const framed = (await page.floatFrameVideo?.()) ?? { ok: false as const, reason: 'no-video' as const }
-        if (framed.ok) {
-          this.leader.autoPip.floatedByHand()
-          this.showToast(t('browser.video-d-un-cadre-fenetre-du-systeme'))
-          return true
-        }
-        console.error(`[pip] the video of a frame did not float (${framed.reason}): ${framed.detail ?? ''}`)
-        this.showToast(framed.reason === 'no-video' ? t('browser.aucune-video-a-faire-flotter') : t('browser.image-dans-l-image-n-a-pas-pu-demarrer'))
-        return false
-      }
+      if (outcome.reason === 'frame') return this.tellFramedVideo((await page.floatFrameVideo?.()) ?? { ok: false as const, reason: 'no-video' as const })
       console.warn(`[pip] Lucium's window could not take the page (${detail ?? outcome.reason}): the system's window instead`)
     }
     const outcome = await page.floatMainVideo()
@@ -216,6 +208,18 @@ export abstract class BrowserMedia extends BrowserActions {
     if (outcome.ok) return true
     if (outcome.reason === 'already' || outcome.reason === 'gone') return false
     console.error(`[pip] "Image dans l'image" failed (${outcome.reason}): ${outcome.detail ?? ''}`)
+    this.showToast(outcome.reason === 'no-video' ? t('browser.aucune-video-a-faire-flotter') : t('browser.image-dans-l-image-n-a-pas-pu-demarrer'))
+    return false
+  }
+
+  /** The video of a frame went to the system's window, or did not: either way it is said. */
+  private tellFramedVideo(outcome: PictureInPictureOutcome): boolean {
+    if (outcome.ok) {
+      this.leader.autoPip.floatedByHand()
+      this.showToast(t('browser.video-d-un-cadre-fenetre-du-systeme'))
+      return true
+    }
+    console.error(`[pip] the video of a frame did not float (${outcome.reason}): ${outcome.detail ?? ''}`)
     this.showToast(outcome.reason === 'no-video' ? t('browser.aucune-video-a-faire-flotter') : t('browser.image-dans-l-image-n-a-pas-pu-demarrer'))
     return false
   }

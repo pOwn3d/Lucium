@@ -21,7 +21,6 @@ import { costTagsOf } from '@shared/features-sections'
 import { setLanguage, t, type MessageKey } from '@shared/i18n'
 import { SETTINGS_ANCHORS, SETTINGS_PAGES, type SettingsPage, type UiSnapshot } from '@shared/ipc'
 import { defaultSettings, type Settings } from '@shared/model'
-import { adsBlockingPatch } from '@shared/privacy-dashboard'
 import { createInitialState } from '@shared/sidebar'
 import { APPEARANCE_MIRROR_KEYS, CATALOGUE_FEATURES, FEATURE_ONLY_SWITCHES, FEATURE_THEMES, FLOW_ANCHORS, HOME_MIRROR_KEYS, NO_CONTROL_KEYS, PER_PROFILE_KEYS, ROW_ANCHORS, SETTINGS_CATEGORIES, SETTINGS_KEYS, categoryOfKey } from '@shared/settings-catalog'
 import { PAGE_KEYS, placementOf } from '@shared/settings-placement'
@@ -248,23 +247,12 @@ describe('what the categories draw', () => {
     }
   })
 
-  // `blockTrackers` is an alias of `blockAds` (the blocker reads either), so the second switch with the same label is gone.
-  it('draws one switch for the ads and the trackers, on while either key is, and writing both', () => {
-    const rowOf = (patch: Partial<Settings>) => markup('protection', snapshotWith(patch)).split('data-setting="blockAds"')[1]!.split('data-setting=')[0]!
-    expect(rowOf({ blockAds: false, blockTrackers: true })).toMatch(/role="switch"[^>]*checked=""/)
-    expect(rowOf({ blockAds: true, blockTrackers: false })).toMatch(/role="switch"[^>]*checked=""/)
-    expect(rowOf({ blockAds: false, blockTrackers: false })).not.toContain('checked=""')
+  // The blocker is part of the level of protection: its row stands for `blockAds`, with no switch of its own (the blocker stays off in « Fonctions en option »).
+  it('draws no switch of the blocker beside the level of protection, whose row stands for it', () => {
     const html = markup('protection', snapshotWith())
-    expect(html.match(/aria-label="Bloquer les publicités et les traqueurs"/g)).toHaveLength(1)
-    expect(html).not.toContain('<span class="pref-title">Bloquer les publicités et les traqueurs</span>')
+    expect(html).not.toContain('aria-label="Bloquer les publicités et les traqueurs"')
+    expect(html).toMatch(/data-setting="blockAds"[^>]*data-search="protectionLevel"|data-search="protectionLevel"[^>]*data-setting="blockAds"/)
     expect(html).not.toContain('data-setting="blockTrackers"')
-    // Off writes the alias too: otherwise the blocker, which reads either, would stay on.
-    const update = vi.fn()
-    const row = elementsOfCategory('protection', snapshotWith({ blockAds: true, blockTrackers: true }), update).find((element) => element.props['settingKey'] === 'blockAds')
-    ;(row?.props['onChange'] as (on: boolean) => void)(false)
-    ;(row?.props['onChange'] as (on: boolean) => void)(true)
-    expect(update.mock.calls).toEqual([[{ blockAds: false, blockTrackers: false }], [{ blockAds: true, blockTrackers: true }]])
-    expect(update.mock.calls.map(([patch]) => patch)).toEqual([adsBlockingPatch(false), adsBlockingPatch(true)])
   })
 
   it('offers « Recevoir les versions de test » next to the updates only in a build that carries a test channel, and writes the channel the box means', () => {
@@ -503,7 +491,6 @@ describe('the top of a page and its fold « Plus de réglages » (shared/setting
     expect(settled('protection', {}, 'page')).toMatch(titleOf('Réseau et listes de filtres'))
     // No title carries a count (SPEC § 8.3: « Langue 2 » is gone): the title is the name and, when the group has a text behind « En savoir plus », its « i ».
     expect(settled('protection', {}, 'page')).toMatch(titleOf('Protection'))
-    expect(settled('protection', {}, 'page')).toMatch(titleOf('Bloqueur'))
     expect(settled('navigation', {}, 'page')).toMatch(titleOf('Moteur de recherche'))
     expect(settled('tabs', {}, 'page')).toMatch(titleOf('Archivage et organisation'))
     for (const pane of SETTINGS_PAGES) for (const part of ['page', 'more', 'all'] as const) expect(settled(pane, {}, part), `${pane} ${part}`).not.toContain('pref-count')

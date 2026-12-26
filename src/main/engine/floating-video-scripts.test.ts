@@ -4,6 +4,7 @@
 
 import { describe, expect, it, vi } from 'vitest'
 import { FLOAT_FACTS, FLOAT_FIND, FLOAT_STAGE, FLOAT_UNSTAGE, STAGE_SLACK, floatCommandScript } from './floating-video-scripts'
+import { FLOAT_MARK } from './media-scripts'
 import type { VideoCommand } from '@shared/floating-video'
 
 /** The inline style of an element, as the CSSOM keeps it: a value and a priority by property. */
@@ -289,6 +290,44 @@ describe('finding the video', () => {
     ended.ended = true
     const { world } = page(waiting, ended)
     expect(run(FLOAT_FIND, world)).toBe(false)
+  })
+})
+
+describe('the video the person pointed at (the menu, the pill over it)', () => {
+  it('goes before the largest one', () => {
+    const large = new FakeVideo(1920, 1080)
+    const asked = new FakeVideo(640, 360, { width: 640, height: 360 })
+    asked.setAttribute(FLOAT_MARK, '')
+    const { world } = page(large, asked)
+    expect(run(FLOAT_STAGE, world)).toMatchObject({ staged: true, width: 640 })
+  })
+})
+
+describe('the pointing counts for one window', () => {
+  it('floats the second video pointed at, not the first one again', () => {
+    const large = new FakeVideo(1920, 1080)
+    const small = new FakeVideo(640, 360, { width: 640, height: 360 })
+    large.setAttribute(FLOAT_MARK, '')
+    const { world } = page(large, small)
+    expect(run(FLOAT_STAGE, world)).toMatchObject({ width: 1920 })
+    run(FLOAT_UNSTAGE, world)
+    expect(large.hasAttribute(FLOAT_MARK)).toBe(false)
+    small.setAttribute(FLOAT_MARK, '')
+    expect(run(FLOAT_STAGE, world)).toMatchObject({ width: 640 })
+  })
+
+  it('is forgotten too when a video floats already, and when none can', () => {
+    const video = new FakeVideo()
+    const { world } = page(video)
+    run(FLOAT_STAGE, world)
+    video.setAttribute(FLOAT_MARK, '')
+    run(FLOAT_STAGE, world)
+    expect(video.hasAttribute(FLOAT_MARK)).toBe(false)
+    const ended = new FakeVideo()
+    ended.ended = true
+    ended.setAttribute(FLOAT_MARK, '')
+    run(FLOAT_STAGE, page(ended).world)
+    expect(ended.hasAttribute(FLOAT_MARK)).toBe(false)
   })
 })
 

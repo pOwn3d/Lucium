@@ -408,25 +408,27 @@ test('warn-close-window: closing a window of several tabs waits for the question
   await expectStays(windows, 2, 'the second window waits for the answer to its question', 1500)
 })
 
-test('annotate-timer: the menu of the timer of the annotation bar sets each delay of the automatic clearing, says each one, and writes the setting', async () => {
+test('annotate-timer: the menu of the delays of the annotation bar sets each delay of the automatic clearing, says each one, and writes the setting', async () => {
   await openTab(running, url('/a'), 'Page A')
   // The bar on the top edge: the row, where the room is the tightest (the column keeps its height).
   await setSettings(running.page, { annotateBar: { kind: 'edge', edge: 'top' } })
   await chooseMenuEntry(running.app, 'Alt+CmdOrCtrl+M')
   const bar = await waitForWindow(running.app, (address) => address.includes('page-annotate-command'))
-  const timer = bar.locator('#page-annotate-timer')
+  const timer = bar.locator('#page-annotate-grip')
   await expect(timer).toBeEnabled()
   // The hint of the first use is closed: the pictures below show the bar as it is used.
   const hint = await waitForWindow(running.app, (address) => address.includes('page-annotate-command') && address.includes('view=hint'))
   await hint.locator('#page-annotate-hint-ok').click()
-  // Off by default: the icon alone, not in the accent, and a name that says it is off.
+  // Off by default: the grip alone, without a delay, and a description that says it is off.
   await expect(timer).toHaveAttribute('data-on', 'false')
-  await expect(timer).toHaveAccessibleName(/^(Effacement automatique\s*:\s*désactivé|Automatic clearing: off)$/)
+  await expect(timer).toHaveAccessibleDescription(/^(Effacement automatique\s*:\s*désactivé|Automatic clearing: off)$/)
   await expect(timer).toHaveText('')
   const settings = async () => (await snapshotOf(running.page)).state.settings
-  // A click opens the menu of the delays, in a window of its own; a choice there closes it.
+  // A click on the grip opens its options, whose entry of the delays opens their menu in their place; a choice there closes it.
   const pick = async (value: number) => {
     await timer.click()
+    const options = await waitForWindow(running.app, (address) => address.includes('page-annotate-command') && address.includes('view=options'))
+    await options.locator('button.page-annotate-item').nth(2).click()
     const menu = await waitForWindow(running.app, (address) => address.includes('page-annotate-command') && address.includes('view=timer'))
     await menu.locator('button.page-annotate-item').nth([0, 3, 5, 10, 20, 30].indexOf(value)).click()
   }
@@ -434,7 +436,7 @@ test('annotate-timer: the menu of the timer of the annotation bar sets each dela
     await pick(seconds)
     await expect(timer).toHaveAttribute('data-on', 'true')
     await expect(timer).toHaveText(new RegExp(`^${seconds}\\s*s$`))
-    await expect(timer).toHaveAccessibleName(new RegExp(`(après ${seconds} secondes sans activité|after ${seconds} seconds without activity)$`))
+    await expect(timer).toHaveAccessibleDescription(new RegExp(`(après ${seconds} secondes sans activité|after ${seconds} seconds without activity)$`))
     await expect.poll(async () => { const now = await settings(); return [now['annotateAutoClear'], now['annotateAutoClearSeconds']] }, { message: `the setting after the choice of ${seconds} s` }).toEqual([true, seconds])
   }
   await pick(0)
@@ -444,7 +446,7 @@ test('annotate-timer: the menu of the timer of the annotation bar sets each dela
   await setSettings(running.page, { annotateAutoClear: true, annotateAutoClearSeconds: 5 })
   await expect(timer).toHaveText(/^5\s*s$/)
 
-  // The row keeps every label whole (the text buttons gave the timer their spare room), and the pictures of the bar, light and dark, with the timer on.
+  // The row keeps every label whole, and the pictures of the bar, light and dark, with the timer on.
   const cut = await bar.evaluate(() => [...document.querySelectorAll<HTMLElement>('#page-annotate-bar button')].filter((button) => button.offsetParent !== null && button.scrollWidth > button.clientWidth).map((button) => button.id || button.className))
   expect(cut, 'no button of the row cuts its label').toEqual([])
   const nav = bar.locator('#page-annotate-bar')
@@ -452,7 +454,7 @@ test('annotate-timer: the menu of the timer of the annotation bar sets each dela
     await bar.emulateMedia({ colorScheme: scheme })
     await nav.screenshot({ path: test.info().outputPath(`annotate-bar-row-${scheme}.png`), animations: 'disabled' })
   }
-  // The column, on the left edge, scrolled to its foot (a window lower than the column scrolls it): the timer above Annuler.
+  // The column, on the left edge, scrolled to its foot (a window lower than the column scrolls it).
   await setSettings(running.page, { annotateBar: { kind: 'edge', edge: 'left' } })
   await expect(nav).toHaveAttribute('data-layout', 'column')
   await nav.evaluate((element) => element.scrollTo(0, element.scrollHeight))

@@ -17,6 +17,10 @@ export interface PresetOption {
   label: MessageKey
   /** One line: what the option does, written under the control. */
   effect: MessageKey
+  /** For a preset drawn as cards: what the option does, one line per point. */
+  points?: readonly MessageKey[]
+  /** The card says it is the one advised. */
+  advised?: boolean
   /** The answer this option is, for each question of its preset. */
   answers: Readonly<Record<string, string>>
 }
@@ -31,14 +35,14 @@ export interface Preset {
   options: readonly PresetOption[]
   /** The line under the control when the settings are none of the options. */
   customEffect: MessageKey
-  /** A row of buttons for short names; a menu for names that would not fit side by side. */
-  control: 'buttons' | 'menu'
+  /** A row of buttons for short names; a menu for names that would not fit side by side; cards to compare what each option does. */
+  control: 'buttons' | 'menu' | 'cards'
   /**
    * What the row of the preset stands for in the window: the setting its options tell apart, whose row it is (its place at the top of its page, what
-   * a search or a link finds, its mirror on « Pour commencer »), its other settings waiting in « Plus de réglages »; or, for the protection, whose
-   * three levels all block the ads, a search id of its own: the switch of the ads keeps its row, under the preset with three others.
+   * a search or a link finds, its mirror on « Pour commencer »), its other settings waiting in « Plus de réglages ». The protection also carries a
+   * search id of its own, and stands for the blocker: every level blocks the ads, and the page has no switch of its own for it.
    */
-  row: { settingKey: SettingKey } | { searchKey: SearchId }
+  row: { settingKey: SettingKey; searchKey?: SearchId }
 }
 
 /** The options of a preset made of one question: its answers, with their names and their lines. */
@@ -56,13 +60,13 @@ export const PRESETS: Readonly<Record<PresetId, Preset>> = {
     pane: 'protection',
     questions: ['bloqueur', 'site-casse', 'pistage'],
     options: [
-      { id: 'standard', label: 'presets.protection-standard', effect: 'presets.protection-standard-effet', answers: { bloqueur: 'pubs', 'site-casse': 'site-par-site', pistage: 'rien' } },
-      { id: 'renforcee', label: 'presets.protection-renforcee', effect: 'presets.protection-renforcee-effet', answers: { bloqueur: 'cookies', 'site-casse': 'site-par-site', pistage: 'adresses' } },
-      { id: 'stricte', label: 'presets.protection-stricte', effect: 'presets.protection-stricte-effet', answers: { bloqueur: 'cookies', 'site-casse': 'plus-fort', pistage: 'empreinte' } }
+      { id: 'standard', label: 'presets.protection-standard', effect: 'presets.protection-standard-effet', points: ['presets.protection-point-pubs'], answers: { bloqueur: 'pubs', 'site-casse': 'site-par-site', pistage: 'rien' } },
+      { id: 'renforcee', label: 'presets.protection-renforcee', effect: 'presets.protection-renforcee-effet', advised: true, points: ['presets.protection-point-pubs', 'presets.protection-point-bandeaux', 'presets.protection-point-adresses', 'presets.protection-point-gpc'], answers: { bloqueur: 'cookies', 'site-casse': 'site-par-site', pistage: 'adresses' } },
+      { id: 'stricte', label: 'presets.protection-stricte', effect: 'presets.protection-stricte-effet', points: ['presets.protection-point-tout-renforcee', 'presets.protection-point-strict', 'presets.protection-point-empreinte', 'presets.protection-point-casse'], answers: { bloqueur: 'cookies', 'site-casse': 'plus-fort', pistage: 'empreinte' } }
     ],
     customEffect: 'presets.protection-personnalise',
-    control: 'buttons',
-    row: { searchKey: 'protectionLevel' }
+    control: 'cards',
+    row: { searchKey: 'protectionLevel', settingKey: 'blockAds' }
   },
   veille: { id: 'veille', label: 'settings.mettre-en-veille-les-onglets-inactifs', pane: 'tabs', questions: ['veille'], options: answersOf('veille'), customEffect: 'presets.veille-personnalise', control: 'buttons', row: { settingKey: 'sleepAfterMinutes' } },
   lancement: { id: 'lancement', label: 'presets.lancement', pane: 'tabs', questions: ['lancement'], options: answersOf('lancement'), customEffect: 'presets.lancement-personnalise', control: 'menu', row: { settingKey: 'restoreWindows' } },

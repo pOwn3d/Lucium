@@ -119,7 +119,7 @@ export async function smokePages(
   check('find: typing really searches: the counter reads 1/3', await waitFor(async () => (await textOf('.fb-count')) === '1 sur 3'), String(await textOf('.fb-count')))
   const matchColor = () => pageEval(findTab, `getComputedStyle(document.body, '::search-text').backgroundColor`)
   check('find: matches are painted in the colour the interface injects (the highlight rule applies), not the engine\'s yellow', await waitFor(async () => (await matchColor()) === 'rgb(165, 166, 35)'), String(await matchColor()))
-  check('find: previous and next appear with the counter, then the close button', (await count('.fb-prev, .fb-next')) === 2 && (await exists('.fb-sep')) && (await count('.fb-btn')) === 3)
+  check('find: previous and next appear with the counter, then the close button', (await count('.fb-prev, .fb-next')) === 2 && (await count('.fb-toggle')) === 2 && (await count('.fb-btn')) === 3)
   const inputBox = await rectOf('.fb-input')
   check('find: the field gives its width to the counter (about 157 wide with a counter)', !!inputBox && inputBox.width > 90 && inputBox.width < 180, JSON.stringify(inputBox))
   await key('Return')

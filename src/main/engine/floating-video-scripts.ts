@@ -15,7 +15,7 @@
 
 import type { VideoCommand } from '@shared/floating-video'
 import { FLOATING_LIVE_LAG_SECONDS } from '@shared/floating-video'
-import { LIVE_MAX_DURATION_SECONDS, MEDIA_WALK, VIDEO_CAN_FLOAT } from './media-scripts'
+import { FLOAT_MARK, LIVE_MAX_DURATION_SECONDS, MEDIA_WALK, VIDEO_CAN_FLOAT } from './media-scripts'
 
 /** The isolated world of these scripts (the other worlds of Lucium: 4_200_017 to 4_200_097, see `*_WORLD`). */
 export const FLOATING_WORLD = 4_200_053
@@ -81,7 +81,14 @@ const PLAY = `const play = (v) => new Promise((resolve) => {
 
 /** The video that floats: the one PIP_ENTER would float (one that plays before a paused one, the largest first). */
 const CHOOSE = `const choose = () => { ${MEDIA_WALK}
-    return all.filter((v) => ${VIDEO_CAN_FLOAT('v')}).sort((a, b) => Number(a.paused) - Number(b.paused) || b.videoWidth * b.videoHeight - a.videoWidth * a.videoHeight)[0] }`
+    const ready = all.filter((v) => ${VIDEO_CAN_FLOAT('v')}).sort((a, b) => Number(a.paused) - Number(b.paused) || b.videoWidth * b.videoHeight - a.videoWidth * a.videoHeight)
+    // The video the person pointed at (the menu, the pill) goes first; staging forgets it.
+    const asked = ready.find((v) => v.hasAttribute('${FLOAT_MARK}'))
+    return asked || ready[0] }`
+
+/** The pointing counts for one window: left on the page, it would send that video again instead of the one pointed at or playing later. */
+const FORGET = `const forget = () => { ${MEDIA_WALK}
+    for (const v of all) v.removeAttribute('${FLOAT_MARK}') }`
 
 /**
  * The video that takes the place of one the page replaced: one that can float as above, or else the largest video of the page, still loading (a
@@ -120,11 +127,16 @@ export const CONTROLS = 'button, input, select, textarea, a[href], [role="button
  */
 export const FLOAT_STAGE = `(() => {
   const key = ${KEY}
-  if (self[key]) return self[key].info()
+  ${FORGET}
+  if (self[key]) {
+    forget()
+    return self[key].info()
+  }
   ${CHOOSE}
   ${SUCCESSOR}
   ${IS_LIVE}
   const first = choose()
+  forget()
   if (!first) return { staged: false, reason: 'no-video' }
   const STAGE = { position: 'fixed', top: '0px', right: '0px', bottom: '0px', left: '0px', width: '100vw', height: '100vh', 'max-width': 'none', 'max-height': 'none', 'min-width': '0px', 'min-height': '0px', margin: '0px', padding: '0px', 'border-style': 'none', transform: 'none', overflow: 'hidden', 'box-sizing': 'border-box', 'background-color': 'black', 'z-index': '2147483647' }
   const VIDEO = { position: 'fixed', top: '0px', left: '0px', width: '100vw', height: '100vh', 'max-width': 'none', 'max-height': 'none', margin: '0px', transform: 'none', 'object-fit': 'contain' }

@@ -58,8 +58,7 @@ describe('the reader with a pill', () => {
     expect(html).toContain('role="toolbar" aria-label="Réglages de lecture"')
     expect(html).toContain('data-font="sans" data-width="wide" data-theme="sepia" data-lh="normal" data-ls="normal" data-ws="normal" data-focus="0" style="--step:1"')
     expect(html).toMatch(/data-k="font" data-v="sans" aria-pressed="true"/)
-    expect(html).toMatch(/data-k="width" data-v="wide" aria-pressed="true"/)
-    expect(html).toMatch(/data-k="themes" class="themes" aria-haspopup="dialog" aria-expanded="false"[^>]*>Thème</)
+    expect(html).toMatch(/data-k="themes" class="themes" aria-haspopup="dialog" aria-expanded="false"[^>]*>.*?Thème</)
     expect(html.match(/<script/g)).toHaveLength(1)
     expect(html).toContain(`script-src 'nonce-${NONCE}'`)
     // A way out is on the pill, so the page does not need the hint under the title.
@@ -88,26 +87,37 @@ describe('the reader with a pill', () => {
 describe('the look of the bar (mockup T05)', () => {
   const html = readerDocument(article, 'https://example.org/a', undefined, { nonce: NONCE, prefs: DEFAULT_READER_PREFS })
 
-  it('has its fifteen commands, each with its name', () => {
-    const buttons = html.match(/<button type="button" data-k="[^>]*>/g)!
-    expect(buttons).toHaveLength(15)
-    for (const button of buttons) expect(button).toMatch(/title="[^"]+"/)
-    expect(html).toMatch(/title="Focus de ligne[^"]+"/)
-    expect(html).toMatch(/title="Lecture assistée[^"]+"/)
+  it('has a bar of four commands, three of them named in words, and two panels that open closed', () => {
+    const bar = /<div class="rp" role="toolbar".*?<\/div>/.exec(html)![0]
+    expect([...bar.matchAll(/data-k="([^"]+)"/g)].map((m) => m[1])).toEqual(['drawer', 'themes', 'drawer', 'quit'])
+    expect(bar.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()).toBe('Aa Texte Thème Focus de ligne Quitter')
+    expect([...html.matchAll(/data-drawer="([a-z]+)" role="dialog" aria-label="([^"]+)" hidden/g)].map((m) => [m[1], m[2]])).toEqual([['text', 'Texte'], ['focus', 'Focus de ligne']])
+    expect(READER_PILL_STYLE).toContain('min-width:min(470px,calc(100% - 24px))')
+  })
+
+  it('keeps every setting in the panels, each row under its name', () => {
+    const text = /data-drawer="text".*?data-drawer="focus"/.exec(html)![0]
+    for (const k of ['size', 'lineHeight', 'width', 'letters', 'words']) for (const s of [-1, 1]) expect(text).toContain(`data-k="${k}" data-s="${s}"`)
+    for (const v of ['serif', 'sans', 'readable']) expect(text).toContain(`data-k="font" data-v="${v}"`)
+    for (const name of ['Police', 'Taille', 'Interligne', 'Largeur', 'Lettres', 'Mots', 'Lecture assistée (espacement augmenté)']) expect(text, name).toContain(`>${name}<`)
+    for (const n of [0, 1, 3, 5]) expect(html).toContain(`data-k="focus" data-v="${n}"`)
   })
 
   it('takes its colours from the interface and follows the appearance of Lucium, not the theme of the reading', () => {
     expect(READER_PILL_STYLE).toContain('.rp{--surface:var(--theme-surface, light-dark(#FFFFFF, #2A2A33));')
     expect(READER_PILL_STYLE).toContain('.rp{color-scheme:light dark;')
-    expect(READER_PILL_STYLE).toContain('.rp button[aria-pressed=true]{background:var(--accent-doux);color:var(--accent)}')
+    expect(READER_PILL_STYLE).toContain('.rp button[aria-pressed=true],.rp button[aria-expanded=true]{background:var(--accent-doux);color:var(--accent)}')
     expect(READER_PILL_STYLE).toContain('.rp button:focus-visible{outline:2px solid var(--accent)')
   })
 })
 
-/** A stand-in for the page, as far as the script of the pill touches it. */
+/** A stand-in for the page, as far as the script of the bar touches it. */
 function pageFor(prefs: ReaderPrefs) {
   class FakeElement {
     attrs: Record<string, string> = {}
+    hidden = false
+    textContent = ''
+    focused = 0
     constructor(public dataset: Record<string, string>) {}
     setAttribute(name: string, value: string) {
       this.attrs[name] = value
@@ -115,35 +125,57 @@ function pageFor(prefs: ReaderPrefs) {
     closest() {
       return this
     }
-    mark = { textContent: '' }
-    querySelector() {
-      return this.mark
+    focus() {
+      this.focused++
+    }
+    contains() {
+      return false
     }
   }
   const button = (k: string, data: Record<string, string> = {}) => new FakeElement({ k, ...data })
-  const buttons = [
-    button('font', { v: 'serif' }),
-    button('font', { v: 'sans' }),
-    button('size', { s: '-1' }),
-    button('size', { s: '1' }),
-    button('themes'),
-    button('quit'),
-    button('lineHeight', { cycle: '1' }),
-    button('focus', { cycle: '1' }),
-    button('assist')
-  ]
-  const listeners: Record<string, (event: unknown) => void> = {}
-  const pill = { addEventListener: (type: string, fn: (event: unknown) => void) => (listeners[type] = fn), querySelectorAll: () => buttons }
+  const bar = { text: button('drawer', { v: 'text' }), themes: button('themes'), focus: button('drawer', { v: 'focus' }), quit: button('quit') }
+  const inside = {
+    serif: button('font', { v: 'serif' }),
+    sans: button('font', { v: 'sans' }),
+    smaller: button('size', { s: '-1' }),
+    larger: button('size', { s: '1' }),
+    tighter: button('lineHeight', { s: '-1' }),
+    airier: button('lineHeight', { s: '1' }),
+    narrower: button('width', { s: '-1' }),
+    wider: button('width', { s: '1' }),
+    assist: button('assist')
+  }
+  const lines = [0, 1, 3, 5].map((n) => button('focus', { v: String(n) }))
+  const said = Object.fromEntries(['size', 'lineHeight', 'width', 'letters', 'words'].map((k) => [k, new FakeElement({ val: k })]))
+  const listeners: Array<(event: unknown) => void> = []
+  const box = (name: string, buttons: InstanceType<typeof FakeElement>[], values: InstanceType<typeof FakeElement>[]) => {
+    const node = new FakeElement({ drawer: name })
+    node.hidden = true
+    return Object.assign(node, {
+      addEventListener: (_type: string, fn: (event: unknown) => void) => void listeners.push(fn),
+      querySelectorAll: (selector: string) => (selector === '[data-val]' ? values : buttons),
+      querySelector: () => buttons[0]
+    })
+  }
+  const drawers = [box('text', Object.values(inside), Object.values(said)), box('focus', lines, [])]
+  const pill = {
+    addEventListener: (_type: string, fn: (event: unknown) => void) => void listeners.push(fn),
+    querySelectorAll: () => Object.values(bar),
+    querySelector: (selector: string) => (selector.includes('data-v="text"') ? bar.text : selector.includes('data-v="focus"') ? bar.focus : bar.themes),
+    contains: () => false
+  }
   const root = { dataset: {} as Record<string, string>, style: { props: {} as Record<string, string>, setProperty(name: string, value: string) { this.props[name] = value }, removeProperty(name: string) { delete this.props[name] } }, scrollHeight: 1000, clientHeight: 500, scrollTop: 250 }
-  const bar = { style: { transform: '' } }
+  const line = { style: { transform: '' } }
   const hint = { textContent: '' }
-  const focusBox = {}
-  const document = { documentElement: root, body: {}, title: '', addEventListener: () => undefined, querySelector: (selector: string) => (selector === '.rp' ? pill : selector === '.rbar' ? bar : selector === '.rfocus' ? focusBox : hint) }
+  const keys: Array<(event: unknown) => void> = []
+  const document = { documentElement: root, body: {}, title: '', addEventListener: (type: string, fn: (event: unknown) => void) => void (type === 'keydown' && keys.push(fn)), querySelector: (selector: string) => (selector === '.rp' ? pill : selector === '.rbar' ? line : selector === '.rfocus' ? {} : hint), querySelectorAll: () => drawers }
   const scroll: Record<string, (event?: unknown) => void> = {}
   // 30 px a line, a window 500 px high (root.clientHeight).
   new Function('document', 'addEventListener', 'Element', 'getComputedStyle', readerPillScript(NONCE, prefs, 'Lu à {percent} %'))(document, (type: string, fn: () => void) => (scroll[type] = fn), FakeElement, () => ({ lineHeight: '30px' }))
-  const click = (b: FakeElement) => listeners['click']!({ target: b })
-  return { buttons, click, document, root, bar, hint, scroll }
+  // One listener per box (the bar and the two panels), all the same function.
+  const click = (b: InstanceType<typeof FakeElement>) => listeners[0]!({ target: b })
+  const escape = () => keys.forEach((fn) => fn({ key: 'Escape', preventDefault: () => undefined }))
+  return { bar: { ...bar, line }, inside, lines, said, drawers, listeners, click, escape, document, root, hint, scroll }
 }
 
 describe('the script of the pill', () => {
@@ -153,77 +185,90 @@ describe('the script of the pill', () => {
 
   it('applies a choice at once and tells the shell the new choices', () => {
     const page = pageFor(DEFAULT_READER_PREFS)
-    page.click(page.buttons[1]!)
+    expect(page.listeners).toHaveLength(3)
+    page.click(page.inside.sans)
     expect(page.root.dataset['font']).toBe('sans')
-    expect(page.buttons[1]!.attrs['aria-pressed']).toBe('true')
-    expect(page.buttons[0]!.attrs['aria-pressed']).toBe('false')
+    expect(page.inside.sans.attrs['aria-pressed']).toBe('true')
+    expect(page.inside.serif.attrs['aria-pressed']).toBe('false')
     expect(readerMessage(page.document.title, NONCE)).toEqual({ kind: 'prefs', prefs: { ...DEFAULT_READER_PREFS, font: 'sans' } })
   })
 
-  it('steps the size and stops at the ends', () => {
+  it('steps each value, stops at the ends and writes the value beside its name', () => {
     const page = pageFor({ ...DEFAULT_READER_PREFS, size: READER_SIZE_MAX })
-    page.click(page.buttons[3]!)
+    expect(page.said['lineHeight']!.textContent).toBe('1,7')
+    page.click(page.inside.larger)
     expect(page.root.style.props['--step']).toBe(String(READER_SIZE_MAX))
-    page.click(page.buttons[2]!)
-    expect(page.root.style.props['--step']).toBe(String(READER_SIZE_MAX - 1))
+    page.click(page.inside.smaller)
+    expect(page.said['size']!.textContent).toBe(`${20 + (READER_SIZE_MAX - 1) * 2}\u00a0px`)
+    expect(page.said['width']!.textContent).toBe('680\u00a0px')
+    page.click(page.inside.wider)
+    page.click(page.inside.wider)
+    expect(page.root.dataset['width']).toBe('wide')
+    expect(page.said['width']!.textContent).toBe('860\u00a0px')
+    for (let i = 0; i < 3; i++) page.click(page.inside.airier)
+    expect(page.root.dataset['lh']).toBe('wider')
+    page.click(page.inside.tighter)
+    expect(page.said['lineHeight']!.textContent).toBe('1,9')
+    expect(readerMessage(page.document.title, NONCE)?.kind).toBe('prefs')
+  })
+
+  it('opens one panel at a time and says so to the shell, so that Escape closes the panel before the reader', () => {
+    const page = pageFor(DEFAULT_READER_PREFS)
+    page.click(page.bar.text)
+    expect(page.drawers.map((d) => d.hidden)).toEqual([false, true])
+    expect(page.bar.text.attrs['aria-expanded']).toBe('true')
+    expect(readerMessage(page.document.title, NONCE)).toEqual({ kind: 'panel', open: true })
+    page.click(page.bar.focus)
+    expect(page.drawers.map((d) => d.hidden)).toEqual([true, false])
+    page.escape()
+    expect(page.drawers.map((d) => d.hidden)).toEqual([true, true])
+    expect(page.bar.focus.focused).toBe(1)
+    expect(readerMessage(page.document.title, NONCE)).toEqual({ kind: 'panel', open: false })
   })
 
   it('asks to leave with the nonce, and follows the scroll with its line and its figure', () => {
     const page = pageFor(DEFAULT_READER_PREFS)
-    page.click(page.buttons[5]!)
+    page.click(page.bar.quit)
     expect(page.document.title).toBe(`${NONCE}:quit`)
     expect(page.hint.textContent).toBe('Lu à 50 %')
-    expect(page.bar.style.transform).toBe('scaleX(0.5)')
+    expect(page.bar.line.style.transform).toBe('scaleX(0.5)')
     page.root.scrollTop = 500
     page.scroll['scroll']!()
     expect(page.hint.textContent).toBe('Lu à 100 %')
   })
 
-  it('goes round the steps of a spacing and gives them to the page', () => {
+  it('takes the focus of 1, 3, 5 lines or none, and lights a band of that many lines around the pointer', () => {
     const page = pageFor(DEFAULT_READER_PREFS)
-    const steps: string[] = []
-    for (let i = 0; i < 4; i++) {
-      page.click(page.buttons[6]!)
-      steps.push(page.root.dataset['lh']!)
-    }
-    expect(steps).toEqual(['wide', 'wider', 'normal', 'wide'])
-    expect(readerMessage(page.document.title, NONCE)).toEqual({ kind: 'prefs', prefs: { ...DEFAULT_READER_PREFS, lineHeight: 'wide' } })
-    expect(page.buttons[6]!.attrs['aria-pressed']).toBe('true')
-  })
-
-  it('goes round the focus 1, 3, 5 lines then off, and lights a band of that many lines around the pointer', () => {
-    const page = pageFor(DEFAULT_READER_PREFS)
-    const seen: string[] = []
-    for (let i = 0; i < 5; i++) {
-      page.click(page.buttons[7]!)
-      seen.push(page.root.dataset['focus']!)
-    }
-    expect(seen).toEqual(['1', '3', '5', '0', '1'])
+    page.click(page.lines[1]!)
+    expect(page.root.dataset['focus']).toBe('1')
+    expect(page.bar.focus.attrs['aria-pressed']).toBe('true')
     // On one line (30 px) with the pointer at y = 200: the band is 185..215.
     page.scroll['pointermove']!({ clientY: 200 })
     expect(page.root.style.props['--fy1']).toBe('185px')
     expect(page.root.style.props['--fy2']).toBe('215px')
     // On three lines: 90 px around the pointer; at the top of the window the band stops at the edge.
-    page.click(page.buttons[7]!)
+    page.click(page.lines[2]!)
     page.scroll['pointermove']!({ clientY: 10 })
     expect(page.root.style.props['--fy1']).toBe('0px')
     expect(page.root.style.props['--fy2']).toBe('90px')
-    // The reader's choice always reaches the shell as a message it accepts.
-    expect(readerMessage(page.document.title, NONCE)?.kind).toBe('prefs')
+    page.click(page.lines[0]!)
+    expect(page.bar.focus.attrs['aria-pressed']).toBe('false')
+    expect(readerMessage(page.document.title, NONCE)).toEqual({ kind: 'prefs', prefs: DEFAULT_READER_PREFS })
   })
 
   it('sets the assisted reading in one press and gives it back in the next', () => {
     const page = pageFor(DEFAULT_READER_PREFS)
-    page.click(page.buttons[8]!)
+    page.click(page.inside.assist)
     expect(page.root.dataset['font']).toBe('readable')
     expect(page.root.dataset['lh']).toBe(ASSISTED_READER_PREFS.lineHeight)
     expect(page.root.dataset['ls']).toBe('wide')
     expect(page.root.dataset['ws']).toBe('wide')
-    expect(page.buttons[8]!.attrs['aria-pressed']).toBe('true')
-    page.click(page.buttons[8]!)
+    expect(page.said['letters']!.textContent).toBe('Large')
+    expect(page.inside.assist.attrs['aria-pressed']).toBe('true')
+    page.click(page.inside.assist)
     expect(page.root.dataset['font']).toBe('serif')
     expect(page.root.dataset['lh']).toBe('normal')
-    expect(page.buttons[8]!.attrs['aria-pressed']).toBe('false')
+    expect(page.inside.assist.attrs['aria-pressed']).toBe('false')
   })
 })
 
@@ -232,8 +277,8 @@ describe('the style and the markup of the new choices', () => {
     const prefs: ReaderPrefs = { font: 'readable', size: 0, width: 'normal', theme: 'contrast', lineHeight: 'wider', letters: 'wide', words: 'wider', focus: 3 }
     const html = readerDocument(article, 'https://example.org/a', undefined, { nonce: NONCE, prefs })
     expect(html).toContain('data-font="readable" data-width="normal" data-theme="contrast" data-lh="wider" data-ls="wide" data-ws="wider" data-focus="3"')
-    for (const k of ['lineHeight', 'letters', 'words', 'focus']) expect(html).toContain(`data-k="${k}" data-cycle="1"`)
-    expect(html).toMatch(/data-k="assist" aria-pressed="false"/)
+    expect(html).toMatch(/data-k="focus" data-v="3" aria-pressed="true"/)
+    expect(html).toMatch(/data-k="assist" class="rpp-check" aria-pressed="false"/)
     expect(html).toContain('class="rfocus"')
   })
 

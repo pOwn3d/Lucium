@@ -91,7 +91,7 @@ export const SETTINGS_KEYS = {
     'autoArchiveHours', 'tidyPinnedTitles', 'reopenHistory', 'backClosesOpenedTab',
     'tabStateBadges', 'tidyFoldersPosition',
     'tabCard', 'tabCardImage', 'tabCardActions',
-    'dragToSplit', 'scrollSync', 'rememberScroll', 'localSiteStrip', 'autoPictureInPicture', 'autoPictureInPictureCalls', 'sitePictureInPictureInLucium', 'miniWindowSites',
+    'dragToSplit', 'scrollSync', 'rememberScroll', 'localSiteStrip', 'autoPictureInPicture', 'autoPictureInPictureCalls', 'sitePictureInPictureInLucium', 'videoPill', 'videoPillHiddenSites', 'miniWindowSites',
     'restoreWindows', 'dragWindowFromToolbar', 'raiseAllWindows', 'fullscreenOwnSpace', 'warnBeforeClosingWindow', 'warnBeforeQuitting'
   ],
   // Moteur de recherche · Propositions de la barre de commandes · Apparence · Recherches rapides · Recherche dans un site · Mots-clés des extensions
@@ -169,13 +169,13 @@ export const PER_PROFILE_KEYS = {
 
 /**
  * The rows of the categories that « Pour commencer » draws again, as mirrors (`data-mirror`): the choices of the first minutes, the same settings as in
- * their category, never copies. The language is the page's own row (`SETTINGS_KEYS.home`); the default browser and the import are actions. Three of these
- * rows are presets that stand for a setting (the links of other applications, the launch, the sleep: shared/settings-presets.ts); the level of
- * protection, a preset too, is drawn there again under its search id, as no setting tells its levels apart.
+ * their category, never copies. The language is the page's own row (`SETTINGS_KEYS.home`); the default browser and the import are actions. Four of these
+ * rows are presets that stand for a setting (the level of protection, which stands for the blocker, the links of other applications, the launch, the
+ * sleep: shared/settings-presets.ts).
  */
 export const HOME_MIRROR_KEYS = [
   'interfaceAppearance', 'uiScale', 'sidebarRight',
-  'passwordManager',
+  'blockAds', 'passwordManager',
   'searchUrlTemplate', 'externalLinksInLittleArc',
   'restoreWindows', 'sleepAfterMinutes', 'autoArchiveHours',
   'downloadAskWhere'
@@ -286,7 +286,7 @@ export const NO_CONTROL_KEYS = {
   updateNotices: 'a memory: the last version the notice of an update offered and how many times, so that a version passed over three times is no longer offered by itself, and a downloaded update dropped at the quit, told at the next launch (shared/auto-update.ts)',
   softwareNoticeMuted: 'a memory: « Ne plus me le dire » on the notice of software rendering; taken back in Settings › État de Lucium, on the row of the graphics acceleration',
   protectionBaseline: 'a memory: the protection the profile began with (Standard for a profile made before « Renforcée » was the default), which « modified » and « Rétablir » compare the protection with; written once, when the profile is made or its file first read',
-  blockTrackers: 'the alias of `blockAds`, which the blocker reads with it: the switch « Bloquer les publicités et les traqueurs » shows and writes both (decision of 2026-11-03: no second switch with the same label)'
+  blockTrackers: 'the alias of `blockAds`, which the blocker reads with it: the switch « Bloquer les publicités et les traqueurs » of « Fonctions en option » and the levels of protection show and write both (decision of 2026-11-03: no second switch with the same label)'
 } as const satisfies Partial<Record<SettingKey, string>>
 
 /**
@@ -310,6 +310,7 @@ export const KEPT_ON_RESET = {
   safeBrowsingExceptions: 'a list of sites',
   httpsOnlyExceptions: 'a list of sites',
   mouseGestureExcludedHosts: 'a list of sites',
+  videoPillHiddenSites: 'a list of sites',
   pageIndexExcludedHosts: 'a list of sites',
   pageIndexOffSpaces: 'a list of spaces',
   vimKeysExcludedHosts: 'a list of sites',
@@ -472,6 +473,8 @@ export const ANCHOR_PANE: Readonly<Record<SettingsAnchor, SettingsPage>> = {
   guide: 'home',
   panelsize: 'appearance',
   autoarchive: 'profiles',
+  luciumappearance: 'appearance',
+  siteappearance: 'appearance',
   backups: 'files',
   pageindex: 'protection',
   tabcard: 'tabs'
@@ -490,7 +493,7 @@ const FORMER_ANCHOR_PANE: Readonly<Partial<Record<SettingsAnchor, SettingsPane |
  * The anchors that lead to one row, not to a group: the key of the row (its `data-setting`) the window scrolls to and lights, as the row a search result leads to.
  * No element carries their id.
  */
-export const ROW_ANCHORS: Readonly<Partial<Record<SettingsAnchor, string>>> = { autoarchive: 'autoArchiveHours' }
+export const ROW_ANCHORS: Readonly<Partial<Record<SettingsAnchor, string>>> = { autoarchive: 'autoArchiveHours', luciumappearance: 'interfaceAppearance', siteappearance: 'websiteAppearance' }
 
 /** The anchors that start a flow of the window instead of scrolling to a group: no element carries their id. */
 export const FLOW_ANCHORS: ReadonlySet<SettingsAnchor> = new Set<SettingsAnchor>(['guide'])
@@ -512,6 +515,8 @@ const ANCHOR_LABEL_KEYS: Readonly<Record<SettingsAnchor, MessageKey>> = {
   guide: 'guide.configuration-rapide',
   panelsize: 'panel-size.titre',
   autoarchive: 'settings-profiles.archiver-les-onglets-apres',
+  luciumappearance: 'settings.apparence',
+  siteappearance: 'settings.apparence-demandee-aux-sites',
   backups: 'backup-settings.copies-automatiques',
   tabcard: 'tab-card.titre',
   pageindex: 'page-text.recherche-dans-les-pages'

@@ -637,6 +637,8 @@
     "focusSnoozeUntil": 0,
     "mouseGestures": false,
     "mouseGestureExcludedHosts": [],
+    "videoPill": true,
+    "videoPillHiddenSites": [],
     "mouseGestureStep": 24,
     "caretBrowsing": false,
     "mouseGestureActions": {},
@@ -713,7 +715,7 @@
     "annotateGlobalShortcut": false,
     "annotateBar": {
       "kind": "edge",
-      "edge": "left"
+      "edge": "top"
     },
     "annotateBarHintSeen": false,
     "floatingVideoPlace": null,

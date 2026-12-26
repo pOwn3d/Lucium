@@ -19,9 +19,9 @@ import type { PlatformId } from './platform'
 import { t } from './i18n'
 import { COMMAND_BAR_CARD } from './command-bar-surface'
 import type { Candidate } from './command-bar-types'
-import { onePerSplit, MAX_TABS, tabCandidate, actionCandidates, jotCandidate, spaceCandidates, MAX_ARCHIVED, readLaterCandidates, bookmarkCandidates, MAX_BANG_HINTS, MAX_SUGGESTIONS, MAX_HISTORY, searchOnlyActions, discoverActions, fileLibraryActions, tabSearchActions, tabGridActions, autoReloadActions, readLaterActions, containerActions, MAX_CONTAINER_ACTIONS, libraryActions, notesActions, webStoreActions, privacyActions, passwordActions, markdownActions, readableActions, shareActions, sessionActions, sessionCandidates, workViewCandidates, asideActions, lockActions, layoutActions, windowSidebarActions, webPanelCandidates, moveCandidates, paneCandidates, extensionCandidates, windowCandidates } from './command-bar-sources'
+import { onePerSplit, MAX_TABS, tabCandidate, actionCandidates, jotCandidate, spaceCandidates, MAX_ARCHIVED, readLaterCandidates, bookmarkCandidates, MAX_BANG_HINTS, MAX_SUGGESTIONS, MAX_HISTORY, searchOnlyActions, discoverActions, fileLibraryActions, tabSearchActions, tabGridActions, autoReloadActions, readLaterActions, containerActions, MAX_CONTAINER_ACTIONS, libraryActions, notesActions, webStoreActions, privacyActions, passwordActions, markdownActions, readableActions, shareActions, sessionActions, sessionCandidates, workViewCandidates, asideActions, lockActions, layoutActions, windowSidebarActions, webPanelCandidates, moveCandidates, namesAppearance, paneCandidates, extensionCandidates, windowCandidates } from './command-bar-sources'
 import { matchScore, fold, foldedQuery, nameScore, scoreFolded } from './command-bar-match'
-import type { BarScope } from './command-bar-groups'
+import { candidateGroup, type BarScope } from './command-bar-groups'
 
 // Moved to modules of their own, still importable from here.
 export { type CommandAction, type Candidate } from './command-bar-types'
@@ -158,6 +158,24 @@ const bonusOf = (state: SidebarState): ((url: string) => number) => {
  * new tab with what was typed, and the open tabs (a favourite's page included) stay in the list, a keystroke away.
  */
 export const tabLeadsSearch = (state: Pick<SidebarState, 'settings'>, newTab: boolean | undefined): boolean => newTab !== true || state.settings.goToOpenTab === true
+
+/** Letters typed before a place of the Settings may take Enter from the web search. */
+const SETTINGS_LEAD_MIN = 3
+
+/**
+ * Puts the settings rows of `result` before the rest and the web rows after it, in place. The theme of the space is a setting once something is
+ * typed. A strong tab keeps the first line. Without a settings row, or when none is named closely enough to lead, the order of the search is kept.
+ */
+function settingsFirst(result: Candidate[], q: string, strongTab: boolean): void {
+  const at = result.findIndex((c) => c.kind === 'action' && c.action === 'edit-theme')
+  if (at >= 0) result[at] = { ...(result[at] as Candidate & { kind: 'action' }), setting: true }
+  const settings = result.filter((c) => candidateGroup(c) === 'settings').sort((a, b) => Number(a.kind === 'pane') - Number(b.kind === 'pane'))
+  const appearance = namesAppearance(q) && matchScore(t('cmd.reglages-apparence-synonymes'), q) >= 70
+  if (q.length < SETTINGS_LEAD_MIN || !settings.some((c) => matchScore(c.label, q) >= 70 || (appearance && c.kind === 'pane'))) return
+  const others = result.filter((c) => candidateGroup(c) !== 'settings')
+  const tab = strongTab ? others.splice(0, 1) : []
+  result.splice(0, result.length, ...tab, ...settings, ...others.filter((c) => candidateGroup(c) !== 'web'), ...others.filter((c) => candidateGroup(c) === 'web'))
+}
 
 /**
  * `options.newTab` says the bar was opened to open a new tab (⌘T, new window, split view) and not to change the page of the tab on screen: it is
@@ -348,6 +366,9 @@ export function rankCandidates(
   const ordered = [...actions].sort((a, b) => starts(a) - starts(b))
   let next = 0
   for (let at = 0; at < result.length; at++) if (result[at]!.kind === 'action') result[at] = ordered[next++]!
+  // The places of the Settings come before the commands and the web search, which closes the list (an address typed, a site search and a keyword
+  // They take the first line only when what is typed begins one of their names: an address, a site search or a plain question keeps it otherwise.
+  settingsFirst(result, q, strongTab)
   // A calculation leads the list, ahead of the strongest tab or the search itself. A switched-off calculator never reads the text.
   const calc = state.settings.commandBarCalc ? calculatorRow(q) : null
   if (calc) result.unshift({ kind: 'calc', id: 'calc', label: `= ${calc.display}`, detail: calc.expression, copy: calc.copy })

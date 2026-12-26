@@ -7,7 +7,7 @@ import type { PageMatch } from './page-index'
 // ---------- groups, widths, genre filters and the preview of the highlighted line ----------
 
 /** The genres the list of the bar is cut into, with a title before each. */
-export type CandidateGroup = 'calc' | 'convert' | 'address' | 'tabs' | 'workviews' | 'bookmarks' | 'readlater' | 'history' | 'pagetext' | 'archive' | 'commands' | 'web'
+export type CandidateGroup = 'calc' | 'convert' | 'address' | 'tabs' | 'workviews' | 'bookmarks' | 'readlater' | 'history' | 'pagetext' | 'archive' | 'settings' | 'commands' | 'web'
 
 /** The genre of a result. A typed address and a web search are two genres: Enter on an address opens it, it does not search for it. */
 export function candidateGroup(candidate: Candidate): CandidateGroup {
@@ -35,7 +35,10 @@ export function candidateGroup(candidate: Candidate): CandidateGroup {
     case 'archived':
       return 'archive'
     case 'action':
+      if (candidate.setting) return 'settings'
       return candidate.action === 'history-text' ? 'pagetext' : 'commands'
+    case 'pane':
+      return 'settings'
     default:
       return 'commands'
   }
@@ -81,7 +84,7 @@ export function withPageText(candidates: readonly Candidate[], matches: readonly
   return [...candidates.slice(0, after), ...found, ...candidates.slice(after)]
 }
 
-const BEFORE_PAGE_TEXT: ReadonlySet<CandidateGroup> = new Set(['calc', 'convert', 'address', 'tabs', 'workviews', 'bookmarks', 'readlater', 'history', 'archive'])
+const BEFORE_PAGE_TEXT: ReadonlySet<CandidateGroup> = new Set(['calc', 'convert', 'address', 'tabs', 'workviews', 'bookmarks', 'readlater', 'history', 'archive', 'settings'])
 
 /** The genre each line starts (for its title), or null for a line that follows one of its genre. */
 export function groupStarts(candidates: readonly Candidate[]): Array<CandidateGroup | null> {
@@ -118,6 +121,8 @@ export function groupTitle(group: CandidateGroup, query: string): string {
       return t('page-text.dans-le-texte')
     case 'archive':
       return t('cmd.groupe-archive')
+    case 'settings':
+      return t('cmd.groupe-reglages')
     case 'commands':
       return nothingTyped ? t('cmd.groupe-commandes-frequentes') : t('cmd.groupe-commandes')
     case 'web':

@@ -16,6 +16,8 @@ import { ERROR_SCHEME, displaySite, parseErrorAction } from '@shared/error-pages
 import { mailHandlerAddress } from '@shared/mail-handler'
 import { GESTURE_WINDOW_MS, OPEN_GESTURE_WINDOW_MS, APP_SCHEME_MAX, appLinkOf, clickedFrameOpens, externalLinkOf, frameLinkClick, linkAsker, originOfFrame, isPageOpenUrl, isSavableImageUrl, schemeOf, type FocusedFrame, type LinkAsker } from '@shared/external-links'
 import { PageErrors } from './error-pages'
+import { mediaElementScript, type MediaElementAction } from './media-scripts'
+import { FLOATING_WORLD } from './floating-video-scripts'
 import { isEncryptedProxy } from './network'
 import { LeaveGate, refusalAnswered } from './unload-guard'
 import { VisitTracker } from './visit-tracker'
@@ -26,7 +28,7 @@ import type { DocumentPipWindows } from './document-pip-windows'
 import { UnsavedRequests } from './download-staging'
 import { ReaderMode } from './reader-mode'
 import { NO_MENU_OPTIONS } from './types'
-import { assemblePageMenu, editShortcut, extensionBlock, SPELLING_SUGGESTIONS_MAX, toDrawnEntries, type MenuSource } from '@shared/page-menu'
+import { assemblePageMenu, editShortcut, extensionBlock, SPELLING_SUGGESTIONS_MAX, toDrawnEntries, type MenuGlyph, type MenuSource } from '@shared/page-menu'
 import { PLATFORM_FACTS, platformOf } from '@shared/platform'
 import { TRANSLATE_WORLD, sampleScript } from '@shared/translate-page-script'
 import { MarkdownPicker } from './markdown-picker'
@@ -55,6 +57,9 @@ const DOCUMENT_PIP_REFUSALS: Readonly<Record<DocumentPipRefusal, string>> = {
 
 /** `net::ERR_HTTP_RESPONSE_CODE_FAILURE`: Chromium's code for an error status (403, 404...) that came with no body. */
 const HTTP_RESPONSE_CODE_FAILURE = -379
+
+/** An entry of the page's menu, with what only the drawn menu shows of it: an icon of the family and a key written at its right. */
+type MenuEntry = MenuItemConstructorOptions & { glyph?: MenuGlyph; drawnShortcut?: string }
 
 /** The icon the extensions library put on an entry of the page's menu (16 px), as an address the drawn menu can show; nothing for an entry without one. */
 export function extensionIcon(item: Pick<MenuItemConstructorOptions, 'icon'>): { iconUrl?: string } {
@@ -858,6 +863,10 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
       }
       separator()
     }
+    if (params.mediaType === 'video' || params.mediaType === 'audio') {
+      items.push(...this.mediaEntries(params, events))
+      separator()
+    }
     if (params.mediaType === 'image' && params.srcURL) {
       items.push({ label: t('engine.copier-l-image'), click: () => wc.copyImageAt(params.x, params.y) })
       // The address is the page's: only what a page can show as an image is downloaded (never a `file:` or an application scheme).
@@ -970,6 +979,72 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
     Menu.buildFromTemplate(items).popup({ window: this.win, ...(params.frame ? { frame: params.frame } : {}) })
   }
 
+  /** The commands of the video or the audio player that was right-clicked, then what can be done with its address. */
+  private mediaEntries(params: Electron.ContextMenuParams, events: PageEvents): MenuEntry[] {
+    const wc = this.webContents
+    const video = params.mediaType === 'video'
+    const flags: Partial<Electron.MediaFlags> = params.mediaFlags ?? {}
+    const run = (action: MediaElementAction) => () => void this.actOnMedia(params, action)
+    const items: MenuEntry[] = [
+      { label: t(flags.isPaused ? 'media-menu.play' : 'media-menu.pause'), glyph: flags.isPaused ? 'play' : 'pause', drawnShortcut: t('media-menu.space'), click: run({ kind: flags.isPaused ? 'play' : 'pause' }) },
+      { label: t(flags.isMuted ? 'media-menu.unmute' : 'media-menu.mute'), glyph: flags.isMuted ? 'sound' : 'muted', click: run({ kind: 'mute', on: !flags.isMuted }) }
+    ]
+    if (video) {
+      // None in a private window (no floating video there): the shell gives no way to it.
+      if (events.floatVideo && events.menuOptions?.().noFloatingVideo !== true) {
+        items.push({
+          label: t('media-menu.float'),
+          glyph: 'pip',
+          click: () => void this.floatClickedVideo(params, events)
+        })
+      }
+      items.push({ label: t('media-menu.fullscreen'), glyph: 'expand', click: run({ kind: 'fullscreen' }) })
+    }
+    items.push({ type: 'checkbox', label: t('media-menu.loop'), checked: flags.isLooping === true, click: run({ kind: 'loop', on: flags.isLooping !== true }) })
+    // A stream the page assembles itself (blob:) has no address to give nor a file to save.
+    if (/^(https?|data):/i.test(params.srcURL)) {
+      items.push(
+        { type: 'separator' },
+        { label: t(video ? 'media-menu.save-video' : 'media-menu.save-audio'), glyph: 'download', click: () => wc.downloadURL(params.srcURL) },
+        { label: t(video ? 'media-menu.copy-video' : 'media-menu.copy-audio'), glyph: 'link', click: () => copyText(params.srcURL) }
+      )
+    }
+    return items
+  }
+
+  /**
+   * « Fenêtre flottante » on the video that was clicked, never another one: the page is named it, then asked. A video of a frame floats from that
+   * frame (the shell would look in the page itself first), and one that could not be named floats nothing, which the shell says.
+   */
+  private async floatClickedVideo(params: Electron.ContextMenuParams, events: PageEvents): Promise<void> {
+    const marked = await this.actOnMedia(params, { kind: 'mark' })
+    const frame = params.frame
+    if (!marked) events.floatVideo?.(async () => ({ ok: false, reason: 'no-video' }))
+    else if (frame && frame !== this.webContents.mainFrame) events.floatVideo?.(() => this.floatFrameVideo(frame))
+    else events.floatVideo?.()
+  }
+
+  /** Runs a command on the player that was clicked, in its own frame. True when a player took it. */
+  private async actOnMedia(params: Electron.ContextMenuParams, action: MediaElementAction): Promise<boolean> {
+    if (this.gone) return false
+    const wc = this.webContents
+    const frame = params.frame
+    const main = !frame || frame === wc.mainFrame
+    const zoom = wc.getZoomFactor()
+    // The coordinates are those of the view: only the main frame can tell which of two copies of a player is under them.
+    const code = mediaElementScript({ ...action, tag: params.mediaType === 'audio' ? 'AUDIO' : 'VIDEO', src: params.srcURL, ...(main ? { point: { x: params.x / zoom, y: params.y / zoom } } : {}) })
+    // A gesture only where the engine asks for one: a script run with it hands the frame a user activation, enough to start its sounds by itself.
+    const gesture = action.kind === 'play' || action.kind === 'fullscreen'
+    try {
+      const done: unknown = main ? await wc.executeJavaScriptInIsolatedWorld(FLOATING_WORLD, [{ code }], gesture) : await frame.executeJavaScript(code, gesture)
+      if (done === true) return true
+      console.warn(`[media] page ${this.id}: the player of the menu did not take "${action.kind}"`)
+    } catch (error) {
+      if (!this.gone) console.warn(`[media] page ${this.id}: "${action.kind}" from the menu failed:`, error instanceof Error ? error.message : String(error))
+    }
+    return false
+  }
+
   /**
    * The menu drawn by Lucium (docs/refonte/SPEC.md § 4.5, § 18.8): Lucium's entries cut to twelve, then the extensions', then the system's. The editing
    * entries go through the page's own commands. False when the shell draws no menu: the system's menu is shown instead, with the same entries.
@@ -1025,8 +1100,10 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
     const sub = item.submenu
     const submenu = sub === undefined || sub === null ? undefined : Array.isArray(sub) ? sub : (sub as Menu).items
     const run = (item.role ? roles[item.role] : undefined) ?? (click ? () => click({}, this.win, wc) : undefined)
-    const shortcut = editShortcut(item.role, platformOf(process.platform))
+    const { glyph, drawnShortcut } = item as MenuEntry
+    const shortcut = drawnShortcut ?? editShortcut(item.role, platformOf(process.platform))
     return {
+      ...(glyph ? { glyph } : {}),
       ...(item.type ? { type: item.type } : {}),
       ...(item.label ? { label: item.label } : {}),
       ...(shortcut ? { shortcut } : {}),

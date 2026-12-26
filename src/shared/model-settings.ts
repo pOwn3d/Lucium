@@ -593,6 +593,10 @@ export interface Settings {
   mouseGestures: boolean
   /** Sites (host and subdomains) where the gestures are off. */
   mouseGestureExcludedHosts: string[]
+  /** The pill « Fenêtre flottante » over a video under the pointer (shared/video-pill.ts). */
+  videoPill: boolean
+  /** The sites where the person hid it. */
+  videoPillHiddenSites: string[]
   /** A movable cursor in the text of the pages, steered with the keyboard (F7). Chromium's caret browsing; applies at once. */
   caretBrowsing: boolean
   /** The shortest stroke of a gesture, in pixels (see `cleanGestureStep`). */

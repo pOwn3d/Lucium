@@ -26,11 +26,11 @@
       <span id="page-annotate-hint-text" class="page-annotate-hint-text"></span>
       <button id="page-annotate-hint-ok" type="button" class="page-annotate-hint-ok"></button>
     </div>
-    <!-- A popover of the bar (shapes, colour and thickness, the two ways to clear, the timer, the position), in a window of its own that loads this page with `view=`. -->
+    <!-- A popover of the bar (shapes, colour and thickness, the looks of the laser, the options of the grip, the timer), in a window of its own that loads this page with `view=`. -->
     <div id="page-annotate-popover" class="page-annotate-popover" hidden></div>
     <nav class="page-annotate-bar" id="page-annotate-bar" data-layout="column">
       <div class="page-annotate-group page-annotate-head">
-        <!-- The handle: the grip (a drag moves the bar, a right click opens the menu) and the Position button (a click opens the same menu). -->
+        <!-- The handle: the grip. A drag moves the bar, a click opens its options, a right click the menu of the positions. -->
         <div class="page-annotate-handle">
           <button id="page-annotate-grip" type="button" class="page-annotate-grip" aria-haspopup="menu">
             <svg viewBox="0 0 8 14" fill="currentColor" aria-hidden="true">
@@ -39,32 +39,18 @@
               <circle cx="2" cy="12" r="1.3" /><circle cx="6" cy="12" r="1.3" />
             </svg>
           </button>
-          <button id="page-annotate-position" type="button" class="page-annotate-position" aria-haspopup="menu">
-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <circle cx="5" cy="12" r="1.7" /><circle cx="12" cy="12" r="1.7" /><circle cx="19" cy="12" r="1.7" />
-            </svg>
-          </button>
         </div>
       </div>
       <div class="page-annotate-group" id="page-annotate-pointing">
         <button id="page-annotate-mode" type="button" class="page-annotate-key"></button>
       </div>
       <div id="page-annotate-tools" role="group" class="page-annotate-group"></div>
-      <div id="page-annotate-laser" role="group" class="page-annotate-group page-annotate-styles" hidden>
-        <span id="page-annotate-laser-name" class="page-annotate-style-name" aria-hidden="true"></span>
-      </div>
       <div class="page-annotate-group">
         <button id="page-annotate-color" type="button" class="page-annotate-menu"></button>
-        <!-- The timer of the automatic clearing (shared/annotate-auto-clear.ts): a click opens the menu of the delays (off, 3, 5, 10, 20, 30 s). -->
-        <button id="page-annotate-timer" type="button" class="page-annotate-timer"></button>
       </div>
       <div class="page-annotate-group">
         <button id="page-annotate-undo" type="button"></button>
         <button id="page-annotate-redo" type="button"></button>
-      </div>
-      <div class="page-annotate-group">
-        <button id="page-annotate-clear" type="button" class="page-annotate-text"></button>
-        <button id="page-annotate-share" type="button" class="page-annotate-text"></button>
       </div>
       <div class="page-annotate-group">
         <button id="page-annotate-stop" type="button" class="page-annotate-text page-annotate-done"></button>
@@ -78,14 +64,11 @@
         --pa-cell: 36px;
         --pa-button-h: 36px;
         --pa-grip-w: 28px;
-        --pa-position-w: 28px;
-        --pa-handle-gap: 2px;
-        --pa-head-h: 46px;
+        --pa-head-h: 28px;
         --pa-tool-w: 36px;
         --pa-tool-gap: 2px;
         --pa-menu-w: 46px;
         --pa-text-w: 80px;
-        --pa-styles-w: 78px;
         --pa-group-gap: 10px;
         --pa-line-gap: 4px;
         --pa-pad-x: 10px;
@@ -184,8 +167,7 @@
         box-shadow: inset 0 -2px 0 var(--accent);
       }
       /* The chosen button keeps its ground under the pointer (the hover rule would take it away). */
-      .page-annotate-bar .page-annotate-group > button[aria-pressed='true']:hover:not(:disabled),
-      .page-annotate-bar .page-annotate-group > .page-annotate-timer[data-on='true']:hover:not(:disabled) {
+      .page-annotate-bar .page-annotate-group > button[aria-pressed='true']:hover:not(:disabled) {
         background: var(--accent-soft);
       }
       .page-annotate-dot-color {
@@ -210,27 +192,11 @@
         border-left: 5px solid transparent;
         border-bottom: 5px solid currentColor;
       }
-      .page-annotate-timer {
-        flex-direction: column;
-        font-size: 9px;
-        font-weight: 600;
-        line-height: 1;
-        color: var(--text-2);
-        font-variant-numeric: tabular-nums;
-      }
-      .page-annotate-bar .page-annotate-timer svg {
-        width: 16px;
-        height: 16px;
-      }
-      .page-annotate-bar .page-annotate-group > .page-annotate-timer[data-on='true'] {
-        background: var(--accent-soft);
-        color: var(--accent-text);
-      }
-      /* The delay is a badge at the bottom right of the icon (« 5 »), not a caption under it; the corner of a menu button gives way to it. */
+      /* The delay of the automatic clearing, a badge on the grip while it is on. */
       .page-annotate-timer-delay {
         position: absolute;
-        right: 2px;
-        bottom: 2px;
+        right: -2px;
+        bottom: -2px;
         padding: 1px 3px;
         border-radius: 6px;
         background: var(--accent-soft);
@@ -239,11 +205,18 @@
         font-size: 9px;
         font-weight: 700;
         line-height: 1;
+        font-variant-numeric: tabular-nums;
       }
-      .page-annotate-bar[data-layout='column'] .page-annotate-group > .page-annotate-timer::after {
-        display: none;
+      /* The colour with its thickness under it (column) or beside it (row). */
+      .page-annotate-bar[data-layout='column'] .page-annotate-group > #page-annotate-color {
+        flex-direction: column;
+        gap: 2px;
       }
-      /* « Effacer » and « Terminé »: words in the row, their icon in the column. */
+      .page-annotate-bar[data-layout='column'] #page-annotate-color .page-annotate-dot-color {
+        width: 16px;
+        height: 16px;
+      }
+      /* « Terminé »: words in the row, its icon in the column. */
       .page-annotate-text {
         font-weight: 600;
       }
@@ -257,30 +230,6 @@
       .page-annotate-bar .page-annotate-group > .page-annotate-done:hover:not(:disabled) {
         background: var(--accent);
         color: var(--on-accent);
-      }
-      /* The laser's looks: three chips, each with a preview of its look, and the name of the one chosen under them. */
-      .page-annotate-styles {
-        display: grid;
-        grid-template-columns: 22px;
-        justify-content: center;
-        column-gap: 3px;
-        row-gap: 4px;
-      }
-      .page-annotate-styles[hidden] {
-        display: none;
-      }
-      .page-annotate-bar .page-annotate-group > .page-annotate-style {
-        width: 22px;
-        height: 22px;
-        border-radius: 11px;
-      }
-      .page-annotate-style-name {
-        display: none;
-        grid-column: 1 / -1;
-        text-align: center;
-        font-size: 10px;
-        line-height: 1.2;
-        color: var(--text-2);
       }
       .page-annotate-dot {
         display: block;
@@ -330,13 +279,13 @@
       .page-annotate-handle {
         flex: none;
         display: flex;
-        flex-direction: column-reverse;
+        flex-direction: column;
         width: var(--pa-cell);
         height: var(--pa-head-h);
-        gap: var(--pa-handle-gap);
       }
       .page-annotate-grip {
-        flex: 0 0 16px;
+        position: relative;
+        flex: 1;
         border-radius: 8px;
         display: flex;
         align-items: center;
@@ -364,23 +313,6 @@
         color: var(--accent-text);
         box-shadow: inset 0 0 0 1.5px var(--accent);
       }
-      /* The Position button: a click opens the menu « Position de la barre », as a right click on the grip does. */
-      .page-annotate-position {
-        flex: 0 0 var(--pa-position-w);
-        border-radius: 8px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        color: var(--text-2);
-      }
-      .page-annotate-position svg {
-        width: 18px;
-        height: 18px;
-      }
-      .page-annotate-bar .page-annotate-position:hover {
-        background: var(--accent-soft);
-        color: var(--accent-text);
-      }
       /* The column: 48 wide, the groups one under the other, a rule between them. */
       .page-annotate-bar[data-layout='column'] {
         padding: 6px 5px;
@@ -392,7 +324,7 @@
         border-top: 1px solid var(--line);
       }
       /* A popover: the whole of its own window (shared/annotate-bar.ts POPOVER_SIZES). */
-      body:is([data-view='shapes'], [data-view='colors'], [data-view='clear'], [data-view='timer'], [data-view='position']) .page-annotate-bar {
+      body:is([data-view='shapes'], [data-view='colors'], [data-view='options'], [data-view='timer'], [data-view='laser']) .page-annotate-bar {
         display: none;
       }
       .page-annotate-popover {
@@ -460,6 +392,13 @@
         background: transparent;
         color: inherit;
       }
+      .page-annotate-popover .page-annotate-separated {
+        border-top: 1px solid var(--line);
+        border-radius: 0 0 7px 7px;
+      }
+      .page-annotate-item .page-annotate-dot {
+        margin: 0 4px;
+      }
       .page-annotate-popover .page-annotate-danger {
         color: var(--danger-ink);
       }
@@ -515,22 +454,6 @@
       /* The items keep their height in a menu taller than its window, which scrolls. */
       .page-annotate-item {
         flex: none;
-      }
-      .page-annotate-answers {
-        display: flex;
-        justify-content: flex-end;
-        gap: 8px;
-        padding: 4px 6px;
-      }
-      .page-annotate-popover .page-annotate-answers button {
-        min-height: 28px;
-        padding: 0 14px;
-        border-radius: 6px;
-        background: var(--surface-3);
-        font-weight: 600;
-      }
-      .page-annotate-popover .page-annotate-answers .page-annotate-confirm {
-        color: var(--danger-ink);
       }
       /* The first-use hint: the whole of its own window (shared/annotate-bar.ts HINT_BUBBLE), the title, the sentence, then « Compris » at the right. */
       body[data-view='hint'] .page-annotate-bar {
@@ -627,12 +550,8 @@
         background: var(--line);
       }
       .page-annotate-bar[data-layout='row'] .page-annotate-handle {
-        width: calc(var(--pa-grip-w) + var(--pa-handle-gap) + var(--pa-position-w));
+        width: var(--pa-grip-w);
         height: var(--pa-button-h);
-        flex-direction: row;
-      }
-      .page-annotate-bar[data-layout='row'] .page-annotate-grip {
-        flex: 0 0 var(--pa-grip-w);
       }
       .page-annotate-bar[data-layout='row'] .page-annotate-grip svg {
         transform: none;
@@ -642,19 +561,6 @@
       }
       .page-annotate-bar[data-layout='row'] .page-annotate-group > .page-annotate-text {
         width: var(--pa-text-w);
-      }
-      .page-annotate-bar[data-layout='row'] .page-annotate-styles {
-        display: grid;
-        grid-template-columns: repeat(3, 22px);
-        width: var(--pa-styles-w);
-        row-gap: 0;
-        align-content: center;
-      }
-      .page-annotate-bar[data-layout='row'] .page-annotate-styles[hidden] {
-        display: none;
-      }
-      .page-annotate-bar[data-layout='row'] .page-annotate-style-name {
-        display: block;
       }
       /* The note takes a line of its own under the buttons: at most two lines. */
       .page-annotate-bar[data-layout='row'] p {

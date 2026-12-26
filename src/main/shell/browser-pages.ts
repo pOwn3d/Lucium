@@ -361,6 +361,7 @@ export abstract class BrowserPages extends BrowserTools {
       fileWanted: (accept, multiple, fresh) => (this.ownerOf(tab.id) ?? this).fileOffers().open(tab.id, accept, multiple, fresh),
       sitePictureInPicture: () => void this.takeSitePictureInPicture(tab.id).catch((error: unknown) => console.error('[pip] the site\'s Picture in Picture could not be taken into Lucium\'s window:', error instanceof Error ? error.message : String(error))),
       pageTools: () => this.toolsFor(tab.id),
+      floatVideo: (framed) => void this.floatTabVideo(tab.id, framed).catch((error: unknown) => console.error('[pip] the video of the menu could not float:', error instanceof Error ? error.message : String(error))),
       menuOptions: () => this.menuOptionsFor(tab.id),
       readsArticle: () => !this.store.get().settings.toolbarLayout.hidden.includes('reader'),
       // The menu drawn by Lucium over this window; without it (the tests of the windows), the system's.

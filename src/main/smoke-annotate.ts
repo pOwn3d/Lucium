@@ -354,11 +354,11 @@ export async function smokeAnnotate(ctx: SmokeContext, check: Check): Promise<vo
         `(() => { const probe = (hue) => { const el = document.createElement('i'); el.className = 'tk-hue'; if (hue !== null) el.style.setProperty('--hue', hue); el.style.color = 'var(--accent)'; document.body.append(el); const color = getComputedStyle(el).color; el.remove(); return color }; return [probe(null), probe('250')] })()`
       )) as [string, string]
       check('annotate bar: its accent is the one of that hue, not of the hue the tokens start from', accents[0] !== accents[1], JSON.stringify(accents))
-      // ---- the automatic clearing of a session: the setting at its shortest (3 s), main's clock, the timer of the bar and its Annuler ----
+      // ---- the automatic clearing of a session: the setting at its shortest (3 s), main's clock, the delay on the grip and the bar's Annuler ----
       check('annotate session: the page on screen has a layer', await waitFor(async () => (await drawnIn(wc)) === 0, 4000), String(await drawnIn(wc)))
       const timerOf = () =>
-        bar.webContents.executeJavaScript(`(() => { const b = document.getElementById('page-annotate-timer'); return { on: b.dataset.on, label: b.getAttribute('aria-label'), text: b.textContent } })()`) as Promise<{ on: string; label: string; text: string }>
-      check('annotate session: the timer of the bar shows the setting, on, with its delay', await waitFor(async () => { const timer = await timerOf(); return timer.on === 'true' && timer.text.includes('3') }, 4000), JSON.stringify(await timerOf()))
+        bar.webContents.executeJavaScript(`(() => { const b = document.getElementById('page-annotate-grip'); return { on: b.dataset.on, label: b.getAttribute('aria-description'), text: b.textContent } })()`) as Promise<{ on: string; label: string; text: string }>
+      check('annotate session: the grip of the bar shows the setting, on, with its delay', await waitFor(async () => { const timer = await timerOf(); return timer.on === 'true' && timer.text.includes('3') }, 4000), JSON.stringify(await timerOf()))
       wc.focus()
       await inPage(wc, `window.__seen.document = []; window.__seen.where = []; window.__seen.mutations = 0; void 0`)
       drag(wc, [100, 100], [300, 300])
@@ -378,9 +378,13 @@ export async function smokeAnnotate(ctx: SmokeContext, check: Check): Promise<vo
       )
       await bar.webContents.executeJavaScript(`document.getElementById('page-annotate-undo').click()`)
       check('annotate session: Annuler in the bar brings the cleared marks back', await waitFor(async () => (await drawnIn(wc)) === 1, 4000), String(await drawnIn(wc)))
-      await bar.webContents.executeJavaScript(`document.getElementById('page-annotate-timer').click()`)
+      // The delays are one entry of the options of the grip (the third), which opens their list in its place.
+      await bar.webContents.executeJavaScript(`document.getElementById('page-annotate-grip').click()`)
+      const optionsOf = () => BrowserWindow.getAllWindows().find((window) => window.webContents.getURL().includes('view=options'))
+      await waitFor(async () => Boolean(await optionsOf()?.webContents.executeJavaScript(`document.querySelectorAll('button.page-annotate-item').length > 2`)), 4000)
+      await optionsOf()?.webContents.executeJavaScript(`document.querySelectorAll('button.page-annotate-item')[2].click()`)
       const menuOf = () => BrowserWindow.getAllWindows().find((window) => window.webContents.getURL().includes('view=timer'))
-      check('annotate session: a click on the timer opens its menu', await waitFor(async () => (await menuOf()?.webContents.executeJavaScript(`document.querySelectorAll('button.page-annotate-item').length`)) === 6, 4000))
+      check('annotate session: the options of the grip open the menu of the delays', await waitFor(async () => (await menuOf()?.webContents.executeJavaScript(`document.querySelectorAll('button.page-annotate-item').length`)) === 6, 4000))
       await menuOf()?.webContents.executeJavaScript(`document.querySelectorAll('button.page-annotate-item')[2].click()`)
       check(
         'annotate session: a delay chosen in the menu goes, in the settings and in the layer',

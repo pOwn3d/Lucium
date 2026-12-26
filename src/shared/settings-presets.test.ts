@@ -266,14 +266,17 @@ describe('the row of a preset in the window', () => {
       expect(presetKeys(preset), id).toContain(own)
       expect(placementOf(own), id).toBe('page')
       const values = new Set(preset.options.map((option) => JSON.stringify(chosen(preset, defaults(), option.id)[own])))
-      expect(values.size, `${id}: its options set ${own} apart`).toBeGreaterThan(1)
+      // Every level of protection blocks the ads: its row stands for the blocker, which no level leaves off.
+      if (id === 'protection') expect([...values]).toEqual(['true'])
+      else expect(values.size, `${id}: its options set ${own} apart`).toBeGreaterThan(1)
+      // The protection keeps three switches under its row (the next test).
+      if (id === 'protection') continue
       for (const key of presetKeys(preset).filter((key) => key !== own)) expect(placementOf(key), `${id}: ${key}`).toBe('more')
     }
   })
 
-  it('draws for the level of protection a search id, four switches under it and the five others in « Plus de réglages »', () => {
-    // Every level blocks the ads: no setting tells them apart, and the row carries a search id instead.
-    expect(PRESETS.protection.row).toEqual({ searchKey: 'protectionLevel' })
+  it('draws for the level of protection the row of the blocker with its search id, three switches under it and the five others in « Plus de réglages »', () => {
+    expect(PRESETS.protection.row).toEqual({ searchKey: 'protectionLevel', settingKey: 'blockAds' })
     const atTop = presetKeys(PRESETS.protection).filter((key) => placementOf(key) === 'page')
     expect(atTop).toEqual(['blockAds', 'blockCookieBanners', 'stripTrackingParams', 'reduceFingerprint'])
     expect(presetKeys(PRESETS.protection).filter((key) => placementOf(key) === 'more').sort()).toEqual(['blockCosmetic', 'blockMode', 'blockScriptlets', 'sendGpc', 'stripCopiedLinks'])

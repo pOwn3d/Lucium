@@ -86,9 +86,9 @@ export type FindToggle = 'regex' | 'matchCase' | 'wholeWord' | 'accents'
 export type FindToggles = Record<FindToggle, boolean>
 export const NO_FIND_TOGGLES: FindToggles = { regex: false, matchCase: false, wholeWord: false, accents: false }
 
-/** What the find bar sends: `more` (the step, the direction) and the buttons that are pressed, which exist only with the setting on. */
+/** What the find bar sends: `more` (the step, the direction) and the buttons that are pressed. Case and whole words are always there; `available` (the setting) says whether the accents and the expression are. */
 export function findRequest(toggles: FindToggles, available: boolean, more: FindOptions = {}): FindOptions {
-  if (!available) return more
-  const pressed = Object.fromEntries((Object.keys(toggles) as FindToggle[]).filter((key) => toggles[key]).map((key) => [key, true])) as FindOptions
+  const keys = available ? (Object.keys(toggles) as FindToggle[]) : (['matchCase', 'wholeWord'] as const)
+  const pressed = Object.fromEntries(keys.filter((key) => toggles[key]).map((key) => [key, true])) as FindOptions
   return { ...more, ...pressed }
 }

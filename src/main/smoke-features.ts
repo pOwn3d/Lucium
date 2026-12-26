@@ -20,6 +20,7 @@ import { costTagsOf } from '@shared/features-sections'
 import { t } from '@shared/i18n'
 import { defaultFeaturesPatch, featureById, featurePatch, FEATURES, isFeatureOn, isFeatureShownOn, type FeatureId } from '@shared/features'
 import { SETTINGS_PAGES, type SettingsPage } from '@shared/ipc'
+import { PRESETS, presetKeys } from '@shared/settings-presets'
 import { MEDIA_BRIDGE } from '@shared/media-player'
 import { defaultSettings, type Settings } from '@shared/model'
 import { CATALOGUE_FEATURES, categoryResetPlan, FEATURE_ONLY_SWITCHES, isResettable, SETTINGS_KEYS, settingsPaneLabel, type SettingKey } from '@shared/settings-catalog'
@@ -497,8 +498,6 @@ async function smokePane(ctx: SmokeContext, check: Check, set: (patch: Partial<S
   const labelOf = (id: FeatureId) => featureById(id).label
   /** The first switch of the content with this name, as a script expression (null when there is none). */
   const switchOf = (label: string) => `[...document.querySelectorAll('.settings-content input[role=switch]')].find((s) => s.getAttribute('aria-label') === ${JSON.stringify(label)})`
-  /** The switch of the row of a setting, as a script expression; `scope` narrows it (the results of a search). */
-  const switchOfKey = (key: string, scope = '.settings-content') => `document.querySelector(${JSON.stringify(`${scope} .pref-row[data-setting~="${key}"]:not([hidden]) input[role=switch]`)})`
 
   // The preferences with no row of their own: each is drawn in its category, with its name and the state of its setting, and no mark of its cost.
   const onlyHere = Object.entries(FEATURE_ONLY_SWITCHES) as Array<[FeatureId, SettingsPage]>
@@ -571,22 +570,27 @@ async function smokePane(ctx: SmokeContext, check: Check, set: (patch: Partial<S
   const type = (text: string) =>
     run(wc, `(() => { const i = document.querySelector('.settings-search'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, ${JSON.stringify(text)}); i.dispatchEvent(new Event('input', { bubbles: true })) })()`)
   const inResults = '.settings-results'
-  // The ad blocker is on by default (and the reset to the defaults at the top of this part switched it on), and its one switch shows and writes blockAds and its
-  // alias blockTrackers together (shared/blocker.ts, adsBlockingOn / adsBlockingPatch): both are switched off first, so that the switch starts off, and are put back afterwards.
-  const blockerBefore = { blockAds: settings().blockAds, blockTrackers: settings().blockTrackers }
+  // The ad blocker is on by default (and the reset to the defaults at the top of this part switched it on). It has no switch: the cards of the level of
+  // protection show and write it, blockAds and its alias blockTrackers together (shared/blocker.ts, adsBlockingOn). It is switched off first, so
+  // that no card starts chosen, and what a level writes is put back afterwards.
+  const levelKeys = [...presetKeys(PRESETS.protection), 'blockTrackers'] as Array<keyof Settings>
+  const levelsBefore = structuredClone(Object.fromEntries(levelKeys.map((key) => [key, settings()[key]]))) as Partial<Settings>
+  const cardOf = (option: string, scope = '.settings-content') => `document.querySelector(${JSON.stringify(`${scope} .pref-row[data-setting~="blockAds"]:not([hidden]) [role=radio][data-option="${option}"]`)})`
+  const chosen = (option: string, on: boolean, scope?: string) => waitFor(() => run<boolean>(wc, `${cardOf(option, scope)}?.getAttribute('aria-checked') === '${on}'`))
+  const blocking = () => JSON.stringify({ blockAds: settings().blockAds, blockTrackers: settings().blockTrackers, blockMode: settings().blockMode })
   set(adsBlockingPatch(false))
   await type('publicités')
-  check('a search for “publicités” shows the switch of the ad blocker, off', await waitFor(() => run<boolean>(wc, `${switchOfKey('blockAds', inResults)}?.checked === false`)))
-  await clickSwitch(switchOfKey('blockAds', inResults))
-  check('…switched on in the results, it writes blockAds (and its alias blockTrackers)', await waitFor(() => settings().blockAds === true && settings().blockTrackers === true), JSON.stringify({ blockAds: settings().blockAds, blockTrackers: settings().blockTrackers }))
+  check('a search for “publicités” shows the levels of protection, none chosen with the blocker off', await chosen('renforcee', false, inResults))
+  await run(wc, `${cardOf('renforcee', inResults)}?.click()`)
+  check('…a level chosen in the results writes blockAds (and its alias blockTrackers)', await waitFor(() => settings().blockAds === true && settings().blockTrackers === true), blocking())
   await type('')
   await show('protection')
-  check('…and Vie privée et sécurité shows it on, the two agreeing', await waitFor(() => run<boolean>(wc, `${switchOfKey('blockAds')}?.checked === true`)))
-  await clickSwitch(switchOfKey('blockAds'))
-  check('…switched off there, the setting follows (both of them)', await waitFor(() => settings().blockAds === false && settings().blockTrackers === false), JSON.stringify({ blockAds: settings().blockAds, blockTrackers: settings().blockTrackers }))
+  check('…and Vie privée et sécurité shows it chosen', await chosen('renforcee', true))
+  await run(wc, `${cardOf('stricte')}?.click()`)
+  check('…another level chosen there writes what it blocks', await waitFor(() => settings().blockAds === true && settings().blockMode === 'strict'), blocking())
   await type('publicités')
-  check('…and the result of the search shows it off', await waitFor(() => run<boolean>(wc, `${switchOfKey('blockAds', inResults)}?.checked === false`)))
-  set(blockerBefore)
+  check('…and the result of the search shows that one', await chosen('stricte', true, inResults))
+  set(levelsBefore)
 
   // What a search keeps: the rows that name the words, case and accents aside; the window counts them in its heading.
   const units = `[...document.querySelectorAll('.settings-results :is(.pref-row, .pref-callout, .pref-buttons, .icon-grid)')]`

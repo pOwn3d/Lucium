@@ -9,11 +9,11 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { setKeyPlatform, setLanguage, t } from '@shared/i18n'
 import { languageFromAddress } from './document-language'
-import { DEFAULT_PAGE_BRUSH, LASER_STYLES, type BarDrag } from '@shared/page-annotate'
+import { LASER_STYLES, type BarDrag } from '@shared/page-annotate'
 import { barMetricVars } from '@shared/annotate-bar'
 import html from './page-annotate-command.html?raw'
 import script from './page-annotate-command.ts?raw'
-import { annotateView, hintShown, EDIT_ICON, nameEdit, autoClearButton, autoClearChoices, barEdgeChoices, clearKeys, keyCapsules, letterKeysOf, hiddenSpan, strokedIcon, type ElementMaker, dismissesHint, gripDrag, gripKeyAction, laserChips, laserSelector, menuAnchorUnder, modeAfterChoice, modeButtonTitle, cursorKeys, popoverKey } from './page-annotate-command-view'
+import { annotateView, hintShown, EDIT_ICON, nameEdit, autoClearButton, autoClearChoices, barEdgeChoices, clearKeys, keyCapsules, letterKeysOf, hiddenSpan, strokedIcon, type ElementMaker, dismissesHint, gripDrag, gripKeyAction, laserChips, laserChoices, toolPressed, menuAnchorUnder, modeAfterChoice, modeButtonTitle, cursorKeys, popoverKey } from './page-annotate-command-view'
 import { frenchSpaces } from '@shared/french-typography'
 
 beforeEach(() => setLanguage('fr'))
@@ -66,11 +66,46 @@ describe('the laser looks in the bar', () => {
     expect(html).toMatch(new RegExp(`\\.page-annotate-dot-${look}\\s*\\{`))
   })
 
-  // Guard: the chosen look is named under the chips; the chips appear only while the laser is the tool.
-  it('shows the selector only with the laser, and names the look the main process keeps', () => {
-    expect(laserSelector({ brush: { ...DEFAULT_PAGE_BRUSH, tool: 'laser' }, laser: 'discret' })).toEqual({ hidden: false, name: t('page-annotate.laser-discret') })
-    expect(laserSelector({ brush: { ...DEFAULT_PAGE_BRUSH, tool: 'pen' }, laser: 'discret' }).hidden).toBe(true)
-    for (const look of LASER_STYLES) expect(laserSelector({ brush: { ...DEFAULT_PAGE_BRUSH, tool: 'laser' }, laser: look }).name, look).toBe(laserChips().find((chip) => chip.style === look)?.label)
+  // Guard: the looks are a menu beside the laser, each named, the one main keeps checked: the bar keeps its length whatever the tool.
+  it('offers each look by name in its menu, and checks the one main keeps', () => {
+    for (const look of LASER_STYLES) {
+      const choices = laserChoices(look)
+      expect(choices.map((c) => c.label)).toEqual(laserChips().map((chip) => chip.label))
+      expect(choices.filter((c) => c.checked).map((c) => c.style)).toEqual([look])
+    }
+    expect(script).toContain("popoverButton(laser, 'laser')")
+    expect(script).toContain('chooseLaser(style)\n        closePopover()')
+    expect(html).not.toContain('page-annotate-styles')
+  })
+})
+
+describe('one active tool', () => {
+  // Guard: in Cursor mode the page has the pointer: no tool stays pressed beside the Cursor button.
+  it('presses a tool only while drawing', () => {
+    expect(toolPressed('draw', true)).toBe(true)
+    expect(toolPressed('pass', true)).toBe(false)
+    expect(toolPressed('draw', false)).toBe(false)
+    expect(script).toContain("toolPressed(state.mode, button.dataset['value'] === state.brush.tool)")
+    expect(script).toContain('toolPressed(state.mode, isPageShape(state.brush.tool))')
+  })
+})
+
+describe('the eraser and the thickness', () => {
+  // Guard: the tooltip says what the eraser takes, and names no key: E clears the whole page.
+  it('says that the eraser takes a whole stroke, without a key, in the three languages', () => {
+    expect(script).toContain("setTip(button, t('page-annotate.gomme-aide'))")
+    expect(t('page-annotate.gomme-aide')).toBe(frenchSpaces('Gomme : efface un trait entier'))
+    for (const language of ['en', 'es'] as const) {
+      setLanguage(language)
+      expect(t('page-annotate.gomme-aide')).not.toBe('page-annotate.gomme-aide')
+      expect(t('page-annotate.gomme-aide')).not.toMatch(/\bE\b/)
+    }
+  })
+
+  // Guard: the thickness in use is drawn on the colour button, under the dot in the column.
+  it('shows the thickness with the colour', () => {
+    expect(script).toContain('hiddenSpan(document, `page-annotate-line page-annotate-line-${state.brush.width}`)')
+    expect(html).toMatch(/\[data-layout='column'\] \.page-annotate-group > #page-annotate-color \{\s*flex-direction: column;/)
   })
 })
 
@@ -87,21 +122,13 @@ describe('the timer button of the automatic clearing', () => {
     expect(autoClearButton(30)).toMatchObject({ text: '30 s', label: 'Automatic clearing after 30 seconds without activity' })
   })
 
-  // Guard: the button stands with the edits, before Annuler, and it opens the menu of the delays: a click no longer changes the setting by itself.
-  it('stands before Annuler, and a click opens the menu of the delays', () => {
-    expect(html.indexOf('id="page-annotate-timer"')).toBeLessThan(html.indexOf('id="page-annotate-undo"'))
-    const script = readFileSync(join(__dirname, 'page-annotate-command.ts'), 'utf8')
-    expect(script).toContain("popoverButton(timer, 'timer')")
+  // Guard: the delays are chosen from the options of the grip, which shows the delay while the clearing is on: a state never hidden in a closed menu.
+  it('is chosen in the options, and shown on the grip while on', () => {
+    expect(html).not.toContain('id="page-annotate-timer"')
+    expect(script).toContain("void api.openPopover({ popover: 'timer', x: 0, y: 0 })")
     expect(script).toContain('void api.setAutoClear(value)')
-    expect(script).toContain("timer.setAttribute('aria-label', clearing.label)")
-  })
-
-  // Guard: on, the button takes the accent of the bar (the roles of tokens.css), as the chosen tool does.
-  it('is drawn in the accent while on', async () => {
-    const rule = ".page-annotate-bar .page-annotate-group > .page-annotate-timer[data-on='true'] {"
-    const on = html.slice(html.indexOf(rule), html.indexOf('}', html.indexOf(rule)))
-    expect(on).toContain('background: var(--accent-soft)')
-    expect(on).toContain('color: var(--accent-text)')
+    expect(script).toContain("grip.setAttribute('aria-description', clearing.label)")
+    expect(script).toContain("grip.append(hiddenSpan(document, 'page-annotate-timer-delay', clearing.text))")
   })
 })
 
@@ -130,11 +157,11 @@ describe('the menus of the timer and of the position', () => {
     expect(barEdgeChoices(null)[2]!.label).toBe('On the left (vertical)')
   })
 
-  // Guard: the Position button opens the menu beside the bar, a choice goes to main and closes it, and the menu opens on the value in use.
-  it('is wired: the Position button opens the menu, a choice goes to main and closes it', () => {
-    expect(script).toContain("popoverButton(positionButton, 'position')")
+  // Guard: the positions are in the options of the grip; a choice goes to main and closes them, and a menu opens on the value in use.
+  it('is wired: a choice goes to main and closes the menu', () => {
     expect(script).toContain('void api.setBarEdge(edge)\n        closePopover()')
     expect(script).toContain('chooseAutoClear(value)\n        closePopover()')
+    expect(script).toContain('void api.share()\n        closePopover()')
     expect(script).toContain('(buttons[focused] ?? current ?? buttons[0])?.focus()')
   })
 })
@@ -166,7 +193,7 @@ describe('the layout of the bar', () => {
   it('draws « Terminé » as the primary button and the chosen tool with a line under it', async () => {
     expect(html).toMatch(/\.page-annotate-done:hover:not\(:disabled\) \{\s*background: var\(--accent\);\s*color: var\(--on-accent\);/)
     expect(html).toMatch(/button\[aria-pressed='true'\] \{\s*background: var\(--accent-soft\);\s*color: var\(--accent-text\);\s*box-shadow: inset 0 -2px 0 var\(--accent\);/)
-    expect(html).not.toMatch(/page-annotate-(grip|position)\[aria-pressed/)
+    expect(html).not.toMatch(/page-annotate-grip\[aria-pressed/)
   })
 
   // Guard: the reset of the buttons has no specificity, so that the classes of the bar (the font of the actions, their colour) apply. With the
@@ -225,9 +252,9 @@ describe('the layouts of the bar', () => {
   // Guard: every button of the bar is in a group, which the row wraps whole and the model counts (shared/annotate-bar.ts rowGroups); the order is the board's.
   it('holds every button of the bar in its groups, in their order', () => {
     const nav = html.slice(html.indexOf('<nav'), html.indexOf('</nav>'))
-    expect([...nav.matchAll(/id="(page-annotate-[a-z-]+)"/g)].map((m) => m[1])).toEqual(['page-annotate-bar', 'page-annotate-grip', 'page-annotate-position', 'page-annotate-pointing', 'page-annotate-mode', 'page-annotate-tools', 'page-annotate-laser', 'page-annotate-laser-name', 'page-annotate-color', 'page-annotate-timer', 'page-annotate-undo', 'page-annotate-redo', 'page-annotate-clear', 'page-annotate-share', 'page-annotate-stop', 'page-annotate-note'])
-    expect(nav.match(/class="page-annotate-group/g)).toHaveLength(8)
-    expect(barMetricVars()['--pa-head-h']).toBe('46px')
+    expect([...nav.matchAll(/id="(page-annotate-[a-z-]+)"/g)].map((m) => m[1])).toEqual(['page-annotate-bar', 'page-annotate-grip', 'page-annotate-pointing', 'page-annotate-mode', 'page-annotate-tools', 'page-annotate-color', 'page-annotate-undo', 'page-annotate-redo', 'page-annotate-stop', 'page-annotate-note'])
+    expect(nav.match(/class="page-annotate-group/g)).toHaveLength(6)
+    expect(barMetricVars()['--pa-head-h']).toBe('28px')
   })
 
   it('never scrolls in the row, and scrolls in the column only when the window is shorter', () => {
@@ -249,12 +276,17 @@ describe('the grip', () => {
     expect(html).toContain('<button id="page-annotate-grip" type="button" class="page-annotate-grip" aria-haspopup="menu">')
     expect(html.indexOf('id="page-annotate-grip"')).toBeLessThan(html.indexOf('id="page-annotate-mode"'))
     expect(t('page-annotate.deplacer')).not.toBe('')
-    expect(t('page-annotate.deplacer-titre')).toContain('clic droit')
+    expect(t('page-annotate.deplacer-titre')).toContain('options')
+    expect(script).toContain("if (end === 'click' && onGrip) openBeside(grip, 'options')")
   })
 
-  // Guard: the menu opens with the menu key and Shift + F10 (the keys of a control's menu), and with Return and Space (a Mac keyboard has no menu key).
-  it.each([[key('ContextMenu')], [key('F10', { shiftKey: true })], [key('Enter')], [key(' ')]])('opens the menu with %j', (event) => {
+  // Guard: the menu key and Shift + F10 (the keys of a control's menu) open the positions; Return and Space press the grip, which opens its options.
+  it.each([[key('ContextMenu')], [key('F10', { shiftKey: true })]])('opens the menu with %j', (event) => {
     expect(gripKeyAction(event)).toEqual({ kind: 'menu' })
+  })
+
+  it.each([[key('Enter')], [key(' ')]])('opens the options with %j', (event) => {
+    expect(gripKeyAction(event)).toEqual({ kind: 'options' })
   })
 
   it('does not open the menu with F10 alone', async () => {
@@ -295,7 +327,7 @@ describe('the drag of the grip', () => {
     expect(drag.down(pointer(100, 200))).toBe(true)
     drag.move(pointer(110, 205))
     drag.move(pointer(150, 260))
-    expect(drag.up(pointer(150, 260))).toBe(true)
+    expect(drag.up(pointer(150, 260))).toBe('drop')
     expect(sent).toEqual([
       { phase: 'start', x: 100, y: 200 },
       { phase: 'move', x: 110, y: 205 },
@@ -309,7 +341,7 @@ describe('the drag of the grip', () => {
     drag.down(pointer(1, 2))
     expect(drag.cancel(pointer(3, 4))).toBe(true)
     drag.move(pointer(5, 6))
-    expect(drag.up(pointer(7, 8))).toBe(false)
+    expect(drag.up(pointer(7, 8))).toBeNull()
     expect(sent).toEqual([
       { phase: 'start', x: 1, y: 2 },
       { phase: 'cancel', x: 3, y: 4 }
@@ -323,8 +355,22 @@ describe('the drag of the grip', () => {
     expect(drag.down(pointer(1, 1, { button: 1 }))).toBe(false)
     expect(drag.down(pointer(1, 1, { ctrlKey: true }))).toBe(false)
     drag.move(pointer(5, 5))
-    expect(drag.up(pointer(5, 5))).toBe(false)
+    expect(drag.up(pointer(5, 5))).toBeNull()
     expect(sent).toEqual([])
+  })
+
+  // Guard: a release where the press was is a click (it opens the options); a pointer that left, even to come back, dragged.
+  it('tells a click from a drag', () => {
+    const { drag } = grip()
+    drag.down(pointer(100, 100))
+    drag.move(pointer(102, 101))
+    expect(drag.up(pointer(102, 101))).toBe('click')
+    drag.down(pointer(100, 100))
+    drag.move(pointer(160, 100))
+    drag.move(pointer(100, 100))
+    expect(drag.up(pointer(100, 100))).toBe('drop')
+    drag.down(pointer(100, 100))
+    expect(drag.up(pointer(104, 100))).toBe('drop')
   })
 
   // Guard: the grip does nothing while the annotation is off (the bar is then only closing).
@@ -348,11 +394,11 @@ const ruleOf = (selector: string): string => {
 }
 
 describe('the grip as a handle', () => {
-  // Guard: the grip says what it does where the pointer rests on it, in the language of the interface: « Glisser pour déplacer la barre · clic droit : position ».
-  it('has a tooltip that says to drag it, and that the right click gives the position, in both languages', () => {
-    expect(t('page-annotate.deplacer-titre')).toBe(frenchSpaces('Glisser pour déplacer la barre · clic droit : position'))
+  // Guard: the grip says what it does where the pointer rests on it, in the language of the interface: « Glisser pour déplacer la barre · clic : plus d’options ».
+  it('has a tooltip that says to drag it, and that a click gives more options, in both languages', () => {
+    expect(t('page-annotate.deplacer-titre')).toBe(frenchSpaces('Glisser pour déplacer la barre · clic : plus d’options'))
     setLanguage('en')
-    expect(t('page-annotate.deplacer-titre')).toBe('Drag to move the bar · right click: position')
+    expect(t('page-annotate.deplacer-titre')).toBe('Drag to move the bar · click: more options')
   })
 
   // Guard: the handle looks like one: a tinted strip with a hand cursor, which closes while it is dragged, and a hover. Without them the bar is a plain panel again,
@@ -369,28 +415,9 @@ describe('the grip as a handle', () => {
   })
 })
 
-describe('the Position button', () => {
-  // Guard: a button, named, which has a menu, in the handle next to the grip and before the Cursor key: the position can be reached without knowing the right click.
-  it('is a button of the handle, beside the grip, that opens a menu', () => {
-    expect(html).toContain('<button id="page-annotate-position" type="button" class="page-annotate-position" aria-haspopup="menu">')
-    const handle = html.slice(html.indexOf('<div class="page-annotate-handle">'), html.indexOf('id="page-annotate-mode"'))
-    expect(handle.indexOf('id="page-annotate-grip"')).toBeGreaterThan(-1)
-    expect(handle.indexOf('id="page-annotate-position"')).toBeGreaterThan(handle.indexOf('id="page-annotate-grip"'))
-  })
-
-  // Guard: the button has an icon only: its name is the menu's title, in both languages (an accessible name and a tooltip).
-  it('is named « Position de la barre », in both languages', () => {
-    expect(t('page-annotate.position-titre')).toBe('Position de la barre')
-    setLanguage('en')
-    expect(t('page-annotate.position-titre')).toBe('Bar position')
-  })
-
-  it('has a hover', async () => {
-    expect(ruleOf('.page-annotate-bar .page-annotate-position:hover')).toContain('background: var(--accent-soft)')
-  })
-
-  // Guard: the menu opens under the control that asked, in the coordinates of the window, whole and never negative (what main accepts), from the keyboard or the button.
-  it('opens its menu under itself, at a whole, non-negative place', () => {
+describe('the menu of the positions, asked from the keyboard', () => {
+  // Guard: the menu opens under the control that asked, in the coordinates of the window, whole and never negative (what main accepts).
+  it('opens under the control, at a whole, non-negative place', () => {
     expect(menuAnchorUnder({ left: 50.4, bottom: 29.6 })).toEqual({ x: 50, y: 30 })
     expect(menuAnchorUnder({ left: -3, bottom: -1 })).toEqual({ x: 0, y: 0 })
   })
@@ -523,11 +550,7 @@ describe('the letters of the keys, in the bar', () => {
 })
 
 describe('the column of the bar', () => {
-  it('has the Options button above the grip', async () => {
-    expect(html).toMatch(/\.page-annotate-handle \{[^}]*flex-direction: column-reverse/)
-  })
-
-  it('draws the words of « Effacer » and « Terminé » as icons, and writes them in the row', () => {
+  it('draws « Terminé » as an icon, and writes it in the row', () => {
     expect(html).toMatch(/\[data-layout='column'\] :is\(\.page-annotate-label, \.page-annotate-chevron\) \{\s*display: none;/)
     expect(html).toMatch(/\[data-layout='row'\] \.page-annotate-text svg \{\s*display: none;/)
   })
@@ -537,24 +560,25 @@ describe('the popovers and the tooltips', () => {
   const script = readFileSync(join(__dirname, 'page-annotate-command.ts'), 'utf8')
 
   it('is told apart by the address: each popover, the hint, else the bar', () => {
-    for (const view of ['hint', 'shapes', 'colors', 'clear'] as const) expect(annotateView(`?lang=fr&view=${view}`)).toBe(view)
+    for (const view of ['hint', 'shapes', 'colors', 'options', 'laser', 'timer'] as const) expect(annotateView(`?lang=fr&view=${view}`)).toBe(view)
     expect(annotateView('?view=other')).toBe('bar')
   })
 
-  // Guard: « Effacer toutes les annotations… » asks before it clears every page: the first click only asks.
-  it('clears every page only after the confirmation', async () => {
+  // Guard: « Effacer toutes les annotations » clears at once and offers to take it back; the offer gives every page back.
+  it('clears every page, then offers to undo it', () => {
     const item = script.slice(script.indexOf("menuItem(t('page-annotate.effacer-tout')"), script.indexOf("'page-annotate-item page-annotate-danger'"))
-    expect(item).toContain('confirmClearAll')
-    expect(item).not.toContain("edit('clear-all')")
-    expect(script.match(/edit\('clear-all'\)/g)).toHaveLength(1)
+    expect(item).toContain('clearEverywhere')
+    expect(script).toContain("edit('clear-all')\n  cleared = true")
+    expect(script).toContain("menuItem(t('page-annotate.annuler'), keyCapsules(historyKeys().undo), restoreEverywhere)")
+    expect(script).toContain("edit('restore-all')")
   })
 
-  const press = (key: string, popover: 'shapes' | 'colors' | 'clear', modifiers: Partial<{ shiftKey: boolean; metaKey: boolean; ctrlKey: boolean; altKey: boolean }> = {}, letterKeys = true) => {
+  const press = (key: string, popover: 'shapes' | 'colors' | 'options', modifiers: Partial<{ shiftKey: boolean; metaKey: boolean; ctrlKey: boolean; altKey: boolean }> = {}, letterKeys = true) => {
     const done: unknown[] = []
     const taken = popoverKey({ key, shiftKey: false, metaKey: false, ctrlKey: false, altKey: false, ...modifiers }, popover, letterKeys, {
       choose: (next) => done.push(next),
       edit: (command) => done.push(command),
-      confirmClearAll: () => done.push('confirm'),
+      clearEverywhere: () => done.push('everywhere'),
       close: () => done.push('close')
     })
     return { taken, done }
@@ -565,30 +589,30 @@ describe('the popovers and the tooltips', () => {
     expect(press('2', 'colors').done).toEqual([{ color: '#fdd835' }, 'close'])
     expect(press('r', 'shapes').done).toEqual([{ tool: 'rectangle' }, 'close'])
     expect(press('O', 'shapes').done).toEqual([{ tool: 'ellipse' }, 'close'])
-    expect(press('e', 'clear').done).toEqual(['clear', 'close'])
-    expect(press('Backspace', 'clear', { metaKey: true, altKey: true }).done).toEqual(['clear', 'close'])
+    expect(press('e', 'options').done).toEqual(['clear', 'close'])
+    expect(press('Backspace', 'options', { metaKey: true, altKey: true }).done).toEqual(['clear', 'close'])
   })
 
-  it('asks before clearing every page from the popover of the two ways to clear', async () => {
-    expect(press('x', 'clear')).toEqual({ taken: true, done: ['confirm'] })
-    expect(press('Backspace', 'clear', { metaKey: true, altKey: true, shiftKey: true }).done).toEqual(['confirm'])
+  it('clears every page from the options with the offer to undo, not by closing them', async () => {
+    expect(press('x', 'options')).toEqual({ taken: true, done: ['everywhere'] })
+    expect(press('Backspace', 'options', { metaKey: true, altKey: true, shiftKey: true }).done).toEqual(['everywhere'])
     // Elsewhere the key is not named: it does what it does in the page.
     expect(press('x', 'colors').done).toEqual(['clear-all', 'close'])
   })
 
   it('leaves the popover open for undo, takes no letter while they are off, and leaves the other keys alone', () => {
     expect(press('z', 'colors', { metaKey: true }).done).toEqual(['undo'])
-    for (const key of ['2', 'r', 'e', 'x']) expect(press(key, 'clear', {}, false), key).toEqual({ taken: false, done: [] })
-    for (const key of ['Escape', 'Enter', 'Tab', ' ']) expect(press(key, 'clear'), key).toEqual({ taken: false, done: [] })
+    for (const key of ['2', 'r', 'e', 'x']) expect(press(key, 'options', {}, false), key).toEqual({ taken: false, done: [] })
+    for (const key of ['Escape', 'Enter', 'Tab', ' ']) expect(press(key, 'options'), key).toEqual({ taken: false, done: [] })
   })
 
   it('reads the keys of the system away from macOS', async () => {
     setKeyPlatform('win32')
-    expect(press('Backspace', 'clear', { ctrlKey: true, altKey: true }).done).toEqual(['clear', 'close'])
+    expect(press('Backspace', 'options', { ctrlKey: true, altKey: true }).done).toEqual(['clear', 'close'])
   })
 
-  it('is wired to the keyboard of the popover, not while it asks to confirm', () => {
-    expect(script).toContain("view !== 'bar' && view !== 'hint' && state.on && !confirming && popoverKey(event, view, state.letterKeys, { choose, edit, confirmClearAll, close: closePopover })")
+  it('is wired to the keyboard of the popover, not while it offers to undo', () => {
+    expect(script).toContain("view !== 'bar' && view !== 'hint' && state.on && !cleared && popoverKey(event, view, state.letterKeys, { choose, edit, clearEverywhere, close: closePopover })")
   })
 
   // Guard: the column hides the chevrons: without a mark, « Formes » reads as the rectangle tool and the colour as a plain button.
@@ -599,7 +623,7 @@ describe('the popovers and the tooltips', () => {
   it('names what they say in the three languages', async () => {
     for (const language of ['fr', 'en', 'es'] as const) {
       setLanguage(language)
-      for (const key of ['formes', 'couleur-epaisseur', 'couleur-noir', 'effacer', 'termine', 'confirmer-tout', 'confirmer-oui', 'confirmer-non'] as const) expect(t(`page-annotate.${key}`), `${language} ${key}`).not.toBe(`page-annotate.${key}`)
+      for (const key of ['formes', 'couleur-epaisseur', 'couleur-noir', 'effacer-page', 'termine', 'tout-efface', 'gomme-aide'] as const) expect(t(`page-annotate.${key}`), `${language} ${key}`).not.toBe(`page-annotate.${key}`)
     }
   })
 })
@@ -619,23 +643,18 @@ describe('the buttons of the edits', () => {
 describe('the notes and the chosen entry of the popovers', () => {
   const read = (name: string): string => readFileSync(new URL(name, import.meta.url), 'utf8')
 
-  it('says under « Effacer » that « Toutes » asks first', async () => {
-    expect(read('./page-annotate-command.ts')).toContain("menuNote(box, t('page-annotate.effacer-note'))")
-  })
-
   it('fills the chosen entry with the accent', async () => {
     expect(read('./page-annotate-command.html')).toMatch(/\.page-annotate-item\[aria-pressed='true'\] \{\s*background: var\(--accent\);\s*color: var\(--on-accent\);/)
   })
 })
 
 describe('the badge of the timer of the bar', () => {
-  it('draws the delay as a badge at the bottom right of the icon, in the accent, and keeps the corner of the menu out of its way', () => {
+  it('draws the delay as a badge at the bottom right of the grip, in the accent', () => {
     const rule = /\.page-annotate-timer-delay \{([^}]*)\}/.exec(html)?.[1] ?? ''
     expect(rule).toMatch(/position:\s*absolute/)
     expect(rule).toMatch(/right:/)
     expect(rule).toMatch(/bottom:/)
     expect(rule).toMatch(/background:\s*var\(--accent-soft\)/)
     expect(rule).toMatch(/color:\s*var\(--accent-text\)/)
-    expect(html).toMatch(/\.page-annotate-timer::after \{\s*display: none;/)
   })
 })

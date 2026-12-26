@@ -389,16 +389,16 @@ describe('"Modifier les raccourcis clavier" and the Settings panes', () => {
     expect(SETTINGS_PAGES.map((p) => settingsPaneLabel(p))).toEqual(['Pour commencer', 'Mon Lucium', 'Onglets et fenêtres', 'Navigation', 'Vie privée et sécurité', 'Téléchargements et fichiers', 'Extensions et outils', 'Clavier et souris', 'Profils', 'Fonctions en option', 'À propos et mises à jour'])
   })
 
-  it('offers "Réglages › <volet>" for each pane its name answers to', () => {
+  it('offers each place of the Settings its name answers to, by its name', () => {
     for (const pane of SETTINGS_PAGES) {
       expect(panes(settingsPaneLabel(pane)).map((c) => c.pane)).toContain(pane)
     }
     // The old categories that became a group of a larger one are still offered, by the name of the group, and lead to it.
-    expect(panes('raccourcis')).toEqual([{ kind: 'pane', id: 'pane:keyboard/shortcuts', label: 'Réglages › Modifier les raccourcis clavier', detail: '', pane: 'keyboard', anchor: 'shortcuts' }])
+    expect(panes('raccourcis')).toEqual([{ kind: 'pane', id: 'pane:keyboard/shortcuts', label: 'Modifier les raccourcis clavier', detail: 'Clavier et souris', pane: 'keyboard', anchor: 'shortcuts' }])
     // No category is named after the lock any more ("Vie privée et sécurité" holds it): the group of that name is the one offered, and leads to the same place.
-    expect(panes('verrouillage')).toEqual([{ kind: 'pane', id: 'pane:protection/lock', label: 'Réglages › Verrouillage', detail: '', pane: 'protection', anchor: 'lock' }])
-    expect(panes('commencer').map((c) => c.label)).toEqual(['Réglages › Pour commencer'])
-    expect(panes('clavier').map((c) => c.label)).toEqual(['Réglages › Clavier et souris', 'Réglages › Modifier les raccourcis clavier'])
+    expect(panes('verrouillage')).toEqual([{ kind: 'pane', id: 'pane:protection/lock', label: 'Verrouillage', detail: 'Vie privée et sécurité', pane: 'protection', anchor: 'lock' }])
+    expect(panes('commencer').map((c) => c.label)).toEqual(['Pour commencer'])
+    expect(panes('clavier').map((c) => c.label)).toEqual(['Clavier et souris', 'Modifier les raccourcis clavier'])
     expect(panes('modifier les raccourcis').map((c) => c.pane)).toEqual(['keyboard'])
   })
 

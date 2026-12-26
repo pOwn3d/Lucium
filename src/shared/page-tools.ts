@@ -19,15 +19,17 @@ export interface PageTools {
   scrollMemory: boolean
   /** The page can no longer cancel copy, paste, selection and the right click (see copy-unblock.ts). */
   copyUnblock: boolean
+  /** The pill « Fenêtre flottante » over a video under the pointer (see video-pill.ts). */
+  videoPill: boolean
   /** The shortest stroke of a gesture in pixels, when it is not the default (see gestures.ts). */
   gestureStep?: number
 }
 
 export type PageToolName = Exclude<keyof PageTools, 'gestureStep'>
 
-export const NO_PAGE_TOOLS: Readonly<PageTools> = Object.freeze({ autoScroll: false, mouseGestures: false, scrollSync: false, vimKeys: false, scrollMemory: false, copyUnblock: false })
+export const NO_PAGE_TOOLS: Readonly<PageTools> = Object.freeze({ autoScroll: false, mouseGestures: false, scrollSync: false, vimKeys: false, scrollMemory: false, copyUnblock: false, videoPill: false })
 
-export const TOOL_NAMES = ['autoScroll', 'mouseGestures', 'scrollSync', 'vimKeys', 'scrollMemory', 'copyUnblock'] as const satisfies readonly PageToolName[]
+export const TOOL_NAMES = ['autoScroll', 'mouseGestures', 'scrollSync', 'vimKeys', 'scrollMemory', 'copyUnblock', 'videoPill'] as const satisfies readonly PageToolName[]
 
 export const anyPageTool = (tools: PageTools): boolean => TOOL_NAMES.some((name) => tools[name])
 
@@ -62,6 +64,8 @@ export type ToolMessage =
   | { tool: 'scrollpos'; y: number; /** The same as a share (0 to 1) of what can be scrolled: how far a page of « Lire plus tard » was read. */ share?: number }
   /** The page's own voice stopped, at the end of the text or because it failed. */
   | { tool: 'speech'; state: 'end' | 'error' }
+  /** The pill over a video was clicked (float it), or its own menu chose to hide it, on this site or everywhere. */
+  | { tool: 'pill'; action: 'float' | 'hide-site' | 'hide' }
   /** A Vim-style key asked for something only the application can do (go back, change tab, open a link in a tab...). */
   | { tool: 'vim'; action: Exclude<VimAppAction, 'open-tab'> }
   | { tool: 'vim'; action: 'open-tab'; url: string }
@@ -111,6 +115,10 @@ export function parseToolMessage(text: unknown, nonce: string): ToolMessage | 'i
       return { tool: 'scrollpos', y: message['y'], ...(unit(message['share']) ? { share: message['share'] } : {}) }
     case 'speech':
       return message['state'] === 'end' || message['state'] === 'error' ? { tool: 'speech', state: message['state'] } : 'invalid'
+    case 'pill': {
+      const action = message['action']
+      return action === 'float' || action === 'hide-site' || action === 'hide' ? { tool: 'pill', action } : 'invalid'
+    }
     case 'vim': {
       const action = message['action']
       if (action === 'open-tab') return isOpenableLink(message['url']) ? { tool: 'vim', action, url: message['url'] } : 'invalid'

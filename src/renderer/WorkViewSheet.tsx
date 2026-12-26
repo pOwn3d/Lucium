@@ -1,15 +1,18 @@
 // The sheet of a work view (shared/ipc.ts, panel `workview`). « Enregistrer comme vue de travail… » of a split view asks only for a name and an icon:
 // the sites, their order, the layout and the proportions are the ones on screen, and « Plus de réglages… » opens the whole sheet. « Modifier… » of a tile
 // and « Nouvelle vue de travail… » of the + open the whole sheet: the sites in the order of the panes, the layout, the proportions, where it opens.
-// Nothing is kept before « Enregistrer »: Escape and « Annuler » leave everything as it was. The state checks again what the sheet sends.
+// The whole sheet shows the three arrangements as cards, a preview whose separator is dragged (or moved with the arrows), the sites reordered by dragging
+// (or ⌥↑ / ⌥↓) with the open tabs offered to add one, and « Où l'ouvrir » folded. Nothing is kept before « Enregistrer »: Escape and « Annuler » leave
+// everything as it was. The state checks again what the sheet sends.
 
-import { useState } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import type { GridSpan, SidebarState, SplitArrangement, SplitGrid, SplitOrientation, WorkView, WorkViewTarget } from '@shared/model'
 import type { PlusAnchor } from '@shared/plus-menu'
 import type { WorkViewPatch } from '@shared/sidebar-actions'
 import { SPLIT_MIN_RATIO } from '@shared/split'
 import { arrangementChoices } from '@shared/split-grid'
-import { WORK_VIEW_EMOJI, WORK_VIEW_NAME_MAX, WORK_VIEW_PANES_MAX, WORK_VIEW_PANES_MIN, gridShareOfPercent, sharesOfPercents, typedWorkViewUrl, workViewOfSplit, workViewSummary } from '@shared/work-views'
+import { addSite, clampShare, dragPercents, moveItem, wholePercents } from '@shared/work-view-edit'
+import { WORK_VIEW_EMOJI, WORK_VIEW_NAME_MAX, WORK_VIEW_PANES_MAX, WORK_VIEW_PANES_MIN, gridShareOfPercent, sharesOfPercents, typedWorkViewUrl, workViewOfSplit, workViewSummary, workViewThumbnail } from '@shared/work-views'
 import { t, tp } from '@shared/i18n'
 import { api, useSnapshot } from './api'
 import { radioGroupKeys } from './radio-keys'
@@ -17,6 +20,7 @@ import { Sheet, SheetField, useSpaceHue } from './templates'
 import { Select } from './ui/Select'
 import './work-views.css'
 import { Icon } from './ui/Icon'
+import { Favicon } from './SidebarRows'
 
 /** The icons offered for a view: one line of a day's work each, eight to a row. */
 export const WORK_VIEW_EMOJIS = ['💼', '☀️', '🌙', '📧', '📅', '💬', '📝', '📚', '🛠️', '🪚', '🎧', '🧪', '🎨', '🛒', '💰', '🚀']
@@ -105,6 +109,102 @@ function readDraft(draft: Draft, state: SidebarState): { ok: true; patch: Requir
   return { ok: true, patch: { panes, orientation: draft.orientation, ratios, grid, target } }
 }
 
+/** The arrangement of the draft drawn as its split view will be, with a separator to drag (or to move with the arrows). */
+function WorkViewPreview({ draft, onChange }: { draft: Draft; onChange: (next: Draft) => void }) {
+  const box = useRef<HTMLDivElement>(null)
+  const count = draft.sites.length
+  const percents = wholePercents(draft.percents.every((p) => p > 0) ? draft.percents : equalPercents(count))
+  const column = draft.grid?.column ?? 50
+  const row = draft.grid?.row ?? 50
+  const rects = workViewThumbnail({
+    orientation: draft.orientation,
+    ratios: percents.map((p) => p / 100),
+    ...(draft.grid ? { grid: { column: column / 100, row: row / 100, ...(draft.grid.span ? { span: draft.grid.span } : {}) } } : {})
+  }, 2)
+
+  /** One separator: where it sits, in percent of the preview, and what moving it to `at` percent does. */
+  interface Separator {
+    key: string
+    /** The separator itself is a vertical bar: it moves left and right. */
+    vertical: boolean
+    value: number
+    left: number
+    top: number
+    label: string
+    move: (at: number) => Draft
+  }
+  const separators: Separator[] = []
+  if (draft.grid) {
+    const grid = draft.grid
+    const span = count === 3 ? grid.span : undefined
+    separators.push({ key: 'column', vertical: true, value: column, left: column, top: span === 'bottom' ? row / 2 : span === 'top' ? row + (100 - row) / 2 : 50, label: t('work-view.separateur-des-colonnes'), move: (at) => ({ ...draft, grid: { ...grid, column: clampShare(at) } }) })
+    separators.push({ key: 'row', vertical: false, value: row, left: span === 'right' ? column / 2 : span === 'left' ? column + (100 - column) / 2 : 50, top: row, label: t('work-view.separateur-des-rangees'), move: (at) => ({ ...draft, grid: { ...grid, row: clampShare(at) } }) })
+  } else {
+    const vertical = draft.orientation === 'horizontal'
+    let edge = 0
+    for (let at = 0; at < count - 1; at += 1) {
+      edge += percents[at]!
+      separators.push({ key: String(at), vertical, value: percents[at]!, left: vertical ? edge : 50, top: vertical ? 50 : edge, label: t('work-view.separateur-apres-le-site', { n: at + 1 }), move: (to) => ({ ...draft, percents: dragPercents(percents, at, to) }) })
+    }
+  }
+  const drag = (separator: Separator) => (event: PointerEvent<HTMLDivElement>) => {
+    const rect = box.current?.getBoundingClientRect()
+    if (!rect || !event.currentTarget.hasPointerCapture(event.pointerId)) return
+    onChange(separator.move(separator.vertical ? ((event.clientX - rect.left) / rect.width) * 100 : ((event.clientY - rect.top) / rect.height) * 100))
+  }
+  const keys = (separator: Separator, at: number) => (event: KeyboardEvent<HTMLDivElement>) => {
+    const way = separator.vertical ? { ArrowLeft: -1, ArrowRight: 1 }[event.key] : { ArrowUp: -1, ArrowDown: 1 }[event.key]
+    if (way === undefined) return
+    event.preventDefault()
+    // For a row or a column, the position of the separator counts the panes before it.
+    const before = draft.grid ? 0 : percents.slice(0, at).reduce((sum, p) => sum + p, 0)
+    onChange(separator.move(before + separator.value + way * (event.shiftKey ? 10 : 1)))
+  }
+  return (
+    <div className="wv-preview" ref={box}>
+      {draft.sites.map((site, at) => {
+        const rect = rects[at]
+        if (!rect) return null
+        const url = typedWorkViewUrl(site.text)
+        const name = (url !== null && url === site.url && site.title) || siteName(url, at)
+        return (
+          <div key={at} className="wv-pane" style={{ left: `${rect.x}%`, top: `${rect.y}%`, width: `${rect.width}%`, height: `${rect.height}%` }}>
+            {url && <Favicon tab={{ faviconUrl: url === site.url ? site.faviconUrl : undefined, url, title: name }} />}
+            <span className="wv-pane-name">
+              {draft.grid ? name : t('work-view.volet-part', { name, percent: percents[at]! })}
+            </span>
+          </div>
+        )
+      })}
+      {separators.map((separator, at) => (
+        <div
+          key={separator.key}
+          className={separator.vertical ? 'wv-separator vertical' : 'wv-separator horizontal'}
+          role="separator"
+          tabIndex={0}
+          aria-label={separator.label}
+          aria-orientation={separator.vertical ? 'vertical' : 'horizontal'}
+          aria-valuemin={12}
+          aria-valuemax={88}
+          aria-valuenow={separator.value}
+          style={{ left: `${separator.left}%`, top: `${separator.top}%` }}
+          onPointerDown={(event) => event.currentTarget.setPointerCapture(event.pointerId)}
+          onPointerMove={drag(separator)}
+          onKeyDown={keys(separator, at)}
+        />
+      ))}
+    </div>
+  )
+}
+
+/** The name of a site in the preview while it has no title: its host, or its number. */
+function siteName(url: string | null, at: number): string {
+  const host = url ? new URL(url).hostname.replace(/^www\./, '') : ''
+  return host || t('work-view.site-n', { n: at + 1 })
+}
+
+const ARRANGEMENT_ICONS: Record<SplitArrangement, string> = { horizontal: 'split', vertical: 'split-vertical', grid: 'grid' }
+
 export function WorkViewSheet({ splitId, viewId, full, anchor }: { splitId?: string; viewId?: string; full?: true; anchor?: PlusAnchor }) {
   const snapshot = useSnapshot()
   const hue = useSpaceHue()
@@ -120,6 +220,15 @@ export function WorkViewSheet({ splitId, viewId, full, anchor }: { splitId?: str
   const [whole, setWhole] = useState(full === true || creating)
   const [draft, setDraft] = useState<Draft | null>(null)
   const [error, setError] = useState('')
+  const sitesList = useRef<HTMLOListElement>(null)
+  // The site moved with the keyboard keeps the focus, at its new place.
+  const [focusSite, setFocusSite] = useState<number | null>(null)
+  useEffect(() => {
+    if (focusSite === null) return
+    sitesList.current?.querySelectorAll('input')[focusSite]?.focus()
+    setFocusSite(null)
+  }, [focusSite])
+  const dragged = useRef<number | null>(null)
   if (!state || (!kept && !creating)) return null
 
   const shown = state.activeSpaceId
@@ -156,14 +265,26 @@ export function WorkViewSheet({ splitId, viewId, full, anchor }: { splitId?: str
         ? { ...current, grid: { column: 50, row: 50, ...(count === 3 ? { span: current.orientation === 'vertical' ? 'left' : 'bottom' } : {}) } }
         : { ...current, orientation: to, grid: null }
     )
-  const move = (at: number, by: -1 | 1) => {
-    const sites = [...current.sites]
-    const percents = [...current.percents]
-    ;[sites[at], sites[at + by]] = [sites[at + by]!, sites[at]!]
-    ;[percents[at], percents[at + by]] = [percents[at + by]!, percents[at]!]
-    change({ ...current, sites, percents })
+  const move = (from: number, to: number) => {
+    if (to < 0 || to >= count) return
+    change({ ...current, sites: moveItem(current.sites, from, to), percents: moveItem(current.percents, from, to) })
+    setFocusSite(to)
   }
   const spacesOfProfile = state.spaces.filter((space) => space.profileId === profileId)
+  // The open tabs of the view's profile that a view can keep, and that are not among the sites yet.
+  const taken = new Set(current.sites.map((site) => typedWorkViewUrl(site.text)))
+  const openTabs = state.tabs.filter((tab) => {
+    if (!spacesOfProfile.some((space) => space.id === tab.spaceId) || taken.has(tab.url) || typedWorkViewUrl(tab.url) === null) return false
+    taken.add(tab.url)
+    return true
+  })
+  const full4 = count >= WORK_VIEW_PANES_MAX && current.sites.every((site) => site.text.trim() !== '')
+  const add = (choice: string) => {
+    const tab = openTabs.find((each) => each.id === choice)
+    const site = tab ? { text: tab.url, url: tab.url, title: tab.title, ...(tab.faviconUrl ? { faviconUrl: tab.faviconUrl } : {}) } : { text: '' }
+    // A typed address wants a field of its own; a tab fills the field left empty before adding one.
+    change(withSites(current, tab ? addSite(current.sites, site) : [...current.sites, site]))
+  }
 
   return (
     <Sheet
@@ -210,80 +331,94 @@ export function WorkViewSheet({ splitId, viewId, full, anchor }: { splitId?: str
       )}
       {whole && (
         <>
-          <div className="sh-field" role="group" aria-label={tp('work-view.sites-dans-l-ordre', count, { max: WORK_VIEW_PANES_MAX })}>
-            <span>{tp('work-view.sites-dans-l-ordre', count, { max: WORK_VIEW_PANES_MAX })}</span>
-            <ol className="wv-sites">
-              {current.sites.map((site, at) => (
-                <li key={at} className="wv-site">
-                  <span className="wv-site-number" aria-hidden="true">
-                    {at + 1}
-                  </span>
-                  <input
-                    className="tk-field"
-                    type="text"
-                    spellCheck={false}
-                    aria-label={t('work-view.site-n', { n: at + 1 })}
-                    aria-invalid={error !== '' && typedWorkViewUrl(site.text) === null ? true : undefined}
-                    value={site.text}
-                    onChange={(e) => change(withSites(current, current.sites.map((each, i) => (i === at ? { ...each, text: e.target.value } : each))))}
-                  />
-                  <button type="button" className="tk-btn quiet" aria-label={t('work-view.monter-le-site', { n: at + 1 })} title={t('work-view.monter-le-site', { n: at + 1 })} disabled={at === 0} onClick={() => move(at, -1)}>
-                    ↑
-                  </button>
-                  <button type="button" className="tk-btn quiet" aria-label={t('work-view.descendre-le-site', { n: at + 1 })} title={t('work-view.descendre-le-site', { n: at + 1 })} disabled={at === count - 1} onClick={() => move(at, 1)}>
-                    ↓
-                  </button>
-                  <button type="button" className="tk-btn quiet" aria-label={t('work-view.retirer-le-site', { n: at + 1 })} title={t('work-view.retirer-le-site', { n: at + 1 })} disabled={count <= WORK_VIEW_PANES_MIN} onClick={() => change(withSites(current, current.sites.filter((_, i) => i !== at)))}>
-                    ✕
-                  </button>
-                </li>
-              ))}
-            </ol>
-            <div className="wv-row">
-              <button type="button" className="tk-btn" disabled={count >= WORK_VIEW_PANES_MAX} onClick={() => change(withSites(current, [...current.sites, { text: '' }]))}>
-                {t('work-view.ajouter-un-site')}
-              </button>
-            </div>
-            <p className="wv-note">{t('work-view.aide-sites')}</p>
-          </div>
           <div className="sh-field" role="radiogroup" aria-label={t('ctx.disposition')}>
             <span>{t('ctx.disposition')}</span>
             <div className="wv-row">
               {choices.map((choice) => (
-                <label key={choice.arrangement} className="wv-choice">
+                <label key={choice.arrangement} className="wv-card" data-arrangement={choice.arrangement}>
                   <input type="radio" name="wv-arrangement" checked={arrangement === choice.arrangement} disabled={!choice.enabled} onChange={() => arrange(choice.arrangement)} />
+                  <Icon name={ARRANGEMENT_ICONS[choice.arrangement]} size={20} />
                   {choice.label}
+                  {choice.arrangement === 'grid' && count < 3 && <small>{t('work-view.trois-sites-ou-plus')}</small>}
                 </label>
               ))}
             </div>
           </div>
           <div className="sh-field" role="group" aria-label={t('work-view.proportions')}>
-            <span>{t('work-view.proportions')}</span>
-            <div className="wv-row">
-              {current.grid ? (
-                <>
-                  <label className="wv-share-label">
-                    {t('work-view.colonne-de-gauche')}
-                    <input className="tk-field wv-share" type="number" min={12} max={88} value={current.grid.column} onChange={(e) => change({ ...current, grid: { ...current.grid!, column: Number(e.target.value) } })} />
-                  </label>
-                  <label className="wv-share-label">
-                    {t('work-view.rangee-du-haut')}
-                    <input className="tk-field wv-share" type="number" min={12} max={88} value={current.grid.row} onChange={(e) => change({ ...current, grid: { ...current.grid!, row: Number(e.target.value) } })} />
-                  </label>
-                </>
-              ) : (
-                current.percents.map((percent, at) => (
-                  <label key={at} className="wv-share-label">
-                    {t('work-view.part-du-site', { n: at + 1 })}
-                    <input className="tk-field wv-share" type="number" min={12} max={88} value={percent} onChange={(e) => change({ ...current, percents: current.percents.map((each, i) => (i === at ? Number(e.target.value) : each)) })} />
-                  </label>
-                ))
-              )}
-              <button type="button" className="tk-btn" onClick={() => change(current.grid ? { ...current, grid: { ...current.grid, column: 50, row: 50 } } : { ...current, percents: equalPercents(count) })}>
+            <div className="wv-preview-head">
+              <span>{t('work-view.apercu')}</span>
+              <button type="button" className="tk-btn quiet" data-action="equal" onClick={() => change(current.grid ? { ...current, grid: { ...current.grid, column: 50, row: 50 } } : { ...current, percents: equalPercents(count) })}>
                 {t('work-view.parts-egales')}
               </button>
             </div>
+            <WorkViewPreview draft={current} onChange={change} />
           </div>
+          <div className="sh-field" role="group" aria-label={tp('work-view.sites-dans-l-ordre', count, { max: WORK_VIEW_PANES_MAX })}>
+            <span>{tp('work-view.sites-dans-l-ordre', count, { max: WORK_VIEW_PANES_MAX })}</span>
+            <ol className="wv-sites" ref={sitesList}>
+              {current.sites.map((site, at) => {
+                const url = typedWorkViewUrl(site.text)
+                return (
+                  <li
+                    key={at}
+                    className="wv-site"
+                    onDragOver={(e) => dragged.current !== null && e.preventDefault()}
+                    onDrop={(e) => {
+                      e.preventDefault()
+                      if (dragged.current !== null) move(dragged.current, at)
+                      dragged.current = null
+                    }}
+                    onKeyDown={(e) => {
+                      if (!e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return
+                      e.preventDefault()
+                      move(at, at + (e.key === 'ArrowUp' ? -1 : 1))
+                    }}
+                  >
+                    <span className="wv-grip" draggable title={t('work-view.reordonner')} aria-hidden="true" onDragStart={() => (dragged.current = at)} onDragEnd={() => (dragged.current = null)}>
+                      <Icon name="grip" />
+                    </span>
+                    <span className="wv-site-mark" aria-hidden="true">
+                      {url ? <Favicon tab={{ faviconUrl: url === site.url ? site.faviconUrl : undefined, url, title: site.title ?? siteName(url, at) }} /> : <Icon name="globe" />}
+                    </span>
+                    <input
+                      className="tk-field"
+                      type="text"
+                      spellCheck={false}
+                      aria-label={t('work-view.site-n', { n: at + 1 })}
+                      aria-description={t('work-view.reordonner')}
+                      aria-invalid={error !== '' && url === null ? true : undefined}
+                      value={site.text}
+                      onChange={(e) => change(withSites(current, current.sites.map((each, i) => (i === at ? { ...each, text: e.target.value } : each))))}
+                    />
+                    <button type="button" className="tk-btn quiet" aria-label={t('work-view.retirer-le-site', { n: at + 1 })} title={t('work-view.retirer-le-site', { n: at + 1 })} disabled={count <= WORK_VIEW_PANES_MIN} onClick={() => change(withSites(current, current.sites.filter((_, i) => i !== at)))}>
+                      ✕
+                    </button>
+                  </li>
+                )
+              })}
+            </ol>
+            <Select
+              className="wv-add"
+              icon="plus"
+              dataField="wv-add"
+              label={t('work-view.ajouter-onglet-ou-adresse')}
+              value=""
+              disabled={full4}
+              onChange={add}
+              options={[
+                { value: '', label: t('work-view.ajouter-onglet-ou-adresse'), disabled: true },
+                { value: 'address', label: t('work-view.saisir-une-adresse'), disabled: count >= WORK_VIEW_PANES_MAX },
+                ...openTabs.map((tab) => ({ value: tab.id, label: tab.title || tab.url }))
+              ]}
+            />
+            <p className="wv-note">{t('work-view.aide-sites')}</p>
+          </div>
+          <details className="wv-where">
+            <summary>
+              <Icon name="chevron-right" />
+              <b>{t('work-view.ou-l-ouvrir')}</b>
+              <span className="wv-where-now">· {t(PLACE_LABELS[current.place])}</span>
+            </summary>
           <div className="sh-field" role="radiogroup" aria-label={t('work-view.ou-l-ouvrir')}>
             <span>{t('work-view.ou-l-ouvrir')}</span>
             {(['shown', 'space', 'new-space', 'window'] as const).map((place) => (
@@ -306,6 +441,7 @@ export function WorkViewSheet({ splitId, viewId, full, anchor }: { splitId?: str
             ))}
             <p className="wv-note">{t('work-view.aide-ou-l-ouvrir')}</p>
           </div>
+          </details>
         </>
       )}
       {error && (

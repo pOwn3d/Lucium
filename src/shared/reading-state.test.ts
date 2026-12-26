@@ -74,7 +74,7 @@ describe('the progress of reading', () => {
   })
 
   it('is followed by the page tool of the scroll, even with the scroll memory off, never in a private tab', () => {
-    const settings = { ...createInitialState(ctx).settings, rememberScroll: false }
+    const settings = { ...createInitialState(ctx).settings, rememberScroll: false, videoPill: false }
     expect(pageToolsFor(settings, URL_A, false, true, false, true).scrollMemory).toBe(true)
     expect(pageToolsFor(settings, URL_A, false, false, true, true).scrollMemory).toBe(false)
     expect(pageToolsFor(settings, URL_A, false).scrollMemory).toBe(false)

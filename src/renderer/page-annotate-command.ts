@@ -1,6 +1,6 @@
 // The command bar of the page annotation (docs/design/annotation-partage-fenetre.md, section « Annotation directe dans la page »): a bar that stands
 // where the user put it (an edge of the page on screen, or a place of its own: « Position de la barre »), in a column or in a row, with the tools (their keys in
-// their tooltips), the colour, the edits and the end. The shapes, the colour with the thickness, and the two ways to clear open in a popover: the same
+// their tooltips), the colour, the edits and the end. The shapes, the colour with the thickness, the looks of the laser and the options of the grip (clearing, automatic clearing, position, share) open in a popover: the same
 // document in a small window of its own (`?view=`). It is a window of its own, outside the browser window: sharing the browser window
 // does not share it. Its calls go through
 // `window.luciumPageAnnotate` (preload) and nothing else. The keys of the page are read by main, not here (shell/page-annotate.ts).
@@ -15,7 +15,7 @@ import { DRAW_WIDTHS, type DrawWidth } from '@shared/window-share-draw'
 import { TOOLTIP } from '@shared/ipc'
 import type { AutoClear } from '@shared/annotate-auto-clear'
 import { lockDocumentDrops } from './surface'
-import { annotateView, hintShown, EDIT_ICON, nameEdit, autoClearButton, autoClearChoices, barEdgeChoices, clearKeys, historyKeys, keyCapsules, letterKeysOf, cursorKeys, dismissesHint, gripDrag, gripKeyAction, hiddenSpan, laserChips, laserSelector, menuAnchorUnder, modeAfterChoice, modeButtonTitle, popoverKey, strokedIcon, TIMER_ICON } from './page-annotate-command-view'
+import { annotateView, hintShown, EDIT_ICON, nameEdit, autoClearButton, autoClearChoices, barEdgeChoices, clearKeys, historyKeys, keyCapsules, letterKeysOf, cursorKeys, dismissesHint, gripDrag, gripKeyAction, hiddenSpan, laserChoices, toolPressed, menuAnchorUnder, modeAfterChoice, modeButtonTitle, popoverKey, strokedIcon } from './page-annotate-command-view'
 
 lockDocumentDrops()
 // Awaited here: this page asks the main process for what it shows, so nothing sent to it is lost meanwhile.
@@ -28,25 +28,19 @@ const api = (window as unknown as { luciumPageAnnotate: PageAnnotateApi }).luciu
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T
 const bar = $<HTMLElement>('page-annotate-bar')
 const grip = $<HTMLButtonElement>('page-annotate-grip')
-const positionButton = $<HTMLButtonElement>('page-annotate-position')
 const hint = $<HTMLDivElement>('page-annotate-hint')
 const hintText = $<HTMLSpanElement>('page-annotate-hint-text')
 const hintOk = $<HTMLButtonElement>('page-annotate-hint-ok')
 const modeButton = $<HTMLButtonElement>('page-annotate-mode')
 const toolsBox = $<HTMLDivElement>('page-annotate-tools')
 const colorButton = $<HTMLButtonElement>('page-annotate-color')
-const laserBox = $<HTMLDivElement>('page-annotate-laser')
-const laserName = $<HTMLSpanElement>('page-annotate-laser-name')
-const timer = $<HTMLButtonElement>('page-annotate-timer')
 const undo = $<HTMLButtonElement>('page-annotate-undo')
 const redo = $<HTMLButtonElement>('page-annotate-redo')
-const clear = $<HTMLButtonElement>('page-annotate-clear')
 const note = $<HTMLParagraphElement>('page-annotate-note')
-const share = $<HTMLButtonElement>('page-annotate-share')
 const stop = $<HTMLButtonElement>('page-annotate-stop')
 
 /** The state the main process holds. The window only shows it and asks for changes. */
-let state: PageAnnotateState = { on: false, mode: 'draw', brush: DEFAULT_PAGE_BRUSH, note: null, laser: DEFAULT_LASER_STYLE, layout: 'column', hint: false, hue: DEFAULT_BAR_HUE, autoClear: 0, edge: 'left', letterKeys: true }
+let state: PageAnnotateState = { on: false, mode: 'draw', brush: DEFAULT_PAGE_BRUSH, note: null, laser: DEFAULT_LASER_STYLE, layout: 'row', hint: false, hue: DEFAULT_BAR_HUE, autoClear: 0, edge: 'top', letterKeys: true }
 
 /** The icons of the tools (24 px grid, thin strokes), and the letter of each shortcut. */
 const TOOL_ICON: Record<PageTool, string> = {
@@ -190,12 +184,14 @@ function toolButton(tool: PageTool): HTMLButtonElement {
 }
 
 /** Opens (or closes) a popover beside the button, at its middle. */
+function openBeside(button: HTMLElement, popover: BarPopover): void {
+  const box = button.getBoundingClientRect()
+  void api.openPopover({ popover, x: Math.max(0, Math.round(box.left + box.width / 2)), y: Math.max(0, Math.round(box.top + box.height / 2)) })
+}
+
 function popoverButton(button: HTMLElement, popover: BarPopover): void {
   button.setAttribute('aria-haspopup', 'true')
-  button.addEventListener('click', () => {
-    const box = button.getBoundingClientRect()
-    void api.openPopover({ popover, x: Math.max(0, Math.round(box.left + box.width / 2)), y: Math.max(0, Math.round(box.top + box.height / 2)) })
-  })
+  button.addEventListener('click', () => openBeside(button, popover))
 }
 
 function buildTools(): void {
@@ -205,27 +201,14 @@ function buildTools(): void {
   shapes.id = 'page-annotate-shapes'
   shapes.className = 'page-annotate-menu'
   popoverButton(shapes, 'shapes')
-  toolsBox.append(toolButton('pen'), toolButton('highlighter'), shapes, toolButton('eraser'), toolButton('laser'))
+  const laser = toolButton('laser')
+  // The laser is chosen by its click, and its looks open beside it, by name.
+  popoverButton(laser, 'laser')
+  toolsBox.append(toolButton('pen'), toolButton('highlighter'), shapes, toolButton('eraser'), laser)
   popoverButton(colorButton, 'colors')
-  popoverButton(clear, 'clear')
-  // The selector of the laser's look: shown while the laser is the tool (see render).
-  laserBox.setAttribute('aria-label', t('page-annotate.styles-laser'))
-  for (const { style, title, label, dotClass } of laserChips()) {
-    const button = document.createElement('button')
-    button.type = 'button'
-    button.className = 'page-annotate-style'
-    button.dataset['value'] = style
-    button.setAttribute('aria-label', label)
-    setTip(button, title)
-    button.replaceChildren(hiddenSpan(document, dotClass))
-    button.addEventListener('click', () => chooseLaser(style))
-    laserBox.insertBefore(button, laserName)
-  }
   modeButton.addEventListener('click', toggleMode)
-  popoverButton(timer, 'timer')
   undo.addEventListener('click', () => edit('undo'))
   redo.addEventListener('click', () => edit('redo'))
-  share.addEventListener('click', () => void api.share())
   stop.addEventListener('click', () => void api.stop())
 }
 
@@ -264,12 +247,18 @@ function menuItem(label: string, keys: string[], pick: () => void, className = '
 
 const closePopover = (): void => void api.openPopover(null)
 
-/** « Effacer toutes les annotations… » asks before it clears every page. */
-let confirming = false
+/** Every page was just cleared from the options: the popover offers to take it back, instead of asking before. */
+let cleared = false
 
-function confirmClearAll(): void {
-  confirming = true
-  renderPopover('clear')
+function clearEverywhere(): void {
+  edit('clear-all')
+  cleared = true
+  renderPopover('options')
+}
+
+function restoreEverywhere(): void {
+  edit('restore-all')
+  closePopover()
 }
 
 function menuTitle(box: HTMLElement, title: string): void {
@@ -317,6 +306,17 @@ function renderPopover(kind: BarPopover): void {
       help.textContent = t('page-annotate.couleur-touches')
       box.append(help)
     }
+  } else if (kind === 'laser') {
+    for (const { style, title, label, dotClass, checked } of laserChoices(state.laser)) {
+      const item = menuItem(label, [], () => {
+        chooseLaser(style)
+        closePopover()
+      })
+      item.title = title
+      item.setAttribute('aria-pressed', String(checked))
+      item.prepend(hiddenSpan(document, dotClass))
+      box.append(item)
+    }
   } else if (kind === 'timer') {
     menuTitle(box, t('page-annotate.minuterie-titre'))
     for (const { value, label, tag, checked } of autoClearChoices(state.autoClear)) {
@@ -334,7 +334,28 @@ function renderPopover(kind: BarPopover): void {
       box.append(item)
     }
     menuNote(box, t('page-annotate.minuterie-note'))
-  } else if (kind === 'position') {
+  } else if (cleared) {
+    const done = document.createElement('p')
+    done.setAttribute('role', 'status')
+    done.textContent = t('page-annotate.tout-efface')
+    const back = menuItem(t('page-annotate.annuler'), keyCapsules(historyKeys().undo), restoreEverywhere)
+    box.append(done, back)
+    back.focus()
+    return
+  } else {
+    const keys = clearKeys(state.letterKeys)
+    box.append(
+      menuItem(t('page-annotate.effacer-page'), keys.page, () => {
+        edit('clear')
+        closePopover()
+      }),
+      menuItem(t('page-annotate.effacer-tout'), keys.all, clearEverywhere, 'page-annotate-item page-annotate-danger'),
+      menuItem(autoClearButton(state.autoClear).label, [], () => void api.openPopover({ popover: 'timer', x: 0, y: 0 }), 'page-annotate-item page-annotate-separated'),
+      menuItem(t('menu.partager'), [], () => {
+        void api.share()
+        closePopover()
+      })
+    )
     menuTitle(box, t('page-annotate.position-titre'))
     for (const { edge, label, checked } of barEdgeChoices(state.edge)) {
       const item = menuItem(label, [], () => {
@@ -345,64 +366,54 @@ function renderPopover(kind: BarPopover): void {
       box.append(item)
     }
     menuNote(box, t('page-annotate.position-menu-note'))
-  } else if (confirming) {
-    const question = document.createElement('p')
-    question.textContent = t('page-annotate.confirmer-tout')
-    const answers = document.createElement('div')
-    answers.className = 'page-annotate-answers'
-    const cancel = menuItem(t('page-annotate.confirmer-non'), [], closePopover)
-    answers.append(cancel, menuItem(t('page-annotate.confirmer-oui'), [], () => {
-      edit('clear-all')
-      closePopover()
-    }, 'page-annotate-confirm'))
-    box.append(question, answers)
-    cancel.focus()
-    return
-  } else {
-    const keys = clearKeys(state.letterKeys)
-    box.append(
-      menuItem(t('page-annotate.effacer-page'), keys.page, () => {
-        edit('clear')
-        closePopover()
-      }),
-      menuItem(t('page-annotate.effacer-tout'), keys.all, confirmClearAll, 'page-annotate-item page-annotate-danger')
-    )
-    menuNote(box, t('page-annotate.effacer-note'))
   }
   const buttons = box.querySelectorAll('button')
   // A menu with a value in use opens on it.
-  const current = kind === 'timer' || kind === 'position' ? box.querySelector<HTMLButtonElement>('button[aria-pressed="true"]') : null
+  const current = kind === 'timer' || kind === 'laser' ? box.querySelector<HTMLButtonElement>('button[aria-pressed="true"]') : null
   ;(buttons[focused] ?? current ?? buttons[0])?.focus()
 }
 
 /**
  * The grip at the head of the bar. A press and a drag with the primary button move the bar: this page only tells main where the pointer is on the screen
  * (the bar is a window of its own, which only main can move), and main follows it, shows where it would land near an edge, and keeps the place on the drop.
- * A right click opens the menu of the positions, and so do the menu key and Return or Space; the arrow keys move a floating bar.
+ * The bar is taken the same way by its own ground, between the buttons. A click on the grip, Return or Space open its options; a right click and the menu
+ * key open the menu of the positions; the arrow keys move a floating bar.
  */
 function buildGrip(): void {
-  setTip(grip, t('page-annotate.deplacer-titre'))
   grip.setAttribute('aria-label', t('page-annotate.deplacer'))
+  grip.setAttribute('aria-haspopup', 'true')
   const drag = gripDrag((message) => api.dragBar(message), () => state.on)
+  // Whether the press was on the grip itself: a click on the bare ground of the bar opens nothing.
+  let onGrip = false
   const release = (event: PointerEvent): void => {
     document.body.classList.remove('page-annotate-dragging')
-    if (grip.hasPointerCapture(event.pointerId)) grip.releasePointerCapture(event.pointerId)
+    if (bar.hasPointerCapture(event.pointerId)) bar.releasePointerCapture(event.pointerId)
   }
-  grip.addEventListener('pointerdown', (event) => {
+  bar.addEventListener('pointerdown', (event) => {
+    const button = (event.target as HTMLElement).closest('button')
+    if (button && button !== grip) return
     if (!drag.down(event)) return
-    grip.setPointerCapture(event.pointerId)
+    onGrip = button === grip
+    bar.setPointerCapture(event.pointerId)
     document.body.classList.add('page-annotate-dragging')
   })
-  grip.addEventListener('pointermove', (event) => drag.move(event))
-  grip.addEventListener('pointerup', (event) => {
-    if (drag.up(event)) release(event)
+  bar.addEventListener('pointermove', (event) => drag.move(event))
+  bar.addEventListener('pointerup', (event) => {
+    const end = drag.up(event)
+    if (!end) return
+    release(event)
+    if (end === 'click' && onGrip) openBeside(grip, 'options')
   })
   // The pointer was taken away (the system took it, or the capture was lost): the bar goes back where it was.
   for (const name of ['pointercancel', 'lostpointercapture'] as const) {
-    grip.addEventListener(name, (event) => {
+    bar.addEventListener(name, (event) => {
       if (drag.cancel(event)) release(event)
     })
   }
+  // A click with no pointer behind it (a screen reader's press): the pointer's own clicks are told apart above.
+  grip.addEventListener('click', (event) => {
+    if (event.detail === 0) openBeside(grip, 'options')
+  })
   grip.addEventListener('contextmenu', (event) => {
     event.preventDefault()
     void api.openBarMenu(null)
@@ -411,20 +422,11 @@ function buildGrip(): void {
     const action = gripKeyAction(event)
     if (!action) return
     event.preventDefault()
-    if (action.kind === 'nudge') {
-      void api.nudgeBar(action.direction, action.large)
-      return
-    }
+    if (action.kind === 'nudge') void api.nudgeBar(action.direction, action.large)
+    else if (action.kind === 'options') openBeside(grip, 'options')
     // Opened from the keyboard, the menu stands under the grip.
-    void api.openBarMenu(menuAnchorUnder(grip.getBoundingClientRect()))
+    else void api.openBarMenu(menuAnchorUnder(grip.getBoundingClientRect()))
   })
-}
-
-/** The Position button: a click opens the menu of the four edges beside it; it is a button, so the keyboard reaches it. */
-function buildPositionButton(): void {
-  setTip(positionButton, t('page-annotate.position-titre'))
-  positionButton.setAttribute('aria-label', t('page-annotate.position-titre'))
-  popoverButton(positionButton, 'position')
 }
 
 /** The first-use hint: « Compris » dismisses it, and so does Escape (the page takes the key, and the annotation does not end with it). Main keeps that it was seen. */
@@ -449,14 +451,16 @@ function render(): void {
   // The accent of the bar is the one of the space on screen in the annotated window: the tokens work it out from the hue set on the root.
   document.documentElement.style.setProperty('--hue', String(barHue(state.hue)))
   for (const button of bar.querySelectorAll<HTMLButtonElement>('button.page-annotate-tool')) {
-    button.setAttribute('aria-pressed', String(button.dataset['value'] === state.brush.tool))
+    button.setAttribute('aria-pressed', String(toolPressed(state.mode, button.dataset['value'] === state.brush.tool)))
     button.disabled = !state.on
     nameTool(button, button.dataset['value'] as PageTool)
+    // The eraser says what it takes: a whole stroke. It has no key.
+    if (button.dataset['value'] === 'eraser') setTip(button, t('page-annotate.gomme-aide'))
   }
   // The button of the shapes shows the last shape chosen, and is the pressed one while a shape is the tool.
   if (isPageShape(state.brush.tool)) lastShape = state.brush.tool
   const shapes = $<HTMLButtonElement>('page-annotate-shapes')
-  shapes.setAttribute('aria-pressed', String(isPageShape(state.brush.tool)))
+  shapes.setAttribute('aria-pressed', String(toolPressed(state.mode, isPageShape(state.brush.tool))))
   shapes.setAttribute('aria-label', `${t('page-annotate.formes')} : ${TOOL_LABEL[lastShape]()}`)
   setTip(shapes, t('page-annotate.formes'))
   shapes.replaceChildren(strokedIcon(document, TOOL_ICON[lastShape]), hiddenSpan(document, 'page-annotate-chevron'))
@@ -465,16 +469,8 @@ function render(): void {
   setTip(colorButton, t('page-annotate.couleur-epaisseur'))
   const dot = hiddenSpan(document, 'page-annotate-dot-color')
   dot.style.background = state.brush.color
-  colorButton.replaceChildren(dot, hiddenSpan(document, 'page-annotate-chevron'))
+  colorButton.replaceChildren(dot, hiddenSpan(document, `page-annotate-line page-annotate-line-${state.brush.width}`), hiddenSpan(document, 'page-annotate-chevron'))
   colorButton.disabled = !state.on
-  // The selector of the laser shows only while the laser is the tool; its choice is the look main keeps.
-  const selector = laserSelector(state)
-  laserBox.hidden = selector.hidden
-  laserName.textContent = selector.name
-  for (const button of laserBox.querySelectorAll<HTMLButtonElement>('button')) {
-    button.setAttribute('aria-pressed', String(button.dataset['value'] === state.laser))
-    button.disabled = !state.on
-  }
   modeButton.setAttribute('aria-pressed', String(state.mode === 'pass'))
   modeButton.disabled = !state.on
   // A tool of its own, pressed while the page gets the pointer: the drawing stays on show, the clicks and the scrolling go to the page.
@@ -483,19 +479,16 @@ function render(): void {
   modeButton.setAttribute('aria-description', modeButtonTitle(state.mode))
   modeButton.setAttribute('aria-label', t('page-annotate.curseur'))
   modeButton.replaceChildren(strokedIcon(document, CURSOR_ICON))
-  // The timer of the automatic clearing: the delay beside its icon and the accent while it is on, the icon alone while it is off.
+  // The automatic clearing is chosen in the options: while it is on, the grip shows the delay, and says it.
   const clearing = autoClearButton(state.autoClear)
-  timer.dataset['on'] = String(clearing.on)
-  setTip(timer, clearing.label)
-  timer.setAttribute('aria-description', clearing.title)
-  timer.setAttribute('aria-label', clearing.label)
-  timer.replaceChildren(strokedIcon(document, TIMER_ICON), ...(clearing.text ? [hiddenSpan(document, 'page-annotate-timer-delay', clearing.text)] : []))
-  timer.disabled = !state.on
+  grip.dataset['on'] = String(clearing.on)
+  setTip(grip, t('page-annotate.deplacer-titre'))
+  grip.setAttribute('aria-description', clearing.label)
+  grip.querySelector('.page-annotate-timer-delay')?.remove()
+  if (clearing.text) grip.append(hiddenSpan(document, 'page-annotate-timer-delay', clearing.text))
   undo.disabled = !state.on
   redo.disabled = !state.on
-  clear.disabled = !state.on
   note.textContent = state.note ? NOTE[state.note]() : ''
-  share.disabled = !state.on
   stop.disabled = !state.on
   hint.hidden = !hintShown(view, state)
 }
@@ -509,16 +502,10 @@ function startBar(): void {
     setTip(button, label, keyCapsules(key))
     button.replaceChildren(strokedIcon(document, icon))
   }
-  nameEdit(document, clear, EDIT_ICON.clear, t('page-annotate.effacer'))
-  clear.append(hiddenSpan(document, 'page-annotate-chevron'))
-  setTip(clear, t('page-annotate.effacer'))
-  nameEdit(document, share, EDIT_ICON.share, t('menu.partager'))
-  setTip(share, t('menu.partager'))
   nameEdit(document, stop, EDIT_ICON.stop, t('page-annotate.termine'))
   setTip(stop, t('page-annotate.arreter'), ['⎋'])
   buildTools()
   buildGrip()
-  buildPositionButton()
   buildHint()
   buildTips()
 }
@@ -541,7 +528,13 @@ document.addEventListener('keydown', (event) => {
     return
   }
   // The keys a popover names act in it. None while it asks to confirm: the answer is a button.
-  if (view !== 'bar' && view !== 'hint' && state.on && !confirming && popoverKey(event, view, state.letterKeys, { choose, edit, confirmClearAll, close: closePopover })) {
+  // Just after every page was cleared, ⌘Z takes it all back.
+  if (cleared && (event.metaKey || event.ctrlKey) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 'z') {
+    event.preventDefault()
+    restoreEverywhere()
+    return
+  }
+  if (view !== 'bar' && view !== 'hint' && state.on && !cleared && popoverKey(event, view, state.letterKeys, { choose, edit, clearEverywhere, close: closePopover })) {
     event.preventDefault()
     return
   }

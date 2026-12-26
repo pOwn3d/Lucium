@@ -271,6 +271,18 @@ export const PROCESS_KIND_LABEL: Record<ProcessRow['kind'], string> = {
   get other() { return t('processes.type-autre') }
 }
 
+/**
+ * A task of Lucium itself (its interface, the browser, the network, the graphics process…): neither a tab, nor part of one, nor an extension. The task
+ * manager folds them into one line in its views by tab and by space.
+ */
+export const isOwnTask = (row: ProcessRow): boolean => row.kind === 'interface' || row.kind === 'browser' || row.kind === 'gpu' || row.kind === 'utility' || row.kind === 'other'
+
+/** What the « State » column of a row says: a tab is active or asleep, anything else says what it is. */
+export function taskStateLabel(row: ProcessRow): string {
+  if (row.asleep) return t('taskmanager.en-veille')
+  return row.kind === 'tab' ? t('taskmanager.actif') : PROCESS_KIND_LABEL[row.kind]
+}
+
 export type ProcessSortKey = 'name' | 'space' | 'kind' | 'memoryMb' | 'cpu' | 'pid'
 
 /** The summary at the top of the task manager: the memory of every process, how many of them are tabs, and the processor they use together. */

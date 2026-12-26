@@ -344,6 +344,8 @@ export function defaultSettings(): Settings {
     focusSnoozeUntil: 0,
     mouseGestures: false,
     mouseGestureExcludedHosts: [],
+    videoPill: true,
+    videoPillHiddenSites: [],
     mouseGestureStep: 24,
     caretBrowsing: false,
     mouseGestureActions: {},

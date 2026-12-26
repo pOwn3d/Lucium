@@ -43,7 +43,7 @@ import { PrivacySettings } from './PrivacySettings'
 import { CommandBarSettings, SearchSettings } from './SearchSettings'
 import { ProfilesPane } from './SettingsProfiles'
 import { HomePage } from './SettingsHome'
-import { BlockAdsRow, LaunchRow, ProtectionLevelRow } from './CategoryRows'
+import { LaunchRow, ProtectionLevelRow } from './CategoryRows'
 import { FeatureSubpages, FeaturesPage } from './FeaturesPage'
 import { SyncEntry, SyncSettings } from './SyncSettings'
 import { ShortcutsPane } from './SettingsShortcuts'
@@ -54,7 +54,7 @@ import { TranslateSettings } from './TranslateSettings'
 import { MouseGesturesSettings, WebToolsSettings } from './WebToolsSettings'
 import { Check, Choice, Group, Place, ROW_ICONS, Row, RowIcon, Subpage, SubpageEntry } from './settings-parts'
 import { Select } from './ui/Select'
-import { t } from '@shared/i18n'
+import { t, tp } from '@shared/i18n'
 import { actionName } from './action-name'
 import { LivePreview } from './LivePreview'
 import { settingsPath } from '@shared/settings-path'
@@ -212,7 +212,7 @@ function KeyboardCategory({ snapshot, update, goTo }: CategoryProps) {
 }
 
 /**
- * Protection (in Vie privée et sécurité): the level of protection at the top of the page, then the blocker (`BlockAdsRow`) and the protections of the
+ * Protection (in Vie privée et sécurité): the level of protection at the top of the page, then the protections of the
  * page, each setting the level writes with its own switch: four at the top under the level, the others in « Plus de réglages » with the dashboard.
  */
 function BlockerCategory({ snapshot, update }: PaneProps) {
@@ -220,7 +220,8 @@ function BlockerCategory({ snapshot, update }: PaneProps) {
     <>
       {/* The check of the security heads the page, as a card that says its state. */}
       <SecurityCard snapshot={snapshot} />
-      <Group title={t('settings.section-protection')}>
+      {/* The level says what it blocks, the ads and the trackers in every one: no switch of the blocker stands beside it (an exception is per site). */}
+      <Group title={t('settings.section-protection')} footnote={tp('settings.listes-d-ou', snapshot.state.settings.filterUpdateDays)} more={t('settings.le-blocage-s-appuie-sur-les-listes-de', { settingsPath: settingsPath('filterLists') })}>
         <ProtectionLevelRow snapshot={snapshot} update={update} />
       </Group>
       <Subpage id="securitycheck">
@@ -229,9 +230,6 @@ function BlockerCategory({ snapshot, update }: PaneProps) {
       <Place at="more">
         <PrivacyDashboard snapshot={snapshot} />
       </Place>
-      <Group title={t('settings.bloqueur')} footnote={t('settings.les-listes-de-filtres-se-telechargent-quand')} more={t('settings.le-blocage-s-appuie-sur-les-listes-de', { settingsPath: settingsPath('filterLists') })}>
-        <BlockAdsRow snapshot={snapshot} update={update} />
-      </Group>
       <Group title={t('cookie-banner.title')} keys={['blockCookieBanners', 'refuseCookieBanners']}>
         <CookieBannerSettings snapshot={snapshot} update={update} />
       </Group>
