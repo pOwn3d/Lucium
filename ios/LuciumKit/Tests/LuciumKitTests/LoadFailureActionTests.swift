@@ -51,7 +51,7 @@ final class LoadFailureActionTests: XCTestCase {
     func testTheReloadOnlyLeavesOnceTheErasureIsOver() async {
         var order: [String] = []
         let loop = failure(.tooManyRedirects)
-        let erased = await LoadFailure.eraseThenReload(loop, host: "example.org", erase: {
+        let erased = await LoadFailure.eraseThenReload(loop, host: "example.org", page: { "https://example.org/a" }, erase: {
             await Task.yield()
             order.append("erased")
             return 3
@@ -63,8 +63,17 @@ final class LoadFailureActionTests: XCTestCase {
     @MainActor
     func testNothingIsReloadedForAnotherSiteAnotherFailureOrNoScreen() async {
         for (shown, host) in [(failure(.tooManyRedirects), "other.example"), (failure(.timedOut), "example.org"), (nil, "example.org")] {
-            _ = await LoadFailure.eraseThenReload(shown, host: host, erase: { 0 }, reload: { XCTFail("reloaded \($0)") })
+            _ = await LoadFailure.eraseThenReload(shown, host: host, page: { nil }, erase: { 0 }, reload: { XCTFail("reloaded \($0)") })
         }
+    }
+
+    @MainActor
+    func testAnAddressThePersonLeftDuringTheErasureIsNotLoadedAgain() async {
+        var page = "https://example.org/a"
+        _ = await LoadFailure.eraseThenReload(failure(.tooManyRedirects), host: "example.org", page: { page }, erase: {
+            page = "https://elsewhere.example/"
+            return 1
+        }, reload: { XCTFail("reloaded \($0)") })
     }
 
     func testAPrivateTabIsNotOfferedTheErasureOfTheProfile() {
