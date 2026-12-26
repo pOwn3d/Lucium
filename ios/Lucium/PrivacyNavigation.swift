@@ -248,7 +248,7 @@ final class PrivacyNavigation: NSObject, WKNavigationDelegate {
     private func fallBack(to http: String, in view: WKWebView) {
         if let request = request(for: http) { view.load(request) }
         let host = AddressResolver.host(of: http)
-        show(notice: String(localized: "privacy.fallback \(host)"))
+        show(notice: String(localized: "privacy.fallback \(HostLines.unbroken(host))"))
     }
 
     /// « Open over HTTP (not secure) »: the person's click. The address goes through once, without the upgrade.

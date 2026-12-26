@@ -38,7 +38,7 @@ struct LoadFailureView: View {
                     .accessibilityAddTraits(.isHeader)
                 // At the largest sizes the sentences push the buttons off the screen: they come first then.
                 if typeSize.isAccessibilitySize { buttons }
-                Text(failure.isUnreachableLocalDevice ? "loadfailure.local-device.text \(failure.site)" : Self.text(failure.kind, site: failure.site))
+                Text(failure.isUnreachableLocalDevice ? "loadfailure.local-device.text \(HostLines.unbroken(failure.site))" : Self.text(failure.kind, site: HostLines.unbroken(failure.site)))
                     .font(.body)
                     .foregroundStyle(.secondaryText)
                     .multilineTextAlignment(.center)
@@ -72,7 +72,7 @@ struct LoadFailureView: View {
     @ViewBuilder private var buttons: some View {
         if let action = failure.action(canGoBack: canGoBack, isPrivate: isPrivate) {
             Button(action: handler(action)) {
-                Text(Self.label(action, site: failure.site)).frame(maxWidth: .infinity, minHeight: 44).foregroundStyle(.onAccent)
+                Text(Self.label(action, site: HostLines.unbroken(failure.site))).frame(maxWidth: .infinity, minHeight: 44).foregroundStyle(.onAccent)
             }
             .buttonStyle(.borderedProminent)
             .tint(AccentFill())
@@ -81,7 +81,7 @@ struct LoadFailureView: View {
         }
         if let second = failure.secondaryAction(canGoBack: canGoBack, isPrivate: isPrivate) {
             Button(action: handler(second)) {
-                Text(Self.label(second, site: failure.site)).frame(maxWidth: .infinity, minHeight: 44).foregroundStyle(.accentText)
+                Text(Self.label(second, site: HostLines.unbroken(failure.site))).frame(maxWidth: .infinity, minHeight: 44).foregroundStyle(.accentText)
             }
             .buttonStyle(.bordered)
             .frame(maxWidth: 360)

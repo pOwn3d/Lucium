@@ -39,6 +39,13 @@ final class HistoryListTests: XCTestCase {
         XCTAssertEqual(HostLines.candidates("localhost"), ["localhost"])
     }
 
+    func testAHostInsideASentenceBreaksOnlyAfterADot() {
+        XCTAssertEqual(HostLines.unbroken("re-u.fr"), "r\u{2060}e\u{2060}-\u{2060}u.\u{200B}f\u{2060}r")
+        XCTAssertEqual(HostLines.unbroken("ab"), "a\u{2060}b")
+        XCTAssertEqual(HostLines.unbroken(""), "")
+        XCTAssertEqual(HostLines.unbroken("deux mots"), "deux mots")
+    }
+
 
     /// Reads the colour the application draws with, in the asset catalogue, and lays it on the ground of the list.
     func testTheSecondaryInkIsReadableInBothSchemes() throws {

@@ -133,7 +133,8 @@ private struct NamePrompt: ViewModifier {
         content
             .alert(title, isPresented: presented(!large)) {
                 TextField(placeholder, text: $text)
-                Button(confirm) { action() }
+                // The preferred action of the alert: filled with the accent, so that it does not look like « Cancel ».
+                Button(confirm) { action() }.keyboardShortcut(.defaultAction)
                 Button(cancel, role: .cancel) { shown = false }
             } message: {
                 if let message { Text(message) }
