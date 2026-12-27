@@ -41,6 +41,9 @@ function engineBinary(): string | null {
   return existsSync(binary) ? binary : null
 }
 
+/** Read by the castLabs build only (docs/drm.md): the standard binary has no component updater. Looked up in the installed DRM build on 27 December 2026. */
+const CASTLABS_ONLY = ['disable-component-update']
+
 describe('the Chromium switches of the main process', () => {
   const set = switchesSet()
 
@@ -56,7 +59,7 @@ describe('the Chromium switches of the main process', () => {
     // What the check can tell apart: a switch of this engine is found, and the one that was dropped is not.
     expect(engine.includes('host-resolver-rules')).toBe(true)
     expect(engine.includes('disable-ipv6')).toBe(false)
-    const unread = set.filter((found) => found.name !== null && !engine.includes(found.name)).map((found) => `${found.name} (${found.file})`)
+    const unread = set.filter((found) => found.name !== null && !CASTLABS_ONLY.includes(found.name) && !engine.includes(found.name)).map((found) => `${found.name} (${found.file})`)
     expect(unread).toEqual([])
   })
   if (binary === null) console.warn('[chromium-switches] the electron package has no binary here: the names of the switches were not looked up in it')

@@ -1,10 +1,10 @@
 // Widevine, the module Netflix, Disney+ and the other video services need to play their protected films. The Electron of the project has no way to load it
 // (docs/drm.md): the castLabs build of Electron ("ECS") does, through a `components` module that installs it from Google's component updater.
 // A build of Lucium on ECS asks for it at start; on the Electron of the project there is no such module and nothing happens (nothing is contacted).
-// The connection this makes, on the DRM build only: Google's component updater, at each launch, with no switch (README, docs/fonctions.md).
+// The connection this makes, on the DRM build only: Google's component updater, at each launch, unless « Vidéos protégées » is off (protected-videos.ts; README, docs/fonctions.md).
 // Asking later, at the first protected video, would not spare it: the updater of ECS checks on its own timer once the browser runs, installed
 // module or not, and only `--disable-component-update` before `app.ready` stops it (docs/drm.md). It would only make the first film after an
-// installation fail while the module downloads. A switch for it is a setting read before `app.ready`, taken at the next launch (docs/drm.md §7).
+// installation fail while the module downloads. That switch is the setting read before `app.ready`, taken at the next launch (engine/protected-videos.ts, docs/drm.md §7).
 
 import { t } from '@shared/i18n'
 

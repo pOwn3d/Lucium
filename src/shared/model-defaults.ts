@@ -259,6 +259,7 @@ export function defaultSettings(): Settings {
     updateNotices: { version: '', shown: 0 },
     softwareNoticeMuted: false,
     softwareDrawing: false,
+    protectedVideos: true,
     gpuChoice: 'auto',
     httpsUpgrade: true,
     sendGpc: PROTECTION_OF_NEW_PROFILES.sendGpc,

@@ -21,9 +21,9 @@ let dispatch: ReturnType<typeof vi.fn<(action: Action) => Promise<void>>>
 function snapshotWith(patch: Partial<Settings> = {}, profile?: Record<string, unknown>): UiSnapshot {
   const state = createInitialState({ now: 1, newId: () => 'space' })
   const settings = { ...state.settings, ...patch }
-  if (profile === undefined) return { state: { ...state, settings }, extensions: [], downloads: [], runtime: { tabs: {} }, platform: 'darwin' } as unknown as UiSnapshot
+  if (profile === undefined) return { state: { ...state, settings }, extensions: [], downloads: [], runtime: { tabs: {} }, platform: 'darwin', protectedVideos: {} } as unknown as UiSnapshot
   const spaces = state.spaces.map((space) => ({ ...space, profileId: 'perso' }))
-  return { state: { ...state, spaces, settings: { ...settings, profileNames: { perso: 'Perso' }, profiles: { perso: profile } } }, extensions: [], downloads: [], runtime: { tabs: {} }, platform: 'darwin' } as unknown as UiSnapshot
+  return { state: { ...state, spaces, settings: { ...settings, profileNames: { perso: 'Perso' }, profiles: { perso: profile } } }, extensions: [], downloads: [], runtime: { tabs: {} }, platform: 'darwin', protectedVideos: {} } as unknown as UiSnapshot
 }
 
 /** The window at an address, mounted once the change of address has been told (the document tells it later, as a browser does). */

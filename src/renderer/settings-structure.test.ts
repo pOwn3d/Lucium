@@ -71,7 +71,7 @@ function elementsOfCategory(pane: SettingsPage, snapshot: UiSnapshot, update: (p
 /** A snapshot holding what the panes read; `patch` changes the settings. */
 function snapshotWith(patch: Partial<Settings> = {}, extra: Partial<UiSnapshot> = {}): UiSnapshot {
   const state = createInitialState(ctx)
-  return { state: { ...state, settings: { ...state.settings, ...patch } }, extensions: [], downloads: [], ...extra } as unknown as UiSnapshot
+  return { state: { ...state, settings: { ...state.settings, ...patch } }, extensions: [], downloads: [], protectedVideos: {}, ...extra } as unknown as UiSnapshot
 }
 
 /** Every switch on: the rows that wait for one (the list of the pages watched, the proxy, the encrypted DNS) are drawn. */

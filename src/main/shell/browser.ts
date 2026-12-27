@@ -33,6 +33,7 @@ import { rememberedDecision } from '@shared/permissions'
 import type { ExtensionTabHooks } from '../engine/types'
 import { graphicsCardsOfSnapshot } from '../engine/graphics-cards'
 import { graphicsRestartOfSnapshot } from '../engine/software-drawing'
+import { protectedVideosOfSnapshot } from '../engine/protected-videos'
 import { ExtensionShims } from './extension-shims'
 import { gateAutoArchive } from './auto-archive'
 import { gateHistoryPurge } from './history-purge'
@@ -589,6 +590,7 @@ export class Browser extends BrowserLayout {
       ...annotateToolbarFlag(process.env),
       ...graphicsRestartOfSnapshot(state.settings),
       ...graphicsCardsOfSnapshot(),
+      ...protectedVideosOfSnapshot(state.settings),
       ...annotatingOfSnapshot(() => this.annotationSource()),
       ...(this.showsPdf(activeTab(raw)?.id ?? '') ? { onPdf: true as const } : {}),
       ...this.saverOfSnapshot(),

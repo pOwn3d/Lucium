@@ -34,7 +34,7 @@ const READINGS: readonly Reading[] = [
   { file: 'src/main/index.ts', code: 'if (smoke) {\n  const skipped', doc: 'remplacés par une ligne de journal), et le trousseau de macOS' },
   { file: 'src/main/index.ts', code: 'isPrimaryInstance(smoke, () => app.requestSingleInstanceLock(), process.argv)', doc: "le verrou d'instance unique" },
   { file: 'src/main/index.ts', code: "if (smoke || demoLaunch.kind === 'refused') app.exit(1)", doc: 'la passe refuse de démarrer' },
-  { file: 'src/main/index.ts', code: 'if (!smoke && !demo) void installWidevine(', doc: "l'installation de Widevine" },
+  { file: 'src/main/index.ts', code: 'if (!smoke && !demo && !protectedVideosOff()) void installWidevine(', doc: "l'installation de Widevine" },
   { file: 'src/main/index.ts', code: 'let quitConfirmed = smoke', doc: 'la question avant de quitter' },
   { file: 'src/main/index.ts', code: "if (smoke || demo) app.setPath('downloads',", doc: 'les téléchargements vont dans le dossier de données de la passe' },
   { file: 'src/main/index.ts', code: 'if (!smoke && !demo) {\n    const dataDir', plumbing: 'a throw-away data folder has no kept copy to erase (kept-copies.ts)' },

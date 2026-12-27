@@ -534,6 +534,7 @@ const show = (v: unknown): string => {
 /** What each setting must be after loading. Typed on `Settings` so a new setting cannot be added without saying what it may hold. */
 const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
   searchUrlTemplate: template,
+  protectedVideos: (v) => typeof v === 'boolean',
   readerThemes: (v) => Array.isArray(v) && v.length <= 12 && unique(v.map((theme) => (isRecord(theme) ? theme['id'] : theme))) && v.every((theme) => cleanReaderTheme(theme) !== null),
   readerThemeByProfile: (v) => isRecord(v) && Object.entries(v).every(([id, ref]) => PROFILE.test(id) && isReaderThemeRef(ref)),
   privateSearchUrlTemplate: (v) => v === '' || template(v),

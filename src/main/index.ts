@@ -10,6 +10,7 @@ import { ElectronEngine } from './engine/electron-engine'
 import { setInternalPagesHome } from './engine/internal-pages'
 import { appRoots } from './shell/surface-guard'
 import { componentsOf, installWidevine } from './engine/widevine'
+import { applyProtectedVideos, followProtectedVideos, protectedVideosOff } from './engine/protected-videos'
 import { installErrorLog } from './error-log'
 import { showSystemNotice } from './shell/system-notice'
 import { systemDifferentiate, systemDifferentiateSource } from './shell/system-differentiate'
@@ -181,6 +182,13 @@ try {
   console.error('[gpu] the choice of the graphics card could not be applied:', error)
 }
 
+// « Vidéos protégées » (engine/protected-videos.ts): off, the component updater of the DRM build is stopped, which only a switch set now does.
+try {
+  applyProtectedVideos({ userDataDir: app.getPath('userData'), app, drm: componentsOf(electronModule) !== null })
+} catch (error) {
+  console.error('[widevine] the choice about protected videos could not be applied:', error)
+}
+
 // Big files are fetched in several requests, except when downloads may be resumed after a restart: that needs each file written from its first
 // byte to its last (see engine/single-stream.ts). Chromium decides it before the settings are read: the only thing looked at here is whether the file of the resume records exists (it exists only if the
 // setting was turned on). Nothing else is read or written for the resumption while it is off. The engine test asks for it in its own suites.
@@ -337,8 +345,8 @@ async function main(): Promise<void> {
   // Before the first window is made: its page keeps the application's own name.
   ElectronEngine.keepApplicationAgentInDefaultSession()
   // On the castLabs build of Electron (docs/drm.md) the Widevine module is installed from here, without holding the start back; on the Electron of the project there is no
-  // such module and nothing happens. A test run contacts nobody.
-  if (!smoke && !demo) void installWidevine(componentsOf(electronModule), { log: (line) => console.log(line), notify: (notice) => void (showSystemNotice(notice) || console.error(`[widevine] could not tell the user: ${notice.body}`)) })
+  // such module and nothing happens. A test run contacts nobody, and neither does a person who turned protected videos off.
+  if (!smoke && !demo && !protectedVideosOff()) void installWidevine(componentsOf(electronModule), { log: (line) => console.log(line), notify: (notice) => void (showSystemNotice(notice) || console.error(`[widevine] could not tell the user: ${notice.body}`)) })
   // Quitting is confirmed once (setting "Warn before quitting"). Closing the main window outside macOS is a quit like any other (window-lifecycle.ts).
   let quitConfirmed = smoke
 
@@ -352,6 +360,7 @@ async function main(): Promise<void> {
   const sharedStore = new StateStore(loadedState.state, statePath, undefined, { appVersion: app.getVersion() })
   // The marks of « Dessiner sans la carte graphique » and « Carte graphique » follow their settings, for the next launch.
   followGraphicsSettings(app.getPath('userData'), sharedStore, (line) => console.error(line))
+  followProtectedVideos(app.getPath('userData'), sharedStore, (line) => console.error(line))
   void readGraphicsCards(app, process.platform, process.arch, (line) => console.error(line))
   // The demonstration needs a few settings of its own (the vault on, protections off for the security check): written in the temporary profile, never in another.
   if (demo) sharedStore.dispatch({ type: 'settings/update', patch: { ...demoSettingsPatch(demo), welcomeDone: true } })

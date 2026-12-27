@@ -626,6 +626,8 @@ export interface UiSnapshot {
   annotateEnabled?: true
   /** The way Lucium draws was changed since this launch (main/engine/software-drawing.ts): Settings offers « Relancer Lucium ». Absent otherwise. */
   graphicsRestartPending?: true
+  /** A build with the module of protected videos (the DRM one): Settings offers its switch, and « Relancer Lucium » once it was turned. Absent otherwise. */
+  protectedVideos?: { restartPending?: true }
   /** The machine has one graphics card (main/engine/graphics-cards.ts): « Carte graphique » is not offered. Absent when it has two, or when unknown. */
   singleGraphicsCard?: true
   /** The page annotation runs in this window: the toolbar's button shows it lit. Absent otherwise. */

@@ -436,6 +436,8 @@ export interface Settings {
   softwareNoticeMuted: boolean
   /** « Dessiner sans la carte graphique » (main/engine/software-drawing.ts): taken at the next launch. Off; this machine's own, never synchronized. */
   softwareDrawing: boolean
+  /** « Vidéos protégées » (main/engine/protected-videos.ts): the Widevine module of the DRM build, taken at the next launch. On; this machine's own, never synchronized. */
+  protectedVideos: boolean
   /** « Carte graphique » (shared/gpu-choice.ts): taken at the next launch. « Automatique » asks for nothing; this machine's own, never synchronized. */
   gpuChoice: GpuChoice
   /** Send `Sec-GPC: 1` with every request (Global Privacy Control). */

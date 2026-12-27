@@ -543,6 +543,7 @@
     },
     "softwareNoticeMuted": false,
     "softwareDrawing": false,
+    "protectedVideos": true,
     "gpuChoice": "auto",
     "httpsUpgrade": true,
     "sendGpc": true,
