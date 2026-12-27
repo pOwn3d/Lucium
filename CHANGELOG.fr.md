@@ -2,6 +2,99 @@
 
 Les changements visibles de Lucium, en français. C'est ce texte que la feuille « Nouveautés » de l'application montre quand l'interface est en français ; la référence est [CHANGELOG.md](CHANGELOG.md), en anglais, publié avec chaque version. Chaque ligne a son équivalent anglais, avec un titre en gras suivi de deux-points. Une pull request n’écrit pas ici : elle ajoute ses lignes dans [changelog.d/](changelog.d/README.md), un fichier par changement, assemblés à la sortie.
 
+## [1.1.30] - 2026-12-27
+
+Aperçu avant impression, pastille « Fenêtre flottante » sur les vidéos, barre de commandes, feuilles, menus et pages des Réglages redessinés, et la langue ou une taille de fenêtre arrondie demandées à un site. La suppression d’un profil ne reste plus bloquée quand le système ne répond jamais, et les fichiers de mise à jour expirent désormais.
+
+### Ajouts
+
+- **Filtre de concentration** : un mode de concentration de macOS peut afficher un espace de Lucium, une fois ajouté dans les Réglages Système, avec « Commandes par adresse lucium:// » activé.
+- **Carte graphique** : un réglage (Outils et extensions) pour les machines Windows et les Mac Intel à deux cartes graphiques : Automatique (par défaut), Économe ou Haute performance. C’est une demande faite au moteur au lancement suivant, non essayée sur une machine à deux cartes.
+- **Aperçu avant impression** : ⌘P (Ctrl+P sous Windows et Linux) montre maintenant les pages avant d’imprimer, avec la destination, les copies, les pages, l’orientation, le format, les marges et l’échelle ; la boîte d’impression du système reste à un clic.
+- **Traqueurs bloqués par site** : le panneau du site liste aussi les hôtes bloqués sur ce site depuis l’ouverture de Lucium, gardés en mémoire seulement.
+- **Langue demandée à un site** : une langue se choisit site par site depuis le panneau du site (en-tête `Accept-Language`) ; rien ne change tant que vous n’en choisissez pas.
+- **Dessiner sans la carte graphique** : un réglage (Outils et extensions), éteint par défaut et pris au lancement suivant, quand l’affichage est abîmé ; les pages et les vidéos sont alors plus lentes.
+- **Fichiers JSON et Markdown bruts** : un bandeau propose de les mettre en forme ; le texte brut reste à un clic.
+- **Menu des extensions** : chaque extension dit si son manifeste l’active sur le site affiché, et un bouton « ⋯ » ouvre ses réglages.
+- **Fenêtre à taille arrondie** : un réglage (Vie privée et sécurité, éteint par défaut) affiche la page à une taille arrondie, pour que les sites lisent moins précisément la taille de la fenêtre.
+- **Fenêtre invité** : un court texte dans la barre latérale dit ce qu’elle ne montre pas et ce qu’elle efface.
+- **Menu d’une vidéo** : un clic droit sur une vidéo ou un lecteur audio propose d’abord ses commandes : lecture ou pause, son, boucle, enregistrer, copier l’adresse, et pour une vidéo la fenêtre flottante et le plein écran.
+- **Pastille « Fenêtre flottante »** : un petit bouton apparaît en haut de la vidéo que vous survolez. Un clic droit le masque sur le site ou pour de bon, et Réglages › Onglets le rétablit. Il n’apparaît pas dans les onglets privés, sur les vidéos courtes ou muettes, ni sur une vidéo intégrée venant d’un autre site.
+
+### Changements
+
+- **Barre d’annotation de page** : en rangée en haut par défaut (une position choisie est gardée) ; un clic sur la poignée ouvre ses options ; formes du laser dans un menu nommé, épaisseur affichée avec la couleur.
+- **Tout effacer dans les annotations** : effacé tout de suite, avec « Annuler » qui rend à chaque page ses traits.
+- **Adresses en ligne de commande** : sur Mac, les adresses web données au premier lancement du programme s’ouvrent désormais, comme celles d’un second lancement.
+- **Ajout d’une extension** : « Annuler » a le focus, la feuille dit que Lucium ne peut pas limiter l’extension à certains sites, et où la désactiver ensuite.
+- **Partage d’un onglet** : les onglets sont une liste avec icône, titre, site et espace, sans aperçu.
+- **Annotation** : le menu des effacements dit comment en annuler un.
+- **Linux et l’iPhone** : un ordinateur sous Linux s’annonce désormais comme tel pendant la synchronisation ; une application iPhone qui n’est pas à jour le refuse.
+- **Gros téléchargements** : ils peuvent désormais être demandés en plusieurs requêtes à la fois quand le serveur le permet, sauf si la reprise après redémarrage est activée.
+- **Vérification de sécurité** : elle nomme chaque extension avec son état, liste les sites autorisés et dit le niveau de protection.
+- **Barre de commandes** : avant la saisie, cinq onglets, trois actions et « Tout voir » ; la ligne d’une adresse montre ses deux actions ; ⌘C copie l’adresse ; « Ouvrir dans une fenêtre privée » (⌥↵) remplace le bouton « Privé », et le mode privé de la barre se lance par sa commande.
+- **Résultats** : la barre dit quand rien ne correspond dans vos onglets, signets et historique, et « ↵ copier » montre le résultat d’un calcul.
+- **Mini-fenêtre** : groupe « Historique », espace en pastille, rappel des touches, et ⌘↵ ouvre dans la fenêtre principale.
+- **Vue d’ensemble des onglets** : domaine sous chaque titre, « Archiver » et « Fermer » au survol, ⌘W ferme sans archiver.
+- **Rechercher et remplacer** : options en icônes, ligne de remplacement repliable, rappel seulement sur une page sans champ à modifier.
+- **Aperçu mobile et port restreint** : l’aide de l’aperçu passe dans une infobulle « ⓘ », et l’erreur de port dit quoi essayer.
+- **Onglets morts** : la feuille dit combien d’onglets ne se sont pas chargés, montre chaque raison en pastille, propose « Plus tard », et un clic sur une ligne montre l’onglet.
+- **Barre latérale masquée** : les boutons de fenêtre restent en haut à gauche, devant la barre d’outils.
+- **Fenêtre étroite** : sous 900 pixels la barre latérale prend sa largeur minimale, sous 760 elle passe en icônes, sans changer votre réglage.
+- **Menu du bouton ☰** : les commandes courantes au premier niveau, puis « Tous les menus ». Sous Windows et Linux, Alt+F ou F10 l’ouvre ; Alt seul n’est plus intercepté.
+- **Barre des menus sous Linux** : masquée par défaut ; les menus sont sous ☰ et un réglage garde la barre affichée.
+- **Demandes d’une page** : la bulle sort du bouclier de la barre d’adresse.
+- **Glisser pour scinder** : l’onglet déplacé est entouré, et plus d’aplat sombre quand la page n’a pas d’image.
+- **Proportions des volets** : un seul jeu (33/67, 50/50, 60/40, 70/30), dessiné dans le menu, qui n’est plus coupé sous Linux.
+- **Téléchargements** : « Bibliothèque de fichiers » et « Effacer la liste » sont au pied du panneau, et un fichier terminé montre un dossier.
+- **Connexion au proxy** : la fenêtre est voilée, un œil affiche le mot de passe, et il peut être retenu en mémoire jusqu’à la fermeture de Lucium.
+- **Demandes d’un site** : le bouton dit « Toujours autoriser » quand la case est cochée, et la case dit ce qui se passe sans elle.
+- **Aperçu d’un lien** : le raccourci est à côté du bouton « Ouvrir en onglet ».
+- **Recherches par mot-clé** : un champ de recherche et une liste triée par nom.
+- **Barre de commandes** : une seule « Taille » à quatre paliers ; la largeur en pourcentage et la taille « Immense » disparaissent.
+- **Rechercher dans la page** : la casse et le mot entier sont toujours dans la barre, les touches de l’occurrence suivante et précédente sont écrites sous le champ, et ⌘G garde ces options.
+- **Réglages dans la barre de commandes** : les endroits que les mots désignent sont listés sous « Réglages » avec leur chemin, avant les actions, et la recherche sur le web vient en dernier.
+- **Mode lecture** : la barre porte « Texte », « Thème » et « Focus de ligne » ; chaque réglage est dans un panneau, sous son nom et avec sa valeur.
+- **Historique** : les visites d’un même site dans une journée tiennent sur une ligne.
+- **Actualisation automatique** : durées toutes faites, et une nouvelle actualisation ne touche que l’onglet affiché, sauf si vous en décidez autrement.
+- **Import** : le dernier navigateur utilisé est déjà choisi, le résultat tient en quelques chiffres et l’annulation est un lien à gauche.
+- **Vérification de sécurité** : la carte dit combien de points relire, et chacun a un bouton « Régler… » qui mène à son réglage.
+- **Éditeur de thème** : trois onglets (Thème, Couleur, Arrière-plan), huit thèmes montrés d’abord, « Importer un style… » dans le menu ⋯, et l’application à tous les espaces se fait avec « Terminé ».
+- **Fenêtre À propos** : une carte dit si Lucium est à jour et quand il a vérifié, les liens se lisent en liste, et les informations de version donnent celle de macOS.
+- **Réglages** : la taille, l’apparence et le côté de la barre latérale se choisissent en un clic, le profil est nommé une fois dans la barre de titre, et les couleurs d’accent portent leur nom.
+- **Clavier et gestes** : deux onglets, des raccourcis groupés par genre, et pour chaque geste sa flèche écrite en mots.
+- **Pages vides** : les autorisations mémorisées et les pages surveillées disent clairement qu’il n’y a rien encore ; une page surveillée s’arrête avec « Arrêter ». Sans page surveillée, un bouton « Surveiller la page actuelle » l’ajoute.
+- **Icônes des menus** : sur Mac, chaque commande des menus Lucium et Édition porte le symbole du système, les textes sont alignés.
+- **Fausses données** : « Remplir avec de fausses données » n’apparaît plus que sur un site en mode développeur (Affichage › Développeur).
+- **Apparence** : le titre « Apparence demandée aux sites » du menu Affichage n’a plus de deux-points.
+- **Réglages de vie privée** : les trois niveaux de protection sont des cartes comparables (« Renforcée » est conseillée) ; l’interrupteur du bloqueur quitte cette page ; la carte du haut nomme les protections actives, sans bilan chiffré.
+- **Feuilles et panneaux** : vues de travail, cookies, bibliothèque, guide d’arrivée et panneau du site plus lisibles ; la question du cache dit ce qu’il pèse ; marges, tailles et boutons revus.
+- **Gestionnaire de tâches** : il s’ouvre par onglet, replie les tâches de Lucium en une ligne, montre une colonne « État » et la ligne sélectionnée ; l’arrêt d’un processus n’est proposé que dans la vue « Processus ».
+- **Mots de passe** : un bandeau compte les mots de passe à changer et les filtre ; import, export et coffre sont sous « ⋯ ».
+- **Annotation d’une capture** : les outils sont groupés et le partage passe sous « ⋯ ».
+- **Feuille d’une vue de travail** : les dispositions sont des cartes, un aperçu permet de faire glisser le séparateur, les sites se réordonnent par glisser et se choisissent parmi les onglets ouverts, et « Où l’ouvrir » est replié.
+
+### Corrections
+
+- **Contraste élevé du système** : « À propos », la page Extensions, la vidéo flottante, la fenêtre d’appel et les barres de dessin suivent maintenant les couleurs du système, et les couleurs de trait restent visibles.
+- **Nommer un dossier ou un profil sur iPhone et iPad** : le bouton qui valide se distingue maintenant d’« Annuler ».
+- **Nommer sur iPhone et iPad, en sombre comme en clair** : le texte du bouton « Enregistrer » est de nouveau lisible.
+- **Mots entiers en très grand texte sur iPhone et iPad** : les réglages, la synchronisation, le moteur de recherche, les licences et la liste des onglets ne coupent plus leurs mots.
+- **Grands textes sur iPhone et iPad** : les noms de sites affichés dans les onglets, l’historique, les messages, les listes et les pages d’erreur ne sont plus coupés par une césure, ni « Terminé » dans les onglets.
+- **Effacer les données d’un site sur iPhone et iPad** : Lucium vérifie maintenant pendant deux secondes et efface aussi une entrée de cache apparue juste après l’effacement.
+- **Fenêtres privées et commandes de lecture** : ce qu’une fenêtre privée ou invité joue n’est plus nommé dans les commandes de lecture du système (titre, artiste, image, site) ; elles affichent « Lucium ».
+- **Suppression d’un profil** : quand le système ne répond jamais à l’effacement (une demande de trousseau en attente à l’écran), Lucium cesse d’attendre au bout d’une minute, supprime le profil et dit que ce qui reste de ses données sera effacé au prochain démarrage.
+- **Image dans l’image depuis le bouton d’un site** : la fenêtre flottante montre la vidéo choisie par le site, et non une plus grande qui joue sur la même page.
+- **Spotlight et favoris** : un onglet ouvert depuis un favori de la barre latérale n’est plus écrit dans l’index de Spotlight, comme le dit déjà le réglage.
+- **Messages en vue scindée** : ils ne recouvrent plus la barre de répartition.
+- **Raccourci pour ce site** : une adresse locale en http:// est acceptée.
+- **Menu d’une page** : le menu du clic droit reste dans la page, sans recouvrir la barre d’outils ni la barre latérale.
+
+### Sécurité
+
+- **Mises à jour urgentes** : la publication peut signaler qu’une mise à jour corrige une faille exploitée, et la notice le dit.
+- **Informations de mise à jour anciennes** : les fichiers de mise à jour publiés à partir de cette version valent 90 jours après leur date ; au-delà, Lucium vous prévient qu’une version plus récente existe peut-être. Les fichiers plus anciens ne portent pas de date d’expiration et ne déclenchent pas cet avis.
+
 ## [1.1.29] - 2026-12-25
 
 Certificats clients, thèmes de lecture, texte des PDF numérisés, traduction d’un texte saisi ou d’une image, Spotlight et actions de Raccourcis, et pages des Réglages redessinées. Lucium bloque désormais 114 extensions malveillantes connues, et ce que vous effacez ne reste plus dans des copies gardées.

@@ -8,6 +8,99 @@ How to keep it: every pull request that a user would notice adds its lines in [c
 
 The “Nouveautés” sheet of the application shows the section of its version, from [CHANGELOG.fr.md](CHANGELOG.fr.md) when the interface is in French: every line has its French counterpart, with a bold title then a colon.
 
+## [1.1.30] - 2026-12-27
+
+Print preview, a floating-window button on videos, a redrawn command bar, sheets, menus and settings pages, and the language or a rounded window size asked of a site. Deleting a profile no longer hangs when the system never answers, and update files now expire.
+
+### Added
+
+- **Focus filter**: a macOS Focus can show a space of Lucium, once added in System Settings, with “Commands by lucium:// address” switched on.
+- **Graphics card**: a setting (Tools and extensions) for Windows and Intel Macs with two graphics cards: Automatic (by default), Power saving or High performance. It is a request made to the engine at the next launch, not tried on a machine with two cards.
+- **Print preview**: ⌘P (Ctrl+P on Windows and Linux) now shows the pages before printing, with destination, copies, pages, orientation, paper, margins and scale; the print dialog of the system stays one click away.
+- **Blocked trackers by site**: the site panel also lists the hosts blocked on this site since Lucium opened, kept in memory only.
+- **Language asked of a site**: a language can be picked site by site from the site panel (`Accept-Language` header); nothing changes until you pick one.
+- **Draw without the graphics card**: a setting (Tools and extensions), off by default and taken at the next launch, for when the display is broken; pages and videos are slower then.
+- **Raw JSON and Markdown files**: a bar offers to lay them out; the raw text stays one click away.
+- **Extensions menu**: each extension says whether its manifest makes it active on the site on screen, and a “⋯” button opens its settings.
+- **Rounded window size**: a setting (Privacy and security, off by default) shows the page at a rounded size, so that sites read the size of the window less precisely.
+- **Guest window**: a short note in the sidebar says what it does not show and what it erases.
+- **Menu of a video**: a right click on a video or an audio player offers its own commands first: play or pause, sound, loop, save, copy the address, and for a video the floating window and full screen.
+- **Floating window button**: a small button shows at the top of a video you point at. A right click hides it on the site or for good, and Settings › Tabs brings it back. It does not show in private tabs, on short or silent videos, or on videos embedded from another site.
+
+### Changed
+
+- **Page annotation bar**: a row at the top by default (a position you chose is kept); a click on the grip opens its options; laser looks in a named menu, thickness shown with the colour.
+- **Clear all annotations**: cleared at once, with an Undo that gives every page its marks back.
+- **Addresses on the command line**: on a Mac, the web addresses given to the first launch of the program now open, as those of a second launch already did.
+- **Adding an extension**: “Cancel” has the focus, the sheet says Lucium cannot limit the extension to certain sites, and where to turn it off later.
+- **Sharing a tab**: the tabs are a list with icon, title, site and space, with no preview.
+- **Annotation**: the menu of the clearings says how to take one back.
+- **Linux and the iPhone**: a Linux computer now says it is one during the synchronization; an iPhone application that is not up to date refuses it.
+- **Big downloads**: they can now be fetched in several requests at once when the server allows it, unless resuming after a restart is on.
+- **Security check**: it now names each extension with its state, lists the sites that were allowed something, and says the level of protection.
+- **Command bar**: before typing, five tabs, three actions and “See all”; the line of an address shows its two actions; ⌘C copies the address; “Open in a private window” (⌥↵) takes the place of the “Private” button, and the private mode of the bar is started by its command.
+- **Results**: the bar says when nothing matches in your tabs, bookmarks and history, and “↵ copy” shows the result of a calculation.
+- **Mini window**: a “History” group, the space in a pill, a reminder of the keys, and ⌘↵ opens in the main window.
+- **Tab overview**: the domain under each title, “Archive” and “Close” on hover, ⌘W closes without archiving.
+- **Find and replace**: options as icons, a replace line that folds away, a reminder only on a page with no field to edit.
+- **Mobile preview and restricted port**: the preview’s help moves into an “ⓘ” tooltip, and the port error says what to try.
+- **Dead tabs**: the sheet says how many tabs did not load, shows each reason as a tag, has a “Later” button, and a click on a row shows the tab.
+- **Hidden sidebar**: the window buttons stay at the top left, before the toolbar.
+- **Narrow window**: under 900 pixels the sidebar takes its narrowest width, under 760 it becomes icons, without changing your setting.
+- **The ☰ button menu**: everyday commands at the first level, then “All menus”. On Windows and Linux, Alt+F or F10 opens it; Alt alone is no longer intercepted.
+- **Menu bar on Linux**: hidden by default; the menus are under ☰ and a setting keeps the bar shown.
+- **Questions from a page**: the bubble hangs from the shield of the address bar.
+- **Drag to split**: the tab on its way is outlined, and no dark slab when the page has no picture.
+- **Pane proportions**: one set (33/67, 50/50, 60/40, 70/30), drawn in the menu, which is no longer cut off on Linux.
+- **Downloads**: “File library” and “Clear the list” are at the foot of the panel, and a finished file shows a folder.
+- **Proxy sign-in**: the window is veiled, an eye shows the password, and it can be remembered in memory until Lucium quits.
+- **Site requests**: the button says “Always allow” when the box is ticked, and the box says what happens without it.
+- **Link preview**: the shortcut is beside the “Open in a tab” button.
+- **Keyword searches**: a search field and a list sorted by name.
+- **Command bar**: a single “Size” with four steps; the width in percent and the “Huge” size are gone.
+- **Find in page**: case and whole words are always in the bar, the keys of next and previous are written under the field, and ⌘G keeps these options.
+- **Settings in the command bar**: the places the words name are listed under “Settings” with their path, ahead of the commands, and the web search comes last.
+- **Reader mode**: the bar holds “Text”, “Theme” and “Line focus”; each setting is in a panel, under its name and with its value.
+- **History**: the visits of one site on one day are gathered on one line.
+- **Automatic reload**: ready-made durations, and a new reload only runs on the tab on screen unless you say otherwise.
+- **Import**: the browser used last is chosen already, the result is a few figures, and undoing is a link at the left.
+- **Security check**: the card says how many points to review, and each one has an “Adjust…” button that leads to its setting.
+- **Theme editor**: three tabs (Theme, Color, Background), eight themes shown first, “Import a style…” in the ⋯ menu, and applying to every Space happens on “Done”.
+- **About window**: a card says whether Lucium is up to date and when it last looked, links read as a list, and the version details include your macOS version.
+- **Settings**: size, appearance and sidebar side are chosen in one click, the profile is named once in the title bar, and accent colors show their names.
+- **Keyboard and gestures**: two tabs, shortcuts grouped by kind, and an arrow in words for each gesture.
+- **Empty pages**: remembered permissions and watched pages say clearly that there is nothing yet; a watched page is stopped with “Stop”. With no watched page, a “Watch the current page” button adds it.
+- **Menu icons**: on a Mac, every command of the Lucium and Edit menus has its system symbol, and the texts line up.
+- **Fake data**: “Fill with fake data” now shows only on a site in Developer Mode (View › Developer).
+- **Appearance**: the “Appearance websites see” title of the View menu has no colon any more.
+- **Privacy settings**: the three protection levels are cards you can compare (“Enhanced” is advised); the separate blocker switch leaves this page; the card at the top names the protections that are on, with no figures.
+- **Sheets and panels**: clearer work views, cookies, file library, welcome guide and site panel; the cache question says how much the cache holds; margins, sizes and buttons were tidied.
+- **Task manager**: it opens by tab, folds Lucium’s own tasks into one line, shows a state column and the selected row; ending a process is offered in the “Processes” view only.
+- **Passwords**: a banner counts the passwords to change and filters them; import, export and vault settings are under « ⋯ ».
+- **Screenshot annotation**: tools are grouped, and sharing moved under « ⋯ ».
+- **Work view sheet**: the arrangements are cards, a preview lets you drag the separator, sites are reordered by dragging and can be picked among the open tabs, and “Where to open it” is folded.
+
+### Fixed
+
+- **System high contrast**: About, the Extensions page, the floating video, the call window and the drawing bars now follow the system colours, and the chosen stroke colours stay visible.
+- **Naming a folder or a profile on iPhone and iPad**: the button that confirms now stands out from “Cancel”.
+- **Naming on iPhone and iPad, in dark and light**: the words of the “Save” button can be read again.
+- **Whole words at the largest text sizes on iPhone and iPad**: settings, synchronization, search engine, licenses and the list of tabs no longer cut their words.
+- **Large text on iPhone and iPad**: site names in tabs, history, messages, lists and error pages are no longer hyphenated, nor is “Done” in the tabs.
+- **Clearing a site's data on iPhone and iPad**: Lucium now keeps checking for two seconds and also erases a cache entry that shows up just after the erasure.
+- **Private windows and the media controls**: what a private or guest window plays is no longer named in the media controls of the system (title, artist, picture, site); they show “Lucium” instead.
+- **Deleting a profile**: when the system never answers the erasure (a keychain request waiting on screen), Lucium stops waiting after one minute, deletes the profile and says that what is left of its data will be erased at the next start.
+- **Picture in Picture from a site’s button**: the floating window now shows the video the site chose, not a larger one playing on the same page.
+- **Spotlight and favourites**: a tab opened from a favourite of the sidebar is no longer written to the Spotlight index, as the setting already says.
+- **Messages in a split view**: they no longer cover the layout bar.
+- **Shortcut for this site**: a local http:// address is accepted.
+- **Menu of a page**: the right-click menu stays over the page, without covering the toolbar or the sidebar.
+
+### Security
+
+- **Urgent updates**: publishing can now mark an update as fixing a flaw already exploited, so its notice says it.
+- **Old update information**: update files published from this version on are valid for 90 days after their date; past it, Lucium warns you that a newer version may exist. Older files carry no expiry date and never trigger the warning.
+
 ## [1.1.29] - 2026-12-25
 
 Client certificates, reading themes, text from scanned PDFs, translation of a typed text or of an image, Spotlight and Shortcuts actions, and redrawn settings pages. Lucium now blocks 114 known malicious extensions, and what you erase no longer stays in kept copies.
