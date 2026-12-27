@@ -234,7 +234,11 @@ type OverlayPanelRequest =
   | { panel: 'capture'; translate?: true }
   /** The sheet that follows a capture when "Annoter les captures" is on: `id` names the picture the main process holds (width and height are its size in pixels). Main-only: a page or the interface cannot ask for it. */
   | { panel: 'annotate'; id: string; width: number; height: number; private?: true; /** The picture of an annotated page: the sheet « Partager la fenêtre annotée ». */ drawn?: true }
-  | { panel: 'site'; anchor?: PlusAnchor }
+  /**
+   * `anchor` is the strip of a pane of a split view. `shield` is the middle of the shield of the address (CSS pixels of the interface), the main process's to
+   * give; `moved` marks the same panel told again because the shield moved, which the layer follows without drawing the panel anew.
+   */
+  | { panel: 'site'; anchor?: PlusAnchor; shield?: number; moved?: true }
   /** With `anchor` (the icon at the head of the sidebar) and `focus: 'icon'`, the picker alone hangs under it. */
   | { panel: 'space'; spaceId: string; focus?: SpaceEditorFocus; anchor?: PlusAnchor }
   /** The name of a favourite (its menu's Renommer…). `anchor` (the favourite's tile) hangs the sheet from it as a bubble; without it the sheet is centred. */

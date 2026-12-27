@@ -174,7 +174,8 @@ describe('« Vider le cache » when its question goes', () => {
       cacheAsking: false,
       confirmClearSiteCache: shell['confirmClearSiteCache'],
       markCache: () => undefined,
-      withPaneAnchor: (request: OverlayRequest) => request
+      withPaneAnchor: (request: OverlayRequest) => request,
+      atShield: (request: OverlayRequest) => request
     })
     const first = w.call<Promise<void>>('clearSiteCacheAndReload')
     // The cache is measured before the question opens.

@@ -487,15 +487,33 @@ export abstract class BrowserLayout extends BrowserPages {
   setShieldAt(x: number | null): void {
     if (x === this.shieldAt) return
     this.shieldAt = x
-    if (this.overlayRequest?.panel === 'permission' || this.overlayRequest?.panel === 'auth') this.layout()
+    const shown = this.overlayRequest
+    if (shown?.panel === 'permission' || shown?.panel === 'auth') this.layout()
+    // The panel of the site is a layer over the whole window: it is told, and places itself.
+    if (shown?.panel === 'site' && shown.anchor === undefined) {
+      const next = this.atShield(shown)
+      this.overlayRequest = next
+      this.overlay.webContents.send(Channel.showOverlay, { ...next, moved: true })
+    }
+  }
+
+  /** Whether the toolbar over the page shows a shield the shell was told of: not with the toolbar hidden, nor over the strips of a split view. */
+  private shieldShown(): boolean {
+    const state = this.store.get()
+    const active = activeTab(state)
+    return this.shieldAt != null && state.settings.showToolbar && !(active && splitFor(state, active.id))
+  }
+
+  /** The request for the panel of the site, rebuilt: what a surface asked with is dropped, and the shield is added in CSS pixels of the interface. */
+  protected atShield(request: OverlayRequest): OverlayRequest {
+    if (request.panel !== 'site') return request
+    if (request.anchor !== undefined) return { panel: 'site', anchor: request.anchor }
+    return this.shieldShown() ? { panel: 'site', shield: this.shieldAt! } : { panel: 'site' }
   }
 
   /** In points; null with no toolbar over the page (hidden, or the strips of a split view). */
   private shieldUnderToolbar(): number | null {
-    const state = this.store.get()
-    const active = activeTab(state)
-    if (this.shieldAt == null || !state.settings.showToolbar || (active && splitFor(state, active.id))) return null
-    return scaled(this.shieldAt, this.k())
+    return this.shieldShown() ? scaled(this.shieldAt!, this.k()) : null
   }
 
   private overlayBounds(request: OverlayRequest): Bounds {

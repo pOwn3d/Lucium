@@ -3,6 +3,7 @@
 // then the sidebar, the panel docked beside the page, the floating sidebar and the popovers all swap sides. `sidebarRight` is the side of the
 // window being laid out: its own choice, else the setting (window-sidebar.ts, `sidebarPlacement`). A docked sidebar is a column `DOCK_WIDTH` wide.
 
+import { SHIELD_INSET } from './permissions'
 import { PANEL_PLACEMENT } from './panel-scale'
 import { FLOATING_INSET, MENU_BAR_HEIGHT, PAGE_MARGIN, PANE_BAR_HEIGHT, SIDE_PANEL_HEADER_HEIGHT, TOOLBAR_BAR_HEIGHT, TOOLBAR_HEIGHT, TRAFFIC_LIGHTS } from './ipc'
 import { SIDEBAR_WIDTH_MIN } from './model-defaults'
@@ -226,6 +227,21 @@ const POPOVER_RIGHT = PAGE_MARGIN + 3
  */
 export function popoverRightInset(o: { sidebarRight: boolean; sidebarVisible: boolean; sidebarWidth: number }): number {
   return o.sidebarRight && o.sidebarVisible ? o.sidebarWidth + POPOVER_RIGHT - PAGE_MARGIN : POPOVER_RIGHT
+}
+
+/** The width of the card of the site (site-panel.css says the same), and how close to its ends the middle of its arrow may come: a 12 px corner, half of a 30 px arrow. */
+export const SITE_POPOVER_WIDTH = 420
+const SITE_ARROW_MIN = 27
+
+/**
+ * Where the popover of the site goes when the address shows its shield: it hangs from it as the bubbles of permission do, never past the right end it has
+ * without a shield (`rightInset`: a sidebar shown at the right stays clear) nor past the left one. `left` is the card's, `arrow` the middle of its arrow
+ * from that end. All in CSS pixels of the interface.
+ */
+export function sitePopoverAtShield(o: { shield: number; windowWidth: number; rightInset: number }): { left: number; arrow: number } {
+  const width = Math.min(SITE_POPOVER_WIDTH, o.windowWidth - POPOVER_RIGHT * 2)
+  const left = Math.max(POPOVER_RIGHT, Math.min(Math.round(o.shield) - SHIELD_INSET, o.windowWidth - o.rightInset - width))
+  return { left, arrow: Math.max(SITE_ARROW_MIN, Math.min(Math.round(o.shield) - left, width - SITE_ARROW_MIN)) }
 }
 
 /**

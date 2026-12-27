@@ -1,5 +1,5 @@
 import './cookie-banner.css'
-import { Fragment, memo, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
+import { Fragment, memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
 import { rectOf } from './anchor'
 import { isActionSlot, ToolbarAction, TransientDownloads } from './ToolbarAction'
 import type { RuntimeState, Space, TabItem } from '@shared/model'
@@ -11,7 +11,7 @@ import { addressLabel, saysNotSecure } from '@shared/url'
 import { displayAddress } from '@shared/internal-page'
 import type { ToolbarKeys, ToolbarSuffixes } from '@shared/keybindings'
 import { api, useSnapshot } from './api'
-import { reportShield } from './shield-place'
+import { reportShield, tellShield } from './shield-place'
 import { AppMenuButton } from './AppMenuButton'
 import { ExtensionActions, openExtensionsPopover } from './ExtensionActions'
 import { HostText } from './HostText'
@@ -96,6 +96,7 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
   const rootRef = useRef<HTMLDivElement>(null)
   const leftRef = useRef<HTMLDivElement>(null)
   const rightRef = useRef<HTMLDivElement>(null)
+  useLayoutEffect(tellShield)
 
   // What VoiceOver hears once the cache is emptied: only for a change seen on the tab on screen, never for one found done when the tab is shown.
   const cleared = current ? runtime.tabs[current.id]?.cacheCleared : undefined
