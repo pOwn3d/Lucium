@@ -3,9 +3,7 @@
 // Everything that comes from a file, a link or a page is hostile: addresses, titles, notes and tags are bounded and made printable here,
 // and nothing in a bookmark is ever executed.
 
-import { BOOKMARKS_LIMIT, BOOKMARK_NOTE_MAX, BOOKMARK_TAGS_MAX, BOOKMARK_TAG_MAX, BOOKMARK_TITLE_MAX, BOOKMARK_URL_MAX, tabName, type Bookmark, type SiteSearch, type TabItem } from './model'
-import { BUILTIN_BANGS } from './bangs'
-import { isKeyword, siteSearchProblemText } from './site-search'
+import { BOOKMARKS_LIMIT, BOOKMARK_NOTE_MAX, BOOKMARK_TAGS_MAX, BOOKMARK_TAG_MAX, BOOKMARK_TITLE_MAX, BOOKMARK_URL_MAX, tabName, type Bookmark, type TabItem } from './model'
 import type { Ctx } from './sidebar'
 import { finite, isWebAddress, printable, readLaterFavicon, uniqueRecords } from './state-clean'
 import { hostOf } from './url'
@@ -65,19 +63,6 @@ export function bookmarkAddressProblem(bookmarks: readonly Pick<Bookmark, 'id' |
   return null
 }
 
-const keywordOf = (value: unknown): string | undefined => (typeof value === 'string' && isKeyword(value) ? value.toLowerCase() : undefined)
-
-/**
- * Why a bookmark cannot be given this keyword, as a sentence for the person who typed it, or null when it can: badly written, or held by a
- * shortcut of theirs, a « ! » keyword or another bookmark. The same words and rule as for a site shortcut.
- */
-export function bookmarkKeywordProblem(bookmarks: readonly Pick<Bookmark, 'id' | 'keyword'>[], id: string, keyword: string, searches: readonly SiteSearch[]): string | null {
-  if (!isKeyword(keyword)) return siteSearchProblemText('keyword')
-  const key = keyword.toLowerCase()
-  const taken = [...searches, ...BUILTIN_BANGS].some((s) => s.keyword.toLowerCase() === key) || bookmarks.some((other) => other.id !== id && other.keyword === key)
-  return taken ? siteSearchProblemText('taken') : null
-}
-
 const titleOf = (value: unknown, url: string): string => printable(value, BOOKMARK_TITLE_MAX)?.trim() || (hostOf(url) || url).slice(0, BOOKMARK_TITLE_MAX)
 
 const noteOf = (value: unknown): string | undefined => {
@@ -91,14 +76,12 @@ export function cleanBookmark(entry: Record<string, unknown>, id: string): Bookm
   if (!isBookmarkUrl(url)) return null
   const favicon = readLaterFavicon(entry['faviconUrl'])
   const note = noteOf(entry['note'])
-  const keyword = keywordOf(entry['keyword'])
   return {
     id,
     url,
     title: titleOf(entry['title'], url),
     tags: cleanTags(entry['tags']),
     ...(note ? { note } : {}),
-    ...(keyword ? { keyword } : {}),
     ...(favicon ? { faviconUrl: favicon } : {}),
     addedAt: finite(entry['addedAt'], 0)
   }
@@ -108,16 +91,10 @@ export function cleanBookmark(entry: Record<string, unknown>, id: string): Bookm
 export function cleanBookmarks(raw: unknown): Bookmark[] {
   const out: Bookmark[] = []
   const keys = new Set<string>()
-  const keywords = new Set<string>()
   for (const [entry, id] of uniqueRecords(raw)) {
     const bookmark = cleanBookmark(entry, id)
     if (!bookmark || keys.has(bookmarkKey(bookmark.url))) continue
     keys.add(bookmarkKey(bookmark.url))
-    // A keyword opens one bookmark: a later one that claims it keeps everything else.
-    if (bookmark.keyword !== undefined) {
-      if (keywords.has(bookmark.keyword)) delete bookmark.keyword
-      else keywords.add(bookmark.keyword)
-    }
     out.push(bookmark)
     if (out.length >= BOOKMARKS_LIMIT) break
   }

@@ -306,7 +306,7 @@ export type Action =
   /** Opens a bookmark in a new tab of the current space. */
   | { type: 'bookmark/open'; id: string }
   /** Edits a bookmark: an empty title or an address that is not a web page (or that another bookmark has) is not taken; the tags are repaired. */
-  | { type: 'bookmark/edit'; id: string; patch: { title?: string; url?: string; tags?: string[]; note?: string; keyword?: string } }
+  | { type: 'bookmark/edit'; id: string; patch: { title?: string; url?: string; tags?: string[]; note?: string } }
   | { type: 'bookmark/remove'; id: string }
   /** The tag `from` becomes `to` on every bookmark (merged into it where a bookmark has both). */
   | { type: 'bookmark/tag-rename'; from: string; to: string }
