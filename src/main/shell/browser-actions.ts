@@ -280,6 +280,8 @@ export abstract class BrowserActions extends BrowserNetwork {
     // JavaScript was switched for a site: the response hook follows the list, and the pages of that site (every tab on it, here) load again, since
     // the policy comes with the answer of the server and a page already loaded keeps the scripts it runs.
     if (action.type === 'javascript/site' && this.store.get().settings.siteJavascriptOff !== state.settings.siteJavascriptOff) this.javascriptChanged(action)
+    // The languages of sites changed (the site panel, a restored state): the header hook is given the new choices at once.
+    if (this.store.get().settings.siteLanguage !== state.settings.siteLanguage) this.configureBlocker()
     // The count of a site was turned off (or back on): the row of every tab of the site, in every window, drops the count it shows now, or takes the next title.
     if (action.type === 'unread/site' && this.store.get().settings.siteUnreadOff !== state.settings.siteUnreadOff) for (const browser of this.group) browser.refreshAllUnread()
     // Muted sites changed (the box, Réglages, an imported or restored state): the open pages of every window follow at once.

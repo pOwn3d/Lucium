@@ -110,7 +110,7 @@ export const SETTINGS_KEYS = {
     'blockPings', 'trimReferer', 'httpsOnly', 'httpsOnlyExceptions', 'typoGuard', 'warnInsecureForm',
     'blockScriptlets', 'reduceFingerprint', 'fingerprintStrict', 'fingerprintGenericLocale', 'fingerprintExceptions', 'roundedWindow', 'roundedWindowFullscreen',
     'historyOff', 'historyKeepDays', 'pageContentIndex', 'pageIndexExcludedHosts', 'pageIndexOffSpaces', 'siteDataConfirm', 'siteDataNotify', 'siteDataAnimation', 'siteDataClearOnCloseEnabled', 'siteDataClearOnClose', 'siteDataClearOnQuit', 'siteDataClearOnQuitAll', 'clearAllKeepHosts',
-    'autoplayPolicy', 'siteAutoplay', 'siteMuted', 'allowScreenShare', 'webHardware', 'forgetUnusedPermissionsDays',
+    'autoplayPolicy', 'siteAutoplay', 'siteLanguage', 'siteMuted', 'allowScreenShare', 'webHardware', 'forgetUnusedPermissionsDays',
     'lockEnabled', 'lockApp', 'lockTouchId', 'lockPrivateIdle', 'lockedSpaces', 'passwordManager', 'passwordTouchIdOnFill', 'passwordNeverSaveHosts', 'passwordContactFill',
     'disabledFilterLists', 'filterUpdateDays', 'customFilterListsEnabled', 'customFilterLists', 'dohCustom', 'dohMode', 'dohProvider', 'dohCustomUrl', 'proxyEnabled', 'proxy'
   ],
@@ -254,6 +254,7 @@ export const NO_CONTROL_KEYS = {
   spellCheck: 'Edit > Spelling and Grammar',
   readableToolbarButton: 'deprecated: the toolbar button of the page contrast is gone, the choice is a row of the site panel; nothing reads the key, which stays so that an older state file loads',
   spaceImages: 'deprecated: the picture of a space is chosen in "Personnaliser l\'espace" (Émoji / Lettre / Image) whatever this says; the key stays so that an older state file loads',
+  siteLanguage: 'chosen in the panel of the site, one site at a time',
   siteZoom: 'the zoom commands of the page (⌘+, ⌘-, ⌘0), kept per site',
   suggestionsNoticeSeen: 'a flag: the note under the command bar was read once',
   cookieRefusalNoticeSeen: 'a flag: the notice of the first refused cookie banner was shown once',

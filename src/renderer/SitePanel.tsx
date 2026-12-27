@@ -10,6 +10,8 @@ import { isCopyUnblocked } from '@shared/copy-unblock'
 import { isJavascriptOff, javascriptHostOf } from '@shared/site-javascript'
 import { isUnreadOff } from '@shared/unread-sites'
 import { siteMuteRuleOf } from '@shared/muted-sites'
+import { SITE_LANGUAGES, siteLanguageOf } from '@shared/site-language'
+import { languageName } from '@shared/translate-quick'
 import { AUTOPLAY_LABELS, autoplayHostOf, autoplayModeFor, siteAutoplayOf, type AutoplayMode } from '@shared/autoplay'
 import { BOOST_NAME_MAX } from '@shared/boost-share'
 import { renamedBoost } from '@shared/boost-rows'
@@ -57,6 +59,7 @@ const ROW_GLYPHS = {
   erase: 'trash',
   onClose: 'clean',
   speaker: 'sound',
+  language: 'translate',
   sound: 'sound',
   code: 'code',
   copy: 'copy',
@@ -201,6 +204,7 @@ export function SitePanel({ closing = false }: { closing?: boolean }) {
   }
   const developer = isDeveloperUrl(tab.url, state.settings.developerHosts)
   const ownAutoplay = siteAutoplayOf(state.settings.siteAutoplay, tab.url)
+  const ownLanguage = siteLanguageOf(state.settings.siteLanguage, tab.url)
   const effectiveAutoplay = autoplayModeFor(state.settings, tab.url)
   const nextAutoplay = AUTOPLAY_CYCLE[(AUTOPLAY_CYCLE.indexOf(ownAutoplay) + 1) % AUTOPLAY_CYCLE.length] ?? null
   // What a private tab visits is not written to the settings: no per-site choice is offered for it.
@@ -236,7 +240,7 @@ export function SitePanel({ closing = false }: { closing?: boolean }) {
     denied: decisions.filter((d) => d === 'deny').length,
     clearOnClose: clearable && clearOnClose,
     // What is on for this site. Automatic Picture in Picture is not counted: it is one setting for every site, shown here for its switch.
-    displayOn: [developer, readableShown && shownReadable !== 'original', autoplayShown && ownAutoplay === 'allow', javascriptShown && javascriptOff, javascriptShown && copyUnblocked, unreadShown && unreadOff, unreadShown && soundOff].filter(Boolean).length,
+    displayOn: [developer, readableShown && shownReadable !== 'original', autoplayShown && ownAutoplay === 'allow', autoplayShown && ownLanguage !== null, javascriptShown && javascriptOff, javascriptShown && copyUnblocked, unreadShown && unreadOff, unreadShown && soundOff].filter(Boolean).length,
     boosts: boosts.length,
     boostsOn: boosts.filter((b) => b.enabled).length
   }
@@ -418,6 +422,24 @@ export function SitePanel({ closing = false }: { closing?: boolean }) {
                 <span>{ownAutoplay === null ? t('site-panel.par-defaut-name', { name: AUTOPLAY_LABELS[effectiveAutoplay].name }) : AUTOPLAY_LABELS[ownAutoplay].name}</span>
               </span>
             </button>
+          )}
+          {autoplayShown && (
+            <label className="scc-setting" title={t('site-panel.langue-du-site-hint')}>
+              <Disc on={ownLanguage !== null}>
+                <RowGlyph path={ROW_GLYPHS.language} />
+              </Disc>
+              <span className="scc-setting-text">
+                <strong>{t('site-panel.langue-du-site')}</strong>
+                <select className="scc-language" value={ownLanguage ?? ''} onChange={(event) => void act.dispatch({ type: 'language/site', site: tab.url, language: event.target.value || null, tabId: tab.id })}>
+                  <option value="">{t('site-panel.langue-par-defaut')}</option>
+                  {SITE_LANGUAGES.map((code) => (
+                    <option key={code} value={code}>
+                      {languageName(code)}
+                    </option>
+                  ))}
+                </select>
+              </span>
+            </label>
           )}
         </SiteSection>
 

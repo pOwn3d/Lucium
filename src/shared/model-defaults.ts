@@ -283,6 +283,7 @@ export function defaultSettings(): Settings {
     autoplayPolicy: 'block',
     spellCheck: 'auto',
     siteAutoplay: {},
+    siteLanguage: {},
     siteUnreadOff: [],
     siteMuted: [],
     autoplayPerSite: true,

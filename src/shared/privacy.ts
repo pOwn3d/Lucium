@@ -7,6 +7,7 @@ import { t } from './i18n'
 import { cleanBlockExceptions } from './blocker'
 import { hasLocalOnlySuffix } from './url'
 import { bypassNavigation } from './redirect-bypass'
+import { cleanSiteLanguage } from './site-language'
 
 export interface PrivacyOptions {
   /** A main-frame navigation to `http://` goes to `https://` first, and falls back to `http://` when the site does not answer. */
@@ -29,12 +30,14 @@ export interface PrivacyOptions {
   httpsOnly: boolean
   /** The sites (and their subdomains) that open over `http://` with no warning in « HTTPS seul ». */
   httpsOnlyExceptions: readonly string[]
+  /** The `Accept-Language` of the requests to a host (site-language.ts); absent while no site has one. */
+  siteLanguage?: Readonly<Record<string, string>>
 }
 
 export const NO_PRIVACY: PrivacyOptions = { httpsUpgrade: false, globalPrivacyControl: false, stripTrackingParams: false, blockThirdPartyCookies: false, thirdPartyCookieExceptions: [], unwrapRedirects: false, unwrapExceptions: [], trimReferer: false, httpsOnly: false, httpsOnlyExceptions: [] }
 
 /** `blockPings` is not an option of the engine's hooks (the shell's request filter reads it, ping-block.ts), but it is cleaned with the others. */
-export type PrivacySettings = Pick<Settings, 'httpsUpgrade' | 'sendGpc' | 'stripTrackingParams' | 'stripCopiedLinks' | 'blockThirdPartyCookies' | 'thirdPartyCookieExceptions' | 'unwrapRedirects' | 'unwrapExceptions' | 'blockPings' | 'trimReferer' | 'httpsOnly' | 'httpsOnlyExceptions'>
+export type PrivacySettings = Pick<Settings, 'httpsUpgrade' | 'sendGpc' | 'stripTrackingParams' | 'stripCopiedLinks' | 'blockThirdPartyCookies' | 'thirdPartyCookieExceptions' | 'unwrapRedirects' | 'unwrapExceptions' | 'blockPings' | 'trimReferer' | 'httpsOnly' | 'httpsOnlyExceptions'> & Partial<Pick<Settings, 'siteLanguage'>>
 
 /** Sites in the list of exceptions: more than anyone writes by hand, and a bound for a hand-edited file. */
 export const THIRD_PARTY_COOKIE_EXCEPTIONS_MAX = 200
@@ -49,7 +52,9 @@ export const HTTPS_ONLY_EXCEPTIONS_MAX = 200
 export const cleanHttpsOnlyExceptions = (raw: unknown): string[] => cleanBlockExceptions(raw).slice(0, HTTPS_ONLY_EXCEPTIONS_MAX)
 
 export function privacyOptionsOf(settings: Partial<PrivacySettings>): PrivacyOptions {
+  const siteLanguage = cleanSiteLanguage(settings.siteLanguage)
   return {
+    ...(Object.keys(siteLanguage).length > 0 ? { siteLanguage } : {}),
     httpsUpgrade: settings.httpsUpgrade === true,
     globalPrivacyControl: settings.sendGpc === true,
     stripTrackingParams: settings.stripTrackingParams === true,
@@ -64,7 +69,7 @@ export function privacyOptionsOf(settings: Partial<PrivacySettings>): PrivacyOpt
 }
 
 export function anyPrivacy(options: PrivacyOptions): boolean {
-  return options.httpsUpgrade || options.globalPrivacyControl || options.stripTrackingParams || options.blockThirdPartyCookies || options.unwrapRedirects || options.trimReferer || options.httpsOnly
+  return options.httpsUpgrade || options.globalPrivacyControl || options.stripTrackingParams || options.blockThirdPartyCookies || options.unwrapRedirects || options.trimReferer || options.httpsOnly || options.siteLanguage !== undefined
 }
 
 /** The privacy settings of a saved file: anything but `true` is off, so a damaged file never switches a rewrite on. */
