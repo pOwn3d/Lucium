@@ -11,6 +11,12 @@ import { forgetTranslations } from './translation-traces'
  */
 export const ERASE_LIMIT_MS = 60_000
 
+/**
+ * The session gave no answer in time, and everything else went. A deletion goes on from there: the folders of a retired profile are removed at the
+ * next launch, without asking the session anything.
+ */
+export class EngineSilentError extends Error {}
+
 export interface ProfileEraseDeps {
   /** The offline copies of the pages read in the profile's session; answers whether nothing of them is left on disk. */
   eraseOfflineCopies(profileId: string): boolean
@@ -34,9 +40,13 @@ export async function eraseProfile(deps: ProfileEraseDeps, profileId: string): P
   const copiesKept = !deps.eraseOfflineCopies(profileId)
   // Why the session was not cleared, if it was not.
   let sessionKept: string | null = null
+  let silent = false
   try {
-    // The erasure cannot be stopped: past the limit it may still finish, and the profile, kept listed, can be deleted again.
-    if ((await withDeadline(ERASE_LIMIT_MS, () => deps.clearEngine(profileId))) === TIMED_OUT) throw new Error(t('profile-erase.pas-de-reponse-du-moteur'))
+    // The erasure cannot be stopped: past the limit it may still finish, on a profile kept listed (clearing) or retired (deleting).
+    if ((await withDeadline(ERASE_LIMIT_MS, () => deps.clearEngine(profileId))) === TIMED_OUT) {
+      silent = true
+      throw new Error(t('profile-erase.pas-de-reponse-du-moteur'))
+    }
   } catch (error) {
     console.error(`[profile] cannot erase the cookies and storage of profile ${profileId}:`, error)
     sessionKept = String((error as Error)?.message ?? error)
@@ -45,7 +55,10 @@ export async function eraseProfile(deps: ProfileEraseDeps, profileId: string): P
   if (sessionKept === null) deps.reloadTabs(profileId)
   // One sentence for each case: what was kept is named in the order of the language, not joined from pieces.
   if (sessionKept !== null && historyKept) throw new Error(t('profile-erase.impossible-d-effacer-les-cookies-et-le-stockage-reason-et-l-historique', { reason: sessionKept }))
-  if (sessionKept !== null) throw new Error(t('profile-erase.impossible-d-effacer-les-cookies-et-le-stockage-reason', { reason: sessionKept }))
+  if (sessionKept !== null) {
+    const message = t('profile-erase.impossible-d-effacer-les-cookies-et-le-stockage-reason', { reason: sessionKept })
+    throw silent && !copiesKept ? new EngineSilentError(message) : new Error(message)
+  }
   if (historyKept) throw new Error(t('profile-erase.impossible-d-effacer-l-historique-de-ce-profil'))
   if (copiesKept) throw new Error(t('profile-erase.impossible-d-effacer-les-copies-hors-ligne'))
 }

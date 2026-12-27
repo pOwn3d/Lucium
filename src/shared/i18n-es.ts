@@ -4248,6 +4248,7 @@ export const es: Record<MessageKey, string> = {
   'profile-erase.impossible-de-nettoyer-les-profils.one': 'No se pudo limpiar {count} perfil: {ids}.',
   'profile-erase.impossible-de-nettoyer-les-profils.other': 'No se pudieron limpiar los perfiles {ids}.',
   'profile-erase.pas-de-reponse-du-moteur': 'el motor no responde; si el sistema está pidiendo algo en pantalla, respóndalo y vuelva a intentarlo',
+  'profile-erase.supprime-effacement-au-demarrage': 'El perfil se ha eliminado, pero el motor no ha respondido: lo que quede de sus cookies y de los datos de sus sitios se borrará la próxima vez que se inicie Lucium.',
   'profile-recovery.il-semble-qu-un-ou-plusieurs-profils-espace': 'No se encuentran uno o varios de tus perfiles en este Mac. Lucium vuelve a usar tu perfil predeterminado para el espacio:',
   'profile-recovery.il-semble-qu-un-ou-plusieurs-profils-espace.hors-mac': 'No se encuentran uno o varios de tus perfiles en este equipo. Lucium vuelve a usar tu perfil predeterminado para el espacio:',
   'profile-recovery.il-semble-qu-un-ou-plusieurs-profils-espaces': 'No se encuentran uno o varios de tus perfiles en este Mac. Lucium vuelve a usar tu perfil predeterminado para los espacios:',

@@ -4248,6 +4248,7 @@ export const en: Record<MessageKey, string> = {
   'profile-erase.impossible-de-nettoyer-les-profils.one': 'Couldn’t clean {count} profile: {ids}.',
   'profile-erase.impossible-de-nettoyer-les-profils.other': 'Couldn’t clean the profiles {ids}.',
   'profile-erase.pas-de-reponse-du-moteur': 'no answer from the engine; if the system is asking for something on screen, answer it, then try again',
+  'profile-erase.supprime-effacement-au-demarrage': 'The profile is deleted, but the engine didn’t answer: what’s left of its cookies and site data will be erased the next time Lucium starts.',
   'profile-recovery.il-semble-qu-un-ou-plusieurs-profils-espace': 'One or more of your profiles can’t be found on this Mac. Lucium uses your default profile again for the Space:',
   'profile-recovery.il-semble-qu-un-ou-plusieurs-profils-espace.hors-mac': 'One or more of your profiles can’t be found on this computer. Lucium uses your default profile again for the Space:',
   'profile-recovery.il-semble-qu-un-ou-plusieurs-profils-espaces': 'One or more of your profiles can’t be found on this Mac. Lucium uses your default profile again for the Spaces:',

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { setLanguage, t } from '@shared/i18n'
 import { frenchSpaces } from '@shared/french-typography'
-import { eraseBrowsingHistory, eraseProfile, eraseProfiles, type BrowsingHistoryDeps, type ProfileEraseDeps } from './profile-erase'
+import { ERASE_LIMIT_MS, EngineSilentError, eraseBrowsingHistory, eraseProfile, eraseProfiles, type BrowsingHistoryDeps, type ProfileEraseDeps } from './profile-erase'
 import { fakeBrowser, methodsOf } from './browser-fake.test-support'
 import { sessionTranslations } from '../translate/memory'
 import { createInitialState } from '@shared/sidebar'
@@ -58,6 +58,21 @@ describe('the translations of the session', () => {
 })
 
 describe('erasing a profile', () => {
+  it.each([
+    ['nothing else was kept', true, true],
+    ['the offline copies were kept', false, false]
+  ])('names a silent session as such only when %s', async (_case, copiesGone, silent) => {
+    vi.useFakeTimers()
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    let thrown: unknown
+    void eraseProfile(deps({ clearEngine: () => new Promise<never>(() => {}), eraseOfflineCopies: () => copiesGone }), 'travail').catch((failure: unknown) => (thrown = failure))
+    await vi.advanceTimersByTimeAsync(ERASE_LIMIT_MS)
+    expect(thrown).toBeInstanceOf(Error)
+    expect(thrown instanceof EngineSilentError).toBe(silent)
+    error.mockRestore()
+    vi.useRealTimers()
+  })
+
   it('clears the session and the history of that profile, then reloads its tabs', async () => {
     const d = deps()
     await eraseProfile(d, 'travail')

@@ -423,15 +423,21 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
    */
   async deleteProfileData(profileId: string): Promise<void> {
     const ses = session.fromPartition(profilePartition(profileId, 'deleting a profile'))
-    for (const { id } of this.storeExtensionsOf(profileId)) await this.webStore.uninstall(profileId, id)
-    await rm(profileDirectory(join(app.getPath('userData'), STORE_DIR), profileId), { recursive: true, force: true })
-    await ses.clearData()
-    await ses.clearAuthCache()
-    await ses.closeAllConnections()
+    // What lives outside the profile's folders goes before anything waits: a session that never answers does not stop the deletion
+    // (shell/profile-erase.ts), and the next launch removes folders only.
     sessionDecisions.forget(ses)
     this.siteIcons.clear(profileId)
     this.resume?.forgetProfile(profileId)
-    await clearInterfaceTraces(session.defaultSession)
+    await Promise.all([
+      clearInterfaceTraces(session.defaultSession),
+      (async () => {
+        for (const { id } of this.storeExtensionsOf(profileId)) await this.webStore.uninstall(profileId, id)
+        await rm(profileDirectory(join(app.getPath('userData'), STORE_DIR), profileId), { recursive: true, force: true })
+        await ses.clearData()
+        await ses.clearAuthCache()
+        await ses.closeAllConnections()
+      })()
+    ])
     await this.eraseContainerSessionsOf(profileId)
   }
 

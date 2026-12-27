@@ -4252,6 +4252,7 @@ export const fr = {
   'profile-erase.impossible-de-nettoyer-les-profils.one': 'Impossible de nettoyer {count} profil : {ids}.',
   'profile-erase.impossible-de-nettoyer-les-profils.other': 'Impossible de nettoyer les profils {ids}.',
   'profile-erase.pas-de-reponse-du-moteur': 'pas de réponse du moteur ; si une demande du système attend à l’écran, répondez-y, puis recommencez',
+  'profile-erase.supprime-effacement-au-demarrage': 'Le profil est supprimé, mais le moteur n’a pas répondu : ce qui reste de ses cookies et des données de ses sites sera effacé au prochain démarrage de Lucium.',
   'profile-recovery.il-semble-qu-un-ou-plusieurs-profils-espace': 'Il semble qu’un ou plusieurs de vos profils soient introuvables sur ce Mac. Lucium utilise de nouveau votre profil par défaut pour l’espace :',
   'profile-recovery.il-semble-qu-un-ou-plusieurs-profils-espace.hors-mac': 'Il semble qu’un ou plusieurs de vos profils soient introuvables sur cet ordinateur. Lucium utilise de nouveau votre profil par défaut pour l’espace :',
   'profile-recovery.il-semble-qu-un-ou-plusieurs-profils-espaces': 'Il semble qu’un ou plusieurs de vos profils soient introuvables sur ce Mac. Lucium utilise de nouveau votre profil par défaut pour les espaces :',
