@@ -1,6 +1,6 @@
 import Foundation
 
-/// A link of a page that is for another application (`mailto:`, `tel:`, the App Store…). WebKit opens none of them by itself. Only the schemes
+/// A link of a page that is for another application (`mailto:`, `tel:`, the App Store…). WebKit opens none of them by itself. They are
 /// opened only after a question, and only on the person's own gesture; a few never leave, and a refused link is told in a line.
 public enum AppLink {
     public enum Kind: String, CaseIterable, Sendable {  // raw values are the words of the catalogue keys (`applink.<raw>`)
