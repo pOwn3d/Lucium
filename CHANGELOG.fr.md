@@ -73,6 +73,10 @@ Aperçu avant impression, pastille « Fenêtre flottante » sur les vidéos, bar
 - **Mots de passe** : un bandeau compte les mots de passe à changer et les filtre ; import, export et coffre sont sous « ⋯ ».
 - **Annotation d’une capture** : les outils sont groupés et le partage passe sous « ⋯ ».
 - **Feuille d’une vue de travail** : les dispositions sont des cartes, un aperçu permet de faire glisser le séparateur, les sites se réordonnent par glisser et se choisissent parmi les onglets ouverts, et « Où l’ouvrir » est replié.
+- **Aperçu avant impression** : le noir et blanc est une case à cocher, le champ des pages dit comment les écrire et la boîte du système a un vrai bouton.
+- **Panneau du site** : noms de tuiles plus courts, sites bloqués sur leur propre ligne, langue demandée au site nommée à côté, et une seule mention quand il n’y a pas de bandeau de cookies.
+- **Réglages graphiques** : un bandeau propose de relancer Lucium quand un changement l’attend, et « Carte graphique » est grisée quand on dessine sans elle, ou absente sur une machine à une seule carte.
+- **Fenêtre à taille arrondie** : un groupe à part, une description qui annonce les bandes, et l’option du plein écran en retrait dessous.
 
 ### Corrections
 
