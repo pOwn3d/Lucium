@@ -2,6 +2,7 @@
 // events, their adoption by another window, their end, and what follows a change of a page.
 
 
+import type { PagePost } from '@shared/popup'
 import { createPdfOcr } from './pdf-ocr-actions'
 import type { PdfOcr } from '../ocr/pdf-ocr'
 import type { PdfOcrState } from '@shared/pdf-ocr'
@@ -129,7 +130,10 @@ export abstract class BrowserPages extends BrowserTools {
     } else if (carried && page.restoreHistory(carried)) {
       // the rebuilt page keeps its own pages
     } else if (history ?? slept) this.restoreHistory(tab, page, (history ?? slept)!)
-    else page.loadURL(tab.url)
+    else if (this.posting && !this.posting.before.has(tab.id) && this.posting.url === tab.url) {
+      page.loadURL(tab.url, this.posting.post)
+      this.posting = null
+    } else page.loadURL(tab.url)
     this.internalPages.reconcile()
     return page
   }
@@ -266,8 +270,10 @@ export abstract class BrowserPages extends BrowserTools {
         const privateTab = (this.store.get().tabs.find((item) => item.id === tab.id) ?? tab).private === true
         this.showToast(t('browser.fenetre-bloquee-sur-site-la-page-l-a-ouverte-sans-clic', { site }), { label: t('browser.ouvrir-quand-meme'), run: open, ...(privateTab ? {} : { second: { label: t('browser.toujours-autoriser-sur-ce-site'), run: allow } }) }, undefined, { attention: true })
       },
-      openWindow: (url, disposition, byPage = false, chromium?: string, features?: string) => {
+      openWindow: (url, disposition, byPage = false, chromium?: string, features?: string, post?: PagePost) => {
         if (disposition === 'split') return this.openLinkInSplit(tab, url)
+        // A form keeps what was typed: a tab, which is the one place its load can carry it (no mini window, no Glance).
+        if (post) return this.openTabFromPage(tab, url, disposition === 'background' ? 'background' : 'foreground', byPage, false, post)
         const current = this.store.get().tabs.find((t) => t.id === tab.id)
         // A mini window only where one can open (a private or guest window has no opener) and never from a private tab: ⌥⌘-clic, and a link that would open a
         // new tab on another site. The choice is shared/little-modifier.ts `linkWindowDestination`.
@@ -472,7 +478,7 @@ export abstract class BrowserPages extends BrowserTools {
   }
 
   /** The session the page of a tab is made in: the private context (a private tab of a normal window), its container's, or the profile of its space. */
-  private sessionKeyOf(tab: TabItem): string {
+  protected sessionKeyOf(tab: TabItem): string {
     const profile = this.store.get().spaces.find((s) => s.id === tab.spaceId)?.profileId ?? 'default'
     if (tab.private === true && !this.isPrivate()) return `private:${profile}`
     const container = this.containerKeyOf(tab)

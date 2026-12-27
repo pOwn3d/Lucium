@@ -2,6 +2,7 @@
 // battery saver, the live folders, the watch of a page, and the in-page tools (mouse gestures, Vim keys, synchronized scrolling) with what
 // they ask of the window. Cut out of browser-pages.ts as it was: the pages (browser-pages.ts) stand on it.
 
+import type { PagePost } from '@shared/popup'
 import { randomUUID } from 'node:crypto'
 import type { TabItem } from '@shared/model'
 import type { UiSnapshot } from '@shared/ipc'
@@ -177,7 +178,7 @@ export abstract class BrowserTools extends BrowserMedia {
   }
 
   /** A link of a page opens in a tab of the page's space. What the page asked for (front or behind) gives way to the user's settings; a choice made in a menu is kept as it is. */
-  protected openTabFromPage(from: TabItem, url: string, disposition: 'foreground' | 'background' | 'peek' | 'little', byPage: boolean, held = false): void {
+  protected openTabFromPage(from: TabItem, url: string, disposition: 'foreground' | 'background' | 'peek' | 'little', byPage: boolean, held = false, post?: PagePost): void {
     // The space and the container the opener is in now: the caller may hold the tab as it was when its page was created.
     const tab = this.tabNow(from)
     const mode = openTabMode(disposition, byPage, this.store.get().settings)
@@ -187,9 +188,22 @@ export abstract class BrowserTools extends BrowserMedia {
     const open = (): void =>
       this.openedBy(byPage ? 'page' : 'shell', () => this.dispatch({ type: 'tab/open', url, spaceId: tab.spaceId, background: mode === 'background', ...(tab.private === true ? { private: true } : this.inheritedContainer(tab, url)), ...(openerId !== undefined ? { openerId } : {}), ...this.treeParent(tab.id) }))
     // An empty window the page holds (`held`) is not an abandoned empty tab: the page is about to send it somewhere, and closes it itself.
-    if (held) open()
-    else this.blankTabs.applyFromTab(tab.id, url, byPage, open)
+    const send = held ? open : () => this.blankTabs.applyFromTab(tab.id, url, byPage, open)
+    if (!post) return send()
+    // A form sent to a new tab: its page is made at once, behind too, since what it carries is kept nowhere else.
+    const before = new Set(this.store.get().tabs.map((item) => item.id))
+    this.posting = { url, before, post }
+    try {
+      send()
+      const made = this.store.get().tabs.find((item) => !before.has(item.id))
+      if (made) this.ensurePage(made)
+    } finally {
+      this.posting = null
+    }
   }
+
+  /** The form under way to the tab being made (see `openTabFromPage`); `before` are the tabs that were there, none of which is that one. */
+  protected posting: { url: string; before: ReadonlySet<string>; post: PagePost } | null = null
 
   /** « Open in a split view » in the menu of a link: a new tab, as a pane after those on screen. A full split view takes no more and nothing is opened. */
   protected openLinkInSplit(from: TabItem, url: string): void {

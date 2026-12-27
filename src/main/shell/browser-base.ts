@@ -960,6 +960,10 @@ export abstract class BrowserBase {
   protected abstract openedBy(origin: string, open: () => void): void
   protected abstract publish(): void
   protected abstract publishHere(): void
+  /** The session a tab's page is made in (browser-pages.ts). */
+  protected abstract sessionKeyOf(tab: TabItem): string
+  /** The tabs every window of the group shows (browser-actions.ts). */
+  protected abstract tabsShownInGroup(): string[]
   protected abstract refreshUnread(id: string): void
   abstract refreshAllUnread(): void
   protected abstract applySiteMute(id: string, url?: string): boolean

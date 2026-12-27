@@ -216,6 +216,8 @@ export function cleanTabs(raw: unknown, spaceIds: ReadonlySet<string>, folderSpa
       createdAt,
       lastActiveAt: finite(entry['lastActiveAt'], createdAt)
     }
+    const leftAt = finite(entry['leftAt'], 0)
+    if (leftAt > 0) tab.leftAt = leftAt
     const favicon = cleanFaviconUrl(entry['faviconUrl'])
     if (favicon) tab.faviconUrl = favicon
     const customTitle = printable(entry['customTitle'], TAB_NAME_MAX)?.trim()

@@ -22,7 +22,7 @@ export const FIELD_CLASSES: Readonly<Record<EntityKind, FieldClass>> = {
   tab: {
     synced: ['id', 'spaceId', 'pinned', 'anchorUrl', 'customTitle', 'icon', 'folderId', 'keepAwake'],
     seed: ['url', 'title'],
-    local: ['image', 'faviconUrl', 'deadKept', 'autoReload', 'container', 'windowKey', 'openerId', 'parentId', 'treeCollapsed', 'favoriteId', 'createdAt', 'lastActiveAt', 'private']
+    local: ['image', 'faviconUrl', 'deadKept', 'autoReload', 'container', 'windowKey', 'openerId', 'parentId', 'treeCollapsed', 'favoriteId', 'createdAt', 'lastActiveAt', 'leftAt', 'private']
   },
   favorite: { synced: ['id', 'url', 'title', 'profileId'], seed: [], local: ['faviconUrl'] },
   archived: { synced: ['id', 'spaceId', 'url', 'title', 'archivedAt', 'source', 'pinned', 'anchorUrl', 'folderId'], seed: [], local: ['history', 'container'] }

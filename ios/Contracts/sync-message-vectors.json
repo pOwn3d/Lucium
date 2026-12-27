@@ -3105,6 +3105,7 @@
         "favoriteId",
         "createdAt",
         "lastActiveAt",
+        "leftAt",
         "private"
       ]
     },

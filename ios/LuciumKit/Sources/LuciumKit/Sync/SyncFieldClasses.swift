@@ -24,7 +24,7 @@ public enum SyncFieldClasses {
         .space: Classes(synced: ["id", "name", "emoji", "theme", "profileId", "hideHeader", "iconKind", "iconLetter", "iconSymbol", "iconColor", "iconRound"], seed: [], local: ["image", "background", "webPanels", "searchUrlTemplate"]),
         .folder: Classes(synced: ["id", "spaceId", "name", "parentId", "atBottom", "atTodayStart", "noWake", "icon", "symbol", "color"], seed: ["collapsed"], local: ["live"]),
         .tab: Classes(synced: ["id", "spaceId", "pinned", "anchorUrl", "customTitle", "icon", "folderId", "keepAwake"], seed: ["url", "title"],
-                      local: ["image", "faviconUrl", "deadKept", "autoReload", "container", "windowKey", "openerId", "parentId", "treeCollapsed", "favoriteId", "createdAt", "lastActiveAt", "private"]),
+                      local: ["image", "faviconUrl", "deadKept", "autoReload", "container", "windowKey", "openerId", "parentId", "treeCollapsed", "favoriteId", "createdAt", "lastActiveAt", "leftAt", "private"]),
         .favorite: Classes(synced: ["id", "url", "title", "profileId"], seed: [], local: ["faviconUrl"]),
         .archived: Classes(synced: ["id", "spaceId", "url", "title", "archivedAt", "source", "pinned", "anchorUrl", "folderId"], seed: [], local: ["history", "container"]),
         .todayTab: SyncToday.fieldClasses,

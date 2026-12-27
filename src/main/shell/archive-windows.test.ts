@@ -33,7 +33,7 @@ function twoWindows(settings: Record<string, unknown> = {}) {
   const second = new WindowView(shared, selectionOf(shared.get()), views, false, 'window-1')
   second.dispatch({ type: 'tab/select', id: b })
   // Every tab was last used a day before the sweep (a selection stamps the time of the clock).
-  shared.replace({ ...shared.get(), tabs: shared.get().tabs.map((tab) => ({ ...tab, lastActiveAt: 1_000 })) })
+  shared.replace({ ...shared.get(), tabs: shared.get().tabs.map((tab) => ({ ...tab, lastActiveAt: 1_000, leftAt: 1_000 })) })
   const group = new Set<unknown>()
   const browserOf = (store: InstanceType<typeof WindowView>) => {
     const fake = fakeBrowser({ store, group, isPrivate: () => false, dispatch: shell['dispatch'], tabsShownInGroup: shell['tabsShownInGroup'], closedHistoryCtx: () => undefined, reopenedWithHistory: () => null, reopened: { begin: () => null, end: () => {} } })
@@ -71,7 +71,7 @@ describe('the archive and the windows', () => {
     const d = shared.get().tabs.at(-1)!.id
     second.dispatch({ type: 'tab/open', url: 'https://e.example/' })
     const e = shared.get().tabs.at(-1)!.id
-    shared.replace({ ...shared.get(), tabs: shared.get().tabs.map((tab) => (tab.id === d ? { ...tab, lastActiveAt: 1_000 } : tab)) })
+    shared.replace({ ...shared.get(), tabs: shared.get().tabs.map((tab) => (tab.id === d ? { ...tab, lastActiveAt: 1_000, leftAt: 1_000 } : tab)) })
     dispatch(0, { type: 'archive/sweep' })
     const left = shared.get().tabs.map((tab) => tab.id)
     expect(left).not.toContain(d)

@@ -2,6 +2,7 @@
 // tools, its keys, its life), joined into `Page` with its media (port-media.ts) and its place in the windows (port-windows.ts). Re-exported by
 // types.ts, which the rest of Lucium imports.
 
+import type { PagePost } from '@shared/popup'
 import type { PrintJobOptions, PrintPaper } from '@shared/print-preview'
 import type { FormFieldHint } from '@shared/fake-fill'
 import type { FindOptions } from '@shared/ipc'
@@ -35,7 +36,8 @@ export type CssSlot = 'boost' | 'theme' | 'blocker' | 'find' | 'saver' | 'dark' 
 
 /** Where the page goes, where it has been, how its last load ended, and what is searched or zoomed in it. */
 export interface PageNavigation {
-  loadURL(url: string): void
+  /** `post`: the form a page sent to a new tab, sent with the load (see shared/popup.ts `postReplayOf`). */
+  loadURL(url: string, post?: PagePost): void
   goBack(): void
   goForward(): void
   reload(): void

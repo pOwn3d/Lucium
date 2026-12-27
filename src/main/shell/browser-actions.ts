@@ -413,8 +413,11 @@ export abstract class BrowserActions extends BrowserNetwork {
       ...liveCtx(),
       closedHistory: (tabId) => {
         const tab = state.tabs.find((t) => t.id === tabId)
-        const page = this.ownerOf(tabId)?.pages.get(tabId)
-        if (!tab || !page) return undefined
+        const owner = this.ownerOf(tabId)
+        const page = owner?.pages.get(tabId)
+        if (!tab) return undefined
+        // A page closed just before (the pass of the automatic archive) left its list with the sleeping tabs.
+        if (!page) return this.leader.slept.take(tab, this.sessionKeyOf(tab))
         try {
           const { entries, index } = page.navigationEntries()
           return closedHistoryOf(entries, index, tab.url)

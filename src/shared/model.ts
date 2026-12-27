@@ -130,6 +130,8 @@ export interface TabItem {
   favoriteId?: string
   createdAt: number
   lastActiveAt: number
+  /** When the tab last stopped being on screen. The automatic archive counts its delay from the later of this and `lastActiveAt`; nothing else reads it. */
+  leftAt?: number
 }
 
 /** Whether the sidebar lists the tab: the page of a favourite is not a row, its tile stands for it. */

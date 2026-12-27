@@ -111,6 +111,7 @@ function rich(): SidebarState {
     keepAwake: true,
     deadKept: { url: 'https://full.example/page', at: 30 },
     autoReload: { seconds: 45 },
+    leftAt: 30,
     folderId: 'f-sub',
     container: 'travail-3fa9c',
     createdAt: 1,
@@ -991,7 +992,7 @@ function problems(state: SidebarState): string[] {
       check(t.spaceId === space.id && typeof t.url === 'string' && LOADABLE_URL.test(t.url) && bool(t.pinned) && num()(t.createdAt) && num()(t.lastActiveAt), `${at}: tab ${show(t.id)}`)
       check(t.folderId === undefined || folders.get(t.folderId)?.spaceId === space.id, `${at}: tab folder missing`)
       check(t.faviconUrl === undefined || (/^https?:\/\//i.test(t.faviconUrl) && t.faviconUrl.length <= 2048), `${at}: a tab keeps a heavy icon`)
-      check(!Object.values(t).includes(undefined) && keysOf(t).every((k) => ['id', 'spaceId', 'url', 'title', 'faviconUrl', 'customTitle', 'icon', 'image', 'pinned', 'anchorUrl', 'keepAwake', 'deadKept', 'autoReload', 'folderId', 'openerId', 'parentId', 'treeCollapsed', 'favoriteId', 'container', 'windowKey', 'createdAt', 'lastActiveAt'].includes(k)), `${at}: tab keys ${keysOf(t).join()}`)
+      check(!Object.values(t).includes(undefined) && keysOf(t).every((k) => ['id', 'spaceId', 'url', 'title', 'faviconUrl', 'customTitle', 'icon', 'image', 'pinned', 'anchorUrl', 'keepAwake', 'deadKept', 'autoReload', 'folderId', 'openerId', 'parentId', 'treeCollapsed', 'favoriteId', 'container', 'windowKey', 'createdAt', 'lastActiveAt', 'leftAt'].includes(k)), `${at}: tab keys ${keysOf(t).join()}`)
     }
     const inSplit = new Set<string>()
     for (const sp of a.splits) {
@@ -1063,7 +1064,7 @@ function problems(state: SidebarState): string[] {
     check(t.windowKey === undefined || isWindowKey(t.windowKey), `tab window ${show(t.windowKey)}`)
     check(t.openerId === undefined || (t.openerId !== t.id && !t.pinned && tabById.has(t.openerId)), `tab origin ${show(t.openerId)}: itself, missing or the tab is pinned`)
     check(t.favoriteId === undefined || (!t.pinned && state.favorites.some((f) => f.id === t.favoriteId && f.profileId === state.spaces.find((s) => s.id === t.spaceId)?.profileId)), `tab favourite ${show(t.favoriteId)}: missing, of another profile than the tab's space, or the tab is pinned`)
-    check(keysOf(t).every((k) => ['id', 'spaceId', 'url', 'title', 'faviconUrl', 'customTitle', 'icon', 'image', 'pinned', 'anchorUrl', 'keepAwake', 'deadKept', 'autoReload', 'folderId', 'private', 'openerId', 'parentId', 'treeCollapsed', 'favoriteId', 'container', 'windowKey', 'createdAt', 'lastActiveAt'].includes(k)), `tab keys ${keysOf(t).join()}`)
+    check(keysOf(t).every((k) => ['id', 'spaceId', 'url', 'title', 'faviconUrl', 'customTitle', 'icon', 'image', 'pinned', 'anchorUrl', 'keepAwake', 'deadKept', 'autoReload', 'folderId', 'private', 'openerId', 'parentId', 'treeCollapsed', 'favoriteId', 'container', 'windowKey', 'createdAt', 'lastActiveAt', 'leftAt'].includes(k)), `tab keys ${keysOf(t).join()}`)
     // The tab tree: a parent is another Today tab of the same space, nothing is kept with the setting off, and a branch is folded only while it has children.
     const parent = t.parentId === undefined ? undefined : tabById.get(t.parentId)
     check(t.parentId === undefined || (state.settings.tabTree && parent !== undefined && parent.id !== t.id && parent.spaceId === t.spaceId && !parent.pinned && !t.pinned), `tab parent ${show(t.parentId)}: setting off, missing, itself, another space or pinned`)
