@@ -161,7 +161,7 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
   }
 
   info(): EngineInfo {
-    return { name: 'electron', version: process.versions.electron, chromium: process.versions.chrome }
+    return { name: 'electron', version: process.versions.electron, chromium: process.versions.chrome, arch: process.arch }
   }
 
   setExtensionTabHooks(hooks: ExtensionTabHooks): void {

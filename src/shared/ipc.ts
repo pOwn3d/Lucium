@@ -476,6 +476,8 @@ export interface EngineInfo {
   name: string
   version: string
   chromium: string
+  /** `process.arch`: the row « Carte graphique » is not drawn on a Mac with Apple silicon. */
+  arch?: string
 }
 
 export interface ExtensionInfo {

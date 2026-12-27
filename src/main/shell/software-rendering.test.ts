@@ -315,6 +315,16 @@ describe('the notice tied to the watch', () => {
     expect(i.app.listenerCount('browser-window-focus')).toBe(0)
   })
 
+  it('takes `muted` over the setting when the caller gives one: a run asked to draw in software is told nothing', () => {
+    const { app, typed } = fakeApp()
+    const showToast = vi.fn<NoticeHost['showToast']>()
+    let found: () => void = () => {}
+    installSoftwareRendering({ app: typed, argv: ['lucium'], watch: { onSoftware: (listener) => void (found = listener) }, settings: () => ({ softwareNoticeMuted: false, restoreWindows: true }), muted: () => true, mute: vi.fn(), noticeWindow: () => ({ showToast }), system: () => false, updateWaiting: () => false, log: vi.fn() })
+    found()
+    expect(showToast).not.toHaveBeenCalled()
+    expect(app.listenerCount('browser-window-focus')).toBe(0)
+  })
+
   it('reads « Ne plus me le dire » from the settings', () => {
     const i = install(['lucium'], true)
     i.found()

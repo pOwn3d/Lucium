@@ -14,6 +14,7 @@ import { installErrorLog } from './error-log'
 import { showSystemNotice } from './shell/system-notice'
 import { systemDifferentiate, systemDifferentiateSource } from './shell/system-differentiate'
 import { systemScrollBars, systemScrollBarsSource } from './shell/system-scroll-bars'
+import { applyGpuChoice, applySoftwareDrawing, followGraphicsSettings, softwareDrawingChosen } from './engine/software-drawing'
 import { applyDownloadStreams } from './engine/single-stream'
 import { HistoryBook } from './history'
 import { PageIndexBook, followIndexSettings, setPageIndex } from './page-index'
@@ -165,6 +166,19 @@ if (!smoke) logUnhandledRejections()
 // The same for an exception nothing caught; the policy (go on, write it, tell once) is in rejection-log.ts. The notice needs a window: main() sets it.
 let tellUncaughtException: () => void = () => {}
 if (!smoke) logUncaughtExceptions(process, undefined, undefined, () => setTimeout(() => tellUncaughtException(), 0))
+
+// « Dessiner sans la carte graphique » (engine/software-drawing.ts): the engine takes it before the application is ready only.
+try {
+  applySoftwareDrawing({ userDataDir: app.getPath('userData'), app })
+} catch (error) {
+  console.error('[gpu] the choice to draw without the graphics card could not be applied:', error)
+}
+// « Carte graphique » (Settings.gpuChoice): a switch of the engine, also taken before the application is ready only.
+try {
+  applyGpuChoice({ userDataDir: app.getPath('userData'), app })
+} catch (error) {
+  console.error('[gpu] the choice of the graphics card could not be applied:', error)
+}
 
 // Big files are fetched in several requests, except when downloads may be resumed after a restart: that needs each file written from its first
 // byte to its last (see engine/single-stream.ts). Chromium decides it before the settings are read: the only thing looked at here is whether the file of the resume records exists (it exists only if the
@@ -335,6 +349,8 @@ async function main(): Promise<void> {
   // is written (store.ts, `keepStateOfOtherVersion`).
   const loadedState = readState(statePath, app.getVersion())
   const sharedStore = new StateStore(loadedState.state, statePath, undefined, { appVersion: app.getVersion() })
+  // The marks of « Dessiner sans la carte graphique » and « Carte graphique » follow their settings, for the next launch.
+  followGraphicsSettings(app.getPath('userData'), sharedStore, (line) => console.error(line))
   // The demonstration needs a few settings of its own (the vault on, protections off for the security check): written in the temporary profile, never in another.
   if (demo) sharedStore.dispatch({ type: 'settings/update', patch: { ...demoSettingsPatch(demo), welcomeDone: true } })
   // The sign of a clean exit (shell/clean-exit.ts): still there from the last run means that run ended abnormally. The engine test runs in a data folder of its own (and opens no launch sheet).
@@ -665,6 +681,8 @@ async function main(): Promise<void> {
           app,
           argv: process.argv,
           watch: renderingWatch,
+          // A run the person asked to draw in software has nothing to warn them about.
+          muted: () => softwareDrawingChosen() || store.get().settings.softwareNoticeMuted,
           settings: () => store.get().settings,
           mute: () => store.dispatch({ type: 'settings/update', patch: { softwareNoticeMuted: true } }),
           noticeWindow: () => frontNoticeWindow()?.browser ?? null,

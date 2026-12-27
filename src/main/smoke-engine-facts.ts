@@ -1,7 +1,8 @@
-// Engine checks that measure six things the list of missing functions called « à confirmer », run inside a real Electron. None has been run yet:
+// Engine checks that measure seven things the list of missing functions called « à confirmer », run inside a real Electron. None has been run yet:
 // docs/limites-web.md says « non mesuré » for each until a person has run `LUCIUM_SMOKE_ONLY=engine-facts` and written what it found there.
 //  - 19  the media keys: does a page's media session take a title and the four handlers, and are the features of the keys and of the Control
 //        Center left on? That a key acts and that the Control Center shows the page is for a person (recorded as skipped).
+//  - 96  Gamepad, Web Share, Contact Picker, File System Access: does a page see them?
 //  - 94  WebGPU: is there a `navigator.gpu`, an adapter (hardware or software), a device?
 //  - 78  the device mode: does `enableDeviceEmulation` make a page read a phone's size and density, and what does it say of touch and pointer?
 //  - 69  a PDF form: type into the field of a form in the viewer of Chromium, save, and look for the value in the saved file.
@@ -25,6 +26,8 @@ import { noteCheck, recorderOf, reportFact, skippedBecause, waiterOf, type Check
 import {
   ECH_PAGE,
   ENGINE_FACTS_PAGE,
+  capabilityScript,
+  capabilityVerdict,
   FORM_VALUE,
   PHONE,
   deviceReadScript,
@@ -150,6 +153,9 @@ export async function smokeEngineFacts(ctx: SmokeContext, check: CheckFn, facts:
 
     // 94. WebGPU
     await measure('webgpu', 'WebGPU in a page', async () => webGpuVerdict(await page.wc.executeJavaScript(webGpuScript(), true)))
+
+    // 96. the capability APIs
+    await measure('capabilities', 'the capability APIs a page sees', async () => capabilityVerdict(await page.wc.executeJavaScript(capabilityScript(), true)))
 
     // 78. the device mode
     await measure('deviceMode', 'the emulation of a phone', async () => {

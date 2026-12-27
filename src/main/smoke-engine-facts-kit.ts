@@ -105,6 +105,20 @@ export function webGpuVerdict(answer: unknown): FactVerdict {
   return { ok: true, state: adapter['fallback'] === true ? 'software-device' : 'hardware-device', detail: `${named}; fallback ${String(adapter['fallback'])}; ${String(answer['features'])} feature(s); a device was made` }
 }
 
+// ---------------------------------------------------------------- 96. capability APIs ----------------------------------------------------------------
+
+export const CAPABILITY_APIS = ['gamepad', 'webShare', 'contactPicker', 'openFilePicker', 'directoryPicker'] as const
+
+/** Whether a page sees each API. Seeing it does not say it works: nothing is shared, picked or read. */
+export const capabilityScript = (): string => `({ gamepad: typeof navigator.getGamepads === 'function', webShare: typeof navigator.share === 'function', contactPicker: 'contacts' in navigator, openFilePicker: typeof window.showOpenFilePicker === 'function', directoryPicker: typeof window.showDirectoryPicker === 'function' })`
+
+export function capabilityVerdict(answer: unknown): FactVerdict {
+  if (!isRecord(answer) || CAPABILITY_APIS.some((name) => typeof answer[name] !== 'boolean')) return unreadable('capability APIs', answer)
+  const absent = CAPABILITY_APIS.filter((name) => answer[name] !== true)
+  const detail = CAPABILITY_APIS.map((name) => `${name} ${String(answer[name])}`).join(', ')
+  return { ok: true, state: absent.length === 0 ? 'all-present' : `absent: ${absent.join(', ')}`, detail }
+}
+
 // ---------------------------------------------------------------- 78. the device mode ----------------------------------------------------------------
 
 /** The page the measures run in. Without its `meta viewport`, a page under mobile emulation lays out 980 pixels wide whatever the screen asked for. */

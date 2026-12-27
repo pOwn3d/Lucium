@@ -1,6 +1,7 @@
 // The settings of the user: every key of `Settings`, with the types and the bounds of their values. The default of each one is in
 // model-defaults.ts. Moved out of model.ts as it was; model.ts still exports all of it.
 
+import type { GpuChoice } from './gpu-choice'
 import type { ReaderTheme, ReaderThemeRef } from './reader-theme'
 import type { Rect } from './window-layout'
 import type { Density, Shape } from './density'
@@ -433,6 +434,10 @@ export interface Settings {
   httpsUpgrade: boolean
   /** « Ne plus me le dire » on the notice that Lucium draws without the graphics card (main/shell/software-rendering.ts). */
   softwareNoticeMuted: boolean
+  /** « Dessiner sans la carte graphique » (main/engine/software-drawing.ts): taken at the next launch. Off; this machine's own, never synchronized. */
+  softwareDrawing: boolean
+  /** « Carte graphique » (shared/gpu-choice.ts): taken at the next launch. « Automatique » asks for nothing; this machine's own, never synchronized. */
+  gpuChoice: GpuChoice
   /** Send `Sec-GPC: 1` with every request (Global Privacy Control). */
   sendGpc: boolean
   /** Remove the known tracking parameters (`utm_*`, `fbclid`, `gclid`…) from the addresses a navigation goes to. */

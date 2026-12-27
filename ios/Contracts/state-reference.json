@@ -542,6 +542,8 @@
       "shown": 0
     },
     "softwareNoticeMuted": false,
+    "softwareDrawing": false,
+    "gpuChoice": "auto",
     "httpsUpgrade": true,
     "sendGpc": true,
     "stripTrackingParams": true,
