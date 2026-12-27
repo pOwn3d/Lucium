@@ -23,7 +23,7 @@ Aperçu avant impression, pastille « Fenêtre flottante » sur les vidéos, bar
 
 ### Changements
 
-- **Barre d’annotation de page** : en rangée en haut par défaut (une position choisie est gardée) ; un clic sur la poignée ouvre ses options ; formes du laser dans un menu nommé, épaisseur affichée avec la couleur.
+- **Barre d’annotation de page** : en rangée en haut pour les nouveaux profils (les autres gardent leur position) ; un clic sur la poignée ouvre ses options ; formes du laser dans un menu nommé, épaisseur affichée avec la couleur.
 - **Tout effacer dans les annotations** : effacé tout de suite, avec « Annuler » qui rend à chaque page ses traits.
 - **Adresses en ligne de commande** : sur Mac, les adresses web données au premier lancement du programme s’ouvrent désormais, comme celles d’un second lancement.
 - **Ajout d’une extension** : « Annuler » a le focus, la feuille dit que Lucium ne peut pas limiter l’extension à certains sites, et où la désactiver ensuite.
@@ -41,7 +41,7 @@ Aperçu avant impression, pastille « Fenêtre flottante » sur les vidéos, bar
 - **Onglets morts** : la feuille dit combien d’onglets ne se sont pas chargés, montre chaque raison en pastille, propose « Plus tard », et un clic sur une ligne montre l’onglet.
 - **Barre latérale masquée** : les boutons de fenêtre restent en haut à gauche, devant la barre d’outils.
 - **Fenêtre étroite** : sous 900 pixels la barre latérale prend sa largeur minimale, sous 760 elle passe en icônes, sans changer votre réglage.
-- **Menu du bouton ☰** : les commandes courantes au premier niveau, puis « Tous les menus ». Sous Windows et Linux, Alt+F ou F10 l’ouvre ; Alt seul n’est plus intercepté.
+- **Menu du bouton ☰** : les commandes courantes au premier niveau, puis « Tous les menus ». Sous Windows et Linux, Alt+F ou F10 l’ouvre.
 - **Barre des menus sous Linux** : masquée par défaut ; les menus sont sous ☰ et un réglage garde la barre affichée.
 - **Demandes d’une page** : la bulle sort du bouclier de la barre d’adresse.
 - **Glisser pour scinder** : l’onglet déplacé est entouré, et plus d’aplat sombre quand la page n’a pas d’image.
@@ -49,9 +49,9 @@ Aperçu avant impression, pastille « Fenêtre flottante » sur les vidéos, bar
 - **Téléchargements** : « Bibliothèque de fichiers » et « Effacer la liste » sont au pied du panneau, et un fichier terminé montre un dossier.
 - **Connexion au proxy** : la fenêtre est voilée, un œil affiche le mot de passe, et il peut être retenu en mémoire jusqu’à la fermeture de Lucium.
 - **Demandes d’un site** : le bouton dit « Toujours autoriser » quand la case est cochée, et la case dit ce qui se passe sans elle.
-- **Aperçu d’un lien** : le raccourci est à côté du bouton « Ouvrir en onglet ».
+- **Aperçu d’un lien** : le raccourci est à côté du bouton « Ouvrir dans un onglet ».
 - **Recherches par mot-clé** : un champ de recherche et une liste triée par nom.
-- **Barre de commandes** : une seule « Taille » à quatre paliers ; la largeur en pourcentage et la taille « Immense » disparaissent.
+- **Barre de commandes** : une seule « Taille » à quatre paliers ; la largeur en pourcentage et la taille « Maximale » disparaissent.
 - **Rechercher dans la page** : la casse et le mot entier sont toujours dans la barre, les touches de l’occurrence suivante et précédente sont écrites sous le champ, et ⌘G garde ces options.
 - **Réglages dans la barre de commandes** : les endroits que les mots désignent sont listés sous « Réglages » avec leur chemin, avant les actions, et la recherche sur le web vient en dernier.
 - **Mode lecture** : la barre porte « Texte », « Thème » et « Focus de ligne » ; chaque réglage est dans un panneau, sous son nom et avec sa valeur.
@@ -82,7 +82,6 @@ Aperçu avant impression, pastille « Fenêtre flottante » sur les vidéos, bar
 
 - **Contraste élevé du système** : « À propos », la page Extensions, la vidéo flottante, la fenêtre d’appel et les barres de dessin suivent maintenant les couleurs du système, et les couleurs de trait restent visibles.
 - **Nommer un dossier ou un profil sur iPhone et iPad** : le bouton qui valide se distingue maintenant d’« Annuler ».
-- **Nommer sur iPhone et iPad, en sombre comme en clair** : le texte du bouton « Enregistrer » est de nouveau lisible.
 - **Mots entiers en très grand texte sur iPhone et iPad** : les réglages, la synchronisation, le moteur de recherche, les licences et la liste des onglets ne coupent plus leurs mots.
 - **Grands textes sur iPhone et iPad** : les noms de sites affichés dans les onglets, l’historique, les messages, les listes et les pages d’erreur ne sont plus coupés par une césure, ni « Terminé » dans les onglets.
 - **Effacer les données d’un site sur iPhone et iPad** : Lucium vérifie maintenant pendant deux secondes et efface aussi une entrée de cache apparue juste après l’effacement.
@@ -93,7 +92,6 @@ Aperçu avant impression, pastille « Fenêtre flottante » sur les vidéos, bar
 - **Messages en vue scindée** : ils ne recouvrent plus la barre de répartition.
 - **Raccourci pour ce site** : une adresse locale en http:// est acceptée.
 - **Menu d’une page** : le menu du clic droit reste dans la page, sans recouvrir la barre d’outils ni la barre latérale.
-- **Trouver et remplacer** : l’invite du champ de recherche n’est plus coupée par le compteur « 0 sur 0 ».
 - **Recherche « police » dans les Réglages** : la réponse ne dit plus qu’il n’y a pas de choix de police au-dessus du réglage « Police des pages ».
 - **Panneau du site** : il s’ouvre désormais sous le bouclier de l’adresse, la flèche sur lui, et non plus à l’extrémité droite de la fenêtre.
 - **Gestionnaire de tâches et fenêtres privées** : la page d’une fenêtre privée ou invité peut être arrêtée, avec un avertissement si un formulaire est en cours de saisie.

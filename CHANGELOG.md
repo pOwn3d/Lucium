@@ -29,7 +29,7 @@ Print preview, a floating-window button on videos, a redrawn command bar, sheets
 
 ### Changed
 
-- **Page annotation bar**: a row at the top by default (a position you chose is kept); a click on the grip opens its options; laser looks in a named menu, thickness shown with the colour.
+- **Page annotation bar**: a row at the top for new profiles (the others keep their position); a click on the grip opens its options; laser looks in a named menu, thickness shown with the colour.
 - **Clear all annotations**: cleared at once, with an Undo that gives every page its marks back.
 - **Addresses on the command line**: on a Mac, the web addresses given to the first launch of the program now open, as those of a second launch already did.
 - **Adding an extension**: “Cancel” has the focus, the sheet says Lucium cannot limit the extension to certain sites, and where to turn it off later.
@@ -47,7 +47,7 @@ Print preview, a floating-window button on videos, a redrawn command bar, sheets
 - **Dead tabs**: the sheet says how many tabs did not load, shows each reason as a tag, has a “Later” button, and a click on a row shows the tab.
 - **Hidden sidebar**: the window buttons stay at the top left, before the toolbar.
 - **Narrow window**: under 900 pixels the sidebar takes its narrowest width, under 760 it becomes icons, without changing your setting.
-- **The ☰ button menu**: everyday commands at the first level, then “All menus”. On Windows and Linux, Alt+F or F10 opens it; Alt alone is no longer intercepted.
+- **The ☰ button menu**: everyday commands at the first level, then “All menus”. On Windows and Linux, Alt+F or F10 opens it.
 - **Menu bar on Linux**: hidden by default; the menus are under ☰ and a setting keeps the bar shown.
 - **Questions from a page**: the bubble hangs from the shield of the address bar.
 - **Drag to split**: the tab on its way is outlined, and no dark slab when the page has no picture.
@@ -57,7 +57,7 @@ Print preview, a floating-window button on videos, a redrawn command bar, sheets
 - **Site requests**: the button says “Always allow” when the box is ticked, and the box says what happens without it.
 - **Link preview**: the shortcut is beside the “Open in a tab” button.
 - **Keyword searches**: a search field and a list sorted by name.
-- **Command bar**: a single “Size” with four steps; the width in percent and the “Huge” size are gone.
+- **Command bar**: a single “Size” with four steps; the width in percent and the “Largest” size are gone.
 - **Find in page**: case and whole words are always in the bar, the keys of next and previous are written under the field, and ⌘G keeps these options.
 - **Settings in the command bar**: the places the words name are listed under “Settings” with their path, ahead of the commands, and the web search comes last.
 - **Reader mode**: the bar holds “Text”, “Theme” and “Line focus”; each setting is in a panel, under its name and with its value.
@@ -88,7 +88,6 @@ Print preview, a floating-window button on videos, a redrawn command bar, sheets
 
 - **System high contrast**: About, the Extensions page, the floating video, the call window and the drawing bars now follow the system colours, and the chosen stroke colours stay visible.
 - **Naming a folder or a profile on iPhone and iPad**: the button that confirms now stands out from “Cancel”.
-- **Naming on iPhone and iPad, in dark and light**: the words of the “Save” button can be read again.
 - **Whole words at the largest text sizes on iPhone and iPad**: settings, synchronization, search engine, licenses and the list of tabs no longer cut their words.
 - **Large text on iPhone and iPad**: site names in tabs, history, messages, lists and error pages are no longer hyphenated, nor is “Done” in the tabs.
 - **Clearing a site's data on iPhone and iPad**: Lucium now keeps checking for two seconds and also erases a cache entry that shows up just after the erasure.
@@ -99,7 +98,6 @@ Print preview, a floating-window button on videos, a redrawn command bar, sheets
 - **Messages in a split view**: they no longer cover the layout bar.
 - **Shortcut for this site**: a local http:// address is accepted.
 - **Menu of a page**: the right-click menu stays over the page, without covering the toolbar or the sidebar.
-- **Find and replace**: the hint of the search field is no longer cut by the “0 of 0” counter.
 - **Searching “font” in the Settings**: the answer no longer says there is no choice of font above the “Page font” setting.
 - **Site panel**: it now opens under the shield of the address, with its pointer on it, not at the right end of the window.
 - **Task manager and private windows**: a page of a private or guest window can now be ended, after a warning if a form is being filled.
