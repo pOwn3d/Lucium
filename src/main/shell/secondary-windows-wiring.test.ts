@@ -84,6 +84,28 @@ describe('the layout bar of a split view of two: the shell and the interface lay
   })
 })
 
+describe('« Fenêtre à taille arrondie » outside the tabs', () => {
+  const rounded: SidebarState = { ...base, settings: { ...base.settings, roundedWindow: true } }
+
+  it('rounds the page of the docked panel, and counts its bands among those of the window', () => {
+    const panel = { x: 1000, y: 60, width: 390, height: 820 }
+    const show = vi.fn()
+    const t = laidOut(rounded, { frame: () => ({ stage: STAGE, panel }), webPanel: { page: { show } }, pageZoomOf: () => 1, roundedRooms: [], publish: vi.fn(), roundedPage: shell['roundedPage'] })
+    shell['layout']!.call(t.fake.self)
+    const page = { x: 1095, y: 70, width: 200, height: 800 }
+    expect(show.mock.lastCall?.[0]).toEqual(page)
+    expect((t.fake.self as unknown as { roundedRooms: unknown[] }).roundedRooms).toContainEqual({ room: panel, page })
+  })
+
+  it('rounds the previewed page inside the card of Glance', () => {
+    const rect = { x: 200, y: 60, width: 800, height: 600 }
+    const peekPage = { show: vi.fn(), raise: vi.fn() }
+    const t = laidOut(rounded, { peek: { page: peekPage, url: 'https://news.test/x' }, overlayRequest: { panel: 'peek', rect, stage: STAGE }, peekRect: () => rect, overlayBounds: () => STAGE, pageZoomOf: () => 1, roundedRooms: [], publish: vi.fn() })
+    shell['layout']!.call(t.fake.self)
+    expect(peekPage.show).toHaveBeenCalledWith({ x: 300, y: 128, width: 600, height: 500 }, PEEK_PAGE_RADIUS)
+  })
+})
+
 describe('"Volet fermé" and its "Annuler"', () => {
   it('has the shell tell the closing of a pane, from the state before and the state after the action, with the action that puts it back', () => {
     let state = splitState

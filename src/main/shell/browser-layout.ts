@@ -295,12 +295,15 @@ export abstract class BrowserLayout extends BrowserPages {
   /** The rooms of the pages laid out rounded, as the interface was last told (`publish`). */
   protected roundedRooms: RoundedRoom[] = []
 
-  /** Where the page of this tab goes in `room`: rounded when the setting asks for it (shared/rounded-window.ts), and then noted in `rooms`. */
-  private roundedPage(tabId: string, room: Bounds, rooms: RoundedRoom[], fullscreen = false): Bounds {
+  /**
+   * Where the page of this tab goes in `room`: rounded when the setting asks for it (shared/rounded-window.ts), and then noted in `rooms`. `null`: the
+   * page of the docked panel, which is no tab and has no zoom of its own.
+   */
+  private roundedPage(tabId: string | null, room: Bounds, rooms: RoundedRoom[], fullscreen = false): Bounds {
     const { roundedWindow, roundedWindowFullscreen } = this.store.get().settings
     // « Aperçu mobile » gives the page a phone's size already.
-    if (!roundedWindow || (fullscreen && !roundedWindowFullscreen) || (!fullscreen && this.leader.phoneTabs.has(tabId))) return room
-    const page = roundedBounds(room, this.pageZoomOf(tabId))
+    if (!roundedWindow || (fullscreen && !roundedWindowFullscreen) || (!fullscreen && tabId !== null && this.leader.phoneTabs.has(tabId))) return room
+    const page = roundedBounds(room, tabId === null ? 1 : this.pageZoomOf(tabId))
     if (page.width !== room.width || page.height !== room.height) rooms.push({ room: this.toCss(room), page: this.toCss(page) })
     return page
   }
@@ -703,7 +706,7 @@ export abstract class BrowserLayout extends BrowserPages {
     // Where the pages of the tabs on screen go: the store of the Extensions page is drawn inside one of them.
     const shown = new Map<string, Bounds>()
     const rooms: RoundedRoom[] = []
-    const placed = (tabId: string, room: Bounds, fullscreen = false): Bounds => (settings.roundedWindow ? this.roundedPage(tabId, room, rooms, fullscreen) : room)
+    const placed = (tabId: string | null, room: Bounds, fullscreen = false): Bounds => (settings.roundedWindow ? this.roundedPage(tabId, room, rooms, fullscreen) : room)
     // A page in HTML full screen fills the window, above everything else (the sidebar, the docked panel and the floating sidebar stay under it or away).
     const fullscreenPage = this.fullscreenTab !== null ? this.pages.get(this.fullscreenTab) : undefined
     if (fullscreenPage) {
@@ -738,13 +741,14 @@ export abstract class BrowserLayout extends BrowserPages {
     }
 
     this.storeViews.layout(shown)
+    // Before the rooms are published: the bands of the docked panel are among them.
+    const docked = this.sidePanel?.page ?? this.webPanel?.page
+    if (docked && frame.panel && !fullscreenPage) docked.show(placed(null, frame.panel), sharp)
+
     if ((settings.roundedWindow || rooms.length > 0 || this.roundedRooms.length > 0) && JSON.stringify(rooms) !== JSON.stringify(this.roundedRooms)) {
       this.roundedRooms = rooms
       queueMicrotask(() => this.publish())
     }
-
-    const docked = this.sidePanel?.page ?? this.webPanel?.page
-    if (docked && frame.panel && !fullscreenPage) docked.show(frame.panel, sharp)
 
     // Showing the real sidebar ends the floating one: it must not come back by itself the next time the sidebar is hidden.
     if (settings.sidebarVisible && this.floatVisible) {
@@ -794,7 +798,9 @@ export abstract class BrowserLayout extends BrowserPages {
 
     if (this.peek && this.overlayRequest?.panel === 'peek') {
       // Inside the 2 px edge the card has in the colour of the space, under its 40 px header; the corners follow the edge's inner curve.
-      this.peek.page.show(peekPageRect(this.peekRect(), scaled(PEEK_HEADER_HEIGHT, k), scaled(PEEK_BORDER, k)), scaled(PEEK_PAGE_RADIUS, k))
+      const inside = peekPageRect(this.peekRect(), scaled(PEEK_HEADER_HEIGHT, k), scaled(PEEK_BORDER, k))
+      // The card itself shows around a rounded page: it is the band.
+      this.peek.page.show(settings.roundedWindow ? roundedBounds(inside, 1) : inside, scaled(PEEK_PAGE_RADIUS, k))
       // Above the overlay's dimmed backdrop, so the preview is neither dimmed nor click-through.
       this.peek.page.raise()
     }

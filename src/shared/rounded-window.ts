@@ -12,6 +12,12 @@ export interface RoundedRoom {
   page: Box
 }
 
+/** The page of a window whose interface is not scaled (mini window, application window), and the bands it leaves when it lost size. */
+export function roundedPlace(room: Box, zoom: number): { page: Box; rounded?: RoundedRoom } {
+  const page = roundedBounds(room, zoom)
+  return page.width === room.width && page.height === room.height ? { page } : { page, rounded: { room, page } }
+}
+
 /** The page inside `pane`. `zoom` is the page's own (its CSS pixel in points). A side shorter than one step is kept as it is. */
 export function roundedBounds(pane: Box, zoom: number): Box {
   const side = (points: number, step: number): number => {

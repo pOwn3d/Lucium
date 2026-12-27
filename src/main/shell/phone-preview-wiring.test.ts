@@ -209,6 +209,35 @@ describe('« Aperçu mobile » in the window', () => {
     expect(w.shownAt(blank)).toMatchObject({ width: 1000, height: 875 })
   })
 
+  it('rounds each pane of a split view', () => {
+    const w = twoTabs()
+    w.run({ type: 'settings/update', patch: { roundedWindow: true } })
+    w.run({ type: 'split/create', tabId: w.phone, withTabId: w.other })
+    w.run({ type: 'tab/select', id: w.phone })
+    w.call('layout')
+    for (const id of [w.phone, w.other]) expect(w.shownAt(id)).toMatchObject({ width: 400, height: 800 })
+  })
+
+  // The bands are drawn by the interface: it is told when they appear, and when they go.
+  it('publishes the rooms of the rounded pages once the window is laid out', async () => {
+    const w = twoTabs()
+    const publish = w.own['publish'] as ReturnType<typeof vi.fn>
+    w.run({ type: 'settings/update', patch: { roundedWindow: true } })
+    w.zoom.of = 1.25
+    w.call('layout')
+    await Promise.resolve()
+    expect((w.self as unknown as { roundedRooms: unknown }).roundedRooms).toEqual([{ room: STAGE, page: { x: 400, y: 62, width: 1000, height: 875 } }])
+    expect(publish).toHaveBeenCalledOnce()
+    w.call('layout')
+    await Promise.resolve()
+    expect(publish).toHaveBeenCalledOnce()
+    w.run({ type: 'settings/update', patch: { roundedWindow: false } })
+    w.call('layout')
+    await Promise.resolve()
+    expect((w.self as unknown as { roundedRooms: unknown }).roundedRooms).toEqual([])
+    expect(publish).toHaveBeenCalledTimes(2)
+  })
+
   it('checks the entry of the View menu for the tab on screen only', () => {
     const w = twoTabs()
     w.own['runtime'] = { tabs: {} }

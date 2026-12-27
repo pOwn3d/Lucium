@@ -63,6 +63,13 @@ describe('a view of the mini window that listens after its state was sent', () =
     expect(container.querySelector('.la-host')?.textContent).toBe('notes.example')
   })
 
+  it('the header draws the bands around a rounded page', async () => {
+    main.state = { ...STATE, rounded: { room: { x: 0, y: 32, width: 900, height: 590 }, page: { x: 50, y: 77, width: 800, height: 500 } } }
+    const container = await page('?id=little-1')
+    const inner = container.querySelector<HTMLElement>('.rounded-room > div')!
+    expect([inner.style.left, inner.style.top, inner.style.width, inner.style.height]).toEqual(['50px', '45px', '800px', '500px'])
+  })
+
   it('the header of a site opened as an application asks for it again, and shows the name of the site', async () => {
     main.state = { ...STATE, id: 'w1', app: { name: 'Agenda' } }
     const container = await page('?id=w1&app=1')

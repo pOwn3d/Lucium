@@ -1093,3 +1093,27 @@ describe('the extensions of a mini window', () => {
     expect(t.created[0]!.contentView.removeChildView).toHaveBeenCalledWith(t.extensionViews[0])
   })
 })
+
+describe('« Fenêtre à taille arrondie » in a mini window', () => {
+  const said = (win: FakeWindow) => (win.webContents.send.mock.lastCall?.[1] as { rounded?: unknown }).rounded
+
+  it('rounds the page and tells the header where the bands are', () => {
+    const t = setup({ roundedWindow: true })
+    t.little.open('https://mail.example/')
+    const page = { x: 50, y: 77, width: 800, height: 500 }
+    expect(t.pages[0]!.show.mock.lastCall?.[0]).toEqual(page)
+    expect(said(t.created[0]!)).toEqual({ room: { x: 0, y: 32, width: 900, height: 590 }, page })
+  })
+
+  it('follows the setting on a window already open, both ways', () => {
+    const t = setup()
+    t.little.open('https://mail.example/')
+    const whole = { x: 0, y: 32, width: 900, height: 590 }
+    expect(t.pages[0]!.show.mock.lastCall?.[0]).toEqual(whole)
+    t.store.set({ roundedWindow: true })
+    expect(t.pages[0]!.show.mock.lastCall?.[0]).toEqual({ x: 50, y: 77, width: 800, height: 500 })
+    t.store.set({ roundedWindow: false })
+    expect(t.pages[0]!.show.mock.lastCall?.[0]).toEqual(whole)
+    expect(said(t.created[0]!)).toBeUndefined()
+  })
+})

@@ -31,6 +31,7 @@ import { markPlatform, useControlsOverlay } from './window-controls'
 import './window-controls.css'
 import { iconSource } from '@shared/site-icon'
 import { ExtensionsOfWindow, PlaceExtensions } from './PlaceExtensions'
+import { RoundedBands } from './RoundedBands'
 
 lockDocumentDrops()
 
@@ -135,6 +136,7 @@ function LittleArc() {
     // The tokens read the scheme of the element: the header follows the appearance of the space, which the main button (the accent) is drawn with.
     // The component sets it, as for the cards drawn over a page: a stylesheet forces no scheme (stylesheets.test.ts, decision R6b).
     <div className={['la', appearance === 'light' && 'light', full && 'themed'].filter(Boolean).join(' ')} style={{ ...vars, colorScheme: appearance === 'light' ? 'light' : 'dark' } as CSSProperties}>
+      {state?.rounded && <RoundedBands {...state.rounded} />}
       <header className="la-header" style={{ height: LITTLE_HEADER_HEIGHT }}>
         <div className="la-field" title={state?.url}>
           <AppIcon name={host} icon={state?.faviconUrl} />
@@ -258,6 +260,7 @@ export function WebAppBar({ state, act, extensions }: { state: LittleState | nul
   const app = state?.app
   return (
     <div className="wa">
+      {state?.rounded && <RoundedBands {...state.rounded} />}
       <header className="wa-header" style={{ height: WEB_APP_HEADER_HEIGHT }}>
         {state?.addressBar ? (
           <div

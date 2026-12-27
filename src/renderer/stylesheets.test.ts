@@ -150,6 +150,7 @@ const MIGRATED: Record<string, { exempt?: RegExp[]; why?: string }> = {
   // Small sheets that never had a colour of the old names to move: listed so that one written in them tomorrow is refused like anywhere else.
   'space-image.css': {},
   'window.css': {},
+  'rounded-bands.css': {},
   // The buttons of the system over the window (Windows) and the room for the traffic lights: lengths and attributes only.
   'window-controls.css': {},
   'system-text.css': {},

@@ -97,6 +97,8 @@ export interface LittleState {
   canGoBack: boolean
   canGoForward: boolean
   spaces: Array<{ id: string; name: string; emoji: string }>
+  /** « Fenêtre à taille arrondie »: the page's place in this window and the rounded page inside it, when there are bands to draw. */
+  rounded?: RoundedRoom
   /** True while the window only holds the command bar (the first state, 490 x 329): no page yet, no header. */
   bar: boolean
   /** Set for a site opened as an application (setting `webAppWindows`): the header shows this name and icon instead of the address. */

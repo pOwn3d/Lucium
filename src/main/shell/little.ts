@@ -1,3 +1,4 @@
+import { roundedPlace } from '@shared/rounded-window'
 import { copyableUrl } from '@shared/copy-url'
 import { BrowserWindow, clipboard, dialog, ipcMain, type WebContents, type WebContentsView } from 'electron'
 import { Channel, LITTLE_HEADER_HEIGHT, LITTLE_STRIP_HEIGHT, type LittleCommand, type LittleState } from '@shared/ipc'
@@ -150,7 +151,14 @@ export class LittleArc {
       const little = [...this.windows.values()].find((w) => !w.win.isDestroyed() && w.win.id === windowId)
       return little && this.placeOf(little)
     })
-    this.unwatchPlaces = this.deps.store.subscribe?.(() => this.pushPlaces())
+    let rounded = deps.store.get().settings.roundedWindow
+    this.unwatchPlaces = this.deps.store.subscribe?.(() => {
+      this.pushPlaces()
+      // « Fenêtre à taille arrondie » switched: the pages on screen take their new place at once.
+      if (rounded === deps.store.get().settings.roundedWindow) return
+      rounded = !rounded
+      for (const little of this.windows.values()) this.layout(little)
+    })
     this.deps.engine.onExtensionsChanged?.(() => this.pushPlaces())
     ipcMain.on(Channel.littleAction, (event, id: string, command: LittleCommand) => {
       const little = typeof id === 'string' ? this.windows.get(id) : undefined
@@ -503,7 +511,15 @@ export class LittleArc {
       // The page sits under the header and over the banner of the archiving delay, both drawn by the window's own UI; once hidden, the banner leaves it its room.
       const top = LITTLE_HEADER_HEIGHT
       const bottom = little.stripHidden ? MARGIN : LITTLE_STRIP_HEIGHT
-      little.page.show({ x: MARGIN, y: top, width: Math.max(0, width - MARGIN * 2), height: Math.max(0, height - top - bottom) })
+      const room = { x: MARGIN, y: top, width: Math.max(0, width - MARGIN * 2), height: Math.max(0, height - top - bottom) }
+      // A mini window never zooms its page.
+      const place = this.deps.store.get().settings.roundedWindow ? roundedPlace(room, 1) : { page: room }
+      little.page.show(place.page)
+      if (JSON.stringify(place.rounded) !== JSON.stringify(little.state.rounded)) {
+        const { rounded: _old, ...state } = little.state
+        little.state = place.rounded ? { ...state, rounded: place.rounded } : state
+        this.push(little)
+      }
     }
     // Above the page: the tray, then the pickers over everything.
     this.layoutTray(little)

@@ -71,6 +71,8 @@ function setup(over: { createWindow?: () => FakeWindow } = {}) {
   let permissions = 0
   const siteZoom: Record<string, number> = {}
   let focused = 0
+  const rounded = { on: false }
+  const listeners: Array<() => void> = []
   const popover = { webContents: { id: 999, focus: vi.fn(), send: vi.fn(), close: vi.fn(), isDestroyed: () => false }, setBounds: vi.fn() }
   const engine = {
     createPage: (opts: { id: string; profileId: string; windowId?: string }, events: PageEvents) => {
@@ -97,7 +99,10 @@ function setup(over: { createWindow?: () => FakeWindow } = {}) {
   const browser = { dispatch: (a: Action) => dispatched.push(a), showToast: (m: string) => toasts.push(m), hideAdsOn: vi.fn(), forgetBlockerCss: vi.fn() }
   const apps = new WebAppWindows({
     engine,
-    store: { get: () => ({ settings: { keyBindings: {}, stripCopiedLinks: false, siteZoom } }) } as never,
+    store: {
+      get: () => ({ settings: { keyBindings: {}, stripCopiedLinks: false, siteZoom, roundedWindow: rounded.on } }),
+      subscribe: (listener: () => void) => (listeners.push(listener), () => undefined)
+    } as never,
     popupMenu: (_win, items, at) => void menus.push({ items, at }),
     openSitePermissions: () => void permissions++,
     browser: browser as never,
@@ -111,7 +116,11 @@ function setup(over: { createWindow?: () => FakeWindow } = {}) {
       return f.win
     }
   })
-  return { popover, engine, apps, windows, trusted, fakes, pages, dispatched, toasts, focused: () => focused, browser, menus, siteZoom, permissions: () => permissions }
+  const round = (on: boolean): void => {
+    rounded.on = on
+    for (const listener of listeners) listener()
+  }
+  return { round, popover, engine, apps, windows, trusted, fakes, pages, dispatched, toasts, focused: () => focused, browser, menus, siteZoom, permissions: () => permissions }
 }
 
 const request = (over: Partial<WebAppRequest> = {}): WebAppRequest => ({ url: 'https://mail.example.com/inbox', name: 'Mail', icon: 'https://mail.example.com/i.png', profileId: 'travail', spaceId: 'space-a', ...over })
@@ -468,6 +477,40 @@ describe('the header of an application window (mock-up WA01)', () => {
     send(t, t.fakes[0]!, 'webapp-1', 'copy-url')
     await vi.waitFor(() => expect(last(t).notice).toEqual({ text: 'Adresse copiée', copied: true }))
     expect(electron.clipboard.writeText).toHaveBeenLastCalledWith('https://mail.example.com/inbox')
+  })
+})
+
+describe('« Fenêtre à taille arrondie » in an application window', () => {
+  const said = (t: ReturnType<typeof setup>) => (t.fakes[0]!.webContents.sent.filter(([channel]) => channel === Channel.littleState).at(-1)![1] as { rounded?: unknown }).rounded
+  const whole = { x: 0, y: 38, width: 1000, height: 662 }
+
+  it('rounds the page and tells the header where the bands are', () => {
+    const t = setup()
+    t.round(true)
+    t.apps.open(request())
+    const page = { x: 0, y: 69, width: 1000, height: 600 }
+    expect(t.pages[0]!.page.shownAt).toEqual(page)
+    expect(said(t)).toEqual({ room: whole, page })
+  })
+
+  it('follows the setting on a window already open, both ways', () => {
+    const t = setup()
+    t.apps.open(request())
+    t.round(true)
+    expect(t.pages[0]!.page.shownAt).toEqual({ x: 0, y: 69, width: 1000, height: 600 })
+    t.round(false)
+    expect(t.pages[0]!.page.shownAt).toEqual(whole)
+    expect(said(t)).toBeUndefined()
+  })
+
+  it('counts the steps in the pixels of the zoomed page, at the opening as after a choice in the menu', () => {
+    const t = setup()
+    t.round(true)
+    t.siteZoom['mail.example.com'] = 1.1
+    const id = t.apps.open(request())!
+    expect(t.pages[0]!.page.shownAt).toEqual({ x: 60, y: 39, width: 880, height: 660 })
+    ;(t.apps as unknown as { zoom(app: unknown, step: number): void }).zoom((t.apps as unknown as { windows: Map<string, unknown> }).windows.get(id), 0)
+    expect(t.pages[0]!.page.shownAt).toEqual({ x: 0, y: 69, width: 1000, height: 600 })
   })
 })
 

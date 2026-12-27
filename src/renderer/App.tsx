@@ -1,4 +1,5 @@
 import { useAppMenuKey } from './AppMenuButton'
+import { RoundedBands } from './RoundedBands'
 import { CallAway } from './CallAway'
 import { useSidebarWidth, useWindowWidth } from './window-width'
 import { activeTab } from '@shared/sidebar'
@@ -412,11 +413,8 @@ function Shell({ snapshot, systemDark, systemLook }: { snapshot: UiSnapshot; sys
   return (
     <div className={`shell ${appearance}${look} ${right ? 'sidebar-right' : ''}`} style={controls ? ({ ...style, '--card-gap-right': `${cardGap}px` } as CSSProperties) : style}>
       {sidebar}
-      {/* « Fenêtre à taille arrondie »: the bands around a rounded page, and the line where it stops. */}
-      {snapshot.roundedRooms?.map(({ room, page }, i) => (
-        <div key={i} className="rounded-room" aria-hidden="true" style={{ left: room.x, top: room.y, width: room.width, height: room.height }}>
-          <div style={{ left: page.x - room.x, top: page.y - room.y, width: page.width, height: page.height }} />
-        </div>
+      {snapshot.roundedRooms?.map((rounded, i) => (
+        <RoundedBands key={i} {...rounded} />
       ))}
       {dock && (
         <SidePanelFrame sites={panelSites} nav={panelNav} lights={lights} name={dock.name} width={panelWidth} margin={margin} panelAtLeft={right} onClose={() => act.closeSidePanel()} onWidth={(sidePanelWidth) => void act.dispatch({ type: 'settings/update', patch: { sidePanelWidth } })} />
