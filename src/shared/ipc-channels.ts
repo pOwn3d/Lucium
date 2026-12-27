@@ -44,6 +44,7 @@ export const Channel = {
   setShieldAt: 'lucium:set-shield-at',
   /** « Surveiller la page actuelle » of the Settings: no argument, the main process reads the tab on screen. */
   watchCurrentPage: 'lucium:watch-current-page',
+  restartForGraphics: 'lucium:restart-for-graphics',
   downloadAction: 'lucium:download-action',
   /** A finished download dragged out of the window: its id, never a path. */
   dragDownload: 'lucium:drag-download',

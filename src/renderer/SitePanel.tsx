@@ -11,6 +11,7 @@ import { isJavascriptOff, javascriptHostOf } from '@shared/site-javascript'
 import { isUnreadOff } from '@shared/unread-sites'
 import { siteMuteRuleOf } from '@shared/muted-sites'
 import { SITE_LANGUAGES, siteLanguageOf } from '@shared/site-language'
+import { genericLocaleFor } from '@shared/fingerprint'
 import { languageName } from '@shared/translate-quick'
 import { AUTOPLAY_LABELS, autoplayHostOf, autoplayModeFor, siteAutoplayOf, type AutoplayMode } from '@shared/autoplay'
 import { BOOST_NAME_MAX } from '@shared/boost-share'
@@ -25,6 +26,7 @@ import { Icon } from './ui/Icon'
 import { SizedIcon } from './ui/SizedIcon'
 import { Shields } from './Shields'
 import { SitePermissionRows } from './SitePermissions'
+import { Select } from './ui/Select'
 import './site-panel.css'
 import { settingsPath } from '@shared/settings-path'
 import { PLATFORM_FACTS, platformOf } from '@shared/platform'
@@ -36,18 +38,19 @@ import { siteActions, type SiteActionId } from '@shared/site-actions'
  * drawn for this page; the rules of the menu are left out). Each has the icon of the family that the menu gives it. The translate and JSON tools also follow their
  * own setting (Réglages › Outils web, Traduction): the main process refuses their panels when the function is off, whoever asks.
  */
-const SITE_TILES: Record<SiteActionId, { title: () => string; icon: string }> = {
-  find: { title: () => t('cmd.rechercher-dans-la-page'), icon: 'search' },
+// `short`: the word on a tile whose full name takes two lines; the full name is then its accessible name and its tooltip.
+const SITE_TILES: Record<SiteActionId, { title: () => string; short?: () => string; icon: string }> = {
+  find: { title: () => t('cmd.rechercher-dans-la-page'), short: () => t('site-panel.rechercher'), icon: 'search' },
   translate: { title: () => t('translate.translate'), icon: 'translate' },
   'translate-text': { title: () => t('cmd.traduire-du-texte'), icon: 'translate' },
   'translate-zone': { title: () => t('cmd.traduire-une-zone'), icon: 'capture-area' },
   capture: { title: () => t('toolbar.capturer'), icon: 'capture' },
-  annotate: { title: () => t('toolbar.annoter-la-page-titre'), icon: 'annotate' },
+  annotate: { title: () => t('toolbar.annoter-la-page-titre'), short: () => t('site-panel.annoter'), icon: 'annotate' },
   json: { title: () => t('json-panel.titre'), icon: 'json' },
   tweak: { title: () => t('toolbar.retoucher-ce-site'), icon: 'brush' },
   share: { title: () => t('toolbar.partager'), icon: 'share' },
   notes: { title: () => t('toolbar.toutes-les-notes'), icon: 'document' },
-  split: { title: () => t('toolbar.ajouter-une-vue-scindee'), icon: 'split' },
+  split: { title: () => t('toolbar.ajouter-une-vue-scindee'), short: () => t('site-panel.vue-scindee'), icon: 'split' },
   qr: { title: () => t('menu.code-qr-de-cette-page'), icon: 'qr' }
 }
 
@@ -59,8 +62,8 @@ const ROW_GLYPHS = {
   erase: 'trash',
   onClose: 'clean',
   speaker: 'sound',
-  language: 'translate',
-  sound: 'sound',
+  language: 'globe',
+  sound: 'play',
   code: 'code',
   copy: 'copy',
   bell: 'bell',
@@ -81,6 +84,9 @@ const AUTOPLAY_CYCLE: Array<AutoplayMode | null> = [null, 'allow', 'block']
 
 /** The choices of the readable-mode row, in the order a click goes through them: the default, then the site's own. */
 const READABLE_CYCLE: Array<ReadableMode | null> = [null, 'dark', 'light', 'original']
+
+/** A language as an entry of a list: French and Spanish write its name in lower case in a sentence. */
+const listedName = (code: string): string => languageName(code).replace(/^./u, (first) => first.toLocaleUpperCase())
 
 /**
  * A section of the panel: a title that says what is inside, folds on a click, and keeps nothing mounted while it is folded. Its header has no tooltip:
@@ -206,6 +212,8 @@ export function SitePanel({ closing = false }: { closing?: boolean }) {
   const ownAutoplay = siteAutoplayOf(state.settings.siteAutoplay, tab.url)
   const ownLanguage = siteLanguageOf(state.settings.siteLanguage, tab.url)
   const effectiveAutoplay = autoplayModeFor(state.settings, tab.url)
+  // What a site is asked in while it has no choice: the language of the application (navigator.language), or English under the generic locale.
+  const luciumLanguage = genericLocaleFor(state.settings, tab.url) ? 'en' : (navigator.language.split('-')[0] ?? 'en')
   const nextAutoplay = AUTOPLAY_CYCLE[(AUTOPLAY_CYCLE.indexOf(ownAutoplay) + 1) % AUTOPLAY_CYCLE.length] ?? null
   // What a private tab visits is not written to the settings: no per-site choice is offered for it.
   const clearable = !snapshot.private && tab.private !== true && clearHostOfUrl(tab.url) !== null
@@ -282,9 +290,9 @@ export function SitePanel({ closing = false }: { closing?: boolean }) {
 
       <div className="scc-tiles">
         {tiles.map((id) => (
-          <button key={id} className="scc-tile" aria-label={SITE_TILES[id].title()} aria-haspopup={id === 'capture' ? 'menu' : undefined} onClick={() => run(id)}>
+          <button key={id} className="scc-tile" aria-label={SITE_TILES[id].title()} title={SITE_TILES[id].short ? SITE_TILES[id].title() : undefined} aria-haspopup={id === 'capture' ? 'menu' : undefined} onClick={() => run(id)}>
             <Icon name={SITE_TILES[id].icon} />
-            <span>{SITE_TILES[id].title()}</span>
+            <span>{(SITE_TILES[id].short ?? SITE_TILES[id].title)()}</span>
             {id === 'capture' && <SizedIcon name="chevron-right" size={12} className="scc-tile-more" />}
           </button>
         ))}
@@ -424,22 +432,26 @@ export function SitePanel({ closing = false }: { closing?: boolean }) {
             </button>
           )}
           {autoplayShown && (
-            <label className="scc-setting" title={t('site-panel.langue-du-site-hint')}>
+            <div className="scc-setting" title={t('site-panel.langue-du-site-hint')}>
               <Disc on={ownLanguage !== null}>
                 <RowGlyph path={ROW_GLYPHS.language} />
               </Disc>
               <span className="scc-setting-text">
-                <strong>{t('site-panel.langue-du-site')}</strong>
-                <select className="scc-language" value={ownLanguage ?? ''} onChange={(event) => void act.dispatch({ type: 'language/site', site: tab.url, language: event.target.value || null, tabId: tab.id })}>
-                  <option value="">{t('site-panel.langue-par-defaut')}</option>
-                  {SITE_LANGUAGES.map((code) => (
-                    <option key={code} value={code}>
-                      {languageName(code)}
-                    </option>
-                  ))}
-                </select>
+                <strong id="scc-language-name">{t('site-panel.langue-du-site')}</strong>
+                <span>{ownLanguage === null ? t('site-panel.langue-par-defaut') : t('site-panel.langue-choisie')}</span>
               </span>
-            </label>
+              <Select<string>
+                className="scc-language"
+                labelledBy="scc-language-name"
+                value={ownLanguage ?? ''}
+                onChange={(language) => void act.dispatch({ type: 'language/site', site: tab.url, language: language || null, tabId: tab.id })}
+                options={[
+                  { value: '', label: ownLanguage === null ? listedName(luciumLanguage) : t('site-panel.name-de-lucium', { name: listedName(luciumLanguage) }) },
+                  // Lucium's own language is the first entry already: listed twice only while it is the site's explicit choice.
+                  ...SITE_LANGUAGES.filter((code) => code !== luciumLanguage || code === ownLanguage).map((code) => ({ value: code, label: listedName(code) }))
+                ]}
+              />
+            </div>
           )}
         </SiteSection>
 

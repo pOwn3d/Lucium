@@ -577,7 +577,7 @@ export function Row({ label, hint: hintProp, info, more: moreProp, icon, childre
   )
 }
 
-export function Check({ label, hint: hintProp, info, more: moreProp, icon, checked, disabled, onChange, settingKey, changeKeys, placement, searchKey, mirror, profile, scope, isNew, shortcut, wholeHint }: { label: string; hint?: string; info?: string; more?: MoreParagraphs; icon?: ReactNode; checked: boolean; disabled?: boolean; onChange: (value: boolean) => void; isNew?: boolean; /** The help stands whole in the row, however long (the mock-ups that say a guarantee or a state there). */ wholeHint?: boolean; /** The keys of the shortcut the switch is about, drawn before it. */ shortcut?: readonly string[] } & RowMarks) {
+export function Check({ label, hint: hintProp, info, more: moreProp, icon, checked, disabled, onChange, settingKey, changeKeys, placement, searchKey, mirror, profile, scope, isNew, shortcut, wholeHint, sub }: { label: string; hint?: string; info?: string; more?: MoreParagraphs; icon?: ReactNode; checked: boolean; disabled?: boolean; onChange: (value: boolean) => void; isNew?: boolean; /** The help stands whole in the row, however long (the mock-ups that say a guarantee or a state there). */ wholeHint?: boolean; /** A switch that only means something while the one above is on: drawn indented under it. */ sub?: boolean; /** The keys of the shortcut the switch is about, drawn before it. */ shortcut?: readonly string[] } & RowMarks) {
   const { hint, more, cut } = wholeHint ? { hint: hintProp, more: moreProp, cut: false } : helpOf(hintProp, moreProp)
   const id = useId()
   const { hintId, infoId, describedBy: described } = useDescription(hint, info)
@@ -636,7 +636,7 @@ export function Check({ label, hint: hintProp, info, more: moreProp, icon, check
     )
   // The button of a result sits inside the label: a browser leaves a click on an interactive descendant to it, so the switch does not flip (OpenIn prevents the default too).
   return (
-    <label className="pref-row pref-check" {...attributes}>
+    <label className={`pref-row pref-check${sub ? ' pref-sub' : ''}`} {...attributes}>
       {icon}
       <div className="pref-label">
         {text}

@@ -60,13 +60,18 @@ describe('the headers of the sections of the site panel', () => {
 })
 
 describe('the lines of the site panel whose name is written', () => {
-  it('a tile, the row that opens the data of the site, the switch of a Tweak and « Oublier » have no tooltip, and keep their name', () => {
+  // A tile that shows a short word (« Rechercher ») has its whole name in the tooltip: there it says more than the tile.
+  it('a tile showing its whole name, the row that opens the data of the site, the switch of a Tweak and « Oublier » have no tooltip, and keep their name', () => {
     const buttons = buttonsOf(panel())
     const tiles = withClass(buttons, 'scc-tile').filter((tile) => !(attribute(tile, 'class') ?? '').includes('small'))
     expect(tiles.length).toBeGreaterThanOrEqual(1)
     for (const tile of tiles) {
-      expect(attribute(tile, 'title'), tile.text).toBeNull()
-      expect(attribute(tile, 'aria-label'), 'the name of the tile is what it shows').toBe(tile.text)
+      const name = attribute(tile, 'aria-label')!
+      const shortened = [t('cmd.rechercher-dans-la-page'), t('toolbar.annoter-la-page-titre'), t('toolbar.ajouter-une-vue-scindee')].includes(name)
+      expect(attribute(tile, 'title'), tile.text).toBe(shortened ? name : null)
+      if (!shortened) expect(name, 'the name of the tile is what it shows').toBe(tile.text)
+      // The accessible name contains the word on screen (voice control).
+      else expect(name.toLocaleLowerCase()).toContain(tile.text.toLocaleLowerCase())
     }
     const erase = buttons.find((button) => button.text.startsWith(t('site-panel.effacer-les-donnees')))
     expect(erase, 'the row « Effacer les données… »').toBeDefined()

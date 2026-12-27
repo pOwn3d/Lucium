@@ -10,6 +10,9 @@
 .print-field { display: flex; flex-direction: column; align-items: stretch; gap: var(--e-1); }
 .print-field .lu-select, .print-field .lu-select-btn { width: 100%; }
 .print-field > span { font-size: var(--t-aide); font-weight: var(--g-fort); color: var(--texte-2); }
+/* A choice of two reads as a choice: both on one rail, the chosen one raised (the plain segmented control has no rail, and the other word read as text). */
+.print-field .lu-segmented { align-self: flex-start; background: var(--surface-2); }
+.print-field .lu-segmented button[aria-checked='true'] { background: light-dark(var(--surface), var(--ligne)); box-shadow: inset 0 0 0 1px var(--ligne-forte); }
 .print-warning { margin: 0; padding: var(--e-2) var(--e-3); border-radius: var(--r-moyen); background: var(--attention-doux); color: var(--attention); font-size: var(--t-aide); }
 .print-more { border-top: 1px solid var(--ligne); padding-top: var(--e-2); }
 .print-more summary { min-height: 24px; cursor: pointer; font-weight: var(--g-fort); color: var(--texte-2); }

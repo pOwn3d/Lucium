@@ -15,6 +15,7 @@ import { showSystemNotice } from './shell/system-notice'
 import { systemDifferentiate, systemDifferentiateSource } from './shell/system-differentiate'
 import { systemScrollBars, systemScrollBarsSource } from './shell/system-scroll-bars'
 import { applyGpuChoice, applySoftwareDrawing, followGraphicsSettings, softwareDrawingChosen } from './engine/software-drawing'
+import { readGraphicsCards } from './engine/graphics-cards'
 import { applyDownloadStreams } from './engine/single-stream'
 import { HistoryBook } from './history'
 import { PageIndexBook, followIndexSettings, setPageIndex } from './page-index'
@@ -88,7 +89,7 @@ import { lastWindowClosedStep } from './window-lifecycle'
 import { installQuitFlow, prepareQuitForUpdate } from './shell/quit-flow'
 import { KEEP_WINDOWS_MARKER, keepWindowsAsked, takeKeepWindows } from './shell/keep-windows-once'
 import { RenderingWatch, setRenderingWatch } from './shell/rendering-watch'
-import { installSoftwareRendering, SoftwareRestart } from './shell/software-rendering'
+import { installSoftwareRendering, setSettingsRestart, SoftwareRestart } from './shell/software-rendering'
 import { noExtensionsFromArgv } from '@shared/launch-flags'
 import { createUpdatePreparation, flushForCopy } from './shell/update-prepare'
 import { copyProfile, copiesDirBeside } from './profile-copy'
@@ -351,6 +352,7 @@ async function main(): Promise<void> {
   const sharedStore = new StateStore(loadedState.state, statePath, undefined, { appVersion: app.getVersion() })
   // The marks of « Dessiner sans la carte graphique » and « Carte graphique » follow their settings, for the next launch.
   followGraphicsSettings(app.getPath('userData'), sharedStore, (line) => console.error(line))
+  void readGraphicsCards(app, process.platform, process.arch, (line) => console.error(line))
   // The demonstration needs a few settings of its own (the vault on, protections off for the security check): written in the temporary profile, never in another.
   if (demo) sharedStore.dispatch({ type: 'settings/update', patch: { ...demoSettingsPatch(demo), welcomeDone: true } })
   // The sign of a clean exit (shell/clean-exit.ts): still there from the last run means that run ended abnormally. The engine test runs in a data folder of its own (and opens no launch sheet).
@@ -696,6 +698,10 @@ async function main(): Promise<void> {
   const quitRestart =
     softwareRestart ??
     new SoftwareRestart({ app, args: process.argv.slice(1), system: () => systemQuit.isActive(), updateWaiting: () => installerAtQuit()?.isReady() === true || installerAtQuit()?.isInstalling() === true, log: (line) => console.error(line) })
+  // « Relancer Lucium » of the Settings (the graphics settings take effect at a launch): the same restart, the way of ⌘Q.
+  setSettingsRestart(() => {
+    if (!quitRestart.request()) windowManager.focused().browser.showToast(t('rendering.une-mise-a-jour-est-prete'))
+  })
   restartWithoutExtensions = () => {
     if (!quitRestart.request({ withoutExtensions: true })) windowManager.focused().browser.showToast(t('rendering.une-mise-a-jour-est-prete'))
   }

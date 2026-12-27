@@ -29,6 +29,7 @@ vi.mock('./api', () => ({
 
 import { SitePanel } from './SitePanel'
 import { iconShapes } from './ui/Icon'
+import { dropDowns } from './render.test-support'
 
 const ctx = { now: 1, newId: (() => { let n = 0; return () => `id${++n}` })() }
 
@@ -111,14 +112,15 @@ describe('the actions of the site panel', () => {
     expect(labels).toContain('Partager')
   })
 
-  it('are buttons whose accessible name is what they show, with no tooltip, each with an icon that is hidden from screen readers', () => {
+  it('show a short word where the name takes two lines, the whole name being the accessible name and the tooltip; an icon hidden from screen readers', () => {
     const markup = page({ notes: true, notesListButton: true, translateLocal: true, qrCode: true })
     const tiles = [...markup.matchAll(/<button class="scc-tile"[^>]*>.*?<\/button>/g)].map((m) => m[0])
     expect(tiles.length).toBe(11)
     for (const tile of tiles) {
       const name = /aria-label="([^"]*)"/.exec(tile)![1]!
-      expect(tile, name).not.toMatch(/\stitle=/)
-      expect(tile, name).toContain(`<span>${name}</span>`)
+      const short = ({ 'Rechercher dans la page': 'Rechercher', 'Annoter la page': 'Annoter', 'Ajouter une vue scindée': 'Vue scindée' } as Record<string, string>)[name]
+      expect(/\stitle="([^"]*)"/.exec(tile)?.[1], name).toBe(short ? name : undefined)
+      expect(tile, name).toContain(`<span>${short ?? name}</span>`)
       expect(tile, name).toContain('aria-hidden="true"')
     }
   })
@@ -373,5 +375,34 @@ describe('the look of the panel (design of the refonte, T22)', () => {
 describe('the colour of the action tiles', () => {
   it('lays a little of the ink on the fill, so a tile is lighter than a dark card and darker than a light one', () => {
     for (const rule of ['.scc-tiles .scc-tile { background: color-mix(in srgb, var(--text) 6%, var(--scc-fill)); }', '.scc-tiles .scc-tile:hover { background: color-mix(in srgb, var(--text) 11%, var(--scc-fill)); }']) expect(tileSheet).toContain(rule)
+  })
+})
+
+describe('the language asked of the site', () => {
+  const row = (settings: Partial<SidebarState['settings']>) => {
+    vi.stubGlobal('navigator', { language: 'fr-FR' })
+    // « Affichage » is folded by default.
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify({ display: true }), setItem: () => {} })
+    const markup = page(settings)
+    const list = dropDowns(markup).find((one) => one.options.some((option) => option.value === 'de'))!
+    return { markup, options: list.options, chosen: list.options.find((option) => option.selected)!.label }
+  }
+
+  it('names the language of Lucium in the list, and says under the title that it is Lucium’s', () => {
+    const { markup, chosen, options } = row({})
+    expect(chosen).toBe('Français')
+    expect(markup).toContain('>Celle de Lucium</span>')
+    expect(options.map((option) => option.value)).not.toContain('fr')
+  })
+
+  it('says it was chosen for this site, and keeps a way back to the language of Lucium', () => {
+    const { markup, chosen, options } = row({ siteLanguage: { 'exemple.fr': 'de' } })
+    expect(chosen).toBe('Allemand')
+    expect(markup).toContain('>Choisie pour ce site</span>')
+    expect(options[0]).toMatchObject({ value: '', label: 'Français (Lucium)' })
+  })
+
+  it('names English where the generic locale is what the site is asked in', () => {
+    expect(row({ reduceFingerprint: true, fingerprintStrict: true, fingerprintGenericLocale: true }).chosen).toBe('Anglais')
   })
 })

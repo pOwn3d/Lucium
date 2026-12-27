@@ -37,6 +37,7 @@ const api: LuciumApi = {
   togglePhonePreview: (id) => ipcRenderer.send(Channel.togglePhonePreview, id),
   setShieldAt: (x) => ipcRenderer.send(Channel.setShieldAt, x),
   watchCurrentPage: () => ipcRenderer.send(Channel.watchCurrentPage),
+  restartForGraphics: () => ipcRenderer.send(Channel.restartForGraphics),
   downloadAction: (id, command) => ipcRenderer.send(Channel.downloadAction, id, command),
   dragDownload: (id) => ipcRenderer.send(Channel.dragDownload, id),
   answerPermission: (id, allow, remember) => ipcRenderer.send(Channel.answerPermission, id, allow, remember),

@@ -96,6 +96,11 @@ export class SoftwareRestart {
   }
 }
 
+let restartFromSettings: () => void = () => {}
+/** main/index.ts gives the restart of this run (the notice of a refused restart included): the IPC layer is wired before it exists. */
+export const setSettingsRestart = (restart: () => void): void => void (restartFromSettings = restart)
+export const restartLuciumFromSettings = (): void => restartFromSettings()
+
 /** The part of a window the notice uses (`Browser.showToast`). */
 export interface NoticeHost {
   showToast(message: string, action?: { label: string; run: () => void; second?: { label: string; run: () => void; cross?: boolean } }, durationMs?: number, more?: { detail?: string }): void
