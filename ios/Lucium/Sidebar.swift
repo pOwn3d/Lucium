@@ -154,8 +154,9 @@ struct PageCard: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text("bar.address.placeholder"))
-        .accessibilityValue(Text(verbatim: model.host))
+        .accessibilityValue(AddressLabel.spoken(model))
         .contextMenu {
+            CopyAddressButton(model: model)
             if let site = model.siteOfActivePage {
                 Button("sitedata.menu \(HostLines.unbroken(site))") { model.siteDataAsked = site }
             }

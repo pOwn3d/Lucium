@@ -1,0 +1,97 @@
+import Foundation
+import XCTest
+@testable import LuciumKit
+
+/// Audit 360 of 27 December 2026, the iOS findings IOS-01, IOS-02 and IOS-04: rules of LuciumKit, and wiring read from the sources
+/// (the views themselves need a simulator: `LuciumTests`).
+final class IOSAudit360Tests: XCTestCase {
+    private let repository = URL(fileURLWithPath: #filePath)
+        .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+
+    private func source(_ name: String) throws -> String {
+        try String(contentsOf: repository.appendingPathComponent("ios/Lucium/\(name)"), encoding: .utf8)
+    }
+
+    private func pill() throws -> String {
+        let bar = try source("BottomBar.swift")
+        return String(bar[try XCTUnwrap(bar.range(of: "struct AddressLabel")).lowerBound...])
+    }
+
+    // MARK: IOS-01
+
+    /// Cut by its end, `accounts.google.com.check.example.net` hides the one name that says whose site it is.
+    func testTheHostOfThePillIsCutByItsStart() throws {
+        XCTAssertTrue(try pill().contains("Text(verbatim: model.host).truncationMode(.head)"))
+    }
+
+    // MARK: IOS-02
+
+    func testAPageOverHttpOrWithUnprotectedContentIsNotSecure() {
+        XCTAssertTrue(PageConnection.isInsecure(address: "http://example.com/a", onlySecureContent: false, isLoading: false))
+        XCTAssertTrue(PageConnection.isInsecure(address: "HTTP://example.com", onlySecureContent: false, isLoading: true))
+        XCTAssertTrue(PageConnection.isInsecure(address: "https://example.com", onlySecureContent: false, isLoading: false), "mixed content")
+        XCTAssertFalse(PageConnection.isInsecure(address: "https://example.com", onlySecureContent: true, isLoading: false))
+        // WebKit answers false before anything has arrived: no mark flashes while an https page loads.
+        XCTAssertFalse(PageConnection.isInsecure(address: "https://example.com", onlySecureContent: false, isLoading: true))
+        for address in ["", "about:blank", "data:text/html,a", "blob:https://example.com/1"] {
+            XCTAssertFalse(PageConnection.isInsecure(address: address, onlySecureContent: false, isLoading: false), address)
+        }
+    }
+
+    func testThePillSaysNotSecureAndTheModelFollowsTheView() throws {
+        XCTAssertTrue(try pill().contains("if model.isInsecure"))
+        XCTAssertTrue(try pill().contains("Text(\"bar.insecure\")"))
+        for name in ["BottomBar.swift", "Sidebar.swift"] {
+            XCTAssertTrue(try source(name).contains(".accessibilityValue(AddressLabel.spoken(model))"), name)
+        }
+        let model = try source("BrowserModel.swift")
+        XCTAssertTrue(model.contains("view.observe(\\.hasOnlySecureContent, changeHandler: refresh)"))
+        XCTAssertTrue(model.contains("isInsecure = PageConnection.isInsecure("))
+    }
+
+    func testTheCommandBarOpensWithTheAddressSelectedAndThePillCopiesIt() throws {
+        XCTAssertTrue(try source("BrowserScreen.swift").contains("current: model.activeSpaceCovered ? \"\" : model.addressText"))
+        let bar = try source("CommandBar.swift")
+        XCTAssertTrue(bar.contains("TextSelection(range: text.startIndex..<text.endIndex)"))
+        // Untouched, the address is not a search: the tabs and favourites stay listed.
+        XCTAssertTrue(bar.contains("model.commandBarContent(for: text == current ? \"\" : text"))
+        for name in ["BottomBar.swift", "Sidebar.swift"] {
+            XCTAssertTrue(try source(name).contains("CopyAddressButton(model: model)"), name)
+        }
+    }
+
+    // MARK: IOS-04
+
+    private func link(_ address: String, byPerson: Bool = true) -> AppLink.Decision {
+        AppLink.decide(URL(string: address)!, byPerson: byPerson)
+    }
+
+    func testTheListedSchemesAreAskedForOnTheGestureOfThePersonOnly() {
+        let cases: [(String, AppLink.Kind)] = [
+            ("mailto:a@example.com?subject=Hi", .mail), ("MAILTO:a@example.com", .mail), ("tel:+33123456789", .call), ("sms:+33123456789", .message),
+            ("facetime:a@example.com", .faceTime), ("facetime-audio:a@example.com", .faceTime), ("itms-apps://apps.apple.com/app/id1", .appStore),
+            ("itms-appss://apps.apple.com/app/id1", .appStore),
+        ]
+        for (address, kind) in cases {
+            XCTAssertEqual(link(address), .ask(kind), address)
+            XCTAssertEqual(link(address, byPerson: false), .refuse, address)
+        }
+    }
+
+    func testAnyOtherSchemeIsRefusedAndAWebAddressStaysWithWebKit() {
+        for address in ["mybank://pay", "shortcuts://run-shortcut?name=x", "itms-services://?action=download-manifest", "lucium://x", "prefs:root"] {
+            XCTAssertEqual(link(address), .refuse, address)
+        }
+        for address in ["https://example.com", "http://example.com", "about:blank", "about:srcdoc", "data:text/html,a", "blob:https://example.com/1", "javascript:void(0)", "file:///a.html"] {
+            XCTAssertEqual(link(address), .web, address)
+        }
+        XCTAssertEqual(link("mailto:" + String(repeating: "a", count: ExternalLink.maxLength)), .refuse)
+    }
+
+    func testTheNavigationDelegateAsksBeforeAnotherAppIsOpened() throws {
+        let navigation = try source("PrivacyNavigation.swift")
+        XCTAssertTrue(navigation.contains("AppLink.decide(url, byPerson:"))
+        XCTAssertFalse(navigation.contains("UIApplication.shared.open(url)"), "no scheme is opened without the question")
+        XCTAssertTrue(try source("PrivacyScreen.swift").contains("model.navigationPolicy.openApp(request)"))
+    }
+}

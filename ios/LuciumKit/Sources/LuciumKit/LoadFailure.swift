@@ -191,7 +191,7 @@ public struct LoadFailure: Equatable, Sendable {
     /// The failure for an error, or nil when it is not one the person needs a screen for:
     /// - a load that was replaced, stopped or turned into a download (`NSURLErrorCancelled`, WebKit's "frame load interrupted" 102, "cannot show
     ///   this type" 100, "plug-in handled" 204) says nothing about the site;
-    /// - an address the application cannot show (`NSURLErrorUnsupportedURL`, WebKit 101) is an app link, which `ExternalLink` takes;
+    /// - an address the application cannot show (`NSURLErrorUnsupportedURL`, WebKit 101) is a link for another application: the navigation delegate took it before (`AppLink`);
     /// - a certificate WebKit refused after an upgrade of HTTPS first has its own prompt (`PrivacyNavigation` asks `HttpsUpgrades` first and only
     ///   comes here when no upgrade was under way); any other refused certificate is the `certificate` screen.
     public static func classify(domain: String, code: Int, failingAddress: String) -> LoadFailure? {

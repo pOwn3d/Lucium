@@ -94,7 +94,7 @@ struct BottomBar: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Text("bar.address.placeholder"))
-            .accessibilityValue(Text(verbatim: model.host))
+            .accessibilityValue(AddressLabel.spoken(model))
             Button { model.reloadOrStop() } label: {
                 IconView(model.isLoading ? .close : .reload, size: 18).frame(width: 44, height: 44).contentShape(Rectangle())
             }
@@ -105,6 +105,7 @@ struct BottomBar: View {
         .frame(height: 44)
         .background(.fill.tertiary, in: RoundedRectangle(cornerRadius: Radius.l, style: .continuous))
         .contextMenu {
+            CopyAddressButton(model: model)
             if let site = model.siteOfActivePage {
                 Button("sitedata.menu \(HostLines.unbroken(site))") { model.siteDataAsked = site }
             }
@@ -136,23 +137,46 @@ struct BottomBar: View {
     }
 }
 
-/// What the address pill says while idle: the icon of the page (a mask for a private tab) and the host only (what the Mac's address place shows); the
-/// whole address is typed in the command bar. The bottom bar and the iPad's page toolbar both draw it.
+/// What the address pill says while idle: the icon of the page (a mask for a private tab), « Not secure » for a page that did not come over an encrypted
+/// connection, and the host only (what the Mac's address place shows), cut by its start so that the name that says whose site it is stays; the whole
+/// address is in the command bar. The bottom bar and the iPad's page toolbar both draw it.
 struct AddressLabel: View {
     let model: BrowserModel
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    /// What VoiceOver reads for the pill: the whole host, and that the page is not secure.
+    static func spoken(_ model: BrowserModel) -> Text {
+        Text(verbatim: model.isInsecure ? "\(model.host), \(String(localized: "bar.insecure"))" : model.host)
+    }
 
     var body: some View {
         HStack(spacing: 6) {
             if model.activeTab?.isPrivate == true {
                 ProjectIcon(name: .privateMask, size: 16).foregroundStyle(.fieldHint)  // what a private tab is, always in sight
-            } else {
+            } else if !model.isInsecure {
                 IconView(.link, size: 15).foregroundStyle(.fieldHint)
+            }
+            if model.isInsecure {
+                IconView(.alert, size: 15).foregroundStyle(Color.danger)
+                // At the largest sizes of text the words would leave no room for the host: the warning sign stays, VoiceOver says it.
+                if !typeSize.isAccessibilitySize { Text("bar.insecure").foregroundStyle(Color.danger).fixedSize() }
             }
             if model.host.isEmpty {
                 Text("bar.address.placeholder").foregroundStyle(.fieldHint)
             } else {
-                Text(verbatim: model.host)
+                Text(verbatim: model.host).truncationMode(.head)
             }
+        }
+    }
+}
+
+/// « Copy address » in the long-press menu of the pill, nothing on a tab with no page or in a locked space.
+struct CopyAddressButton: View {
+    let model: BrowserModel
+
+    var body: some View {
+        if !model.activeSpaceCovered, !model.addressText.isEmpty {
+            Button("share.copy-address") { UIPasteboard.general.string = model.addressText }
         }
     }
 }
