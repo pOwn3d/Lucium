@@ -77,18 +77,25 @@ export interface FieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 
   /** The label is for screen readers only. */
   hideLabel?: boolean
   error?: string
+  /** What to type, said under the field until an error takes its place. */
+  hint?: string
   value: string
   onChange: (value: string) => void
 }
 
-export function Field({ label, hideLabel, error, onChange, ...input }: FieldProps) {
+export function Field({ label, hideLabel, error, hint, onChange, ...input }: FieldProps) {
   const id = useId()
   return (
     <div className="lu lu-field">
       <label htmlFor={id} className={hideLabel ? 'lu-sr' : undefined}>
         {label}
       </label>
-      <input {...input} id={id} aria-invalid={error ? true : undefined} aria-describedby={error ? `${id}-error` : undefined} onChange={(event) => onChange(event.target.value)} />
+      <input {...input} id={id} aria-invalid={error ? true : undefined} aria-describedby={error ? `${id}-error` : hint ? `${id}-hint` : undefined} onChange={(event) => onChange(event.target.value)} />
+      {hint && !error && (
+        <p id={`${id}-hint`} className="lu-field-hint">
+          {hint}
+        </p>
+      )}
       {error && (
         <p id={`${id}-error`} className="lu-field-error" role="alert">
           {error}

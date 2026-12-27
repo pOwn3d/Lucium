@@ -29,14 +29,14 @@ export function CookieBannerPanel({ url, tabId, privateTab }: { url: string; tab
           ? ['none', t('cookie-banner.state-answered'), t('cookie-banner.detail-answered')]
           : choice === 'leave'
             ? ['none', t('cookie-banner.state-left'), t('cookie-banner.detail-left')]
-            : ['none', t('cookie-banner.state-none'), t('cookie-banner.detail-none')]
+            : ['none', t('cookie-banner.state-none'), null]
   return (
     <section className="cookie-panel" aria-label={t('cookie-banner.panel-title')}>
       <div className="cookie-panel-head">
         <strong>{t('cookie-banner.panel-title')}</strong>
         <span className={`cookie-panel-state ${state}`}>{title}</span>
       </div>
-      <p>{detail}</p>
+      {detail !== null && <p>{detail}</p>}
       {!privateTab && (
         <div className="cookie-panel-site">
           <span>{t('cookie-banner.for-site')}</span>
@@ -48,7 +48,7 @@ export function CookieBannerPanel({ url, tabId, privateTab }: { url: string; tab
           />
         </div>
       )}
-      {choice !== 'leave' && (
+      {banner && choice !== 'leave' && (
         <button type="button" className="link-button" title={t('cookie-banner.show-hint')} onClick={() => api().showCookieBanner(tabId)}>
           {t('cookie-banner.show')}
         </button>

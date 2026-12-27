@@ -50,6 +50,7 @@
 .lu-field input[aria-invalid='true'] { border-color: var(--danger); outline: 2px solid var(--danger); outline-offset: -1px; }
 /* Wrong and focused: the red border stays, the ring of the focus stands off it. */
 .lu-field input[aria-invalid='true']:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.lu-field-hint { margin: 0; font-size: var(--t-aide); color: var(--texte-2); }
 .lu-field-error { font-size: var(--t-aide); color: var(--danger); }
 .lu-search { display: inline-flex; align-items: center; gap: var(--e-1); width: 220px; min-width: 220px; height: 26px; padding: 0 var(--e-2); border: 1px solid var(--ligne-forte); border-radius: var(--r-moyen); background: var(--surface); color: var(--texte-2); }
 .lu-search:focus-within { border-color: transparent; outline: 2px solid var(--accent); outline-offset: -1px; }

@@ -114,6 +114,8 @@ export interface LuciumApi {
   setShieldAt(x: number | null): void
   /** « Surveiller la page actuelle » (Réglages › Pages surveillées): what Page › Surveiller cette page does, for the tab on screen. */
   watchCurrentPage(): void
+  /** « Relancer Lucium » of the Settings: restarts only while a change of the way Lucium draws waits for it. */
+  restartForGraphics(): void
   /** The phone of a tab in preview, and whether it is turned (planche A08). */
   setPhonePreview(tabId: string, choice: { device: string; landscape: boolean }): void
   downloadAction(id: string, command: DownloadCommand): void

@@ -94,14 +94,14 @@ describe('the print sheet', () => {
     expect(button('print').textContent).toBe('Enregistrer…')
     expect(root.querySelector('input[type="number"]')).toBeNull()
     expect(root.textContent).not.toContain('Recto verso')
-    expect(root.textContent).not.toContain('Noir et blanc')
+    expect(root.textContent).not.toContain('noir et blanc')
   })
 
   it('refuses a range it cannot read, and two ranges for a printer of a Mac', async () => {
     const { root, button, labelled } = open()
     await settle()
     await click(labelled('Choisir'))
-    const field = root.querySelector<HTMLInputElement>('input[placeholder]')!
+    const field = root.querySelector<HTMLInputElement>('.print-field input[aria-describedby]')!
     type(field, 'x')
     await settle()
     expect(root.textContent).toContain('Écrivez les pages ainsi')
@@ -115,6 +115,23 @@ describe('the print sheet', () => {
     type(field, '1-3')
     await settle()
     expect(button('print').getAttribute('aria-disabled')).toBeNull()
+  })
+
+  it('prints in black and white from a box, and says how to write the pages until the range is refused', async () => {
+    const { root, button, labelled } = open()
+    await settle()
+    await click(root.querySelector<HTMLInputElement>('input[type="checkbox"]')!)
+    // Black and white lays the pages out again: printing waits for the new preview.
+    await settle()
+    await click(button('print'))
+    expect(bridge.printAct).toHaveBeenLastCalledWith('print-1', 'print', expect.objectContaining({ color: false }))
+    await click(labelled('Choisir'))
+    const field = root.querySelector<HTMLInputElement>('.print-field input[aria-describedby]')!
+    const said = () => root.querySelector(`#${CSS.escape(field.getAttribute('aria-describedby')!)}`)?.textContent
+    expect(said()).toBe('Par exemple 1-3, 5')
+    type(field, 'x')
+    expect(said()).toContain('Écrivez les pages ainsi')
+    expect(root.textContent).not.toContain('Par exemple 1-3, 5')
   })
 
   it('says it has no preview, takes the view away, and tries again on demand', async () => {

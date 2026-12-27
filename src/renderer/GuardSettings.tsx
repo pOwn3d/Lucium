@@ -64,17 +64,21 @@ export function GuardSettings({ snapshot, update }: { snapshot: UiSnapshot; upda
         <SubpageEntry id="exceptions" snapshot={snapshot} />
       </Group>
 
-      <Group title={t('guard-settings.empreinte-numerique')} footnote={t('guard-settings.rien-n-est-envoye-ni-mesure')}>
+      <Group title={t('guard-settings.taille-de-la-fenetre')} footnote={t('guard-settings.rien-n-est-envoye-ni-mesure')}>
         <Check
           settingKey="roundedWindow"
           label={t('guard-settings.fenetre-a-taille-arrondie')}
           hint={t('guard-settings.la-page-s-affiche-a-une-taille-arrondie')}
+          info={t('guard-settings.la-taille-est-arrondie-par-paliers')}
+          wholeHint
           checked={settings.roundedWindow}
           onChange={(roundedWindow) => update({ roundedWindow })}
         />
         <Check
           settingKey="roundedWindowFullscreen"
           label={t('guard-settings.aussi-en-plein-ecran')}
+          hint={t('guard-settings.sinon-la-page-remplit-tout-l-ecran')}
+          sub
           checked={settings.roundedWindowFullscreen}
           disabled={!settings.roundedWindow}
           onChange={(roundedWindowFullscreen) => update({ roundedWindowFullscreen })}

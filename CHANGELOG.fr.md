@@ -9,7 +9,7 @@ Aperçu avant impression, pastille « Fenêtre flottante » sur les vidéos, bar
 ### Ajouts
 
 - **Filtre de concentration** : un mode de concentration de macOS peut afficher un espace de Lucium, une fois ajouté dans les Réglages Système, avec « Commandes par adresse lucium:// » activé.
-- **Carte graphique** : un réglage (Outils et extensions) pour les machines Windows et les Mac Intel à deux cartes graphiques : Automatique (par défaut), Économe ou Haute performance. C’est une demande faite au moteur au lancement suivant, non essayée sur une machine à deux cartes.
+- **Carte graphique** : un réglage (Outils et extensions) pour les machines Windows et les Mac Intel à deux cartes graphiques : Automatique (par défaut), Économe (intégrée) ou Puissante (dédiée). C’est une demande faite au moteur au lancement suivant, non essayée sur une machine à deux cartes.
 - **Aperçu avant impression** : ⌘P (Ctrl+P sous Windows et Linux) montre maintenant les pages avant d’imprimer, avec la destination, les copies, les pages, l’orientation, le format, les marges et l’échelle ; la boîte d’impression du système reste à un clic.
 - **Traqueurs bloqués par site** : le panneau du site liste aussi les hôtes bloqués sur ce site depuis l’ouverture de Lucium, gardés en mémoire seulement.
 - **Langue demandée à un site** : une langue se choisit site par site depuis le panneau du site (en-tête `Accept-Language`) ; rien ne change tant que vous n’en choisissez pas.

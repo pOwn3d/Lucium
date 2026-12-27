@@ -624,6 +624,10 @@ export interface UiSnapshot {
   scrollSyncedSplits?: string[]
   /** The page annotation is on (by default; LUCIUM_ANNOTATE=0 turns it off, from the sources or in a smoke run only): the toolbar shows its button « Annoter » at all times. Absent when off. */
   annotateEnabled?: true
+  /** The way Lucium draws was changed since this launch (main/engine/software-drawing.ts): Settings offers « Relancer Lucium ». Absent otherwise. */
+  graphicsRestartPending?: true
+  /** The machine has one graphics card (main/engine/graphics-cards.ts): « Carte graphique » is not offered. Absent when it has two, or when unknown. */
+  singleGraphicsCard?: true
   /** The page annotation runs in this window: the toolbar's button shows it lit. Absent otherwise. */
   annotating?: true
   /** The page on screen is drawn by the PDF viewer (its address does not always say so): the toolbar greys what does nothing there. */

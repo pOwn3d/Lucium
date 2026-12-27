@@ -11,6 +11,7 @@ export const SOFTWARE_DRAWING_MARK = 'software-drawing'
 export const GPU_CHOICE_MARK = 'gpu-choice'
 
 let chosen = false
+let asked: GpuChoice = 'auto'
 
 /** Before the application is ready: gives the graphics card up when the mark is there. Returns whether this launch does. */
 export function applySoftwareDrawing(options: { userDataDir: string; app: { disableHardwareAcceleration(): void } }): boolean {
@@ -37,8 +38,10 @@ export function markSoftwareDrawing(userDataDir: string, on: boolean, log: (line
 /** Before the application is ready: asks the engine for the card the mark names. No mark, or a word that is not a choice: nothing is asked. */
 export function applyGpuChoice(options: { userDataDir: string; app: { commandLine: { appendSwitch(name: string): void } } }): void {
   const mark = join(options.userDataDir, GPU_CHOICE_MARK)
+  asked = 'auto'
   if (!existsSync(mark)) return
   const choice = cleanGpuChoice(readFileSync(mark, 'utf8'))
+  asked = choice
   // Named here as the engine reads them (chromium-switches.test.ts looks each one up in its binary).
   if (choice === 'low-power') options.app.commandLine.appendSwitch('force_low_power_gpu')
   if (choice === 'high-performance') options.app.commandLine.appendSwitch('force_high_performance_gpu')
@@ -56,6 +59,12 @@ export function markGpuChoice(userDataDir: string, choice: GpuChoice, log: (line
 }
 
 type GraphicsSettings = { softwareDrawing: boolean; gpuChoice: GpuChoice }
+
+/** Whether this launch draws otherwise than the settings now say: only a restart applies them. The card means nothing while drawing without one. */
+export const graphicsRestartPending = (settings: GraphicsSettings): boolean => settings.softwareDrawing !== chosen || (!settings.softwareDrawing && settings.gpuChoice !== asked)
+
+/** What the state of a window carries of it. Absent when nothing waits. */
+export const graphicsRestartOfSnapshot = (settings: GraphicsSettings): { graphicsRestartPending?: true } => (graphicsRestartPending(settings) ? { graphicsRestartPending: true } : {})
 
 /** Keeps the two marks with their settings. The disk is only touched when one turns: a change of the state costs two comparisons. */
 export function followGraphicsSettings(userDataDir: string, store: { get(): { settings: GraphicsSettings }; subscribe(listener: (state: { settings: GraphicsSettings }) => void): unknown }, log: (line: string) => void): void {

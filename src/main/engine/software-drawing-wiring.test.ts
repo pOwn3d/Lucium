@@ -15,4 +15,13 @@ describe('the wiring of drawing without the graphics card', () => {
     expect(main.indexOf('applyGpuChoice({')).toBeLessThan(main.indexOf('await app.whenReady()'))
     expect(main).toMatch(/muted: \(\) => softwareDrawingChosen\(\) \|\|/)
   })
+
+  it('tells the windows what waits for a restart and how many cards there are, and hands the Settings the restart', () => {
+    const main = readFileSync(join(__dirname, '..', 'index.ts'), 'utf8')
+    const browser = readFileSync(join(__dirname, '..', 'shell', 'browser.ts'), 'utf8')
+    expect(browser).toContain('...graphicsRestartOfSnapshot(state.settings),')
+    expect(browser).toContain('...graphicsCardsOfSnapshot(),')
+    expect(main).toContain('void readGraphicsCards(app, process.platform, process.arch,')
+    expect(main).toMatch(/setSettingsRestart\(\(\) => \{\s+if \(!quitRestart\.request\(\)\)/)
+  })
 })

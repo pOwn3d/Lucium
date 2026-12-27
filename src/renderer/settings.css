@@ -248,6 +248,10 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 .pref-label .pref-hint:last-child { margin-bottom: -2px; }
 .pref-control { flex: none; display: flex; align-items: center; gap: 8px; }
 .pref-check { cursor: default; }
+.pref-row.web-tools-restart { background: var(--accent-doux); border-end-start-radius: inherit; border-end-end-radius: inherit; }
+/* A row under the switch it depends on; greyed while that switch is off. */
+.settings-window .pref-row.pref-sub { padding-left: 32px; }
+.pref-sub:has(input:disabled) .pref-label, .pref-row.pref-off .pref-label { opacity: 0.55; }
 .pref-form { flex-wrap: wrap; gap: 8px; padding-top: 8px; padding-bottom: 8px; }
 .pref-form .field { flex: 1 1 120px; min-width: 0; width: auto; }
 .pref-form .field.narrow { flex: 0 1 110px; }

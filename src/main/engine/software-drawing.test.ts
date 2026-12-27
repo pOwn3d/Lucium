@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import type { GpuChoice } from '@shared/gpu-choice'
-import { applyGpuChoice, applySoftwareDrawing, followGraphicsSettings, GPU_CHOICE_MARK, markGpuChoice, markSoftwareDrawing, softwareDrawingChosen, SOFTWARE_DRAWING_MARK } from './software-drawing'
+import { applyGpuChoice, applySoftwareDrawing, followGraphicsSettings, GPU_CHOICE_MARK, graphicsRestartOfSnapshot, graphicsRestartPending, markGpuChoice, markSoftwareDrawing, softwareDrawingChosen, SOFTWARE_DRAWING_MARK } from './software-drawing'
 
 const folder = (): string => mkdtempSync(join(tmpdir(), 'lucium-drawing-'))
 
@@ -93,5 +93,36 @@ describe('the choice of the graphics card', () => {
     mkdirSync(join(dir, GPU_CHOICE_MARK))
     markGpuChoice(dir, 'auto', log)
     expect(log).toHaveBeenCalledWith(expect.stringContaining('could not be taken back'))
+  })
+})
+
+describe('the restart that a change of drawing waits for', () => {
+  const launched = (software: boolean, choice: GpuChoice): void => {
+    const dir = folder()
+    markSoftwareDrawing(dir, software, () => undefined)
+    markGpuChoice(dir, choice, () => undefined)
+    applySoftwareDrawing({ userDataDir: dir, app: { disableHardwareAcceleration: () => undefined } })
+    applyGpuChoice({ userDataDir: dir, app: { commandLine: { appendSwitch: () => undefined } } })
+  }
+  const pending = (softwareDrawing: boolean, gpuChoice: GpuChoice): boolean => graphicsRestartPending({ softwareDrawing, gpuChoice })
+
+  it('waits for one when the settings no longer say what this launch took, and not once they say it again', () => {
+    launched(false, 'auto')
+    expect(pending(false, 'auto')).toBe(false)
+    expect(pending(true, 'auto')).toBe(true)
+    expect(pending(false, 'low-power')).toBe(true)
+    launched(false, 'low-power')
+    expect(pending(false, 'low-power')).toBe(false)
+    expect(pending(false, 'auto')).toBe(true)
+    launched(true, 'auto')
+    expect(pending(true, 'auto')).toBe(false)
+    expect(pending(false, 'auto')).toBe(true)
+    expect(graphicsRestartOfSnapshot({ softwareDrawing: false, gpuChoice: 'auto' })).toEqual({ graphicsRestartPending: true })
+    expect(graphicsRestartOfSnapshot({ softwareDrawing: true, gpuChoice: 'auto' })).toEqual({})
+  })
+
+  it('does not count the card while drawing without one', () => {
+    launched(true, 'auto')
+    expect(pending(true, 'high-performance')).toBe(false)
   })
 })

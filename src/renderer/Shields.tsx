@@ -106,8 +106,11 @@ export function Shields({ url, tabId }: { url: string; tabId: string }) {
       {/* Which hosts were blocked, on this page and on its site: in memory in the main process, never in a private tab. */}
       {blocking && active && (count > 0 || report.site.length > 0) && (
         <div className="shields-detail">
-          <button className="link-button" aria-expanded={detailOpen} onClick={() => setDetailOpen(!detailOpen)}>
-            {detailOpen ? t('shields.masquer-le-detail') : t('shields.detail-des-traqueurs')}
+          <button type="button" className="shields-blocked" aria-expanded={detailOpen} onClick={() => setDetailOpen(!detailOpen)}>
+            <span>{t('shields.sites-bloques')}</span>
+            {/* The hosts of this page; a page that blocked nothing still opens the report of its site. */}
+            <span className="shields-blocked-count">{report.page.length || report.site.length}</span>
+            <SizedIcon name="chevron-right" size={12} />
           </button>
           {detailOpen && <BlockedHostsList hosts={report.page} />}
           {detailOpen && <SiteBlockedHosts hosts={report.site} />}
@@ -188,3 +191,4 @@ function ShieldIcon() {
 
 import { t, tp } from '@shared/i18n'
 import { Icon } from './ui/Icon'
+import { SizedIcon } from './ui/SizedIcon'

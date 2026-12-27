@@ -7,7 +7,7 @@ import { t, tp } from '@shared/i18n'
 import { defaultPrintSettings, PRINT_COPIES_MAX, PRINT_PAPERS, PRINT_RANGE_MAX, PRINT_SCALES, printProblem, sheetCount, type PrintAction, type PrintPaper, type PrintScale, type PrintSettings, type PrintSheetRequest } from '@shared/print-preview'
 import type { PdfMargins } from '@shared/pdf-source'
 import { api } from './api'
-import { Button, Field, Segmented, Switch } from './ui/controls'
+import { Button, Checkbox, Field, Segmented, Switch } from './ui/controls'
 import { Select } from './ui/Select'
 import { Sheet } from './ui/surfaces'
 import './print-sheet.css'
@@ -92,7 +92,7 @@ export function PrintSheet({ request }: { request: PrintSheetRequest }) {
       title={t('print-sheet.titre')}
       count={sheets === null ? undefined : tp('print-sheet.feuilles', sheets)}
       footStart={
-        <Button variant="text" dataAction="system" onClick={() => answer('system')}>
+        <Button icon="external" dataAction="system" onClick={() => answer('system')}>
           {t('print-sheet.boite-systeme')}
         </Button>
       }
@@ -146,7 +146,7 @@ export function PrintSheet({ request }: { request: PrintSheetRequest }) {
               <Field
                 label={t('print-sheet.pages')}
                 hideLabel
-                placeholder={t('print-sheet.exemple')}
+                hint={t('print-sheet.exemple')}
                 maxLength={PRINT_RANGE_MAX}
                 value={settings.range}
                 onChange={(range) => change('range', range)}
@@ -158,12 +158,7 @@ export function PrintSheet({ request }: { request: PrintSheetRequest }) {
             <span>{t('print-sheet.orientation')}</span>
             <Segmented label={t('print-sheet.orientation')} value={settings.landscape ? 'landscape' : 'portrait'} onChange={(value) => change('landscape', value === 'landscape')} options={[{ value: 'portrait', label: t('print-sheet.portrait') }, { value: 'landscape', label: t('print-sheet.paysage') }]} />
           </div>
-          {!pdf && (
-            <div className="print-field">
-              <span>{t('print-sheet.couleur')}</span>
-              <Segmented label={t('print-sheet.couleur')} value={settings.color ? 'color' : 'gray'} onChange={(value) => change('color', value === 'color')} options={[{ value: 'color', label: t('print-sheet.en-couleur') }, { value: 'gray', label: t('print-sheet.noir-et-blanc') }]} />
-            </div>
-          )}
+          {!pdf && <Checkbox label={t('print-sheet.imprimer-en-noir-et-blanc')} checked={!settings.color} onChange={(gray) => change('color', !gray)} />}
           <details className="print-more">
             <summary>{t('print-sheet.plus')}</summary>
             <div className="print-field">

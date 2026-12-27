@@ -15,7 +15,7 @@ Print preview, a floating-window button on videos, a redrawn command bar, sheets
 ### Added
 
 - **Focus filter**: a macOS Focus can show a space of Lucium, once added in System Settings, with “Commands by lucium:// address” switched on.
-- **Graphics card**: a setting (Tools and extensions) for Windows and Intel Macs with two graphics cards: Automatic (by default), Power saving or High performance. It is a request made to the engine at the next launch, not tried on a machine with two cards.
+- **Graphics card**: a setting (Tools and extensions) for Windows and Intel Macs with two graphics cards: Automatic (by default), Power saving (integrated) or Powerful (dedicated). It is a request made to the engine at the next launch, not tried on a machine with two cards.
 - **Print preview**: ⌘P (Ctrl+P on Windows and Linux) now shows the pages before printing, with destination, copies, pages, orientation, paper, margins and scale; the print dialog of the system stays one click away.
 - **Blocked trackers by site**: the site panel also lists the hosts blocked on this site since Lucium opened, kept in memory only.
 - **Language asked of a site**: a language can be picked site by site from the site panel (`Accept-Language` header); nothing changes until you pick one.

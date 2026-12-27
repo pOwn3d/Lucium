@@ -204,12 +204,19 @@ export function WebToolsSettings({ snapshot, update }: Props) {
         checked={settings.softwareDrawing}
         onChange={(softwareDrawing) => update({ softwareDrawing })}
       />
-      {settingShown('gpuChoice', snapshot.platform) && gpuChoiceOffered(snapshot.platform, snapshot.engine?.arch) && (
-        <Row settingKey="gpuChoice" label={t('web-tools-settings.carte-graphique')} hint={t('web-tools-settings.carte-graphique-aide')}>
+      {/* A single card leaves nothing to choose; a choice already made stays, so that it can be taken back. */}
+      {settingShown('gpuChoice', snapshot.platform) && gpuChoiceOffered(snapshot.platform, snapshot.engine?.arch) && !(snapshot.singleGraphicsCard && settings.gpuChoice === 'auto') && (
+        <Row
+          settingKey="gpuChoice"
+          className={settings.softwareDrawing ? 'pref-off' : undefined}
+          label={t('web-tools-settings.carte-graphique')}
+          hint={t(settings.softwareDrawing ? 'web-tools-settings.carte-graphique-sans-effet' : 'web-tools-settings.carte-graphique-aide')}
+        >
           <Select<GpuChoice>
             className="pop"
             label={t('web-tools-settings.carte-graphique')}
             value={settings.gpuChoice}
+            disabled={settings.softwareDrawing}
             options={[
               { value: 'auto', label: t('menu.automatique') },
               { value: 'low-power', label: t('web-tools-settings.carte-graphique-econome') },
@@ -218,6 +225,14 @@ export function WebToolsSettings({ snapshot, update }: Props) {
             onChange={(gpuChoice) => update({ gpuChoice })}
           />
         </Row>
+      )}
+      {snapshot.graphicsRestartPending && (
+        <div className="pref-row web-tools-restart" role="status">
+          <span className="pref-label">{t('web-tools-settings.relance-necessaire')}</span>
+          <Button variant="primary" dataAction="restart" onClick={() => api().restartForGraphics()}>
+            {t('rendering.relancer-lucium')}
+          </Button>
+        </div>
       )}
     </Group>
   )
