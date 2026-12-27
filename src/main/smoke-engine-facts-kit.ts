@@ -1,9 +1,11 @@
 // What the engine suite `engine-facts` (smoke-engine-facts.ts) decides with, apart from Electron: the scripts it runs in a page, and how each
-// answer becomes a verdict in words. Six « à confirmer » of the list of missing functions are measured there (the media keys, WebGPU, the device
-// mode, a PDF form, Encrypted Client Hello, parallel downloads); none had been run, and docs/limites-web.md says « non mesuré » until someone has.
+// answer becomes a verdict in words. Seven « à confirmer » of the list of missing functions are measured there (the media keys, WebGPU, the device
+// mode, PDF annotations, a PDF form, Encrypted Client Hello, parallel downloads); none had been run, and docs/limites-web.md says « non mesuré » until someone has.
 // A verdict is `ok` when the measure could be made, whatever it found: the finding is in `state` and in the detail, which is what the document
 // quotes. A page that did not answer, or an answer that is not the shape the script gives, is `unreadable` and a failed check, never a finding.
 // No Electron here: only the suite imports this file, so it lands in a smoke*.js chunk that the package leaves out; the unit tests run it.
+
+import { inflateSync } from 'node:zlib'
 
 /** What a measure found, in a word the document can quote, and the words for the detail of the check. */
 export interface FactVerdict {
@@ -138,19 +140,30 @@ export function deviceVerdict(before: unknown, during: unknown, after: unknown):
 
 /** What the check types into the field. */
 export const FORM_VALUE = 'Lucium'
+export const CHOICE_VALUE = 'deux'
+
+/** Where each field of the form is, in PDF units from the bottom left of the page: left, bottom, right, top. */
+export const FIELDS = { text: [20, 140, 280, 180], check: [20, 90, 50, 120], choice: [20, 45, 200, 70] } as const
+
+const rectOf = (rect: readonly number[]): string => `[${rect.join(' ')}]`
 
 /**
- * A one-page PDF (300 × 200) whose single text field fills the sheet (a click anywhere near the middle lands in it, at any zoom), with a valid
- * cross-reference table. No value in it: what the saved file holds is what was typed.
+ * A one-page PDF (300 × 200) with a text field, a checkbox and a drop-down list, and a free band at the bottom for strokes, with a valid
+ * cross-reference table. No value in it: what the saved file holds is what was filled in.
  */
 export function formPdf(): Buffer {
+  const mark = (content: string): string => `<< /Type /XObject /Subtype /Form /BBox [0 0 30 30] /Length ${content.length} >>\nstream\n${content}\nendstream`
   const objects = [
-    '<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [5 0 R] /DA (/Helv 14 Tf 0 g) /DR << /Font << /Helv 6 0 R >> >> /NeedAppearances true >> >>',
+    '<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [5 0 R 7 0 R 8 0 R] /DA (/Helv 14 Tf 0 g) /DR << /Font << /Helv 6 0 R >> >> /NeedAppearances true >> >>',
     '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 200] /Contents 4 0 R /Resources << /Font << /Helv 6 0 R >> >> /Annots [5 0 R] >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 200] /Contents 4 0 R /Resources << /Font << /Helv 6 0 R >> >> /Annots [5 0 R 7 0 R 8 0 R] >>',
     '<< /Length 0 >>\nstream\n\nendstream',
-    '<< /Type /Annot /Subtype /Widget /FT /Tx /T (name) /Rect [10 10 290 190] /F 4 /P 3 0 R /DA (/Helv 14 Tf 0 g) /MK << /BC [0 0 0] >> >>',
-    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'
+    `<< /Type /Annot /Subtype /Widget /FT /Tx /T (name) /Rect ${rectOf(FIELDS.text)} /F 4 /P 3 0 R /DA (/Helv 14 Tf 0 g) /MK << /BC [0 0 0] >> >>`,
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+    `<< /Type /Annot /Subtype /Widget /FT /Btn /T (agree) /Rect ${rectOf(FIELDS.check)} /F 4 /P 3 0 R /V /Off /AS /Off /MK << /BC [0 0 0] >> /AP << /N << /Yes 9 0 R /Off 10 0 R >> >> >>`,
+    `<< /Type /Annot /Subtype /Widget /FT /Ch /Ff 131072 /T (pick) /Rect ${rectOf(FIELDS.choice)} /F 4 /P 3 0 R /DA (/Helv 14 Tf 0 g) /Opt [(un) (${CHOICE_VALUE}) (trois)] /MK << /BC [0 0 0] >> >>`,
+    mark('0 0 30 30 re f'),
+    mark('')
   ]
   let out = '%PDF-1.4\n'
   const offsets: number[] = []
@@ -171,28 +184,117 @@ export function holdsFieldValue(pdf: Buffer, value: string): boolean {
   return new RegExp(`/V\\s*\\(${value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\)`).test(text) || new RegExp(`/V\\s*<${hex}>`, 'i').test(text)
 }
 
-/** Where the plugin of the viewer is in its frame, or what was there in its place. */
-export type PdfPlugin = { found: true; x: number; y: number; w: number; h: number } | { found: false; seen: string }
+/** The form, opened with the whole page in view: every field and the free band are then where a click can reach them. */
+export const FORM_PATH = '/form.pdf#view=Fit'
 
-/** Run in the frame of the viewer: the `embed` that draws the document is in the shadow root of `pdf-viewer`, like the toolbar. */
-export const pdfPluginScript = (): string => `(() => {
-  const viewer = document.querySelector('pdf-viewer')
-  if (!viewer) return { found: false, seen: 'no pdf-viewer element' }
-  if (!viewer.shadowRoot) return { found: false, seen: 'pdf-viewer has no shadow root' }
-  const embed = viewer.shadowRoot.querySelector('embed')
-  if (!embed) return { found: false, seen: 'no embed in the shadow root of pdf-viewer, which holds [' + Array.from(viewer.shadowRoot.querySelectorAll('*'), (e) => e.localName).slice(0, 20).join(', ') + ']' }
-  const r = embed.getBoundingClientRect()
-  if (!(r.width > 0 && r.height > 0)) return { found: false, seen: 'the embed has no size (' + r.width + 'x' + r.height + ')' }
-  return { found: true, x: r.x, y: r.y, w: r.width, h: r.height }
+/** A file that starts like a PDF and holds none. */
+export const BROKEN_PDF = Buffer.from('%PDF-1.4\nnothing here\n%%EOF\n', 'latin1')
+
+/** Run in the frame of the viewer: `find(selector)` looks through every shadow root, and `body` is what to do with it. */
+export const viewerScript = (body: string): string => `(async () => {
+  const find = (selector, root = document) => {
+    const hit = root.querySelector(selector)
+    if (hit) return hit
+    for (const element of root.querySelectorAll('*')) {
+      const inner = element.shadowRoot && find(selector, element.shadowRoot)
+      if (inner) return inner
+    }
+    return null
+  }
+  ${body}
 })()`
 
-/** The typed text in the saved file: kept, not found (the typing may have missed the field: the detail says what else was seen), no plugin, or no file. */
-export function pdfFormVerdict(seen: { viewer: boolean; saved: Buffer | null; noEmbed?: string }, value: string = FORM_VALUE): FactVerdict {
+/**
+ * The viewer saves an edited file through the dialog of the system, which no test can press: the dialog is replaced by one that keeps the bytes
+ * in the frame. What is kept is what the viewer would have written.
+ */
+export const catchSaveScript = (): string => viewerScript(`
+  window.__saved = null
+  window.showSaveFilePicker = async () => ({ createWritable: async () => {
+    const parts = []
+    return {
+      write: async (part) => { parts.push(new Uint8Array(await new Blob([part]).arrayBuffer())) },
+      close: async () => {
+        let binary = ''
+        for (const part of parts) for (const byte of part) binary += String.fromCharCode(byte)
+        window.__saved = btoa(binary)
+      }
+    }
+  } })
+  return true`)
+
+/** Where the first page is, in the pixels of the frame. */
+export const pageRectScript = (): string => viewerScript(`
+  const viewer = find('pdf-viewer')
+  const embed = viewer && find('embed', viewer.shadowRoot)
+  if (!embed || !viewer.viewport) return null
+  const page = viewer.viewport.getPageScreenRect(0)
+  const box = embed.getBoundingClientRect()
+  return { x: box.x + page.x, y: box.y + page.y, w: page.width, h: page.height }`)
+
+export type PageRect = { x: number; y: number; w: number; h: number }
+
+/** The point of the window on a point of the page (PDF units, from the bottom left). */
+export function onPage(page: PageRect, x: number, y: number): { x: number; y: number } {
+  return { x: Math.round(page.x + (x / 300) * page.w), y: Math.round(page.y + ((200 - y) / 200) * page.h) }
+}
+
+/** What a saved file holds of what was filled in. */
+export const filledIn = (saved: Buffer): { text: boolean; check: boolean; choice: boolean } => ({
+  text: holdsFieldValue(saved, FORM_VALUE),
+  check: /\/V\s*\/Yes\b/.test(saved.toString('latin1')),
+  choice: holdsFieldValue(saved, CHOICE_VALUE)
+})
+
+/** The three fields in the saved file: all kept, some, none (the typing may have missed them: the detail says which), no page, or no file. */
+export function pdfFormVerdict(seen: { viewer: boolean; saved: Buffer | null; noEmbed?: string }): FactVerdict {
   if (!seen.viewer) return { ok: false, state: 'no-viewer', detail: 'the PDF did not open in the viewer of Chromium, so nothing could be typed' }
   if (seen.noEmbed !== undefined) return { ok: false, state: 'no-embed', detail: `the viewer showed no plugin to type into in 15 s: ${seen.noEmbed}` }
   if (seen.saved === null) return { ok: false, state: 'no-file', detail: 'the viewer saved no file in 15 s' }
-  const kept = holdsFieldValue(seen.saved, value)
-  return { ok: true, state: kept ? 'value-kept' : 'value-not-found', detail: `the saved file (${seen.saved.length} bytes) ${kept ? 'holds' : 'does not hold'} "${value}" as the value of a field` }
+  const kept = filledIn(seen.saved)
+  const count = Object.values(kept).filter(Boolean).length
+  return { ok: true, state: count === 3 ? 'values-kept' : count > 0 ? 'partly-kept' : 'values-not-found', detail: `the saved file (${seen.saved.length} bytes): text ${kept.text}, checkbox ${kept.check}, list ${kept.choice}` }
+}
+
+// ---------------------------------------------------------------- 68. annotations of a PDF ----------------------------------------------------------------
+
+/** Run in the frame of the viewer: the annotation buttons its toolbar shows (`annotate` draws and highlights, `text-annotate` writes text). */
+export const pdfAnnotateScript = (): string => viewerScript(`
+  const toolbar = find('viewer-toolbar')?.shadowRoot
+  if (!toolbar) return null
+  return { draw: !!toolbar.querySelector('#annotate'), text: !!toolbar.querySelector('#text-annotate') }`)
+
+/** The objects of a PDF as one text, with the compressed streams inflated: what the engine drew is there, whatever it compressed. */
+export function inflated(pdf: Buffer): string {
+  const text = pdf.toString('latin1')
+  const streams = Array.from(text.matchAll(/stream\r?\n([\s\S]*?)endstream/g), (match) => {
+    try {
+      return inflateSync(Buffer.from(match[1]!, 'latin1')).toString('latin1')
+    } catch {
+      // Not a deflated stream: it is already in `text` as it is.
+      return ''
+    }
+  })
+  return [text, ...streams].join('\n')
+}
+
+/** Run in the frame of the viewer: the words of its error dialog, or nothing. */
+export const brokenTextScript = (): string => viewerScript(`return find('viewer-error-dialog')?.shadowRoot?.textContent.replace(/\\s+/g, ' ').trim() || null`)
+
+export const isDrawOffered = (answer: unknown): boolean => isRecord(answer) && answer['draw'] === true
+
+/**
+ * What the viewer offers, what a saved copy holds of the strokes (the engine writes a stroke into the page itself, under a mark of its own,
+ * not as an annotation of the PDF that a list could read), and what it says of a broken file.
+ */
+export function pdfAnnotateVerdict(answer: unknown, saved: Buffer | null = null, broken: string | null = null): FactVerdict {
+  if (!isRecord(answer) || typeof answer['draw'] !== 'boolean' || typeof answer['text'] !== 'boolean') return unreadable('PDF annotations', answer)
+  const state = answer['draw'] ? (answer['text'] ? 'draw-and-text' : 'draw') : answer['text'] ? 'text' : 'not-offered'
+  const all = saved === null ? '' : inflated(saved)
+  const count = (pattern: RegExp): number => all.match(pattern)?.length ?? 0
+  const copy = saved === null ? 'no copy saved' : `saved copy of ${saved.length} bytes, ${count(/\/GOOG:INKIsInker\b/g)} stroke(s) in the page, ${count(/\/Subtype\s*\/(Ink|Highlight|Text|FreeText|Stamp)\b/g)} annotation object(s)`
+  const told = broken === null ? 'no message for a broken file' : `for a broken file: ${broken.slice(0, 120)}`
+  return { ok: true, state, detail: `toolbar of the viewer: draw button ${answer['draw']}, text button ${answer['text']}; ${copy}; ${told}` }
 }
 
 // ---------------------------------------------------------------- 39. Encrypted Client Hello ----------------------------------------------------------------
