@@ -174,6 +174,8 @@ export interface MacFolderPorts {
   /** The book of marks of the folder (`mac-folder-marks.json`): its own, not the one of the iPhone. */
   marks: MarkStore
   bases: BaseStore
+  /** The state of this run is not one to exchange (state-guard.ts): nothing is read or written, and no mark follows it. */
+  stateHeld?: boolean
   deviceName: () => string
   now: () => number
   fs?: FolderFs
@@ -434,6 +436,7 @@ export class MacFolderSync {
 
   /** The marks follow the state while the switch is on (sync-tracker.ts): a field gets the mark of the gesture, not of the reading that carries it away. */
   private follow(): void {
+    if (this.ports.stateHeld === true) return
     const me = this.identity()
     if (me === null) return
     const book = this.bookOf(me)
@@ -589,6 +592,7 @@ export class MacFolderSync {
     const stop = (state: FolderStatus['state']): FolderStatus => (this.last = emptyStatus(state, now))
     // The switch, the folder, the phrase: nothing at all is touched on the disk before all three are there.
     if (!config.enabled) return stop('off')
+    if (this.ports.stateHeld === true) return (this.last = { ...emptyStatus('failed', now), code: 'state-held' })
     if (config.path === null) return stop('no-folder')
     const passphrase = this.passphrase
     if (passphrase === null) return stop('no-passphrase')

@@ -80,6 +80,7 @@ import { LockService, NO_TOUCH_ID, setLockService, type PowerEvent } from './loc
 import { LockStore } from './lock-store'
 import { STATE_VERSION } from '@shared/model'
 import { setMacFolderSync, setSyncService } from './sync/registry'
+import { guardSyncMemory } from './sync/state-guard'
 import { createMacFolderSync, createSyncService, SYNC_FILES } from './sync/sync-wiring'
 import { SyncStore } from './sync/sync-store'
 import type { SessionHost } from './sync/apply-snapshot'
@@ -350,6 +351,10 @@ async function main(): Promise<void> {
   // is written (store.ts, `keepStateOfOtherVersion`).
   const loadedState = readState(statePath, app.getVersion())
   const sharedStore = new StateStore(loadedState.state, statePath, undefined, { appVersion: app.getVersion() })
+  // One store of sync.json for the iPhone and for the folder of the Macs: two would each write over what the other changed.
+  const syncStore = new SyncStore(join(app.getPath('userData'), SYNC_FILES.config))
+  // Before anything of this state is written or exchanged: a state that was not read must not be taken by another device for deletions.
+  const syncGuard = guardSyncMemory({ userData: app.getPath('userData'), store: syncStore, statePath, loaded: loadedState })
   // The marks of « Dessiner sans la carte graphique » and « Carte graphique » follow their settings, for the next launch.
   followGraphicsSettings(app.getPath('userData'), sharedStore, (line) => console.error(line))
   void readGraphicsCards(app, process.platform, process.arch, (line) => console.error(line))
@@ -498,21 +503,14 @@ async function main(): Promise<void> {
   app.on('will-quit', () => lock.stop())
   // Settings › Téléchargements et fichiers › Synchronisation: the service holds a switch that is OFF and opens nothing until the person turns it on. Switched on and with an
   // iPhone paired, the Mac listens for as long as Lucium is unlocked (docs/synchronisation.md §6.1): a lock closes the door and an unlock opens it; the quit closes it.
-  // One store of sync.json for the iPhone and for the folder of the Macs: two would each write over what the other changed.
-  const syncStore = new SyncStore(join(app.getPath('userData'), SYNC_FILES.config))
   // The state of the normal windows, written through the browser (the action `sync/apply` of the reducer) so that what it closes or opens follows.
   const syncHost: SessionHost = { state: () => sharedStore.get(), apply: (patch) => browser.dispatch({ type: 'sync/apply', patch }), isSpaceLocked: (spaceId) => lock.isSpaceLocked(spaceId), isAppLocked: () => lock.isAppLocked() }
   const sync = createSyncService({
     userData: app.getPath('userData'),
     isLocked: () => lock.isAppLocked(),
     store: syncStore,
-    // The exchange of the data (docs/synchronisation.md §8).
-    session: {
-      host: syncHost,
-      subscribe: (listener) => sharedStore.subscribe(() => listener()),
-      appVersion: app.getVersion(),
-      stateVersion: STATE_VERSION
-    }
+    // The exchange of the data (docs/synchronisation.md §8). Without it, a device that connects is told `internal` and no mark follows the state.
+    ...(syncGuard.run ? { session: { host: syncHost, subscribe: (listener: () => void) => sharedStore.subscribe(() => listener()), appVersion: app.getVersion(), stateVersion: STATE_VERSION } } : {})
   })
   setSyncService(sync)
   sync.start()
@@ -520,7 +518,7 @@ async function main(): Promise<void> {
   app.on('will-quit', () => void sync.dispose().catch((error: unknown) => console.error('[sync] the door could not be closed at the quit:', error)))
   // The folder shared by the Macs of the person (docs/etude-synchro-mac.md §5): OFF by default, and while it is off, without a folder or without a passphrase, it reads and writes
   // nothing. The passphrase is in memory only: forgotten at the lock and at the quit.
-  const macFolder = createMacFolderSync({ userData: app.getPath('userData'), store: syncStore, host: syncHost, subscribe: (listener) => sharedStore.subscribe(() => listener()) })
+  const macFolder = createMacFolderSync({ userData: app.getPath('userData'), store: syncStore, host: syncHost, subscribe: (listener) => sharedStore.subscribe(() => listener()), stateHeld: !syncGuard.run })
   setMacFolderSync(macFolder)
   macFolder.start()
   lock.subscribe(() => macFolder.lockChanged(lock.isAppLocked()))
