@@ -7,7 +7,7 @@ import type { Settings } from './model-settings'
 
 /** The actions the interface sends itself: the sidebar, the menus of the interface, the panels and the settings pages. */
 export const INTERFACE_ACTION_TYPES = [
-  'archive/add', 'archive/clear', 'archive/restore', 'archive/restore-last', 'archive/sweep', 'autoplay/site', 'blocking/exempt-site', 'blocking/site-mode', 'client-certificate/forget', 'cookies/site',
+  'archive/add', 'archive/clear', 'archive/restore', 'archive/restore-last', 'archive/sweep', 'autoplay/site', 'blocking/exempt-site', 'blocking/site-mode', 'client-certificate/forget', 'cookies/site', 'language/site',
   'bookmark/add', 'bookmark/edit', 'bookmark/open', 'bookmark/remove', 'bookmark/tag-delete', 'bookmark/tag-rename', 'boost/delete', 'boost/save',
   'commandbar/forget', 'commandbar/put-back', 'commandbar/used', 'compact/toggle', 'container/create', 'container/delete', 'container/permission',
   'container/rule', 'container/update', 'copyunblock/site', 'developer/site', 'extension/fold-proxy-mark', 'extension/set-enabled', 'favorite/add',
@@ -52,7 +52,7 @@ export const INTERFACE_SETTING_KEYS = [
   'siteDataAnimation', 'siteDataRecents', 'developerHosts', 'localSiteStrip', 'restoreWindows', 'usedProfiles', 'historyOff', 'historyKeepDays', 'dohCustom',
   'dohMode', 'dohProvider', 'dohCustomUrl', 'proxyEnabled', 'proxy', 'cookieManager', 'cookieKeepHosts', 'privateTabs', 'tabContainers', 'independentWindows',
   'updateNotices', 'httpsUpgrade', 'softwareNoticeMuted', 'sendGpc', 'stripTrackingParams', 'stripCopiedLinks', 'resolveFavicons', 'siteZoom',
-  'autoplayPolicy', 'spellCheck', 'siteAutoplay', 'siteUnreadOff', 'siteMuted', 'autoplayPerSite', 'siteDataClearOnCloseEnabled', 'siteDataClearOnClose',
+  'autoplayPolicy', 'spellCheck', 'siteAutoplay', 'siteLanguage', 'siteUnreadOff', 'siteMuted', 'autoplayPerSite', 'siteDataClearOnCloseEnabled', 'siteDataClearOnClose',
   'siteDataClearOnQuit', 'siteDataClearOnQuitAll', 'clearAllKeepHosts', 'siteJavascriptOff', 'siteCopyUnblock', 'customFilterListsEnabled', 'autoBackup',
   'autoBackupKeep', 'autoBackupMinutes', 'reopenHistory', 'interfaceTranslated', 'language', 'translateLocal', 'translateSystemEngine', 'translateTarget',
   'translateAlways', 'translateNeverSites', 'translateSystemNoticeSeen', 'extensionOverflow', 'unpinnedExtensions', 'extensionPlaces', 'extensionDataApis', 'extensionTabCapture',

@@ -10,6 +10,7 @@ import { setJavascriptOff } from './site-javascript'
 import { withCopyUnblock } from './copy-unblock'
 import { normalizeBlockHost, setBlockingExempt, withSiteBlockMode } from './blocker'
 import { withSiteAutoplay } from './autoplay'
+import { withSiteLanguage } from './site-language'
 import { withSiteCookieChoice } from './cookie-choice'
 import { withSiteUnreadOff } from './unread-sites'
 import { withSiteMuted } from './muted-sites'
@@ -79,6 +80,12 @@ export function reduceSettings(state: SidebarState, action: Action, ctx: Ctx): S
       // the key. A file that holds a choice keeps the key on, so that the version that reads it again applies the choice it was told to make.
       const perSite = Object.keys(next).length > 0 ? true : state.settings.autoplayPerSite
       return JSON.stringify(next) === JSON.stringify(before) && perSite === state.settings.autoplayPerSite ? state : { ...state, settings: { ...state.settings, siteAutoplay: next, autoplayPerSite: perSite } }
+    }
+    case 'language/site': {
+      if (fromPrivateTab(state, action.tabId)) return state
+      const before = state.settings.siteLanguage
+      const next = withSiteLanguage(before, action.site, action.language ?? null)
+      return JSON.stringify(next) === JSON.stringify(before) ? state : { ...state, settings: { ...state.settings, siteLanguage: next } }
     }
     case 'unread/site': {
       if (fromPrivateTab(state, action.tabId)) return state

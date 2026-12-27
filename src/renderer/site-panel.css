@@ -106,6 +106,7 @@ body.overlay .scc-badge.on { background: var(--espace-plein, var(--accent)); col
 body.overlay .scc-setting-text { display: flex; flex-direction: column; min-width: 0; line-height: 17px; }
 body.overlay .scc-setting-text strong { font-size: 14px; font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 body.overlay .scc-setting-text span { font-size: 12px; font-weight: 500; color: var(--text-2); }
+body.overlay .scc-language { font: inherit; font-size: 12px; font-weight: 500; color: var(--text-2); background: transparent; border: 0; padding: 0; max-width: 100%; }
 
 /* A separator, then the state of the connection: the foot holds nothing else (the settings of the site are in the sections above and in Réglages). */
 body.overlay .scc-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: var(--sp-2) var(--sp-1); margin: 0 1px; padding-bottom: 10px; border-bottom: 1px solid var(--line-strong); }

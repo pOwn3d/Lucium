@@ -750,6 +750,7 @@ const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
   autoplayPolicy: (v) => v === 'block' || v === 'allow',
   spellCheck: (v) => v === 'auto' || v === 'on' || v === 'off',
   siteAutoplay: (v) => isRecord(v) && Object.getPrototypeOf(v) === Object.prototype && keysOf(v).length <= 500 && Object.entries(v).every(([host, mode]) => zoomHostOf(`https://${host}/`) === host && (mode === 'block' || mode === 'allow')),
+  siteLanguage: (v) => isRecord(v) && Object.getPrototypeOf(v) === Object.prototype && keysOf(v).length <= 500 && Object.values(v).every((code) => typeof code === 'string' && code.length === 2),
   autoplayPerSite: bool,
   siteDataClearOnCloseEnabled: bool,
   customFilterListsEnabled: bool,

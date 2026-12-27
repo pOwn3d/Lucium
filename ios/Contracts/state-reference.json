@@ -571,6 +571,7 @@
     "autoplayPolicy": "block",
     "spellCheck": "auto",
     "siteAutoplay": {},
+    "siteLanguage": {},
     "siteUnreadOff": [],
     "siteMuted": [],
     "autoplayPerSite": true,

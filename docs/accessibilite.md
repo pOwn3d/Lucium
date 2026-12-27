@@ -217,7 +217,8 @@ Contrôle des dix lignes de `docs/refonte/SPEC.md` § 16 sur les jetons et les c
 11. **Coup d'œil** (⇧-clic sur un lien) : les trois actions de l'en-tête lues par leur nom, Échap ferme, le focus revient à la page.
 12. **Cibles** : à 100 % de zoom, atteindre au curseur les liens-boutons (« Réglages… », « Effacer », « Retirer … ») sans viser au pixel près ; la recherche dans la page se clique sur toute sa hauteur.
 13. Avec « Augmenter le contraste » (Réglages Système › Accessibilité › Affichage) : relancer Lucium et vérifier visuellement les gris de la barre latérale et des Réglages.
-14. **Couleurs forcées** (Windows : thème de contraste ; Linux : thème à fort contraste) : barre latérale, barre d'outils, barre de commandes, centre de contrôle et Réglages gardent un bord visible ; l'onglet actuel, la page de Réglages affichée, le résultat choisi et un interrupteur activé se distinguent sans couleur propre.
+14. **Rotor sur une page web** (liste de liens) : sur une page avec des titres et des liens, ouvrir le rotor (VO+U), choisir « Liens » puis « Titres », valider une entrée. Attendu : la liste de la page, et Entrée mène à l’élément choisi. L’arbre des pages vient de Chromium : Lucium n’y ajoute rien.
+15. **Couleurs forcées** (Windows : thème de contraste ; Linux : thème à fort contraste) : barre latérale, barre d'outils, barre de commandes, centre de contrôle et Réglages gardent un bord visible ; l'onglet actuel, la page de Réglages affichée, le résultat choisi et un interrupteur activé se distinguent sans couleur propre.
 
 ## « Contraste de la page » et les contrastes des sites
 

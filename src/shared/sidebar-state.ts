@@ -53,6 +53,7 @@ import { cleanMinimumFontSize } from './min-font-size'
 import { cleanPageFont, cleanPageFontExceptions } from './page-font'
 import { cleanPanelSizes } from './panel-scale'
 import { cleanSiteZoom } from './site-zoom'
+import { cleanSiteLanguage } from './site-language'
 import { cleanAutoplayPolicy, cleanSiteAutoplay } from './autoplay'
 import { cleanSiteCopyUnblock } from './copy-unblock'
 import { cleanSiteUnreadOff } from './unread-sites'
@@ -448,6 +449,7 @@ export function clampSettings(input: Settings): Settings {
     autoplayPolicy: cleanAutoplayPolicy(settings.autoplayPolicy),
     spellCheck: cleanSpellCheck(settings.spellCheck),
     siteAutoplay: cleanSiteAutoplay(settings.siteAutoplay),
+    siteLanguage: cleanSiteLanguage(settings.siteLanguage),
     siteUnreadOff: cleanSiteUnreadOff(settings.siteUnreadOff),
     siteMuted: cleanSiteMuted(settings.siteMuted),
     autoplayPerSite: settings.autoplayPerSite !== false,

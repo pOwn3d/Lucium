@@ -456,6 +456,8 @@ export interface Settings {
   spellCheck: SpellCheckChoice
   /** Autoplay for one site (host without "www.", its subdomains too): a site not listed follows `autoplayPolicy`. */
   siteAutoplay: Record<string, AutoplayMode>
+  /** The language announced to a site (`Accept-Language`), by host (shared/site-language.ts); '' on a subdomain that keeps Lucium's. Empty by default. */
+  siteLanguage: Record<string, string>
   /** Sites whose tabs show no unread count and no mark (host without "www.", its subdomains too); the other sites keep them. Kept per site, no global switch (see unread-sites.ts). */
   siteUnreadOff: string[]
   /** The sites whose tabs are muted, as hosts; their subdomains follow (muted-sites.ts). */

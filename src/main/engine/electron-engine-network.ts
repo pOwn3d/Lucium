@@ -42,6 +42,7 @@ import type { HostResolverConfig } from '@shared/dns'
 import type { CookieEntry, CookieRemoval } from '@shared/cookies'
 import { readPageText, type ReadOutcome } from './page-reader'
 import { rewriteNavigation, type PrivacyOptions } from '@shared/privacy'
+import { withSiteAcceptLanguage } from '@shared/site-language'
 import { withTrimmedReferer } from '@shared/referer-trim'
 import { refusesPasskeyCreation, withoutPasskeyCreation } from '@shared/passkeys'
 import { takesNavigationHints, withNavigationHints, type ClientHintHeaders } from '@shared/client-hints'
@@ -1233,6 +1234,7 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
     const signal = privacyOf()?.globalPrivacyControl === true
     const cookieCut = privacyOf()?.blockThirdPartyCookies === true
     const refererCut = privacyOf()?.trimReferer === true
+    const language = privacyOf()?.siteLanguage !== undefined
     const local = this.localPageSessions.has(ses)
     const net = this.extensionNets.get(ses)
     const needs = net?.needs()
@@ -1243,7 +1245,7 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
     const trial = this.signIn
     const onSignIn = trial !== null && this.signInSessions.has(ses)
     const filter: { urls: string[]; types?: Array<'mainFrame' | 'subFrame'> } =
-      forExtensions || signal || cookieCut || refererCut ? { urls: ['http://*/*', 'https://*/*', 'ws://*/*', 'wss://*/*'] } : local || onSignIn ? { urls: ['http://*/*', 'https://*/*'] } : { urls: ['http://*/*', 'https://*/*'], types: ['mainFrame', 'subFrame'] }
+      forExtensions || signal || cookieCut || refererCut || language ? { urls: ['http://*/*', 'https://*/*', 'ws://*/*', 'wss://*/*'] } : local || onSignIn ? { urls: ['http://*/*', 'https://*/*'] } : { urls: ['http://*/*', 'https://*/*'], types: ['mainFrame', 'subFrame'] }
     ses.webRequest.onBeforeSendHeaders(filter, (details, callback) => {
       // The method of every main-frame request, told before anything else can answer it: the redirect that follows is of this request, and a redirect that follows a POST is never taken over (google-sign-in-agent.ts).
       if (trial !== null && details.resourceType === 'mainFrame') trial.noteRequest(details.webContents?.id, details.method)
@@ -1264,7 +1266,10 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
           const uncooked = cookieCut && this.thirdPartyCookiesCut(details, privacyOf()) ? withoutCookieHeader(headers) : headers
           // And the Referer: what an extension wrote is trimmed too, and the page a request comes from tells another site no more than its origin.
           const sentOut = refererCut && /^(https?|wss?):/i.test(details.url) ? withTrimmedReferer(details.url, uncooked) : uncooked
-          callback(sentOut !== details.requestHeaders ? { requestHeaders: sentOut } : {})
+          // The language the user chose for this host, after the extensions: theirs cannot replace it.
+          const chosen = privacyOf()?.siteLanguage
+          const spoken = chosen ? withSiteAcceptLanguage(chosen, details.url, sentOut) : sentOut
+          callback(spoken !== details.requestHeaders ? { requestHeaders: spoken } : {})
         }
         const rewritten = net && forExtensions ? this.requestForExtensions(net, details, sent) : sent
         if (rewritten instanceof Promise) return void rewritten.then(finish)
