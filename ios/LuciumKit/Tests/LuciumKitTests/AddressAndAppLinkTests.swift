@@ -78,14 +78,37 @@ final class AddressAndAppLinkTests: XCTestCase {
         }
     }
 
-    func testAnyOtherSchemeIsRefusedAndAWebAddressStaysWithWebKit() {
-        for address in ["mybank://pay", "shortcuts://run-shortcut?name=x", "itms-services://?action=download-manifest", "lucium://x", "prefs:root"] {
+    func testAnyOtherApplicationSchemeIsAskedForOnTheGestureOfThePersonOnly() {
+        for address in ["mybank://pay", "ZoomMtg://zoom.us/join?confno=1", "shortcuts://run-shortcut?name=x", "spotify:track:1"] {
+            XCTAssertEqual(link(address), .ask(.other), address)
+            XCTAssertEqual(link(address, byPerson: false), .refuse, address)
+        }
+        XCTAssertEqual(link(String(repeating: "a", count: AppLink.maxSchemeLength) + ":x"), .ask(.other))
+        XCTAssertEqual(link(String(repeating: "a", count: AppLink.maxSchemeLength + 1) + ":x"), .refuse)
+    }
+
+    func testSomeSchemesNeverLeaveAndAWebAddressStaysWithWebKit() {
+        for address in [
+            "itms-services://?action=download-manifest", "lucium://x", "LUCIUM-UI://x", "prefs:root", "App-Prefs:root", "x-apple-reminderkit://x",
+            "smb://host/share", "ssh://host", "vnc://host", "ftp://host/a",
+        ] {
             XCTAssertEqual(link(address), .refuse, address)
         }
         for address in ["https://example.com", "http://example.com", "about:blank", "about:srcdoc", "data:text/html,a", "blob:https://example.com/1", "javascript:void(0)", "file:///a.html"] {
             XCTAssertEqual(link(address), .web, address)
         }
         XCTAssertEqual(link("mailto:" + String(repeating: "a", count: ExternalLink.maxLength)), .refuse)
+    }
+
+    func testTheQuestionForAnotherSchemeNamesItInEveryLanguage() throws {
+        XCTAssertTrue(try source("PrivacyScreen.swift").contains("case .other: \"applink.other \\("))
+        let catalogue = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(try source("Localizable.xcstrings").utf8)) as? [String: Any])
+        let entry = try XCTUnwrap((catalogue["strings"] as? [String: Any])?["applink.other %@"] as? [String: Any])
+        let languages = try XCTUnwrap(entry["localizations"] as? [String: Any])
+        for language in ["en", "es", "fr"] {
+            let unit = (languages[language] as? [String: Any])?["stringUnit"] as? [String: Any]
+            XCTAssertTrue((unit?["value"] as? String)?.contains("%@") == true, language)
+        }
     }
 
     func testTheNavigationDelegateAsksBeforeAnotherAppIsOpened() throws {

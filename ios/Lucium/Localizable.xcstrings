@@ -155,24 +155,46 @@
         }
       }
     },
-    "applink.refused %@": {
+    "applink.other %@": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lucium doesn’t open %@ links."
+            "value": "Open the app for %@ links?"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lucium no abre los enlaces %@."
+            "value": "¿Abrir la app de los enlaces %@?"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lucium n’ouvre pas les liens %@."
+            "value": "Ouvrir l’application des liens %@ ?"
+          }
+        }
+      }
+    },
+    "applink.refused %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lucium didn’t open this %@ link."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lucium no ha abierto este enlace %@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lucium n’a pas ouvert ce lien %@."
           }
         }
       }

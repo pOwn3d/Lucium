@@ -142,6 +142,7 @@ private struct PrivacyPromptsModifier: ViewModifier {
         case .message: "applink.message"
         case .faceTime: "applink.facetime"
         case .appStore: "applink.app-store"
+        case .other: "applink.other \((model.privacyPrompts.appRequest?.url.scheme?.lowercased() ?? "") + ":")"
         case nil: ""
         }
     }
