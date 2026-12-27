@@ -1,9 +1,9 @@
 import { ToolbarSheet } from './ToolbarSheet'
-import { Component, useEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref } from 'react'
+import { Component, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode, type Ref } from 'react'
 import { FileOfferSheet } from './FileOfferSheet'
 import { SITE_POPOVER_MOTION } from '@shared/command-bar'
 import { downloadsPopover } from '@shared/downloads-popover'
-import { paneRightInset, popoverRightInset, shownSidebarWidth, sidebarLeft, drawnSidebarWidth } from '@shared/frame-layout'
+import { paneRightInset, popoverRightInset, shownSidebarWidth, sidebarLeft, drawnSidebarWidth, sitePopoverAtShield } from '@shared/frame-layout'
 import { pageMargin } from '@shared/window-look'
 import { sidebarPlacement } from '@shared/window-sidebar'
 import type { OverlayRequest } from '@shared/ipc'
@@ -94,14 +94,21 @@ const POPOVER_CLASS: Partial<Record<OverlayRequest['panel'], string>> = { site: 
 /** Small editors that hang from the element that opened them when the request carries it: their layer is not dimmed, and a click on it closes them. */
 const BUBBLE_PANELS = new Set<OverlayRequest['panel']>(['tab', 'favorite', 'autoreload', 'windowname', 'extmenu', 'translatepop', 'translateselection', 'workview'])
 
+const onResize = (changed: () => void): (() => void) => {
+  window.addEventListener('resize', changed)
+  return () => window.removeEventListener('resize', changed)
+}
+const windowWidth = (): number => window.innerWidth
+
 /**
  * The backdrop of a popover that hangs from the toolbar (the site control centre) or from the downloads button of the sidebar's footer. With
  * the sidebar at the right those two are not where the default layout puts them: the numbers that place the popover come from the window's
  * geometry (the side of this window, and the width of its docked column when it has one). In the default layout no variable is set, and the
- * stylesheets' own values apply.
+ * stylesheets' own values apply. With `shield` (the toolbar shows its shield), the site control centre hangs from it instead of the right end.
  */
-export function SideBackdrop({ className, onKeyDown, onMouseDown, strip, backdrop, children }: { className: string; onKeyDown: (e: React.KeyboardEvent) => void; onMouseDown: (e: React.MouseEvent) => void; strip?: { x: number; width: number }; backdrop?: Ref<HTMLDivElement>; children: ReactNode }) {
+export function SideBackdrop({ className, onKeyDown, onMouseDown, strip, shield, backdrop, children }: { className: string; onKeyDown: (e: React.KeyboardEvent) => void; onMouseDown: (e: React.MouseEvent) => void; strip?: { x: number; width: number }; shield?: number; backdrop?: Ref<HTMLDivElement>; children: ReactNode }) {
   const snapshot = useSnapshot()
+  const innerWidth = useSyncExternalStore(onResize, windowWidth, windowWidth)
   const settings = snapshot?.state.settings
   const placement = settings ? sidebarPlacement(settings, snapshot?.windowSidebar) : null
   const width = settings && placement ? shownSidebarWidth({ docked: placement.docked, sidebarWidth: drawnSidebarWidth(settings.sidebarWidth, window.innerWidth, pageMargin(settings)) }) : 0
@@ -119,8 +126,14 @@ export function SideBackdrop({ className, onKeyDown, onMouseDown, strip, backdro
     ? downloadsPopover({ windowWidth: window.innerWidth, sidebarWidth: width, sidebarVisible: settings.sidebarVisible, docked: placement.docked, privateWindow: snapshot?.private === true, downloadChip: settings.downloadStatusChip, resourceGauge: settings.resourceGauge })
     : null
   if (downloads) placed = { ...placed, '--dl-right': `${downloads.right}px`, '--dl-width': `${downloads.width}px` } as CSSProperties
+  if (shield !== undefined && paneInset === null) {
+    const rightInset = popoverRightInset({ sidebarRight: placement?.right === true, sidebarVisible: settings?.sidebarVisible === true, sidebarWidth: width })
+    const at = sitePopoverAtShield({ shield, windowWidth: innerWidth, rightInset })
+    placed = { ...placed, '--scc-left': `${at.left}px`, '--scc-arrow-x': `${at.arrow}px` } as CSSProperties
+  }
+  const variant = downloads ? ' popover-end' : shield !== undefined && paneInset === null ? ' popover-shield' : ''
   return (
-    <div ref={backdrop} className={downloads ? `${className} popover-end` : className} style={placed} onKeyDown={onKeyDown} onMouseDown={onMouseDown}>
+    <div ref={backdrop} className={`${className}${variant}`} style={placed} onKeyDown={onKeyDown} onMouseDown={onMouseDown}>
       {children}
     </div>
   )
@@ -175,11 +188,14 @@ export function OverlayHost() {
     // the latest request is drawn.
     let latest = 0
     const off = followRequests((next) => {
-      forgetCloseTimer()
+      const moved = next?.panel === 'site' && next.moved === true
+      if (!moved) forgetCloseTimer()
       const mine = ++latest
       const show = () => {
         if (mine !== latest) return
         setRequest(next)
+        // The panel of the site told again because its shield moved: it stays as it is, open sections and a fold under way included.
+        if (moved) return
         setVersion((v) => v + 1)
         setClosing(false)
       }
@@ -419,7 +435,7 @@ export function OverlayHost() {
   const onMouseDown = (e: React.MouseEvent) => (e.target === e.currentTarget || (e.target instanceof Element && e.target.classList.contains('lu-scrim'))) && !panelIsBusy(e.currentTarget) && dismiss()
   if (request.panel === 'site' || request.panel === 'downloads') {
     return (
-      <SideBackdrop backdrop={backdrop} className={className} onKeyDown={onKeyDown} onMouseDown={onMouseDown} strip={request.panel === 'site' ? request.anchor : undefined}>
+      <SideBackdrop backdrop={backdrop} className={className} onKeyDown={onKeyDown} onMouseDown={onMouseDown} strip={request.panel === 'site' ? request.anchor : undefined} shield={request.panel === 'site' ? request.shield : undefined}>
         <PanelBoundary key={version} panel={request.panel}>
           {panel}
         </PanelBoundary>

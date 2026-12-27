@@ -160,7 +160,7 @@ export const PERMISSION_LAYER = { width: 392, height: 256 }
 export const AUTH_LAYER = { width: PERMISSION_LAYER.width, height: 400 }
 
 /** How far left of the middle of the shield the layer starts, so that the popover hangs from it. */
-const SHIELD_INSET = 34
+export const SHIELD_INSET = 34
 
 /** Where the layer of a popover starts across the page card: under the shield of the address when the toolbar told where it is, else centred; inside the card. */
 export function permissionLayerX(stage: { x: number; width: number }, width: number, shield: number | null): number {

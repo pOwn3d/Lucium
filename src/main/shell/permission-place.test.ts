@@ -20,6 +20,7 @@ const stage = { x: 240, y: 52, width: 1200, height: 900 }
 function placed(panel: 'permission' | 'auth', shield: number | null = null, showToolbar = true, isProxy = false) {
   const fake = overlayHost({}, {
     shieldAt: shield,
+    shieldShown: shell['shieldShown'],
     shieldUnderToolbar: shell['shieldUnderToolbar'],
     store: { get: () => ({ settings: { showToolbar }, splits: [], tabs: [], spaces: [], activeSpaceId: '', activeTabBySpace: {} }) },
     stageRect: () => stage,
