@@ -79,10 +79,13 @@ export function folderMenuItems(target: Extract<MenuTarget, { kind: 'folder' }>,
         // The row renames in place when it is double-clicked: this is that double click.
         entry('rename', {
           label: t('ctx.renommer'),
-          click: () =>
+          click: () => {
+            // The id can come from a space file somebody else wrote: the whole selector goes in as one JSON string, never inside quotes written by hand.
+            const selector = `.folder-title[data-id=${JSON.stringify(folder.id)}]`
             void win.webContents
-              .executeJavaScript(`document.querySelector('.folder-title[data-id=${JSON.stringify(folder.id)}]')?.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true }))`)
+              .executeJavaScript(`document.querySelector(${JSON.stringify(selector)})?.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true }))`)
               .catch((error: unknown) => console.error('[menu] cannot start renaming the folder:', error))
+          }
         }),
         // The emoji of the row, chosen in the picker of the spaces. A private window keeps no folder, so it opens no sheet for one (see canOpenInPrivate).
         entry('icon', { label: t('ctx.changer-l-icone'), enabled: !browser.isPrivate(), click: () => browser.openOverlay({ panel: 'foldericon', folderId: folder.id }) })
