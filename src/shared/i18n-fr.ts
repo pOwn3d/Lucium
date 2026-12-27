@@ -4720,7 +4720,7 @@ export const fr = {
   'settings-search.answer-default-browser': 'Lucium devient le navigateur par défaut par « {menu} » ; l’entrée est grisée quand il l’est déjà.',
   'settings-search.answer-devtools': 'Les outils de développement s’ouvrent par « {menu} »{shortcut}.',
   'settings-search.answer-downloads': 'La liste des téléchargements s’ouvre par « {menu} »{shortcut}.',
-  'settings-search.answer-font': 'Lucium n’a pas de choix de police. Pour agrandir le texte : la taille de l’interface, ou le zoom de la page{shortcut}.',
+  'settings-search.answer-font': 'La police de l’interface de Lucium ne se change pas. Celle des pages se règle avec « Police des pages ». Pour agrandir le texte : la taille de l’interface, ou le zoom de la page{shortcut}.',
   'settings-search.answer-fullscreen': 'Le plein écran est une commande : « {menu} »{shortcut}.',
   'settings-search.answer-history': 'L’historique s’affiche par « {menu} »{shortcut}. Ici se règlent sa conservation et son effacement.',
   'settings-search.answer-homepage': 'Lucium n’a pas de page d’accueil : un nouvel onglet ouvre la barre de commandes{shortcut}, pour taper une adresse ou une recherche.',

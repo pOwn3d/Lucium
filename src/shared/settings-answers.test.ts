@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { frenchSpaces } from './french-typography'
-import { setLanguage } from './i18n'
+import { setLanguage, t } from './i18n'
 import { categoryOfKey } from './settings-catalog'
 import { answerMenu, answerText, SETTINGS_ANSWERS, settingsAnswer } from './settings-answers'
 import { foldText } from './settings-search'
@@ -47,6 +47,15 @@ describe('the answers of the search for what is not a setting', () => {
     setLanguage('en')
     expect(answerMenu(answer('import'))).toBe('Lucium › Import from Another Browser…')
     expect(answerText(answer('print'), {})).toBe('Printing is a command: “Page › Print…” (⌘P).')
+  })
+
+  it('do not deny the setting of the font of pages, and name it, in the three languages', () => {
+    const font = SETTINGS_ANSWERS.find((one) => one.id === 'font')!
+    for (const language of ['fr', 'en', 'es'] as const) {
+      setLanguage(language)
+      expect(answerText(font, {}), language).toContain(t('settings.police-des-pages'))
+      expect(answerText(font, {}), language).not.toMatch(/pas de choix de police\.|no choice of font|no permite elegir/)
+    }
   })
 
   it('are written folded, name a menu when their sentence does, and open a setting that has a place', () => {

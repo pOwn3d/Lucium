@@ -4714,7 +4714,7 @@ export const en: Record<MessageKey, string> = {
   'settings-search.answer-default-browser': 'Make Lucium the default browser with “{menu}”; the item is dimmed when it already is.',
   'settings-search.answer-devtools': 'Developer tools open with “{menu}”{shortcut}.',
   'settings-search.answer-downloads': 'The list of downloads opens with “{menu}”{shortcut}.',
-  'settings-search.answer-font': 'Lucium has no choice of font. To make text bigger: the interface size, or the page zoom{shortcut}.',
+  'settings-search.answer-font': 'The font of Lucium’s interface can’t be changed. The font of pages is set with the “Page font” setting. To make text bigger: the interface size, or the page zoom{shortcut}.',
   'settings-search.answer-fullscreen': 'Full screen is a command: “{menu}”{shortcut}.',
   'settings-search.answer-history': 'History opens with “{menu}”{shortcut}. Here you choose whether it is kept, and clear it.',
   'settings-search.answer-homepage': 'Lucium has no home page: a new tab opens the command bar{shortcut}, to type an address or a search.',
