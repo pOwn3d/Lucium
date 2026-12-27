@@ -162,6 +162,11 @@ if [ -e node_modules/.package-lock.json ]; then
   exit 2
 fi
 
+# The lists of safe browsing are part of the build: an old snapshot warns of almost nothing (src/main/release-gate.ts). Only a build to hand out is held to it.
+if [ "$NOTARIZE" = 1 ] && ! node scripts/check-safe-lists.mjs; then
+  exit 1
+fi
+
 APP="dist-drm/mac-$ARCH/Lucium.app"
 
 # The key of the update feed. A copy believes a feed only when a public key built into it signed that feed (src/main/update-feed-keys.ts): a build

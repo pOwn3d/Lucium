@@ -22,7 +22,7 @@ const { hostsOfList, packHosts, SafeSet, SHARED_HOSTS, SNAPSHOT_MAX_BYTES, witho
 /** The lists, with what the licence of each lets us do (docs/licences-tierces.md). */
 export const SOURCES = {
   phishing: {
-    url: 'https://raw.githubusercontent.com/mitchellkrogza/Phishing.Database/master/phishing-domains-ACTIVE.txt',
+    url: 'https://phish.co.za/latest/phishing-domains-ACTIVE.txt',
     name: 'Phishing.Database, phishing-domains-ACTIVE',
     licence: 'MIT'
   },
