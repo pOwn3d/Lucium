@@ -250,6 +250,8 @@ Le mode de blocage (Standard ou Strict, réglé dans Réglages › Vie privée e
 | `warn-quit` | Avertir avant de quitter | activée | `none` | **Déjà nul** : le gestionnaire `before-quit` lit le réglage au moment de quitter. |
 | `restore-windows` | Rouvrir les fenêtres de la session précédente | activée | `listeners` (trois écouteurs sur la fenêtre principale, un sur la sortie, un sur le gestionnaire de fenêtres), `disk` (windows.json réécrit à chaque déplacement ou redimensionnement, après 500 ms) | **Converti** (`gateWindowMemory`). Plus d'écouteur ni d'écriture. Réactivée en cours de session, les fenêtres sont enregistrées aussitôt. **Limite :** la fenêtre principale et huit autres au plus sont rouvertes (`SESSION_WINDOWS_MAX`) ; au-delà, les fenêtres ne reviennent pas, leurs onglets restent dans leurs espaces. |
 
+« Installer les mises à jour sans clic » (`autoInstallUpdates`, **désactivée**) est une option de cette recherche, sans minuterie de plus : la version trouvée est téléchargée, puis installée à la fermeture de Lucium (macOS, Windows, AppImage).
+
 ## Bloqueur étendu et empreinte numérique (`block-scriptlets`, `fingerprint`)
 
 Livrés ensemble parce qu'ils partagent le même mécanisme : un préchargement de page (`src/preload/page-guard.ts`), enregistré sur les sessions **tant qu'une des deux fonctions est active, ou que le blocage des publicités l'est** (il porte les règles du lecteur de YouTube, voir plus bas), et retiré dès que les trois sont coupés. Les vérifications moteur sont dans `src/main/smoke-guard.ts` (`LUCIUM_SMOKE_ONLY=guard`) ; une mesure faite sous Node (vitest) plutôt que dans le moteur le dit.
