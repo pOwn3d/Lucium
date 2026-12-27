@@ -54,7 +54,7 @@ import { installExternalLinks } from './shell/external-links-wiring'
 import { SpotlightClicks } from './shell/spotlight'
 import { installSpotlight } from './shell/spotlight-wiring'
 import { setKeyPlatform, t } from '@shared/i18n'
-import { platformOf } from '@shared/platform'
+import { platformOf, autoInstallOn, autoUpdateOn } from '@shared/platform'
 import { firstControlsOverlay } from '@shared/window-controls'
 import { WaitingLinks } from '@shared/waiting-links'
 import { followSpellChecking, holdSpellDictionaries } from './shell/page-commands'
@@ -763,6 +763,8 @@ async function main(): Promise<void> {
   const sendsGpc = (): boolean => store.get().settings.sendGpc === true
   // Before Lucium installs an update (every system but a .deb, which the package manager installs): a dated copy of the profile (when the setting is on), then,
   // on macOS, the custom icon comes off the bundle.
+  // Downloads and installs with no click (Settings, off by default): read at each use, so that switching it off holds at once.
+  const installsWithoutClick = (): boolean => autoInstallOn(store.get().settings, process.platform)
   const prepareForUpdate = createUpdatePreparation({
     copyOn: () => store.get().settings.profileCopyBeforeUpdate === true,
     flush: () =>
@@ -781,13 +783,20 @@ async function main(): Promise<void> {
   })
   setUpdateInstaller(
     process.platform === 'win32'
-      ? createWindowsUpdateInstaller(installFeed, prepareQuit, sendsGpc, () => withdrawnInFeed(installFeed()), prepareForUpdate)
+      ? createWindowsUpdateInstaller(installFeed, prepareQuit, sendsGpc, () => withdrawnInFeed(installFeed()), prepareForUpdate, installsWithoutClick)
       : process.platform === 'linux'
         ? linuxInstall.packaging === 'appimage'
-          ? createAppImageUpdateInstaller(linuxInstall.file, installFeed, prepareQuit, sendsGpc, () => withdrawnInFeed(installFeed()), prepareForUpdate)
+          ? createAppImageUpdateInstaller(linuxInstall.file, installFeed, prepareQuit, sendsGpc, () => withdrawnInFeed(installFeed()), prepareForUpdate, installsWithoutClick)
           : null
-        : createUpdateInstaller(installFeed, prepareQuit, sendsGpc, prepareForUpdate)
+        : createUpdateInstaller(installFeed, prepareQuit, sendsGpc, prepareForUpdate, installsWithoutClick)
   )
+  // Switched off: what Squirrel staged by itself is taken back at once (the installers of Windows and of the AppImage only run while the switch is on).
+  let installedWithoutClick = installsWithoutClick()
+  store.subscribe(() => {
+    const now = installsWithoutClick()
+    if (installedWithoutClick && !now) void updateInstaller()?.dropUnasked?.()
+    installedWithoutClick = now
+  })
   setDebAdviser(process.platform === 'linux' && (linuxInstall.packaging === 'deb' || linuxInstall.packaging === 'rpm') ? createDebAdviser(linuxInstall.packaging, sendsGpc) : null)
   // The AppImage this run replaced is kept as `.previous` until the new one runs: this is the new one, and it is running.
   if (linuxInstall.packaging === 'appimage') void removePreviousAppImage(linuxInstall.file, (line) => console.warn(line))
@@ -796,7 +805,7 @@ async function main(): Promise<void> {
   installUpdateQuitCheck({
     app,
     installer: installerAtQuit,
-    allowed: () => store.get().settings.autoUpdate,
+    allowed: () => autoUpdateOn(store.get().settings, process.platform),
     withdrawn: () => withdrawnInFeed(currentUpdateSources(store.get().settings).install),
     remember: (dropped) => store.dispatch({ type: 'settings/update', patch: { updateNotices: { ...cleanUpdateNotices(store.get().settings.updateNotices), dropped } } }),
     system: () => systemQuit.isActive(),

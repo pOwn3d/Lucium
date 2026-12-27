@@ -12,9 +12,10 @@ import {
   downloadVerifiedInstaller,
   installerFolder,
   verifyInstallerFile,
+  verifyInstallerFileNow,
   type InstallerFetch
 } from '../update-installer-file'
-import { WindowsUpdateInstaller, launchInstaller } from './windows-update'
+import { WindowsUpdateInstaller, launchInstaller, launchInstallerAtQuit } from './windows-update'
 
 /** `net.fetch` as the download reads it. */
 const fetchInstaller: InstallerFetch = (url, init) => net.fetch(url, init)
@@ -23,7 +24,7 @@ const fetchInstaller: InstallerFetch = (url, init) => net.fetch(url, init)
  * The real one. `feed` is the address the installer installs from (null: nothing can be installed), `withdrawn` reads the feed again at the click of
  * « Installer et relancer », `prepareQuit` writes the state and lifts the questions of the quit.
  */
-export function createWindowsUpdateInstaller(feed: () => string | null, prepareQuit: () => void, globalPrivacyControl: () => boolean, withdrawn: () => Promise<readonly string[] | null>, beforeInstall: () => Promise<void>): WindowsUpdateInstaller {
+export function createWindowsUpdateInstaller(feed: () => string | null, prepareQuit: () => void, globalPrivacyControl: () => boolean, withdrawn: () => Promise<readonly string[] | null>, beforeInstall: () => Promise<void>, installsAtQuit: () => boolean): WindowsUpdateInstaller {
   const folder = (): string => installerFolder(app.getPath('temp'))
   return new WindowsUpdateInstaller({
     feed,
@@ -32,6 +33,7 @@ export function createWindowsUpdateInstaller(feed: () => string | null, prepareQ
     beforeInstall,
     verify: (file, offer) => verifyInstallerFile(folder(), file, offer),
     launch: (file) => launchInstaller(file),
+    atQuit: { enabled: installsAtQuit, verify: (file, offer) => verifyInstallerFileNow(folder(), file, offer), launch: (file) => launchInstallerAtQuit(file) },
     discard: () => discardInstallerFolder(folder()),
     discardNow: () => discardInstallerFolderNow(folder()),
     withdrawn,

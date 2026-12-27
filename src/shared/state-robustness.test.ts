@@ -610,6 +610,7 @@ const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
   raiseAllWindows: bool,
   autoUpdate: bool,
   windowsAutoUpdate: bool,
+  autoInstallUpdates: bool,
   chromeNativeHosts: bool,
   littleArcShortcut: bool,
   boostsEnabled: bool,
@@ -2189,6 +2190,15 @@ describe('what reaches the state by other doors than the file', () => {
     for (const odd of ['true', 'yes', 1, 'on', null, {}, [true], 'True']) {
       expect(norm({ ...clone(rich()), settings: { ...rich().settings, windowsAutoUpdate: odd as never, autoUpdate: true } }).settings.windowsAutoUpdate, JSON.stringify(odd)).toBe(false)
     }
+  })
+
+  it('the installation with no click is OFF unless it was chosen: absent, damaged or hand-edited, a value that is not exactly true downloads nothing', () => {
+    const { autoInstallUpdates: _gone, ...before } = rich().settings
+    expect(norm({ ...clone(rich()), settings: before as never }).settings.autoInstallUpdates).toBe(false)
+    for (const odd of ['true', 'yes', 1, 'on', null, {}, [true]]) {
+      expect(norm({ ...clone(rich()), settings: { ...rich().settings, autoInstallUpdates: odd as never } }).settings.autoInstallUpdates, JSON.stringify(odd)).toBe(false)
+    }
+    expect(norm({ ...clone(rich()), settings: { ...rich().settings, autoInstallUpdates: true } }).settings.autoInstallUpdates).toBe(true)
   })
 
   it('a restore keeps this installation\'s update switches: a file from elsewhere decides nothing on its own about the look for updates', () => {

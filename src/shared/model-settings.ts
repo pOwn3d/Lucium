@@ -190,6 +190,11 @@ export interface Settings {
    */
   windowsAutoUpdate: boolean
   /**
+   * Download the version the look found and install it when Lucium quits, with no click (macOS, Windows, AppImage). Off by default: it downloads by itself
+   * (AGENTS.md §5). Means nothing while the look of this system is off (`autoInstallOn`).
+   */
+  autoInstallUpdates: boolean
+  /**
    * The channel the updates come from: `stable` (the default) or `test`, which gets the versions before the stable one does. It only chooses between the two
    * addresses sealed into a build, and means something only for a build that carries a test one: it can never name an address.
    */

@@ -202,6 +202,10 @@ export function autoUpdateKey(platform: unknown): 'autoUpdate' | 'windowsAutoUpd
  */
 export const autoUpdateOn = (settings: Pick<Settings, 'autoUpdate' | 'windowsAutoUpdate'>, platform: unknown): boolean => settings[autoUpdateKey(platform)] === true
 
+/** Whether a version found by the look is downloaded and installed with no click: the look is on and the person switched the installation on. */
+export const autoInstallOn = (settings: Pick<Settings, 'autoUpdate' | 'windowsAutoUpdate' | 'autoInstallUpdates'>, platform: unknown): boolean =>
+  autoUpdateOn(settings, platform) && settings.autoInstallUpdates === true
+
 // ---- words ----
 
 /** "Move to Trash" under another name: Windows calls it the Recycle Bin, Linux keeps the freedesktop word. */

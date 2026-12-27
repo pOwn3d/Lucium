@@ -1,7 +1,8 @@
 // "Télécharger et installer", then "Installer et relancer": the update installed by Electron's autoUpdater, which drives the Squirrel.Mac framework
 // the application carries (Contents/Frameworks/Squirrel.framework and its installer, ShipIt). Only in a built application with a built-in feed
 // (update-source.ts); only when the user asks: the check of menu-actions.ts offers it in a box, the background look of auto-update.ts in a notice
-// of the sidebar (`showUpdateNotice`, « Installer »). Nothing here downloads by itself.
+// of the sidebar (`showUpdateNotice`, « Installer »). Nothing here downloads by itself, unless the person switched
+// « download and install with no click » on (Settings, off by default): the background look then asks for the download, and Squirrel installs it at the quit.
 //
 // How Electron 45 does it on macOS (electron.d.ts, auto_updater_mac.mm, electron_api_auto_updater.cc):
 // - `setFeedURL({ url, serverType: 'json' })` makes Squirrel read a static release file (`currentRelease`, `releases`); it throws when the running
@@ -52,8 +53,13 @@ export interface Installer extends InstallerState {
    * fermeture ». False when only « Installer et relancer » installs it (Windows): the box says « Plus tard », and a quit installs nothing.
    */
   readonly installsAtQuit: boolean
-  /** Downloads the update `offer` names (`version`: the one the user was offered). A second call while one runs gets the same answer. */
-  download(version: string, offer?: UpdateOffer): Promise<DownloadOutcome>
+  /**
+   * Downloads the update `offer` names (`version`: the one the user was offered). A second call while one runs gets the same answer. `unasked`: started by the
+   * background look (the installation with no click), not by a click.
+   */
+  download(version: string, offer?: UpdateOffer, unasked?: boolean): Promise<DownloadOutcome>
+  /** The installation with no click was switched off: what was downloaded by itself must not be installed by itself. */
+  dropUnasked?(): Promise<void>
   /** « Installer et relancer »: true when the installation was begun. */
   restart(): boolean
   /** « Installer et relancer » was chosen in this run: the quit under way is the install's. */
@@ -100,6 +106,11 @@ export interface UpdateInstallerDeps {
    * the log. Absent, « Installer et relancer » installs at once.
    */
   beforeInstall?: () => Promise<void>
+  /**
+   * Whether the person still asks for the installation with no click (`autoInstallOn`): an update downloaded by itself is dropped, not installed, once it
+   * is switched off. Absent, it is kept.
+   */
+  unaskedWanted?: () => boolean
   log?: (line: string) => void
 }
 
@@ -118,6 +129,8 @@ export class UpdateInstaller implements Installer {
   private readyAs = ''
   /** « Installer et relancer » was chosen: the quit that follows is the install's, and nothing may hold it. */
   private installing = false
+  /** The download that runs or waits was started by the background look, and no click asked for it since. */
+  private unasked = false
 
   constructor(private readonly deps: UpdateInstallerDeps) {}
 
@@ -144,7 +157,10 @@ export class UpdateInstaller implements Installer {
    * Downloads the update the feed names (`version`: the one the user was offered, which the notice of a ready update names). A second call while one
    * runs gets the same answer, never a second download.
    */
-  download(version = '', _offer?: UpdateOffer): Promise<DownloadOutcome> {
+  download(version = '', _offer?: UpdateOffer, unasked = false): Promise<DownloadOutcome> {
+    // A click takes over a download that started by itself.
+    if (!unasked) this.unasked = false
+    else if (this.pending === null && !this.ready) this.unasked = true
     const feed = this.deps.feed()
     if (feed === null) return Promise.resolve({ kind: 'failed', reason: installFailureReason(null) })
     if (this.ready) return Promise.resolve({ kind: 'downloaded' })
@@ -192,6 +208,7 @@ export class UpdateInstaller implements Installer {
 
   /** Does what must be done before Squirrel replaces the application (`beforeInstall`). Never rejects: a failure is written to the log, and the installation goes on. */
   async prepareInstall(): Promise<void> {
+    if (!this.installing && this.unasked && this.deps.unaskedWanted?.() === false) return this.dropUnasked()
     try {
       await this.deps.beforeInstall?.()
     } catch (error) {
@@ -225,6 +242,21 @@ export class UpdateInstaller implements Installer {
     } catch (error) {
       this.deps.log?.(`[update] ${version} was withdrawn from the feed, but what Squirrel staged for it could not be removed: ${error instanceof Error ? error.message : String(error)}`)
       return { kind: 'failed', version }
+    }
+  }
+
+  /** Takes back an update downloaded by itself; one the person asked for, or one that still downloads (see `accept`), stays. */
+  async dropUnasked(): Promise<void> {
+    if (!this.ready || !this.unasked || this.installing) return
+    const version = this.readyAs
+    this.ready = false
+    this.readyAs = ''
+    try {
+      if (!this.deps.discard) throw new Error('this run has no way to take back what Squirrel staged')
+      await this.deps.discard()
+      this.deps.log?.(`[update] the installation with no click is off: ${version || 'the downloaded update'} will not be installed`)
+    } catch (error) {
+      this.deps.log?.(`[update] the installation with no click is off, but what Squirrel staged could not be removed, it may be installed when Lucium ends: ${error instanceof Error ? error.message : String(error)}`)
     }
   }
 
@@ -272,6 +304,8 @@ export class UpdateInstaller implements Installer {
     }
     this.readyAs = downloaded ?? this.asked
     this.finish({ kind: 'downloaded' })
+    // Switched off while it downloaded.
+    if (this.unasked && this.deps.unaskedWanted?.() === false) void this.dropUnasked()
   }
 
   private finish(outcome: DownloadOutcome): void {
@@ -302,13 +336,14 @@ export const installerAtQuit = (): Installer | null => (shared?.installsAtQuit =
  * The real one: Electron's autoUpdater, a failure no box waits for told in a box of its own, and `beforeInstall` done before Squirrel replaces the
  * application.
  */
-export function createUpdateInstaller(feed: () => string | null, prepareQuit: () => void, globalPrivacyControl: () => boolean, beforeInstall: () => Promise<void>): UpdateInstaller {
+export function createUpdateInstaller(feed: () => string | null, prepareQuit: () => void, globalPrivacyControl: () => boolean, beforeInstall: () => Promise<void>, unaskedWanted: () => boolean): UpdateInstaller {
   return new UpdateInstaller({
     feed,
     globalPrivacyControl,
     updater: () => autoUpdater,
     prepareQuit,
     beforeInstall,
+    unaskedWanted,
     discard: () => discardStagedUpdate(systemStaging(LUCIUM_BUNDLE_ID)),
     staged: () => stagedVersion(systemStagedRead(LUCIUM_BUNDLE_ID)),
     report: (reason) =>

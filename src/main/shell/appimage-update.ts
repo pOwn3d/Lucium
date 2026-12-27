@@ -14,7 +14,7 @@ import { app, dialog, net } from 'electron'
 import { ownRequestHeaders } from '@shared/own-requests'
 import { t } from '@shared/i18n'
 import { relaunchAppImageDetached } from './appimage-relaunch'
-import { canReplaceAppImage, discardAppImageUpdate, discardAppImageUpdateNow, downloadAppImage, swapAppImage, undoSwapAppImage, verifyStagedAppImage } from '../update-appimage-file'
+import { canReplaceAppImage, discardAppImageUpdate, discardAppImageUpdateNow, downloadAppImage, swapAppImage, undoSwapAppImage, verifyStagedAppImage, verifyStagedAppImageNow, swapAppImageNow } from '../update-appimage-file'
 import type { InstallerFetch } from '../update-installer-file'
 import { WindowsUpdateInstaller, type InstallerTexts } from './windows-update'
 
@@ -31,7 +31,7 @@ const fetchAppImage: InstallerFetch = (url, init) => net.fetch(url, init)
  * The real one. `file` is the AppImage that runs (`APPIMAGE`), `feed` the address of the feed of AppImages (null: nothing can be installed), `withdrawn` reads the feed
  * again at the click of « Installer et relancer », `prepareQuit` writes the state and lifts the questions of the quit.
  */
-export function createAppImageUpdateInstaller(file: string, feed: () => string | null, prepareQuit: () => void, globalPrivacyControl: () => boolean, withdrawn: () => Promise<readonly string[] | null>, beforeInstall: () => Promise<void>): WindowsUpdateInstaller {
+export function createAppImageUpdateInstaller(file: string, feed: () => string | null, prepareQuit: () => void, globalPrivacyControl: () => boolean, withdrawn: () => Promise<readonly string[] | null>, beforeInstall: () => Promise<void>, installsAtQuit: () => boolean): WindowsUpdateInstaller {
   return new WindowsUpdateInstaller(
     {
       // An AppImage that cannot be replaced installs nothing: no feed to install from, which the boxes answer with the download page.
@@ -51,6 +51,8 @@ export function createAppImageUpdateInstaller(file: string, feed: () => string |
           throw error
         }
       },
+      // At a quit the AppImage is only swapped: nothing is started.
+      atQuit: { enabled: () => installsAtQuit() && canReplaceAppImage(file), verify: (staged, offer) => verifyStagedAppImageNow(file, staged, offer), launch: () => swapAppImageNow(file) },
       discard: () => discardAppImageUpdate(file),
       discardNow: () => discardAppImageUpdateNow(file),
       withdrawn,

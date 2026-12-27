@@ -18,7 +18,7 @@ import {
   type UpdateNoticeMemory
 } from '@shared/auto-update'
 import type { Settings } from '@shared/model'
-import { autoUpdateKey, autoUpdateOn } from '@shared/platform'
+import { autoInstallOn, autoUpdateKey, autoUpdateOn } from '@shared/platform'
 import type { FeatureGates } from './feature-gate'
 import { feedAnswer, feedFetchInit, updateOutcome, urgentSecurityFix, withdrawnVersions, type FeedAnswer, type UpdateOffer, type UpdateOutcome } from '@shared/update-check'
 import { expiredSince } from '@shared/update-feed-date'
@@ -54,6 +54,11 @@ export interface AutoUpdateDeps {
   installer?: () => InstallerState | null
   /** Calls `listener` each time a window of Lucium takes the focus (a notice that waits for a window shows then); answers what stops it. */
   watchFocus?: (listener: () => void) => () => void
+  /**
+   * Downloads `offer` with no click, to be installed when Lucium ends (Settings, `autoInstallOn`); resolves once it is over, whatever came of it. Absent,
+   * nothing is ever downloaded by a look.
+   */
+  download?: (offer: UpdateOffer) => Promise<void>
   now?: () => number
   /** The wait before the first look and the time between two (the engine test shortens them). */
   delays?: { firstMs: number; periodMs: number }
@@ -63,8 +68,8 @@ export interface AutoUpdateDeps {
  * Settings › General › "Rechercher les mises à jour automatiquement": looks for a newer version in the background (AUTO_UPDATE_FIRST_DELAY_MS after
  * launch, then every AUTO_UPDATE_PERIOD_MS) and offers it in a notice of the sidebar (shared/auto-update.ts says when); a running version the feed
  * lists as withdrawn is told so in the same notice. Quiet otherwise: up to date,
- * no feed, or a failed look (written to the log, tried again at the next look); the menu's check is the one that reports those. It downloads nothing:
- * « Installer » in the notice does (app-update.ts). A feed past its `expires` is told too, once a run: in the notice of the offer when there is one, else
+ * no feed, or a failed look (written to the log, tried again at the next look); the menu's check is the one that reports those. It downloads nothing
+ * unless « download and install with no click » is on (off by default, `download`): else « Installer » in the notice does (app-update.ts). A feed past its `expires` is told too, once a run: in the notice of the offer when there is one, else
  * alone. A copy that was served an old feed would otherwise hear nothing.
  */
 export class AutoUpdater {
@@ -81,6 +86,8 @@ export class AutoUpdater {
   private expiredTold = false
   private timers: Array<ReturnType<typeof setTimeout> | ReturnType<typeof setInterval>> = []
   private unwatch: (() => void) | null = null
+  /** Counts the stops: a look that was downloading when the function was switched off shows nothing. */
+  private stops = 0
 
   constructor(private readonly deps: AutoUpdateDeps) {}
 
@@ -95,6 +102,13 @@ export class AutoUpdater {
     // A feed that could not be read says nothing about the age of the one before.
     if (answer.ok && outcome.kind !== 'failed') this.expiredAt = expiredSince(answer.json, this.deps.now?.() ?? Date.now())
     rememberUpdateLook(outcome.kind, true, this.expiredAt !== null, outcome.kind === 'available' ? outcome.offer.version : undefined)
+    // Before anything is shown: the notice then offers the restart. A download that fails leaves the notice to offer « Installer ».
+    const newer = outcome.kind === 'available' || (outcome.kind === 'withdrawn' && outcome.newer)
+    if (newer && (outcome.kind === 'available' || outcome.kind === 'withdrawn') && outcome.offer.archive && this.deps.download && autoInstallOn(this.deps.settings(), this.deps.platform ?? process.platform)) {
+      const stops = this.stops
+      await this.deps.download(outcome.offer)
+      if (stops !== this.stops) return outcome
+    }
     if (outcome.kind === 'available') {
       // The feed says the flaw is exploited and this version fixes it (shared/update-check.ts): the notice is not held back by the cap.
       const urgent = urgentSecurityFix(answer.ok ? answer.json : null, this.deps.version, outcome.offer.version)
@@ -210,6 +224,7 @@ export class AutoUpdater {
   }
 
   stop(): void {
+    this.stops += 1
     for (const timer of this.timers) clearTimeout(timer)
     this.timers = []
     this.unwatch?.()
@@ -271,6 +286,12 @@ export function createAutoUpdater(host: AutoUpdateHost): AutoUpdater {
     feed: (settings) => currentBackgroundFeed(settings),
     fetchFeed: readUpdateFeed,
     installer: () => updateInstaller(),
+    download: async (offer) => {
+      const installer = updateInstaller()
+      if (!installer?.canInstall()) return
+      const outcome = await installer.download(offer.version, offer, true)
+      if (outcome.kind === 'failed') console.warn(`[update] ${offer.version} could not be downloaded by itself: ${outcome.reason}`)
+    },
     notify: (notice) => {
       const target = host.noticeWindow()
       if (!target) return false

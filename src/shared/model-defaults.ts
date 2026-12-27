@@ -135,6 +135,7 @@ export function defaultSettings(): Settings {
     warnBeforeQuitting: true,
     autoUpdate: true,
     windowsAutoUpdate: false,
+    autoInstallUpdates: false,
     updateChannel: 'stable',
     chromeNativeHosts: false,
     littleArcShortcut: true,

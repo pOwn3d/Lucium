@@ -153,7 +153,7 @@ export const SETTINGS_KEYS = {
     'spotlightHistory'
   ],
   // Mises à jour · Icône du Dock · À propos · État de Lucium
-  about: ['autoUpdate', 'windowsAutoUpdate', 'updateChannel', 'whatsNewSheet', 'profileCopyBeforeUpdate']
+  about: ['autoUpdate', 'windowsAutoUpdate', 'autoInstallUpdates', 'updateChannel', 'whatsNewSheet', 'profileCopyBeforeUpdate']
 } as const satisfies Record<SettingsPage, readonly SettingKey[]>
 
 /**

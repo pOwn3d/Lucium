@@ -11,7 +11,7 @@
 // - `verifyInstallerFile` checks the same things again on the file as it is on the disk, just before it is run (windows-update.ts).
 
 import { createHash } from 'node:crypto'
-import { constants } from 'node:fs'
+import { constants, lstatSync, readFileSync } from 'node:fs'
 import { rmSync } from 'node:fs'
 import { lstat, mkdir, open, readFile, rename, rm } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
@@ -218,4 +218,24 @@ export async function verifyFileAgainst(file: string, offer: UpdateOffer, kind: 
     console.warn(`[update] the installer could not be read for its last check: ${words(error)}`)
     return false
   }
+}
+
+/** `verifyFileAgainst`, at once: for the installation made as Lucium ends, which cannot wait, so that nothing comes between the check and the start. */
+export function verifyFileAgainstNow(file: string, offer: UpdateOffer, kind: InstallerKind): boolean {
+  const claim = installerClaim(offer, kind)
+  if (!claim) return false
+  try {
+    const info = lstatSync(file)
+    if (!info.isFile() || info.isSymbolicLink() || info.size !== claim.size) return false
+    return createHash('sha256').update(readFileSync(file)).digest('hex') === claim.sha256
+  } catch (error) {
+    console.warn(`[update] the installer could not be read for its last check: ${words(error)}`)
+    return false
+  }
+}
+
+/** `verifyInstallerFile`, at once. */
+export function verifyInstallerFileNow(folder: string, file: string, offer: UpdateOffer, spec: InstallerSpec = NSIS_SPEC): boolean {
+  if (resolve(file) !== resolve(join(folder, spec.fileName))) return false
+  return verifyFileAgainstNow(file, offer, spec.kind)
 }

@@ -442,7 +442,7 @@ describe('the check of the feed before a quit installs a downloaded update', () 
   it('is installed after the quit flow, reads the feed of the installer, and keeps what it dropped for the next launch', () => {
     const source = readFileSync(new URL('./index.ts', import.meta.url), 'utf8')
     expect(source).toMatch(/const systemQuit = installQuitFlow\(\{[\s\S]*?\n {2}installUpdateQuitCheck\(\{/)
-    expect(source).toContain('allowed: () => store.get().settings.autoUpdate,')
+    expect(source).toContain('allowed: () => autoUpdateOn(store.get().settings, process.platform),')
     expect(source).toContain('withdrawn: () => withdrawnInFeed(currentUpdateSources(store.get().settings).install)')
     expect(source).toContain(`remember: (dropped) => store.dispatch({ type: 'settings/update', patch: { updateNotices: { ...cleanUpdateNotices(store.get().settings.updateNotices), dropped } } })`)
     expect(source).toContain('system: () => systemQuit.isActive()')
