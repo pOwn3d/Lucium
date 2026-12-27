@@ -15,3 +15,6 @@
 "error.declined" = "Reading the tabs was not allowed.";
 "error.busy" = "Lucium is already asking for a confirmation. Answer it, then run the shortcut again.";
 "error.noAnswer" = "Lucium did not answer. Try again once it is open.";
+"focus.title" = "Show a space";
+"focus.description" = "Shows a space of Lucium when this Focus turns on. Lucium must be open, with “Commands by lucium:// address” switched on.";
+"focus.space" = "Space name";

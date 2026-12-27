@@ -17,6 +17,8 @@ const host = {
   openTab: vi.fn(),
   newTab: vi.fn(),
   tabs: vi.fn(() => TABS),
+  spaces: () => [{ id: 's1', name: 'Perso' }, { id: 's2', name: 'Travail' }],
+  showSpace: vi.fn(),
   confirm: vi.fn<ShortcutsHost['confirm']>(),
   write: vi.fn((name: string, text: string) => void written.push({ name, value: JSON.parse(text) })),
   release: vi.fn(),
@@ -50,6 +52,32 @@ describe('the actions of Shortcuts', () => {
     await run(request('action=new-tab'))
     expect(host.newTab).toHaveBeenCalled()
     expect(host.confirm).not.toHaveBeenCalled()
+  })
+
+  it('shows the space a Focus filter names, whatever its case, and opens nothing', async () => {
+    await run(request(`action=focus&space=${encodeURIComponent(' TRAVAIL ')}`))
+    expect(host.showSpace).toHaveBeenCalledExactlyOnceWith('s2')
+    expect(written).toEqual([{ name: NAME, value: { ok: true } }])
+    expect(host.openTab).not.toHaveBeenCalled()
+    expect(host.newTab).not.toHaveBeenCalled()
+  })
+
+  it('answers the same for a space that does not exist, selects none and logs it', async () => {
+    await run(request('action=focus&space=Nope'))
+    expect(host.showSpace).not.toHaveBeenCalled()
+    expect(answer()).toEqual({ ok: true })
+    expect(console.warn).toHaveBeenCalledWith('[shortcuts] the Focus filter names no space')
+  })
+
+  it('selects no space while the setting is off or Lucium is locked', async () => {
+    on = false
+    await run(request('action=focus&space=Travail'))
+    expect(answer()).toEqual({ ok: false, reason: 'disabled' })
+    on = true
+    lock = true
+    await run(request('action=focus&space=Travail'))
+    expect(answer()).toEqual({ ok: false, reason: 'locked' })
+    expect(host.showSpace).not.toHaveBeenCalled()
   })
 
   it('refuses all three while the setting is off', async () => {

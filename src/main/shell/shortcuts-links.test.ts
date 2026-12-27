@@ -38,7 +38,7 @@ let state: SidebarState
 let locked: boolean
 const dispatch = vi.fn()
 
-const install = () =>
+const install = (focusMain = vi.fn()) =>
   installExternalLinks({
     browser: { dispatch, openOverlay: vi.fn(), showToast: vi.fn() },
     store: { get: () => state },
@@ -46,7 +46,7 @@ const install = () =>
     lock: { isAppLocked: () => locked },
     little: { open: () => '' },
     windowManager: { list: () => [{ id: 'main', win: {} }] },
-    focusMain: vi.fn(),
+    focusMain,
     pendingExternalUrls: new WaitingLinks()
   } as unknown as ExternalLinksDeps)
 
@@ -89,6 +89,15 @@ describe('the actions of Shortcuts among the links of other applications', () =>
     install().openExternalUrl(request('action=tabs'))
     await settle()
     expect(answer()).toEqual({ ok: true, tabs: [{ title: 'public', url: 'https://public.example/' }] })
+  })
+
+  it('select the space of the Focus filter in the main window, which is not brought to the front', async () => {
+    const focusMain = vi.fn()
+    install(focusMain).openExternalUrl(request(`action=focus&space=${encodeURIComponent(base.spaces[0]!.name)}`))
+    await settle()
+    expect(dispatch).toHaveBeenCalledExactlyOnceWith({ type: 'space/select', id: base.spaces[0]!.id })
+    expect(focusMain).not.toHaveBeenCalled()
+    expect(answer()).toEqual({ ok: true })
   })
 
   it('share the limit of the commands by address', async () => {

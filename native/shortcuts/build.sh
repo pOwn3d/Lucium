@@ -87,7 +87,7 @@ sdk="$(xcrun --sdk macosx --show-sdk-path)"
 toolchain="$(dirname "$(dirname "$(dirname "$(xcrun -f swiftc)")")")"
 xcode_build="$(xcodebuild -version | awk '/^Build version/ { print $3 }')"
 # The protocols whose constant values the processor reads.
-printf '%s' '["AppIntent","AppEntity","TransientAppEntity","AppEnum","EntityQuery","AppShortcutsProvider","AppIntentsPackage","AppExtension","AppIntentsExtension"]' > "$work/protocols.json"
+printf '%s' '["AppIntent","SetFocusFilterIntent","AppEntity","TransientAppEntity","AppEnum","EntityQuery","AppShortcutsProvider","AppIntentsPackage","AppExtension","AppIntentsExtension"]' > "$work/protocols.json"
 printf '%s\n' "$here/main.swift" > "$work/sources.txt"
 
 rm -rf "$appex"
