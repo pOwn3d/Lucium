@@ -625,16 +625,38 @@
 		// ---- WebGPU ----
 		// `adapter.info` and `device.adapterInfo` are both a GPUAdapterInfo, in a document as in a worker: its getters answer the empty string the
 		// specification gives for "not told", so the card is not named. The features and limits of the adapter are left as they are.
-		try {
-			const proto = cfg.genericGpu ? w.GPUAdapterInfo && w.GPUAdapterInfo.prototype : undefined;
-			if (proto) for (const name of [
-				"vendor",
-				"architecture",
-				"device",
-				"description"
-			]) wrapGetter(proto, name, () => "");
-		} catch (error) {
-			warn("the WebGPU protection", error);
+		// A worker held at its start has `navigator.gpu` but not yet the WebGPU interfaces (Blink installs them just before the first script), so
+		// there they are masked at the first read of `gpu`. For a dedicated worker the engine makes that read right before the script
+		// (src/main/engine/inner-guard.ts); a service worker makes it itself, and a script of its own that takes the getters first gets the real ones.
+		if (cfg.genericGpu) {
+			let masked = false;
+			const mask = () => {
+				try {
+					const proto = w.GPUAdapterInfo && w.GPUAdapterInfo.prototype;
+					if (masked || !proto) return;
+					masked = true;
+					for (const name of [
+						"vendor",
+						"architecture",
+						"device",
+						"description"
+					]) wrapGetter(proto, name, () => "");
+				} catch (error) {
+					warn("the WebGPU protection", error);
+				}
+			};
+			mask();
+			try {
+				const workerNavigator = !masked && w.WorkerNavigator && w.WorkerNavigator.prototype;
+				if (workerNavigator) {
+					wrapGetter(workerNavigator, "gpu", (value) => {
+						mask();
+						return value;
+					});
+				}
+			} catch (error) {
+				warn("the WebGPU protection", error);
+			}
 		};
 		// ---- audio ----
 		try {

@@ -592,6 +592,20 @@ describe('the fingerprint protection: WebGL, audio, navigator, screen, fonts', (
     expect(vm.runInContext(read, worker)).toEqual(['', '', '', ''])
   })
 
+  it('names no graphics card in a worker whose WebGPU interfaces arrive after the guard, as soon as navigator.gpu is read', () => {
+    const named = (config: FingerprintConfig): unknown => {
+      // A worker held at its start: `gpu` is on the navigator, the interfaces are not there yet (measured in Chromium).
+      const worker = vm.createContext({ console })
+      vm.runInContext('class WorkerNavigator { get gpu() { return {} } }; globalThis.WorkerNavigator = WorkerNavigator; globalThis.navigator = new WorkerNavigator()', worker)
+      vm.runInContext(workerGuardSource(guardWorld.toString(), config), worker)
+      vm.runInContext("globalThis.GPUAdapterInfo = class { get vendor() { return 'apple' } get architecture() { return 'metal-3' } get device() { return '0x1234' } get description() { return 'Apple M2 Pro' } }", worker)
+      // Read twice: the mask is put on once.
+      return vm.runInContext('navigator.gpu; navigator.gpu; (() => { const i = new GPUAdapterInfo(); return [i.vendor, i.architecture, i.device, i.description] })()', worker)
+    }
+    expect(named(strict())).toEqual(['', '', '', ''])
+    expect(named(standard())).toEqual(['apple', 'metal-3', '0x1234', 'Apple M2 Pro'])
+  })
+
   it('moves audio samples by a hair, once per buffer, the same for the same seed', () => {
     const run = (seed: number): { first: number[]; again: number[]; original: number[]; copy: number[] } => {
       const page = world()

@@ -51,6 +51,12 @@ const MAKE_NOTIFICATION = `new Promise((done) => { try { const n = new Notificat
 const FP_READ = `(() => { const out = { cores: navigator.hardwareConcurrency, memory: navigator.deviceMemory === undefined ? null : navigator.deviceMemory, shared: typeof SharedWorker, canvas: null }; try { const c = typeof document === 'undefined' ? new OffscreenCanvas(64, 32) : Object.assign(document.createElement('canvas'), { width: 64, height: 32 }); const g = c.getContext('2d'); g.fillStyle = '#f60'; g.fillRect(0, 0, 64, 32); g.fillStyle = '#036'; g.fillRect(7, 5, 30, 11); const d = g.getImageData(0, 0, 64, 32).data; let h = 2166136261; for (let i = 0; i < d.length; i++) h = Math.imul(h ^ d[i], 16777619) >>> 0; out.canvas = h } catch (e) { out.canvas = 'error ' + (e && e.name) } return out })()`
 
 /** One reading of `FP_READ`, or the sentence that says why there is none. */
+/**
+ * The graphics card WebGPU names to this script, as `vendor|architecture|device|description`, or 'none' when there is no adapter. It is
+ * asynchronous, so it is read apart from `FP_READ`, by the workers only (the card of a window is masked by the preload).
+ */
+const FP_GPU = `(async () => { try { const a = navigator.gpu && await navigator.gpu.requestAdapter(); return a ? [a.info.vendor, a.info.architecture, a.info.device, a.info.description].join('|') : 'none' } catch (e) { return 'error ' + (e && e.name) } })()`
+
 interface FpRead {
   cores: number
   memory: number | null
@@ -101,12 +107,17 @@ const fpHostScript = (other: string, n: string): string => `
     out.worker = await within(6000, 'the worker', worker('/fp-worker.js'))
     out.blobWorker = await within(6000, 'the blob worker', worker(URL.createObjectURL(new Blob(['postMessage(' + ${JSON.stringify(FP_READ)} + ')'], { type: 'text/javascript' }))))
     out.nested = await within(6000, 'the nested worker', worker('/fp-nesting.js'))
+    out.gpuWorker = await within(8000, 'the WebGPU worker', worker('/fp-gpu.js'))
+    out.gpuBlobWorker = await within(8000, 'the WebGPU blob worker', worker(URL.createObjectURL(new Blob([${JSON.stringify(`${FP_GPU}.then((read) => postMessage(read))`)}], { type: 'text/javascript' }))))
     out.service = await within(10000, 'the service worker', (async () => {
       const registration = await navigator.serviceWorker.register('/fp-sw/${n}/sw.js')
       const sw = registration.installing || registration.waiting || registration.active
       const answer = new Promise((done) => navigator.serviceWorker.addEventListener('message', (e) => done(e.data), { once: true }))
       sw.postMessage('read')
       const read = await answer
+      const named = new Promise((done) => navigator.serviceWorker.addEventListener('message', (e) => done(e.data), { once: true }))
+      sw.postMessage('gpu')
+      out.gpuService = await within(8000, 'WebGPU in the service worker', named)
       await registration.unregister()
       return read
     })().catch((e) => 'threw ' + (e && e.message)))
@@ -160,7 +171,8 @@ export async function smokeProbesWeb(ctx: SmokeContext, check: CheckFn): Promise
     }
     if (path === '/fp-worker.js') return script(`postMessage(${FP_READ})`)
     if (path === '/fp-nesting.js') return script(`const w = new Worker('/fp-worker.js'); w.onmessage = (e) => postMessage(e.data); w.onerror = (e) => postMessage('worker error: ' + e.message)`)
-    if (/^\/fp-sw\/\d+\/sw\.js$/.test(path)) return script(`const first = ${FP_READ}; self.addEventListener('message', (e) => e.source.postMessage(first))`)
+    if (path === '/fp-gpu.js') return script(`${FP_GPU}.then((read) => postMessage(read))`)
+    if (/^\/fp-sw\/\d+\/sw\.js$/.test(path)) return script(`const first = ${FP_READ}; self.addEventListener('message', (e) => { if (e.data === 'gpu') e.waitUntil(${FP_GPU}.then((read) => e.source.postMessage(read))); else e.source.postMessage(first) })`)
     if (path === '/popup-target') return html('<title>popup target</title><body>popup<script>window.__hasOpener = window.opener !== null</script></body>')
     return html(`<title>web ${path}</title><body>web ${path}</body>`)
   })
@@ -489,6 +501,11 @@ export async function smokeProbesWeb(ctx: SmokeContext, check: CheckFn): Promise
           // The canvas is what tells on every machine; the cores tell only on a machine that has more than the ceiling.
           const ok = isFpRead(read) && isFpRead(real) && typeof read.canvas === 'number' && read.canvas !== real.canvas && read.cores === Math.min(real.cores, 4)
           check(`fingerprint inside a page: ${FP_NAMES[place]} reads a noised canvas and at most 4 cores, from its first line`, ok, `read ${JSON.stringify(read)}, unprotected ${JSON.stringify(real)}${tellsByCores ? '' : `; this machine has ${realPage.cores} core(s), so only the canvas tells`}`)
+        }
+        for (const [key, name] of [['gpuWorker', 'a worker'], ['gpuBlobWorker', 'a worker made from a blob'], ['gpuService', 'a service worker']] as const) {
+          const read = got?.[key]
+          // A machine without an adapter has nothing to name: the control says which case this is.
+          check(`fingerprint inside a page: in the strict strength, WebGPU names no graphics card to ${name}`, read === '|||' || (read === 'none' && reference[key] === 'none'), `read ${String(read)}, unprotected ${String(reference[key])}`)
         }
         // The guard once, with the seed of the page: a frame given two scripts (the one of the page and a stale one), or only the stale one, reads another noise.
         const pageCanvas = isFpRead(page) ? page.canvas : null

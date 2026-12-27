@@ -6,7 +6,9 @@
 //    `about:blank` or `srcdoc` one); the script does nothing in the page itself, which the preload serves (shared/inner-guard.ts). Chromium
 //    runs these scripts only while the Page domain is on (`Page.enable`): without it they are registered, answered, and never run;
 //  - `Target.setAutoAttach` with `waitForDebuggerOnStart` hands over each frame of another site (it lives in another process) and each
-//    dedicated worker before it runs a line: a frame is given the same script, a worker evaluates the guard, and both are then let go.
+//    dedicated worker before it runs a line: a frame is given the same script, a worker evaluates the guard, and both are then let go. A worker
+//    held there does not have the WebGPU interfaces yet: in the strict strength it is stopped once more right before its first script (an
+//    instrumentation breakpoint), where `navigator.gpu` is read so the guard masks them, and the debugger is turned off at once.
 //
 // What it costs, and what it is kept from costing:
 //  - nothing while the protection is off: no session is attached, and the one attached is detached when the protection goes off;
@@ -69,6 +71,8 @@ export class InnerGuard {
   private readonly registered = new Map<string, Registered>()
   /** The sessions of the frames and workers handed over and not gone yet: a command that fails in one of them is worth a line, in one that went it is not. */
   private readonly children = new Set<string>()
+  /** The workers waited for at their first script, where the WebGPU interfaces exist at last. */
+  private readonly beforeScript = new Set<string>()
   /** The prefix of this page's members in the coordinator of the time zone and language. */
   private readonly key = `page${++guardCount}:`
   /** Whether the document of the page gets the generic time zone and language. */
@@ -83,10 +87,12 @@ export class InnerGuard {
 
   private readonly onMessage = (_event: unknown, method: string, params: unknown, sessionId: string): void => {
     if (method === 'Target.attachedToTarget') this.attached(params, sessionId)
+    else if (method === 'Debugger.paused') this.atFirstScript(sessionId)
     else if (method === 'Target.detachedFromTarget') {
       const gone = String((params as { sessionId?: unknown } | null)?.sessionId ?? '')
       this.registered.delete(gone)
       this.children.delete(gone)
+      this.beforeScript.delete(gone)
       this.childProcess.delete(gone)
       // A frame or a worker that held its process: the others in it are asked again.
       this.deps.locales?.coordinator.leave(this.key + gone)
@@ -232,6 +238,7 @@ export class InnerGuard {
             const thrown = (result as { exceptionDetails?: { text?: unknown } } | undefined)?.exceptionDetails
             if (thrown) this.deps.warn('the guard threw in a worker, which runs unprotected', String(thrown.text ?? 'exception'))
           })
+          if (config.genericGpu) this.holdAtFirstScript(child)
         }
         // A worker starts workers of its own.
         void this.send(child, 'Target.setAutoAttach', AUTO_ATTACH)
@@ -252,6 +259,22 @@ export class InnerGuard {
       // With the time zone and language, the frame or worker is let go once its own commands are sent (they come first on its session).
       setImmediate(() => (ready ? void ready.then(go) : go()))
     }
+  }
+
+  /** Asks a worker to stop before its first script. A worker that cannot be asked keeps no debugger on: the guard still masks at the first read. */
+  private holdAtFirstScript(child: string): void {
+    this.beforeScript.add(child)
+    void this.send(child, 'Debugger.enable')
+    void this.send(child, 'Debugger.setInstrumentationBreakpoint', { instrumentation: 'beforeScriptExecution' }).then((set) => {
+      if (set === undefined && this.beforeScript.delete(child)) void this.send(child, 'Debugger.disable')
+    })
+  }
+
+  /** The worker is stopped before its first script: the read makes the guard mask WebGPU, and turning the debugger off lets the script run. */
+  private atFirstScript(child: string): void {
+    if (!this.beforeScript.delete(child)) return
+    void this.send(child, 'Runtime.evaluate', { expression: 'void navigator.gpu' })
+    void this.send(child, 'Debugger.disable')
   }
 
   /** Asks the page's own session for the time zone and language, as the page of its process (it is asked first when the process is asked again). */
@@ -353,6 +376,7 @@ export class InnerGuard {
     this.engaged = false
     this.registered.clear()
     this.children.clear()
+    this.beforeScript.clear()
     // Our session left the page: what it held in its process goes with it, and the coordinator asks the others again.
     this.localeOnPage = false
     this.pageProcess = null
