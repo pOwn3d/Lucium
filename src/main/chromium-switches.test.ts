@@ -27,7 +27,7 @@ function switchesSet(): Array<{ file: string; name: string | null }> {
   for (const file of sources(MAIN)) {
     const text = readFileSync(file, 'utf8')
     for (const call of text.matchAll(/\.appendSwitch\(\s*([^,)\s]*)/g)) {
-      const literal = /^(['"`])([a-z0-9-]+)\1$/.exec(call[1] ?? '')
+      const literal = /^(['"`])([a-z0-9_-]+)\1$/.exec(call[1] ?? '')
       found.push({ file: file.slice(MAIN.length), name: literal ? literal[2]! : null })
     }
   }

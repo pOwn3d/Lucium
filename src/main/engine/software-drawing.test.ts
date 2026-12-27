@@ -1,8 +1,9 @@
-import { existsSync, mkdtempSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
-import { applySoftwareDrawing, followSoftwareDrawing, markSoftwareDrawing, softwareDrawingChosen, SOFTWARE_DRAWING_MARK } from './software-drawing'
+import type { GpuChoice } from '@shared/gpu-choice'
+import { applyGpuChoice, applySoftwareDrawing, followGraphicsSettings, GPU_CHOICE_MARK, markGpuChoice, markSoftwareDrawing, softwareDrawingChosen, SOFTWARE_DRAWING_MARK } from './software-drawing'
 
 const folder = (): string => mkdtempSync(join(tmpdir(), 'lucium-drawing-'))
 
@@ -30,7 +31,7 @@ describe('drawing without the graphics card', () => {
     const dir = folder()
     const mark = join(dir, SOFTWARE_DRAWING_MARK)
     let turn = (_on: boolean): void => undefined
-    followSoftwareDrawing(dir, { get: () => ({ settings: { softwareDrawing: false } }), subscribe: (listener) => (turn = (on) => listener({ settings: { softwareDrawing: on } })) }, () => undefined)
+    followGraphicsSettings(dir, { get: () => ({ settings: { softwareDrawing: false, gpuChoice: 'auto' } }), subscribe: (listener) => (turn = (on) => listener({ settings: { softwareDrawing: on, gpuChoice: 'auto' } })) }, () => undefined)
     expect(existsSync(mark)).toBe(false)
     turn(true)
     expect(existsSync(mark)).toBe(true)
@@ -42,5 +43,55 @@ describe('drawing without the graphics card', () => {
     const log = vi.fn()
     markSoftwareDrawing(join(folder(), 'gone'), true, log)
     expect(log).toHaveBeenCalledWith(expect.stringContaining('could not be kept'))
+  })
+})
+
+describe('the choice of the graphics card', () => {
+  const launch = (dir: string): string[] => {
+    const appendSwitch = vi.fn<(name: string) => void>()
+    applyGpuChoice({ userDataDir: dir, app: { commandLine: { appendSwitch } } })
+    return appendSwitch.mock.calls.map(([name]) => name)
+  }
+
+  it('asks the engine for nothing while nobody chose', () => {
+    expect(launch(folder())).toEqual([])
+  })
+
+  it('asks at the next launch for the card chosen, and for nothing once back to automatic', () => {
+    const dir = folder()
+    markGpuChoice(dir, 'high-performance', () => undefined)
+    expect(launch(dir)).toEqual(['force_high_performance_gpu'])
+    markGpuChoice(dir, 'low-power', () => undefined)
+    expect(launch(dir)).toEqual(['force_low_power_gpu'])
+    markGpuChoice(dir, 'auto', () => undefined)
+    expect(existsSync(join(dir, GPU_CHOICE_MARK))).toBe(false)
+    expect(launch(dir)).toEqual([])
+  })
+
+  it('takes no switch from a mark that names no choice', () => {
+    const dir = folder()
+    writeFileSync(join(dir, GPU_CHOICE_MARK), 'no-sandbox')
+    expect(launch(dir)).toEqual([])
+  })
+
+  it('follows the setting at launch and as it turns', () => {
+    const dir = folder()
+    let turn = (_choice: GpuChoice): void => undefined
+    followGraphicsSettings(dir, { get: () => ({ settings: { softwareDrawing: false, gpuChoice: 'low-power' } }), subscribe: (listener) => (turn = (gpuChoice) => listener({ settings: { softwareDrawing: false, gpuChoice } })) }, () => undefined)
+    expect(launch(dir)).toEqual(['force_low_power_gpu'])
+    turn('high-performance')
+    expect(launch(dir)).toEqual(['force_high_performance_gpu'])
+    turn('auto')
+    expect(launch(dir)).toEqual([])
+  })
+
+  it('writes why when the mark cannot be written or taken back', () => {
+    const log = vi.fn()
+    markGpuChoice(join(folder(), 'gone'), 'low-power', log)
+    expect(log).toHaveBeenCalledWith(expect.stringContaining('could not be kept'))
+    const dir = folder()
+    mkdirSync(join(dir, GPU_CHOICE_MARK))
+    markGpuChoice(dir, 'auto', log)
+    expect(log).toHaveBeenCalledWith(expect.stringContaining('could not be taken back'))
   })
 })

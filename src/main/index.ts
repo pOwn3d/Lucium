@@ -14,7 +14,7 @@ import { installErrorLog } from './error-log'
 import { showSystemNotice } from './shell/system-notice'
 import { systemDifferentiate, systemDifferentiateSource } from './shell/system-differentiate'
 import { systemScrollBars, systemScrollBarsSource } from './shell/system-scroll-bars'
-import { applySoftwareDrawing, followSoftwareDrawing, softwareDrawingChosen } from './engine/software-drawing'
+import { applyGpuChoice, applySoftwareDrawing, followGraphicsSettings, softwareDrawingChosen } from './engine/software-drawing'
 import { applySingleStream } from './engine/single-stream'
 import { HistoryBook } from './history'
 import { PageIndexBook, followIndexSettings, setPageIndex } from './page-index'
@@ -172,6 +172,12 @@ try {
   applySoftwareDrawing({ userDataDir: app.getPath('userData'), app })
 } catch (error) {
   console.error('[gpu] the choice to draw without the graphics card could not be applied:', error)
+}
+// « Carte graphique » (Settings.gpuChoice): a switch of the engine, also taken before the application is ready only.
+try {
+  applyGpuChoice({ userDataDir: app.getPath('userData'), app })
+} catch (error) {
+  console.error('[gpu] the choice of the graphics card could not be applied:', error)
 }
 
 // Resuming downloads after a restart needs each file written from its first byte to its last (see engine/single-stream.ts), and Chromium decides
@@ -342,8 +348,8 @@ async function main(): Promise<void> {
   // is written (store.ts, `keepStateOfOtherVersion`).
   const loadedState = readState(statePath, app.getVersion())
   const sharedStore = new StateStore(loadedState.state, statePath, undefined, { appVersion: app.getVersion() })
-  // The mark of « Dessiner sans la carte graphique » follows the setting, for the next launch.
-  followSoftwareDrawing(app.getPath('userData'), sharedStore, (line) => console.error(line))
+  // The marks of « Dessiner sans la carte graphique » and « Carte graphique » follow their settings, for the next launch.
+  followGraphicsSettings(app.getPath('userData'), sharedStore, (line) => console.error(line))
   // The demonstration needs a few settings of its own (the vault on, protections off for the security check): written in the temporary profile, never in another.
   if (demo) sharedStore.dispatch({ type: 'settings/update', patch: { ...demoSettingsPatch(demo), welcomeDone: true } })
   // The sign of a clean exit (shell/clean-exit.ts): still there from the last run means that run ended abnormally. The engine test runs in a data folder of its own (and opens no launch sheet).

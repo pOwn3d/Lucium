@@ -51,7 +51,7 @@ export const INTERFACE_SETTING_KEYS = [
   'webStoreUpdates', 'siteDataTypes', 'siteDataSubdomains', 'siteDataReload', 'siteDataHttp', 'siteDataConfirm', 'siteDataAutoClose', 'siteDataNotify',
   'siteDataAnimation', 'siteDataRecents', 'developerHosts', 'localSiteStrip', 'restoreWindows', 'usedProfiles', 'historyOff', 'historyKeepDays', 'dohCustom',
   'dohMode', 'dohProvider', 'dohCustomUrl', 'proxyEnabled', 'proxy', 'cookieManager', 'cookieKeepHosts', 'privateTabs', 'tabContainers', 'independentWindows',
-  'updateNotices', 'httpsUpgrade', 'softwareNoticeMuted', 'softwareDrawing', 'sendGpc', 'stripTrackingParams', 'stripCopiedLinks', 'resolveFavicons', 'siteZoom',
+  'updateNotices', 'httpsUpgrade', 'softwareNoticeMuted', 'softwareDrawing', 'gpuChoice', 'sendGpc', 'stripTrackingParams', 'stripCopiedLinks', 'resolveFavicons', 'siteZoom',
   'autoplayPolicy', 'spellCheck', 'siteAutoplay', 'siteUnreadOff', 'siteMuted', 'autoplayPerSite', 'siteDataClearOnCloseEnabled', 'siteDataClearOnClose',
   'siteDataClearOnQuit', 'siteDataClearOnQuitAll', 'clearAllKeepHosts', 'siteJavascriptOff', 'siteCopyUnblock', 'customFilterListsEnabled', 'autoBackup',
   'autoBackupKeep', 'autoBackupMinutes', 'reopenHistory', 'interfaceTranslated', 'language', 'translateLocal', 'translateSystemEngine', 'translateTarget',

@@ -125,7 +125,7 @@ export const SETTINGS_KEYS = {
   tools: [
     'webStoreInstall', 'webStoreUpdates', 'extensionPaths', 'chromeNativeHosts', 'extensionOverflow', 'extensionDataApis', 'extensionTabCapture',
     'boostsEnabled', 'boostSharing', 'boostScriptImport',
-    'batterySaver', 'saverStillVideo', 'softwareDrawing',
+    'batterySaver', 'saverStillVideo', 'softwareDrawing', 'gpuChoice',
     'translateLocal', 'translateSystemEngine', 'translateTarget', 'translateModelsDir', 'translateAlways', 'translateNeverSites'
   ],
   // Raccourcis dans toutes les applications (⌥⌘N, ⌥⌘M) · Gestes de souris · Défilement · Pavé tactile · Touches Vim · Raccourcis clavier

@@ -19,6 +19,8 @@ import { NoExcludedSite } from './KeyExtSettings'
 import { AISettings } from './AISettings'
 import { t } from '@shared/i18n'
 import { InputTabs } from './InputTabs'
+import { gpuChoiceOffered, type GpuChoice } from '@shared/gpu-choice'
+import { settingShown } from '@shared/settings-platform'
 import { settingsPath } from '@shared/settings-path'
 
 /** The six shapes in words, beside their arrows. */
@@ -202,6 +204,21 @@ export function WebToolsSettings({ snapshot, update }: Props) {
         checked={settings.softwareDrawing}
         onChange={(softwareDrawing) => update({ softwareDrawing })}
       />
+      {settingShown('gpuChoice', snapshot.platform) && gpuChoiceOffered(snapshot.platform, snapshot.engine?.arch) && (
+        <Row settingKey="gpuChoice" label={t('web-tools-settings.carte-graphique')} hint={t('web-tools-settings.carte-graphique-aide')}>
+          <Select<GpuChoice>
+            className="pop"
+            label={t('web-tools-settings.carte-graphique')}
+            value={settings.gpuChoice}
+            options={[
+              { value: 'auto', label: t('menu.automatique') },
+              { value: 'low-power', label: t('web-tools-settings.carte-graphique-econome') },
+              { value: 'high-performance', label: t('web-tools-settings.carte-graphique-performante') }
+            ]}
+            onChange={(gpuChoice) => update({ gpuChoice })}
+          />
+        </Row>
+      )}
     </Group>
   )
 }

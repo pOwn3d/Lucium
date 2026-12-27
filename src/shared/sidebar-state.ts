@@ -54,6 +54,7 @@ import { cleanPageFont, cleanPageFontExceptions } from './page-font'
 import { cleanPanelSizes } from './panel-scale'
 import { cleanSiteZoom } from './site-zoom'
 import { cleanAutoplayPolicy, cleanSiteAutoplay } from './autoplay'
+import { cleanGpuChoice } from './gpu-choice'
 import { cleanSiteCopyUnblock } from './copy-unblock'
 import { cleanSiteUnreadOff } from './unread-sites'
 import { cleanSiteMuted } from './muted-sites'
@@ -446,6 +447,7 @@ export function clampSettings(input: Settings): Settings {
     tidyFoldersPosition: settings.tidyFoldersPosition === 'bottom' ? 'bottom' : 'top',
     siteZoom: cleanSiteZoom(settings.siteZoom),
     autoplayPolicy: cleanAutoplayPolicy(settings.autoplayPolicy),
+    gpuChoice: cleanGpuChoice(settings.gpuChoice),
     spellCheck: cleanSpellCheck(settings.spellCheck),
     siteAutoplay: cleanSiteAutoplay(settings.siteAutoplay),
     siteUnreadOff: cleanSiteUnreadOff(settings.siteUnreadOff),
