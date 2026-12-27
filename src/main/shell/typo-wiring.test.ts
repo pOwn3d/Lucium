@@ -22,7 +22,7 @@ afterEach(() => typoGate.forgetAll())
 function window(typoGuard = true, quiet = true, search?: string) {
   const ctx = { now: 1, newId: () => 'tab-1' }
   let state = reduce(createInitialState(ctx), { type: 'tab/open', url: 'https://a.example/' }, ctx)
-  state = reduce(state, { type: 'settings/update', patch: { typoGuard, ...(search ? { searchUrlTemplate: search } : {}), ...(quiet ? { blockAds: false, blockTrackers: false, blockCookieBanners: false } : {}) } }, ctx)
+  state = reduce(state, { type: 'settings/update', patch: { typoGuard, ...(search ? { searchUrlTemplate: search } : {}), ...(quiet ? { safeBrowsing: false, blockAds: false, blockTrackers: false, blockCookieBanners: false } : {}) } }, ctx)
   const page = { loadURL: vi.fn(), focus: vi.fn() }
   const profiles: string[] = []
   const history = { of: (profileId: string) => (profiles.push(profileId), { hosts: () => ['google.com'] }) }

@@ -2,6 +2,7 @@
 // valid, and never keep what is not. These tests feed `normalize` / `parseSavedState` (the whole path of `loadState`) with old
 // files, wrong types in every setting, inconsistent structures, hostile keys, and check the result against the model's invariants.
 
+import { clampSettings } from './sidebar-state'
 import { cleanReaderTheme, isReaderThemeRef } from './reader-theme'
 import { cleanToolbarLayout } from './toolbar-layout'
 import { isTabCardAction } from './tab-card'
@@ -22,39 +23,13 @@ import { containerRuleHost, isContainerColor, isContainerId } from './containers
 import { isWindowKey } from './window-tabs'
 import { COMMANDS, isValidAccelerator } from './keybindings'
 import { OPEN_WITH_MAX, isApplicationPath, isRememberableType } from './open-with'
-import {
-  COMMAND_BAR_SHAPES,
-  COMMAND_BAR_SIZES,
-  SIDEBAR_OPACITY_MIN,
-  SIDEBAR_WIDTH_MAX,
-  SIDEBAR_WIDTH_MIN,
-  SIDE_PANEL_WIDTH_MAX,
-  SIDE_PANEL_WIDTH_MIN,
-  SEARCH_DISCOVERY_SEEN_MAX,
-  STATE_REVISION,
-  STATE_VERSION,
-  WINDOW_BORDER_MAX,
-  WINDOW_VIBRANCIES,
-  defaultSettings,
-  type ArchivedTab,
-  type AsideSpace,
-  type ReadLaterItem,
-  type Boost,
-  type Favorite,
-  type Folder,
-  type Settings,
-  type SidebarState,
-  type Space,
-  type SplitView,
-  type WorkView,
-  type TabItem
-} from './model'
+import { COMMAND_BAR_SHAPES, COMMAND_BAR_SIZES, SIDEBAR_OPACITY_MIN, SIDEBAR_WIDTH_MAX, SIDEBAR_WIDTH_MIN, SIDE_PANEL_WIDTH_MAX, SIDE_PANEL_WIDTH_MIN, SEARCH_DISCOVERY_SEEN_MAX, STATE_REVISION, STATE_VERSION, WINDOW_BORDER_MAX, WINDOW_VIBRANCIES, defaultSettings, type ArchivedTab, type AsideSpace, type ReadLaterItem, type Boost, type Favorite, type Folder, type Settings, type SidebarState, type Space, type SplitView, type WorkView, type TabItem } from './model'
 import { SITE_DATA_RECENTS_MAX, SITE_DATA_TYPES, parseSiteHost } from './site-data'
 import { SITE_DATA_ANIMATIONS } from './site-data-overlay'
 import { NewerStateError, PROFILE_NAME_MAX, createInitialState, normalize, parseSavedState, reduce, restoredState } from './sidebar'
 import { SPLIT_MAX_PANES } from './split'
 import { NAME_MAX, TITLE_MAX, cleanHistory } from './state-clean'
-import { PROTECTION_BASELINE_OF_EARLIER_PROFILES, PROTECTION_OF_EARLIER_PROFILES } from './model-defaults'
+import { PROTECTION_BASELINE_OF_EARLIER_PROFILES, PROTECTION_OF_EARLIER_PROFILES, referenceSettings } from './model-defaults'
 import { cleanTheme, defaultTheme, themeFromHue } from './theme'
 import { zoomHostOf } from './site-zoom'
 import { PRIVATE_IDLE_CHOICES } from './private-lock'
@@ -646,6 +621,7 @@ const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
   unwrapRedirects: bool,
   unwrapExceptions: hostList(200),
   safeBrowsing: bool,
+  safeBrowsingBaseline: (v) => v === 'on' || v === 'off',
   safeBrowsingExceptions: hostList(200),
   blockPings: bool,
   trimReferer: bool,
@@ -1338,6 +1314,8 @@ describe('a state written by an older build', () => {
       // Cookie banners of an existing profile stay hidden: nothing starts clicking in pages on its behalf.
       refuseCookieBanners: false,
       cookieBannerBaseline: 'hide',
+      safeBrowsing: false,
+      safeBrowsingBaseline: 'off',
       protectionBaseline: PROTECTION_BASELINE_OF_EARLIER_PROFILES,
       searchUrlTemplate: 'https://www.google.com/search?q=%s',
       siteSearches: [{ keyword: 'yt', name: 'YouTube', url: 'https://www.youtube.com/results?search_query=%s' }],
@@ -1350,7 +1328,7 @@ describe('a state written by an older build', () => {
       extensionPaths: ['/Users/moi/extensions/une']
     })
     // The recent fields, one by one, so that a default that is silently missing is named.
-    for (const key of ['webStoreInstall', 'webStoreUpdates', 'sleepMode', 'sleepExcludedHosts', 'sleepSkipAudible', 'siteDataTypes', 'siteDataHttp', 'siteDataAnimation', 'siteZoom', 'blockExceptions', 'blockMode', 'blockModeSites', 'disabledFilterLists', 'developerHosts', 'pageFont', 'pageFontExceptions', 'usedProfiles', 'restoreWindows', 'chromeNativeHosts', 'profileNames', 'keyBindings', 'appIcon', 'updateFeedUrl', 'updateChannel', 'updateNotices', 'softwareNoticeMuted', 'resolveFavicons', 'autoplayPolicy', 'spellCheck', 'siteAutoplay', 'autoplayPerSite', 'siteDataClearOnCloseEnabled', 'siteDataClearOnClose', 'siteDataClearOnQuit', 'customFilterListsEnabled', 'customFilterLists', 'qrCode', 'autoScroll', 'scrollSync', 'rememberScroll', 'blockThirdPartyCookies', 'thirdPartyCookieExceptions', 'unwrapRedirects', 'unwrapExceptions', 'safeBrowsing', 'safeBrowsingExceptions', 'blockPings', 'trimReferer', 'httpsOnly', 'httpsOnlyExceptions', 'mouseGestures', 'mouseGestureExcludedHosts', 'pageIndexExcludedHosts', 'pageIndexOffSpaces', 'pageWatch', 'pageWatches', 'readAloud', 'batterySaver', 'downloadPause', 'downloadAskWhere', 'offerRecentFiles', 'openWithMemory', 'openWithApps', 'openUnsaved', 'pdfWithSource', 'useReadLaterFolders', 'readLaterOfflineCopy', 'vimKeys', 'vimKeysExcludedHosts', 'tabGroupFolders', 'omniboxKeywords', 'blockScriptlets', 'reduceFingerprint', 'fingerprintStrict', 'fingerprintGenericLocale', 'fingerprintExceptions'] as const) {
+    for (const key of ['webStoreInstall', 'webStoreUpdates', 'sleepMode', 'sleepExcludedHosts', 'sleepSkipAudible', 'siteDataTypes', 'siteDataHttp', 'siteDataAnimation', 'siteZoom', 'blockExceptions', 'blockMode', 'blockModeSites', 'disabledFilterLists', 'developerHosts', 'pageFont', 'pageFontExceptions', 'usedProfiles', 'restoreWindows', 'chromeNativeHosts', 'profileNames', 'keyBindings', 'appIcon', 'updateFeedUrl', 'updateChannel', 'updateNotices', 'softwareNoticeMuted', 'resolveFavicons', 'autoplayPolicy', 'spellCheck', 'siteAutoplay', 'autoplayPerSite', 'siteDataClearOnCloseEnabled', 'siteDataClearOnClose', 'siteDataClearOnQuit', 'customFilterListsEnabled', 'customFilterLists', 'qrCode', 'autoScroll', 'scrollSync', 'rememberScroll', 'blockThirdPartyCookies', 'thirdPartyCookieExceptions', 'unwrapRedirects', 'unwrapExceptions', 'safeBrowsingExceptions', 'blockPings', 'trimReferer', 'httpsOnly', 'httpsOnlyExceptions', 'mouseGestures', 'mouseGestureExcludedHosts', 'pageIndexExcludedHosts', 'pageIndexOffSpaces', 'pageWatch', 'pageWatches', 'readAloud', 'batterySaver', 'downloadPause', 'downloadAskWhere', 'offerRecentFiles', 'openWithMemory', 'openWithApps', 'openUnsaved', 'pdfWithSource', 'useReadLaterFolders', 'readLaterOfflineCopy', 'vimKeys', 'vimKeysExcludedHosts', 'tabGroupFolders', 'omniboxKeywords', 'blockScriptlets', 'reduceFingerprint', 'fingerprintStrict', 'fingerprintGenericLocale', 'fingerprintExceptions'] as const) {
       expect(settings[key], key).toEqual(defaults[key])
     }
     expect(settings.siteDataTypes).toEqual(SITE_DATA_TYPES.filter((type) => type !== 'history'))
@@ -1370,8 +1348,8 @@ describe('a state written by an older build', () => {
     expect([settings.blockThirdPartyCookies, settings.thirdPartyCookieExceptions]).toEqual([false, []])
     // Links are unwrapped only when asked, for every site.
     expect([settings.unwrapRedirects, settings.unwrapExceptions]).toEqual([false, []])
-    // Safe browsing closes a page only when asked: a file from before it has it off.
-    expect([settings.safeBrowsing, settings.safeBrowsingExceptions]).toEqual([false, []])
+    // Safe browsing is on for a new profile only: a file from before keeps it off.
+    expect([settings.safeBrowsing, settings.safeBrowsingBaseline, settings.safeBrowsingExceptions]).toEqual([false, 'off', []])
     // The pings, the Referer and the HTTPS-only mode change what a site receives or how a page opens: a file from before them has them off.
     expect([settings.blockPings, settings.trimReferer, settings.httpsOnly, settings.httpsOnlyExceptions]).toEqual([false, false, false, []])
     // The three switches: the clearing at close is off, the per-site autoplay and the custom lists are on.
@@ -1500,7 +1478,7 @@ describe('every setting, given a value that does not fit', () => {
         // A protection of « Renforcée » of the wrong kind is off, as it was before that default: a damaged value never switches one on. The baseline
         // they are compared with is the earlier profile's then, never the one of a new profile.
         if (kindOf(bad) !== kindOf(defaults[key])) {
-          const earlier = { ...PROTECTION_OF_EARLIER_PROFILES, refuseCookieBanners: false, cookieBannerBaseline: 'hide', protectionBaseline: PROTECTION_BASELINE_OF_EARLIER_PROFILES } as Partial<Settings>
+          const earlier = { ...PROTECTION_OF_EARLIER_PROFILES, refuseCookieBanners: false, cookieBannerBaseline: 'hide', safeBrowsingBaseline: 'off', protectionBaseline: PROTECTION_BASELINE_OF_EARLIER_PROFILES } as Partial<Settings>
           expect(out[key], `${key} = ${name}`).toEqual(Object.hasOwn(earlier, key) ? earlier[key] : defaults[key])
         }
         // The other settings are not touched by the bad one.
@@ -1514,10 +1492,10 @@ describe('every setting, given a value that does not fit', () => {
       const out = norm({ ...clone(base), settings: bad }).settings
       // Whatever the file holds under `settings`, it is the file of an existing profile: the protection it does not name is the one of an existing
       // profile, never the « Renforcée » of a new one (a first launch reads no file).
-      expect(out, name).toStrictEqual({ ...defaults, ...PROTECTION_OF_EARLIER_PROFILES, refuseCookieBanners: false, cookieBannerBaseline: 'hide', protectionBaseline: PROTECTION_BASELINE_OF_EARLIER_PROFILES })
+      expect(out, name).toStrictEqual({ ...defaults, ...PROTECTION_OF_EARLIER_PROFILES, refuseCookieBanners: false, cookieBannerBaseline: 'hide', safeBrowsing: false, safeBrowsingBaseline: 'off', protectionBaseline: PROTECTION_BASELINE_OF_EARLIER_PROFILES })
     }
     const { settings: _gone, ...withoutSettings } = clone(base)
-    expect(norm(withoutSettings).settings).toStrictEqual({ ...defaults, ...PROTECTION_OF_EARLIER_PROFILES, refuseCookieBanners: false, cookieBannerBaseline: 'hide', protectionBaseline: PROTECTION_BASELINE_OF_EARLIER_PROFILES })
+    expect(norm(withoutSettings).settings).toStrictEqual({ ...defaults, ...PROTECTION_OF_EARLIER_PROFILES, refuseCookieBanners: false, cookieBannerBaseline: 'hide', safeBrowsing: false, safeBrowsingBaseline: 'off', protectionBaseline: PROTECTION_BASELINE_OF_EARLIER_PROFILES })
     expect(keysOf(norm({ ...clone(base), settings: 'abc' }).settings)).not.toContain('0')
   })
 
@@ -2199,6 +2177,23 @@ describe('what reaches the state by other doors than the file', () => {
       expect(norm({ ...clone(rich()), settings: { ...rich().settings, autoInstallUpdates: odd as never } }).settings.autoInstallUpdates, JSON.stringify(odd)).toBe(false)
     }
     expect(norm({ ...clone(rich()), settings: { ...rich().settings, autoInstallUpdates: true } }).settings.autoInstallUpdates).toBe(true)
+  })
+
+  it('safe browsing is on for a new profile only: an existing one keeps its setting, and a reset gives it back what it began with', () => {
+    const fresh = defaultSettings()
+    expect([fresh.safeBrowsing, fresh.safeBrowsingBaseline]).toEqual([true, 'on'])
+    expect(referenceSettings(fresh).safeBrowsing).toBe(true)
+    // A profile made before: what it saved is what it has, and « off » is not a change of its own.
+    const { safeBrowsingBaseline: _gone, ...saved } = rich().settings
+    for (const chosen of [false, true]) {
+      const settings = norm({ ...clone(rich()), settings: { ...saved, safeBrowsing: chosen } as never }).settings
+      expect([settings.safeBrowsing, settings.safeBrowsingBaseline]).toEqual([chosen, 'off'])
+      expect(referenceSettings(settings).safeBrowsing).toBe(false)
+    }
+    // A new profile that switched it off stays off, and a reset switches it on again.
+    const off = norm({ ...clone(rich()), settings: { ...rich().settings, safeBrowsing: false, safeBrowsingBaseline: 'on' } }).settings
+    expect([off.safeBrowsing, referenceSettings(off).safeBrowsing]).toEqual([false, true])
+    expect(clampSettings({ ...rich().settings, safeBrowsingBaseline: 'yes' as never }).safeBrowsingBaseline).toBe('off')
   })
 
   it('a restore keeps this installation\'s update switches: a file from elsewhere decides nothing on its own about the look for updates', () => {

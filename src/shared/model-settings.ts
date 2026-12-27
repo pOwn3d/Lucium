@@ -277,8 +277,10 @@ export interface Settings {
   unwrapRedirects: boolean
   /** Sites (host and subdomains) whose links are left as they are, at either end of the link, because unwrapping them broke the site. */
   unwrapExceptions: string[]
-  /** Safe browsing (safe-browsing.ts): a page whose host is on a local list of phishing or malware hosts shows a warning first. Off by default; no connection. */
+  /** Safe browsing (safe-browsing.ts): a page whose host is on a local list of phishing or malware hosts shows a warning first. On for a new profile, off for one made before; no connection. */
   safeBrowsing: boolean
+  /** What « modified » and « Rétablir » compare `safeBrowsing` with: « off » for a profile made before it was on by default. Never written by the interface. */
+  safeBrowsingBaseline: 'on' | 'off'
   /** Sites (host and subdomains) where the warning of safe browsing is never shown. */
   safeBrowsingExceptions: string[]
   /** Pings to another site (the `ping=` of a link, `sendBeacon`) are cancelled and counted by the blocker (see ping-block.ts). Off by default. Sites left off: `blockExceptions`. */

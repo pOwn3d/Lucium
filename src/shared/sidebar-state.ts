@@ -346,7 +346,7 @@ function mergeSettings(savedOrNot: unknown): Settings {
   // profile like `settings: {}` does. Only a first launch, which reads no file (`freshState`), starts at « Renforcée ».
   const saved = isRecord(savedOrNot) ? savedOrNot : {}
   // The same goes for the baseline the Settings compare the protection with: a file that does not name it is an existing profile's, whose own default was Standard.
-  const merged = { ...defaultSettings(), ...PROTECTION_OF_EARLIER_PROFILES, refuseCookieBanners: false, cookieBannerBaseline: 'hide', protectionBaseline: PROTECTION_BASELINE_OF_EARLIER_PROFILES, ...saved }
+  const merged = { ...defaultSettings(), ...PROTECTION_OF_EARLIER_PROFILES, refuseCookieBanners: false, cookieBannerBaseline: 'hide', safeBrowsing: false, safeBrowsingBaseline: 'off', protectionBaseline: PROTECTION_BASELINE_OF_EARLIER_PROFILES, ...saved }
   // The configuration of Ollama, field by field: wrong kinds and numbers out of bounds get their default, an address that is not one of this Mac is dropped.
   merged.ollamaConfig = cleanOllamaConfig(merged.ollamaConfig)
   // The summary once could be made by an online provider. A file that named one gets the summary switched off: the local model is never
@@ -404,7 +404,8 @@ function withProtectionRepaired(input: Settings): Settings {
   // A damaged choice between refusing and hiding hides: in doubt, nothing is clicked in a page.
   const refuse = raw['refuseCookieBanners'] === true
   const refusalBaseline = raw['cookieBannerBaseline'] === 'refuse' ? 'refuse' : 'hide'
-  return damaged.length === 0 && raw['protectionBaseline'] === baseline && raw['refuseCookieBanners'] === refuse && raw['cookieBannerBaseline'] === refusalBaseline ? input : { ...input, ...Object.fromEntries(damaged.map((key) => [key, PROTECTION_OF_EARLIER_PROFILES[key]])), refuseCookieBanners: refuse, cookieBannerBaseline: refusalBaseline, protectionBaseline: baseline }
+  const safeBaseline = raw['safeBrowsingBaseline'] === 'on' ? 'on' : 'off'
+  return damaged.length === 0 && raw['safeBrowsingBaseline'] === safeBaseline && raw['protectionBaseline'] === baseline && raw['refuseCookieBanners'] === refuse && raw['cookieBannerBaseline'] === refusalBaseline ? input : { ...input, ...Object.fromEntries(damaged.map((key) => [key, PROTECTION_OF_EARLIER_PROFILES[key]])), refuseCookieBanners: refuse, cookieBannerBaseline: refusalBaseline, safeBrowsingBaseline: safeBaseline, protectionBaseline: baseline }
 }
 
 export function clampSettings(input: Settings): Settings {
