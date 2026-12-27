@@ -1,9 +1,16 @@
 // ⌘P: the print sheet of Lucium, or the box of the system where the sheet has no place. The real methods of the class on a stand-in.
 
 import { describe, expect, it, vi } from 'vitest'
+import type { OverlayRequest } from '@shared/ipc'
 import { BrowserCommands } from './browser-commands'
+import { methodsOf, overlayHost, showedPanel } from './browser-fake.test-support'
 import { BrowserLayout } from './browser-layout'
 import { BrowserOverlay } from './browser-overlay'
+
+vi.mock('electron', () => new Proxy({} as Record<string | symbol, unknown>, { get: (target, prop) => (prop in target ? target[prop] : {}) }))
+const { Browser } = await import('./browser')
+const shell = methodsOf(Browser.prototype)
+const sheet: OverlayRequest = { panel: 'print', request: { id: 'print-1', printers: [], backgrounds: true, margins: 'normal', mac: true } }
 
 function stand(patch: { pdf?: boolean; opened?: boolean | Error } = {}) {
   const page = { id: 'p1', print: vi.fn(), showsPdfViewer: () => patch.pdf ?? false }
@@ -78,5 +85,34 @@ describe('the panel of the print sheet in the window', () => {
     expect(view.setBounds).toHaveBeenCalledWith(bounds)
     expect(lay('print', null)).toEqual([])
     expect(lay('ask', { view, bounds })).toEqual([])
+  })
+
+  it('has its preview laid above the layer of panels by the layout of the window', () => {
+    const view = { setBounds: vi.fn() }
+    const overlay = { setBounds: vi.fn() }
+    const stage = { x: 0, y: 0, width: 800, height: 600 }
+    const stackOnTop = vi.fn()
+    const fake = overlayHost({}, {
+      overlayRequest: sheet, overlay, stackOnTop, overlayBounds: () => stage, printSheet: { view: () => ({ view, bounds: stage }) }, layoutPrintPreview: shell['layoutPrintPreview'],
+      k: () => 1, frame: () => ({ stage, panel: stage }), pageStage: () => stage, activePage: () => undefined, sidePanel: null, webPanel: null, fullscreenTab: null, pages: new Map(), floatVisible: false
+    })
+    shell['layout']!.call(fake.self)
+    expect(stackOnTop.mock.calls[0]?.[0]).toEqual([overlay, view])
+  })
+
+  it('ends the sheet when another panel takes its place, and not when it is shown again', () => {
+    const openOver = (next: OverlayRequest) => {
+      const end = vi.fn()
+      shell['openOverlay']!.call(overlayHost({}, { overlayRequest: sheet, printSheet: { end } }).self, next)
+      return end
+    }
+    expect(openOver({ panel: 'discover' })).toHaveBeenCalledTimes(1)
+    expect(openOver(sheet)).not.toHaveBeenCalled()
+  })
+
+  it('opens in a private window too', () => {
+    const fake = overlayHost({}, { isPrivate: () => true })
+    shell['openOverlay']!.call(fake.self, sheet)
+    expect(showedPanel(fake, 'print')).toBe(true)
   })
 })

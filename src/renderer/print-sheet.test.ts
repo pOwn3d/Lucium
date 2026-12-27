@@ -58,6 +58,35 @@ describe('the print sheet', () => {
     expect(bridge.printAct).toHaveBeenLastCalledWith('print-1', 'cancel', expect.anything())
   })
 
+  it('lets the copies be erased and typed again, and prints nothing while the field is empty', async () => {
+    const { root, button } = open()
+    await settle()
+    const field = root.querySelector<HTMLInputElement>('input[type="number"]')!
+    type(field, '')
+    expect(field.value).toBe('')
+    expect(button('print').getAttribute('aria-disabled')).toBe('true')
+    await click(button('print'))
+    expect(bridge.printAct).not.toHaveBeenCalled()
+    // What a browser does with a key pressed in the empty field: the figure is added to what the field shows.
+    type(field, `${field.value}2`)
+    await click(button('print'))
+    expect(bridge.printAct).toHaveBeenLastCalledWith('print-1', 'print', expect.objectContaining({ copies: 2 }))
+  })
+
+  it('brings the copies within the bounds when the field is left', async () => {
+    const { root, button } = open()
+    await settle()
+    const field = root.querySelector<HTMLInputElement>('input[type="number"]')!
+    type(field, '150')
+    act(() => {
+      field.focus()
+      field.blur()
+    })
+    expect(field.value).toBe('99')
+    await click(button('print'))
+    expect(bridge.printAct).toHaveBeenLastCalledWith('print-1', 'print', expect.objectContaining({ copies: 99 }))
+  })
+
   it('offers to save a PDF, with no copies, color nor sides, when no printer is found', async () => {
     const { root, button } = open({ printers: [] })
     await settle()

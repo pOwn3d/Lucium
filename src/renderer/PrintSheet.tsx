@@ -22,6 +22,8 @@ export function PrintSheet({ request }: { request: PrintSheetRequest }) {
   const [settings, setSettings] = useState<PrintSettings>(() => defaultPrintSettings(request))
   const [status, setStatus] = useState<Status>({ state: 'loading' })
   const [attempt, setAttempt] = useState(0)
+  // The copies as typed: the field may be empty while the number is retyped; `settings.copies` keeps the last number read, within the bounds.
+  const [copies, setCopies] = useState(() => String(settings.copies))
   const box = useRef<HTMLDivElement>(null)
   const asked = useRef(0)
   // The settings of the moment, for the effect that only runs when the pages drawn change.
@@ -74,7 +76,11 @@ export function PrintSheet({ request }: { request: PrintSheetRequest }) {
   }, [ready, act, request.id])
 
   const answer = (action: PrintAction): void => act.printAct(request.id, action, settings)
-  const blocked = !ready || problem !== null
+  const blocked = !ready || problem !== null || (!pdf && copies === '')
+  const typeCopies = (text: string): void => {
+    setCopies(text)
+    if (text !== '') change('copies', Math.min(PRINT_COPIES_MAX, Math.max(1, Math.trunc(Number(text)) || 1)))
+  }
   const sheets = status.state === 'ready' && status.pages > 0 ? sheetCount(status.pages, settings) : null
 
   return (
@@ -132,7 +138,7 @@ export function PrintSheet({ request }: { request: PrintSheetRequest }) {
             />
           </div>
           {request.printers.length === 0 && <p className="print-warning">{t('print-sheet.aucune-imprimante')}</p>}
-          {!pdf && <Field type="number" min={1} max={PRINT_COPIES_MAX} label={t('print-sheet.copies')} value={String(settings.copies)} onChange={(value) => change('copies', Math.min(PRINT_COPIES_MAX, Math.max(1, Math.trunc(Number(value)) || 1)))} />}
+          {!pdf && <Field type="number" min={1} max={PRINT_COPIES_MAX} label={t('print-sheet.copies')} value={copies} onChange={typeCopies} onBlur={() => copies !== '' && setCopies(String(settings.copies))} />}
           <div className="print-field">
             <span>{t('print-sheet.pages')}</span>
             <Segmented label={t('print-sheet.pages')} value={settings.pages} onChange={(pages) => change('pages', pages)} options={[{ value: 'all', label: t('print-sheet.toutes') }, { value: 'some', label: t('print-sheet.choisir') }]} />
