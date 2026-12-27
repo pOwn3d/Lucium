@@ -110,7 +110,8 @@ export function FindReplace() {
               if (searching) step(!e.shiftKey)
             }}
           />
-          <span className="fr-count" aria-live="polite">{t('find-replace.position', { current: searching ? (find?.ordinal ?? 0) : 0, total: searching ? matches : 0 })}</span>
+          {/* Empty with nothing typed: « 0 sur 0 » took the room of the field's hint and cut it. */}
+          <span className="fr-count" aria-live="polite">{searching ? t('find-replace.position', { current: find?.ordinal ?? 0, total: matches }) : ''}</span>
           <button
             className={`fr-btn fr-option ${matchCase ? 'on' : ''}`}
             title={t('find-replace.respecter-la-casse')}
