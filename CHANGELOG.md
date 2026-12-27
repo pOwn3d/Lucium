@@ -95,6 +95,11 @@ Print preview, a floating-window button on videos, a redrawn command bar, sheets
 - **Messages in a split view**: they no longer cover the layout bar.
 - **Shortcut for this site**: a local http:// address is accepted.
 - **Menu of a page**: the right-click menu stays over the page, without covering the toolbar or the sidebar.
+- **Find and replace**: the hint of the search field is no longer cut by the “0 of 0” counter.
+- **Searching “font” in the Settings**: the answer no longer says there is no choice of font above the “Page font” setting.
+- **Site panel**: it now opens under the shield of the address, with its pointer on it, not at the right end of the window.
+- **Task manager and private windows**: a page of a private or guest window can now be ended, after a warning if a form is being filled.
+- **Graphics card in background scripts**: with strict fingerprint protection, the dedicated workers of a page no longer read the name of your graphics card through WebGPU.
 
 ### Security
 

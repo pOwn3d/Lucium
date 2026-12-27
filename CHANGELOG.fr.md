@@ -89,6 +89,11 @@ Aperçu avant impression, pastille « Fenêtre flottante » sur les vidéos, bar
 - **Messages en vue scindée** : ils ne recouvrent plus la barre de répartition.
 - **Raccourci pour ce site** : une adresse locale en http:// est acceptée.
 - **Menu d’une page** : le menu du clic droit reste dans la page, sans recouvrir la barre d’outils ni la barre latérale.
+- **Trouver et remplacer** : l’invite du champ de recherche n’est plus coupée par le compteur « 0 sur 0 ».
+- **Recherche « police » dans les Réglages** : la réponse ne dit plus qu’il n’y a pas de choix de police au-dessus du réglage « Police des pages ».
+- **Panneau du site** : il s’ouvre désormais sous le bouclier de l’adresse, la flèche sur lui, et non plus à l’extrémité droite de la fenêtre.
+- **Gestionnaire de tâches et fenêtres privées** : la page d’une fenêtre privée ou invité peut être arrêtée, avec un avertissement si un formulaire est en cours de saisie.
+- **Carte graphique dans les scripts d’arrière-plan** : en protection stricte contre l’empreinte, les workers dédiés d’une page ne lisent plus le nom de votre carte graphique par WebGPU.
 
 ### Sécurité
 
