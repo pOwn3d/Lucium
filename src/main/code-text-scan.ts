@@ -38,6 +38,7 @@ export const SKIPPED_FILES: ReadonlyArray<readonly [file: string | RegExp, why: 
   [/^src\/main\/smoke[\w-]*\.ts$/, 'the engine tests (pnpm test:engine): their pages, titles and texts are fixtures'],
   ['src/main/electron-watch.ts', 'the report of scripts/electron-watch.mjs, read by the maintainer in a terminal'],
   ['src/main/ecs-checksum.ts', 'the refusals of the step ecs of scripts/electron-upgrade.mjs, read by the maintainer in a terminal'],
+  ['src/main/trial-signing.ts', 'the refusals of scripts/sign-trial-copy.mjs, read by the maintainer in a terminal'],
   ['src/main/passkey-probe.ts', 'the page of scripts/passkey-probe.mjs, a measuring tool the maintainer opens in a build and reads in French: it is not part of the application'],
   ['src/main/chromium-watch-issue.ts', 'the GitHub issue of scripts/chromium-watch-issue.mjs and its errors, read by the maintainer on GitHub and in the log of the workflow'],
   ['src/shared/perf-core.ts', 'the report of pnpm perf (scripts/perf.mjs), read by the maintainer in a terminal'],
