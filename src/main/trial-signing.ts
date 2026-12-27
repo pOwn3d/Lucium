@@ -15,11 +15,20 @@ const DEVELOPMENT_IDENTITY = /^Apple Development: [^"\n]+ \([A-Z0-9]{10}\)$/
 /** The identifiers of the trial copies: « Lucium Essai » and the fuse trials (drm-fuse-trial.ts). Never the one of an application that is installed. */
 const TRIAL_APP_ID = /^app\.lucium\.(essai|browser\.drm\.trial\.[a-z0-9-]+)$/
 
+/**
+ * The names a trial copy may carry inside app.asar: « Lucium Essai … » (built by hand) and « lucium-essai-… » (the fuse trials). app.name, hence the
+ * keychain entry « <name> Safe Storage » and the data folder, is the productName of that package.json, whatever the .app and its identifier say. An
+ * allow list: « Lucium », the name of the installed application, or a name nobody thought of, is never signed.
+ */
+const TRIAL_PRODUCT_NAME = /^(Lucium [Ee]ssai( [A-Za-z0-9.-]+)*|lucium-essai(-[a-z0-9]+)+)$/
+
 export type Ran = { status: number | null; stdout: string; stderr: string }
 export type TrialSignDeps = {
   run: (command: string, args: string[]) => Ran
   /** The path with its links followed; throws when there is nothing there. */
   realpath: (path: string) => string
+  /** The bytes of a file; throws when it cannot be read. */
+  read: (path: string) => Buffer
 }
 export type TrialSignResult = { ok: true; app: string; requirement: string } | { ok: false; message: string }
 
@@ -39,6 +48,32 @@ export function trialAppProblem(app: string, bundleId: string): string | null {
   // Anywhere in the path: the Applications folder of the person counts as well as the one of the system.
   if (/\/applications\//i.test(app)) return `${app} is installed: a trial copy is signed where it was built, never in an Applications folder`
   if (!TRIAL_APP_ID.test(bundleId)) return `« ${bundleId} » is not the identifier of a trial copy (app.lucium.essai, or app.lucium.browser.drm.trial.…)`
+  return null
+}
+
+/** The package.json packed in an asar archive (its header is a JSON tree after two pickle lengths); throws when it is not there to be read. */
+export function packedPackageJson(asar: Buffer): unknown {
+  const header: unknown = JSON.parse(asar.toString('utf8', 16, 16 + asar.readUInt32LE(12)))
+  const entry = (header as { files?: Record<string, { offset?: unknown; size?: unknown; link?: unknown; unpacked?: unknown }> }).files?.['package.json']
+  // A link or a file left outside the archive is read from somewhere else than these bytes.
+  if (!entry || 'link' in entry || entry.unpacked || typeof entry.offset !== 'string' || typeof entry.size !== 'number') {
+    throw new Error('no package.json packed in the archive')
+  }
+  const start = 8 + asar.readUInt32LE(4) + Number(entry.offset)
+  return JSON.parse(asar.toString('utf8', start, start + entry.size))
+}
+
+/** The copy is judged on the name it will run under (Electron reads app.asar before any Resources/app folder): what cannot be read is refused. */
+export function trialNameProblem(app: string, deps: Pick<TrialSignDeps, 'read'>): string | null {
+  let name: unknown
+  try {
+    name = (packedPackageJson(deps.read(`${app}/Contents/Resources/app.asar`)) as { productName?: unknown }).productName
+  } catch (error) {
+    return `the name of ${app} cannot be read in Contents/Resources/app.asar (${error instanceof Error ? error.message : String(error)})`
+  }
+  if (typeof name !== 'string' || !TRIAL_PRODUCT_NAME.test(name)) {
+    return `the productName inside app.asar is ${JSON.stringify(name) ?? 'absent'}, not the one of a trial copy: it would open the keychain entry of that name, the installed Lucium's for « Lucium ». Build with -c.extraMetadata.productName="Lucium Essai" (docs/essai-trousseau.md)`
+  }
   return null
 }
 
@@ -64,7 +99,7 @@ export function signTrialCopy(deps: TrialSignDeps, appArg: string | undefined, i
   }
   const read = deps.run('plutil', ['-extract', 'CFBundleIdentifier', 'raw', `${app}/Contents/Info.plist`])
   if (read.status !== 0) return { ok: false, message: `no identifier in ${app}/Contents/Info.plist` }
-  const appProblem = trialAppProblem(app, read.stdout.trim())
+  const appProblem = trialAppProblem(app, read.stdout.trim()) ?? trialNameProblem(app, deps)
   if (appProblem) return { ok: false, message: appProblem }
 
   // --deep: the helpers of the copy get the same signature. No hardened runtime (as the ad hoc copy) and no timestamp (nothing is handed out).

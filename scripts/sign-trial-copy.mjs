@@ -5,7 +5,7 @@
 //
 // Exit code: 0 signed, 1 refused or failed (nothing is signed when it is refused).
 import { spawnSync } from 'node:child_process'
-import { realpathSync } from 'node:fs'
+import { readFileSync, realpathSync } from 'node:fs'
 
 process.removeAllListeners('warning')
 const { TRIAL_IDENTITY_VAR, signTrialCopy } = await import('../src/main/trial-signing.ts')
@@ -16,7 +16,8 @@ const result = signTrialCopy(
       const ran = spawnSync(command, args, { encoding: 'utf8' })
       return { status: ran.status, stdout: ran.stdout ?? '', stderr: ran.stderr || (ran.error?.message ?? '') }
     },
-    realpath: (path) => realpathSync(path)
+    realpath: (path) => realpathSync(path),
+    read: (path) => readFileSync(path)
   },
   process.argv[2],
   process.env[TRIAL_IDENTITY_VAR]

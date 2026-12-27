@@ -1,12 +1,27 @@
 import { describe, expect, it } from 'vitest'
 import { TRIAL_FUSES, CASTLABS_SET, fuseTrial } from './drm-fuse-trial'
-import { signTrialCopy, trialAppProblem, trialSignatureProblem, type Ran, type TrialSignDeps } from './trial-signing'
+import { signTrialCopy, trialAppProblem, trialNameProblem, trialSignatureProblem, type Ran, type TrialSignDeps } from './trial-signing'
 
 const IDENTITY = 'Apple Development: Someone Example (ABCDE12345)'
 const APP = '/build/essai/Lucium Essai.app'
 const REQUIREMENT = 'designated => identifier "app.lucium.essai" and anchor apple generic'
 
-type Fake = { plutilStatus?: number; detailsStatus?: number; bundleId?: string; team?: string; requirement?: string; signStatus?: number; verifyStatus?: number; real?: string }
+type Fake = { plutilStatus?: number; detailsStatus?: number; bundleId?: string; team?: string; requirement?: string; signStatus?: number; verifyStatus?: number; real?: string; asar?: Buffer }
+
+/** An asar archive that holds one package.json, laid out as @electron/asar writes it; `entry` replaces what the header says of it. */
+function asarWith(pkg: unknown, entry: object = {}): Buffer {
+  // Another file first, so that the offset counts.
+  const before = Buffer.from('not the package')
+  const content = Buffer.from(JSON.stringify(pkg))
+  const json = Buffer.from(JSON.stringify({ files: { 'package.json': { offset: String(before.length), size: content.length, ...entry } } }))
+  const padded = Math.ceil(json.length / 4) * 4
+  const head = Buffer.alloc(16)
+  head.writeUInt32LE(4, 0)
+  head.writeUInt32LE(padded + 8, 4)
+  head.writeUInt32LE(padded + 4, 8)
+  head.writeUInt32LE(json.length, 12)
+  return Buffer.concat([head, json, Buffer.alloc(padded - json.length), before, content])
+}
 
 /** A codesign and a plutil that answer what a test says, and keep what they were asked. */
 function fake(options: Fake = {}) {
@@ -14,6 +29,10 @@ function fake(options: Fake = {}) {
   const ok = (stdout = '', stderr = ''): Ran => ({ status: 0, stdout, stderr })
   const deps: TrialSignDeps = {
     realpath: (path) => options.real ?? path,
+    read: (path) => {
+      if (path !== `${APP}/Contents/Resources/app.asar`) throw new Error(`ENOENT ${path}`)
+      return options.asar ?? asarWith({ name: 'lucium', productName: 'Lucium Essai' })
+    },
     run: (command, args) => {
       calls.push([command, ...args])
       if (command === 'plutil') return { ...ok(`${options.bundleId ?? 'app.lucium.essai'}\n`), status: options.plutilStatus ?? 0 }
@@ -81,7 +100,51 @@ describe('the signature of a trial copy', () => {
     for (const name of [...TRIAL_FUSES, CASTLABS_SET]) {
       const trial = fuseTrial('/build', name)
       expect(trialAppProblem(`/build/${trial?.productName}.app`, trial?.appId ?? '')).toBeNull()
+      // The name package-drm.mjs writes inside app.asar is dataName.
+      const { deps } = fake({ asar: asarWith({ productName: trial?.dataName }) })
+      expect(trialNameProblem(APP, deps)).toBeNull()
     }
+  })
+
+  it.each(['Lucium Essai', 'Lucium essai castlabs-set', 'Lucium Essai 1.1.30'])('takes a copy named %s inside', (productName) => {
+    expect(signTrialCopy(fake({ asar: asarWith({ productName }) }).deps, APP, IDENTITY).ok).toBe(true)
+  })
+
+  it.each([
+    // The installed Lucium: « Lucium Safe Storage ». Electron trims the name, so a space around it changes nothing.
+    { productName: 'Lucium' },
+    { productName: 'Lucium ' },
+    { productName: 'lucium' },
+    { productName: 'Lucium Essai ' },
+    { productName: 'Lucium Essaim' },
+    { productName: 'Something else' },
+    { productName: ['Lucium Essai'] },
+    // Without a productName Electron takes `name`.
+    { name: 'Lucium Essai' },
+    {}
+  ])('signs nothing whose package.json is %j', (pkg) => {
+    const { deps, signatures } = fake({ asar: asarWith(pkg) })
+    expect(signTrialCopy(deps, APP, IDENTITY).ok).toBe(false)
+    expect(signatures()).toEqual([])
+  })
+
+  it.each<[string, Fake]>([
+    ['app.asar is not an archive', { asar: Buffer.from('not an archive, only some text') }],
+    ['package.json is left outside the archive', { asar: asarWith({ productName: 'Lucium Essai' }, { unpacked: true }) }],
+    ['package.json is a link', { asar: asarWith({ productName: 'Lucium Essai' }, { link: 'other.json' }) }]
+  ])('signs nothing when %s', (_what, options) => {
+    const { deps, signatures } = fake(options)
+    expect(signTrialCopy(deps, APP, IDENTITY).ok).toBe(false)
+    expect(signatures()).toEqual([])
+  })
+
+  it('signs nothing without an app.asar', () => {
+    const { deps, signatures } = fake()
+    deps.read = () => {
+      throw new Error('ENOENT')
+    }
+    expect(signTrialCopy(deps, APP, IDENTITY)).toMatchObject({ ok: false, message: expect.stringContaining('cannot be read') })
+    expect(signatures()).toEqual([])
   })
 
   it('says which application is missing', () => {
