@@ -182,3 +182,23 @@ describe('"Effacer les données de navigation" (CurrentProfileSettings.tsx)', ()
     expect(said[1]!.length).toBeGreaterThan(10)
   })
 })
+
+describe('the rounded window', () => {
+  const markup = (patch: Partial<Settings>): string => renderToStaticMarkup(createElement(GuardSettings, { snapshot: snapshotWith(patch), update: () => undefined }))
+
+  it('has a group of its own name, announces the bands and keeps the steps for the tooltip', () => {
+    const html = frenchSpaces(markup({}))
+    expect(html).toContain(frenchSpaces('Taille de la fenêtre'))
+    expect(html).toContain('entourée de bandes')
+    expect(html).toContain('200 × 100')
+    expect(html).not.toContain('par paliers de 200 × 100 pixels),')
+  })
+
+  it('draws « Aussi en plein écran » under its parent, greyed while the parent is off, and says what off does', () => {
+    const row = markup({ roundedWindow: false }).split('<label').find((part) => part.includes('Aussi en plein écran'))!
+    expect(row).toContain('pref-sub')
+    expect(row).toContain('remplit tout')
+    expect(switchOf(markup({ roundedWindow: false }), 'Aussi en plein écran')).toContain('disabled')
+    expect(switchOf(markup({ roundedWindow: true }), 'Aussi en plein écran')).not.toContain('disabled')
+  })
+})

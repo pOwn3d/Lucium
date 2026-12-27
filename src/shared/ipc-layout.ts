@@ -59,15 +59,15 @@ export const WEB_PANEL_HEADER_HEIGHT = 68
 export const PEEK_HEADER_HEIGHT = 36
 
 /**
- * Find-in-page panel: 300 x 32, 17 px under the top of the page card and 10 px from its right
+ * Find-in-page panel: 400 x 52 (the field row and the line of keys under it), 17 px under the top of the page card and 10 px from its right
  * edge. `shadow` is the transparent margin kept around it inside its overlay view so the drop shadow is not clipped.
  */
-export const FIND_PANEL = { width: 300, height: 32, top: 17, right: 10, shadow: 10 } as const
+export const FIND_PANEL = { width: 400, height: 52, top: 17, right: 10, shadow: 10 } as const
 
-/** The find panel when the setting `findRegex` adds its buttons (".*", case, whole words, accents): the same, wider. */
-export const FIND_PANEL_WIDE = { ...FIND_PANEL, width: 404 } as const
+/** The find panel when the setting `findRegex` adds its buttons (".*", accents): the same, wider. */
+export const FIND_PANEL_WIDE = { ...FIND_PANEL, width: 460 } as const
 
-/** Find and Replace: the find panel's width, two fields tall (built from the find panel's cotes). */
+/** Find and Replace: its own width, two fields tall. */
 export const FIND_REPLACE_PANEL = { width: 300, height: 120, top: 17, right: 10, shadow: 10 } as const
 
 /** Match colours (Chromium's own are brighter): olive for every match, orange for the current one. */

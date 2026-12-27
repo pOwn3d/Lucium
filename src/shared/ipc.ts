@@ -1,4 +1,6 @@
+import type { PrintSheetRequest } from './print-preview'
 import type { SettledConflict } from './sync-conflicts'
+import type { RoundedRoom } from './rounded-window'
 import type { SelectionFailure } from './translate-local'
 import type { ClientCertRequest } from './client-certificate'
 import type { FileOfferRow } from './file-offer'
@@ -69,7 +71,7 @@ export type SettingsPane = (typeof SETTINGS_PANES)[number]
  * jour » (Aide › État de Lucium…, the notice of an internal error). `guide` is no group: it opens the complete configuration
  * (« Régler en quelques questions » for every category, shared/settings-guide.ts), so that the menu and the sheets reach it the way they reach a group.
  */
-export const SETTINGS_ANCHORS = ['icon', 'about', 'status', 'engine', 'links', 'shortcuts', 'permissions', 'sitedata', 'lock', 'downloads', 'extensions', 'guide', 'panelsize', 'autoarchive', 'backups', 'pageindex', 'tabcard'] as const
+export const SETTINGS_ANCHORS = ['icon', 'about', 'status', 'engine', 'links', 'shortcuts', 'permissions', 'sitedata', 'lock', 'downloads', 'extensions', 'guide', 'panelsize', 'autoarchive', 'backups', 'pageindex', 'tabcard', 'luciumappearance', 'siteappearance'] as const
 
 /**
  * The subpages of the Settings (shared/settings-subpages.ts): a list or an editor on a page of its own, opened by a row of its category that says its
@@ -96,6 +98,8 @@ export interface LittleState {
   canGoBack: boolean
   canGoForward: boolean
   spaces: Array<{ id: string; name: string; emoji: string }>
+  /** « Fenêtre à taille arrondie »: the page's place in this window and the rounded page inside it, when there are bands to draw. */
+  rounded?: RoundedRoom
   /** True while the window only holds the command bar (the first state, 490 x 329): no page yet, no header. */
   bar: boolean
   /** Set for a site opened as an application (setting `webAppWindows`): the header shows this name and icon instead of the address. */
@@ -134,6 +138,8 @@ export type LittleCommand =
   /** A view of the window (its header, its tray) listens now: the window sends its state again, which may have come before it listened. */
   | 'ready'
   | 'open-in-main'
+  /** From the bar of the first state (⌘↩): the typed page or address opens in the main window. */
+  | `main:${string}`
   | 'close'
   /** Application window: the menu ⋯, and its read-only address bar, opened and put away. */
   | 'app-menu'
@@ -228,7 +234,11 @@ type OverlayPanelRequest =
   | { panel: 'capture'; translate?: true }
   /** The sheet that follows a capture when "Annoter les captures" is on: `id` names the picture the main process holds (width and height are its size in pixels). Main-only: a page or the interface cannot ask for it. */
   | { panel: 'annotate'; id: string; width: number; height: number; private?: true; /** The picture of an annotated page: the sheet « Partager la fenêtre annotée ». */ drawn?: true }
-  | { panel: 'site'; anchor?: PlusAnchor }
+  /**
+   * `anchor` is the strip of a pane of a split view. `shield` is the middle of the shield of the address (CSS pixels of the interface), the main process's to
+   * give; `moved` marks the same panel told again because the shield moved, which the layer follows without drawing the panel anew.
+   */
+  | { panel: 'site'; anchor?: PlusAnchor; shield?: number; moved?: true }
   /** With `anchor` (the icon at the head of the sidebar) and `focus: 'icon'`, the picker alone hangs under it. */
   | { panel: 'space'; spaceId: string; focus?: SpaceEditorFocus; anchor?: PlusAnchor }
   /** The name of a favourite (its menu's Renommer…). `anchor` (the favourite's tile) hangs the sheet from it as a bubble; without it the sheet is centred. */
@@ -307,6 +317,8 @@ type OverlayPanelRequest =
   | { panel: 'leave'; request: LeaveRequest }
   /** A question of Lucium itself (⌘Q, « Tout effacer »). Main-only; the panel answers with `answerAsk`, and closing it without answering is cancelling. */
   | { panel: 'ask'; request: AskSheetRequest }
+  /** « Aperçu avant impression » (⌘P). Main-only; the sheet answers with `printAct`, and closing it prints nothing. */
+  | { panel: 'print'; request: PrintSheetRequest }
   /** « Partager avec … »: what to share, asked by a page that calls getDisplayMedia (shared/display-media.ts). Main-only; the panel answers with `answerShare`, and closing it without answering refuses the share. */
   | { panel: 'share'; request: SharePickerRequest }
   /** The sheet of the first launch guide: three-step flow (data detection, appearance, protection summary). Opened on fresh profile or via Aide › Premier lancement…. */
@@ -468,6 +480,8 @@ export interface EngineInfo {
   name: string
   version: string
   chromium: string
+  /** `process.arch`: the row « Carte graphique » is not drawn on a Mac with Apple silicon. */
+  arch?: string
 }
 
 export interface ExtensionInfo {
@@ -489,6 +503,8 @@ export interface ExtensionInfo {
   commands?: Array<{ name: string; description: string; accelerator: string | null; label: string }>
   /** `omnibox.keyword` from the manifest, when declared and usable (see omnibox.ts). */
   omniboxKeyword?: string
+  /** The sites the manifest asks for (with what was granted on request), and whether it may act on a page once its button is clicked (`activeTab`). */
+  siteAccess?: { hosts: string[]; activeTab: boolean }
   /** How many permissions and sites the person granted it in this profile on its request, when there are some: the Extensions page reads them again when the number changes. */
   grantedCount?: number
 }
@@ -608,6 +624,10 @@ export interface UiSnapshot {
   scrollSyncedSplits?: string[]
   /** The page annotation is on (by default; LUCIUM_ANNOTATE=0 turns it off, from the sources or in a smoke run only): the toolbar shows its button « Annoter » at all times. Absent when off. */
   annotateEnabled?: true
+  /** The way Lucium draws was changed since this launch (main/engine/software-drawing.ts): Settings offers « Relancer Lucium ». Absent otherwise. */
+  graphicsRestartPending?: true
+  /** The machine has one graphics card (main/engine/graphics-cards.ts): « Carte graphique » is not offered. Absent when it has two, or when unknown. */
+  singleGraphicsCard?: true
   /** The page annotation runs in this window: the toolbar's button shows it lit. Absent otherwise. */
   annotating?: true
   /** The page on screen is drawn by the PDF viewer (its address does not always say so): the toolbar greys what does nothing there. */
@@ -670,6 +690,8 @@ export interface UiSnapshot {
    * nothing (the setting's side, the full sidebar). `state.settings.sidebarRight` stays the setting, the side of the new windows.
    */
   windowSidebar?: WindowSidebar
+  /** « Fenêtre à taille arrondie »: where bands surround a page, in the window's CSS pixels. Absent: nowhere. */
+  roundedRooms?: RoundedRoom[]
   /**
    * With windows of their own (`independentWindows`), the tabs each space of `state` holds in every window, which this window does not all list:
    * « Gérer les espaces » counts them (deleting a space closes them all). Absent when the window lists every tab, and while a lock hides some.

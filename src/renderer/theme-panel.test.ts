@@ -13,10 +13,12 @@ import type { SpaceBackground } from '@shared/space-media'
 const state = createInitialState({ now: 1, newId: () => 'id' })
 const sent: unknown[] = []
 let background: SpaceBackground | undefined
-const snapshot = () => ({ state: { ...state, spaces: [{ ...state.spaces[0]!, name: 'Atelier', background }] }, platform: 'darwin', themePreview: null })
+/** A second space: « Appliquer à tous les espaces » is greyed out with one. */
+let second = false
+const snapshot = () => ({ state: { ...state, spaces: [{ ...state.spaces[0]!, name: 'Atelier', background }, ...(second ? [{ ...state.spaces[0]!, id: 'second', name: 'Bureau' }] : [])] }, platform: 'darwin', themePreview: null })
 const bridge = {
   dispatch: async (action: unknown) => void sent.push(action),
-  themeCode: async () => ({ ok: true, message: '' }),
+  themeCode: async (request: unknown) => (sent.push(request), { ok: true, message: '' }),
   siteColor: async () => '#336699',
   closeOverlay: async () => void sent.push('close')
 }
@@ -31,6 +33,7 @@ beforeEach(() => {
   setLanguage('fr')
   sent.length = 0
   background = undefined
+  second = false
   ;(window as unknown as { lucium: unknown }).lucium = { spaceBackgroundMedia: async () => ({ ok: false, message: 'absent' }) }
   vi.spyOn(console, 'warn').mockImplementation(() => undefined)
 })
@@ -100,25 +103,71 @@ describe('the theme panel', () => {
     return mounted.container
   }
 
-  it('goes from the colour to the background, then the ready themes, and ends on « Annuler » and « Terminé »', () => {
+  const panel = (root: Element, name: string) => root.querySelector<HTMLElement>(`[role="tabpanel"][aria-label="${name}"]`)!
+  const tab = (root: Element, name: string) => [...root.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((each) => each.textContent === name)!
+
+  it('has three tabs, opens on « Thème » with eight cards, and ends on « Appliquer à tous les espaces », « Annuler » and « Terminé »', async () => {
     const root = open()
     expect(root.querySelector('h2')!.textContent!.replace(/\s/g, ' ')).toBe('Thème de l’espace « Atelier »')
-    const labels = [...root.querySelectorAll('.tp-label')].map((each) => each.firstChild!.textContent!.trim())
-    expect(labels.slice(0, 3)).toEqual(['Couleur', 'Fond de la barre latérale', 'Thèmes prêts'])
-    expect([...root.querySelectorAll('.tp-foot button')].map((each) => each.textContent)).toEqual(['Appliquer à tous les espaces', 'Annuler', 'Terminé'])
-    expect(root.querySelector('.tp-list')).toBeNull()
+    expect([...root.querySelectorAll('[role="tab"]')].map((each) => each.textContent)).toEqual(['Thème', 'Couleur', 'Arrière-plan'])
+    expect(root.querySelectorAll('.tp-theme')).toHaveLength(8)
+    expect([panel(root, 'Thème').hidden, panel(root, 'Couleur').hidden, panel(root, 'Arrière-plan').hidden]).toEqual([false, true, true])
+    await click(tab(root, 'Couleur'))
+    expect([panel(root, 'Thème').hidden, panel(root, 'Couleur').hidden]).toEqual([true, false])
+    expect(panel(root, 'Couleur').querySelector('.tp-swatch')).not.toBeNull()
+    expect(panel(root, 'Arrière-plan').textContent).toContain('Fond de la barre latérale')
+    expect(root.querySelector('.tp-foot label')!.textContent).toBe('Appliquer à tous les espaces')
+    expect([...root.querySelectorAll('.tp-foot button')].map((each) => each.textContent)).toEqual(['Annuler', 'Terminé'])
   })
 
-  it('keeps « Réinitialiser » and « Couleur du site » in the « ⋯ » menu', async () => {
+  it('opens every theme from « Les 20 thèmes »', async () => {
+    const root = open()
+    await click(root.querySelector('.tp-ready')!)
+    expect(root.querySelectorAll('.tp-theme').length).toBeGreaterThanOrEqual(20)
+  })
+
+  it('moves between the tabs with the arrows', async () => {
+    const root = open()
+    await act(async () => void tab(root, 'Thème').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true })))
+    expect(tab(root, 'Arrière-plan').getAttribute('aria-selected')).toBe('true')
+  })
+
+  const everySpace = () => sent.filter((each) => (each as { kind?: string }).kind === 'apply-all')
+
+  it('gives the theme to every space on « Terminé » only, and only when the box is ticked', async () => {
+    second = true
+    const root = open()
+    await click(root.querySelector('.tp-foot input')!)
+    expect(everySpace()).toEqual([])
+    await click(button(root, 'Terminé'))
+    await settle()
+    expect(everySpace()).toHaveLength(1)
+    expect(sent).toContain('close')
+  })
+
+  it('leaves the other spaces alone on « Annuler »', async () => {
+    second = true
+    const root = open()
+    await click(root.querySelector('.tp-foot input')!)
+    await click(button(root, 'Annuler'))
+    await settle()
+    expect(everySpace()).toEqual([])
+  })
+
+  it('keeps « Réinitialiser », « Couleur du site » and « Importer un style… » in the « ⋯ » menu', async () => {
     const root = open()
     const more = () => root.querySelector<HTMLButtonElement>('[aria-label="Autres actions sur le thème"]')!
     await click(more())
     const items = () => [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')]
-    expect(items().map((each) => each.textContent)).toEqual(['Réinitialiser', 'Couleur du site'])
+    expect(items().map((each) => each.textContent)).toEqual(['Réinitialiser', 'Couleur du site', 'Importer un style…'])
     await click(items()[1]!)
     await settle()
     await act(async () => new Promise((done) => requestAnimationFrame(() => done(undefined))))
     expect(JSON.stringify(sent)).toContain('#336699')
+    await click(more())
+    await click(items()[2]!)
+    await settle()
+    expect(sent).toContainEqual({ kind: 'import-style' })
   })
 
   it('goes back and closes on « Annuler »', async () => {

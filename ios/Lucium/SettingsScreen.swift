@@ -33,6 +33,8 @@ struct SettingsScreen: View {
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("tabs.done") { model.settingsShown = false } } }
             .navigationDestination(for: SettingsRow.self) { row in SettingsPage(model: model, row: row) }
         }
+        // The one of the screen under this sheet does not reach its pages: their switches stayed beside their words, and hyphenated them.
+        .toggleStyle(LargeTextToggleStyle())
         .onDisappear { model.settingsStart = nil }
     }
 
@@ -101,7 +103,7 @@ struct SettingsScreen: View {
 
     /// A row that opens a page: its name, and what it is set to on the right. The value is read by VoiceOver after the name, and wraps under it with the
     /// larger texts (`LabeledContent`).
-    private func link<Value: View>(_ row: SettingsRow, _ title: LocalizedStringKey, @ViewBuilder value: () -> Value) -> some View {
+    private func link<Value: View>(_ row: SettingsRow, _ title: String.LocalizationValue, @ViewBuilder value: () -> Value) -> some View {
         NavigationLink(value: row) {
             LabeledContent {
                 HStack(spacing: 8) {
@@ -109,7 +111,7 @@ struct SettingsScreen: View {
                     if model.changedSettingsRows.contains(row) { ChangedMark() }
                 }
                 .foregroundStyle(.secondaryText)
-            } label: { Text(title) }
+            } label: { WholeWords(title) }
                 .frame(minHeight: 44)
         }
     }
@@ -327,6 +329,8 @@ struct SettingsChoiceRow: View {
     let title: Text
     /// What the choice stands for, when its name does not say it (the delay the default profile has): read by VoiceOver after the name.
     var detail: Text?
+    /// A detail that is one word (a name): it gets smaller instead of being cut.
+    var wholeDetail = false
     let selected: Bool
     let action: () -> Void
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -338,7 +342,7 @@ struct SettingsChoiceRow: View {
                 if typeSize.isAccessibilitySize {
                     VStack(alignment: .leading, spacing: Gap.hair) {
                         title.foregroundStyle(Color.primary)
-                        if let detail { detail.foregroundStyle(Color.secondaryText) }
+                        if let detail { detail.foregroundStyle(Color.secondaryText).lineLimit(wholeDetail ? 1 : nil).minimumScaleFactor(wholeDetail ? 0.5 : 1) }
                     }
                     Spacer(minLength: 8)
                 } else {
@@ -360,6 +364,7 @@ struct SettingsChoiceRow: View {
 /// default profile's engine, which is the Mac's "Comme le profil par défaut". An engine of one's own that the Mac wrote is shown as it is.
 struct SearchEngineScreen: View {
     @Bindable var model: BrowserModel
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let choice = model.searchChoice
@@ -367,7 +372,14 @@ struct SearchEngineScreen: View {
         List {
             Section {
                 if model.settingsProfileId != BrowserState.defaultProfileId {
-                    row(Text("settings.search.inherited \(defaultEngine)"), selected: choice == .inherited) { model.chooseSearchEngine(.inherited) }
+                    // At the largest sizes the engine's name goes under the words, on one line, as the delay of the tabs does: in brackets after
+                    // them it was wider than the row and hyphenated (« Duck-DuckGo »).
+                    if typeSize.isAccessibilitySize {
+                        SettingsChoiceRow(title: Text("settings.tabs.archive.inherited"), detail: Text(verbatim: defaultEngine),
+                                          wholeDetail: true, selected: choice == .inherited) { model.chooseSearchEngine(.inherited) }
+                    } else {
+                        row(Text("settings.search.inherited \(defaultEngine)"), selected: choice == .inherited) { model.chooseSearchEngine(.inherited) }
+                    }
                 }
                 ForEach(SearchEngine.presets, id: \.url) { preset in
                     row(Text(verbatim: preset.name), oneWord: true, selected: choice == .engine(preset.url)) { model.chooseSearchEngine(.engine(preset.url)) }

@@ -14,15 +14,17 @@ let mounted: Mounted | null = null
 let calls: unknown[][] = []
 let clipboard = 'exemple.net'
 
-function snapshot(platform: string): UiSnapshot {
+function snapshot(platform: string, page = PAGE): UiSnapshot {
   let n = 0
   const ctx = { now: 1, newId: () => `id${++n}` }
-  const state = reduce(createInitialState(ctx), { type: 'tab/open', url: PAGE }, ctx)
-  return { state, runtime: { tabs: {} }, extensions: [], downloads: [], windows: [], platform } as unknown as UiSnapshot
+  const state = reduce(createInitialState(ctx), { type: 'tab/open', url: 'https://exemple.org/' }, ctx)
+  // Set after the opening: the reducer opens some of these addresses only when the shell asks for them.
+  const tabs = state.tabs.map((tab) => ({ ...tab, url: page }))
+  return { state: { ...state, tabs }, runtime: { tabs: {} }, extensions: [], downloads: [], windows: [], platform } as unknown as UiSnapshot
 }
 
-async function bar({ mode = 'current' as CommandBarMode, initial = PAGE, platform = 'darwin', little = false } = {}): Promise<HTMLElement> {
-  const base = snapshot(platform)
+async function bar({ mode = 'current' as CommandBarMode, initial = PAGE, platform = 'darwin', little = false, page = PAGE } = {}): Promise<HTMLElement> {
+  const base = snapshot(platform, page)
   // The language of the settings is the one the bridge applies: the one the test asked for.
   const shown = { ...base, state: { ...base.state, settings: { ...base.state.settings, language: getLanguage() } } }
   const answers: Record<string, () => unknown> = {
@@ -64,75 +66,83 @@ afterEach(() => {
   setLanguage('fr')
 })
 
-describe('the two buttons at the right of the field', () => {
-  it('are « Copier l’adresse » then « Coller et aller » over a page (⌘L), after the field', async () => {
+describe('the button at the right of the field', () => {
+  it('is « Coller et aller » over a page (⌘L), after the field: the address is copied by ⌘C', async () => {
     const container = await bar()
-    expect(names(container)).toEqual(['Copier l’adresse', 'Coller et aller'])
+    expect(names(container)).toEqual(['Coller et aller'])
     const input = container.querySelector('input[role="combobox"]')!
     expect(input.compareDocumentPosition(buttons(container)[0]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
-  it.each(['new', 'split', 'tabs'] as const)('are « Coller et aller » alone in the « %s » bar, enabled', async (mode) => {
+  it.each(['new', 'split', 'tabs'] as const)('is the same in the « %s » bar, enabled', async (mode) => {
     const container = await bar({ mode, initial: '' })
     expect(names(container)).toEqual(['Coller et aller'])
     expect(buttons(container)[0]!.disabled).toBe(false)
   })
 
-  it('are absent from a mini window', async () => {
+  it('is absent from a mini window', async () => {
     expect(buttons(await bar({ mode: 'little', initial: '', little: true }))).toEqual([])
   })
 
-  it.each(['win32', 'linux'])('are the same on %s, with no key in their names', async (platform) => {
-    expect(names(await bar({ platform }))).toEqual(['Copier l’adresse', 'Coller et aller'])
-  })
-
   it.each([
-    ['fr', ['Copier l’adresse', 'Coller et aller']],
-    ['en', ['Copy Address', 'Paste and go']],
-    ['es', ['Copiar dirección', 'Pegar e ir']]
-  ] as const)('are named in %s as their tooltip says', async (language, expected) => {
+    ['fr', 'Coller et aller'],
+    ['en', 'Paste and go'],
+    ['es', 'Pegar e ir']
+  ] as const)('is named in %s as its tooltip says', async (language, expected) => {
     setLanguage(language)
     const container = await bar()
-    expect(names(container)).toEqual(expected)
-    expect(buttons(container).map(tipOf)).toEqual(expected)
+    expect(names(container)).toEqual([expected])
+    expect(buttons(container).map(tipOf)).toEqual([expected])
   })
 
-  it('are native buttons out of the Tab order, named, which leave the focus in the field on a click', async () => {
-    const found = buttons(await bar())
-    expect(found).toHaveLength(2)
-    for (const b of found) {
-      expect(b.tagName).toBe('BUTTON')
-      expect(b.type).toBe('button')
-      expect(b.tabIndex).toBe(-1)
-      // Out of the order, not out of the tree: a screen reader still finds it by its name.
-      expect(b.getAttribute('aria-label')).not.toBe('')
-      expect(b.closest('[aria-hidden]')).toBeNull()
-      const down = new MouseEvent('mousedown', { bubbles: true, cancelable: true })
-      b.dispatchEvent(down)
-      expect(down.defaultPrevented).toBe(true)
-    }
+  it('is a native button out of the Tab order, named, which leaves the focus in the field on a click', async () => {
+    const [b] = buttons(await bar())
+    expect(b!.type).toBe('button')
+    expect(b!.tabIndex).toBe(-1)
+    expect(b!.closest('[aria-hidden]')).toBeNull()
+    const down = new MouseEvent('mousedown', { bubbles: true, cancelable: true })
+    b!.dispatchEvent(down)
+    expect(down.defaultPrevented).toBe(true)
   })
 })
 
-describe('« Copier l’adresse »', () => {
-  it('copies the whole address of the page, whatever is in the field, and shows a tick for 2 s', async () => {
-    // Before the bar is mounted: its clock keeps the `setTimeout` it finds then. Only the test moves it.
-    vi.useFakeTimers()
+describe('⌘C in the field', () => {
+  /** Sends ⌘C with that part of the field selected; answers whether the key was taken from the field. */
+  const copy = async (container: Element, from: number, to?: number): Promise<boolean> => {
+    const input = container.querySelector<HTMLInputElement>('input[role="combobox"]')!
+    input.setSelectionRange(from, to ?? input.value.length)
+    const event = new KeyboardEvent('keydown', { key: 'c', metaKey: true, bubbles: true, cancelable: true })
+    await act(async () => void input.dispatchEvent(event))
+    return event.defaultPrevented
+  }
+
+  it('copies an address when nothing is selected, and is left to the field over a part of it', async () => {
     const container = await bar()
-    type(container.querySelector<HTMLInputElement>('input[role="combobox"]')!, 'autre chose')
-    await settle()
-    const copy = named(container, 'Copier l’adresse')
-    await act(async () => copy.click())
+    expect(await copy(container, 0, 5)).toBe(false)
+    expect(await copy(container, 1)).toBe(false)
+    expect(asked('writeClipboardText')).toEqual([])
+    await copy(container, 0, 0)
     expect(asked('writeClipboardText')).toEqual([['writeClipboardText', PAGE]])
     expect(asked('closeOverlay')).toEqual([])
-    expect(copy.getAttribute('aria-label')).toBe('Copié')
-    expect(tipOf(copy)).toBe('Copié')
-    expect(copy.className).toContain('done')
-    act(() => void vi.advanceTimersByTime(1999))
-    expect(copy.className).toContain('done')
-    act(() => void vi.advanceTimersByTime(1))
-    expect(copy.className).not.toContain('done')
-    expect(copy.getAttribute('aria-label')).toBe('Copier l’adresse')
+  })
+
+  it('takes the tracking parameters off the whole address of the page, selected as ⌘L leaves it', async () => {
+    const page = 'https://exemple.org/a?utm_source=x&q=1'
+    const container = await bar({ page, initial: page })
+    expect(await copy(container, 0)).toBe(true)
+    expect(asked('writeClipboardText')).toEqual([['writeClipboardText', 'https://exemple.org/a?q=1']])
+  })
+
+  it('knows the whole address of a page of Lucium by the form the field shows', async () => {
+    const container = await bar({ page: 'lucium-ui://extensions/', initial: 'chrome://extensions' })
+    expect(await copy(container, 0)).toBe(true)
+    expect(asked('writeClipboardText')).toEqual([['writeClipboardText', 'chrome://extensions']])
+  })
+
+  it('leaves to the field a whole selection that is not the address of the page', async () => {
+    const container = await bar({ initial: 'https://autre.test/?utm_source=x' })
+    expect(await copy(container, 0)).toBe(false)
+    expect(asked('writeClipboardText')).toEqual([])
   })
 })
 

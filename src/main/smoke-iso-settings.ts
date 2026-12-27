@@ -418,7 +418,7 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     const pill = await rectIn(wc, '.shortcut-row .shortcut-key')
     check('a row shows its shortcut in a pill that stays inside the row', !!row && !!pill && pill.width > 0 && inside(pill, row), JSON.stringify({ row, pill }))
     check('an unset shortcut reads “Aucun”', await evaluate<boolean>(wc, `[...document.querySelectorAll('.shortcut-key')].some((k) => k.textContent === 'Aucun')`))
-    check('the column beside it has “Raccourcis personnalisés”, the essentials and the reset button', (await textOf(wc, '.shortcuts-aside h2')) === 'Raccourcis personnalisés' && (await count(wc, '.shortcuts-aside .shortcuts-essentials')) === 1 && (await textOf(wc, '.shortcuts-aside-foot .button')) === 'Tout réinitialiser')
+    check('the column beside it has “Raccourcis personnalisés” and the reset button, the essentials are beside the two tabs', (await textOf(wc, '.shortcuts-aside h2')) === 'Raccourcis personnalisés' && (await count(wc, '.input-tabs .shortcuts-essentials')) === 1 && (await textOf(wc, '.shortcuts-aside-foot .button')) === 'Tout réinitialiser')
 
     // Recording a shortcut with the real keys. The search field of the list, not the one of the window.
     const search = '.shortcuts-search input[type=search]'
@@ -504,7 +504,7 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     // What Lucium added to the former Advanced pane is in Vie privée et sécurité, each group titled; the remembered permissions on their subpage.
     wc = await openPane('protection')
     const titles = await groupTitles(wc)
-    check('Vie privée et sécurité holds the groups Lucium added, titled', ['Protection', 'Bloqueur', 'Pistage et HTTPS', 'Autorisations des sites', 'Verrouillage', 'Réseau et listes de filtres'].every((t) => titles.includes(t)), titles.join('|'))
+    check('Vie privée et sécurité holds the groups Lucium added, titled', ['Protection', 'Mode de blocage', 'Pistage et HTTPS', 'Autorisations des sites', 'Verrouillage', 'Réseau et listes de filtres'].every((t) => titles.includes(t)), titles.join('|'))
     wc = await openPane('protection', 'permissions')
     check('opened at “permissions”, the window shows the subpage of the remembered permissions', (await waitFor(() => nearTopOfContent(wc, '#permissions'), 3000)) && (await textOf(wc, '#pane-heading')) === 'Autorisations mémorisées')
   })
@@ -595,20 +595,22 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     browser.dispatch({ type: 'space/update', id: space.id, patch: { theme: { ...originalTheme, baseColors: ['#4f6bd6', '#d6a74f'], harmony: 'complementary', appearance: 'auto', overlay: 'grain', noise: 0.5, intensity: 0.5, angle: 135 } } })
     browser.openOverlay({ panel: 'theme', spaceId: space.id })
     await waitRect(ui, '.theme-pop')
-    // The whole list is behind « Tous les thèmes ».
+    // The whole list is behind the link « Les N thèmes ».
     await waitRect(ui, '.tp-ready')
     await evaluate(ui, `document.querySelector('.tp-ready').click()`)
     await waitFor(async () => (await count(ui, '.tp-theme')) >= 20)
     check('nothing overflows sideways: no horizontal scroll bar', await evaluate<boolean>(ui, `(() => { const p = document.querySelector('.theme-pop'); return p.scrollWidth <= p.clientWidth })()`))
     check('the list holds the ready themes by name, no page and no arrow', (await count(ui, '.tp-theme')) >= 20 && (await count(ui, '.preset-arrow')) === 0 && (await count(ui, '.ready-arrow')) === 0)
-    check('three buttons say the appearance: Auto, Clair, Sombre', (await evaluate<string[]>(ui, `[...document.querySelectorAll('.tp-head .ip-seg button')].map((b) => b.textContent)`)).join() === 'Auto,Clair,Sombre')
+    check('three buttons say the appearance: Auto, Clair, Sombre', (await evaluate<string[]>(ui, `[...document.querySelectorAll('.tp-mode .ip-seg button')].map((b) => b.textContent)`)).join() === 'Auto,Clair,Sombre')
 
     // The three modes.
     for (const [label, mode] of [['Clair', 'light'], ['Sombre', 'dark'], ['Auto', 'auto']] as const) {
-      await clickOn(ui, '.tp-head .ip-seg button', label)
+      await clickOn(ui, '.tp-mode .ip-seg button', label)
       check(`the “${label}” button makes the theme ${mode}`, await waitFor(() => themeOf().appearance === mode, 3000), themeOf().appearance)
     }
 
+    // The colours are on their own tab.
+    await clickOn(ui, '.tp-tabs [data-tab="color"]')
     // A named colour (the strength and the gradient settings are gone with the flat window, § 18.3).
     await clickOn(ui, '.tp-swatch[aria-label="Corail"]')
     check('a click on a named colour gives it to the theme', await waitFor(() => themeOf().baseColors[0] === '#e05d5d', 3000), themeOf().baseColors[0])
@@ -650,6 +652,7 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     check('Escape puts the colours the panel opened with back, and closes it', (await waitFor(() => browser.currentPanel() === null, 3000)) && themeOf().baseColors[0] === '#4f6bd6', JSON.stringify(themeOf().baseColors))
     browser.openOverlay({ panel: 'theme', spaceId: space.id })
     await waitRect(ui, '.theme-pop')
+    await clickOn(ui, '.tp-tabs [data-tab="color"]')
     await clickOn(ui, '.tp-swatch[aria-label="Vert"]')
     await clickOn(ui, '.tp-foot .tk-btn.primary', 'Terminé')
     check('“Terminé” keeps them and closes the panel', (await waitFor(() => browser.currentPanel() === null, 3000)) && themeOf().baseColors[0] === '#5fbe72', JSON.stringify(themeOf().baseColors))
@@ -773,17 +776,19 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     check('the task manager opens in a window of its own', await waitFor(() => !!taskWindow(), 5000))
     const wc = taskWindow()!.webContents
     await waitFor(async () => (await count(wc, '.task-manager tbody tr')) > 1, 6000)
+    // The list by process is the third view: it has the columns, the ids and « Mettre fin au processus ».
+    await clickOn(wc, '.task-manager .lu-segmented button', t('taskmanager.processus'))
     // The Settings window is no longer a fixed dark grey: it follows the appearance with the tokens, and the task manager takes the same background (--s-bg).
     check('it has the background of the Settings window (the --s-bg token, light or dark like the system)', await evaluate<boolean>(wc, `(() => { const probe = document.createElement('div'); probe.style.background = 'var(--s-bg)'; document.body.append(probe); const wanted = getComputedStyle(probe).backgroundColor; probe.remove(); return wanted !== '' && wanted !== 'rgba(0, 0, 0, 0)' && getComputedStyle(document.querySelector('.task-manager')).backgroundColor === wanted })()`))
     check('its columns are the task, the space, the type, the memory, the processor (in % of the whole processor) and the process id', JSON.stringify(await evaluate<string[]>(wc, `[...document.querySelectorAll('.task-manager th')].map((h) => h.textContent.replace(/[▲▼\\s]+$/, ''))`)) === JSON.stringify([t('taskmanager.tache'), t('taskmanager.espace'), t('taskmanager.type'), t('taskmanager.memoire'), t('taskmanager.processeur'), t('taskmanager.id-du-processus')]))
     const rows = () => evaluate<string[]>(wc, `[...document.querySelectorAll('.task-manager tbody tr td:last-child')].map((c) => c.textContent)`)
-    await clickOn(wc, '.task-sort', 'ID du processus')
+    await clickOn(wc, '.task-sort', t('taskmanager.id-du-processus'))
     const ascending = (await rows()).map(Number)
-    check('a click on a header sorts by it, ascending first', ascending.length > 1 && ascending.every((v, i) => i === 0 || v >= ascending[i - 1]!) && (await evaluate<string>(wc, `document.querySelector('th[aria-sort=ascending]')?.textContent ?? ''`)).includes('ID du processus'), ascending.join())
-    await clickOn(wc, '.task-sort', 'ID du processus')
+    check('a click on a header sorts by it, ascending first', ascending.length > 1 && ascending.every((v, i) => i === 0 || v >= ascending[i - 1]!) && (await evaluate<string>(wc, `document.querySelector('th[aria-sort=ascending]')?.textContent ?? ''`)).includes(t('taskmanager.id-du-processus')), ascending.join())
+    await clickOn(wc, '.task-sort', t('taskmanager.id-du-processus'))
     const descending = (await rows()).map(Number)
     check('and a second click reverses it', descending.every((v, i) => i === 0 || v <= descending[i - 1]!), descending.join())
-    check('with no row picked, “Mettre fin au processus” is off', await evaluate<boolean>(wc, `document.querySelector('.task-actions .button').disabled`))
+    check('with no row picked, “Mettre fin au processus” is off', await evaluate<boolean>(wc, `document.querySelector('.task-actions .button.danger').disabled`))
     // The click is on the name of the row, in its upper part: the application's row is the last of the list (sorted by process id, descending), and its
     // lower part lies under the horizontal scroll bar the list has when its names are long (the table is then wider than the 720 px window).
     await evaluate(wc, `[...document.querySelectorAll('.task-manager tbody tr')].find((r) => r.textContent.includes('Application'))?.querySelector('td')?.scrollIntoView({ block: 'center', inline: 'start' })`)
@@ -792,13 +797,13 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     const appRow = appCell ? { ...appCell, height: Math.min(12, appCell.height) } : null
     const appHit = appRow ? await evaluate<string>(wc, `(() => { const el = document.elementFromPoint(${appRow.x + appRow.width / 2}, ${appRow.y + appRow.height / 2}); return el ? el.tagName.toLowerCase() + '.' + el.className + ' in ' + (el.closest('tr')?.textContent.slice(0, 40) ?? 'no row') : 'nothing' })()`) : 'no row'
     if (appRow) await clickRect(wc, appRow)
-    check('a click on the application’s row picks it, and the button stays off (only tabs can be ended)', (await waitFor(async () => (await count(wc, 'tr.selected')) === 1, 3000)) && (await evaluate<boolean>(wc, `document.querySelector('.task-actions .button').disabled`)), JSON.stringify({ appRow, appHit, selected: await count(wc, 'tr.selected'), rows: await evaluate<string[]>(wc, `[...document.querySelectorAll('.task-manager tbody tr')].slice(0, 6).map((r) => r.className + ':' + r.textContent.slice(0, 40))`) }))
+    check('a click on the application’s row picks it, and the button stays off (only tabs can be ended)', (await waitFor(async () => (await count(wc, 'tr.selected')) === 1, 3000)) && (await evaluate<boolean>(wc, `document.querySelector('.task-actions .button.danger').disabled`)), JSON.stringify({ appRow, appHit, selected: await count(wc, 'tr.selected'), rows: await evaluate<string[]>(wc, `[...document.querySelectorAll('.task-manager tbody tr')].slice(0, 6).map((r) => r.className + ':' + r.textContent.slice(0, 40))`) }))
     // The list is redrawn every two seconds, and a tab's process can go in between: pick again until the button answers.
     if ((await count(wc, '.task-manager tbody tr[data-kind=tab]')) > 0) {
       let on = false
       for (let attempt = 0; attempt < 4 && !on; attempt++) {
         await clickOn(wc, '.task-manager tbody tr[data-kind=tab]')
-        on = await waitFor(async () => !(await evaluate<boolean>(wc, `document.querySelector('.task-actions .button').disabled`)), 1500)
+        on = await waitFor(async () => !(await evaluate<boolean>(wc, `document.querySelector('.task-actions .button.danger').disabled`)), 1500)
       }
       check('a click on a tab’s row turns the button on', on)
     }

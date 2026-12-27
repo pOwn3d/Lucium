@@ -64,6 +64,8 @@ export function actionToDispatch(action: CommandAction, state: SidebarState): Ac
     case 'site-info':
     case 'copy-address':
     case 'paste-and-go':
+    case 'open-private-window':
+    case 'private-mode':
     case 'capture':
     case 'capture-full':
     case 'capture-region':

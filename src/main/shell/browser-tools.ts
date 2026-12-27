@@ -22,6 +22,7 @@ import { anyToolWanted, pageToolsFor } from '@shared/page-tools-for'
 import { scrollMemory } from '../scroll-memory-store'
 import { carriesScrollSync, syncTargets } from '@shared/scroll-sync'
 import { isSiteExcluded, setSiteExcluded } from '@shared/sleep'
+import { settingsPath } from '@shared/settings-path'
 import { summaryAvailable } from '@shared/ollama'
 import type { PageMenuOptions } from '../engine/types'
 import { batterySaver } from './battery-saver'
@@ -232,11 +233,31 @@ export abstract class BrowserTools extends BrowserMedia {
       if (action) this.runGesture(tabId, action)
       return
     }
+    if (message.tool === 'pill') return this.runVideoPill(tabId, message.action)
     if (message.tool === 'scrollpos') return this.keepScrollPosition(tabId, message.y, message.share)
     if (message.tool !== 'scroll') return
     const split = splitFor(this.store.get(), tabId)
     if (!split || !this.syncedSplits.has(split.id)) return
     for (const id of syncTargets(split.tabIds, tabId, true)) this.pages.get(id)?.toolCommand({ tool: 'scrollSync', x: message.x, y: message.y })
+  }
+
+  /** The pill over a video: only the page on screen is heard, never a private one. */
+  private runVideoPill(tabId: string, action: Extract<ToolMessage, { tool: 'pill' }>['action']): void {
+    const { settings, tabs } = this.store.get()
+    const tab = tabs.find((t) => t.id === tabId)
+    if (!tab || !settings.videoPill || tab.private === true || this.isPrivate() || !this.visible.has(tabId)) return
+    if (action === 'float') {
+      void this.floatTabVideo(tabId).catch((error: unknown) => console.error('[pip] the video of the pill could not float:', error instanceof Error ? error.message : String(error)))
+      return
+    }
+    if (action === 'hide') {
+      this.dispatch({ type: 'settings/update', patch: { videoPill: false } })
+      return this.showToast(t('video-pill.hidden', { path: settingsPath('videoPill') }))
+    }
+    const host = hostnameOf(tab.url)
+    if (host === '') return
+    this.dispatch({ type: 'settings/update', patch: { videoPillHiddenSites: setSiteExcluded(settings.videoPillHiddenSites, host, true) } })
+    this.showToast(t('video-pill.hidden-site', { host, path: settingsPath('videoPill') }))
   }
 
   /** A page of « Lire plus tard » was scrolled, itself or its reader mode: how far it was read is kept, never from a private tab or window. */
@@ -334,6 +355,8 @@ export abstract class BrowserTools extends BrowserMedia {
       translate: settings.translateLocal,
       translateTarget: targetLanguage(settings, getLanguage()),
       translated: this.runtime.tabs[tabId]?.translation !== undefined,
+      // No video floats out of a private window: its menu does not offer it.
+      ...(this.isPrivate() ? { noFloatingVideo: true } : {}),
       // The list of sites is a setting of the main window, which a private window cannot change; and it is saved, so the site of a private tab is not put in it.
       ...(settings.mouseGestures && url !== undefined && !this.isPrivate() && tab?.private !== true ? { gestures: isSiteExcluded(url, settings.mouseGestureExcludedHosts) ? ('off' as const) : ('on' as const) } : {})
     }

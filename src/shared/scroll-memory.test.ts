@@ -59,11 +59,11 @@ describe('the scroll memory', () => {
 
 describe('the tool of the page', () => {
   it('is carried only while the setting is on, for a web page that is not private', () => {
-    const on = { ...defaultSettings(), rememberScroll: true }
+    const on = { ...defaultSettings(), videoPill: false, rememberScroll: true }
     expect(pageToolsFor(on, 'https://a.example/', false).scrollMemory).toBe(true)
     expect(pageToolsFor(on, 'https://a.example/', false, false).scrollMemory).toBe(false)
     expect(pageToolsFor(on, 'file:///x.html', false).scrollMemory).toBe(false)
-    expect(pageToolsFor(defaultSettings(), 'https://a.example/', false)).toBe(NO_PAGE_TOOLS)
+    expect(pageToolsFor({ ...defaultSettings(), videoPill: false }, 'https://a.example/', false)).toBe(NO_PAGE_TOOLS)
     expect(TOOL_NAMES).toContain('scrollMemory')
   })
 

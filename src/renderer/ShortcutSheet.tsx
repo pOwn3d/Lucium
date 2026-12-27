@@ -2,7 +2,7 @@
 // opens the site directly from the command bar (no search address is needed).
 
 import { useId, useState } from 'react'
-import { planSiteShortcuts, siteSearchProblemText, type SiteShortcutPlan } from '@shared/site-search'
+import { isSiteAddress, planSiteShortcuts, siteSearchProblemText, type SiteShortcutPlan } from '@shared/site-search'
 import { t } from '@shared/i18n'
 import { api, useSnapshot } from './api'
 import './shortcut-sheet.css'
@@ -94,7 +94,7 @@ export function ShortcutSheet({ url, title }: { url: string; title: string }) {
       </label>
       {/* The same line is the help, the keywords left out, or the reason « Créer » is off: said when it comes, since nothing else tells a screen reader why. */}
       <p id={helpId} className="shortcut-help" role={problem ? 'alert' : leftOut ? 'status' : undefined}>
-        {complaint ?? (leftOut || t('shortcut.aide'))}
+        {complaint ?? (leftOut || (isSiteAddress(draft.url) ? t('shortcut.aide') : t('shortcut.aide-locale')))}
       </p>
       <div className="shortcut-actions">
         <button type="button" className="tk-btn quiet" onClick={() => api().closeOverlay()}>

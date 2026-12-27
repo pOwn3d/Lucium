@@ -105,6 +105,20 @@ export function webGpuVerdict(answer: unknown): FactVerdict {
   return { ok: true, state: adapter['fallback'] === true ? 'software-device' : 'hardware-device', detail: `${named}; fallback ${String(adapter['fallback'])}; ${String(answer['features'])} feature(s); a device was made` }
 }
 
+// ---------------------------------------------------------------- 96. capability APIs ----------------------------------------------------------------
+
+export const CAPABILITY_APIS = ['gamepad', 'webShare', 'contactPicker', 'openFilePicker', 'directoryPicker'] as const
+
+/** Whether a page sees each API. Seeing it does not say it works: nothing is shared, picked or read. */
+export const capabilityScript = (): string => `({ gamepad: typeof navigator.getGamepads === 'function', webShare: typeof navigator.share === 'function', contactPicker: 'contacts' in navigator, openFilePicker: typeof window.showOpenFilePicker === 'function', directoryPicker: typeof window.showDirectoryPicker === 'function' })`
+
+export function capabilityVerdict(answer: unknown): FactVerdict {
+  if (!isRecord(answer) || CAPABILITY_APIS.some((name) => typeof answer[name] !== 'boolean')) return unreadable('capability APIs', answer)
+  const absent = CAPABILITY_APIS.filter((name) => answer[name] !== true)
+  const detail = CAPABILITY_APIS.map((name) => `${name} ${String(answer[name])}`).join(', ')
+  return { ok: true, state: absent.length === 0 ? 'all-present' : `absent: ${absent.join(', ')}`, detail }
+}
+
 // ---------------------------------------------------------------- 78. the device mode ----------------------------------------------------------------
 
 /** The page the measures run in. Without its `meta viewport`, a page under mobile emulation lays out 980 pixels wide whatever the screen asked for. */
@@ -216,6 +230,8 @@ export function echVerdict(text: unknown): FactVerdict {
 export interface DownloadSeen {
   ranges: ReadonlyArray<string | undefined>
   mostOpen: number
+  /** Whether the saved file holds exactly the bytes served. */
+  intact?: boolean
 }
 
 /** Whether Chromium fetched the file in parts (several streams at once, or several different starts), or in one stream. */
@@ -224,5 +240,6 @@ export function parallelVerdict(seen: DownloadSeen, singleStream: boolean): Fact
   const starts = new Set(seen.ranges.map((range) => /^bytes=(\d+)-/.exec(range ?? '')?.[1] ?? 'whole'))
   const facts = `${seen.ranges.length} request(s), ${starts.size} different start(s) [${[...starts].join(', ')}], most streams open at once ${seen.mostOpen}`
   if (seen.ranges.length === 0) return { ok: false, state: 'unreadable', detail: 'the server saw no request' }
+  if (seen.intact === false) return { ok: false, state: 'damaged', detail: `the saved file is not the one served: ${facts}` }
   return { ok: true, state: seen.mostOpen > 1 || starts.size > 1 ? 'parallel' : 'single-stream', detail: facts }
 }

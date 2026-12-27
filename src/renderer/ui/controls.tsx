@@ -3,7 +3,7 @@
 
 import { useId, useRef, type InputHTMLAttributes, type KeyboardEvent, type MouseEvent, type ReactNode, type Ref } from 'react'
 import { t } from '@shared/i18n'
-import { nextSegment, passphraseState } from '@shared/ui-logic'
+import { nextSegment, passphraseState, passphraseStrength } from '@shared/ui-logic'
 import { tipProps } from '../tooltip'
 import { Icon } from './Icon'
 import './ui.css'
@@ -77,18 +77,25 @@ export interface FieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 
   /** The label is for screen readers only. */
   hideLabel?: boolean
   error?: string
+  /** What to type, said under the field until an error takes its place. */
+  hint?: string
   value: string
   onChange: (value: string) => void
 }
 
-export function Field({ label, hideLabel, error, onChange, ...input }: FieldProps) {
+export function Field({ label, hideLabel, error, hint, onChange, ...input }: FieldProps) {
   const id = useId()
   return (
     <div className="lu lu-field">
       <label htmlFor={id} className={hideLabel ? 'lu-sr' : undefined}>
         {label}
       </label>
-      <input {...input} id={id} aria-invalid={error ? true : undefined} aria-describedby={error ? `${id}-error` : undefined} onChange={(event) => onChange(event.target.value)} />
+      <input {...input} id={id} aria-invalid={error ? true : undefined} aria-describedby={error ? `${id}-error` : hint ? `${id}-hint` : undefined} onChange={(event) => onChange(event.target.value)} />
+      {hint && !error && (
+        <p id={`${id}-hint`} className="lu-field-hint">
+          {hint}
+        </p>
+      )}
       {error && (
         <p id={`${id}-error`} className="lu-field-error" role="alert">
           {error}
@@ -123,6 +130,7 @@ export interface PassphraseFieldsProps {
 /** The two fields of a new passphrase with the gauge and the two rules read live. The caller keeps its main button off with passphraseState(). */
 export function PassphraseFields({ first, second, onFirst, onSecond, labels, maxLength, autoFocus = true }: PassphraseFieldsProps) {
   const state = passphraseState(first, second)
+  const strength = passphraseStrength(state.segments)
   return (
     <div className="lu lu-passphrase">
       <Field type="password" autoComplete="new-password" label={labels.first} value={first} onChange={onFirst} maxLength={maxLength} data-autofocus={autoFocus || undefined} />
@@ -131,6 +139,7 @@ export function PassphraseFields({ first, second, onFirst, onSecond, labels, max
           <span key={segment} className={segment <= state.segments ? 'on' : undefined} />
         ))}
       </div>
+      {strength && <p className="lu-strength">{strength === 'weak' ? t('passphrase.faible') : strength === 'fair' ? t('passphrase.correcte') : t('passphrase.solide')}</p>}
       <p className={state.longEnough ? 'lu-rule met' : 'lu-rule'}>
         {state.longEnough && <Icon name="check" />}
         {labels.rule}

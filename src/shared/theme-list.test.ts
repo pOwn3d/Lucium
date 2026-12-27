@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { READY_THEMES } from './theme-presets'
 import { encodeThemeCode } from './theme-code'
-import { currentChoice, flatChoices, themeGroups } from './theme-list'
+import { currentChoice, flatChoices, themeGroups, featuredChoices } from './theme-list'
 import { cleanTheme, defaultTheme, themeFromHue } from './theme'
 
 const space = (id: string, name: string, theme = defaultTheme()) => ({ id, name, theme })
@@ -64,5 +64,22 @@ describe('which theme the space has now', () => {
   it('is none once the appearance of a ready theme is changed (it is no longer that theme)', () => {
     const nord = READY_THEMES.find((t) => t.id === 'nord')!
     expect(currentChoice(themeGroups([], ''), { ...nord.theme, appearance: 'light' })).toBeNull()
+  })
+})
+
+describe('the themes shown before the list is opened', () => {
+  const groups = themeGroups([], 'here')
+  const choices = flatChoices(groups)
+
+  it('are the first eight ready ones', () => {
+    expect(featuredChoices(choices, undefined).map((choice) => choice.id)).toEqual(choices.slice(0, 8).map((choice) => choice.id))
+  })
+
+  it('hold the chosen theme in the last place when it is further down', () => {
+    const far = choices[12]!
+    const shown = featuredChoices(choices, far.id)
+    expect(shown).toHaveLength(8)
+    expect(shown[7]!.id).toBe(far.id)
+    expect(shown.slice(0, 7)).toEqual(choices.slice(0, 7))
   })
 })

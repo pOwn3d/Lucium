@@ -23,7 +23,7 @@ export interface ShareDisplay {
   height: number
 }
 
-/** A line of the picker: what the user reads, and the source it stands for. `detail`: the size of a display. `own`: the window of the page that asks. */
+/** A line of the picker: what the user reads, and the source it stands for. `detail`: the size of a display, the site of a tab. `own`: the window of the page that asks. */
 export interface ShareChoice {
   id: string
   kind: ShareKind
@@ -38,6 +38,8 @@ export interface ShareChoice {
 export interface ShareTab {
   id: string
   title: string
+  /** The host of its page. */
+  site?: string
   icon?: string
   own?: boolean
 }
@@ -72,6 +74,7 @@ export function shareableTabs(tabs: readonly ShareableTab[], askingId: string, l
   return [...others, ...(own ? [own] : [])].map((tab) => ({
     id: tab.id,
     title: tab.customTitle || tab.title || tab.url,
+    site: shareSiteOf(tab.url),
     ...(tab.faviconUrl ? { icon: tab.faviconUrl } : {}),
     ...(tab.id === askingId ? { own: true } : {})
   }))
@@ -147,6 +150,7 @@ export function shareChoices(sources: readonly ShareSource[], context: ShareCont
     id: `tab:${tab.id}`,
     kind: 'tab',
     label: cleanLabel(tab.title, SHARE_LABEL_MAX) || t('share-picker.onglet-sans-titre'),
+    ...(tab.site ? { detail: tab.site } : {}),
     ...(tab.icon ? { icon: tab.icon } : {}),
     ...(tab.own ? { own: true } : {})
   }))

@@ -515,6 +515,20 @@ export function takenBy(accelerator: string | undefined, taken: readonly TakenSh
   return taken.find((other) => samePress(other.accelerator, accelerator, platform))
 }
 
+/** The keys that open the menu of ☰ where the window has no menu bar of the system (Windows and Linux). Alt alone is left to the system and the pages. */
+export const APP_MENU_KEYS = ['Alt+F', 'F10'] as const
+
+/**
+ * Those keys, minus the ones a command of Lucium (the person may have given it one) or a command of an extension already holds: that one keeps its key.
+ * None on macOS, where the menu bar is the system's.
+ */
+export function appMenuKeys(platform: PlatformId, bindings: KeyBindings | undefined, extensions: readonly ExtensionShortcuts[]): string[] {
+  if (platform === 'darwin') return []
+  const held = COMMANDS.flatMap((command) => [effectiveAccelerator(command.id, bindings, platform), secondAccelerator(command.id, bindings, platform)])
+  held.push(...extensions.flatMap(extensionMenuCommands).map((command) => command.accelerator))
+  return APP_MENU_KEYS.filter((key) => !held.some((accelerator) => accelerator !== undefined && samePress(accelerator, key, platform)))
+}
+
 /** An extension as its shortcuts are read: its name and the commands of its manifest (see `readCommands`). */
 export interface ExtensionShortcuts {
   id: string

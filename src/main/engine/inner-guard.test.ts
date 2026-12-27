@@ -144,9 +144,67 @@ describe('the protection of the frames and the workers of a page', () => {
     attach('worker', 'W1')
     attach('worker', 'W2', 'W1')
     await settle()
-    for (const id of ['W1', 'W2']) expect(methods(id), id).toEqual(['Runtime.evaluate', 'Target.setAutoAttach', 'Runtime.runIfWaitingForDebugger'])
+    for (const id of ['W1', 'W2']) expect(methods(id), id).toEqual(['Runtime.evaluate', 'Debugger.enable', 'Debugger.setInstrumentationBreakpoint', 'Target.setAutoAttach', 'Runtime.runIfWaitingForDebugger'])
     expect(dbg.sent.find((c) => c.sessionId === 'W1')!.params).toEqual({ expression: workerGuardSource(GUARD, strict(7)) })
     expect(warn).not.toHaveBeenCalled()
+  })
+
+  it('reads navigator.gpu right before the first script of a worker in the strict strength, then turns the debugger off: the script runs once masked', async () => {
+    const { dbg, guard, attach, warn } = setup()
+    guard.set(NEWS)
+    await settle()
+    attach('worker', 'W1')
+    await settle()
+    expect(dbg.sent.find((c) => c.method === 'Debugger.setInstrumentationBreakpoint')!.params).toEqual({ instrumentation: 'beforeScriptExecution' })
+    const before = dbg.sent.length
+    dbg.emit('Debugger.paused', { reason: 'instrumentation' }, 'W1')
+    expect(dbg.sent.slice(before).map((c) => [c.sessionId, c.method, c.params])).toEqual([
+      ['W1', 'Runtime.evaluate', { expression: 'void navigator.gpu' }],
+      ['W1', 'Debugger.disable', undefined]
+    ])
+    // Another stop of the same worker, or one of a session never asked, is not ours to answer.
+    dbg.emit('Debugger.paused', { reason: 'other' }, 'W1')
+    dbg.emit('Debugger.paused', { reason: 'other' }, 'X9')
+    expect(dbg.sent).toHaveLength(before + 2)
+    expect(warn).not.toHaveBeenCalled()
+  })
+
+  it('asks no debugger of a worker in the standard strength', async () => {
+    const { guard, methods, attach } = setup()
+    guard.set(table('https://news.test', standard(7)))
+    await settle()
+    attach('worker', 'W1')
+    await settle()
+    expect(methods('W1')).toEqual(['Runtime.evaluate', 'Target.setAutoAttach', 'Runtime.runIfWaitingForDebugger'])
+  })
+
+  it('keeps no debugger on a worker that refused the stop before its first script, and says why', async () => {
+    const { dbg, guard, methods, attach, warn } = setup()
+    guard.set(NEWS)
+    await settle()
+    const refused = new Error('refused')
+    dbg.answer = (command) => {
+      if (command.method === 'Debugger.setInstrumentationBreakpoint') throw refused
+      return {}
+    }
+    attach('worker', 'W1')
+    await settle()
+    await settle()
+    expect(methods('W1')).toContain('Debugger.disable')
+    expect(methods('W1')).toContain('Runtime.runIfWaitingForDebugger')
+    expect(warn).toHaveBeenCalledWith('the command Debugger.setInstrumentationBreakpoint failed', refused)
+  })
+
+  it('forgets a worker that went before its first script', async () => {
+    const { dbg, guard, attach } = setup()
+    guard.set(NEWS)
+    await settle()
+    attach('worker', 'W1')
+    await settle()
+    dbg.emit('Target.detachedFromTarget', { sessionId: 'W1' })
+    const before = dbg.sent.length
+    dbg.emit('Debugger.paused', { reason: 'instrumentation' }, 'W1')
+    expect(dbg.sent).toHaveLength(before)
   })
 
   it('lets the worker of a site left out go as it is, and gives a worker the strength of the moment while no page is known yet', async () => {
@@ -507,10 +565,10 @@ describe('the generic time zone and language of the strict mode, over the same s
     attach('iframe', 'F1')
     await settle()
     // The page has not answered: the worker and the frame wait, unasked.
-    expect([methods('W1'), methods('F1')]).toEqual([['Runtime.evaluate', 'Target.setAutoAttach'], ['Page.enable', 'Page.addScriptToEvaluateOnNewDocument', 'Target.setAutoAttach']])
+    expect([methods('W1'), methods('F1')]).toEqual([['Runtime.evaluate', 'Debugger.enable', 'Debugger.setInstrumentationBreakpoint', 'Target.setAutoAttach'], ['Page.enable', 'Page.addScriptToEvaluateOnNewDocument', 'Target.setAutoAttach']])
     answerPage({})
     await settle()
-    expect(methods('W1')).toEqual(['Runtime.evaluate', 'Target.setAutoAttach', ...EMULATION, 'Runtime.runIfWaitingForDebugger'])
+    expect(methods('W1')).toEqual(['Runtime.evaluate', 'Debugger.enable', 'Debugger.setInstrumentationBreakpoint', 'Target.setAutoAttach', ...EMULATION, 'Runtime.runIfWaitingForDebugger'])
     expect(methods('F1').slice(-4)).toEqual([...EMULATION, 'Runtime.runIfWaitingForDebugger'])
   })
 
@@ -527,7 +585,7 @@ describe('the generic time zone and language of the strict mode, over the same s
       expect(methods('W1')).not.toContain('Runtime.runIfWaitingForDebugger')
       vi.advanceTimersByTime(PAGE_FIRST_MS)
       await settle()
-      expect(methods('W1')).toEqual(['Runtime.evaluate', 'Target.setAutoAttach', ...EMULATION, 'Runtime.runIfWaitingForDebugger'])
+      expect(methods('W1')).toEqual(['Runtime.evaluate', 'Debugger.enable', 'Debugger.setInstrumentationBreakpoint', 'Target.setAutoAttach', ...EMULATION, 'Runtime.runIfWaitingForDebugger'])
     } finally {
       vi.useRealTimers()
     }

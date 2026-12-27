@@ -4,7 +4,7 @@
 import type { SidebarState } from '@shared/model'
 import { blockingService } from '../blocking'
 import { tidyFilename } from '@shared/tidy'
-import type { BlockedHost } from '@shared/blocked-hosts'
+import { NO_BLOCKED_REPORT, type BlockedReport } from '@shared/blocked-hosts'
 import { adsBlockingOn, blockerIsOn } from '@shared/blocker'
 import { pingBlockedFor } from '@shared/ping-block'
 import { focusBlock, focusIsConfigured, pauseFocusPatch } from '@shared/focus-mode'
@@ -137,8 +137,22 @@ export abstract class BrowserNetwork extends BrowserPublish {
           return true
         }
       }
-      return filtering ? blockingService().verdict(request, this.store.get().settings, this.extraBlockedHosts) : false
+      return filtering ? blockingService().verdict({ ...request, reportScope: this.reportScope(request.pageId) }, this.store.get().settings, this.extraBlockedHosts) : false
     }
+  }
+
+  /**
+   * The profile whose site report the blocks of a page go in, and are read from. None for what must leave no trace in another tab: a private window
+   * or tab, a space a lock protects (locked or not at this moment), a page that is no tab.
+   */
+  private reportScope(pageId: string | null): string | null {
+    if (pageId === null) return null
+    const owner = this.ownerOf(pageId) ?? this
+    if (owner.isPrivate()) return null
+    const state = owner.store.get()
+    const tab = state.tabs.find((t) => t.id === pageId)
+    if (!tab || tab.private === true || state.settings.lockedSpaces.includes(tab.spaceId)) return null
+    return state.spaces.find((space) => space.id === tab.spaceId)?.profileId ?? null
   }
 
   /** What the warning page of the engine asks of safe browsing. Present while the feature is on; off, the lists are let go of and nothing is read. */
@@ -284,13 +298,15 @@ export abstract class BrowserNetwork extends BrowserPublish {
   }
 
   /**
-   * The hosts blocked on a tab of this window since it last navigated. None for a private tab, nor in a private window: what a private page talked to
-   * is not listed, as nothing else of it is kept; none for a locked tab; and none for a tab this window does not hold.
+   * The hosts blocked on a tab of this window since it last navigated, and on its site since Lucium started. None for a private tab, nor in a private
+   * window: what a private page talked to is not listed, as nothing else of it is kept; none for a locked tab; and none for a tab this window does not hold.
    */
-  blockedHosts(tabId: string): BlockedHost[] {
-    if (this.isPrivate()) return []
+  blockedHosts(tabId: string): BlockedReport {
+    if (this.isPrivate()) return NO_BLOCKED_REPORT
     const tab = this.store.get().tabs.find((t) => t.id === tabId)
-    return tab !== undefined && tab.private !== true && !this.isTabLocked(tab) ? blockingService().blockedHosts(tabId) : []
+    if (tab === undefined || tab.private === true || this.isTabLocked(tab)) return NO_BLOCKED_REPORT
+    const scope = this.reportScope(tabId)
+    return { page: blockingService().blockedHosts(tabId), site: scope === null ? [] : blockingService().siteBlockedHosts(scope, tab.url) }
   }
 
   /** The next load of this tab leaves its cookie banner alone, once the user asked to see it. Nothing for a locked tab or one this window does not hold. */

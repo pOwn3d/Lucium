@@ -113,7 +113,7 @@ function setup(settings: Partial<Settings> = {}) {
       onDownload = listener
     }
   }
-  const browser = { dispatch: (action: Action) => dispatched.push(action), hideAdsOn: vi.fn(), forgetBlockerCss: vi.fn(), openOverlay: (request: unknown) => opened.push(request), showToast: vi.fn() }
+  const browser = { submitUrl: vi.fn(), dispatch: (action: Action) => dispatched.push(action), hideAdsOn: vi.fn(), forgetBlockerCss: vi.fn(), openOverlay: (request: unknown) => opened.push(request), showToast: vi.fn() }
   const workArea = vi.fn((near?: Rect) => (near && near.x >= SECOND_SCREEN.x ? SECOND_SCREEN : FIRST_SCREEN))
   const little = new LittleArc({
     engine: engine as never,
@@ -701,6 +701,20 @@ describe('an open tab chosen in the bar of the first state', () => {
     expect(t.created[0]!.destroyed).toBe(true)
   })
 
+  it('opens what ⌘↩ sends in the main window and closes; a window that has a page, or nothing typed, sends nothing', () => {
+    const t = withTabs()
+    const id = t.little.openBar()
+    t.little.command(id, 'main:  ')
+    expect(t.browser.submitUrl).not.toHaveBeenCalled()
+    t.little.command(id, 'main:https://mail.example/')
+    expect(t.browser.submitUrl).toHaveBeenCalledWith('https://mail.example/', 'new')
+    expect(t.focusMain).toHaveBeenCalledTimes(1)
+    expect(t.little.count()).toBe(0)
+    const page = t.little.open('https://page.example/')
+    t.little.command(page, 'main:https://autre.example/')
+    expect(t.browser.submitUrl).toHaveBeenCalledTimes(1)
+  })
+
   it('refuses a tab that does not exist, a private tab, and a window that already has a page', () => {
     const t = withTabs()
     // The fixture is what it says: the third tab is a private one.
@@ -1077,5 +1091,30 @@ describe('the extensions of a mini window', () => {
     const mainFrame = {}
     onAction({ sender: { id: t.extensionViews[0]!.webContents.id, mainFrame }, senderFrame: mainFrame }, opened, 'extensions-close')
     expect(t.created[0]!.contentView.removeChildView).toHaveBeenCalledWith(t.extensionViews[0])
+  })
+})
+
+describe('« Fenêtre à taille arrondie » in a mini window', () => {
+  const said = (win: FakeWindow) => (win.webContents.send.mock.lastCall?.[1] as { rounded?: unknown }).rounded
+
+  it('rounds the page and tells the header where the bands are', () => {
+    const t = setup({ roundedWindow: true })
+    t.little.open('https://mail.example/')
+    const page = { x: 50, y: 77, width: 800, height: 500 }
+    expect(t.pages[0]!.show.mock.lastCall?.[0]).toEqual(page)
+    expect(said(t.created[0]!)).toEqual({ room: { x: 0, y: 32, width: 900, height: 590 }, page })
+  })
+
+  it('follows the setting on a window already open, both ways', () => {
+    const t = setup()
+    t.little.open('https://mail.example/')
+    const whole = { x: 0, y: 32, width: 900, height: 590 }
+    expect(t.pages[0]!.show.mock.lastCall?.[0]).toEqual(whole)
+    t.store.set({ roundedWindow: true })
+    expect(t.pages[0]!.show.mock.lastCall?.[0]).toEqual({ x: 50, y: 77, width: 800, height: 500 })
+    expect(said(t.created[0]!)).toBeDefined()
+    t.store.set({ roundedWindow: false })
+    expect(t.pages[0]!.show.mock.lastCall?.[0]).toEqual(whole)
+    expect(said(t.created[0]!)).toBeUndefined()
   })
 })

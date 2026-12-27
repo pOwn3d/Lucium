@@ -35,6 +35,9 @@ const api: LuciumApi = {
   showAppMenu: (anchor) => ipcRenderer.invoke(Channel.showAppMenu, anchor),
   setPhonePreview: (id, choice) => ipcRenderer.send(Channel.setPhonePreview, id, choice),
   togglePhonePreview: (id) => ipcRenderer.send(Channel.togglePhonePreview, id),
+  setShieldAt: (x) => ipcRenderer.send(Channel.setShieldAt, x),
+  watchCurrentPage: () => ipcRenderer.send(Channel.watchCurrentPage),
+  restartForGraphics: () => ipcRenderer.send(Channel.restartForGraphics),
   downloadAction: (id, command) => ipcRenderer.send(Channel.downloadAction, id, command),
   dragDownload: (id) => ipcRenderer.send(Channel.dragDownload, id),
   answerPermission: (id, allow, remember) => ipcRenderer.send(Channel.answerPermission, id, allow, remember),
@@ -61,6 +64,9 @@ const api: LuciumApi = {
   answerDialog: (id, answer) => ipcRenderer.send(Channel.answerDialog, id, answer),
   answerLeave: (id, leave) => ipcRenderer.send(Channel.answerLeave, id, leave),
   answerAsk: (id, response, checked, choice) => ipcRenderer.send(Channel.answerAsk, id, response, checked, choice),
+  printPreview: (id, settings) => ipcRenderer.invoke(Channel.printPreview, id, settings),
+  printPlace: (id, rect) => ipcRenderer.send(Channel.printPlace, id, rect),
+  printAct: (id, action, settings) => ipcRenderer.send(Channel.printAct, id, action, settings),
   answerShare: (id, picked, audio) => ipcRenderer.send(Channel.answerShare, id, picked, audio),
   shareThumbnails: (id, ids) => ipcRenderer.invoke(Channel.shareThumbnails, id, ids),
   hotEdge: (inside) => ipcRenderer.send(Channel.hotEdge, inside),
@@ -97,6 +103,11 @@ const api: LuciumApi = {
     const handler = (_e: Electron.IpcRendererEvent, index: number) => listener(index)
     ipcRenderer.on(Channel.cycleIndex, handler)
     return () => ipcRenderer.removeListener(Channel.cycleIndex, handler)
+  },
+  onOpenAppMenu: (listener) => {
+    const handler = () => listener()
+    ipcRenderer.on(Channel.openAppMenu, handler)
+    return () => ipcRenderer.removeListener(Channel.openAppMenu, handler)
   },
   onWindowFocus: (listener) => {
     windowFocusListeners.add(listener)
@@ -223,6 +234,7 @@ const api: LuciumApi = {
   firstLaunchPreview: (request) => ipcRenderer.invoke(Channel.firstLaunchPreview, request),
   firstLaunchConfirm: (token) => ipcRenderer.invoke(Channel.firstLaunchConfirm, token),
   findReplace: (request) => ipcRenderer.invoke(Channel.findReplace, request),
+  findEditable: () => ipcRenderer.invoke(Channel.findEditable),
   translate: (request) => ipcRenderer.invoke(Channel.translate, request),
   translateText: (request) => ipcRenderer.invoke(Channel.translateText, request),
   aboutVersion: () => ipcRenderer.invoke(Channel.aboutVersion),
@@ -249,7 +261,7 @@ const api: LuciumApi = {
   testProxy: (address) => ipcRenderer.invoke(Channel.testProxy, address),
   webHardware: (request) => ipcRenderer.invoke(Channel.webHardware, request),
   newPrivateTab: () => ipcRenderer.send(Channel.newPrivateTab),
-  newPrivateWindow: () => ipcRenderer.send(Channel.newPrivateWindow),
+  newPrivateWindow: (url) => ipcRenderer.send(Channel.newPrivateWindow, url),
   userScripts: (request) => ipcRenderer.invoke(Channel.userScripts, request),
   extensionsPage: (request) => ipcRenderer.invoke(Channel.extensionsPage, request),
   spaceImage: (request) => ipcRenderer.invoke(Channel.spaceImage, request),

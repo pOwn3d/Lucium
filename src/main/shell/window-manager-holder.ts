@@ -11,6 +11,11 @@ export function setWindowManager(manager: WindowManager): void {
   current = manager
 }
 
+/** The same, or null before it is made (a handler run alone by a unit test): for what has an answer without it. */
+export function peekWindowManager(): WindowManager | null {
+  return current
+}
+
 /** The window manager of the running application (the engine smoke test reaches it from here). */
 export function getWindowManager(): WindowManager {
   if (!current) throw new Error('The window manager is not ready')

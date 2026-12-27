@@ -9,8 +9,9 @@ import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, use
 import { SETTINGS_PAGES, type SettingsAnchor, type SettingsPage, type SettingsSubpage, type UiSnapshot } from '@shared/ipc'
 import type { Settings } from '@shared/model'
 import { getLanguage, t, tp } from '@shared/i18n'
-import { allModifiedKeys, categoryResetPlan, modifiedKeys, PER_PROFILE_KEYS, resetPlanOf, resolveSettingsTarget, ROW_ANCHORS, SETTINGS_CATEGORIES, settingsPaneLabel, settingsPaneShortLabel, type SettingKey } from '@shared/settings-catalog'
-import { activeProfileId, profileLabel } from '@shared/profiles'
+import { allModifiedKeys, categoryResetPlan, modifiedKeys, resetPlanOf, resolveSettingsTarget, ROW_ANCHORS, SETTINGS_CATEGORIES, settingsPaneLabel, settingsPaneShortLabel, type SettingKey } from '@shared/settings-catalog'
+import { activeProfileId } from '@shared/profiles'
+import { ProfilePickContext, ProfileSelector, type ProfilePick } from './ProfileSelector'
 import { DEFAULT_FEATURE_VIEW, type FeatureView } from '@shared/features-sections'
 import { matchesWords, queryWords, searchSuggestions } from '@shared/settings-search'
 import { settingsAnswer } from '@shared/settings-answers'
@@ -18,10 +19,10 @@ import { platformOf } from '@shared/platform'
 import { api, useSnapshot } from './api'
 import { CategoryContent, type CategoryProps } from './SettingsCategories'
 import { CategoryGlyph } from './settings-icons'
-import { FeatureFilterContext, NoticeContext, PlatformContext, FoldPassContext, MirrorsContext, PaneContext, ResetContext, SearchingContext, SettingsStateContext, SubpageContext, type FeatureFilter, type JumpTarget } from './settings-context'
+import { FeatureFilterContext, NoticeContext, PlatformContext, FoldPassContext, MirrorsContext, PaneContext, ResetContext, SearchingContext, SettingsStateContext, SubpageContext, type FeatureFilter, type JumpTarget, OwnSubpageContext } from './settings-context'
 import { useActionNotice } from './notice-hold'
 import { subpageAt, subpageById, subpageOfKey } from '@shared/settings-subpages'
-import { CHEVRON_LEFT, ProfileNote } from './settings-parts'
+import { CHEVRON_LEFT } from './settings-parts'
 import { SizedIcon } from './ui/SizedIcon'
 import { applySearch, clearHighlight } from './settings-filter'
 import { BestResultLine, bestResultOf, openBestResult, sameBestResult, SearchAnswer, type BestResult } from './SettingsSearchHead'
@@ -41,7 +42,6 @@ const parseHash = (): { pane: SettingsPage; anchor: string } => {
 
 /** The pages that hold rows set for the profile of the space on screen: they say so once, at their head (SPEC § 8.3). */
 // `home` mirrors rows of the profile, and the download folder of `files` is kept per profile without being a setting key.
-const PROFILE_PANES: ReadonlySet<SettingsPage> = new Set<SettingsPage>([...Object.values(PER_PROFILE_KEYS), 'home', 'files'])
 
 /** The page shown when the address names none: « Pour commencer » (an empty address is the window opened with no place). */
 const HOME: SettingsPage = 'home'
@@ -157,6 +157,8 @@ export function SettingsView({ snapshot, initialQuery = '', initialGuide = null,
   // The row a result leads to, until the category it lives in is drawn and the row is on screen.
   const [pending, setPending] = useState<JumpTarget | null>(null)
   const [view, setView] = useState<SettingsViewName>(initialView)
+  // The profile picked in the title bar: « Profils » opens on it.
+  const [picked, setPicked] = useState<ProfilePick | null>(null)
   // Which pages have « Plus de réglages » open: closed at first, as each was left while the window stays open.
   const [moreOpen, setMoreOpen] = useState<Partial<Record<SettingsPage, boolean>>>({})
   const openMore = useCallback((at: SettingsPage, open = true) => setMoreOpen((current) => (current[at] === open ? current : { ...current, [at]: open })), [])
@@ -512,11 +514,16 @@ export function SettingsView({ snapshot, initialQuery = '', initialGuide = null,
       <ResetContext.Provider value={resetOne}>
           <SearchingContext.Provider value={searchState}>
           <FeatureFilterContext.Provider value={featureFilterHeld}>
+          <ProfilePickContext.Provider value={picked}>
             <div className={`settings-shell ${searching || changedView ? 'settings-searching' : ''} ${changedView ? 'settings-changed-view' : ''}`.replace(/\s+/g, ' ').trim()}>
               <header className="settings-titlebar" lang={getLanguage()}>
                 <h1 className="settings-title" id="pane-title">
                   {t('settings.reglages')}
                 </h1>
+                <ProfileSelector state={snapshot.state} current={profileId} onPick={(id) => {
+                  if (id !== null) setPicked((last) => ({ id, turn: (last?.turn ?? 0) + 1 }))
+                  select('profiles')
+                }} />
               </header>
               <div className="settings-body">
                 <nav className="settings-nav" lang={getLanguage()} aria-label={t('settings.categories')}>
@@ -619,7 +626,9 @@ export function SettingsView({ snapshot, initialQuery = '', initialGuide = null,
                     <PaneContext.Provider value={pane} key={`${pane}/${sub}`}>
                       <SubpageHead pane={pane} id={sub} onBack={closeSubpage} />
                       <FoldPassContext.Provider value={`sub:${sub}`}>
-                        <CategoryContent pane={pane} {...props} />
+                        <OwnSubpageContext.Provider value>
+                          <CategoryContent pane={pane} {...props} />
+                        </OwnSubpageContext.Provider>
                       </FoldPassContext.Provider>
                     </PaneContext.Provider>
                   ) : (
@@ -632,7 +641,6 @@ export function SettingsView({ snapshot, initialQuery = '', initialGuide = null,
                           <p className="settings-blurb">{t(category.blurb)}</p>
                         </div>
                       </div>
-                      {PROFILE_PANES.has(pane) && <ProfileNote name={profileLabel(settings, profileId)} onChange={() => goTo('profiles')} />}
                       {/* The one entry of the guide, on « Pour commencer » (the cards at the head of each category are gone). */}
                       {pane === HOME && <GuideCard pane="all" settings={settings} last={guideRecord} onStart={() => startGuide('all')} onUndo={() => guideRecord && undoGuide(guideRecord)} />}
                       <FoldPassContext.Provider value="page">
@@ -660,6 +668,7 @@ export function SettingsView({ snapshot, initialQuery = '', initialGuide = null,
                 </div>
               )}
             </div>
+          </ProfilePickContext.Provider>
           </FeatureFilterContext.Provider>
           </SearchingContext.Provider>
       </ResetContext.Provider>

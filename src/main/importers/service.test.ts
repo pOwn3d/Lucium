@@ -241,6 +241,14 @@ describe('run', () => {
     rmSync(empty, { recursive: true, force: true })
   })
 
+  it('keeps apart what could not be read, at the preview and after the import, for the sheet to show beside its figures', async () => {
+    put(`${SUPPORT}/Vivaldi/Default/Bookmarks`, JSON.stringify({ roots: { bookmark_bar: { children: [{ type: 'url', name: 'x', url: 'https://kept.example/' }] } } }))
+    const importer = service()
+    const preview = await importer.preview({ source: 'vivaldi', categories: ['bookmarks', 'history'] })
+    expect(preview.notes).toEqual([expect.stringContaining('History est introuvable')])
+    expect(importer.commit(preview.token!).notes).toEqual(preview.notes)
+  })
+
   it('reports a browser whose bookmarks hold no web page', async () => {
     put(`${SUPPORT}/Vivaldi/Default/Bookmarks`, JSON.stringify({ roots: { bookmark_bar: { children: [{ type: 'url', name: 'x', url: 'javascript:1' }] } } }))
     const report = await service().run({ source: 'vivaldi', profile: 'Default', categories: ['bookmarks'] })

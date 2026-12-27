@@ -69,3 +69,39 @@ describe('the system’s Picture in Picture window heard from the page', () => {
   })
 })
 
+
+// The video the site's button chose, while Lucium takes it over: the fallback to the system's window gives back that one, not the page's largest.
+describe('the video the site chose, as the page of the engine keeps it', () => {
+  const warnings = (warn: { mock: { calls: unknown[][] } }) => warn.mock.calls.map((call) => String(call[0])).filter((line) => line.startsWith('[pip]'))
+
+  it('is the one given to the system’s window while kept, and no longer once let go', async () => {
+    const { page, wc } = await makePage()
+    wc.executeJavaScriptInIsolatedWorld.mockResolvedValueOnce(true).mockResolvedValueOnce({ entered: true }).mockResolvedValueOnce(true)
+    await expect(page.holdSiteVideo()).resolves.toBe(true)
+    await expect(page.floatMainVideo()).resolves.toEqual({ ok: true })
+    expect(wc.executeJavaScript).not.toHaveBeenCalled()
+    await expect(page.releaseSiteVideo()).resolves.toBe(true)
+    wc.executeJavaScript.mockResolvedValueOnce({ entered: true })
+    await page.floatMainVideo()
+    expect(wc.executeJavaScript).toHaveBeenCalledTimes(1)
+  })
+
+  it('gives way to the usual choice when it left the page, which the journal says', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const { page, wc } = await makePage()
+    wc.executeJavaScriptInIsolatedWorld.mockResolvedValueOnce(true).mockResolvedValueOnce({ entered: false, reason: 'no-video' })
+    wc.executeJavaScript.mockResolvedValueOnce({ entered: true })
+    await page.holdSiteVideo()
+    await expect(page.floatMainVideo()).resolves.toEqual({ ok: true })
+    expect(warnings(warn)).toEqual([`[pip] page ${page.id}: the video the site opened left the page: the usual choice floats`])
+  })
+
+  it('says in the journal that it could not be kept or let go', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const { page, wc } = await makePage()
+    wc.executeJavaScriptInIsolatedWorld.mockRejectedValueOnce(new Error('broken')).mockRejectedValueOnce(new Error('broken'))
+    await expect(page.holdSiteVideo()).resolves.toBe(false)
+    await expect(page.releaseSiteVideo()).resolves.toBe(true)
+    expect(warnings(warn)).toEqual([`[pip] page ${page.id}: the video the site opened could not be kept:`, `[pip] page ${page.id}: the video the site opened could not be let go:`])
+  })
+})

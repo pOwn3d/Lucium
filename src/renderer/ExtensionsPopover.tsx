@@ -8,6 +8,8 @@ import { useRef, useState, type KeyboardEvent } from 'react'
 import { t } from '@shared/i18n'
 import { extensionInitial, extensionRows, pinPatch, type ExtensionRow } from '@shared/extensions-popover'
 import { STORE_URL } from '@shared/web-store'
+import { activeTab } from '@shared/sidebar'
+import { hostOf } from '@shared/url'
 import type { PlusAnchor } from '@shared/plus-menu'
 import { api, useSnapshot } from './api'
 import { Button } from './ui/controls'
@@ -44,7 +46,9 @@ export function ExtensionsPopover({ anchor }: { anchor: PlusAnchor }) {
   const space = state.spaces.find((candidate) => candidate.id === state.activeSpaceId)
   const profileId = space?.profileId ?? 'default'
   const unpinned = state.settings.unpinnedExtensions
-  const rows = extensionRows(snapshot.extensions, profileId, unpinned)
+  const url = activeTab(state)?.url
+  const rows = extensionRows(snapshot.extensions, profileId, unpinned, url)
+  const site = url && /^https?:\/\//i.test(url) ? hostOf(url) : ''
   // With « Menu des icônes d'extensions » off the bar shows every icon: a pin would change nothing, so it is not offered (as the menu of the icon's right click).
   const canPin = state.settings.extensionOverflow
   const current = Math.max(0, rows.findIndex((row) => row.id === stopId))
@@ -73,10 +77,15 @@ export function ExtensionsPopover({ anchor }: { anchor: PlusAnchor }) {
       else if (event.key === 'Home') focusRow(0, onPin)
       else if (event.key === 'ArrowDown') focusRow(index + 1, onPin)
       else if (index > 0) focusRow(index - 1, onPin)
-    } else if (event.key === 'ArrowRight' && !onPin && canPin) {
+    } else if (event.key === 'ArrowRight' && !target.classList.contains('xm-more')) {
+      event.preventDefault()
+      // Right goes along the row: the name, its pin when there is one, then « ⋯ ».
+      const next = !onPin && canPin ? pins.current[index] : target.closest('[data-row]')?.querySelector<HTMLButtonElement>('.xm-more')
+      next?.focus()
+    } else if (event.key === 'ArrowLeft' && target.classList.contains('xm-more') && canPin) {
       event.preventDefault()
       pins.current[index]?.focus()
-    } else if (event.key === 'ArrowLeft' && onPin) {
+    } else if (event.key === 'ArrowLeft') {
       event.preventDefault()
       mains.current[index]?.focus()
     }
@@ -97,6 +106,10 @@ export function ExtensionsPopover({ anchor }: { anchor: PlusAnchor }) {
     act.closeOverlay()
     void act.dispatch({ type: 'tab/open', url: STORE_URL })
   }
+  const details = (row: ExtensionRow): void => {
+    act.closeOverlay()
+    act.openOverlay({ panel: 'extensions', target: { view: 'detail', extensionId: row.id, profileId } })
+  }
   const pin = (row: ExtensionRow): void => void act.dispatch({ type: 'settings/update', patch: pinPatch(unpinned, row) })
 
   return (
@@ -104,7 +117,16 @@ export function ExtensionsPopover({ anchor }: { anchor: PlusAnchor }) {
       anchor={anchor}
       side="bottom"
       align="end"
-      title={t('toolbar.extensions')}
+      title={
+        site ? (
+          <>
+            {t('toolbar.extensions')}
+            <span className="xm-site">{site}</span>
+          </>
+        ) : (
+          t('toolbar.extensions')
+        )
+      }
       className={keyed ? 'xm' : 'xm quiet'}
       onClose={leave}
       foot={
@@ -141,13 +163,16 @@ export function ExtensionsPopover({ anchor }: { anchor: PlusAnchor }) {
                   className="xm-main"
                   tabIndex={roving}
                   aria-disabled={row.enabled ? undefined : true}
-                  aria-label={row.enabled ? row.name : t('extmenu.off-named', { name: row.name })}
+                  aria-label={row.enabled ? (row.access ? t(row.access === 'site' ? 'extmenu.nom-active' : 'extmenu.nom-au-clic', { name: row.name }) : row.name) : t('extmenu.off-named', { name: row.name })}
                   title={row.enabled ? undefined : t('extmenu.off-named', { name: row.name })}
                   onFocus={() => setStopId(row.id)}
                   onClick={() => open(row)}
                 >
                   <RowIcon row={row} />
-                  <span className="xm-name">{row.name}</span>
+                  <span className="xm-text">
+                    <span className="xm-name">{row.name}</span>
+                    {row.access && <span className="xm-access">{row.access === 'site' ? t('extmenu.active-sur-ce-site') : t('extmenu.au-clic-seulement')}</span>}
+                  </span>
                 </button>
                 {canPin && (
                   <button
@@ -166,6 +191,9 @@ export function ExtensionsPopover({ anchor }: { anchor: PlusAnchor }) {
                     <Icon name="pin" />
                   </button>
                 )}
+                <button type="button" className="xm-more" tabIndex={roving} aria-label={t('extmenu.details-named', { name: row.name })} title={t('extmenu.details-named', { name: row.name })} onFocus={() => setStopId(row.id)} onClick={() => details(row)}>
+                  <Icon name="more" />
+                </button>
               </li>
             )
           })}

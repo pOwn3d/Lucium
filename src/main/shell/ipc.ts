@@ -1,7 +1,8 @@
+import { NO_BLOCKED_REPORT } from '@shared/blocked-hosts'
 import { parsePhonePreview } from '@shared/phone-preview'
 import { TaskSnapshot } from './task-snapshot'
 import { totalmem } from 'node:os'
-import { isSiteAddress } from '@shared/site-search'
+import { isSearchAddress } from '@shared/site-search'
 import { cleanSearchFilters } from '@shared/page-index'
 import { isOllamaAddress, listOllamaModels, testOllamaConnection } from '@shared/ollama'
 import { BrowserWindow, clipboard, dialog, ipcMain as electronIpc, net, shell, type WebContents } from 'electron'
@@ -60,6 +61,8 @@ import { registerFeatureIpc } from './feature-ipc'
 import { registerAnnotateIpc } from './annotate-ipc'
 import { registerFileOfferIpc } from './file-offer-ipc'
 import { processMeter } from './process-meter'
+import { graphicsRestartPending } from '../engine/software-drawing'
+import { restartLuciumFromSettings } from './software-rendering'
 import { registerResourceIpc } from './resource-ipc'
 import { registerLockIpc } from './lock-ipc'
 import { registerSyncIpc } from './sync-ipc'
@@ -74,6 +77,7 @@ import { registerPrivacyIpc } from './privacy-ipc'
 import { registerCertificateIpc } from './certificate-ipc'
 import { openCertificateManager } from './certificate-manager'
 import { getWindowManager } from './window-manager-holder'
+import { taskHoldsUnsentInput, taskPages } from './task-pages'
 import { registerHardwareIpc } from './hardware-ipc'
 import { registerClipboardIpc } from './clipboard-ipc'
 import { registerUsageIpc } from './usage-ipc'
@@ -162,9 +166,9 @@ export function validOverlay(request: unknown, store: Pick<StateStore, 'get'>): 
     // Recent notices: the list is the window's own, filled in by the main process whatever the request carries.
     case 'notices':
       return true
-    // "Créer un raccourci pour ce site": the address must be a web address the shortcut can open (https), the title is shown as the name.
+    // "Créer un raccourci pour ce site": the address must be one the shortcut can be kept at (https, or http on this machine), the title is shown as the name.
     case 'shortcut':
-      return isSiteAddress(r.url) && typeof r.title === 'string' && r.title.length <= 200
+      return isSearchAddress(r.url) && typeof r.title === 'string' && r.title.length <= 200
     // The view can be switched off in the settings; a private window has no profile to list the cookies of (see canOpenInPrivate).
     case 'cookies':
       return store.get().settings.cookieManager
@@ -439,8 +443,23 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
     if (choice && shownTab(id)) browser.setPhonePreview(id, choice)
   })
 
+  // A number inside the window, or nothing: it only moves a popover of ours.
+  on<[unknown]>(Channel.setShieldAt, (x) => {
+    if (x === null || (typeof x === 'number' && Number.isFinite(x) && x >= 0 && x <= 100_000)) browser.setShieldAt(x)
+  })
+
   on<[unknown]>(Channel.togglePhonePreview, (id) => {
     if (shownTab(id)) browser.togglePhonePreview(id)
+  })
+
+  // « Relancer Lucium » of the Settings: no argument, and nothing to restart for means no restart, whoever asks.
+  on<[]>(Channel.restartForGraphics, () => {
+    if (graphicsRestartPending(store.get().settings)) restartLuciumFromSettings()
+  })
+
+  // The button of the Settings: the page is the one the main process has on screen, never one the message names. `watchPage` refuses the rest.
+  on<[]>(Channel.watchCurrentPage, () => {
+    void browser.watchPage(false).catch((error: unknown) => console.error('[page watch] cannot watch the page on screen:', error))
   })
 
   on<[string, DownloadCommand]>(Channel.downloadAction, (id, command) => {
@@ -469,7 +488,7 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
 
   // The credentials stay in this handler's arguments: they are never logged, stored or put in the state.
   on<[string, unknown]>(Channel.answerAuth, (id, credentials) => {
-    if (isId(id)) browser.answerAuth(id, credentialsOf(credentials))
+    if (isId(id)) browser.answerAuth(id, credentialsOf(credentials), false, (credentials as { remember?: unknown } | null)?.remember === true)
   })
 
   // The box « sans redemander » and the certificate are read again by the browser: only a certificate it offered for this question is presented.
@@ -547,7 +566,7 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
   ipcMain.handle(Channel.tabThumbnail, (e, tabId: unknown) => (guard(e.sender, Channel.tabThumbnail) && isId(tabId) ? (thumbnails.current()?.get(tabId) ?? null) : null))
 
   ipcMain.handle(Channel.blockedCount, (e, tabId: unknown) => (guard(e.sender, Channel.blockedCount) && shownTab(tabId) ? browser.blockedCount(tabId) : 0))
-  ipcMain.handle(Channel.blockedHosts, (e, tabId: unknown) => (guard(e.sender, Channel.blockedHosts) && shownTab(tabId) ? browser.blockedHosts(tabId) : []))
+  ipcMain.handle(Channel.blockedHosts, (e, tabId: unknown) => (guard(e.sender, Channel.blockedHosts) && shownTab(tabId) ? browser.blockedHosts(tabId) : NO_BLOCKED_REPORT))
   ipcMain.handle(Channel.sessionBlockedCount, (e) => (guard(e.sender, Channel.sessionBlockedCount) ? browser.sessionBlockedCount() : 0))
   // The address is checked first: the request is made here, by the main process, and only to an address of this Mac or to a private one of the
   // local network (the rule of the summary, isOllamaAddress). Any other host is asked nothing, not even its list of models.
@@ -647,7 +666,7 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
     const view = getLockService()?.view()
     const locked = view ? hiddenIds(state, view) : new Set<string>()
     const untitled = { locked, private: new Set(state.tabs.filter((t) => t.private === true).map((t) => t.id)) }
-    const { pages, pageTabs, group, sleeping } = withoutHiddenTitles({ pages: browser.pageProcesses(), pageTabs: browser.pageTabs(), group: browser.rendererHosts(), sleeping: browser.sleepingTabs() }, untitled)
+    const { pages, pageTabs, group, sleeping } = withoutHiddenTitles({ pages: taskPages(browser), pageTabs: browser.pageTabs(), group: browser.rendererHosts(), sleeping: browser.sleepingTabs() }, untitled)
     // Every renderer is named after what it draws (the interface of a window, an extension, the frames of other sites of a tab, a worker…), never by an address.
     const hosts = await rendererHosts({
       group,
@@ -696,7 +715,7 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
   ipcMain.handle(Channel.killProcess, (e, pid: unknown, confirmed: unknown) => {
     // Only the process of a tab's page can be ended from the task manager, never the browser, a service, or the renderer of an extension.
     if (!guard(e.sender, Channel.killProcess)) return
-    return endProcess(pid, confirmed, { ownPid: process.pid, pages: () => browser.pageProcesses(), holdsUnsentInput: (id) => browser.holdsUnsentInput(id), kill: (id) => process.kill(id) })
+    return endProcess(pid, confirmed, { ownPid: process.pid, pages: () => taskPages(browser), holdsUnsentInput: (id) => taskHoldsUnsentInput(browser, id), kill: (id) => process.kill(id) })
   })
 
   on<[number, boolean?]>(Channel.toastAction, (id, second) => {
@@ -735,6 +754,10 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
   on<[string, unknown, unknown, unknown]>(Channel.answerAsk, (id, response, checked, choice) => {
     if (isId(id)) browser.answerAsk(id, response, checked, false, choice)
   })
+  // The print sheet: the id, the settings and the rectangle are read again by its controller (print-sheet.ts).
+  ipcMain.handle(Channel.printPreview, (e, id: unknown, settings: unknown) => (guard(e.sender, Channel.printPreview) ? browser.printSheet.preview(id, settings) : { ok: false }))
+  on<[unknown, unknown]>(Channel.printPlace, (id, rect) => browser.printSheet.place(id, rect))
+  on<[unknown, unknown, unknown]>(Channel.printAct, (id, action, settings) => void browser.printSheet.act(id, action, settings))
   on<[]>(Channel.whatsNewDismiss, () => browser.dismissWhatsNew())
 
   // The tile « Partager » of the site panel: the same system menu as Page › Share…; the page is the one on screen, read here, never from the request.
@@ -837,7 +860,10 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
   registerFileLibraryIpc(ipcMain, guard, browser)
   registerPasswordIpc(ipcMain, guard, browser)
   registerCertificateIpc(ipcMain, guard, browser)
-  registerPrivacyIpc(ipcMain, guard, browser, store, () => void getWindowManager().openPrivate({ commandBar: true }))
+  registerPrivacyIpc(ipcMain, guard, browser, store, (url) => {
+    const record = getWindowManager().openPrivate({ commandBar: url === undefined })
+    if (url !== undefined) record.browser.submitUrl(url, 'new')
+  })
   registerHardwareIpc(ipcMain, guard, browser)
   registerClipboardIpc(ipcMain, guard, clipboard)
   registerUsageIpc(ipcMain, guard, browser, store, win)

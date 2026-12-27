@@ -14,6 +14,13 @@ import { FileName } from './FileName'
 import { RowMore } from './ui/RowMore'
 import './file-library.css'
 
+/** The three kinds of the empty library, each with where its files come from. */
+const EMPTY_CARDS = [
+  { kind: 'download', icon: 'download', from: () => t('file-library.provenance-telechargements') },
+  { kind: 'capture', icon: 'capture', from: () => t('file-library.provenance-captures') },
+  { kind: 'export', icon: 'document', from: () => t('file-library.provenance-exports') }
+] as const
+
 const FILTER_LABELS: Record<LibraryKind | 'all', () => string> = {
   all: () => t('file-library.tout'),
   download: () => t('sidebar.telechargements'),
@@ -78,7 +85,7 @@ export function FileLibrary({ initialKind = 'all' }: { initialKind?: LibraryKind
       statusText={t('templates.chargement')}
       footStart={
         <button type="button" className="tk-btn" onClick={() => void ask({ action: 'captures-folder' })}>
-          {t('file-library.ouvrir-le-dossier-des-captures')}
+          {t('file-library.afficher-captures')}
         </button>
       }
       onDone={() => act.closeOverlay()}
@@ -107,7 +114,20 @@ export function FileLibrary({ initialKind = 'all' }: { initialKind?: LibraryKind
           {t('file-library.captures-illisibles')}
         </p>
       )}
-      {view && entries.length === 0 && <ListEmpty icon={<UiIcon name="library" size={20} />} title={t('file-library.aucun-fichier')} hint={t('file-library.aucun-fichier-aide')} />}
+      {view && entries.length === 0 && (
+        <>
+          <ListEmpty icon={<UiIcon name="library" size={20} />} title={t('file-library.aucun-fichier')} />
+          <ul className="filelibrary-cards">
+            {EMPTY_CARDS.map((card) => (
+              <li key={card.kind}>
+                <UiIcon name={card.icon} />
+                <b>{FILTER_LABELS[card.kind]()}</b>
+                <span>{card.from()}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
       {entries.length > 0 && shown.length === 0 && (
         <ListEmpty
           icon={<UiIcon name="search" size={20} />}
@@ -157,7 +177,7 @@ export function FileLibrary({ initialKind = 'all' }: { initialKind?: LibraryKind
       )}
       {total > entries.length && <p className="tk-status">{tp('file-library.plus-anciens', total - entries.length)}</p>}
       {/* What the list holds is written in the sheet, under it: no button to press to learn it. */}
-      {view && <p className="tk-status filelibrary-note">{t('file-library.ce-que-la-liste-contient')}</p>}
+      {view && entries.length > 0 && <p className="tk-status filelibrary-note">{t('file-library.ce-que-la-liste-contient')}</p>}
     </ListPanel>
   )
 }

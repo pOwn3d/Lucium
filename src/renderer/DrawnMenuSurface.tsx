@@ -5,7 +5,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Menu } from './ui/Menu'
 import { Icon } from './ui/Icon'
-import { MENU_SCROLL_STEP, placeMenu, scrollArrows, type DrawnMenuMessage, type Point } from '@shared/page-menu'
+import { MENU_MARGIN, MENU_SCROLL_STEP, placeMenu, scrollArrows, type DrawnMenuMessage, type Point } from '@shared/page-menu'
 
 /** How often the menu scrolls while the pointer rests on an arrow. */
 const SCROLL_EVERY_MS = 16
@@ -35,7 +35,7 @@ export function DrawnMenuSurface({ menu, choose, close }: { menu: DrawnMenuMessa
   // Measured before the first paint: the menu never shows where it does not fit.
   useLayoutEffect(() => {
     const rect = box.current?.getBoundingClientRect()
-    if (rect) setAt(placeMenu({ x: menu.x, y: menu.y, align: menu.align, above: menu.above }, { width: rect.width, height: rect.height }, { width: window.innerWidth, height: window.innerHeight }))
+    if (rect) setAt(placeMenu({ x: menu.x, y: menu.y, align: menu.align, above: menu.above }, { width: rect.width, height: rect.height }, { width: window.innerWidth, height: window.innerHeight }, MENU_MARGIN, menu.within))
     measure()
   }, [menu])
   // The arrows follow what the menu holds, and what scrolled it. A submenu opens beside its menu (out of its flow): it neither makes it taller nor scrolls with it.
@@ -68,7 +68,8 @@ export function DrawnMenuSurface({ menu, choose, close }: { menu: DrawnMenuMessa
         if (event.target === event.currentTarget) close()
       }}
     >
-      <div ref={box} className="drawn-menu-box" style={{ left: at.x, top: at.y }}>
+      {/* A menu taller than its page scrolls inside it: the height it may take, read by drawn-menu.css. */}
+      <div ref={box} className="drawn-menu-box" style={{ left: at.x, top: at.y, ...(menu.within ? { '--menu-room': `${menu.within.bottom - menu.within.top - 2 * MENU_MARGIN}px` } : {}) }}>
         <Menu entries={menu.entries} label={menu.label} onChoose={choose} onClose={close} />
         {/* The keys scroll the menu by themselves (the entry that takes the focus comes into view): the arrows are for the pointer, and hidden from screen readers. */}
         {arrows.up && (

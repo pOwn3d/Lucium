@@ -2,8 +2,9 @@
 // extensions and windows that match what is typed. `rankCandidates` (command-bar.ts) puts them together. Moved out of command-bar.ts as it was.
 
 import { PLATFORM_FACTS } from './platform'
-import { SETTINGS_ANCHORS, SETTINGS_PAGES, type ExtensionInfo } from './ipc'
+import { SETTINGS_ANCHORS, SETTINGS_PAGES, type ExtensionInfo, type SettingsAnchor } from './ipc'
 import { ANCHOR_PANE, settingsAnchorLabel, settingsPaneLabel } from './settings-catalog'
+import { settingsPathSteps, type SettingsPlace } from './settings-path'
 import { tabName, type SidebarState, type SplitView, type TabItem } from './model'
 import { autoReloadLabel, isAutoReloadable } from './auto-reload'
 import { compactLabel, isCompact } from './compact'
@@ -535,20 +536,34 @@ export function webPanelCandidates(q: string, state: SidebarState, inPrivateWind
   return [...opens, ...actions.filter((c) => nameScore(c.label, q) > 0)]
 }
 
+/** The words that ask for an appearance or a theme: they name the two rows of « Mon Lucium » and the theme of the space, whose names do not all say them. */
+export const namesAppearance = (q: string): boolean => nameScore(t('cmd.reglages-apparence-synonymes'), q) > 0
+
+/** The rows of a page the bar leads to by their own name, with the group they are drawn in (their path is written after the name). */
+const ROW_PLACES: Partial<Record<SettingsAnchor, SettingsPlace>> = {
+  luciumappearance: { key: 'interfaceAppearance', group: 'settings.section-interface' },
+  siteappearance: { key: 'websiteAppearance', group: 'appearance-settings.apparence-des-sites' }
+}
+
 /**
- * "Réglages › <pane>" when the query names a category, and "Réglages › <group>" when it names one of the groups a link can lead to (the shortcuts, the
- * lock, the extensions…: the old categories that became groups). "réglages" alone is the plain Settings command's business.
+ * The places of the Settings the query names, under the title « Réglages »: a page, a group a link can lead to (the shortcuts, the lock, the
+ * extensions…) or one of the rows of `ROW_PLACES`, each with its name and the way to it. "réglages" alone is the plain Settings command's business.
  */
 export function paneCandidates(q: string): Candidate[] {
-  // The page of the appearance has a name of its own, which says neither « thème » nor « apparence »: these words name it too.
-  const appearance = nameScore(t('cmd.reglages-apparence-synonymes'), q) > 0
-  const panes = SETTINGS_PAGES.filter((pane) => nameScore(settingsPaneLabel(pane), q) > 0 || (appearance && pane === 'appearance')).map(
-    (pane): Candidate => ({ kind: 'pane', id: `pane:${pane}`, label: t('cmd.settings-pane', { pane: settingsPaneLabel(pane) }), detail: '', pane })
+  const appearance = namesAppearance(q)
+  const panes = SETTINGS_PAGES.filter((pane) => nameScore(settingsPaneLabel(pane), q) > 0).map(
+    (pane): Candidate => ({ kind: 'pane', id: `pane:${pane}`, label: settingsPaneLabel(pane), detail: '', pane })
   )
-  const anchors = SETTINGS_ANCHORS.filter((anchor) => nameScore(settingsAnchorLabel(anchor), q) > 0).map(
-    (anchor): Candidate => ({ kind: 'pane', id: `pane:${ANCHOR_PANE[anchor]}/${anchor}`, label: t('cmd.settings-pane', { pane: settingsAnchorLabel(anchor) }), detail: '', pane: ANCHOR_PANE[anchor], anchor })
-  )
-  return [...panes, ...anchors]
+  const rows: Candidate[] = []
+  const anchors: Candidate[] = []
+  for (const anchor of SETTINGS_ANCHORS) {
+    const place = ROW_PLACES[anchor]
+    if (!(nameScore(settingsAnchorLabel(anchor), q) > 0 || (place !== undefined && appearance))) continue
+    const pane = ANCHOR_PANE[anchor]
+    const detail = place === undefined ? settingsPaneLabel(pane) : settingsPathSteps(place).join(' › ')
+    ;(place === undefined ? anchors : rows).push({ kind: 'pane', id: `pane:${pane}/${anchor}`, label: settingsAnchorLabel(anchor), detail, pane, anchor })
+  }
+  return [...rows, ...panes, ...anchors]
 }
 
 /**

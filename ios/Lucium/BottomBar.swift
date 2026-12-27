@@ -106,7 +106,7 @@ struct BottomBar: View {
         .background(.fill.tertiary, in: RoundedRectangle(cornerRadius: Radius.l, style: .continuous))
         .contextMenu {
             if let site = model.siteOfActivePage {
-                Button("sitedata.menu \(site)") { model.siteDataAsked = site }
+                Button("sitedata.menu \(HostLines.unbroken(site))") { model.siteDataAsked = site }
             }
         }
     }

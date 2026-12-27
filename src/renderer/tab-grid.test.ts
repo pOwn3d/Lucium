@@ -65,7 +65,7 @@ const type = (value: string): void => {
     field.dispatchEvent(new Event('input', { bubbles: true }))
   })
 }
-const key = (target: Element, name: string): void => void act(() => void target.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true })))
+const key = (target: Element, name: string, more: KeyboardEventInit = {}): void => void act(() => void target.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true, ...more })))
 const chip = (label: string): HTMLButtonElement => [...host.querySelectorAll<HTMLButtonElement>('.tk-chip')].find((b) => b.textContent!.includes(label))!
 
 describe('the panel', () => {
@@ -83,10 +83,10 @@ describe('the panel', () => {
     expect(host.querySelector('[role="status"]')?.textContent).toBe('2 onglets')
   })
 
-  it('shows the tabs of the Space on screen first, and all of them with the chip « Tous les espaces »', () => {
+  it('shows the tabs of the Space on screen first, and all of them with the chip « Tous »', () => {
     show()
     expect(names()).toEqual(['Documentation', 'Courrier'])
-    click(chip('Tous les espaces'))
+    click(chip('Tous'))
     expect(names()).toEqual(['Documentation', 'Courrier', 'Planning'])
     click(chip('Travail'))
     expect(names()).toEqual(['Planning'])
@@ -130,11 +130,22 @@ describe('what a card does', () => {
 
   it('closes its tab with its button and keeps the panel open, naming the tab that went', () => {
     show()
-    click(cards()[1]!.querySelector('.tg-close'))
+    click(cards()[1]!.querySelector('.tg-act:not(.tg-close)'))
     expect(calls('dispatch')).toEqual([[{ type: 'tab/archive', id: 'mail' }]])
     expect(calls('closeOverlay')).toEqual([])
     expect(host.querySelector('[role="status"]')?.textContent).toContain(frenchSpaces('« Courrier » archivé'))
-    expect(cards()[1]!.querySelector('.tg-close')?.getAttribute('aria-label')).toBe(frenchSpaces('Archiver l’onglet « Courrier »'))
+    expect(cards()[1]!.querySelector('.tg-act:not(.tg-close)')?.getAttribute('aria-label')).toBe(frenchSpaces('Archiver l’onglet « Courrier »'))
+  })
+
+  it('drops a tab with « Fermer » without archiving it, and only puts a pinned one to sleep', () => {
+    show()
+    click(cards()[1]!.querySelector('.tg-close'))
+    expect(calls('dispatch')).toEqual([[{ type: 'tab/close', id: 'mail' }]])
+    holder.asked = []
+    show({}, { pinned: true })
+    click(cards()[0]!.querySelector('.tg-close'))
+    expect(calls('dispatch')).toEqual([[{ type: 'tab/close', id: 'docs' }]])
+    expect(host.querySelector('[role="status"]')?.textContent).toContain('mis en veille')
   })
 
   it('closes the tab with Delete or Backspace on its card', () => {
@@ -142,6 +153,12 @@ describe('what a card does', () => {
     key(cards()[0]!.querySelector('.tg-go')!, 'Delete')
     key(cards()[1]!.querySelector('.tg-go')!, 'Backspace')
     expect(calls('dispatch')).toEqual([[{ type: 'tab/archive', id: 'docs' }], [{ type: 'tab/archive', id: 'mail' }]])
+  })
+
+  it('closes without archiving with ⌘W on a card', () => {
+    show()
+    key(cards()[1]!.querySelector('.tg-go')!, 'w', { metaKey: true })
+    expect(calls('dispatch')).toEqual([[{ type: 'tab/close', id: 'mail' }]])
   })
 
   it('puts a pinned tab to sleep from its card, without archiving it, and says so', () => {

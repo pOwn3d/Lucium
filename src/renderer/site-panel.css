@@ -9,6 +9,8 @@
 
 /* The control center only: the downloads popover (`popover-left`, popovers.css) hangs from the sidebar instead. */
 body.overlay .backdrop.popover:not(.popover-left) { padding: 51px var(--popover-right, 13px) 0 0; }
+/* With the shield in the address the card hangs from it (OverlayHost.tsx gives its left end and the middle of the arrow); the right end above is for the toolbar without one. */
+body.overlay .backdrop.popover.popover-shield:not(.popover-left) { justify-content: flex-start; padding: 51px 0 0 var(--scc-left); }
 
 body.overlay .scc {
   /* The fill is computed from the page behind (popoverSurface): the component sets it, with the color-scheme that matches. */
@@ -55,6 +57,8 @@ body.overlay .scc.closing > * { animation: none; }
 }
 
 body.overlay .scc .scc-arrow { position: absolute; top: -9px; right: 38px; width: 30px; height: 9px; color: var(--scc-fill); animation: none; }
+body.overlay .popover-shield .scc { transform-origin: var(--scc-arrow-x) -9px; }
+body.overlay .popover-shield .scc .scc-arrow { right: auto; left: calc(var(--scc-arrow-x) - 15px); }
 
 /* Every row is as high as the highest: a label that takes two lines ("Rechercher dans la page") no longer makes its row taller than the others. */
 body.overlay .scc-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: var(--sp-2); }
@@ -106,9 +110,12 @@ body.overlay .scc-badge.on { background: var(--espace-plein, var(--accent)); col
 body.overlay .scc-setting-text { display: flex; flex-direction: column; min-width: 0; line-height: 17px; }
 body.overlay .scc-setting-text strong { font-size: 14px; font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 body.overlay .scc-setting-text span { font-size: 12px; font-weight: 500; color: var(--text-2); }
+body.overlay .scc-language { flex: none; margin-left: auto; }
+/* « Affichage »: every row shows its icon the same way, without the disc; the line under the name says what is on. */
+body.overlay #scc-section-display .scc-badge { background: transparent; color: var(--text-2); }
 
 /* A separator, then the state of the connection: the foot holds nothing else (the settings of the site are in the sections above and in Réglages). */
-body.overlay .scc-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: var(--sp-2) var(--sp-1); margin: -5px 1px 0; padding-top: 10px; border-top: 1px solid var(--line-strong); }
+body.overlay .scc-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: var(--sp-2) var(--sp-1); margin: 0 1px; padding-bottom: 10px; border-bottom: 1px solid var(--line-strong); }
 body.overlay .scc-secure { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; min-width: 0; padding: 4px 10px 4px 9px; line-height: 1.25; border-radius: 999px; background: var(--tile); font-size: 13px; font-weight: 700; color: var(--text); }
 body.overlay .scc-secure.safe { background: var(--succes-doux); }
 body.overlay .scc-secure.safe .lu-icon { color: var(--succes); }

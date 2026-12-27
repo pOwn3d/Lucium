@@ -16,6 +16,7 @@ import { isKillablePid } from '@shared/processes'
 import { recordCertificates } from './engine/certificate-recorder'
 import type { SmokeContext } from './smoke'
 import { getWindowManager } from './shell/windows'
+import { createPdfPreview } from './shell/pdf-preview'
 import { noteCheck, OPEN_MORE_SETTINGS, sleep, waiterOf, opensslCommand } from './smoke-kit'
 import { adsBlockingPatch } from '@shared/blocker'
 import { frenchSpaces } from '@shared/french-typography'
@@ -788,6 +789,16 @@ async function smokePdf(ctx: SmokeContext, check: Check): Promise<void> {
     const printed = await tab.wc.printToPDF({})
     const text = printed.toString('latin1')
     check('printing gives the document itself (a 300 × 200 pt PDF), not the viewer’s toolbar', text.startsWith('%PDF') && /MediaBox\[ ?0 0 300 200\]/.test(text), text.slice(0, 120))
+
+    // The preview of the print sheet: the same viewer, in a view of its own, the PDF served from memory.
+    const preview = createPdfPreview()
+    const shownIn = (preview.view as unknown as { webContents: WebContents }).webContents
+    try {
+      await preview.show(new Uint8Array(printed), { grayscale: false })
+      check('the preview of the print sheet draws a PDF held in memory with the viewer of Chromium', await waitFor(() => shownIn.mainFrame.framesInSubtree.some((f) => f.url.startsWith(PDF_VIEWER)), 15_000), JSON.stringify(shownIn.mainFrame.framesInSubtree.map((f) => f.url)))
+    } finally {
+      preview.destroy()
+    }
   } finally {
     kit.closeAll()
     await shutdown(server)

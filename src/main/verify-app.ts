@@ -448,6 +448,7 @@ export const UNPACKED_PRELOADS: readonly string[] = [
   'out/preload/page-guard.js',
   'out/preload/password-bridge.js',
   'out/preload/private-passkeys.js',
+  'out/preload/private-media.js',
   'node_modules/electron-chrome-extensions/dist/chrome-extension-api.preload.js',
   'node_modules/electron-chrome-web-store/dist/chrome-web-store.preload.js'
 ]

@@ -448,6 +448,7 @@
     "showReloadAllButton": false,
     "reloadAllWakes": false,
     "dragWindowFromToolbar": true,
+    "showMenuBar": false,
     "boostsEnabled": true,
     "boostScriptImport": "ask",
     "boostSharing": true,
@@ -471,6 +472,8 @@
     "blockScriptlets": false,
     "reduceFingerprint": false,
     "fingerprintStrict": false,
+    "roundedWindow": false,
+    "roundedWindowFullscreen": true,
     "fingerprintGenericLocale": false,
     "fingerprintExceptions": [],
     "blockThirdPartyCookies": false,
@@ -539,6 +542,8 @@
       "shown": 0
     },
     "softwareNoticeMuted": false,
+    "softwareDrawing": false,
+    "gpuChoice": "auto",
     "httpsUpgrade": true,
     "sendGpc": true,
     "stripTrackingParams": true,
@@ -568,6 +573,7 @@
     "autoplayPolicy": "block",
     "spellCheck": "auto",
     "siteAutoplay": {},
+    "siteLanguage": {},
     "siteUnreadOff": [],
     "siteMuted": [],
     "autoplayPerSite": true,
@@ -637,6 +643,8 @@
     "focusSnoozeUntil": 0,
     "mouseGestures": false,
     "mouseGestureExcludedHosts": [],
+    "videoPill": true,
+    "videoPillHiddenSites": [],
     "mouseGestureStep": 24,
     "caretBrowsing": false,
     "mouseGestureActions": {},
@@ -713,7 +721,7 @@
     "annotateGlobalShortcut": false,
     "annotateBar": {
       "kind": "edge",
-      "edge": "left"
+      "edge": "top"
     },
     "annotateBarHintSeen": false,
     "floatingVideoPlace": null,

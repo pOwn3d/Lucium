@@ -9,7 +9,7 @@ import { cleanSleepHosts } from './sleep'
 
 export type WebToolsSettings = Pick<
   Settings,
-  'qrCode' | 'autoScroll' | 'scrollSync' | 'mouseGestures' | 'mouseGestureExcludedHosts' | 'mouseGestureStep' | 'mouseGestureActions' | 'pageWatch' | 'pageWatches' | 'readAloud' | 'batterySaver'
+  'qrCode' | 'autoScroll' | 'scrollSync' | 'mouseGestures' | 'mouseGestureExcludedHosts' | 'videoPill' | 'videoPillHiddenSites' | 'mouseGestureStep' | 'mouseGestureActions' | 'pageWatch' | 'pageWatches' | 'readAloud' | 'batterySaver'
 >
 
 /** The keys of the on/off switches, in the order the settings list them. */
@@ -22,6 +22,9 @@ export function cleanWebToolsSettings(settings: Settings): WebToolsSettings {
   return {
     ...flags,
     mouseGestureExcludedHosts: cleanSleepHosts(settings.mouseGestureExcludedHosts),
+    // On by default: only an explicit `false` in the file turns it off.
+    videoPill: settings.videoPill !== false,
+    videoPillHiddenSites: cleanSleepHosts(settings.videoPillHiddenSites),
     mouseGestureStep: cleanGestureStep(settings.mouseGestureStep),
     mouseGestureActions: cleanGestureActions(settings.mouseGestureActions),
     pageWatches: cleanPageWatches(settings.pageWatches)

@@ -261,7 +261,7 @@ export async function smokeTabsUi(ctx: SmokeContext, check: Check): Promise<void
     await sleep(500)
     const pageView = (browser.pageFor(current.id) as unknown as { view: Electron.View }).view.getBounds()
     const margin = state().settings.windowBorder
-    check('tabs-ui: compact: the page card is against the window’s border on its top and left (no bar left)', pageView.x === margin && pageView.y === stageTop({ showToolbar: false, toolbarLine: false, sidebarRight: false, margin, controls: FACTS.controlsOverlay, menuBar: FACTS.drawnMenuBar }), JSON.stringify(pageView))
+    check('tabs-ui: compact: the page card is against the window’s border on its top and left (no bar left)', pageView.x === margin && pageView.y === stageTop({ showToolbar: false, toolbarLine: false, sidebarRight: false, margin, controls: FACTS.controlsOverlay, lightsOverPage: FACTS.trafficLights }), JSON.stringify(pageView))
     check('tabs-ui: compact: the entry now offers the way back', await waitFor(() => findMenuItem('Quitter le mode compact')?.visible === true && findMenuItem('Passer en mode compact') === undefined))
 
     // The pointer at the edge brings the floating sidebar, with the address at its head (spec § 6.3) and the tab on screen under its own title

@@ -100,7 +100,12 @@ export async function smokeHistory(ctx: SmokeContext, check: Check): Promise<voi
   const exec = <T>(contents: Electron.WebContents, js: string): Promise<T> => contents.executeJavaScript(js) as Promise<T>
 
   // ---- the panel and the bar, read from the overlay page ----
-  const panelRows = () => exec<string[]>(ui, `[...document.querySelectorAll('.hist-pages .lp-title')].map((el) => el.textContent ?? '')`)
+  // The visits of one site are gathered under a line of their own: it is opened, and the pages alone are read.
+  const panelRows = () => exec<string[]>(ui, `(() => {
+    const lines = () => [...document.querySelectorAll('.hist-pages .lp-main')]
+    for (const line of lines()) if ((line.getAttribute('title') ?? '').startsWith('Afficher les pages de ')) line.click()
+    return lines().filter((line) => !(line.getAttribute('title') ?? '').startsWith('Masquer les pages de ')).map((line) => line.querySelector('.lp-title')?.textContent ?? '')
+  })()`)
   const panelText = () => exec<string>(ui, `document.querySelector('.hist-panel')?.textContent ?? ''`)
   const ownerLine = () => exec<string>(ui, `document.querySelector('.hist-panel .tk-status')?.textContent ?? ''`)
   const typeInto = async (text: string): Promise<void> => {

@@ -178,6 +178,15 @@ describe('a login asked while a page is shown', () => {
 })
 
 describe('the question put to the person for a proxy', () => {
+  it('says when the login given before was refused, and only then', async () => {
+    const page = await pageAsking()
+    const asked = { url: 'https://cdn.example/a.png', isRequestForNavigation: false }
+    await page.login({ ...asked, firstAuthAttempt: true }, { isProxy: true, host: 'proxy.example' })
+    expect(page.authenticate).toHaveBeenLastCalledWith(expect.not.objectContaining({ refused: true }))
+    await page.login({ ...asked, firstAuthAttempt: false }, { isProxy: true, host: 'proxy.example' })
+    expect(page.authenticate).toHaveBeenLastCalledWith(expect.objectContaining({ refused: true }))
+  })
+
   it('says the way to it is encrypted when the session is on that HTTPS proxy, and not otherwise', async () => {
     const page = await pageAsking()
     const asked = { url: 'http://bank.example/', isRequestForNavigation: true, firstAuthAttempt: true }

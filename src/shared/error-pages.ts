@@ -177,7 +177,7 @@ const descriptions = (): Record<string, Description> => ({
   ERR_SSL_VERSION_OR_CIPHER_MISMATCH: { reason: (s) => t('errpage.site-utilise-un-protocole-de-securite-que-ce', { site: s }) },
   ERR_BLOCKED_BY_CLIENT: { reason: (s) => t('errpage.l-acces-a-site-a-ete-bloque-par-une-extension', { site: s }), hints: [t('errpage.desactivez-la-pour-ce-site-puis-rechargez-la')] },
   ERR_BLOCKED_BY_RESPONSE: { reason: (s) => t('errpage.site-a-refuse-d-etre-affiche-ici', { site: s }) },
-  ERR_UNSAFE_PORT: { reason: (s) => t('errpage.le-port-de-site-est-restreint-pour-des-raisons', { site: s }) },
+  ERR_UNSAFE_PORT: { reason: (s) => t('errpage.le-port-de-site-est-restreint-pour-des-raisons', { site: s }), hints: [t('errpage.pas-une-page-web-verifiez-le-port')] },
   ERR_FILE_NOT_FOUND: { reason: () => t('errpage.le-fichier-est-introuvable'), hints: [t('errpage.il-a-peut-etre-ete-deplace-ou-supprime')] },
   ERR_ACCESS_DENIED: { reason: () => t('errpage.l-acces-est-refuse'), hints: [t('errpage.verifiez-les-droits-sur-ce-fichier')] },
   ERR_INVALID_URL: { reason: () => t('errpage.cette-adresse-n-est-pas-valide'), hints: [checkAddress()] },

@@ -25,7 +25,7 @@ struct SiteListEditor: View {
                 Text(emptyText).foregroundStyle(.secondaryText)
             }
             ForEach(sites, id: \.self) { site in
-                Text(verbatim: site)
+                HostText(host: site)
                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                     .swipeActions {
                         Button(role: .destructive) { remove(site) } label: { Text(removeTitle) }.tint(Color.deleting)
@@ -36,7 +36,7 @@ struct SiteListEditor: View {
         }
         Section {
             if let currentSite, !sites.contains(currentSite) {
-                Button { submit(currentSite) } label: { Text("privacy.exceptions.add-current \(currentSite)").frame(minHeight: 44) }
+                Button { submit(currentSite) } label: { Text("privacy.exceptions.add-current \(HostLines.unbroken(currentSite))").frame(minHeight: 44) }
             }
             TextField(fieldPrompt, text: $typed, prompt: Text(fieldPrompt).foregroundStyle(.secondaryText))
                 .keyboardType(.URL)
@@ -88,7 +88,7 @@ struct BlockExceptionsPage: View {
             return nil
         case .invalid: return "privacy.exceptions.invalid"
         case .alreadyListed: return "privacy.exceptions.already"
-        case .coveredBy(let parent): return "privacy.exceptions.covered \(parent)"
+        case .coveredBy(let parent): return "privacy.exceptions.covered \(HostLines.unbroken(parent))"
         case .full: return "privacy.exceptions.full"
         }
     }

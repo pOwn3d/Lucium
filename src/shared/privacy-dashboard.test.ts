@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { t } from './i18n'
 import { defaultSettings } from './model'
-import { adsBlockingOn, adsBlockingPatch, blockerIsOn, countedTabs, protections, summarizeBlocked } from './privacy-dashboard'
+import { activeProtectionsText, adsBlockingOn, adsBlockingPatch, blockerIsOn, countedTabs, protections, summarizeBlocked } from './privacy-dashboard'
 
 describe('the privacy dashboard', () => {
   it('lists the seven protections with whether each is on, from the settings and nothing else', () => {
@@ -54,5 +55,18 @@ describe('the privacy dashboard', () => {
 
   it('has nothing to list when no page was counted', () => {
     expect(summarizeBlocked([], {}, [])).toEqual({ total: 0, sites: [] })
+  })
+})
+
+describe('the summary of what is on', () => {
+  const off = { ...defaultSettings(), blockAds: false, blockTrackers: false, blockCookieBanners: false, reduceFingerprint: false, httpsUpgrade: false, sendGpc: false, stripTrackingParams: false, dohCustom: false }
+
+  it('names the protections that are on, and no other, without a figure', () => {
+    expect(activeProtectionsText({ ...off, blockCookieBanners: true, stripTrackingParams: true })).toBe(`${t('privacy-dashboard.actif-bannieres')} · ${t('privacy-dashboard.actif-adresses')}`)
+    expect(activeProtectionsText(defaultSettings())).not.toMatch(/\d/)
+  })
+
+  it('says so when nothing is on', () => {
+    expect(activeProtectionsText(off)).toBe(t('privacy-dashboard.aucune-protection-active'))
   })
 })

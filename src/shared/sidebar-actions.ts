@@ -198,6 +198,7 @@ export type Action =
   | { type: 'cookies/site'; site: string; choice: CookieChoice | null; tabId?: string }
   /** Autoplay for a site (its host and subdomains): `allow`, `block`, or `null` to follow the general choice again. */
   | { type: 'autoplay/site'; site: string; mode: AutoplayMode | null; tabId?: string }
+  | { type: 'language/site'; site: string; language: string | null; tabId?: string }
   /** The readable mode of a site (its host and subdomains): `original`, `dark` or `light`, or `null` to follow the default again. Taken from the tab it is made from, as the three above. */
   | { type: 'readable/site'; site: string; mode: ReadableMode | null; tabId?: string }
   /** A site whose data is erased when its last tab closes (`on`), or no longer is. Refused in a private window (its session is thrown away anyway). */

@@ -23,7 +23,7 @@ import { profileDeletionRefusal, retiredSettings, retiredToSweep } from '@shared
 import { activeTab, type Action } from '@shared/sidebar'
 import { readerUnavailableNotice } from '@shared/reader'
 import { applyWithDeveloperTools } from './devtools-command'
-import { eraseProfile, eraseProfiles } from './profile-erase'
+import { EngineSilentError, eraseProfile, eraseProfiles } from './profile-erase'
 import { WHOLE_STATE_ACTIONS } from '@shared/site-clear'
 import { CLEAR_EVERYTHING, CLEAR_PERIODS, identityActions, profilesToClear, type ClearAllScope, type ClearCounts, type ClearRequest, type ClearWhat } from '@shared/clear-all'
 import { historyRangeBounds } from '@shared/history-range'
@@ -280,6 +280,8 @@ export abstract class BrowserActions extends BrowserNetwork {
     // JavaScript was switched for a site: the response hook follows the list, and the pages of that site (every tab on it, here) load again, since
     // the policy comes with the answer of the server and a page already loaded keeps the scripts it runs.
     if (action.type === 'javascript/site' && this.store.get().settings.siteJavascriptOff !== state.settings.siteJavascriptOff) this.javascriptChanged(action)
+    // The languages of sites changed (the site panel, a restored state): the header hook is given the new choices at once.
+    if (this.store.get().settings.siteLanguage !== state.settings.siteLanguage) this.configureBlocker()
     // The count of a site was turned off (or back on): the row of every tab of the site, in every window, drops the count it shows now, or takes the next title.
     if (action.type === 'unread/site' && this.store.get().settings.siteUnreadOff !== state.settings.siteUnreadOff) for (const browser of this.group) browser.refreshAllUnread()
     // Muted sites changed (the box, Réglages, an imported or restored state): the open pages of every window follow at once.
@@ -544,22 +546,30 @@ export abstract class BrowserActions extends BrowserNetwork {
    * "Supprimer le profil et ses données": everything the profile holds is erased (its Chrome Web Store extensions and the storage of every extension
    * too), then its name and settings go and its id is retired, so that a profile made again under the same name starts empty in a folder of its own
    * (shared/profile-retire.ts). Refused for the default profile and for a profile a space uses. When something could not be erased, the profile
-   * stays listed and the error says what (as `clearProfile`).
+   * stays listed and the error says what (as `clearProfile`). One exception: the session answers nothing at all (a keychain request nobody answers) and
+   * the rest went: the profile is deleted, the next launch removes its folders, and the error says so.
    */
   async deleteProfile(profileId: string): Promise<void> {
     const refusal = profileDeletionRefusal(this.store.get(), profileId)
     if (refusal !== null) throw new Error(`Refused to delete the profile ${JSON.stringify(profileId).slice(0, 40)}: ${refusal}`)
-    await eraseProfile(
-      {
-        eraseOfflineCopies: (id) => getOfflineCopies()?.removeProfile(id) ?? true,
-        clearEngine: (id) => this.engine.deleteProfileData(id),
-        eraseHistory: (id) => this.eraseProfileHistory(id, true),
-        reloadTabs: () => {}
-      },
-      profileId
-    )
+    let silent = false
+    try {
+      await eraseProfile(
+        {
+          eraseOfflineCopies: (id) => getOfflineCopies()?.removeProfile(id) ?? true,
+          clearEngine: (id) => this.engine.deleteProfileData(id),
+          eraseHistory: (id) => this.eraseProfileHistory(id, true),
+          reloadTabs: () => {}
+        },
+        profileId
+      )
+    } catch (error) {
+      if (!(error instanceof EngineSilentError)) throw error
+      silent = true
+    }
     if (!forgetKeptProfiles([profileId], spacesOfProfiles(this.store.get(), [profileId]))) throw new Error(t('profile-erase.des-onglets-restent-dans-des-copies'))
     this.store.dispatch({ type: 'settings/update', patch: retiredSettings(this.store.get().settings, profileId) })
+    if (silent) throw new Error(t('profile-erase.supprime-effacement-au-demarrage'))
   }
 
   /**

@@ -97,6 +97,10 @@
 //   --min-test-hours <n>   how long a version stays on the channel "test" before "stable": 24 by default, never less than 1
 //   --security-fix "<reason>"    for a security fix that cannot wait: the channel "stable" without the wait. The version must still have been
 //                          published on the channel "test" and attested; the reason, 20 characters or more, is written in the journal.
+//   --security-version <X.Y.Z|none>   the first version that fixes a flaw that is being exploited (this one or an earlier one): written in the
+//                          feed, so that a copy below it is told the update is urgent. Given once per channel and system: the next
+//                          publications and --withdraw keep it; after --withdraw with --to none, give it again. "none" takes it off. When
+//                          the version it names was withdrawn, or the channel went back below it, a publication stops until the option is given.
 //
 // The https folders of the channels are in src/main/publish-update.ts. Exit code: 0 published (or dry run done), 1 a step failed,
 // 2 the arguments or the file of the servers are wrong.

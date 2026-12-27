@@ -55,7 +55,7 @@ afterEach(() => {
 })
 
 describe('where the presets are drawn', () => {
-  it('puts the level of protection at the top of Vie privée et sécurité, four of its switches under it, and the five others in « Plus de réglages »', async () => {
+  it('puts the level of protection at the top of Vie privée et sécurité, three of its switches under it, and the five others in « Plus de réglages »', async () => {
     const window = await open('#protection')
     const row = presetRow(window, 'protectionLevel')
     expect(folded(row)).toBe(false)
@@ -63,7 +63,9 @@ describe('where the presets are drawn', () => {
     expect(row.querySelector('[role="radiogroup"]')?.getAttribute('aria-label')).toBe('Niveau de protection')
     // The first group of the page.
     expect(window.querySelector('main .pref-section')?.contains(row)).toBe(true)
-    for (const key of ['blockAds', 'blockCookieBanners', 'stripTrackingParams', 'reduceFingerprint']) {
+    // The row stands for the blocker: no switch of the ads beside it.
+    expect(row.dataset['setting']).toBe('blockAds')
+    for (const key of ['blockCookieBanners', 'stripTrackingParams', 'reduceFingerprint']) {
       const own = window.querySelector(`main [data-setting="${key}"]`)!
       expect(folded(own), key).toBe(false)
       // The cookie banners are a choice of three, the others a switch.

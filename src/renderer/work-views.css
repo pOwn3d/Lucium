@@ -35,11 +35,29 @@
 .work-view-sheet .emoji.current { background: var(--active); box-shadow: inset 0 0 0 1.5px var(--accent); }
 .work-view-sheet .emoji:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 1px; }
 .work-view-sheet .wv-sites { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.work-view-sheet .wv-site { display: grid; grid-template-columns: 18px 1fr auto auto auto; align-items: center; gap: 6px; }
-.work-view-sheet .wv-site-number { color: var(--text-2); font-size: var(--t-xs); text-align: center; font-variant-numeric: tabular-nums; }
+.work-view-sheet .wv-site { display: grid; grid-template-columns: 16px 16px 1fr auto; align-items: center; gap: 8px; }
+.work-view-sheet .wv-grip { display: grid; place-items: center; color: var(--text-2); cursor: grab; }
+.work-view-sheet .wv-site-mark { display: grid; place-items: center; width: 16px; height: 16px; }
+.work-view-sheet .wv-card { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 76px; padding: 8px; border: 1px solid var(--line); border-radius: var(--r-moyen); font-size: var(--t-xs); }
+.work-view-sheet .wv-card input { position: absolute; opacity: 0; pointer-events: none; }
+.work-view-sheet .wv-card:has(input:checked) { border-color: var(--accent); background: var(--active); box-shadow: inset 0 0 0 1px var(--accent); }
+.work-view-sheet .wv-card:has(input:focus-visible) { outline: var(--focus-width) solid var(--focus); outline-offset: 1px; }
+.work-view-sheet .wv-card:has(input:disabled) { color: var(--text-2); opacity: 0.6; }
+.work-view-sheet .wv-preview-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.work-view-sheet .wv-preview { position: relative; height: 112px; }
+.work-view-sheet .wv-pane { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; overflow: hidden; border-radius: var(--r-moyen); background: var(--surface-2); font-size: var(--t-xs); }
+.work-view-sheet .wv-pane-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.work-view-sheet .wv-separator { position: absolute; border-radius: 2px; background: var(--accent); touch-action: none; transform: translate(-50%, -50%); }
+.work-view-sheet .wv-separator.vertical { width: 4px; height: 32px; cursor: col-resize; }
+.work-view-sheet .wv-separator.horizontal { width: 32px; height: 4px; cursor: row-resize; }
+/* A wider target than the bar drawn. */
+.work-view-sheet .wv-separator::after { content: ''; position: absolute; inset: -6px; }
+.work-view-sheet .wv-separator:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 2px; }
+.work-view-sheet .wv-where summary { display: flex; align-items: center; gap: 6px; list-style: none; cursor: default; font-size: var(--t-s); }
+.work-view-sheet .wv-where summary::-webkit-details-marker { display: none; }
+.work-view-sheet .wv-where[open] summary .lu-icon { transform: rotate(90deg); }
+.work-view-sheet .wv-where-now { color: var(--text-2); }
 .work-view-sheet .wv-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.work-view-sheet .wv-share { width: 64px; }
-.work-view-sheet .wv-share-label { display: inline-flex; align-items: center; gap: 6px; color: var(--text-2); font-size: var(--t-s); }
 .work-view-sheet .wv-note { margin: 0; color: var(--text-2); font-size: var(--t-xs); }
 .work-view-sheet :is(.wv-choice, .wv-choice-pick) { display: flex; align-items: center; gap: 8px; font-size: var(--t-s); }
 .work-view-sheet .wv-choice .lu-select { flex: 1; }

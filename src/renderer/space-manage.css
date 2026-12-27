@@ -22,3 +22,6 @@
 .sm-panel .sm-more > .lu-btn:hover { background: var(--tile-hover); }
 .sm-panel .sm-restore { display: flex; align-items: center; flex: none; gap: 2px; }
 .sm-panel .tk-status { padding-bottom: var(--sp-1); }
+/* As tall as its list: the fixed height of the list panels left a void under one space. */
+.lp.lu.sm-panel { height: auto; }
+.lp.sm-panel .lp-body { overflow-x: hidden; }

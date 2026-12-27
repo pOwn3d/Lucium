@@ -44,8 +44,8 @@ export type PageColor = (typeof PAGE_COLORS)[number]
 /** The shapes of the bar, which share one button and its menu. */
 export const PAGE_SHAPES = ['rectangle', 'diamond', 'ellipse', 'arrow', 'line'] as const satisfies readonly PageTool[]
 export const isPageShape = (tool: PageTool): tool is (typeof PAGE_SHAPES)[number] => (PAGE_SHAPES as readonly PageTool[]).includes(tool)
-/** What opens beside the bar, in a small window of its own: the shapes, the colour and thickness, the two ways to clear, the delay of the automatic clearing, the position of the bar. */
-export const BAR_POPOVERS = ['shapes', 'colors', 'clear', 'timer', 'position'] as const
+/** What opens beside the bar, in a small window of its own: the shapes, the colour and thickness, the options of the handle (clearing, automatic clearing, position, share), the delay of the automatic clearing, the looks of the laser. */
+export const BAR_POPOVERS = ['shapes', 'colors', 'options', 'timer', 'laser'] as const
 export type BarPopover = (typeof BAR_POPOVERS)[number]
 /** A popover asked for by a button of the bar, at the middle of that button (in the window of the bar). */
 export interface BarPopoverRequest {
@@ -63,8 +63,9 @@ export interface BarTip {
 export const DEFAULT_PAGE_BRUSH: PageBrush = { tool: 'pen', color: '#e53935', width: 5 }
 
 /** The commands the command window sends to main, and the edits of the page it may ask for. */
-/** `clear`: the marks of the page on screen. `clear-all`: the marks of every page of the session. Both are undone page by page (⌘Z on a page). */
-export const PAGE_EDITS = ['undo', 'redo', 'clear', 'clear-all'] as const
+/** `clear`: the marks of the page on screen. `clear-all`: the marks of every page of the session. Both are undone page by page (⌘Z on a page);
+ *  `restore-all` gives every page back what the last `clear-all` took. */
+export const PAGE_EDITS = ['undo', 'redo', 'clear', 'clear-all', 'restore-all'] as const
 export type PageEdit = (typeof PAGE_EDITS)[number]
 
 /** Why the layer is not on the page on screen: the address takes none, or the page refused it, or the shortcut is held by another application. */

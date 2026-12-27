@@ -2,7 +2,7 @@
 // the interface, and the task manager is a window of the interface. A locked space destroys its pages, so every one of its tabs is a « sleeping » tab:
 // listed by name, they gave the titles the lock promises to hide to whoever opens Outils › Gestionnaire de tâches. A private tab is not named either.
 
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Channel, type ProcessRow } from '@shared/ipc'
 import { frenchSpaces } from '@shared/french-typography'
 import { setLanguage } from '@shared/i18n'
@@ -20,7 +20,7 @@ const PRIVATE_TITLE = 'canary-title-of-a-private-tab'
 /** What the inventory of the renderers was asked: the test reads what it is given, and asks it for the tab of an origin. */
 const asked = vi.hoisted(() => ({ tabOnOrigin: null as null | ((origin: string) => string | undefined) }))
 vi.mock('./process-meter', () => ({
-  processMeter: () => () => [11, 12, 13, 20, 21].map((pid) => ({ pid, type: 'Tab', cpu: 0, memoryKb: pid * 1024 }))
+  processMeter: () => () => [11, 12, 13, 20, 21, 30].map((pid) => ({ pid, type: 'Tab', cpu: 0, memoryKb: pid * 1024 }))
 }))
 vi.mock('./renderer-hosts', () => ({
   rendererHosts: (input: { group: ReadonlyMap<number, readonly RendererHost[]>; tabOnOrigin: (origin: string) => string | undefined }) => {
@@ -53,6 +53,7 @@ vi.mock('./task-snapshot', async (original) => ({
 const { registerIpc } = await import('./ipc')
 const { BrowserResources } = await import('./browser-resources')
 const { setLockService } = await import('../lock-service')
+const { setWindowManager } = await import('./window-manager-holder')
 
 const initial = createInitialState({ now: 0, newId: () => 'x' })
 const OPEN = initial.spaces[0]!.id
@@ -234,5 +235,50 @@ describe('the private tabs and the statement', () => {
   it('leaves their domains out with nothing locked, where no lock hides them', async () => {
     await invokeFrom(UI, Channel.taskSnapshot, false)
     expect(written.facts!.addresses).toEqual(['https://open.example/', 'https://asleep.example/', 'https://locked-asleep.example/', 'https://locked-live.example/'])
+  })
+})
+
+// A private or guest window is a browser of its own, outside the group: its pages were listed as « Page d’une fenêtre privée » and « Terminer la
+// tâche » was grey for them, so nothing happened.
+describe('the page of a private or guest window', () => {
+  const unsent = { value: false }
+  const ofPrivate = fakeBrowser({ pageProcesses: () => new Map([[30, PRIVATE_TITLE]]), holdsUnsentInput: (pid: number) => Promise.resolve(pid === 30 && unsent.value) })
+  const killed = vi.fn()
+
+  beforeEach(() => {
+    unsent.value = false
+    killed.mockReset()
+    vi.spyOn(process, 'kill').mockImplementation(((pid: number) => (killed(pid), true)) as typeof process.kill)
+    setWindowManager({ privateWindows: () => [{ browser: ofPrivate.self }] } as never)
+    browser.self['holdsUnsentInput'] = () => Promise.resolve(false)
+  })
+  afterEach(() => {
+    setWindowManager({ privateWindows: () => [] } as never)
+    vi.restoreAllMocks()
+  })
+
+  it('has the row of a tab, under a name that says nothing of its page', async () => {
+    const listed = await rows()
+    expect(listed.find((row) => row.pid === 30)).toMatchObject({ kind: 'tab', name: frenchSpaces('Page d’une fenêtre privée') })
+    expect(JSON.stringify(listed)).not.toContain(PRIVATE_TITLE)
+  })
+
+  it('is ended by « Terminer la tâche »', async () => {
+    await invokeFrom(UI, Channel.killProcess, 30)
+    expect(killed.mock.calls).toEqual([[30]])
+  })
+
+  it('is asked about first when a form of it is being filled', async () => {
+    unsent.value = true
+    expect(await invokeFrom(UI, Channel.killProcess, 30)).toBe('unsaved')
+    expect(killed).not.toHaveBeenCalled()
+    await invokeFrom(UI, Channel.killProcess, 30, true)
+    expect(killed.mock.calls).toEqual([[30]])
+  })
+
+  it('gives no way to end another process', async () => {
+    await invokeFrom(UI, Channel.killProcess, 20)
+    await invokeFrom(99, Channel.killProcess, 30)
+    expect(killed).not.toHaveBeenCalled()
   })
 })

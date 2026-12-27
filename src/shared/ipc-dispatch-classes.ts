@@ -7,7 +7,7 @@ import type { Settings } from './model-settings'
 
 /** The actions the interface sends itself: the sidebar, the menus of the interface, the panels and the settings pages. */
 export const INTERFACE_ACTION_TYPES = [
-  'archive/add', 'archive/clear', 'archive/restore', 'archive/restore-last', 'archive/sweep', 'autoplay/site', 'blocking/exempt-site', 'blocking/site-mode', 'client-certificate/forget', 'cookies/site',
+  'archive/add', 'archive/clear', 'archive/restore', 'archive/restore-last', 'archive/sweep', 'autoplay/site', 'blocking/exempt-site', 'blocking/site-mode', 'client-certificate/forget', 'cookies/site', 'language/site',
   'bookmark/add', 'bookmark/edit', 'bookmark/open', 'bookmark/remove', 'bookmark/tag-delete', 'bookmark/tag-rename', 'boost/delete', 'boost/save',
   'commandbar/forget', 'commandbar/put-back', 'commandbar/used', 'compact/toggle', 'container/create', 'container/delete', 'container/permission',
   'container/rule', 'container/update', 'copyunblock/site', 'developer/site', 'extension/fold-proxy-mark', 'extension/set-enabled', 'favorite/add',
@@ -36,14 +36,14 @@ export const AGREEMENT_ACTION_TYPES = ['extension/set-proxy-control', 'extension
 /** The settings the interface writes with `settings/update`, as the settings pages, the guide and the menus do. */
 export const INTERFACE_SETTING_KEYS = [
   'searchUrlTemplate', 'privateSearchUrlTemplate', 'siteSearches', 'linkRoutes', 'mailtoWebHandler', 'mailtoWebHandlerUrl', 'sidebarVisible', 'sidebarWidth', 'sidePanelWidth', 'interfaceAppearance', 'accentColor', 'savedLook',
-  'websiteAppearance', 'peekWithShift', 'littleArcArchiveHours', 'fullUrlInToolbar', 'toolbarLayout', 'showReloadAllButton', 'reloadAllWakes', 'dragWindowFromToolbar',
+  'websiteAppearance', 'peekWithShift', 'littleArcArchiveHours', 'fullUrlInToolbar', 'toolbarLayout', 'showReloadAllButton', 'reloadAllWakes', 'dragWindowFromToolbar', 'showMenuBar',
   'suggestionsNoticeSeen', 'welcomeDone', 'firstLaunchDone', 'arcGuideSeen', 'whatsNewSheet', 'profileCopyBeforeUpdate', 'lastSeenVersion',
   'forceHighContrast', 'forceReduceMotion', 'forceReduceTransparency', 'hoverCards', 'tabCard', 'tabCardImage', 'tabCardActions', 'allowScreenShare', 'showTabMemory', 'dockUnreadBadge', 'tabStateBadges',
   'downloadStatusChip', 'favoriteNames', 'resourceGauge', 'pauseVideoOnLoad', 'showToolbar', 'sidebarRight', 'spaceImages', 'webPanels', 'appIcon',
   'warnBeforeQuitting', 'autoUpdate', 'windowsAutoUpdate', 'updateChannel', 'chromeNativeHosts', 'littleArcShortcut', 'boostsEnabled', 'boostScriptImport',
   'boostSharing', 'tidyPinnedTitles', 'tidyFoldersPosition', 'tidyDownloads', 'blockAds', 'blockTrackers', 'blockCookieBanners', 'refuseCookieBanners', 'cookieBannerSites', 'cookieRefusalNoticeSeen', 'blockCosmetic',
   'disabledFilterLists', 'filterUpdateDays', 'blockExceptions', 'popupExceptions', 'blockMode', 'blockModeSites', 'blockScriptlets', 'reduceFingerprint',
-  'fingerprintStrict', 'fingerprintGenericLocale', 'fingerprintExceptions', 'blockThirdPartyCookies', 'thirdPartyCookieExceptions', 'unwrapRedirects', 'unwrapExceptions', 'safeBrowsing',
+  'fingerprintStrict', 'fingerprintGenericLocale', 'fingerprintExceptions', 'roundedWindow', 'roundedWindowFullscreen', 'blockThirdPartyCookies', 'thirdPartyCookieExceptions', 'unwrapRedirects', 'unwrapExceptions', 'safeBrowsing',
   'safeBrowsingExceptions', 'blockPings', 'trimReferer', 'httpsOnly', 'httpsOnlyExceptions', 'typoGuard', 'warnInsecureForm', 'profileNames',
   'allowThemeToSites', 'keyBindings', 'externalLinksInLittleArc', 'searchSuggestions', 'peekOnExternalLinks', 'autoPictureInPicture', 'autoPictureInPictureCalls',
   'sitePictureInPictureInLucium', 'mediaPlayer', 'autoArchiveHours', 'sleepAfterMinutes', 'sleepAwakeMax', 'sleepFreezeAfterMinutes', 'sleepMode',
@@ -51,14 +51,14 @@ export const INTERFACE_SETTING_KEYS = [
   'webStoreUpdates', 'siteDataTypes', 'siteDataSubdomains', 'siteDataReload', 'siteDataHttp', 'siteDataConfirm', 'siteDataAutoClose', 'siteDataNotify',
   'siteDataAnimation', 'siteDataRecents', 'developerHosts', 'localSiteStrip', 'restoreWindows', 'usedProfiles', 'historyOff', 'historyKeepDays', 'dohCustom',
   'dohMode', 'dohProvider', 'dohCustomUrl', 'proxyEnabled', 'proxy', 'cookieManager', 'cookieKeepHosts', 'privateTabs', 'tabContainers', 'independentWindows',
-  'updateNotices', 'httpsUpgrade', 'softwareNoticeMuted', 'sendGpc', 'stripTrackingParams', 'stripCopiedLinks', 'resolveFavicons', 'siteZoom',
-  'autoplayPolicy', 'spellCheck', 'siteAutoplay', 'siteUnreadOff', 'siteMuted', 'autoplayPerSite', 'siteDataClearOnCloseEnabled', 'siteDataClearOnClose',
+  'updateNotices', 'httpsUpgrade', 'softwareNoticeMuted', 'softwareDrawing', 'gpuChoice', 'sendGpc', 'stripTrackingParams', 'stripCopiedLinks', 'resolveFavicons', 'siteZoom',
+  'autoplayPolicy', 'spellCheck', 'siteAutoplay', 'siteLanguage', 'siteUnreadOff', 'siteMuted', 'autoplayPerSite', 'siteDataClearOnCloseEnabled', 'siteDataClearOnClose',
   'siteDataClearOnQuit', 'siteDataClearOnQuitAll', 'clearAllKeepHosts', 'siteJavascriptOff', 'siteCopyUnblock', 'customFilterListsEnabled', 'autoBackup',
   'autoBackupKeep', 'autoBackupMinutes', 'reopenHistory', 'interfaceTranslated', 'language', 'translateLocal', 'translateSystemEngine', 'translateTarget',
   'translateAlways', 'translateNeverSites', 'translateSystemNoticeSeen', 'extensionOverflow', 'unpinnedExtensions', 'extensionPlaces', 'extensionDataApis', 'extensionTabCapture',
   'userScripts', 'vimKeys', 'vimKeysExcludedHosts', 'tabGroupFolders', 'omniboxKeywords', 'passwordManager', 'passwordTouchIdOnFill', 'passwordNeverSaveHosts',
   'passwordContactFill', 'saverStillVideo', 'qrCode', 'jsonFormatter', 'jsonViewer', 'autoScroll', 'scrollSync', 'rememberScroll', 'workViewsEnabled', 'focusMode', 'focusSites',
-  'focusScheduleOn', 'focusDays', 'focusFrom', 'focusTo', 'focusMinutes', 'focusUntil', 'focusSnoozeUntil', 'mouseGestures', 'mouseGestureExcludedHosts',
+  'focusScheduleOn', 'focusDays', 'focusFrom', 'focusTo', 'focusMinutes', 'focusUntil', 'focusSnoozeUntil', 'mouseGestures', 'mouseGestureExcludedHosts', 'videoPill', 'videoPillHiddenSites',
   'caretBrowsing', 'mouseGestureStep', 'mouseGestureActions', 'pageContentIndex', 'pageIndexExcludedHosts', 'pageIndexOffSpaces', 'pageWatch', 'pageWatches', 'readAloud', 'batterySaver', 'downloadPause',
   'downloadResume', 'downloadAskWhere', 'offerRecentFiles', 'warnExecutableDownload', 'openWithMemory', 'openUnsaved', 'pdfWithSource', 'pdfMargins', 'pdfBackground',
   'useReadLaterFolders', 'readLaterOfflineCopy', 'readableMode', 'siteReadableMode', 'readableToolbarButton', 'windowVibrancy', 'sidebarOpacity',

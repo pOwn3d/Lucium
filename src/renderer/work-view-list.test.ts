@@ -18,7 +18,7 @@ const view = { id: 'v', name: 'Rédaction', panes: [{ url: 'https://a.fr/' }, { 
 describe('the list of the work views', () => {
   it('shows each view with its layout, « Ouvrir », its menu, what a view keeps, and « Enregistrer » dimmed with no layout to keep', () => {
     setLanguage('fr')
-    const html = renderToStaticMarkup(createElement(WorkViewList, { views: [view], spaces: [], onOpen: () => {}, onMenu: () => {}, onClose: () => {} }))
+    const html = renderToStaticMarkup(createElement(WorkViewList, { views: [view], spaces: [], onOpen: () => {}, onMenu: () => {}, onNew: () => undefined, onClose: () => {} }))
     for (const text of ['Rédaction', '2 onglets côte à côte', 'Ouvrir', 'Enregistrer la disposition actuelle', 'Une vue garde les sites']) expect(html).toContain(text)
     expect(html).toContain('disabled=""')
   })

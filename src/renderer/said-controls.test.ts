@@ -127,7 +127,9 @@ describe('the background of a space', () => {
 
 describe('the interval of the automatic reload', () => {
   it('is named by the label one reads beside it (« Toutes les »), not by another word', () => {
-    const state = stateWith((state) => reduce(state, { type: 'tab/open', url: 'https://exemple.fr/a', spaceId: state.spaces[0]!.id }, ctx))
+    const opened = stateWith((state) => reduce(state, { type: 'tab/open', url: 'https://exemple.fr/a', spaceId: state.spaces[0]!.id }, ctx))
+    // The free field is drawn for an interval no pill says.
+    const state = stateWith(() => reduce(opened, { type: 'tab/auto-reload', id: opened.tabs[0]!.id, seconds: 45 }, ctx))
     const markup = html(createElement(AutoReloadPanel, { tabId: state.tabs[0]!.id }))
     const id = /<label for="([^"]+)">Toutes les<\/label>/.exec(markup)?.[1]
     expect(id).toBeDefined()

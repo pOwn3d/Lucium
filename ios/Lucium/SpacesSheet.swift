@@ -327,9 +327,9 @@ struct SiteDataFlow: ViewModifier {
         let profile = model.label(ofProfile: model.activeSpace.profileId)
         return content
             .adaptiveConfirmation(Text("sitedata.title"), presenting: $model.siteDataAsked, cancel: "spaces.cancel") { host in
-                [DialogChoice(Text("sitedata.erase \(host)"), role: .destructive) { Task { erased = await model.clearSiteDataAndRetry(host: host) } }]
+                [DialogChoice(Text("sitedata.erase \(HostLines.unbroken(host))"), role: .destructive) { Task { erased = await model.clearSiteDataAndRetry(host: host) } }]
             } message: { host in
-                Text("sitedata.message \(host) \(profile)")
+                Text("sitedata.message \(HostLines.unbroken(host)) \(profile)")
             }
             .adaptiveAlert(Text("sitedata.done.title"), presenting: $erased, close: "spaces.ok",
                            message: { Text($0 == 0 ? LocalizedStringKey("sitedata.done.none") : LocalizedStringKey("sitedata.done")) })

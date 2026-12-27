@@ -2,16 +2,17 @@
 // The mode of a site in the site panel (« Mode de blocage pour ce site »): a drop-down named by its visible label, set on the mode the site follows, and a choice
 // asks the state for that mode of that site ("general" is no choice of its own: it forgets the site's).
 
-import { createElement } from 'react'
+import { act, createElement } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setLanguage } from '@shared/i18n'
 import { defaultSettings } from '@shared/model'
 import { click, mount, type Mounted } from './dom.test-support'
 
 const dispatch = vi.fn()
+let report: { page: { host: string; count: number }[]; site: { host: string; count: number }[] } = { page: [], site: [] }
 let settings = defaultSettings()
 vi.mock('./api', () => ({
-  api: () => ({ dispatch, blockedCount: () => Promise.resolve(0), blockedHosts: () => Promise.resolve([]), openOverlay: () => undefined }),
+  api: () => ({ dispatch, blockedCount: () => Promise.resolve(0), blockedHosts: () => Promise.resolve(report), openOverlay: () => undefined }),
   useSnapshot: () => ({ state: { settings, tabs: [] } })
 }))
 
@@ -33,6 +34,7 @@ beforeEach(() => {
   setLanguage('fr')
   settings = { ...defaultSettings(), blockMode: 'standard' }
   dispatch.mockClear()
+  report = { page: [], site: [] }
 })
 afterEach(() => {
   mounted?.unmount()
@@ -62,5 +64,15 @@ describe('the mode of a site in the site panel', () => {
     mounted!.rerender(createElement(Shields, { url: 'https://www.exemple.fr/a', tabId: 't1' }))
     await choose(container, 'general')
     expect(dispatch).toHaveBeenLastCalledWith({ type: 'blocking/site-mode', site: 'exemple.fr', mode: null, tabId: 't1' })
+  })
+})
+
+describe('the report of the site in the site panel', () => {
+  it('lists the hosts blocked on the site once the detail is opened, even when the page on screen blocked none', async () => {
+    report = { page: [], site: [{ host: 'pisteur.exemple.net', count: 3 }] }
+    const container = panel()
+    await act(async () => {})
+    await click(container.querySelector<HTMLButtonElement>('.shields-detail button')!)
+    expect(container.querySelector('.shields-detail')?.textContent).toContain('pisteur.exemple.net')
   })
 })

@@ -48,6 +48,20 @@ export function themeGroups(spaces: readonly Pick<Space, 'id' | 'name' | 'theme'
 /** Every choice in the order the panel lists them (the order the arrow keys walk). */
 export const flatChoices = (groups: readonly ThemeGroup[]): ThemeChoice[] => groups.flatMap((group) => group.choices)
 
+/** How many ready themes the panel shows before its list is opened: two rows of four. */
+export const FEATURED_THEMES = 8
+
+/**
+ * The ready themes drawn at once: the first ones, and the theme of the space in the last place when it is a ready one further down, so that the
+ * chosen theme is always on screen.
+ */
+export function featuredChoices(choices: readonly ThemeChoice[], currentId: string | undefined, count = FEATURED_THEMES): ThemeChoice[] {
+  const ready = choices.filter((choice) => choice.id.startsWith('ready:'))
+  const first = ready.slice(0, count)
+  const current = ready.find((choice) => choice.id === currentId)
+  return current && !first.includes(current) ? [...first.slice(0, -1), current] : first
+}
+
 /** Which choice is the theme of the space now (the same colours, texture and appearance), if it is one of them. */
 export const currentChoice = (groups: readonly ThemeGroup[], theme: SpaceTheme): ThemeChoice | null => {
   const code = encodeThemeCode(theme)

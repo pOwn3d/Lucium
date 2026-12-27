@@ -289,6 +289,12 @@ describe('the tabs a page may be offered', () => {
     expect(shareableTabs(all, 'meet', live).map((t) => [t.id, t.title, t.own === true])).toEqual([['recent', 'Mine', false], ['old', 'old', false], ['meet', 'meet', true]])
   })
 
+  it('names the site of each tab, which the line of the sheet shows under the title', () => {
+    const offered = shareableTabs(all, 'meet', live)
+    expect(offered.map((t) => t.site)).toEqual(['recent.example', 'old.example', 'meet.example'])
+    expect(shareChoices([], { tabs: offered })[0]!.detail).toBe('recent.example')
+  })
+
   it('offers nothing to a private tab or to a page that is not a tab', () => {
     expect(shareableTabs(all, 'secret', live)).toEqual([])
     expect(shareableTabs(all, 'nope', live)).toEqual([])

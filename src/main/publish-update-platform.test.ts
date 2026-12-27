@@ -295,7 +295,7 @@ describe('the feed of an installer', () => {
     expect(releaseFile(facts({ fileName: APPIMAGE, target: { platform: 'linux', arch: 'x64', kind: 'appimage' } }))).toMatchObject({ platform: 'linux', arch: 'x64', kind: 'appimage' })
     expect(releaseFile(facts({ fileName: DEB, target: { platform: 'linux', arch: 'x64', kind: 'deb' } }))).toMatchObject({ kind: 'deb' })
     const mac = releaseFile({ ...facts({ fileName: `Lucium-${VERSION}-arm64.zip`, base: 'https://test.lucium.app/updates/darwin-arm64/' }), target: undefined })
-    expect(Object.keys(mac)).toEqual(['currentRelease', 'page', 'en', 'releases'])
+    expect(Object.keys(mac)).toEqual(['currentRelease', 'expires', 'page', 'en', 'releases'])
   })
 
   it('is written for the Intel Mac with its three keys, read by an Intel Mac only, and refuses an archive named for the other processor', () => {

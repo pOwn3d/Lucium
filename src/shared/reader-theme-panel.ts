@@ -114,7 +114,7 @@ export function readerThemeScript(state: ReaderThemeState): string {
     }
   };
   const openButton = () => pill.querySelector('[data-k="themes"]');
-  const tellPanel = () => send('panel:' + (popover || sheet ? '1' : '0'));
+  const tellPanel = () => send('panel:' + (popover || sheet || drawer ? '1' : '0'));
   const choose = (ref) => {
     const next = prefs.theme === ref ? 'auto' : ref;
     const theme = own(next);

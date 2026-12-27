@@ -55,6 +55,7 @@ function engineWithPage(pageId: string): Record<string, unknown> {
     scopes: new Map(),
     containerScopes: new Map(),
     scopeCounter: 0,
+    privateMedia: { install: vi.fn() },
     popups: { windowOf: () => undefined },
     permissionSessions: new WeakMap(),
     tabAnswers: new TabAnswers(),
@@ -91,6 +92,14 @@ describe('the question of a permission from a tab of a private window or of a co
     expect(await request(ses.held.request!)).toBe(true)
     expect(policy.hasPanel).toHaveBeenCalledWith('tab-a')
     expect(policy.ask).toHaveBeenCalledWith('http://127.0.0.1:9', 'geolocation', 'tab-a', undefined)
+  })
+
+  it('what a private window plays is masked from its session on, before its first page; a profile or a container is left alone', () => {
+    const session = fakeSession(false)
+    holder.partitions.set('ephemeral-1', session)
+    const engine = engineWithPage('ephemeral:1/tab-a')
+    methods['openEphemeral']!.call(engine, 'private-1')
+    expect((engine['privateMedia'] as { install: unknown }).install).toHaveBeenCalledExactlyOnceWith(session)
   })
 
   it('a private window holds no answer for its tab: after a yes, the check of the same tab still says no', async () => {

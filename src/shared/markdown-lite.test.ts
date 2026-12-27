@@ -37,3 +37,29 @@ describe('the answer of the model is never read as HTML', () => {
     expect(spans(`**${TAG}**`)).toEqual([{ kind: 'strong', text: TAG }])
   })
 })
+
+describe('a hostile document does not hold the main process', () => {
+  // The band parses the file as soon as it is loaded, before any click: each of these took minutes at a million characters.
+  const fill = (start: string, piece: string, size: number, end = ''): string => start + piece.repeat(Math.ceil(size / piece.length)).slice(0, size) + end
+
+  it.each([
+    ['opening brackets', '', '[', ''],
+    ['links never closed', '', '[a](', ''],
+    ['a title of spaces', '# ', ' ', 'y\u2028x'],
+    ['a bullet of spaces', '- ', ' ', 'y\u2028x'],
+    ['a numbered item of spaces', '1. ', ' ', 'y\u2028x']
+  ])('reads %s in time', (_name, start, piece, end) => {
+    // The small size first: a quadratic reading fails there in seconds instead of running for minutes.
+    for (const size of [100_000, 1_000_000]) {
+      const source = fill(start, piece, size, end)
+      const before = performance.now()
+      parseMarkdown(source, { document: true })
+      expect(performance.now() - before).toBeLessThan(2000)
+    }
+  }, 60_000)
+
+  it('still reads a link whose address has brackets, and the link after an unclosed one', () => {
+    expect(spans('[a](https://a.test/?q[0]=1)', { document: true })).toEqual([{ kind: 'link', text: 'a', href: 'https://a.test/?q[0]=1' }])
+    expect(spans('[a](x[b](y)', { document: true })).toEqual([{ kind: 'text', text: '[a](x' }, { kind: 'link', text: 'b', href: 'y' }])
+  })
+})

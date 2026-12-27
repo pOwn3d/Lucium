@@ -113,17 +113,35 @@ export interface AboutEngine {
   updatesByStore?: true
   /** The processor of a Mac, which the version line names (board B14). Absent on the other systems. */
   mac?: 'apple' | 'intel'
+  /** The version of macOS ("26.2"), for a bug report. Absent on the other systems. */
+  system?: string
   /** The processor of a Windows machine, named on the same line. Absent on the other systems. */
   windows?: 'x64' | 'arm'
 }
 
 /** What the About window knows of the updates, without asking anything: one waits to be installed, the last look of this run found none, or nothing (null). */
-export type AboutUpdateState = { kind: 'ready'; version: string } | { kind: 'current' } | null
+export type AboutUpdateState = { kind: 'ready'; version: string } | { kind: 'current'; checkedAt?: number; automatic?: boolean } | null
 
 export function aboutUpdateLabel(state: AboutUpdateState): string {
   if (state === null) return ''
   if (state.kind === 'current') return t('about.a-jour')
   return state.version ? t('about.mise-a-jour-version-prete', { version: state.version }) : t('about.mise-a-jour-prete')
+}
+
+/** « Vérifié aujourd'hui à 9 h 12 · automatiquement », or with the date of another day; '' when the time of the look is not known. */
+export function aboutCheckedLine(state: AboutUpdateState, now: number): string {
+  if (state?.kind !== 'current' || state.checkedAt === undefined) return ''
+  const language = getLanguage()
+  const at = new Date(state.checkedAt)
+  const time = at.toLocaleTimeString(language, { hour: '2-digit', minute: '2-digit' })
+  const said = at.toDateString() === new Date(now).toDateString() ? t('about.verifie-aujourd-hui', { time }) : t('about.verifie-le', { date: at.toLocaleDateString(language, { day: 'numeric', month: 'long' }), time })
+  return state.automatic ? `${said} · ${t('about.automatiquement')}` : said
+}
+
+/** The title of the card of the updates: what is known of them, or that nothing is yet. */
+export function aboutStatusTitle(state: AboutUpdateState): string {
+  if (state === null) return t('about.mises-a-jour')
+  return state.kind === 'current' ? t('about.lucium-est-a-jour') : aboutUpdateLabel(state)
 }
 
 /** "Version 0.1.0", with the processor of the Mac or of the Windows machine after it. */
@@ -137,10 +155,10 @@ const PLATFORM_NAMES: Readonly<Record<string, string>> = { darwin: 'macOS', win3
 const majorOf = (version: unknown): string => (typeof version === 'string' ? (/^\d+/.exec(version)?.[0] ?? '') : '')
 
 /** What the main process knows (`process.versions`, `process.platform`) as the three words of the window; a version that is not one is left out. */
-export function aboutEngine(versions: { chrome?: unknown; electron?: unknown }, platform: string, packaging?: LinuxPackaging | null, arch?: string, store?: boolean): AboutEngine {
+export function aboutEngine(versions: { chrome?: unknown; electron?: unknown }, platform: string, packaging?: LinuxPackaging | null, arch?: string, store?: boolean, system?: string): AboutEngine {
   const mac = platform !== 'darwin' ? undefined : arch === 'arm64' ? ('apple' as const) : arch === 'x64' ? ('intel' as const) : undefined
   const windows = platform !== 'win32' ? undefined : arch === 'arm64' ? ('arm' as const) : arch === 'x64' ? ('x64' as const) : undefined
-  return { chromium: majorOf(versions.chrome), electron: majorOf(versions.electron), platform: PLATFORM_NAMES[platform] ?? platform, ...(updatesByHand(platform, packaging) ? { updatesByHand: true as const } : {}), ...(store ? { updatesByStore: true as const } : {}), ...(mac ? { mac } : {}), ...(windows ? { windows } : {}) }
+  return { chromium: majorOf(versions.chrome), electron: majorOf(versions.electron), platform: PLATFORM_NAMES[platform] ?? platform, ...(updatesByHand(platform, packaging) ? { updatesByHand: true as const } : {}), ...(store ? { updatesByStore: true as const } : {}), ...(mac ? { mac } : {}), ...(platform === 'darwin' && system && VERSION.test(system) ? { system } : {}), ...(windows ? { windows } : {}) }
 }
 
 /**
@@ -155,7 +173,7 @@ export function aboutCheckNote(engine: AboutEngine | null): string {
 
 /** "Chromium 156 · Electron 45 · macOS": the parts there are. */
 export function aboutEngineLabel(engine: AboutEngine): string {
-  return [engine.chromium && `Chromium ${engine.chromium}`, engine.electron && `Electron ${engine.electron}`, engine.platform].filter(Boolean).join(' · ')
+  return [engine.chromium && `Chromium ${engine.chromium}`, engine.electron && `Electron ${engine.electron}`, engine.system ? `${engine.platform} ${engine.system}` : engine.platform].filter(Boolean).join(' · ')
 }
 
 /** The line a bug report starts with, copied by the window: "Lucium 0.2.0 · Chromium 156 · Electron 45 · macOS". */

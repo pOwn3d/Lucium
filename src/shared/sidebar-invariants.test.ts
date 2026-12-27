@@ -276,6 +276,7 @@ const GENERATORS: Generators = {
   'blocking/exempt-site': (g) => ({ type: 'blocking/exempt-site', site: g.pick(['a.example', 'b.example']), exempt: g.chance(0.5), ...(g.chance(0.5) ? { tabId: g.tabId() } : {}) }),
   'blocking/site-mode': (g) => ({ type: 'blocking/site-mode', site: g.pick(['a.example', 'b.example']), mode: g.pick(['standard', 'strict', null]), ...(g.chance(0.5) ? { tabId: g.tabId() } : {}) }),
   'autoplay/site': (g) => ({ type: 'autoplay/site', site: g.pick(['a.example', 'b.example']), mode: g.pick(['allow', 'block', null] as const), ...(g.chance(0.5) ? { tabId: g.tabId() } : {}) }),
+  'language/site': (g) => ({ type: 'language/site', site: g.pick(['a.example', 'b.example']), language: g.pick(['de', 'ja', 'xx', null] as const) }),
   'readable/site': (g) => ({ type: 'readable/site', site: g.pick(['a.example', 'b.example']), mode: g.pick(['original', 'dark', 'light', null] as const), ...(g.chance(0.5) ? { tabId: g.tabId() } : {}) }),
   'javascript/site': (g) => ({ type: 'javascript/site', site: g.pick(['a.example', 'b.example']), off: g.chance(0.5), ...(g.chance(0.5) ? { tabId: g.tabId() } : {}) }),
   'copyunblock/site': (g) => ({ type: 'copyunblock/site', site: g.pick(['a.example', 'b.example']), on: g.chance(0.5), ...(g.chance(0.5) ? { tabId: g.tabId() } : {}) }),
@@ -289,7 +290,8 @@ const GENERATORS: Generators = {
   'filterlist/remove': (g) => ({ type: 'filterlist/remove', id: `custom-${g.int(4).toString(16).padStart(8, '0')}` }),
   'filterlist/enable': (g) => ({ type: 'filterlist/enable', id: `custom-${g.int(4).toString(16).padStart(8, '0')}`, enabled: g.chance(0.5) }),
   'profile/used': (g) => ({ type: 'profile/used', id: g.pick(PROFILES) }),
-  'profile/hand-over': (g) => ({ type: 'profile/hand-over', id: g.pick(PROFILES), into: g.pick(PROFILES) }),
+  // As below: mostly from a profile some space really uses.
+  'profile/hand-over': (g) => ({ type: 'profile/hand-over', id: g.chance(0.7) ? g.pick(g.state.spaces.map((space) => space.profileId)) : g.pick(PROFILES), into: g.pick(PROFILES) }),
   // Mostly a profile some space really uses, so that the action changes something in the run (a blind pick among five names rarely meets one).
   'profile/revert-missing': (g) => ({ type: 'profile/revert-missing', ids: [g.chance(0.7) ? g.pick(g.state.spaces.map((space) => space.profileId)) : g.pick(PROFILES)] }),
   'developer/site': (g) => ({ type: 'developer/site', site: g.pick(['a.example', 'b.example']), enabled: g.chance(0.5) }),

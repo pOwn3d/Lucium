@@ -5,7 +5,8 @@
 // Two readers, one file: Lucium's check (shared/update-check.ts, `parseFeed`) and Squirrel.Mac, which takes the entry whose `version` is exactly
 // `currentRelease`, compares it with the running CFBundleShortVersionString (`NSNumericSearch`), then downloads `updateTo.url` and discards a file
 // whose `size` or `sha256` differ. `pub_date` is read as "yyyy-MM-dd'T'HH:mm:ssZZZZZ" (no fraction of a second). `page` is Lucium's own key,
-// the page that "Télécharger manuellement" opens; Squirrel ignores it. `en` is Lucium's own too: the page and the notes an interface in
+// the page that "Télécharger manuellement" opens; Squirrel ignores it. `expires` is Lucium's own too: the date after which a copy says the
+// information is old. `en` is Lucium's own too: the page and the notes an interface in
 // English shows in place of the French ones (a Lucium that does not know the key keeps the French ones).
 //
 // The file this writer makes for macOS carries none of `platform`, `arch` and `kind`, the keys by which the feeds of Windows and Linux say which system they are
@@ -14,6 +15,12 @@
 
 /** A version both readers compare the same way: digits and dots only (no "v", no suffix). */
 export const RELEASE_VERSION = /^\d+(?:\.\d+){0,3}$/
+
+/**
+ * How long after its publication a feed is held to be recent: past it, a copy says the information is old, and refuses nothing (shared/update-feed-date.ts,
+ * `expiredSince`). Kept equal to the one of publish-update.ts, by a test.
+ */
+export const FEED_VALIDITY_DAYS = 90
 
 /** The notes the box of the offer shows: a sentence or two. */
 export const NOTES_MAX = 300
@@ -71,6 +78,8 @@ export interface ReleaseFile {
   platform?: string
   arch?: string
   kind?: string
+  /** Lucium's own, signed with the rest: past it, the copy warns that the information is old (`FEED_VALIDITY_DAYS` after `pub_date`). */
+  expires: string
   page: string
   en: { page: string; notes: string }
   releases: Array<{
@@ -154,6 +163,7 @@ export function releaseFile(facts: ReleaseFacts): ReleaseFile {
   return {
     currentRelease: facts.version,
     ...(facts.target ? { platform: facts.target.platform, arch: facts.target.arch, kind: facts.target.kind } : {}),
+    expires: squirrelDate(new Date(facts.date.getTime() + FEED_VALIDITY_DAYS * 86_400_000)),
     page: facts.page ?? new URL('/telecharger/', base.origin).href,
     en: { page: facts.pageEn ?? new URL('/en/download/', base.origin).href, notes: fileNotes(facts.notesEn ?? '', facts.version) },
     releases: [

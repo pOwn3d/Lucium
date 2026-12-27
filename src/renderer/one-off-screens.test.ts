@@ -37,12 +37,13 @@ describe('the popover of the downloads', () => {
     expect(panelsSource).toMatch(/<EmptyState icon="download"/)
   })
 
-  it('puts the title and the links of the header side by side: « Tout effacer » and the library, last', () => {
-    expect(panelsSource).toMatch(/<h2>\{t\('sidebar\.telechargements'\)\}<\/h2>\s*<span className="dlpop-links">[\s\S]*panels\.tout-effacer[\s\S]*file-library\.titre/)
+  it('puts the title alone at the head, and at the foot the library then « Effacer la liste », after the list', () => {
+    expect(panelsSource).toMatch(/<h2>\{t\('sidebar\.telechargements'\)\}<\/h2>\s*<\/div>/)
+    expect(panelsSource).toMatch(/<ul className="dlpop-list">[\s\S]*<div className="dlpop-foot">[\s\S]*file-library\.titre[\s\S]*panels\.tout-effacer/)
   })
 
   it('draws no icon of its own: the icons are those of the family (and play and pause the media player’s, which a test demands)', () => {
     expect(panelsSource).not.toContain('ICON_PROPS')
-    expect(panelsSource).toContain("<UiIcon name={action === 'reveal' ? 'search' : 'close'} />")
+    expect(panelsSource).toContain("<UiIcon name={action === 'reveal' ? 'folder-open' : 'close'} />")
   })
 })

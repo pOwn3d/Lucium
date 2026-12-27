@@ -2,12 +2,26 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { FEATURES, featureById } from './features'
-import { costTagsOf, COST_TAGS, DEFAULT_FEATURE_VIEW, isFiltered, parseSectionFold, sectionOpen, serializeSectionFold, viewKeeps } from './features-sections'
+import { costTagsOf, COST_TAGS, DEFAULT_FEATURE_VIEW, isFiltered, listedFeatures, parseSectionFold, sectionOpen, serializeSectionFold, viewKeeps } from './features-sections'
 import { setLanguage } from './i18n'
+import { CATALOGUE_FEATURES } from './settings-catalog'
 
 const THEMES = ['tabs', 'files', 'privacy']
 
 afterEach(() => vi.restoreAllMocks())
+
+describe('the features listed on a system', () => {
+  it('lists the whole catalogue on macOS, in its order', () => {
+    expect(listedFeatures('darwin')).toEqual([...CATALOGUE_FEATURES])
+  })
+
+  it.each(['win32', 'linux'])('leaves out the two of Spotlight on %s, and keeps the order of the others', (platform) => {
+    const listed = listedFeatures(platform)
+    const left = CATALOGUE_FEATURES.filter((id) => !listed.includes(id))
+    expect(left.map((id) => featureById(id).key).sort()).toEqual(['spotlightHistory', 'spotlightIndex'])
+    expect(listed).toEqual(CATALOGUE_FEATURES.filter((id) => !left.includes(id)))
+  })
+})
 
 describe('which sections are open', () => {
   it('opens only the first one when nothing was kept', () => {

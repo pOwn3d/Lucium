@@ -13,6 +13,7 @@ import { useActionNotice } from './notice-hold'
 import { radioGroupKeys } from './radio-keys'
 import { FLASH_MS } from './settings-anchor'
 import { Row } from './settings-parts'
+import { Icon } from './ui/Icon'
 import { Select } from './ui/Select'
 import './settings-presets.css'
 
@@ -93,7 +94,28 @@ export function PresetControl({ preset: id, settings, update, isFolded, label }:
 
   return (
     <div className="preset" ref={groupRef}>
-      {preset.control === 'buttons' ? (
+      {preset.control === 'cards' ? (
+        <div className="preset-cards" role="radiogroup" aria-label={name} aria-describedby={effectId} onKeyDown={radioGroupKeys}>
+          {preset.options.map((candidate, index) => {
+            const on = candidate.id === chosen
+            return (
+              <button key={candidate.id} type="button" role="radio" aria-checked={on} tabIndex={on || (chosen === null && index === 0) ? 0 : -1} data-option={candidate.id} onClick={() => choose(candidate.id)}>
+                <span className="preset-card-head">
+                  <span className="preset-card-dot" aria-hidden="true" />
+                  <b>{t(candidate.label)}</b>
+                  {candidate.advised && <span className="preset-card-advised">{t('presets.conseille')}</span>}
+                </span>
+                {candidate.points?.map((point) => (
+                  <span key={point} className="preset-card-point">
+                    <Icon name="check" />
+                    {t(point)}
+                  </span>
+                ))}
+              </button>
+            )
+          })}
+        </div>
+      ) : preset.control === 'buttons' ? (
         <div className="preset-buttons" role="radiogroup" aria-label={name} aria-describedby={effectId} onKeyDown={radioGroupKeys}>
           {preset.options.map((candidate, index) => {
             const on = candidate.id === chosen
@@ -116,7 +138,8 @@ export function PresetControl({ preset: id, settings, update, isFolded, label }:
       )}
       <p className="preset-effect" id={effectId}>
         {option ? (
-          t(option.effect)
+          // The cards say what they do: no line repeats the chosen one.
+          preset.control !== 'cards' && t(option.effect)
         ) : (
           <>
             <span className="preset-custom">{t('settings.personnalise')}</span> {t(preset.customEffect)}

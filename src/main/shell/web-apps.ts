@@ -1,3 +1,4 @@
+import { roundedPlace } from '@shared/rounded-window'
 import { copyableUrl } from '@shared/copy-url'
 import { clipboard, dialog, ipcMain, type BrowserWindow, type IpcMainEvent, type MenuItemConstructorOptions, type WebContentsView } from 'electron'
 import { Channel, WEB_APP_HEADER_HEIGHT, type LittleCommand, type LittleState } from '@shared/ipc'
@@ -104,7 +105,14 @@ export class WebAppWindows {
       const app = [...this.windows.values()].find((w) => !w.win.isDestroyed() && w.win.id === windowId)
       return app && this.placeOf(app)
     })
-    this.unsubscribe = deps.store.subscribe?.(() => this.pushAll())
+    let rounded = deps.store.get().settings.roundedWindow
+    this.unsubscribe = deps.store.subscribe?.(() => {
+      this.pushAll()
+      // « Fenêtre à taille arrondie » switched: the pages on screen take their new place at once.
+      if (rounded === deps.store.get().settings.roundedWindow) return
+      rounded = !rounded
+      for (const app of this.windows.values()) this.layout(app)
+    })
     deps.engine.onExtensionsChanged?.(() => this.pushAll())
   }
 
@@ -302,7 +310,14 @@ export class WebAppWindows {
   private layout(app: AppWindow): void {
     if (app.win.isDestroyed()) return
     const { width, height } = app.win.getContentBounds()
-    app.page.show({ x: 0, y: WEB_APP_HEADER_HEIGHT, width: Math.max(0, width), height: Math.max(0, height - WEB_APP_HEADER_HEIGHT) })
+    const room = { x: 0, y: WEB_APP_HEADER_HEIGHT, width: Math.max(0, width), height: Math.max(0, height - WEB_APP_HEADER_HEIGHT) }
+    const place = this.deps.store.get().settings.roundedWindow ? roundedPlace(room, app.zoom) : { page: room }
+    app.page.show(place.page)
+    if (JSON.stringify(place.rounded) !== JSON.stringify(app.state.rounded)) {
+      const { rounded: _old, ...state } = app.state
+      app.state = place.rounded ? { ...state, rounded: place.rounded } : state
+      this.push(app)
+    }
     this.popovers.layout(app.id, app.win)
   }
 
@@ -387,6 +402,7 @@ export class WebAppWindows {
     this.deps.browser.dispatch({ type: 'settings/update', patch: { siteZoom: withSiteZoom(zooms, host, next) } })
     app.zoom = next
     app.page.setZoom(next)
+    this.layout(app)
   }
 
   private applyZoom(app: AppWindow): void {
@@ -394,6 +410,7 @@ export class WebAppWindows {
     if (factor === app.zoom) return
     app.zoom = factor
     app.page.setZoom(factor)
+    this.layout(app)
   }
 
   /** "Ouvrir dans Lucium": the page on screen becomes a tab of the main window and the application window closes. */

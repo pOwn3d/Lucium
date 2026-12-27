@@ -19,6 +19,7 @@ import {
 import { renderAnnotations, type Scratch } from '@shared/annotate-draw'
 import { api } from './api'
 import { toolbarKeys } from './radio-keys'
+import { RowMore } from './ui/RowMore'
 import './annotate.css'
 import { getLanguage, t } from '@shared/i18n'
 import { PLATFORM_FACTS } from '@shared/platform'
@@ -278,7 +279,7 @@ export function AnnotateSheet({ id, width, height, isPrivate = false }: { id: st
         </div>
 
         <div className="annotate-toolbar" role="toolbar" aria-label={t('annotate-sheet.outils-d-annotation')} onKeyDown={toolbarKeys}>
-          <div className="annotate-group" role="group" aria-label={t('annotate-sheet.outil')}>
+          <div className="annotate-group annotate-tools" role="group" aria-label={t('annotate-sheet.outil')}>
             {ANNOTATE_TOOLS.map((tool) => (
               <button key={tool} className={`annotate-tool${state.tool === tool ? ' on' : ''}`} aria-pressed={state.tool === tool} title={tool === 'blur' ? t('annotate-sheet.flou-mosaique-le-texte-dessous-ne-peut-pas-etre-relu') : undefined} onClick={() => dispatch({ type: 'tool', tool })}>
                 {ANNOTATE_TOOL_LABELS[tool]}
@@ -343,6 +344,9 @@ export function AnnotateSheet({ id, width, height, isPrivate = false }: { id: st
           </p>
         )}
         <div className="row annotate-actions">
+          <button className="link-button annotate-abandon" onClick={abandon}>
+            {t('annotate-sheet.abandonner')}
+          </button>
           {image && (
             <img
               className="annotate-drag"
@@ -363,17 +367,16 @@ export function AnnotateSheet({ id, width, height, isPrivate = false }: { id: st
             </button>
           )}
           <span className="muted annotate-hint">{t('annotate-sheet.rien-n-est-enregistre-avant-votre-choix')}</span>
-          <button className="button" onClick={abandon}>
-            {t('annotate-sheet.abandonner')}
-          </button>
-          {PLATFORM_FACTS[platform].shareSheet && (
-            <button className="button" disabled={!image || busy !== null} onClick={() => void finish('share')} title={t('annotate-sheet.enregistre-la-capture-dans-images-lucium')}>
-              {t('menu.partager')}
+          <RowMore label={t('annotate-sheet.autres-actions')}>
+            {PLATFORM_FACTS[platform].shareSheet && (
+              <button type="button" className="link-button" disabled={!image || busy !== null} onClick={() => void finish('share')} title={t('annotate-sheet.enregistre-la-capture-dans-images-lucium')}>
+                {t('menu.partager')}
+              </button>
+            )}
+            <button type="button" className="link-button" disabled={!image || busy !== null} onClick={() => void finish('open')} title={t('annotate-sheet.ouvre-la-capture-avec-apercu')}>
+              {t('annotate-sheet.ouvrir-avec-apercu')}
             </button>
-          )}
-          <button className="button" disabled={!image || busy !== null} onClick={() => void finish('open')} title={t('annotate-sheet.ouvre-la-capture-avec-apercu')}>
-            {t('annotate-sheet.ouvrir-avec-apercu')}
-          </button>
+          </RowMore>
           <button className="button" disabled={!image || busy !== null} onClick={() => void finish('save')}>
             {t('panels.capture-enregistrer')}
           </button>

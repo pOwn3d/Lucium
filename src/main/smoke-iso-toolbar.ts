@@ -407,7 +407,7 @@ export async function smokeIsoToolbar(ctx: SmokeContext, check: Check): Promise<
   })
   check('a right click on back lists the history too', rightClick.length === 1 && rightClick[0]!.length === 3, JSON.stringify(rightClick))
 
-  // ---- 5. the sidebar hidden: the bar spans the card, the sidebar button comes first, the traffic lights go ----
+  // ---- 5. the sidebar hidden: the bar spans the card, the sidebar button comes first, after the traffic lights ----
   const darwin = process.platform === 'darwin'
   if (darwin) check('traffic lights: shown with the sidebar, at their rest place', browser.trafficLights().visible === true && browser.trafficLights().position?.x === TRAFFIC_LIGHTS.x && browser.trafficLights().position?.y === TRAFFIC_LIGHTS.y, JSON.stringify(browser.trafficLights().position))
   browser.dispatch({ type: 'settings/update', patch: { sidebarVisible: false } })
@@ -416,7 +416,7 @@ export async function smokeIsoToolbar(ctx: SmokeContext, check: Check): Promise<
   const sidebarButton = await rectByLabel('Afficher la barre latérale')
   const hiddenBack = await rectByLabel('Précédent')
   check('sidebar hidden: the bar takes the room of the sidebar, and its sidebar button comes first, before back', !!hiddenBar && !!bar && hiddenBar.x < bar.x && hiddenBar.width > bar.width && inside(sidebarButton, hiddenBar) && inside(hiddenBack, hiddenBar) && leftOf(sidebarButton, hiddenBack), `${fmt(hiddenBar)} | ${fmt(sidebarButton)} | ${fmt(hiddenBack)}`)
-  if (darwin) check('sidebar hidden: the traffic lights are hidden too (the bar\'s sidebar button takes their place)', browser.trafficLights().visible === false)
+  if (darwin) check('sidebar hidden: the traffic lights stay, over the start of the bar, which leaves them room', browser.trafficLights().visible === true && !!sidebarButton && sidebarButton.x >= 76)
   const hiddenStage = pageViews()[0]?.bounds ?? null
 
   // The pointer at the very left edge brings the floating sidebar, which does not move the card; leaving it takes it away.
@@ -438,7 +438,9 @@ export async function smokeIsoToolbar(ctx: SmokeContext, check: Check): Promise<
   await sleep(100)
   floatView?.webContents.sendInputEvent({ type: 'mouseLeave', x: 900, y: 400 })
   check('leaving the panel takes it away within a few tenths of a second', await waitFor(() => !browser.isFloatingSidebarShown(), 2500))
-  if (darwin) check('… and the traffic lights go with it', await waitFor(() => browser.trafficLights().visible === false, 1000))
+  // The lights always show: with the panel gone they are back at their rest place, over the toolbar.
+  const lightsAtRest = () => browser.trafficLights().visible === true && browser.trafficLights().position?.x === TRAFFIC_LIGHTS.x
+  if (darwin) check('… and the traffic lights go back to their rest place', await waitFor(lightsAtRest, 1000), JSON.stringify(browser.trafficLights()))
   // Nothing floats now: the hidden copy of the sidebar is not drawn (it would draw every tab row again at each snapshot, for nobody to see).
   const nothingDrawn = floatView ? await waitFor(async () => (await evaluate<boolean>(`document.querySelector('.floating-shell .sidebar') === null`, floatView.webContents)) === true, 1500) : false
   check('the floating sidebar is not drawn while nothing floats', nothingDrawn)
@@ -456,7 +458,7 @@ export async function smokeIsoToolbar(ctx: SmokeContext, check: Check): Promise<
   browser.dispatch({ type: 'settings/update', patch: { sidebarVisible: false } })
   // A fixed wait, for want of a witness: the floating sidebar comes when the pointer asks for it, and nothing is said when nobody asked.
   await sleep(700)
-  check('showing the sidebar ends the floating one: hiding it again shows nothing until the pointer asks', !browser.isFloatingSidebarShown() && (!darwin || browser.trafficLights().visible === false))
+  check('showing the sidebar ends the floating one: hiding it again shows nothing until the pointer asks', !browser.isFloatingSidebarShown() && (!darwin || lightsAtRest()), JSON.stringify(browser.trafficLights()))
   browser.dispatch({ type: 'settings/update', patch: { sidebarVisible: true } })
   await sleep(600)
   if (darwin) check('sidebar shown again: the traffic lights are back at their rest place', browser.trafficLights().visible === true && browser.trafficLights().position?.x === TRAFFIC_LIGHTS.x)
@@ -485,7 +487,7 @@ export async function smokeIsoToolbar(ctx: SmokeContext, check: Check): Promise<
   check('split view: the divider is a 1 px line of --line and its 4 x 24 handle of --line-strong is hidden at rest', !!lineStyle && !!gripStyle && !!gripBox && lineStyle['background-color'] === (await pageToken('--line', 'background-color')) && lineStyle.width === '1px' && gripStyle['background-color'] === (await pageToken('--line-strong', 'background-color')) && gripStyle.opacity === '0' && gripStyle.width === '4px' && gripStyle.height === '24px', JSON.stringify({ lineStyle, gripStyle, gripBox }))
   const barBox = await rectOf('.split-bar')
   const barButtons = await evaluate<string[]>(`[...document.querySelectorAll('.split-bar button')].map((b) => b.textContent.trim())`)
-  check('split view: the layout bar is inside the window, with 30 / 70, 50 / 50, 70 / 30 and Échanger (no "Défilement synchronisé" while the setting is off)', inside(barBox, { x: 0, y: 0, width: contentWidth, height: contentHeight }) && barButtons.join('|') === '30 / 70|50 / 50|70 / 30|Échanger', JSON.stringify({ barBox, barButtons }))
+  check('split view: the layout bar is inside the window, with 33 / 67, 50 / 50, 70 / 30 and Échanger (no "Défilement synchronisé" while the setting is off)', inside(barBox, { x: 0, y: 0, width: contentWidth, height: contentHeight }) && barButtons.join('|') === '33 / 67|50 / 50|70 / 30|Échanger', JSON.stringify({ barBox, barButtons }))
   const ringed = rings[0]!
   const views = pageViews().map((p) => p.bounds).sort((a, b) => a.x - b.x)
   const focusedView = views.find((v) => v.x >= ringed.x && v.x < ringed.x + ringed.width)

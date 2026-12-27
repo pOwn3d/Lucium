@@ -4,15 +4,15 @@ import { describe, expect, it } from 'vitest'
 import { firewallAdviceOf, hostPlatformOf, isDevicePlatform } from './sync-platform'
 
 describe('the platform of a synchronisation device', () => {
-  it('knows mac, ios and windows, and nothing else (linux included)', () => {
-    for (const ok of ['mac', 'ios', 'windows']) expect(isDevicePlatform(ok), ok).toBe(true)
-    for (const no of ['linux', 'win32', 'darwin', 'Windows', '', undefined, null, 1]) expect(isDevicePlatform(no), String(no)).toBe(false)
+  it('knows mac, ios, windows and linux, and nothing else', () => {
+    for (const ok of ['mac', 'ios', 'windows', 'linux']) expect(isDevicePlatform(ok), ok).toBe(true)
+    for (const no of ['freebsd', 'win32', 'darwin', 'Windows', '', undefined, null, 1]) expect(isDevicePlatform(no), String(no)).toBe(false)
   })
 
-  it('says windows on Windows and mac everywhere else (the listening side of a Linux computer keeps its role)', () => {
+  it('says windows on Windows, linux on Linux and mac on a Mac', () => {
     expect(hostPlatformOf('win32')).toBe('windows')
     expect(hostPlatformOf('darwin')).toBe('mac')
-    expect(hostPlatformOf('linux')).toBe('mac')
+    expect(hostPlatformOf('linux')).toBe('linux')
   })
 
   it('tells the person of the question of the firewall on Windows only', () => {

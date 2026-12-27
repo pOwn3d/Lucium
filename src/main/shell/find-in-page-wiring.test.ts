@@ -25,7 +25,7 @@ function searching(findRegex: boolean) {
     shell['findInPage']!.call(fake.self, text, options)
     published.find = fake.self['find']
   }
-  return { page, find, published }
+  return { page, find, published, fake }
 }
 
 describe('findInPage', () => {
@@ -43,6 +43,14 @@ describe('findInPage', () => {
     find('é+', asked)
     expect(page.find).toHaveBeenCalledWith('é+', { next: true, forward: false, matchCase: true, wholeWord: true })
     expect(published.find).toEqual({ text: 'é+', matches: 0, ordinal: 0 })
+  })
+
+  it('keeps the options of the search when the menu steps to the next or the previous match', () => {
+    const { page, find, fake } = searching(false)
+    find('cole', { matchCase: true, wholeWord: true })
+    fake.self['findInPage'] = shell['findInPage']!.bind(fake.self)
+    shell['stepFind']!.call(fake.self, false)
+    expect(page.find).toHaveBeenLastCalledWith('cole', { matchCase: true, wholeWord: true, next: true, forward: false })
   })
 
   it('keeps the whole words and the accents for the page when only they are on', () => {

@@ -9,9 +9,9 @@ describe('what the run knows of the updates', () => {
   it('is nothing before a look, up to date after one that found nothing, and nothing again once one is offered', () => {
     expect(updateState(null)).toBeNull()
     rememberUpdateLook('up-to-date')
-    expect(updateState(installer(false))).toEqual({ kind: 'current' })
+    expect(updateState(installer(false))).toEqual({ kind: 'current', checkedAt: expect.any(Number), automatic: false })
     rememberUpdateLook('failed')
-    expect(updateState(null)).toEqual({ kind: 'current' })
+    expect(updateState(null)).toMatchObject({ kind: 'current' })
     rememberUpdateLook('available')
     expect(updateState(null)).toBeNull()
   })

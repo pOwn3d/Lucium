@@ -236,9 +236,9 @@ export async function smokeThemes(ctx: SmokeContext, check: Check): Promise<void
   // A list of named themes (dark, light, the other spaces' own) beside the drawing of the sidebar, and no page of pastilles any more.
   const pop = await rect(ui, '.theme-pop')
   check('the panel is 470 px wide', !!pop && Math.abs(pop.w - 470) <= 1.5, JSON.stringify(pop))
-  check('it opens with the ready themes closed, counted', (await count(ui, '.tp-theme')) === 0 && (await textOf(ui, '.tp-n')) === String(READY_THEMES.length))
+  check('it opens with eight ready themes, and counts them all on the link below', (await count(ui, '.tp-theme')) === 8 && (await textOf(ui, '.tp-ready')).includes(String(READY_THEMES.length)))
   await evaluate(ui, `document.querySelector('.tp-ready').click()`)
-  await waitFor(async () => (await count(ui, '.tp-list')) === 1)
+  await waitFor(async () => (await count(ui, '.tp-list.all')) === 1)
   const listed = await evaluate<string[]>(ui, `[...document.querySelectorAll('.tp-theme span')].map((el) => el.textContent ?? '')`)
   check('it lists every ready theme once, by its name, dark ones first, and opens on none of them being current for a theme of B’s own', READY_THEMES.every((t) => listed.filter((name) => name === t.name).length === 1) && listed[0] === 'Dracula', listed.join(', '))
   check('there is no page, no arrow, no row of pastilles and no empty place', (await count(ui, '.ready-theme')) === 0 && (await count(ui, '.ready-arrow')) === 0 && (await count(ui, '.preset')) === 0 && (await count(ui, '.preset-arrow')) === 0)
@@ -283,7 +283,8 @@ export async function smokeThemes(ctx: SmokeContext, check: Check): Promise<void
   await evaluate<boolean>(ui, `(() => { const el = ${themeButton('Dracula')}; el?.click(); return !!el })()`)
   await waitFor(() => sameTheme(themeOf(b), DRACULA.theme))
 
-  // ---- the named colours, the hue and the texture ----
+  // ---- the named colours, the hue and the texture, on the « Couleur » tab ----
+  await click(ui, '.tp-tabs [data-tab="color"]')
   check('the ten named colours are there, and a click on one gives the space that colour first', (await count(ui, '.tp-swatch')) === 10 && (await click(ui, '.tp-swatch', 3)) && (await waitFor(() => themeOf(b).baseColors[0] === '#e05d5d')), JSON.stringify(themeOf(b).baseColors))
   await evaluate(ui, chooseInDropDown('.tp-sliders [role="combobox"]', 'fine'))
   check('the texture select sets the texture, with an amount to see it', await waitFor(() => themeOf(b).overlay === 'fine' && themeOf(b).noise > 0), JSON.stringify([themeOf(b).overlay, themeOf(b).noise]))
@@ -352,12 +353,16 @@ export async function smokeThemes(ctx: SmokeContext, check: Check): Promise<void
 
   // ---- apply to every space from the editor ----
   const draftTheme = themeOf(b)
-  await clickLabelled(ui, '.tp-link', 'Appliquer à tous les espaces')
-  check('"Appliquer à tous les espaces" in the editor gives every space the theme being edited', await waitFor(() => state().spaces.every((s) => sameTheme(s.theme, draftTheme))), state().spaces.map((s) => code(s.theme)).join(' '))
+  await click(ui, '.tp-everywhere input')
+  check('the box « Appliquer à tous les espaces » writes nothing by itself', state().spaces.some((s) => !sameTheme(s.theme, draftTheme)))
+  await clickLabelled(ui, '.tp-foot .tk-btn.primary', 'Terminé')
+  check('…and « Terminé » then gives every space the theme being edited', await waitFor(() => state().spaces.every((s) => sameTheme(s.theme, draftTheme))), state().spaces.map((s) => code(s.theme)).join(' '))
   check('…with the same toast and its Annuler', toast()?.message === `Thème appliqué aux ${state().spaces.length} espaces` && toast()?.action === 'Annuler', JSON.stringify(toast()))
-  check('…and the editor stays open', browser.currentOverlay()?.panel === 'theme')
+  check('…and the editor closes', await waitFor(() => browser.currentPanel() === null))
   browser.runToastAction(toast()!.id)
   check('the toast’s action undoes it', await waitFor(() => state().spaces.some((s) => !sameTheme(s.theme, draftTheme)) && sameTheme(themeOf(b), draftTheme)))
+  browser.openOverlay({ panel: 'theme', spaceId: b })
+  await waitFor(async () => (await rect(ui, '.theme-pop')) !== null, 5000)
 
   // ---- the channel between the editor and the shell refuses what is not one of its three requests ----
   const ask = (request: string) => evaluate<{ ok: boolean; message: string }>(ui, `window.lucium.themeCode(${request})`)

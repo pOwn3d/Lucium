@@ -74,6 +74,34 @@ export function historyDays(rows: readonly HistoryEntry[], now: number): History
   return [...days.values()]
 }
 
+/** The visits of one site within a day. */
+export interface HistorySite {
+  host: string
+  rows: HistoryEntry[]
+  first: number
+  last: number
+}
+
+/** The pages of a day gathered by site, in the order the first of each came; a page with no host (a file) stays on its own. */
+export function historySites(rows: readonly HistoryEntry[], hostOf: (url: string) => string): HistorySite[] {
+  const sites: HistorySite[] = []
+  const byHost = new Map<string, HistorySite>()
+  for (const entry of rows) {
+    const host = hostOf(entry.url)
+    const site = host ? byHost.get(host) : undefined
+    if (site) {
+      site.rows.push(entry)
+      site.first = Math.min(site.first, entry.lastVisitAt)
+      site.last = Math.max(site.last, entry.lastVisitAt)
+      continue
+    }
+    const made = { host, rows: [entry], first: entry.lastVisitAt, last: entry.lastVisitAt }
+    if (host) byHost.set(host, made)
+    sites.push(made)
+  }
+  return sites
+}
+
 /** The id under which the undo queue hides every page of a span (« Dernière heure », « Tout »…) that was forgotten at once. */
 export const RANGE_UNDO = 'range:'
 

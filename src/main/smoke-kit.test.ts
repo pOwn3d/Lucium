@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { PLATFORM_IDS } from '@shared/platform'
 import { applicationName, isApplicationPath } from '@shared/open-with'
 import { join } from 'node:path'
@@ -11,6 +11,7 @@ import {
   testArchive,
   readArchiveEntry,
   primaryModifier,
+  removeScratchDir,
   focusForMenu,
   checkPrivateFile,
   answerWithin,
@@ -60,6 +61,7 @@ import {
   windowOfPage,
   keyboardIn
 } from './smoke-kit'
+import { tempDir } from './temp-dir'
 
 beforeEach(() => vi.useFakeTimers())
 afterEach(() => vi.useRealTimers())
@@ -1167,5 +1169,22 @@ describe('the checks that wait for a window or a bubble', () => {
     const media = source('smoke-iso-media.ts')
     for (const step of ['draw asked', 'drawn', 'placed', 'shown']) expect(media).toContain(`noteStep('${step}')`)
     expect(media).toContain('window ${JSON.stringify(steps)}')
+  })
+})
+
+describe('removeScratchDir', () => {
+  it('removes a folder with what it holds', async () => {
+    const dir = tempDir('lucium-scratch-test-')
+    writeFileSync(join(dir, 'file.txt'), 'x')
+    await removeScratchDir(dir)
+    expect(existsSync(dir)).toBe(false)
+  })
+
+  it('says which folder stays and why, and does not throw', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const refused = new Error('ENOTEMPTY')
+    await expect(removeScratchDir('/scratch/stuck', () => Promise.reject(refused))).resolves.toBeUndefined()
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('/scratch/stuck'), refused)
+    warn.mockRestore()
   })
 })

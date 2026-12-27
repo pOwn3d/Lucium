@@ -1,4 +1,4 @@
-// The layout bar under the panes of a split view of two: 30 / 70, 50 / 50, 70 / 30, "Échanger" and, while the setting that
+// The layout bar under the panes of a split view of two: 33 / 67, 50 / 50, 70 / 30, "Échanger" and, while the setting that
 // offers it is on, "Défilement synchronisé". It sits in the strip the shell keeps free under the panes (shared/split.ts, `splitPaneStage`): a native page
 // is never drawn under it. What it shows and what each button does is decided in shared/split-bar.ts.
 

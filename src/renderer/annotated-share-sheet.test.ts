@@ -5,10 +5,9 @@ import { describe, expect, it } from 'vitest'
 const read = (file: string): string => readFileSync(join(__dirname, file), 'utf8')
 
 describe('« Partager la fenêtre annotée »', () => {
-  // Guard: the bar offers it beside « Effacer », wired to the channel of the bar.
-  it('has its button in the bar, wired to the main process', () => {
-    expect(read('page-annotate-command.html')).toContain('<button id="page-annotate-share" type="button" class="page-annotate-text"></button>')
-    expect(read('page-annotate-command.ts')).toContain("share.addEventListener('click', () => void api.share())")
+  // Guard: the options of the bar's grip offer it, wired to the channel of the bar.
+  it('has its entry in the options of the bar, wired to the main process', () => {
+    expect(read('page-annotate-command.ts')).toContain("menuItem(t('menu.partager'), [], () => {\n        void api.share()")
   })
 
   // Guard: the sheet of an annotated page is not the editor of a capture.

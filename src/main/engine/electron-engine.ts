@@ -1,6 +1,7 @@
 // The engine port implemented with Electron (types.ts is the port). The class ElectronEngine is a chain of layers, one file each, from
 // electron-engine-base.ts to this one (the order: docs/architecture.md); this last one makes the pages and the private contexts.
 
+import { offerFor } from './document-offer'
 import { confinePage } from './confine-page'
 import type { PageConfine } from './port-engine'
 import { existsSync, readdirSync } from 'node:fs'
@@ -20,6 +21,7 @@ import { ElectronPage } from './electron-page'
 import { ElectronOpenedWindow } from './popup-windows'
 import { recordCertificates } from './certificate-recorder'
 import { installInternalPages } from './internal-pages'
+import { PrivateMedia } from './private-media'
 import type { DocumentPipWindows } from './document-pip-windows'
 import { ColorSchemePages, type PageColorScheme } from './color-scheme'
 import { EphemeralScope } from './ephemeral-scope'
@@ -33,6 +35,7 @@ export { type Scope } from './electron-engine-base'
 export class ElectronEngine extends ElectronEngineDownloads implements Engine {
   /** The web pages (not an extension's panel) and the colour scheme they are asked to read (engine/color-scheme.ts). */
   private readonly colorSchemes = new ColorSchemePages<ElectronPage>()
+  private readonly privateMedia = new PrivateMedia(() => app)
 
   setPageColorScheme(scheme: PageColorScheme | null): void {
     this.colorSchemes.set(scheme)
@@ -67,6 +70,8 @@ export class ElectronEngine extends ElectronEngineDownloads implements Engine {
     if (opts.confine) confinePage(wc, opts.confine)
     // While the JSON viewer is on, the documents of the page are looked at as they load (nothing is bound while it is off).
     this.jsonViewer.attach(wc)
+    // A raw JSON or Markdown file gets a band that offers to lay it out (only those addresses are looked at).
+    wc.on('did-finish-load', () => void offerFor(wc, this.jsonViewer.enabled))
     // A tab dragged onto another window takes its page there: the window, and the one the extension runtime of Lucium sees the tab in (`tabMeta`).
     const relocate = (windowId: string | undefined): BrowserWindow | undefined => {
       const next = this.getWindow(windowId)
@@ -205,6 +210,8 @@ export class ElectronEngine extends ElectronEngineDownloads implements Engine {
     // The Extensions page never opens in a private window: whatever asks for it in this session is refused (engine/internal-pages.ts).
     installInternalPages(ses, 'refuse')
     recordCertificates(ses)
+    // Before its first page: what it plays is not named in the media controls of the system.
+    this.privateMedia.install(ses)
     const key = `ephemeral:${n}`
     const scope: Scope = { key, routeProfile, prefix: `${key}/`, windowId, session: ses, policy: null, blocker: null, responsePolicy: null, guard: null, innerGuard: null, genericLocale: null, privacy: null, namer: null, dirResolver: null, downloadPolicy: NO_DOWNLOAD_POLICY, downloadListeners: [] }
     this.routeScope(scope)

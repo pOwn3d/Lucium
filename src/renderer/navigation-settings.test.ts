@@ -71,7 +71,7 @@ describe('the one « Taille » of the command bar', () => {
 
   it('names its steps in words, the largest still on offer', () => {
     const container = draw()
-    for (const key of ['search-settings.petite-s', 'search-settings.moyenne-m', 'search-settings.grande-l', 'search-settings.tres-grande-xl', 'search-settings.immense-xxl'] as const)
+    for (const key of ['search-settings.petite-s', 'search-settings.moyenne-m', 'search-settings.grande-l', 'search-settings.tres-grande-xl'] as const)
       expect(button(container, t(key)).textContent).toBe(t(key))
     expect(t('search-settings.petite-s')).toBe('Compacte')
     expect(t('search-settings.moyenne-m')).toBe('Normale')
@@ -84,7 +84,7 @@ describe('the one « Taille » of the command bar', () => {
 
   it('sets the width with the text in « Auto », and leaves a width chosen by hand alone', () => {
     const widths = COMMAND_BAR_SIZES.map((size) => barBoxFor(size, 'balanced', 0, 1800).width)
-    expect(widths).toEqual([725, 828, 983, 1200, 1200])
+    expect(widths).toEqual([725, 828, 983, 1200])
     expect(barBoxFor('s', 'balanced', 50, 2000).width).toBe(barBoxFor('xl', 'balanced', 50, 2000).width)
   })
 })

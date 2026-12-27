@@ -20,7 +20,8 @@
 import { BrowserWindow, autoUpdater, clipboard, dialog, shell, type MessageBoxOptions } from 'electron'
 import { downloadedVersion, type UpdateOffer } from '@shared/update-check'
 import { updatePoints, type UpdateChoice } from '@shared/update-sheet'
-import { UPDATE_NOTICE_MS, droppedUpdateText, updateNoticeText, type DropOutcome, type DroppedNotice, type InstallerState, type UpdateNotice } from '@shared/auto-update'
+import { UPDATE_NOTICE_MS, droppedUpdateText, expiredFeedText, updateNoticeText, type DropOutcome, type DroppedNotice, type ExpiredNotice, type InstallerState, type UpdateNotice } from '@shared/auto-update'
+import { aboutUrl } from '@shared/about'
 import { installFailureReason, type InstallError } from '@shared/update-install'
 import { formatSize } from '@shared/translate-local'
 import { t } from '@shared/i18n'
@@ -331,7 +332,8 @@ export interface ToastAction {
 }
 
 export interface ToastHost {
-  showToast(message: string, action?: ToastAction, durationMs?: number): void
+  /** `whole`: on several lines, never cut with an ellipsis. */
+  showToast(message: string, action?: ToastAction, durationMs?: number, more?: { whole?: true }): void
 }
 
 /** What shows the sheet « Lucium {version} est disponible » (Browser.offerUpdateSheet): false when it cannot be shown now. */
@@ -444,9 +446,17 @@ export function startDownload(context: InstallContext, offer: UpdateOffer, curre
  * (the download, then « Installer et relancer »), « Installer et relancer » for an update already downloaded, or the download page for a run that
  * installs nothing; and « Plus tard », which only closes it. Never a box: the typing goes on.
  */
-export function showUpdateNotice(context: InstallContext & { browser: ToastHost }, notice: UpdateNotice | DroppedNotice, installer: Installer | null): void {
+export function showUpdateNotice(context: InstallContext & { browser: ToastHost }, notice: UpdateNotice | DroppedNotice | ExpiredNotice, installer: Installer | null): void {
+  // The server that gave the old feed is not where to look: the page of the released versions is another one (GitHub).
+  if (notice.kind === 'expired') {
+    const open = (): void => void shell.openExternal(aboutUrl('news') as string).catch((error: unknown) => console.error('[update] the released versions could not be opened:', error))
+    return context.browser.showToast(expiredFeedText(notice.since), { label: t('auto-update.voir-les-versions'), run: open, second: { label: t('menu-actions.plus-tard'), run: () => undefined } }, UPDATE_NOTICE_MS, { whole: true })
+  }
+  // With an old feed, its sentence follows the notice's own, and the whole is read on several lines.
+  const stale = notice.expired === undefined ? '' : ` ${expiredFeedText(notice.expired)}`
+  const whole: [{ whole: true }?] = stale ? [{ whole: true }] : []
   // A dropped update with nothing else to install: the sentence alone, with nothing to choose.
-  if (notice.kind === 'dropped') return context.browser.showToast(droppedUpdateText(notice.dropped), undefined, UPDATE_NOTICE_MS)
+  if (notice.kind === 'dropped') return context.browser.showToast(`${droppedUpdateText(notice.dropped)}${stale}`, undefined, UPDATE_NOTICE_MS, ...whole)
   const text = updateNoticeText(notice.kind, notice.version, notice.kind === 'restart' ? undefined : notice.offer.size, notice.withdrawn === true, notice.dropped, notice.urgent === true)
   const act = (): void => {
     notice.accepted()
@@ -466,7 +476,7 @@ export function showUpdateNotice(context: InstallContext & { browser: ToastHost 
   // A package notice leads to the box with the command, not to a page: its button says so.
   const format = debAdviser()?.format
   const action = format !== undefined && notice.offer.kind === format ? t('deb-update.voir-la-commande') : text.action
-  context.browser.showToast(text.message, { label: action, run: act, second: { label: text.later, run: () => undefined } }, UPDATE_NOTICE_MS)
+  context.browser.showToast(`${text.message}${stale}`, { label: action, run: act, second: { label: text.later, run: () => undefined } }, UPDATE_NOTICE_MS, ...whole)
 }
 
 async function afterDownload(context: InstallContext, offer: UpdateOffer, current: string, outcome: DownloadOutcome, installer: Installer): Promise<void> {

@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createInitialState, reduce } from '@shared/sidebar'
 import type { AskSheetContent } from '@shared/ask-sheet'
 import { setLanguage, t } from '@shared/i18n'
+import { formatBytes } from '@shared/cookies'
 import { fakeBrowser, methodsOf } from './browser-fake.test-support'
 
 const box = vi.hoisted(() => ({ response: 1, asked: [] as unknown[] }))
@@ -21,6 +22,7 @@ vi.mock('electron', () => {
 vi.mock('../platform', async (original) => (await import('../platform/platform.test-support')).playedPlatform(await original()))
 
 const { Browser } = await import('./browser')
+const { EphemeralScope } = await import('../engine/ephemeral-scope')
 const { buildMenu } = await import('./menu')
 const shell = methodsOf(Browser.prototype)
 
@@ -33,7 +35,7 @@ interface Item {
 const flat = (items: Item[]): Item[] => items.flatMap((item) => (item.submenu ? flat(item.submenu) : [item]))
 
 /** A window on a page of the web. `answer` is the button of the drawn dialog, or `null` when the window cannot draw it (the box of the system). */
-function open(answer: number | null | Promise<number>) {
+function open(answer: number | null | Promise<number>, measure: () => Promise<{ cacheBytes: number }> = async () => ({ cacheBytes: 3 * 1024 * 1024 })) {
   let n = 0
   const ctx = { now: 1, newId: () => `id${++n}` }
   let state = reduce(createInitialState(ctx), { type: 'tab/open', url: 'https://site.example/page' }, ctx)
@@ -46,7 +48,8 @@ function open(answer: number | null | Promise<number>) {
     isPrivate: () => false,
     followPaneFocus: () => undefined,
     activePage: () => ({}),
-    engineOf: () => ({ clearSiteData: cleared }),
+    engineOf: () => ({ clearSiteData: cleared, countProfileData: measure }),
+    profileCacheBytes: shell['profileCacheBytes'],
     pages: new Map([[id, { reloadIgnoringCache: reload }]]),
     runtime: { tabs: { [id]: {} } },
     win: { isDestroyed: () => false },
@@ -115,10 +118,27 @@ describe('the question before the cache of a site is cleared', () => {
       const { nav, sheets } = open(1)
       nav()
       await settled()
-      expect(sheets).toEqual([expect.objectContaining({ lines: [detail], buttons: [confirm, cancel], defaultId: 1, cancelId: 1 })])
+      expect(sheets).toEqual([expect.objectContaining({ lines: [detail, t('browser.vider-le-cache-taille', { size: formatBytes(3 * 1024 * 1024) })], buttons: [confirm, cancel], defaultId: 1, cancelId: 1 })])
     } finally {
       setLanguage('fr')
     }
+  })
+
+  it('says no size for a private tab, a private window or a container: their context has no profile to count', async () => {
+    const { nav, sheets } = open(1, () => EphemeralScope.prototype.countProfileData.call(null))
+    nav()
+    await settled()
+    expect(sheets).toEqual([expect.objectContaining({ lines: [t('browser.vider-le-cache-detail')] })])
+  })
+
+  it('asks all the same, without a size, when the cache cannot be measured', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const { nav, sheets } = open(1, async () => Promise.reject(new Error('unreadable')))
+    nav()
+    await settled()
+    expect(sheets).toEqual([expect.objectContaining({ lines: [t('browser.vider-le-cache-detail')] })])
+    expect(warn).toHaveBeenCalledWith('[cache] cannot measure the cache of the profile:', expect.any(Error))
+    warn.mockRestore()
   })
 
   it('asks with the box of the system when the window cannot draw the question', async () => {

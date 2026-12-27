@@ -21,12 +21,13 @@
 .backdrop.popover.popover-left.popover-end { justify-content: flex-end; padding: 0 var(--dl-right) 116px 0; }
 .backdrop.popover.popover-left.popover-end .dlpop { width: var(--dl-width); max-width: none; }
 
-/* A popover (design handoff § 4.7) hangs from its button without a pointer: no bump, a radius of 12, a header of 44 px (the title on the left, the links on the right). */
-.dlpop .dlpop-head { display: flex; flex: none; align-items: center; flex-wrap: wrap; justify-content: space-between; column-gap: var(--e-2); min-height: 44px; margin: 0 -6px var(--e-1); padding: 6px 14px; border-bottom: 1px solid var(--ligne); }
-.dlpop .dlpop-head h2 { flex: 0 0 auto; max-width: 100%; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-texte); font-weight: var(--g-fort); }
-/* In a narrow card the links go under the title, and the second one under the first (Spanish), rather than be cut; a link is never split (mock-up O02). */
-.dlpop .dlpop-links { display: flex; flex: 0 1 auto; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--e-1) var(--e-3); min-width: 0; margin-left: auto; white-space: nowrap; }
-.dlpop .dlpop-head .link-button { margin-right: 0; font-size: var(--t-texte); white-space: nowrap; }
+/* A popover (design handoff § 4.7) hangs from its button without a pointer: no bump, a radius of 12, a header of 44 px with the title, the actions at the foot. */
+.dlpop .dlpop-head { display: flex; flex: none; align-items: center; min-height: 44px; margin: 0 -6px var(--e-1); padding: 6px 14px; border-bottom: 1px solid var(--ligne); }
+.dlpop .dlpop-head h2 { min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-texte); font-weight: var(--g-fort); }
+/* In a narrow card « Effacer la liste » goes under the library link, rather than be cut; a link is never split. */
+.dlpop .dlpop-foot { display: flex; flex: none; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--e-1) var(--e-3); margin: var(--e-1) -6px -6px; padding: 10px 14px; border-top: 1px solid var(--ligne); }
+.dlpop .dlpop-foot .link-button { display: inline-flex; align-items: center; gap: var(--e-1); margin-right: 0; font-size: var(--t-texte); white-space: nowrap; }
+.dlpop .dlpop-clear { margin-left: auto; }
 .dlpop .dlpop-empty { margin: 0 var(--e-2) var(--e-2); color: var(--text-2); font-size: 12px; }
 /* The empty state of § 4.13 sits in the popover, not in a page: its height is its own. */
 .dlpop .dlpop-empty .lu-empty { height: auto; padding: var(--e-4) var(--e-2); }
@@ -50,3 +51,11 @@
 .dlpop .dlpop-actions { flex: none; display: flex; gap: 2px; }
 .dlpop .dlpop-button { width: 30px; height: 30px; border-radius: var(--r-petit); display: inline-grid; place-items: center; color: var(--text-2); }
 .dlpop .dlpop-button:hover { background: var(--tile-hover); color: var(--text); }
+
+/* The sign-in of a proxy veils the window, unlike a site's request; the sheet itself is placed by its anchor. */
+.auth-veil { position: fixed; inset: 0; background: var(--voile); }
+/* The eye sits inside the password field, at its right. */
+.auth-password { position: relative; }
+.auth-password input { padding-right: 34px; }
+.auth-eye { position: absolute; right: 3px; bottom: 3px; width: 26px; height: 26px; display: grid; place-items: center; border: 0; border-radius: var(--r-petit); background: transparent; color: var(--texte-2); }
+.auth-eye:hover { background: var(--survol); color: var(--texte); }

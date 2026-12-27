@@ -3,11 +3,12 @@ import type { PlatformId } from '@shared/platform'
 import { archiveBuckets } from '@shared/archive'
 import { PEEK_HEADER_HEIGHT, type FindOptions } from '@shared/ipc'
 import { commandPress, platformOf, revealLabel, ariaKeyShortcut } from '@shared/platform'
-import { isPeekOpenKey, peekAccent, peekAddress, peekAddressParts, peekOnAccent } from '@shared/peek'
+import { isPeekOpenKey, peekAccent, peekAddress, peekAddressParts, peekOnAccent, PEEK_OPEN_KEYS } from '@shared/peek'
 import { NO_FIND_TOGGLES, REGEX_ERROR_DETAILS, findCounterText, findHasNoMatch, findPanelFor, findRequest, type FindToggle, type FindToggles } from '@shared/regex-find'
 import { pageColorBehind, popoverSurface } from '@shared/command-bar'
 import { activeTab } from '@shared/sidebar'
 import { opensMenu } from '@shared/menu-key'
+import { effectiveAccelerator, formatAccelerator } from '@shared/keybindings'
 import { spaceGlyph } from '@shared/space-icon'
 import { resolveAppearance, themeHue } from '@shared/theme'
 import { hostnameOf } from '@shared/url'
@@ -47,10 +48,7 @@ const spaceGlyphOf = (space: Space | undefined): string => (space ? spaceGlyph(s
 // ---------- Find in page ----------
 
 
-/** What the whole-words button shows: two letters, underlined, whatever the language. */
-const WORD_FACE = 'ab'
-
-/** The find-in-page panel (300 x 32): magnifier, field, "n/m" counter, previous and next, close. */
+/** The find-in-page panel: magnifier, field, counter, previous and next, case and whole words, close, and the keys under them. */
 export function FindBar() {
   const snapshot = useSnapshot()
   const [text, setText] = useState('')
@@ -72,7 +70,7 @@ export function FindBar() {
   const matches = find?.matches ?? 0
   const noMatch = findHasNoMatch(find)
   const counter = findCounterText(find)
-  // The buttons (case, whole words, accents, ".*") exist only when Settings ask for them; the panel otherwise keeps its default layout.
+  // Case and whole words are always there; the accents and ".*" only when Settings ask for them.
   const available = snapshot?.state.settings.findRegex === true
   const panel = findPanelFor({ findRegex: available })
   const [toggles, setToggles] = useState<FindToggles>(NO_FIND_TOGGLES)
@@ -84,10 +82,16 @@ export function FindBar() {
   }
   const FIND_BUTTONS: Array<{ key: FindToggle; label: string; face: React.ReactNode }> = [
     { key: 'matchCase', label: t('panels.respecter-la-casse'), face: 'Aa' },
-    { key: 'wholeWord', label: t('panels.mots-entiers'), face: <u>{WORD_FACE}</u> },
+    { key: 'wholeWord', label: t('panels.mot-entier'), face: t('panels.mot-entier') },
     { key: 'accents', label: t('panels.distinguer-les-accents'), face: 'é' },
     { key: 'regex', label: t('panels.expression-reguliere'), face: '.*' }
   ]
+  // The keys of « next » and « previous » as the user set them: the line under the field announces them beside Return.
+  const platform = platformOf(snapshot?.platform)
+  const keyOf = (id: 'findNext' | 'findPrevious') => {
+    const accelerator = effectiveAccelerator(id, snapshot?.state.settings.keyBindings ?? {}, platform)
+    return accelerator ? ` ${formatAccelerator(accelerator, platform)}` : ''
+  }
   const step = (forward: boolean) => api().find(text, optionsFor({ next: true, forward }))
   // The arrows must not take the focus from the field: Return keeps stepping after a click on them.
   const keepFocus = (e: React.MouseEvent) => e.preventDefault()
@@ -106,55 +110,56 @@ export function FindBar() {
           }
         }}
       >
-        {/* The field of § 4.2, 28 px: a miss gives it the contour of the danger, and the words « Aucun résultat » say it too (never the colour alone). */}
-        <span className={searching && noMatch ? 'fb-field none' : 'fb-field'}>
-          <span className="fb-icon">
-            <UiIcon name="search" />
+        <div className="fb-row">
+          {/* The field of § 4.2, 28 px: a miss gives it the contour of the danger, and the words « Aucun résultat » say it too (never the colour alone). */}
+          <span className={searching && noMatch ? 'fb-field none' : 'fb-field'}>
+            <span className="fb-icon">
+              <UiIcon name="search" />
+            </span>
+            <input
+              ref={input}
+              className="fb-input"
+              value={text}
+              placeholder={t('panels.rechercher-dans-la-page')}
+              aria-label={t('cmd.rechercher-dans-la-page')}
+              aria-invalid={searching && noMatch ? true : undefined}
+              spellCheck={false}
+              onChange={(e) => {
+                typed.current = true
+                setText(e.target.value)
+                api().find(e.target.value, optionsFor({}))
+              }}
+              onKeyDown={(e) => {
+                if (e.key !== 'Enter') return
+                e.preventDefault()
+                if (searching) step(!e.shiftKey)
+              }}
+            />
           </span>
-          <input
-            ref={input}
-            className="fb-input"
-            value={text}
-            placeholder={t('panels.rechercher-dans-la-page')}
-            aria-label={t('cmd.rechercher-dans-la-page')}
-            aria-invalid={searching && noMatch ? true : undefined}
-            spellCheck={false}
-            onChange={(e) => {
-              typed.current = true
-              setText(e.target.value)
-              api().find(e.target.value, optionsFor({}))
-            }}
-            onKeyDown={(e) => {
-              if (e.key !== 'Enter') return
-              e.preventDefault()
-              if (searching) step(!e.shiftKey)
-            }}
-          />
-        </span>
-        {available &&
-          FIND_BUTTONS.map(({ key, label, face }) => (
-            <button key={key} className="fb-toggle" data-find-toggle={key} title={label} aria-label={label} aria-pressed={toggles[key]} onMouseDown={keepFocus} onClick={() => toggle(key)}>
+          {searching && (
+            <>
+              {/* The counter is drawn; the line under it is the one a screen reader hears (a region that stays in the page, so that its change is announced). */}
+              <span className={find?.error ? 'fb-count fb-error' : noMatch ? 'fb-count fb-none' : 'fb-count'} aria-hidden="true" title={find?.error ? REGEX_ERROR_DETAILS[find.error] : undefined}>
+                {counter}
+              </span>
+              <button className="fb-btn fb-prev" title={t('panels.occurrence-precedente')} aria-label={t('panels.occurrence-precedente')} disabled={matches === 0} onMouseDown={keepFocus} onClick={() => step(false)}>
+                <UiIcon name="arrow-up" />
+              </button>
+              <button className="fb-btn fb-next" title={t('panels.occurrence-suivante')} aria-label={t('panels.occurrence-suivante')} disabled={matches === 0} onMouseDown={keepFocus} onClick={() => step(true)}>
+                <UiIcon name="arrow-down" />
+              </button>
+            </>
+          )}
+          {FIND_BUTTONS.filter(({ key }) => available || key === 'matchCase' || key === 'wholeWord').map(({ key, label, face }) => (
+            <button key={key} className={key === 'wholeWord' ? 'fb-toggle fb-word' : 'fb-toggle'} data-find-toggle={key} title={label} aria-label={label} aria-pressed={toggles[key]} onMouseDown={keepFocus} onClick={() => toggle(key)}>
               {face}
             </button>
           ))}
-        {searching && (
-          <>
-            {/* The counter is drawn; the line under it is the one a screen reader hears (a region that stays in the page, so that its change is announced). */}
-            <span className={find?.error ? 'fb-count fb-error' : noMatch ? 'fb-count fb-none' : 'fb-count'} aria-hidden="true" title={find?.error ? REGEX_ERROR_DETAILS[find.error] : undefined}>
-              {counter}
-            </span>
-            <button className="fb-btn fb-prev" title={t('panels.occurrence-precedente')} aria-label={t('panels.occurrence-precedente')} disabled={matches === 0} onMouseDown={keepFocus} onClick={() => step(false)}>
-              <UiIcon name="arrow-up" />
-            </button>
-            <button className="fb-btn fb-next" title={t('panels.occurrence-suivante')} aria-label={t('panels.occurrence-suivante')} disabled={matches === 0} onMouseDown={keepFocus} onClick={() => step(true)}>
-              <UiIcon name="arrow-down" />
-            </button>
-            <span className="fb-sep" />
-          </>
-        )}
-        <button className="fb-btn fb-close" title={t('panels.fermer-la-recherche-echap')} aria-label={t('panels.fermer-la-recherche-echap')} onClick={() => api().closeOverlay()}>
-          <UiIcon name="close" />
-        </button>
+          <button className="fb-btn fb-close" title={t('panels.fermer-la-recherche-echap')} aria-label={t('panels.fermer-la-recherche-echap')} onClick={() => api().closeOverlay()}>
+            <UiIcon name="close" />
+          </button>
+        </div>
+        <div className="fb-hint">{t('panels.aide-recherche', { next: keyOf('findNext'), previous: keyOf('findPrevious') })}</div>
         <span className="lu-sr fb-status" role="status">
           {searching ? counter : ''}
         </span>
@@ -212,21 +217,8 @@ export function DownloadsPanel() {
   const surface = popoverSurface(pageColorBehind(tab ? (snapshot?.runtime.tabs[tab.id]?.color ?? null) : undefined), scheme)
   return (
     <div ref={card} tabIndex={-1} className="dlpop" role="dialog" aria-label={t('sidebar.telechargements')} style={{ colorScheme: scheme, '--scc-fill': surface.fill } as React.CSSProperties}>
-      {/* The header of a popover (§ 4.7): the title, then the links on the right, « Bibliothèque » (the file library) last. */}
       <div className="dlpop-head">
         <h2>{t('sidebar.telechargements')}</h2>
-        <span className="dlpop-links">
-          {finished.length > 0 && (
-            <button className="link-button" onClick={() => finished.forEach((d) => act.downloadAction(d.id, 'clear'))}>
-              {t('panels.tout-effacer')}
-            </button>
-          )}
-          {snapshot?.private !== true && (
-            <button className="link-button dlpop-library" onClick={() => act.openOverlay({ panel: 'filelibrary' })}>
-              {t('file-library.titre')}
-            </button>
-          )}
-        </span>
       </div>
       {/* The empty state of § 4.13, kept in the width of the popover. */}
       {downloads.length === 0 && (
@@ -307,13 +299,29 @@ export function DownloadsPanel() {
                   </button>
                 )}
                 <button className="dlpop-button" data-action={action} title={actionLabel} aria-label={actionLabel} onClick={() => act.downloadAction(d.id, action)}>
-                  {action === 'resume' ? <PlayGlyph height={DOWNLOAD_GLYPH_HEIGHT} /> : <UiIcon name={action === 'reveal' ? 'search' : 'close'} />}
+                  {action === 'resume' ? <PlayGlyph height={DOWNLOAD_GLYPH_HEIGHT} /> : <UiIcon name={action === 'reveal' ? 'folder-open' : 'close'} />}
                 </button>
               </div>
             </li>
           )
         })}
       </ul>
+      {/* The foot of the popover: the file library at the left, « Effacer la liste » at the right. */}
+      {(snapshot?.private !== true || finished.length > 0) && (
+        <div className="dlpop-foot">
+          {snapshot?.private !== true && (
+            <button className="link-button dlpop-library" onClick={() => act.openOverlay({ panel: 'filelibrary' })}>
+              <UiIcon name="library" />
+              {t('file-library.titre')}
+            </button>
+          )}
+          {finished.length > 0 && (
+            <button className="link-button dlpop-clear" onClick={() => finished.forEach((d) => act.downloadAction(d.id, 'clear'))}>
+              {t('panels.tout-effacer')}
+            </button>
+          )}
+        </div>
+      )}
     </div>
   )
 }
@@ -372,7 +380,7 @@ export function PermissionPrompt({ request }: { request: PermissionRequest }) {
   // question then comes under a name that carries the scheme, and the yes is kept for that scheme of that site only.
   // A question from a private tab is never remembered (the main process ignores the box anyway): it is not offered.
   const canRemember = request.ephemeral !== true && mayRemember(request.origin, request.permission)
-  const rememberLabel = appLinkSchemeOf(request.permission) !== null ? t('permissions.toujours-ouvrir-les-liens-de-ce-type-depuis-ce-site') : t('permissions.se-souvenir-pour-ce-site')
+  const rememberLabel = appLinkSchemeOf(request.permission) !== null ? t('permissions.toujours-ouvrir-les-liens-de-ce-type-depuis-ce-site') : t('permissions.se-souvenir-sinon-cette-fois')
   const [remember, setRemember] = useState(false)
   const act = api()
   // « Autoriser » answers once this very question has been on screen for PERMISSION_ARM_MS: a click that lands on it as it is drawn is not an answer.
@@ -427,15 +435,18 @@ export function PermissionPrompt({ request }: { request: PermissionRequest }) {
 /**
  * A server (401) or a proxy (407) asks for a login: the same popover as a permission (§ 10), with the two fields. Escape, a click outside or "Annuler"
  * refuses the request, Return in a field or "Se connecter" answers it. What is typed lives in this component and goes to the engine through
- * `answerAuth`: nothing is kept, logged or stored.
+ * `answerAuth`: nothing is logged or stored. A proxy's sheet stands over a veiled window, centred on the page (`page`, its insets), and may be asked
+ * to remember the login in memory until Lucium quits.
  */
-export function AuthPrompt({ request }: { request: AuthRequest }) {
+export function AuthPrompt({ request, page }: { request: AuthRequest; page?: { left: number; right: number; top?: number } }) {
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
+  const [shown, setShown] = useState(false)
+  const [remember, setRemember] = useState(false)
   const act = api()
   const text = authText(request)
   const cancel = () => act.answerAuth(request.id, null)
-  const submit = () => act.answerAuth(request.id, { username, password })
+  const submit = () => act.answerAuth(request.id, { username, password, ...(request.rememberable && remember ? { remember: true } : {}) })
   useLeaveKey(cancel)
   // Return in a field answers, as in the other boxes; a key that confirms a composition (an accent, a kana) is not an answer.
   const onEnter = (e: React.KeyboardEvent) => {
@@ -445,9 +456,12 @@ export function AuthPrompt({ request }: { request: AuthRequest }) {
   }
   // A proxy is not a site: its own title. A site is named as in every request.
   const title = request.isProxy ? text.title : t('permissions.site-veut', { site: request.host, what: t('http-auth.vous-demander-un-identifiant') })
-  return (
+  // Over the veil the layer is the whole window: the sheet hangs from the top of the page area, in its middle.
+  const left = page?.left ?? 0
+  const anchor = request.isProxy ? { ...PERMISSION_ANCHOR, x: left + (window.innerWidth - left - (page?.right ?? 0) - PERMISSION_ANCHOR.width) / 2, y: (page?.top ?? 0) + PERMISSION_ANCHOR.y } : PERMISSION_ANCHOR
+  const sheet = (
     <Popover
-      anchor={PERMISSION_ANCHOR}
+      anchor={anchor}
       side="bottom"
       align="center"
       wide
@@ -466,10 +480,17 @@ export function AuthPrompt({ request }: { request: AuthRequest }) {
     >
       <p className="lu-popover-help">{text.message}</p>
       <Field label={t('panels.nom-d-utilisateur')} name="username" data-autofocus="" autoComplete="off" spellCheck={false} value={username} maxLength={512} onChange={setUsername} onKeyDown={onEnter} />
-      <Field label={t('panels.mot-de-passe')} name="password" type="password" autoComplete="off" value={password} maxLength={512} onChange={setPassword} onKeyDown={onEnter} />
+      <div className="auth-password">
+        <Field label={t('panels.mot-de-passe')} name="password" type={shown ? 'text' : 'password'} autoComplete="off" spellCheck={false} value={password} maxLength={512} onChange={setPassword} onKeyDown={onEnter} />
+        <button type="button" className="auth-eye" aria-pressed={shown} title={t('panels.afficher-le-mot-de-passe')} aria-label={t('panels.afficher-le-mot-de-passe')} onClick={() => setShown(!shown)}>
+          <UiIcon name={shown ? 'eye-off' : 'eye'} />
+        </button>
+      </div>
+      {request.rememberable && <Checkbox label={t('http-auth.se-souvenir-jusqu-a-la-fermeture')} checked={remember} onChange={setRemember} />}
       {text.warning && <Banner gravity="attention">{text.warning}</Banner>}
     </Popover>
   )
+  return request.isProxy ? <div className="auth-veil">{sheet}</div> : sheet
 }
 
 // ---------- Box of a page's alert(), confirm() and prompt() ----------
@@ -659,10 +680,10 @@ export function PeekHeader({ rect, stage }: { rect: Rect; stage?: Rect }) {
             <PeekIcon name={PEEK_ICON.split} />
             <span className="pk-btn-label">{t('peek.vue-scindee')}</span>
           </button>
-          <button className="pk-btn primary" onClick={() => act.peekAction('open-in-tab')}>
+          <button className="pk-btn primary" aria-keyshortcuts={platform === 'darwin' ? PEEK_OPEN_KEYS.mac : PEEK_OPEN_KEYS.other} onClick={() => act.peekAction('open-in-tab')}>
             {t('peek.ouvrir-en-onglet')}
-            <kbd>{commandPress('↩', platform)}</kbd>
           </button>
+          <kbd className="pk-key" aria-hidden="true">{commandPress('↩', platform)}</kbd>
           <button className="pk-btn quiet close" title={t('panels.fermer-l-apercu-echap')} aria-label={t('panels.fermer-l-apercu-echap')} onClick={() => act.peekAction('close')}>
             <PeekIcon name="close" />
           </button>

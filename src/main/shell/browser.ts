@@ -31,6 +31,8 @@ import { mailHandlerTemplate } from '@shared/mail-handler'
 import { extensionTabPage } from '@shared/chrome-pages'
 import { rememberedDecision } from '@shared/permissions'
 import type { ExtensionTabHooks } from '../engine/types'
+import { graphicsCardsOfSnapshot } from '../engine/graphics-cards'
+import { graphicsRestartOfSnapshot } from '../engine/software-drawing'
 import { ExtensionShims } from './extension-shims'
 import { gateAutoArchive } from './auto-archive'
 import { gateHistoryPurge } from './history-purge'
@@ -324,7 +326,16 @@ export class Browser extends BrowserLayout {
         }
       })
     }
-    this.win.on('resize', () => this.layout())
+    let iconsOnly = this.drawnSidebarChoice()?.docked === true
+    this.win.on('resize', () => {
+      // A window made narrow or wide again changes the shape of its sidebar: the interface is told.
+      const now = this.drawnSidebarChoice()?.docked === true
+      this.layout()
+      if (now !== iconsOnly) {
+        iconsOnly = now
+        this.publish()
+      }
+    })
     this.watchScreen()
     // The focus of the window, for the video behind a space: the sidebar's own document loses it to the pages of the window (window-focus.ts).
     const tellFocus = followWindowFocus(this.win, () => [this.win.webContents, this.floating.current()?.webContents])
@@ -576,6 +587,8 @@ export class Browser extends BrowserLayout {
       ...this.scrollSyncedOfSnapshot(raw),
       // The page annotation (on by default; LUCIUM_ANNOTATE=0 turns it off, from the sources or in a smoke run only): the toolbar shows its button only then.
       ...annotateToolbarFlag(process.env),
+      ...graphicsRestartOfSnapshot(state.settings),
+      ...graphicsCardsOfSnapshot(),
       ...annotatingOfSnapshot(() => this.annotationSource()),
       ...(this.showsPdf(activeTab(raw)?.id ?? '') ? { onPdf: true as const } : {}),
       ...this.saverOfSnapshot(),
@@ -612,6 +625,7 @@ export class Browser extends BrowserLayout {
           }
         : null,
       platform: process.platform,
+      ...(this.roundedRooms.length > 0 ? { roundedRooms: this.roundedRooms } : {}),
       ...(Object.keys(this.proxyFailures).length > 0 ? { proxyFailures: { ...this.proxyFailures } } : {}),
       ...(this.floatVisible && this.floatPhase ? { floating: this.floatPhase } : {}),
       ...(this.overlayRequest?.panel === 'plus' ? { plusOpen: true } : {}),
@@ -623,7 +637,7 @@ export class Browser extends BrowserLayout {
       ...this.spaceTabsOfSnapshot(raw, state),
       ...this.windowNamesOfSnapshot(),
       // The sidebar this window chose for itself (its side, docked): the interface places it; absent while it follows the new windows.
-      ...(this.sidebarChoice.side !== undefined || this.sidebarChoice.docked === true ? { windowSidebar: this.sidebarChoice } : {}),
+      ...(this.drawnSidebarChoice()?.side !== undefined || this.drawnSidebarChoice()?.docked === true ? { windowSidebar: this.drawnSidebarChoice() } : {}),
       ...this.memoryGaugeOfSnapshot(lock?.appLocked === true),
       ...this.reloadOfSnapshot()
     } satisfies UiSnapshot, lock), this.themePreview)

@@ -1,6 +1,7 @@
 // IPC of the privacy features: the "Cookies par site" view, the test of a proxy, the private tab. Registered for each
 // window with the window's own scoped IPC and guard (see registerIpc). Every argument is hostile until it is checked.
 
+import { opensInPrivateWindow } from '@shared/command-bar-lines'
 import type { WebContents } from 'electron'
 import { Channel } from '@shared/ipc'
 import { parseCookieSite } from '@shared/cookies'
@@ -10,7 +11,7 @@ import type { Browser } from './browser'
 import type { ScopedIpc } from './ipc-scope'
 import { t } from '@shared/i18n'
 
-export function registerPrivacyIpc(ipcMain: ScopedIpc, guard: (sender: WebContents, channel: string) => boolean, browser: Browser, store: StateStore, openPrivateWindow: () => void): void {
+export function registerPrivacyIpc(ipcMain: ScopedIpc, guard: (sender: WebContents, channel: string) => boolean, browser: Browser, store: StateStore, openPrivateWindow: (url?: string) => void): void {
   /** The view is for a normal window with the feature on: it reads the cookies of a profile, and a private window has none of its own to manage. */
   const cookiesAllowed = (e: { sender: WebContents }, channel: string): boolean => guard(e.sender, channel) && !browser.isPrivate() && store.get().settings.cookieManager
 
@@ -37,7 +38,11 @@ export function registerPrivacyIpc(ipcMain: ScopedIpc, guard: (sender: WebConten
   })
 
   // The same window as the menu's. A private window offers no such button, so a message from one is refused here too (the interface is not the check).
-  ipcMain.on(Channel.newPrivateWindow, (e) => {
-    if (guard(e.sender, Channel.newPrivateWindow) && !browser.isPrivate()) openPrivateWindow()
+  ipcMain.on(Channel.newPrivateWindow, (e, url: unknown) => {
+    if (!guard(e.sender, Channel.newPrivateWindow) || browser.isPrivate()) return
+    if (url === undefined) return openPrivateWindow()
+    // An address to open there: a web address only, never words to search nor another scheme.
+    if (typeof url === 'string' && opensInPrivateWindow(url)) openPrivateWindow(url)
+    else console.warn('[ipc] a private window was refused for an address that is not a web address')
   })
 }

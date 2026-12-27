@@ -214,7 +214,7 @@ struct SyncMessageContractTests {
         #expect(device.platform == .windows)
         #expect(device.platform.listens)
         #expect(!SyncDeviceInfo.Platform.ios.listens)
-        // Read ahead of the desktop, which still says `mac` on Linux.
+        // What a Linux computer says it is.
         guard case .success(let linux) = SyncMessageCodec.decode(try hello(platform: "linux")), case .pairAccept(let box, _, _, _) = linux.message else {
             Issue.record("a linux accept was refused")
             return

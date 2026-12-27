@@ -6,7 +6,8 @@
   position: fixed; inset: 0; overflow: hidden;
 }
 .sd-page, .sd-box { position: absolute; box-sizing: border-box; transition: left var(--sd-ms) var(--sd-ease), top var(--sd-ms) var(--sd-ease), width var(--sd-ms) var(--sd-ease), height var(--sd-ms) var(--sd-ease); }
-.sd-page { overflow: hidden; background: var(--fixed-26272b); }
+/* Without a picture of the page the card is a light ground, never a dark slab over the page one is leaving. */
+.sd-page { overflow: hidden; background: var(--surface-2); }
 /* The picture keeps its size and its top left corner: a narrower page shows the same page cut short, as a page reflowed to that width starts the same way. */
 /* `contain`: the picture of a page shorter than the card (a local site and its strip) keeps its shape, at the top. */
 .sd-page img { display: block; max-width: none; object-fit: contain; object-position: top left; pointer-events: none; }

@@ -101,4 +101,9 @@
   --fixed-ffffff-70: rgb(255 255 255 / 0.7);
   --fixed-ffffff-74: rgb(255 255 255 / 0.74);
   --fixed-ffffff-80: rgb(255 255 255 / 0.8);
+  /* The pill over a video of a page (shared/video-pill.ts writes the same values in the page: its ground is the video). */
+  --fixed-video-pill-ground: rgba(0, 0, 0, 0.72);
+  --fixed-video-pill-hover: rgba(0, 0, 0, 0.9);
+  --fixed-video-pill-border: rgba(255, 255, 255, 0.22);
+  --fixed-video-pill-text: #ffffff;
 }

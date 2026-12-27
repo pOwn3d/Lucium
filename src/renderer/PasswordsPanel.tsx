@@ -19,9 +19,8 @@ import { settingsPath } from '@shared/settings-path'
 /** Rows drawn at once: the filter is there to find the others. */
 const ROWS_SHOWN = 200
 
-/** The sections under the list. Each is a disclosure (a button that shows or hides it): none is open at first, and a second click closes it. */
-const SECTIONS = ['add', 'contact', 'files', 'vault'] as const
-type Section = (typeof SECTIONS)[number]
+/** The sections under the list, opened by « Nouveau », « Coordonnées » and the « ⋯ » of the sheet: none is open at first, and a second click closes it. */
+type Section = 'add' | 'contact' | 'files' | 'vault'
 const sectionId = (id: Section): string => `pw-section-${id}`
 /** How often the open panel looks at the vault again, to notice that it locked itself. */
 const STATUS_POLL_MS = 15_000
@@ -64,6 +63,8 @@ export function PasswordsPanel() {
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
   const [filter, setFilter] = useState('')
+  // The banner of the passwords to change narrows the list to them.
+  const [risky, setRisky] = useState(false)
   const [phrase, setPhrase] = useState('')
   const [again, setAgain] = useState('')
   const [removing, setRemoving] = useState<string | null>(null)
@@ -159,8 +160,11 @@ export function PasswordsPanel() {
 
   const rows = useMemo(() => {
     const q = filter.trim().toLowerCase()
-    return (view?.entries ?? []).filter((row) => q === '' || row.host.toLowerCase().includes(q) || row.username.toLowerCase().includes(q))
-  }, [view, filter])
+    const entries = view?.entries ?? []
+    // By the verdicts the main process sends: no password comes here to be looked at.
+    const narrowed = risky && entries.some((row) => row.weak || row.reused)
+    return entries.filter((row) => (!narrowed || row.weak || row.reused) && (q === '' || row.host.toLowerCase().includes(q) || row.username.toLowerCase().includes(q)))
+  }, [view, filter, risky])
 
   const forget = useCallback(() => {
     setShown(null)
@@ -229,6 +233,9 @@ export function PasswordsPanel() {
   }
 
   const unlocked = view.vault === 'unlocked'
+  const toChange = view.entries.filter((row) => row.weak || row.reused).length
+  /** A pill of a row opens the entry: its « ⋯ », where the password is changed. */
+  const openEntry = (pill: HTMLElement) => pill.closest('li')?.querySelector<HTMLElement>('[data-action="more"]')?.click()
   const waiting = retrySeconds > 0
   // Why « Créer le coffre » cannot be pressed: the phrase itself, then the second one once it is typed and differs.
   const phraseHint = phrase !== '' ? (phraseProblem(phrase) ?? (again !== '' && again !== phrase ? t('passwords-panel.les-deux-phrases-ne-sont-pas-identiques') : null)) : null
@@ -294,7 +301,20 @@ export function PasswordsPanel() {
     <PasswordsSheet
       busy={busy}
       count={unlocked ? String(view.entries.length) : undefined}
-      tools={unlocked && view.entries.length > 0 ? <SearchField label={t('passwords-panel.filtrer-les-identifiants')} value={filter} onChange={setFilter} inputRef={search} autoFocus /> : undefined}
+      tools={
+        unlocked ? (
+          <>
+            {view.entries.length > 0 && <SearchField label={t('passwords-panel.filtrer-les-identifiants')} value={filter} onChange={setFilter} inputRef={search} autoFocus />}
+            <RowMore label={t('passwords-panel.actions-du-coffre')}>
+              {(['files', 'vault'] as const).map((id) => (
+                <button key={id} type="button" className="link-button" data-action={`section-${id}`} aria-expanded={section === id} onClick={() => setSection(section === id ? null : id)}>
+                  {sectionLabel(id)}
+                </button>
+              ))}
+            </RowMore>
+          </>
+        ) : undefined
+      }
       footStart={
         unlocked ? (
           <Button variant="text" dataAction="import-csv" disabled={busy} onClick={() => void ask({ kind: 'import-csv' })}>
@@ -415,6 +435,14 @@ export function PasswordsPanel() {
           ) : (
             <p className="muted passwords-page">{view.page?.reason ?? t('pwd.aucune-page-a-remplir')}</p>
           )}
+          {toChange > 0 && (
+            <div className="passwords-risk">
+              <span>{tp('passwords-panel.a-changer', toChange)}</span>
+              <button type="button" className="link-button" data-action="risky" aria-pressed={risky} onClick={() => setRisky(!risky)}>
+                {risky ? t('passwords-panel.tout-afficher') : t('passwords-panel.afficher-a-changer')}
+              </button>
+            </div>
+          )}
           {rows.length === 0 ? (
             <p className="muted">{view.entries.length === 0 ? t('passwords-panel.le-coffre-est-vide') : t('passwords-panel.aucun-identifiant-ne-correspond')}</p>
           ) : (
@@ -436,14 +464,14 @@ export function PasswordsPanel() {
                     {row.weak || row.reused ? (
                       <span className="passwords-health">
                         {row.weak && (
-                          <span className="passwords-flag lu-pill attention" title={t('passwords-panel.faible-aide')}>
+                          <button type="button" className="passwords-flag lu-pill attention" title={t('passwords-panel.faible-aide')} onClick={(event) => openEntry(event.currentTarget)}>
                             {t('passwords-panel.faible')}
-                          </span>
+                          </button>
                         )}
                         {row.reused && (
-                          <span className="passwords-flag lu-pill attention" title={t('passwords-panel.reutilise-aide')}>
+                          <button type="button" className="passwords-flag lu-pill attention" title={t('passwords-panel.reutilise-aide')} onClick={(event) => openEntry(event.currentTarget)}>
                             {t('passwords-panel.reutilise')}
-                          </span>
+                          </button>
                         )}
                       </span>
                     ) : (
@@ -565,13 +593,13 @@ export function PasswordsPanel() {
 
           {/* Disclosures, not tabs: none is open at first and a second click closes the open one, which a tab list
               cannot do. Each button says whether its section is shown and names it. */}
-          <div className="passwords-tabs" role="group" aria-label={t('passwords-panel.actions-du-coffre')}>
-            {SECTIONS.filter((id) => id !== 'add' && (id !== 'contact' || view.contact !== undefined)).map((id) => (
-              <button key={id} type="button" aria-expanded={section === id} aria-controls={section === id ? sectionId(id) : undefined} className={`link-button ${section === id ? 'on' : ''}`} onClick={() => setSection(section === id ? null : id)}>
-                {sectionLabel(id)}
+          {view.contact !== undefined && (
+            <div className="passwords-tabs">
+              <button type="button" aria-expanded={section === 'contact'} aria-controls={section === 'contact' ? sectionId('contact') : undefined} className={`link-button ${section === 'contact' ? 'on' : ''}`} onClick={() => setSection(section === 'contact' ? null : 'contact')}>
+                {sectionLabel('contact')}
               </button>
-            ))}
-          </div>
+            </div>
+          )}
 
           {section === 'add' && (
             <div id={sectionId('add')} role="group" aria-label={sectionLabel('add')} className="passwords-form" onKeyDown={enterRuns(!busy && draft.address.trim() !== '' && draft.password !== '', () => void add())}>

@@ -41,12 +41,14 @@
 .tg-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-s); }
 .tg-site { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin: -4px 0 0 24px; padding: 0 var(--sp-1); font-size: var(--t-xs); color: var(--text-2); }
 
-/* The close button sits on the picture, at its corner: always there (a keyboard or a screen reader reaches it), plain until the card is pointed at or has the focus. */
-.tg-close { position: absolute; top: var(--sp-3); right: var(--sp-3); display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 1px solid var(--text-3); border-radius: 99px; background: var(--surface); color: var(--text); cursor: pointer; opacity: 0; transition: opacity var(--dur); }
-.tg-close svg { width: 10px; height: 10px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
-.tg-card:hover .tg-close, .tg-card:focus-within .tg-close { opacity: 1; }
-.tg-close:hover { background: var(--tile); }
-.tg-close:focus-visible { opacity: 1; outline: var(--focus-width) solid var(--focus); outline-offset: 1px; }
+/* The two buttons sit on the picture, at its corner: always there (a keyboard or a screen reader reaches them), plain until the card is pointed at or has the focus. */
+.tg-actions { position: absolute; top: var(--sp-3); right: var(--sp-3); display: flex; gap: var(--sp-1); opacity: 0; transition: opacity var(--dur); }
+.tg-card:hover .tg-actions, .tg-card:focus-within .tg-actions { opacity: 1; }
+.tg-act { display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 1px solid var(--text-3); border-radius: 99px; background: var(--surface); color: var(--text); cursor: pointer; }
+.tg-act:hover { background: var(--tile); }
+.tg-act:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 1px; }
+.tg-section { margin: 0 0 var(--sp-2); padding: 0 6px; font-size: var(--t-s); color: var(--text-2); }
+.tg-section b { color: var(--text); }
 
 .tg-empty { padding: var(--sp-5) var(--sp-4); }
 .tg-empty p { max-width: 44ch; }
@@ -56,5 +58,5 @@
 .tg-privacy { display: inline-flex; align-items: center; gap: 6px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .tg-go, .tg .tk-chip, .tg-close { transition: none; }
+  .tg-go, .tg .tk-chip, .tg-actions { transition: none; }
 }

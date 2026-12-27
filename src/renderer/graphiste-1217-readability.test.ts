@@ -109,16 +109,14 @@ describe('1.5 the segmented controls', () => {
   })
 })
 
-describe('1.6 the header of the Downloads panel', () => {
-  // Mock-up O02 (22/12) replaces « one line at any width »: the card is 400 px, and a narrow one puts the links under the title rather than cut them.
-  it('is 400 px wide, and wraps the links rather than cut the title or a link', () => {
+describe('1.6 the header and the foot of the Downloads panel', () => {
+  // The library and « Effacer la liste » are at the foot (UI review of 25/12): the title is alone at the head, and a narrow card wraps the foot.
+  it('is 400 px wide, and wraps the actions of the foot rather than cut a link', () => {
     expect(rule(popoversCss, '.backdrop.popover.popover-left .dlpop')).toMatch(/width: 400px/)
-    expect(rule(popoversCss, '.dlpop .dlpop-head')).toContain('flex-wrap: wrap')
-    expect(rule(popoversCss, '.dlpop .dlpop-links')).toContain('flex-wrap: wrap')
-    expect(rule(popoversCss, '.dlpop .dlpop-head .link-button')).toContain('white-space: nowrap')
-    expect(rule(popoversCss, '.dlpop .dlpop-head h2')).toMatch(/flex: 0 0 auto/)
+    expect(rule(popoversCss, '.dlpop .dlpop-foot')).toContain('flex-wrap: wrap')
+    expect(rule(popoversCss, '.dlpop .dlpop-foot .link-button')).toContain('white-space: nowrap')
+    expect(rule(popoversCss, '.dlpop .dlpop-head h2')).toContain('text-overflow: ellipsis')
   })
-
 })
 
 describe('1.7 the « Thème de l’espace » panel', () => {

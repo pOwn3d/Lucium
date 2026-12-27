@@ -67,7 +67,7 @@ async function smokePlatforms({ browser, win }: SmokeContext, check: Check): Pro
 
   // Words.
   check('the download menu names the file manager of the system', revealLabel(platform.id) === (mac ? 'Afficher dans le Finder' : platform.id === 'win32' ? 'Afficher dans l’Explorateur de fichiers' : 'Afficher dans le dossier'), revealLabel(platform.id))
-  check('a first launch with a link on the command line is handled only where the system has no event for it', platform.commandLineLinks(['x', 'https://example.org/']).length === (mac ? 0 : 1))
+  check('a first launch with a link on the command line opens it, as a second launch does', platform.commandLineLinks(['x', 'https://example.org/']).length === 1)
   check('the window of this run is still alive after the layer was asked everything', !win.isDestroyed())
 }
 

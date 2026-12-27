@@ -517,3 +517,5 @@
    The ink is a fixed black in both schemes: the container colours do not change with the theme, and white is unreadable on most of them. */
 :root[data-differentiate] .sidebar .container-badge { display: grid; place-items: center; width: 13px; height: 13px; color: var(--fixed-000000); font-size: 9px; font-weight: var(--g-fort); line-height: 1; }
 :root[data-differentiate] .sidebar .container-badge::after { content: attr(data-initial); }
+.sidebar .guest-note { display: grid; margin: 6px 0 8px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--ligne); background: var(--sb-tile); color: var(--sb-dim); font-size: var(--t-aide); line-height: 1.5; }
+.sidebar .guest-note b { margin-bottom: 4px; color: var(--sb-text); font-size: var(--t-texte); font-weight: var(--g-fort); }

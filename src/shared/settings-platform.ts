@@ -27,5 +27,7 @@ export function systemOffers(fact: keyof PlatformFacts & Fact, platform: unknown
 /** Whether the row of a setting is shown on this system. */
 export function settingShown(key: string, platform: unknown): boolean {
   const fact = SETTING_NEEDS[key as keyof Settings]
+  // « Carte graphique »: Chromium picks the card on Windows and macOS only, so Linux has no row (Windows lacks the other facts, hence no `Fact`).
+  if (key === 'gpuChoice' && platform === 'linux') return false
   return fact === undefined || systemOffers(fact, platform)
 }

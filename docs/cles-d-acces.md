@@ -2,7 +2,7 @@
 
 État au 16 décembre 2026. Une clé d'accès remplace le mot de passe d'un compte par une clé gardée sur un appareil : ce Mac (Touch ID, trousseau iCloud), un téléphone (code QR) ou une clé de sécurité (USB, NFC). Les sites les créent et les utilisent par l'API WebAuthn (`navigator.credentials.create` et `get`).
 
-**En bref.** Dans la Lucium 1.1.21 (Electron 45.5.0), **Touch ID ne sert pas les clés d'accès** : `isUserVerifyingPlatformAuthenticatorAvailable()` répond `false` (mesure du 16 décembre 2026, section 5). La mesure du 11 novembre, en 45.2.1, ne vaut plus. Sous Electron 45.5, Touch ID exige un appel `app.configureWebAuthn`, le droit `keychain-access-groups` sur l'application et un profil d'approvisionnement Developer ID qui l'autorise. Le code est en place depuis le 16 décembre 2026 et le profil existe (section 4, point 1). Le même jour, dans une build d'essai signée Developer ID, la création d'une clé d'accès avec Touch ID et la connexion avec elle ont réussi (section 5) ; le cas de deux comptes et la fenêtre privée n'ont pas été essayés à la main. Apple n'a aucune demande à approuver.
+**En bref.** Dans la Lucium 1.1.21 (Electron 45.5.0), **Touch ID ne sert pas les clés d'accès** : `isUserVerifyingPlatformAuthenticatorAvailable()` répond `false` (mesure du 16 décembre 2026, section 5). La mesure du 11 novembre, en 45.2.1, ne vaut plus. Sous Electron 45.5, Touch ID exige un appel `app.configureWebAuthn`, le droit `keychain-access-groups` sur l'application et un profil d'approvisionnement Developer ID qui l'autorise. Le code est en place depuis le 16 décembre 2026 et le profil existe (section 4, point 1). Le même jour, dans une build d'essai signée Developer ID, la création d'une clé d'accès avec Touch ID et la connexion avec elle ont réussi (section 5) ; le cas de deux comptes et la fenêtre privée n'ont pas été essayés à la main. Apple n'a aucune demande à approuver. Le 26 et le 27 décembre 2026, le chef de projet a créé une clé et s'est connecté sur `webauthn.io` avec la Lucium installée (section 5).
 
 ## 1. Ce qui est établi
 
@@ -91,6 +91,22 @@ La mesure du 16 décembre montre que Touch ID ne sert pas les clés d'accès en 
 ## 5. Relevés
 
 Chaque relevé est daté, avec la version de Lucium, celle de macOS, le modèle du Mac, et ce qui s'est affiché à chaque bouton. On résume le rapport de la sonde dans un tableau, sans coller tout le JSON.
+
+### 26 et 27 décembre 2026 : Lucium 1.1.29 installée, `webauthn.io`
+
+Essai du chef de projet.
+
+- **Lucium** : 1.1.29 (Electron 45.5.0+wvcus), dans `/Applications`. La signature porte `keychain-access-groups` et l'application embarque un profil d'approvisionnement.
+- **Mac** : Mac16,5 (`sysctl -n hw.model`), macOS 27.3.1.
+- Version, signature, modèle et macOS ont été lus sur ce Mac le 27 décembre.
+
+| Essai | Résultat |
+|---|---|
+| Créer une clé d'accès avec Touch ID sur `webauthn.io` | Réussi |
+| Se connecter avec elle | Réussi |
+| La clé est proposée au clic dans le champ (confirmé le 27 décembre) | Oui |
+
+GitHub et Google : **non essayés**.
 
 ### 16 décembre 2026 : build d'essai signée Developer ID
 

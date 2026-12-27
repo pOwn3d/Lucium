@@ -1,28 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import {
-  aboutVersionLine,
-  ABOUT_LICENSE,
-  ABOUT_ROWS,
-  ABOUT_TARGETS,
-  COMPANY_URL,
-  ISSUES_URL,
-  LICENSES_DOC,
-  REPOSITORY_URL,
-  aboutCheckNote,
-  aboutCopyright,
-  aboutCredit,
-  aboutEngine,
-  aboutEngineLabel,
-  aboutFootnote,
-  aboutPanelOptions,
-  aboutTagline,
-  aboutReport,
-  aboutUrl,
-  aboutVersion,
-  aboutVersionLabel,
-  displayAddress,
-  parseAboutTarget
-} from './about'
+import { aboutVersionLine, ABOUT_LICENSE, ABOUT_ROWS, ABOUT_TARGETS, COMPANY_URL, ISSUES_URL, LICENSES_DOC, REPOSITORY_URL, aboutCheckNote, aboutCopyright, aboutCredit, aboutEngine, aboutEngineLabel, aboutFootnote, aboutPanelOptions, aboutTagline, aboutReport, aboutUrl, aboutVersion, aboutVersionLabel, displayAddress, parseAboutTarget, aboutCheckedLine } from './about'
 import { isNavigableUrl } from './url'
 import { setLanguage } from './i18n'
 import { frenchSpaces } from './french-typography'
@@ -238,5 +215,23 @@ describe('what the About window says of the engine', () => {
   it('starts a bug report with the version and the engine, in one line', () => {
     expect(aboutReport('0.1.0', engine)).toBe('Lucium 0.1.0 · Chromium 156 · Electron 45 · macOS')
     expect(aboutReport(42, engine)).toBe('Lucium version inconnue · Chromium 156 · Electron 45 · macOS')
+  })
+})
+
+describe('the card of the updates and the report of a bug', () => {
+  const at = new Date(2026, 11, 26, 9, 12).getTime()
+
+  it('says when the last look was, today or another day, and that Lucium made it', () => {
+    setLanguage('fr')
+    expect(aboutCheckedLine({ kind: 'current', checkedAt: at, automatic: true }, at + 60_000)).toBe('Vérifié aujourd’hui à 09:12 · automatiquement')
+    expect(aboutCheckedLine({ kind: 'current', checkedAt: at }, at + 86_400_000)).toBe('Vérifié le 26 décembre à 09:12')
+    expect(aboutCheckedLine({ kind: 'current' }, at)).toBe('')
+    expect(aboutCheckedLine(null, at)).toBe('')
+  })
+
+  it('names the version of macOS in the report, and never on another system', () => {
+    expect(aboutEngineLabel(aboutEngine({ chrome: '156.0', electron: '45.2' }, 'darwin', null, 'arm64', false, '26.2'))).toBe('Chromium 156 · Electron 45 · macOS 26.2')
+    expect(aboutEngineLabel(aboutEngine({ chrome: '156.0', electron: '45.2' }, 'win32', null, 'x64', false, '10.0'))).toBe('Chromium 156 · Electron 45 · Windows')
+    expect(aboutEngine({}, 'darwin', null, 'arm64', false, 'not a version').system).toBeUndefined()
   })
 })

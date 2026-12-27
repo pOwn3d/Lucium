@@ -86,14 +86,14 @@ Cœur du projet : toutes ces fonctions sont locales ou, si elles demandent le r�
 | Bouton « tout effacer » en un clic avec sites exclus (Fire Button) | Lucium a ⇧⌘X par site, pas de bouton global *(à vérifier)*. | DuckDuckGo | https://duckduckgo.com/duckduckgo-help-pages/company/how-does-duckduckgo-protect-privacy ; ✓ https://spreadprivacy.com/introducing-duckduckgo-for-mac/ |
 | Verrouillage des fenêtres privées (Touch ID pour les rouvrir) | Touch ID est déjà décidé pour le coffre ; même mécanisme, local. | Safari | https://support.apple.com/105028 |
 | Effacement de l'historique par plage de temps (dernière heure, jour, semaine) | Aucune plage trouvée dans l'interface ; manque simple et local. | Chrome, Firefox, Safari, Edge | https://support.google.com/chrome/answer/95606 *(page voisine : à compléter)* |
-| Suppression automatique des cookies à la sortie, pour tous les sites | Lucium efface les sites d'une liste ; l'option « tous » est locale. | Firefox | https://support.mozilla.org/bs/kb/recommended-firefox-privacy-and-security-settings-families |
+| Suppression automatique des cookies à la sortie, pour tous les sites | **Déjà là**, vérifié le 26 décembre 2026 : Réglages › Vie privée et sécurité › « Effacer certains sites en partant » : les trois cases « Effacer à la fermeture du dernier onglet du site », « Aussi à la fermeture de Lucium » et « Tous les sites », éteintes par défaut (`siteDataClearOnQuitAll`). | Firefox | https://support.mozilla.org/bs/kb/recommended-firefox-privacy-and-security-settings-families |
 | Durée de conservation de l'historique (purge automatique à 30/90 jours) | Lucium a `history-days.ts` (affichage) ; aucune purge par délai trouvée. | Chrome (Activity Controls), Vivaldi, Firefox | https://vivaldi.com/features/privacy-security/ |
 
 ## 6. Réseau
 
 | Fonction | Pourquoi elle correspond au projet | Navigateur(s) qui l'ont | Source |
 |---|---|---|---|
-| Encrypted Client Hello (ECH) | Complète le DNS chiffré de Lucium ; aucune trace dans Lucium. | Firefox, Chrome | https://blog.mozilla.org/products/firefox/encrypted-hello/ |
+| Encrypted Client Hello (ECH) | Fait par le moteur (Chromium), pas par Lucium : rien à coder tant qu'une mesure ne montre pas qu'il manque. Activité sur une vraie connexion non mesurée ([limites-web.md](limites-web.md), ligne 39). | Firefox, Chrome | https://blog.mozilla.org/products/firefox/encrypted-hello/ |
 | Mode « HTTPS seul » sans repli, avec exceptions | Lucium retombe en HTTP avec un avis après 5 s ; un mode strict est un choix de l'utilisateur. | Firefox | https://support.mozilla.org/kb/https-only-mode-firefox |
 | Avertissement sur contenu mixte et formulaire non sécurisé | Alerte avant d'envoyer un mot de passe en clair ; Lucium n'a que le bandeau « non sécurisé » *(à vérifier)*. | Chrome, Firefox, Edge | https://support.microsoft.com/en-us/edge/learn-about-security-features-in-microsoft-edge |
 | Niveaux de protection DoH (décider, repli, refus de repli) | Lucium a un DNS chiffré personnalisé, sans niveaux ni refus de repli *(à vérifier)*. | Firefox | https://blog.mozilla.org/products/firefox/encrypted-hello/ |
@@ -147,11 +147,11 @@ Les extensions personnelles sont un objectif du projet (`extensions-strategy`) :
 | Commentaires et annotations dans le PDF, avec liste latérale | Lucium sait annoter les pages ; la visionneuse est celle du moteur, aucune annotation PDF n'est écrite dans `src/` *(à vérifier)*. | Firefox 145+, Edge, Chrome (main levée) | ✓ https://heise.de/-11073569 ; ✓ https://www.microsoft.com/edge/features |
 | Remplir et signer un formulaire PDF, valider une signature | Local ; remplir un PDF puis le renvoyer. | Edge, Safari, Firefox | ✓ https://www.microsoft.com/edge/features ; ○ https://support.mozilla.org/kb/view-pdf-files-firefox-or-choose-another-viewer |
 | Reconnaissance de texte (OCR) locale dans une image ou un PDF numérisé | Seule la version locale du système (Live Text de macOS) est compatible ; celle de Chrome/Lens, en ligne, est écartée. | Safari, Edge | ○ https://support.apple.com/guide/safari/welcome/mac |
-| Notes jointes à une page avec capture dans la note | Lucium a des notes ; le lien note ↔ page affichée et la capture sont à vérifier. | Vivaldi (Notes + Capture), Edge | ✓ https://vivaldi.com/desktop/ |
+| Notes jointes à une page avec capture dans la note | **Présent** (relu le 26 décembre 2026) : une note se lie à une page ou à un site et tient jusqu’à cinq captures de la partie visible de la page, jamais en privé (`src/shared/notes.ts`, `src/main/shell/notes-ipc.ts`). | Vivaldi (Notes + Capture), Edge | ✓ https://vivaldi.com/desktop/ |
 | Lien vers un fragment de texte (`#:~:text=`) généré par un menu | Local ; copier le lien vers un texte surligné. | Chrome, Edge, Safari 16.1+ (Highlights), Firefox | ○ https://developer.mozilla.org/docs/Web/URI/Reference/Fragment/Text_fragments |
-| Téléchargements multi-segments (parallèles) | Lucium a la pause et la reprise ; fractionner un fichier les complète. | Opera, Chrome (par drapeau) | ○ https://chromeenterprise.google/policies/ (drapeau `enable-parallel-downloading`) |
+| Téléchargements multi-segments (parallèles) | **Dans le code** (26 décembre 2026) : activés, sauf quand la reprise après redémarrage l’est, car elle exige un seul flux (`src/main/engine/single-stream.ts`). Effet pas encore mesuré sur l’application (`docs/limites-web.md`, point 73). | Opera, Chrome (par drapeau) | ○ https://chromeenterprise.google/policies/ (drapeau `enable-parallel-downloading`) |
 | Page enregistrée en `.mhtml` ou `.webarchive`, PDF avec options (marges, en-têtes, fond) | Formats d'archive et options d'impression à vérifier *(à confirmer)*. | Safari (`.webarchive`), Chrome (MHTML), Firefox (PDF) | ○ https://support.apple.com/guide/safari/welcome/mac |
-| Aperçu avant impression propre au navigateur | Lucium utilise la boîte du système *(à vérifier)*. | Chrome, Edge, Firefox | ○ https://support.google.com/chrome/answer/1069693 |
+| Aperçu avant impression propre au navigateur | Codé : « Imprimer » (⌘P) ouvre une feuille avec l’aperçu et les réglages (`src/renderer/PrintSheet.tsx`, `src/main/shell/print-sheet.ts`) ; la boîte du système reste proposée et sert seule pour un PDF. Pas encore essayé sur l’application lancée. | Chrome, Edge, Firefox | ○ https://support.google.com/chrome/answer/1069693 |
 | Reprise de session après plantage avec choix des onglets à rouvrir | Lucium rouvre la session ; la page « Restaurer » avec cases est à confirmer. | Firefox, Chrome, Vivaldi | ○ https://support.mozilla.org/kb/restore-previous-session |
 
 ## 11. Outils et ligne de commande
@@ -203,7 +203,6 @@ Les extensions personnelles sont un objectif du projet (`extensions-strategy`) :
 | Fonction | Pourquoi elle correspond au projet | Navigateur(s) qui l'ont | Source |
 |---|---|---|---|
 | Statistiques d'usage locales (temps par site et par espace) | Reste sur la machine, donc compatible avec « pas de télémétrie » ; **réserve** : le texte « Aucune statistique collectée » (`src/shared/i18n-fr.ts:661`) est à reformuler avant. | Non trouvé ailleurs | Détails : `~/Downloads/Lucium/c737/verif-23-a.md` et `verif-23-b.md` ; `src/shared/privacy-dashboard.ts:1-3` |
-| Notes liées au site entier, rappel automatique sur la page | Les notes d'une page ou d'un espace existent ; l'écart est le lien au site entier. | Vivaldi (notes avec lien de page) | ✓ https://vivaldi.com/desktop/ ; `src/shared/notes.ts:32` |
 
 ## 16. Top 10 final
 

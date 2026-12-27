@@ -96,14 +96,15 @@ export function appMenuAnchor(value: unknown, window: { width: number; height: n
  * What the interface asks of the menu of the application: where (`appMenuAnchor`), which menu of the bar drawn in the window (absent: the whole bar, as
  * the button ☰ asks), whether a text field of the interface has the keyboard, and whether a title of that bar has it. Anything that is not that opens nothing.
  */
-export function appMenuRequest(value: unknown, window: { width: number; height: number }): { x: number; y: number; menu?: number; field: boolean; title?: true } | null {
+export function appMenuRequest(value: unknown, window: { width: number; height: number }): { x: number; y: number; menu?: number; field: boolean; title?: true; short?: true } | null {
   const at = appMenuAnchor(value, window)
   if (!at) return null
-  const { menu, field, title } = value as { menu?: unknown; field?: unknown; title?: unknown }
+  const { menu, field, title, short } = value as { menu?: unknown; field?: unknown; title?: unknown; short?: unknown }
   if (field !== undefined && typeof field !== 'boolean') return null
   if (title !== undefined && typeof title !== 'boolean') return null
+  if (short !== undefined && typeof short !== 'boolean') return null
   const onTitle = title === true ? { title: true as const } : {}
-  if (menu === undefined) return { ...at, field: field === true, ...onTitle }
+  if (menu === undefined) return { ...at, field: field === true, ...onTitle, ...(short === true ? { short: true as const } : {}) }
   if (typeof menu !== 'number' || !Number.isInteger(menu) || menu < 0 || menu >= APP_MENU_TITLES.length) return null
   return { ...at, menu, field: field === true, ...onTitle }
 }
@@ -113,6 +114,14 @@ export function appMenuRequest(value: unknown, window: { width: number; height: 
  * in the toolbar (the strip at the window's top left in a split view) when the sidebar is hidden or folded into its column of icons.
  */
 export const sidebarHoldsMenu = (o: { sidebarVisible: boolean; docked: boolean; showToolbar: boolean }): boolean => !o.showToolbar || (o.sidebarVisible && !o.docked)
+
+type MenuFacts = { drawnMenuBar: boolean }
+
+/** Linux: whether the window keeps its bar of menus (Réglages › « Toujours afficher la barre des menus »). False where no bar is drawn in the window. */
+export const menuBarShown = (facts: MenuFacts, settings: { showMenuBar: boolean }): boolean => facts.drawnMenuBar && settings.showMenuBar
+
+/** Linux without its bar: the menus are under the button ☰, as on Windows (there the system's buttons over the page say so, `useControlsOverlay`). */
+export const menuButtonNeeded = (facts: MenuFacts, settings: { showMenuBar: boolean }): boolean => facts.drawnMenuBar && !settings.showMenuBar
 
 /** A strip of a split view, in the stage's coordinates (the strip of a pane is as wide as the pane and sits above it). */
 interface Strip {

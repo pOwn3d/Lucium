@@ -1259,10 +1259,12 @@ export type FeatureId = RegisteredFeature['id']
 // `blockTrackers` is named beside the boolean keys: it is typed optional (a state file of an older version may not carry it), so the keys of
 // the plain booleans do not hold it.
 export const NOT_OPTIONAL_SETTINGS: Partial<Record<BooleanSettingKey | 'blockTrackers', string>> = {
+  softwareDrawing: 'recours quand l’affichage est abîmé (désactivé par défaut), pas une fonction : Lucium dessine sans la carte graphique à partir du lancement suivant ; désactivé, rien n’est écrit',
   saverStillVideo: 'option du fond vidéo d’un espace : image fixe quand l’énergie est économisée (activée par défaut) ; coupée, la vidéo continue de tourner, et sans espace à vidéo rien ne tourne ni ne lit l’énergie',
   fullscreenOwnSpace: 'option du plein écran (macOS, coupée par défaut, réglages des fenêtres) : la page en plein écran part dans son propre Space ; coupée, aucune page n’est préparée et aucune fenêtre ni minuterie n’existe',
   profileCopyBeforeUpdate: 'option de l’installation d’une mise à jour par Lucium (pas le .deb) : une copie datée du profil, bornée (2 Go, les deux plus récentes gardées), est faite à l’instant de l’installation seulement ; rien ne tourne entre-temps, rien n’est envoyé, et coupée, rien n’est copié',
   autoPictureInPictureCalls: 'option de l’image dans l’image (`auto-pip`) : quitter l’onglet d’un appel en cours ouvre la fenêtre flottante ; aucun coût au repos',
+  videoPill: 'option de l’image dans l’image (activée par défaut) : le bouton « Fenêtre flottante » au survol d’une vidéo ; coupée, aucun script n’est injecté dans les pages (`pageToolsFor`, `video-pill.test.ts`), activée, un écouteur de souris par page web, jamais en onglet privé ni en fenêtre privée',
   sitePictureInPictureInLucium: 'option de l’image dans l’image (`media-player`, `auto-pip`) : le bouton du site ouvre la fenêtre flottante de Lucium plutôt que celle du système ; un test quand le pont multimédia entend le bouton, rien ne tourne de plus ni de moins, et sans le pont (fonction `media-player` coupée) le bouton garde la fenêtre du système',
   pdfBackground: 'option de « Enregistrer en PDF avec l’adresse » (`pdf-with-source`) : imprime ou non le fond des pages, sans rien coûter de plus ; sans effet quand la fonction est coupée',
   translateSystemEngine: 'option de la traduction locale (`translate-local`) : choisit si macOS traduit d’abord les paires installées, sans rien coûter de plus ; coupée, la fonction passe par Bergamot ou un glossaire',
@@ -1323,6 +1325,9 @@ export const NOT_OPTIONAL_SETTINGS: Partial<Record<BooleanSettingKey | 'blockTra
   siteDataAutoClose: 'mémoire des cases du panneau « Effacer les données du site », pas une fonction',
   siteDataNotify: 'option de « Effacer les données du site » (Réglages › Vie privée et sécurité) : une notification après un effacement sans le panneau, rien ne tourne',
   welcomeDone: 'mémoire de l\'ancienne feuille de bienvenue, pas une fonction',
+  showMenuBar: 'Linux : affichage de la barre des menus dans la fenêtre, pas une fonction',
+  roundedWindow: 'protection contre l’empreinte numérique, dessinée avec elle dans Vie privée et sécurité (groupe « Taille de la fenêtre »)',
+  roundedWindowFullscreen: 'option de « Fenêtre à taille arrondie » : sans effet quand celle-ci est désactivée',
   fingerprintStrict: "option de la protection contre l'empreinte numérique (fingerprint) : chiffres plus stricts, sans effet quand celle-ci est désactivée",
   fingerprintGenericLocale: "option du mode strict de la protection contre l'empreinte numérique (fingerprint) : fuseau UTC et langue en-US demandés au moteur par les sessions du protocole que la protection tient déjà sur les pages ; coupée par défaut, sans effet quand le mode strict est désactivé",
 }

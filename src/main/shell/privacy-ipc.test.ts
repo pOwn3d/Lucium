@@ -24,7 +24,7 @@ function setup(options: { private?: boolean; cookieManager?: boolean; trusted?: 
   } as unknown as Browser
   const store = { get: () => ({ settings: { ...defaultSettings(), cookieManager: options.cookieManager !== false } }) }
   const guard = vi.fn(() => options.trusted !== false)
-  registerPrivacyIpc(ipc, guard, browser, store as never, () => void calls.push('private window'))
+  registerPrivacyIpc(ipc, guard, browser, store as never, (url) => void calls.push(url === undefined ? 'private window' : `private window ${url}`))
   const call = (channel: string, ...args: unknown[]) => handlers.get(channel)!({ sender: {} }, ...args)
   return { call, calls, guard }
 }
@@ -102,5 +102,17 @@ describe('the proxy test and the private tab', () => {
     const untrusted = setup({ trusted: false })
     untrusted.call(Channel.newPrivateWindow)
     expect([...inPrivate.calls, ...untrusted.calls]).toEqual([])
+  })
+})
+
+describe('a private window on an address (⌥↵ of the command bar)', () => {
+  it('opens for a web address only: no words, no other scheme, nothing that is not text', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const { call, calls } = setup()
+    await call(Channel.newPrivateWindow, 'https://exemple.org/a')
+    for (const bad of ['chat noir', 'file:///etc/hosts', 'javascript:alert(1)', 42, `https://${'a'.repeat(70_000)}`]) await call(Channel.newPrivateWindow, bad)
+    expect(calls).toEqual(['private window https://exemple.org/a'])
+    expect(warn).toHaveBeenCalledTimes(5)
+    warn.mockRestore()
   })
 })

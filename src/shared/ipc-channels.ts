@@ -41,6 +41,10 @@ export const Channel = {
   showAppMenu: 'lucium:show-app-menu',
   setPhonePreview: 'lucium:set-phone-preview',
   togglePhonePreview: 'lucium:toggle-phone-preview',
+  setShieldAt: 'lucium:set-shield-at',
+  /** « Surveiller la page actuelle » of the Settings: no argument, the main process reads the tab on screen. */
+  watchCurrentPage: 'lucium:watch-current-page',
+  restartForGraphics: 'lucium:restart-for-graphics',
   downloadAction: 'lucium:download-action',
   /** A finished download dragged out of the window: its id, never a path. */
   dragDownload: 'lucium:drag-download',
@@ -51,6 +55,9 @@ export const Channel = {
   answerDialog: 'lucium:answer-dialog',
   answerLeave: 'lucium:answer-leave',
   answerAsk: 'lucium:answer-ask',
+  printPreview: 'lucium:print-preview',
+  printPlace: 'lucium:print-place',
+  printAct: 'lucium:print-act',
   answerShare: 'lucium:answer-share',
   shareThumbnails: 'lucium:share-thumbnails',
   hotEdge: 'lucium:hot-edge',
@@ -157,6 +164,7 @@ export const Channel = {
   importUndo: 'lucium:import-undo',
   openDiskAccessSettings: 'lucium:open-disk-access-settings',
   findReplace: 'lucium:find-replace',
+  findEditable: 'lucium:find-editable',
   translateText: 'lucium:translate-text',
   /** Local page translation (Page › Traduire cette page…): one request of the panel, one view back (see shared/translate-local.ts). */
   translate: 'lucium:translate',
@@ -220,6 +228,7 @@ export const Channel = {
   splitDrag: 'lucium:split-drag',
   splitDrop: 'lucium:split-drop',
   cycleIndex: 'lucium:cycle-index',
+  openAppMenu: 'lucium:open-app-menu',
   windowFocus: 'lucium:window-focus',
   cycleKey: 'lucium:cycle-key',
   keyboardLayout: 'lucium:keyboard-layout',

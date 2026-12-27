@@ -110,6 +110,8 @@ describe('the texts of the interface', () => {
   const WRITTEN_KEYS = new Set([
     // Keys that are not commands of the table: the editors of the annotation and of the notes, the find panel, the fixed entries of the menus.
     'annotate-sheet.annuler-la-derniere-annotation-z', 'annotate-sheet.retablir-z', 'annotate-sheet.retablir-l-annotation-z', 'find-replace.remplacer-toutes-les-occurrences', 'panels.occurrence-precedente',
+    // The line under the find field: Return and its reverse are fixed; the keys of « next » and « previous » are variables, as the user set them.
+    'panels.aide-recherche',
     'annotate-sheet.au-clavier', 'boost-editor.tab-indente-sortie',
     'notes.gras', 'notes.italique', 'notes.liste-de-taches', 'notes.lien', 'notes.cmd-clic-pour-ouvrir-url', 'notes.cmd-clic-pour-ecrire-a', 'notes.le-markdown-se-met-en-forme',
     'space-manage.descendre-aide', 'space-manage.monter-aide', 'space-manage.glissez-une-ligne', 'settings.rechercher-un-reglage-f-ou', 'settings.raccourci-recherche',
@@ -119,6 +121,8 @@ describe('the texts of the interface', () => {
     'tab-card.clavier',
     // The fixed keys of a chip of « Personnaliser la barre d’outils », not commands of the table.
     'toolbar-layout.keys',
+    // The fixed keys that reorder the sites in the sheet of a work view, not commands of the table.
+    'work-view.reordonner',
     // The paste key of the system, said after the report was copied.
     'problem-report.collez',
     'guide.quitter', 'guide.quitter-sujet', 'features.demande-une-confirmation-avant-q',

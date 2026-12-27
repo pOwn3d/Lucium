@@ -6,24 +6,21 @@
 import { useState } from 'react'
 import { BUILTIN_BANGS } from '@shared/bangs'
 import type { UiSnapshot } from '@shared/ipc'
-import { COMMAND_BAR_SHAPES, COMMAND_BAR_SIZES, COMMAND_BAR_WIDTH_PERCENT_MAX, COMMAND_BAR_WIDTH_PERCENT_MIN, COMMAND_BAR_WIDTH_PERCENT_STEP, SEARCH_ENGINES, type CommandBarShape, type CommandBarSize, type Settings, type SiteSearch } from '@shared/model'
+import { COMMAND_BAR_SHAPES, COMMAND_BAR_SIZES, SEARCH_ENGINES, type CommandBarShape, type CommandBarSize, type Settings, type SiteSearch } from '@shared/model'
 import { activeProfileId } from '@shared/profiles'
-import { restoreDefaultSiteSearches, sameSiteSearches, groupSiteSearches, planSiteShortcuts, siteSearchProblemText, SITE_SEARCHES_MAX } from '@shared/site-search'
+import { restoreDefaultSiteSearches, sameSiteSearches, listedSiteSearches, planSiteShortcuts, siteSearchProblemText, SITE_SEARCHES_MAX } from '@shared/site-search'
 import { ArcDialog } from './ArcDialog'
 import { EngineRows } from './CurrentProfileSettings'
 import { OmniboxKeywordSettings } from './KeyExtSettings'
 import { Check, Group, Row, Subpage, SubpageEntry, type DrawsRows } from './settings-parts'
 import { Select } from './ui/Select'
-import { Segmented } from './ui/controls'
+import { SearchField, Segmented } from './ui/controls'
 import { t, tp } from '@shared/i18n'
 
 interface PaneProps {
   snapshot: UiSnapshot
   update: (patch: Partial<Settings>) => void
 }
-
-/** Where the slider of the width stands while no share is chosen (« Auto » is 46 %, the nearest step is 45). */
-const BAR_WIDTH_PERCENT_START = 45
 
 /**
  * « Rétablir les recherches par défaut », under the list of the searches of a site: after a question, the default searches that are not in the list come
@@ -81,8 +78,7 @@ const BAR_SIZE_NAME: Record<CommandBarSize, () => string> = {
   s: () => t('search-settings.petite-s'),
   m: () => t('search-settings.moyenne-m'),
   l: () => t('search-settings.grande-l'),
-  xl: () => t('search-settings.tres-grande-xl'),
-  xxl: () => t('search-settings.immense-xxl')
+  xl: () => t('search-settings.tres-grande-xl')
 }
 const BAR_SHAPE_NAME: Record<CommandBarShape, () => string> = {
   balanced: () => t('search-settings.equilibree'),
@@ -146,6 +142,7 @@ export function SearchSettings({ snapshot, update }: PaneProps) {
 export function CommandBarSettings({ snapshot, update }: PaneProps) {
   const { settings } = snapshot.state
   const [draft, setDraft] = useState({ keyword: '', name: '', url: '' })
+  const [needle, setNeedle] = useState('')
   // Said under the form while the button is grey: the user had to guess that the address needed `%s`.
   // A full list is said before anything is typed.
   // The keyword field takes several keywords, separated by commas: one search each, with the same name and address.
@@ -164,29 +161,13 @@ export function CommandBarSettings({ snapshot, update }: PaneProps) {
       {/* The card of the bar, at the size and in the shape one wants: the bar reads them when it opens (shared/command-bar.ts, `barBox`) and never goes beyond the window. */}
       <Group title={t('search-settings.apparence-de-la-barre-de-commandes')}>
         <Row settingKey="commandBarSize" label={t('search-settings.taille')} hint={t('search-settings.agrandit-ou-reduit-la-barre-de-commandes')} more={t('search-settings.hint-taille')}>
-          {/* Named steps, from « Compacte » to « Maximale »: the width in « Auto » and the text follow together. */}
+          {/* Named steps, from « Compacte » to « Très grande »: the width and the text follow together. */}
           <Segmented<CommandBarSize>
             label={t('search-settings.taille-de-la-barre-de-commandes')}
             value={settings.commandBarSize}
             options={COMMAND_BAR_SIZES.map((size) => ({ value: size, label: BAR_SIZE_NAME[size]() }))}
             onChange={(commandBarSize) => update({ commandBarSize })}
           />
-        </Row>
-        {/* « Auto » (46 % of the page area) or a share of it; « Rétablir » has its own place beside the label, the value its own 56 px cell, so that nothing moves. */}
-        <Row resetBeside settingKey="commandBarWidthPercent" label={t('search-settings.largeur-en-pourcentage')} hint={t('search-settings.hint-largeur-pourcentage')} more={t('search-settings.more-largeur-pourcentage')}>
-          <input
-            type="range"
-            className="ui-scale-slider"
-            aria-label={t('search-settings.largeur-en-pourcentage')}
-            min={COMMAND_BAR_WIDTH_PERCENT_MIN}
-            max={COMMAND_BAR_WIDTH_PERCENT_MAX}
-            step={COMMAND_BAR_WIDTH_PERCENT_STEP}
-            value={settings.commandBarWidthPercent || BAR_WIDTH_PERCENT_START}
-            onChange={(e) => update({ commandBarWidthPercent: Number(e.target.value) })}
-          />
-          <span className="ui-scale-value bar-width-value" aria-live="polite">
-            {settings.commandBarWidthPercent === 0 ? t('search-settings.largeur-selon-la-taille') : t('resources.pourcent', { n: settings.commandBarWidthPercent })}
-          </span>
         </Row>
         <Row settingKey="commandBarShape" label={t('search-settings.forme')} hint={t('search-settings.hint-forme')}>
           <Select<CommandBarShape>
@@ -207,9 +188,13 @@ export function CommandBarSettings({ snapshot, update }: PaneProps) {
       </Group>
 
       <Subpage id="sitesearches">
+      <div className="site-searches-filter">
+        <SearchField label={t('search-settings.chercher-un-mot-cle')} placeholder={t('search-settings.chercher-un-mot-cle')} value={needle} onChange={setNeedle} />
+      </div>
       <Group title={t('search-settings.recherche-dans-un-site')} keys={['siteSearches']} footnote={t('settings-profiles.tapez-le-mot-cle-seul-pour-ouvrir-le-site-ou')} more={t('settings-profiles.recherche-dans-un-site-tapez-le-mot-cle-puis')}>
         {settings.siteSearches.length === 0 && <div className="pref-row pref-message">{t('settings-profiles.aucune-recherche')}</div>}
-        {groupSiteSearches(settings.siteSearches).map((search) => (
+        {settings.siteSearches.length > 0 && listedSiteSearches(settings.siteSearches, needle).length === 0 && <div className="pref-row pref-message" role="status">{t('search-settings.aucun-mot-cle-trouve')}</div>}
+        {listedSiteSearches(settings.siteSearches, needle).map((search) => (
           <Row
             key={search.keywords[0]}
             label={

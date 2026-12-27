@@ -14,7 +14,8 @@ import type { ReaderThemeChange, ReaderThemeRef } from '@shared/reader-theme'
 import type { ReaderThemeState } from '@shared/reader-theme-panel'
 import type { Submission } from '@shared/passwords'
 import type { ShareChoice, ShareTab } from '@shared/display-media'
-import type { DrawnEntry } from '@shared/page-menu'
+import type { DrawnEntry, Box } from '@shared/page-menu'
+import type { PictureInPictureOutcome } from './port-media'
 
 /** What the user answered in the picker of what to share: the source picked, and whether the box for the sound of the computer was left ticked. */
 export interface ShareAnswer {
@@ -70,6 +71,8 @@ export interface PageUpdate {
 
 /** The entries the page's own menu may add to the usual ones: each is a web tool the settings switched on, asked for every time the menu opens. */
 export interface PageMenuOptions {
+  /** A private window: no video floats out of it, so its menu offers none. */
+  noFloatingVideo?: boolean
   /** "Code QR de ce lien" on a link. */
   qrCode: boolean
   /** "Lire la sélection à voix haute" on selected text. */
@@ -93,6 +96,8 @@ export interface DrawnPageMenu {
   entries: DrawnEntry[]
   /** Where the pointer was, or the button the menu hangs from, in the coordinates of the window's content. */
   at: { x: number; y: number; align?: 'end'; above?: true }
+  /** The box the menu stays in, in the same coordinates: the page it was opened on. Without it, the whole window. */
+  within?: Box
   /** The name of the menu, for screen readers. */
   label: string
   /** The entry `id` was chosen (the shell checked that the menu has it). */
@@ -254,6 +259,8 @@ export interface PageEvents {
   fileWanted?(accept: string, multiple: boolean, fresh: boolean): boolean
   /** Which web tools the page carries, asked when a new document is ready (the site of the page may be one the gestures are left out of). */
   pageTools?(): PageTools
+  /** « Fenêtre flottante » in the menu of a video; `framed` floats the clicked one where only its own frame reaches it. */
+  floatVideo?(framed?: () => Promise<PictureInPictureOutcome>): void
   /** Which entries the page's menu adds (see `PageMenuOptions`); absent: none. */
   menuOptions?(): PageMenuOptions
   /** Whether the interface needs to know that a page has an article (the toolbar draws « Mode lecture »). */

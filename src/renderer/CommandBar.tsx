@@ -2,14 +2,15 @@ import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, use
 import { Marked, PageTextMeta } from './PageContentResults'
 import type { PageMatch } from '@shared/page-index'
 import { gotoTabCommand } from '@shared/little-picker'
-import { actionToDispatch, bookmarkCandidates, BAR_WIDTH, barBoxFor, barLayout, candidateDispatches, candidateHint, candidatePreview, keyParts, completedRow, footReminders, groupCandidates, withPageText, groupStarts, groupTitle, BAR_FILTERS, hasPreview, inScope, littleCandidates, littleGroupStarts, newTabOf, nextBarFilter, omniboxFor, omniboxRowFor, rowSpaceName, typedStaysPrivate, inlineCompletion, rankCandidates, resultAtEdge, scopeSiteFor, splitScope, suggestionQuery, usageKey, windowSidebarChangeOf, type BarScope, type Candidate, type FootReminder } from '@shared/command-bar'
+import { actionToDispatch, bookmarkCandidates, BAR_WIDTH, barBoxFor, barLayout, candidateDispatches, candidateHint, candidatePreview, keyParts, completedRow, footReminders, groupCandidates, withPageText, groupStarts, groupTitle, BAR_FILTERS, hasPreview, inScope, littleCandidates, littleGroupStarts, newTabOf, nextBarFilter, omniboxFor, omniboxRowFor, rowSpaceName, typedStaysPrivate, inlineCompletion, rankCandidates, resultAtEdge, scopeSiteFor, splitScope, suggestionQuery, usageKey, shortEmptyList, nothingOfYours, withPrivateCommands, windowSidebarChangeOf, type BarScope, type Candidate, type FootReminder } from '@shared/command-bar'
 import { DISCOVER_REQUEST } from '@shared/discover'
 import type { OmniboxAnswer } from '@shared/omnibox'
 import type { CommandBarMode } from '@shared/ipc'
 import { commandHeld } from '@shared/keybindings'
-import { ariaKeyShortcut, commandPress, platformOf } from '@shared/platform'
+import { ariaKeyShortcut, commandPress, formatAcceleratorFor, platformOf } from '@shared/platform'
 import type { HistoryEntry, SiteSearch } from '@shared/model'
 import { copyableUrl } from '@shared/copy-url'
+import { displayAddress } from '@shared/internal-page'
 import { activeTab } from '@shared/sidebar'
 import { splitPartnerFor } from '@shared/split-partner'
 import { activeProfileId } from '@shared/profiles'
@@ -84,6 +85,8 @@ const KEY_RETURN = (
     <path d="M13 3v5a2 2 0 0 1-2 2H3M6 7l-3 3 3 3" />
   </svg>
 )
+/** No text selected in the field (a completion still selected counts as typed text the person did not select). */
+const nothingSelected = (field: HTMLInputElement): boolean => field.selectionStart === field.selectionEnd || field.classList.contains('completing')
 const goesSomewhere = (c: Candidate) => c.kind === 'tab' || c.kind === 'space' || c.kind === 'archived' || c.kind === 'workview'
 
 /**
@@ -123,6 +126,8 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
   // The « Privé » mode, and the last thing said about it (a screen reader hears it; a refusal is on screen too). Never remembered: the bar starts without it.
   const [privateWanted, setPrivateWanted] = useState(false)
   const [privateSaid, setPrivateSaid] = useState<'on' | 'off' | 'refused' | null>(null)
+  // « Tout voir » was chosen: the list shown before anything is typed is the whole one.
+  const [showAll, setShowAll] = useState(false)
   // A page picked for the right pane that no tab can be opened for: the bar stays open and says so, as it does for a private line.
   const [splitRefused, setSplitRefused] = useState(false)
   // What the copy and the paste last did, for a moment (bar-clipboard.ts); the clock that takes it away stops with the bar.
@@ -151,6 +156,7 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
     setPicked(false)
     setPrivateWanted(false)
     setPrivateSaid(null)
+    setShowAll(false)
   }, [initial, mode])
   // The field is drawn once the state has come (below, `if (!snapshot) return null`): the focus and the selection wait for it, so an address
   // the bar opens on (the page on screen) is selected whole, ready for ⌘C or to be replaced by ⌘V.
@@ -346,13 +352,17 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
     }
     // A bar opened for a new tab (⌘T, new window, split view) opens a new tab with what is typed; the open tabs follow in the list (setting `goToOpenTab` brings back the switch to an open tab).
     const found = rankCandidates(lookFor, snapshot.state, history, suggestions, snapshot.extensions, { private: snapshot.private === true, windows: snapshot.windows, platform, newTab: privateOn || mode === 'new' || mode === 'split', ...(snapshot.windowSidebar ? { windowSidebar: snapshot.windowSidebar } : {}), ...(proposed && !privateOn ? { omnibox: proposed } : {}) })
-    if (barScope === null) return found
+    if (barScope === null) {
+      if (lookFor.trim() === '') return showAll || little ? found : shortEmptyList(found)
+      const window = !little && mode !== 'split' && snapshot.private !== true
+      return withPrivateCommands(found, lookFor, { window: window && !privateOn, mode: canPrivate })
+    }
     // Narrowed to a genre: its lines only. The history has no line of its own while nothing is typed (the ranking lists it only for a text), so the recent pages are the list.
     if (barScope === 'history' && lookFor.trim() === '') return history.slice(0, HISTORY_RECENT).map((h): Candidate => ({ kind: 'history', id: `history:${h.url}`, label: h.title || h.url, detail: t('cmd.history-host', { host: hostOf(h.url) }), url: h.url }))
     // The bookmarks have the room of a list of their own, not the four lines they get among the other genres.
     if (barScope === 'bookmarks') return bookmarkCandidates(lookFor, snapshot.state, snapshot.private === true, BOOKMARKS_SHOWN)
     return inScope(found, barScope)
-  }, [snapshot, query, lookFor, barScope, history, suggestions, scope, little, mode, platform, privateOn, proposed])
+  }, [snapshot, query, lookFor, barScope, history, suggestions, scope, little, mode, platform, privateOn, proposed, showAll, canPrivate])
   const offered = useMemo(() => (privateOn ? ranked.filter(listedInPrivateMode) : ranked), [privateOn, ranked])
   // Narrowed to a genre, no letters are completed: the field holds a prefix and a search, not an address.
   const completion = typing && barScope === null ? inlineCompletion(query, offered) : null
@@ -368,7 +378,7 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
   // The titles of the groups: those of the mini window's bar (open tabs, suggestions), or the genres of the bar of the main window.
   const groups = useMemo(() => (little ? (scope ? candidates.map(() => null) : littleGroupStarts(candidates)) : groupStarts(candidates)), [little, scope, candidates])
   // The mini window keeps its « Suggestions » title before anything is typed, with one line that says why it is empty.
-  const noSuggestionYet = little && !scope && query.trim() === '' && !groups.some((group) => group === 'suggestions')
+  const noSuggestionYet = little && !scope && query.trim() === '' && !groups.some((group) => group === 'suggestions' || group === 'history')
   // Where the page the mini window opens will go: the space the main window is on (the one ⌘O opens it in).
   const targetSpace = snapshot?.state.spaces.find((s) => s.id === snapshot.state.activeSpaceId) ?? snapshot?.state.spaces[0]
   // The list shows five rows: the arrows must bring the highlighted one into view.
@@ -420,9 +430,6 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
   // The address « Copier l'adresse » takes: the whole one of the page the bar is over (⌘L), as « Copier l'URL » gives it. None for another bar or a page with no address.
   const pageUrl = !little && mode === 'current' ? activeTab(snapshot.state)?.url : undefined
   const pageAddress = pageUrl ? copyableUrl(pageUrl, snapshot.state.settings.stripCopiedLinks) : null
-  const copyPageAddress = (address: string): void => {
-    void copyFromBar(api(), '', address).then((notice) => clock.current?.say(notice.kind === 'copied' ? { kind: 'copied', button: true } : notice))
-  }
   // « Coller et aller »: the clipboard is read now, on the click, and its text goes where ↩ would send it typed.
   const pasteAndGo = (): void => {
     void pasteToBar(api()).then((result) => ('notice' in result ? clock.current?.say(result.notice) : void go(result.text)))
@@ -451,6 +458,10 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
     if (privateOn && c.kind !== 'tab' && refusedInPrivate(c, snapshot.state)) return setPrivateSaid('refused')
     if (privateOn && opensPrivately(c, snapshot.state)) return submitPrivately(privatePageOf(c, snapshot.state)!)
     switch (c.kind) {
+      case 'more':
+        setShowAll(true)
+        setSelected(0)
+        return
       case 'open':
       case 'history':
         // Remember the pick: pages chosen often rank higher next time.
@@ -551,6 +562,14 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
         }
         // As the button of the head: the bar goes when the address is sent, and stays to say why nothing was.
         if (c.action === 'paste-and-go') return pasteAndGo()
+        if (c.action === 'open-private-window') {
+          if (c.url) openPrivateWindow(c.url)
+          return
+        }
+        if (c.action === 'private-mode') {
+          setQuery('')
+          return setPrivateMode(true)
+        }
         if (c.action === 'create-shortcut' && c.url) return act.openOverlay({ panel: 'shortcut', url: c.url, title: hostOf(c.url) })
         if (c.action === 'clear-site-data') return act.openOverlay({ panel: 'sitedata' })
         if (c.action === 'clear-site-cache') {
@@ -694,6 +713,12 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
     api().closeOverlay()
   }
 
+  /** The typed address in a new private window: the bar goes first. */
+  const openPrivateWindow = (url: string): void => {
+    api().closeOverlay()
+    api().newPrivateWindow(url)
+  }
+
   /** ⇧⌘C: the address of the line, as "Copier l'URL" gives it. The bar stays, and says it as « Copier » does. */
   const copyRowAddress = (address: string) => {
     void copyFromBar(api(), '', copyableUrl(address, snapshot.state.settings.stripCopiedLinks)).then((notice) => clock.current?.say(notice))
@@ -713,6 +738,10 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
     setPicked(false)
     input.current?.focus()
   }
+
+  // The address « Ouvrir dans une fenêtre privée » (⌥↵) would open, while that line is listed.
+  const privateWindowLine = candidates.find((c) => c.kind === 'action' && c.action === 'open-private-window')
+  const privateWindowAddress = privateWindowLine?.kind === 'action' ? (privateWindowLine.url ?? null) : null
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (privateSaid === 'refused') setPrivateSaid(null)
@@ -757,6 +786,22 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
       // ⇧↩: the first result of the search, not the results page; commas open several.
       if (privateOn) submitPrivately(query, true)
       else api().submitUrl(query, mode, true)
+    } else if (e.key === 'Enter' && e.altKey && privateWindowAddress !== null) {
+      openPrivateWindow(privateWindowAddress)
+    } else if (e.key === 'Enter' && commandHeld(e, platform) && little) {
+      // ⌘↩ in a mini window: the page goes to the main window.
+      const c = candidates[selected]
+      const address = c?.kind === 'open' || c?.kind === 'history' ? c.url : c?.kind === 'suggestion' ? c.query : c ? null : query.trim() || null
+      if (address === null) return run(c)
+      api().littleAction(little.id, `main:${address}`)
+    } else if (e.key === 'c' && commandHeld(e, platform) && !e.shiftKey && !e.altKey) {
+      // ⌘C with nothing selected in the field: the address of the line, else of the page the bar is over. With the whole address of that page
+      // selected (⌘L), it is that address, cleaned as « Copier l'URL » gives it. Any other selection stays the field's.
+      const field = e.currentTarget as HTMLInputElement
+      const wholePage = field.selectionStart === 0 && field.selectionEnd === field.value.length && !!pageUrl && (field.value === pageUrl || field.value === displayAddress(pageUrl))
+      const address = nothingSelected(field) ? (currentAddress ?? pageAddress) : wholePage ? pageAddress : null
+      if (address === null) return
+      copyRowAddress(address)
     } else if (e.key === 'Enter' && commandHeld(e, platform) && !little && candidates[selected]) {
       // ⌘↩ (Ctrl+Enter away from macOS): the page of the line in a new tab, whatever Enter does on it.
       openInNewTab(candidates[selected]!)
@@ -789,14 +834,19 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
     !little && c?.kind === 'tab' && opensAsAddress(c.url) && snapshot.state.tabs.find((x) => x.id === c.tabId)?.spaceId !== snapshot.state.activeSpaceId
   // Whether ↩ on the highlighted line makes a private tab: its hint, its key cap and the foot say so.
   const privateRow = (c: Candidate | undefined): boolean => privateOn && !!c && opensPrivately(c, snapshot.state)
-  const hintOf = (c: Candidate): string => (privateRow(c) ? t('cmd.ouvrir-en-prive') : candidateHint(c))
+  // A calculation says what ↵ does with its answer (« ↵ copier 87 »): the key is in the words, so no key cap follows.
+  const copies = (c: Candidate): boolean => c.kind === 'calc' || c.kind === 'convert'
+  const hintOf = (c: Candidate): string => (privateRow(c) ? t('cmd.ouvrir-en-prive') : c.kind === 'calc' || c.kind === 'convert' ? t('cmd.copier-valeur', { value: c.copy }) : candidateHint(c))
   // The filters of the row, in the order of `BAR_FILTERS` (« Tout », then the genres); the genre the bar is narrowed to is the one pressed.
   const FILTER_LABEL: Record<BarScope, string> = { tabs: t('cmd.filtre-onglets'), bookmarks: t('cmd.filtre-signets'), history: t('cmd.filtre-historique'), commands: t('cmd.filtre-commandes') }
-  const filters = BAR_FILTERS.map((id) => ({ id, label: id === null ? t('cmd.filtre-tout') : FILTER_LABEL[id] }))
+  const openTabs = snapshot.state.settings.suggestTabs ? snapshot.state.tabs.length : 0
+  const filters = BAR_FILTERS.map((id) => ({ id, label: id === null ? t('cmd.filtre-tout') : FILTER_LABEL[id], count: id === 'tabs' ? openTabs : 0 }))
   // An address typed in full opens a new tab with Enter; the tab already on it is the next line.
   const addressWithTab = candidates[0]?.kind === 'open' && candidates[0].search !== true && candidates.some((c) => c.kind === 'tab')
+  // A page or an address shows its two actions on its own line, when they differ: over the page on screen, ↵ goes there and ⌘↵ opens a new tab.
+  const rowActions = (c: Candidate | undefined): boolean => !little && mode === 'current' && !privateOn && (c?.kind === 'history' || (c?.kind === 'open' && c.search !== true))
   // The three reminders of the foot (design handoff § 7), for the highlighted line.
-  const reminders = footReminders({ split: mode === 'split', privateLine: privateRow(current) || (privateOn && !current), addressWithTab, elsewhere: elsewhere(current), onTab: current?.kind === 'tab' && opensAsAddress(current.url), newTab: current?.kind !== 'tab' })
+  const reminders = footReminders({ split: mode === 'split', privateLine: privateRow(current) || (privateOn && !current), addressWithTab, elsewhere: elsewhere(current), onTab: current?.kind === 'tab' && opensAsAddress(current.url), newTab: current?.kind !== 'tab', rowActions: rowActions(current) })
   const REMINDER: Record<FootReminder, { keys: string; text: string }> = {
     open: { keys: '↵', text: t('cmd.pied-ouvrir') },
     'open-right': { keys: '↵', text: t('cmd.pied-ouvrir-a-droite') },
@@ -806,6 +856,7 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
     'join-tab': { keys: '↓ ↵', text: t('cmd.pied-rejoindre-l-onglet-deja-ouvert') },
     'new-tab': { keys: addressWithTab ? '↵' : commandPress('↵', platform), text: t('cmd.pied-nouvel-onglet') },
     'next-filter': { keys: '⇥', text: t('cmd.pied-filtre-suivant') },
+    'copy-address': { keys: commandPress('C', platform), text: t('cmd.pied-adresse-a-copier') },
     close: { keys: t('cmd.echap'), text: t('cmd.pied-fermer') }
   }
 
@@ -851,7 +902,7 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
         )}
         <input
           ref={input}
-          className="palette-input"
+          className={tail ? 'palette-input completing' : 'palette-input'}
           value={query + tail}
           placeholder={scope ? t('cmd.search-on', { name: scope.name }) : privateOn ? t('cmd.prive-invite') : mode === 'split' && !little ? t('cmd.quelle-page-a-droite') : placeholder()}
           // A combobox: the arrows move through the results, and the one chosen is what a screen reader reads (the focus stays in the field).
@@ -875,25 +926,29 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
           }}
           onKeyDown={onKeyDown}
         />
+        {little && targetSpace && (
+          <span className="cb-space-pill" aria-hidden="true">{`${targetSpace.emoji} ${targetSpace.name}`.trim()}</span>
+        )}
         {little ? (
           <button className="palette-close" title={t('cmd.fermer-la-fenetre-echap')} aria-label={t('cmd.fermer-la-fenetre-echap')} onClick={dismiss}>
             <SizedIcon name="close" size={10} />
           </button>
         ) : (
-          <BarClipboardButtons notice={clip} onCopy={pageAddress === null ? null : () => copyPageAddress(pageAddress)} onPasteAndGo={pasteAndGo} />
+          <BarClipboardButtons notice={clip} onPasteAndGo={pasteAndGo} />
         )}
       </div>
       {!little && (
-        <div className={canPrivate ? 'cb-chips has-private' : 'cb-chips'}>
+        <div className={overPrivateTab || privateOn ? 'cb-chips has-private' : 'cb-chips'}>
           {/* The filters, as plain text buttons: « Tout », then the genres. `>`, `@`, `*` and `^` (or the words `@bookmarks`, `@history`) may also be typed first, `#` is the tag of a bookmark, and ⇥ goes to the next one. */}
           <div className="cb-genres" role="group" aria-label={t('cmd.filtrer-par-type')}>
-            {filters.map(({ id, label }) => (
+            {filters.map(({ id, label, count }) => (
               <button key={id ?? 'all'} type="button" aria-pressed={barScope === id} onMouseDown={(e) => e.preventDefault()} onClick={() => chooseFilter(id)}>
                 {label}
+                {count > 0 && <span className="cb-n">{` · ${count}`}</span>}
               </button>
             ))}
           </div>
-          {canPrivate && <PrivateModeButton on={privateOn} onToggle={() => setPrivateMode(!privateOn)} keys={privatePress(platform)} tab={overPrivateTab} />}
+          {(overPrivateTab || privateOn) && <PrivateModeButton on={privateOn} onToggle={() => setPrivateMode(!privateOn)} keys={privatePress(platform)} tab={overPrivateTab} />}
           {/* What the bar says of what it just did: shown for a problem, said for the rest. */}
           <BarNotice notice={clip} />
         </div>
@@ -926,7 +981,7 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
         )}
         {/* How many lines the list has, said when it changes: the list is drawn without a word to a screen reader, whose focus stays in the field. Not on screen. */}
         <span className="cb-count" role="status">
-          {tp('cmd.count-resultats', candidates.length)}
+          {!little && !scope && barScope === null && nothingOfYours(lookFor, candidates) ? `${tp('cmd.count-resultats', candidates.length)} ${t('cmd.rien-chez-vous')}` : tp('cmd.count-resultats', candidates.length)}
         </span>
         {(candidates.length > 0 || noSuggestionYet) && (
           <ul className="results" ref={list} id="cb-results" role="listbox" aria-label={t('cmd.resultats')}>
@@ -940,7 +995,7 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
                   {/* "Onglets ouverts" / "Suggestions" in the mini window's bar, the genres ("Onglets ouverts", "Signets", "Historique"…) in the main one: the title before the first row of each. */}
                   {group && (
                     <li className="group-title" role="presentation" aria-hidden="true">
-                      {little ? (group === 'tabs' ? t('littlearc.onglets-ouverts') : t('littlearc.suggestions')) : groupTitle(group as Parameters<typeof groupTitle>[0], lookFor)}
+                      {little ? (group === 'tabs' ? (targetSpace ? t('littlearc.onglets-ouverts-espace', { space: targetSpace.name }) : t('littlearc.onglets-ouverts')) : group === 'history' ? t('cmd.groupe-historique') : t('littlearc.suggestions')) : groupTitle(group as Parameters<typeof groupTitle>[0], lookFor)}
                       {group === 'pagetext' && <span className="ts-n">{t('page-text.sur-ce-mac')}</span>}
                     </li>
                   )}
@@ -964,7 +1019,7 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
                     ) : (
                       <span className="label">{c.label}</span>
                     )}
-                    {c.detail && <span className="detail">{little ? `— ${c.detail}` : c.detail}</span>}
+                    {c.detail && <span className="detail">{c.detail}</span>}
                     {/* The shortcut of a command, in keys at the right of its line (SPEC § 19.8), never in the text. */}
                     {/* On the highlighted line ↵ takes their place (mockup N10). */}
                     {c.kind === 'action' && c.keys && (little || i !== selected) && (
@@ -988,6 +1043,16 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
                       </span>
                     )}
                     {i === selected && !(little && c.kind === 'tab') && hintOf(c) && <span className="hint">{hintOf(c)}</span>}
+                    {i === selected && rowActions(c) && (
+                      <span className="cb-row-actions" aria-hidden="true">
+                        {t('cmd.pied-ouvrir-action')} <kbd>↵</kbd> {t('cmd.action-nouvel-onglet')} <kbd>{commandPress('↵', platform)}</kbd>
+                      </span>
+                    )}
+                    {c.kind === 'action' && c.action === 'open-private-window' && i !== selected && (
+                      <span className="row-keys" aria-hidden="true">
+                        <kbd>{formatAcceleratorFor('Alt+Return', platform)}</kbd>
+                      </span>
+                    )}
                     {elsewhere(c) && (
                       // The row goes to the tab on mouse down: the button keeps the press for itself. One stop of Tab, on the highlighted row.
                       <button
@@ -1006,7 +1071,7 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
                       </button>
                     )}
                     {/* The row with the button has no room for the key drawn after it: the title keeps it, and the foot says the keys. */}
-                    {i === selected && !elsewhere(c) && (
+                    {i === selected && !elsewhere(c) && !rowActions(c) && !copies(c) && (
                       <span className="keycap" aria-hidden="true">
                         {little && goesSomewhere(c) && !privateRow(c) ? KEY_ARROW : KEY_RETURN}
                       </span>
@@ -1015,6 +1080,17 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
                 </Fragment>
               )
             })}
+  {!little && !scope && barScope === null && nothingOfYours(lookFor, candidates) && (
+              <>
+                <li className="group-title" role="presentation" aria-hidden="true">
+                  {t('cmd.dans-lucium')}
+                </li>
+                <li className="cb-nothing" role="presentation">
+                  <SizedIcon name="info" size={12} />
+                  {t('cmd.rien-chez-vous')}
+                </li>
+              </>
+            )}
   {noSuggestionYet && (
               <>
                 <li className="group-title" role="presentation" aria-hidden="true">
@@ -1053,6 +1129,19 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
           <button type="button" aria-keyshortcuts={ariaKeyShortcut('Z', platform)} onMouseDown={(e) => e.preventDefault()} onClick={undoForget}>
             {t('cmd.annuler')}
           </button>
+        </div>
+      )}
+      {little && (
+        <div className="cb-foot">
+          <span>
+            <kbd>↵</kbd> {t('cmd.pied-ouvrir-ici')}
+          </span>
+          <span>
+            <kbd>{commandPress('↵', platform)}</kbd> {t('cmd.pied-ouvrir-dans-la-fenetre')}
+          </span>
+          <span>
+            <kbd>{t('cmd.echap')}</kbd> {t('cmd.pied-fermer')}
+          </span>
         </div>
       )}
       {!little && (

@@ -145,6 +145,8 @@ final class BrowserModel {
     private(set) var guardFailure: Error?
     /// The tabs as they were at the last change, while « Effacer à la fermeture » has a site to watch (`BrowserModel+SiteClear.swift`); nil when it has none.
     @ObservationIgnored var clearWatch: [TabItem]?
+    /// The last erasure a closing tab started: it goes on for a moment after the data is gone (`SiteData.quietWaits`), and a test waits for its end.
+    @ObservationIgnored var clearRun: Task<Void, Never>?
     @ObservationIgnored var stateFile: StateFile?
     /// The pages visited on this phone (`BrowserModel+History.swift`): its own file, never the state, so nothing of it reaches the synchronisation.
     var history = HistoryBook()

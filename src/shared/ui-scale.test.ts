@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { defaultSettings } from './model'
 import { createInitialState, parseSavedState, reduce, type Ctx } from './sidebar'
-import { UI_SCALE_MAX, UI_SCALE_MIN, UI_SCALE_STEP, cleanUiScale, findLayerBounds, browserWindowMin, grownBounds, scaled, stageMetrics, uiFactor, unscaled, type StageInputs } from './ui-scale'
+import { UI_SCALE_MAX, UI_SCALE_MIN, cleanUiScale, findLayerBounds, browserWindowMin, grownBounds, scaled, stageMetrics, uiFactor, unscaled, type StageInputs, uiScaleSteps } from './ui-scale'
 import { FIND_PANEL, FIND_REPLACE_PANEL, PAGE_MARGIN, TOOLBAR_BAR_HEIGHT, TOOLBAR_HEIGHT } from './ipc'
 
 const ctx: Ctx = { now: 1, newId: () => 'id' }
@@ -9,7 +9,6 @@ const ctx: Ctx = { now: 1, newId: () => 'id' }
 describe('cleanUiScale', () => {
   it('keeps a whole percent between 100 and 200', () => {
     for (const value of [100, 105, 125, 150, 200]) expect(cleanUiScale(value)).toBe(value)
-    expect(UI_SCALE_STEP).toBe(5)
     expect([UI_SCALE_MIN, UI_SCALE_MAX]).toEqual([100, 200])
   })
 
@@ -87,10 +86,10 @@ describe('stageMetrics: the page card around which the interface is laid out', (
 describe('findLayerBounds: the layer of the find panel', () => {
   const stage = { x: 323, y: 42, width: 1347, height: 836 }
 
-  it('is the layer the sizes of the find panel are given in at 100 % (300 x 32, 17 under the top of the card, 10 from its right edge)', () => {
+  it('is the layer the sizes of the find panel are given in at 100 % (400 x 52, 17 under the top of the card, 10 from its right edge)', () => {
     const { width, height, top, right, shadow } = FIND_PANEL
     expect(findLayerBounds(stage, FIND_PANEL, 1)).toEqual({ x: stage.x + stage.width - right - width - shadow, y: stage.y + top - shadow, width: width + shadow * 2, height: height + shadow * 2 })
-    expect(findLayerBounds(stage, FIND_PANEL, 1)).toEqual({ x: 1350, y: 49, width: 320, height: 52 })
+    expect(findLayerBounds(stage, FIND_PANEL, 1)).toEqual({ x: 1250, y: 49, width: 420, height: 72 })
     expect(findLayerBounds(stage, FIND_REPLACE_PANEL, 1).height).toBe(FIND_REPLACE_PANEL.height + FIND_REPLACE_PANEL.shadow * 2)
   })
 
@@ -98,7 +97,7 @@ describe('findLayerBounds: the layer of the find panel', () => {
     const layer = findLayerBounds(stage, FIND_PANEL, 1.25)
     const panelRight = layer.x + scaled(FIND_PANEL.shadow + FIND_PANEL.width, 1.25)
     expect(panelRight).toBe(stage.x + stage.width - scaled(FIND_PANEL.right, 1.25))
-    expect(layer.width).toBe(scaled(300, 1.25) + 2 * scaled(10, 1.25))
+    expect(layer.width).toBe(scaled(400, 1.25) + 2 * scaled(10, 1.25))
   })
 })
 
@@ -116,5 +115,12 @@ describe('the smallest browser window at a zoom of the interface', () => {
   it('grows a window that is under it and keeps it on the screen; leaves one that holds it', () => {
     expect(grownBounds({ x: 100, y: 100, width: 1300, height: 820 }, { width: 1200, height: 800 }, area)).toBeNull()
     expect(grownBounds({ x: 700, y: 300, width: 720, height: 480 }, { width: 1200, height: 800 }, area)).toEqual({ x: 240, y: 75, width: 1200, height: 800 })
+  })
+})
+
+describe('the sizes offered in one click', () => {
+  it('are the steps, plus a size set in between', () => {
+    expect(uiScaleSteps(100)).toEqual([100, 110, 125, 150, 175, 200])
+    expect(uiScaleSteps(135)).toEqual([100, 110, 125, 135, 150, 175, 200])
   })
 })

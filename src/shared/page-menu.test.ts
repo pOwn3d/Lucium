@@ -64,7 +64,7 @@ describe('the title and the icon of an entry of Lucium', () => {
   it('keeps the name of an icon of the family it knows, and drops any other', () => {
     const { entries } = drawn([{ label: 'Réglages', glyph: 'settings', run: vi.fn() }, { label: 'Autre', glyph: '../../etc/passwd', run: vi.fn() }, { label: 'Épingler', glyph: 'pin', submenu: [{ label: 'Alpha', run: vi.fn() }] }])
     expect(entries.map((entry) => entry.icon)).toEqual(['settings', undefined, 'pin'])
-    expect(MENU_GLYPHS).toEqual(['pin', 'settings', 'search', 'translate', 'capture', 'annotate', 'json', 'brush', 'share', 'document', 'split', 'qr', 'capture-area', 'capture-visible', 'capture-page', 'folder', 'pin-off', 'sun', 'sleep', 'copy', 'tab', 'reload', 'sound', 'muted', 'book', 'bookmark', 'mini-window', 'space', 'remind', 'archive', 'download', 'reader', 'cache-clear', 'code', 'trash'])
+    expect(MENU_GLYPHS).toEqual(['pin', 'settings', 'search', 'translate', 'capture', 'annotate', 'json', 'brush', 'share', 'document', 'split', 'qr', 'capture-area', 'capture-visible', 'capture-page', 'folder', 'pin-off', 'sun', 'sleep', 'copy', 'tab', 'reload', 'sound', 'muted', 'book', 'bookmark', 'mini-window', 'space', 'remind', 'archive', 'download', 'reader', 'cache-clear', 'code', 'trash', 'play', 'pause', 'pip', 'expand', 'link'])
   })
 
   it('keeps the help line of an action, and draws a line of foot as text that cannot be chosen', () => {
@@ -283,6 +283,14 @@ describe('placeMenu', () => {
 
   it('opens to the left of the pointer near the right edge, and above it near the bottom', () => {
     expect(placeMenu({ x: 900, y: 700 }, size, area)).toEqual({ x: 660, y: 400 })
+  })
+
+  it('stays in the box it is given (the page), never over the toolbar above it nor the sidebar beside it', () => {
+    const page = { left: 260, top: 80, right: 1000, bottom: 800 }
+    // Opened near the top of the page and too tall below the pointer: it would be flipped over the toolbar.
+    expect(placeMenu({ x: 300, y: 250 }, { width: 240, height: 600 }, area, 4, page)).toEqual({ x: 300, y: 84 })
+    // Flipped to the left of the pointer: it stops at the edge of the page.
+    expect(placeMenu({ x: 400, y: 100 }, { width: 700, height: 300 }, area, 4, page)).toEqual({ x: 264, y: 100 })
   })
 
   it('hangs from a button by its right edge when asked, away from the edge of the window too', () => {

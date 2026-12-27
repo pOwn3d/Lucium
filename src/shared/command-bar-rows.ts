@@ -16,7 +16,7 @@ export function rowSpaceName(candidate: Candidate, state: Pick<SidebarState, 'sp
 }
 
 /** The reminders the foot can show; the card says the three that matter for the line under the highlight, never more. */
-export type FootReminder = 'open' | 'open-right' | 'open-here' | 'open-copy' | 'open-private' | 'join-tab' | 'new-tab' | 'next-filter' | 'close'
+export type FootReminder = 'open' | 'open-right' | 'open-here' | 'open-copy' | 'open-private' | 'join-tab' | 'new-tab' | 'next-filter' | 'copy-address' | 'close'
 
 /** What decides the foot: where the bar was opened for, the highlighted line, and whether a filter can be cycled. */
 export interface FootContext {
@@ -32,6 +32,8 @@ export interface FootContext {
   onTab: boolean
   /** ⌘↵ opens the highlighted line in a new tab (it does not on a tab that is not an address, nor in the pane of a split view). */
   newTab: boolean
+  /** The highlighted line shows its own two actions and their keys: the foot says the others. */
+  rowActions?: boolean
 }
 
 export const FOOT_REMINDERS_MAX = 3
@@ -42,7 +44,9 @@ export const FOOT_REMINDERS_MAX = 3
  * the shortcuts lists them all.
  */
 export function footReminders(context: FootContext): FootReminder[] {
-  const list: FootReminder[] = context.split
+  const list: FootReminder[] = context.rowActions
+    ? ['next-filter', 'copy-address']
+    : context.split
     ? ['open-right', ...(context.elsewhere ? (['open-here'] as const) : []), 'close']
     : context.privateLine
       ? ['open-private', 'next-filter', 'close']

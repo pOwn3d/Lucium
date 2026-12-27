@@ -37,15 +37,24 @@ const without = (...kinds: string[]) => REQUEST.choices.filter((c) => !kinds.inc
 const windowsFirst = (patch: Partial<SharePickerRequest> = {}) => view({ choices: without('tab'), initialId: 'window:5:0', ...patch })
 
 describe('the picker of what to share', () => {
-  it('draws the card of a tab as a grid that centres the icon: the rule of a tab wins over the one of a picture', () => {
+  it('lists the tabs by name, one line each with its icon, site and space, and draws no preview of them', () => {
+    const choices = REQUEST.choices.map((c) => (c.id === 'tab:a' ? { ...c, detail: 'atelier.example' } : c))
+    const markup = view({ choices })
+    expect(markup).toContain('sp-list')
+    expect(markup).toContain('<span class="sp-sub">atelier.example · Perso</span>')
+    expect(markup).toContain('sp-site')
+    expect(markup).not.toContain('sp-thumb')
+    // One column: the list is not the grid of the pictures.
     const css = readFileSync(new URL('./share-picker.css', import.meta.url), 'utf8')
-    // `.sp-thumb` alone says `display: block` further down the sheet: only a more specific selector keeps the grid.
-    expect(css).toMatch(/^\.sp-thumb\.sp-tab \{ display: grid; place-items: center; \}$/m)
+    expect(css).toMatch(/^\.sp-grid\.sp-list \{ grid-template-columns: minmax\(0, 1fr\);/m)
+    // « Un onglet » is chosen, the sound is not ticked.
+    expect(markup).toMatch(/aria-checked="true"[^>]*>Un onglet</)
+    expect(markup).not.toMatch(/type="checkbox"[^>]*checked/)
   })
 
   it('puts the badges of a card on a line of their own, so the name of the tab keeps the whole width', () => {
     const markup = view({ lastId: 'tab:meet' })
-    expect(markup).toMatch(/<div class="sp-meta">(?:(?!sp-badge).)*?Salle — Meet<\/span><\/div><div class="sp-badges"><span class="sp-badge sp-here">Réunion en cours<\/span><span class="sp-badge sp-last">Dernier choix<\/span><\/div>/)
+    expect(markup).toMatch(/<div class="sp-meta">(?:(?!sp-badge).)*?Salle — Meet<span class="sp-sub">Perso<\/span><\/span><\/div><div class="sp-badges"><span class="sp-badge sp-here">Réunion en cours<\/span><span class="sp-badge sp-last">Dernier choix<\/span><\/div>/)
     // A card with nothing to say draws no empty line.
     expect(markup.match(/sp-badges/g)).toHaveLength(1)
   })

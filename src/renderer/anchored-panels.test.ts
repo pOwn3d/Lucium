@@ -1,3 +1,4 @@
+import { allowLabel } from '@shared/permissions'
 // The small editors and the permission prompt as bubbles hung from the element that opened them, and the history under its filter:
 // rendered to markup, with the interface's snapshot replaced by a small one (no window). What is measured is what a person finds on screen.
 
@@ -9,7 +10,7 @@ import type { HistoryEntry, PermissionRequest } from '@shared/model'
 import { createInitialState, reduce, type Action } from '@shared/sidebar'
 import { historyList } from '@shared/history-days'
 import { PERMISSION_ARM_MS } from '@shared/permissions'
-import { setLanguage } from '@shared/i18n'
+import { setLanguage, t } from '@shared/i18n'
 
 const ctx = { now: 1, newId: ((n = 0) => () => `id${++n}`)() }
 const state = [{ type: 'tab/open', url: 'https://a.example.org/page' }, { type: 'favorite/add', url: 'https://fav.example.org/', title: 'Fav' }].reduce((acc, action) => reduce(acc, action as Action, ctx), createInitialState(ctx))
@@ -67,10 +68,10 @@ describe('the small editors', () => {
     expect(html(createElement(WindowName, {}))).toMatch(/^<div class="lu lu-scrim"><form class="lu lu-sheet sh[^"]*"/)
   })
 
-  it('the automatic reload keeps its "Désactiver" on the left, greyed out while nothing is on', () => {
+  it('the automatic reload has no "Désactiver" while nothing is on, and its button says what it will do', () => {
     const markup = html(createElement(AutoReloadPanel, { tabId }))
-    expect(markup).toMatch(/<button type="button" class="tk-btn quiet danger" disabled="">Désactiver<\/button>/)
-    expect(markup).toContain('>Activer</button>')
+    expect(markup).not.toContain('Désactiver')
+    expect(markup).toContain(`>${t('auto-reload-panel.actualiser-toutes-les', { duration: t('auto-reload-panel.court-s', { count: 30 }) })}</button>`)
   })
 })
 
@@ -125,22 +126,16 @@ describe('the permission popover', () => {
     expect(source).toContain('if (allow && !armed) return')
   })
 
-  // The yes of an unticked box is held for the tab that asked and goes with its page: the button names it. A private tab keeps nothing, so its button stays plain.
-  it('names the yes that is held for the tab only: "Autoriser cette fois", in both languages, and the plain word where nothing is held', () => {
-    expect(ask()).toMatch(/class="lu lu-btn secondary"[^>]*>Autoriser cette fois</)
+  // The box says what an unticked yes does (this time only); the button says « Toujours » once it is ticked.
+  it('keeps « Autoriser » while the box is not ticked, and says « Toujours autoriser » once it is', () => {
+    expect(ask()).toMatch(/class="lu lu-btn secondary"[^>]*>Autoriser</)
     expect(ask({ ephemeral: true })).toMatch(/class="lu lu-btn secondary"[^>]*>Autoriser</)
-    expect(ask({ permission: 'openExternal' })).toMatch(/class="lu lu-btn secondary"[^>]*>Autoriser</)
-    setLanguage('en')
-    try {
-      expect(ask()).toMatch(/class="lu lu-btn secondary"[^>]*>Allow this time</)
-    } finally {
-      setLanguage('fr')
-    }
+    expect(allowLabel(true, true)).toBe('Toujours autoriser')
   })
 
   it('offers "Se souvenir pour ce site" never ticked in advance', () => {
     const markup = ask()
-    expect(markup).toContain('<label class="lu lu-check"><input type="checkbox"/>Se souvenir pour ce site</label>')
+    expect(markup).toContain(`<label class="lu lu-check"><input type="checkbox"/>${t('permissions.se-souvenir-sinon-cette-fois')}</label>`)
     expect(markup).not.toContain('checked')
   })
 

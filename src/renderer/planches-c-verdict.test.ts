@@ -183,11 +183,16 @@ const deadSheet = (extra: object = {}) => {
 }
 
 describe('the dead tabs', () => {
-  it('say why before the address, which a long one would push out of sight', () => {
+  it('say why in a tag of its own, which a long address cannot push out of sight', () => {
     const { container } = deadSheet()
-    const line = one(container, '.dt-address')
-    expect(line.firstElementChild?.className).toBe('dt-why')
-    expect(line.textContent!.startsWith('Adresse introuvable')).toBe(true)
+    expect(one(container, '.dt-why').textContent).toBe('Adresse introuvable')
+    expect(container.querySelector('.dt-address .dt-why')).toBeNull()
+  })
+
+  it('show the tab of a row clicked on, and keep the sheet', async () => {
+    const { container, ids } = deadSheet()
+    await click(one(container, '.dt-show'))
+    expect(dispatched).toEqual([{ type: 'tab/select', id: ids[0] }])
   })
 
   it('open with the focus on « Archiver », not on « Fermer »', () => {
@@ -195,7 +200,7 @@ describe('the dead tabs', () => {
     expect(document.activeElement).toBe(one(container, '.lu-sheet-foot button[type="submit"]'))
   })
 
-  it('try one again with « Essayer », and all of them with « Tout essayer »', async () => {
+  it('try one again with « Réessayer », and all of them with « Tout réessayer »', async () => {
     const { container, ids } = deadSheet()
     await click(one(container, '[data-action="try"]'))
     await click(one(container, '[data-action="try-all"]'))

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { ExtensionReviewRequest, PermissionLevel } from '@shared/extension-review'
 import type { KeyEventLike } from '@shared/confirm-box'
 import { PERMISSION_ARM_MS } from '@shared/permissions'
+import { settingsPath } from '@shared/settings-path'
 import { api } from './api'
 import { focusNextIn } from './templates/useFocusScope'
 import { Button, Checkbox, Tag } from './ui/controls'
@@ -41,8 +42,8 @@ export function listenReviewKeys(target: KeyTarget, sheet: { box(): HTMLElement 
  * the wide permissions first. It is drawn from the manifest of the package that was downloaded, never from what the store page claims.
  * The same sheet asks before an installed extension is granted a permission its manifest lists as facultative (`optional`): only what it asks for is listed.
  * Design handoff § 14: a sheet of 460 px, a tag for the rows that are broad or sensitive, the profile it holds for, « Refuser » and « Autoriser ».
- * Escape refuses. Return presses the button that has the focus, which is the refusal when the extension asks for wide access: a stray
- * key press cannot accept it. Tab stays inside the sheet.
+ * Escape refuses. Return presses the button that has the focus, which starts on the refusal: a stray key press cannot accept. Tab stays inside the sheet.
+ * The last line says where the extension is switched off afterwards.
  */
 export function ExtensionReview({ request }: { request: ExtensionReviewRequest }) {
   const { review, mode } = request
@@ -68,7 +69,7 @@ export function ExtensionReview({ request }: { request: ExtensionReviewRequest }
   const mark = useRef<HTMLDivElement>(null)
 
   // Escape and Tab belong to the sheet while it is open, wherever the focus is. Where the focus starts is the sheet's own rule: the button marked
-  // `autoFocus` below, which is the refusal when the extension asks for wide access, so that a stray key press cannot accept it.
+  // `autoFocus` below, the refusal, so that a stray key press cannot accept.
   useEffect(() => listenReviewKeys(window, { box: () => mark.current?.closest<HTMLElement>('.lu-sheet') ?? null, active: () => document.activeElement, refuse: () => act.answerExtensionReview(request.id, false) }), [act, request.id])
 
   const title = mode === 'update' ? t('extension-review.mettre-a-jour-name', { name: review.name }) : mode === 'optional' ? t('extension-review.autoriser-name', { name: review.name }) : t('extension-review.ajouter-name-a-lucium', { name: review.name })
@@ -104,10 +105,10 @@ export function ExtensionReview({ request }: { request: ExtensionReviewRequest }
       onCancel={() => answer(false)}
       actions={
         <>
-          <Button dataAction="refuse" autoFocus={review.broad} onClick={() => answer(false)}>
+          <Button dataAction="refuse" autoFocus onClick={() => answer(false)}>
             {refuseLabel}
           </Button>
-          <Button dataAction="allow" variant="primary" autoFocus={!review.broad} disabled={!armed} onClick={() => answer(true)}>
+          <Button dataAction="allow" variant="primary" disabled={!armed} onClick={() => answer(true)}>
             {allowLabel}
           </Button>
         </>
@@ -173,6 +174,7 @@ export function ExtensionReview({ request }: { request: ExtensionReviewRequest }
           </div>
         )}
         {request.proxy && request.proxy.heldBy !== null && <p className="ext-foot ext-proxy-held">{t('extpage.proxy-deja-pilote-par-name', { name: request.proxy.heldBy })}</p>}
+        <p className="ext-foot ext-off">{t('extension-review.desactiver-ensuite', { settingsPath: settingsPath('extensions') })}</p>
         {mode === 'optional' && <p className="ext-foot ext-held">{t('extension-review.l-autorisation-vaudra-pour-le-profil-profile', { profile: request.profile })}</p>}
       </div>
     </Sheet>

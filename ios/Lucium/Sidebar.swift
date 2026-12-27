@@ -157,7 +157,7 @@ struct PageCard: View {
         .accessibilityValue(Text(verbatim: model.host))
         .contextMenu {
             if let site = model.siteOfActivePage {
-                Button("sitedata.menu \(site)") { model.siteDataAsked = site }
+                Button("sitedata.menu \(HostLines.unbroken(site))") { model.siteDataAsked = site }
             }
         }
     }

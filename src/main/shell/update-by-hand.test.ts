@@ -139,6 +139,6 @@ describe('what a look asked from the menu leaves for the About window', () => {
     const feed = JSON.stringify({ ...identity, currentRelease: '1.1.4', releases: [{ version: '1.1.4', updateTo: { url: 'https://feed.example/Lucium.zip', notes: '', ...file } }] })
     electron.fetch.mockResolvedValue({ ok: true, status: 200, url: 'https://feed.example/latest', arrayBuffer: async () => new TextEncoder().encode(feed).buffer })
     await checkForUpdates(target(), { ...settings, updateFeedUrl: 'https://feed.example/latest' })
-    expect(updateState(null)).toEqual({ kind: 'current' })
+    expect(updateState(null)).toMatchObject({ kind: 'current' })
   })
 })

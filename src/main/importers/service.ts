@@ -648,7 +648,8 @@ export class ImportService {
     details.push(...problems)
     if (denied) details.push(t('import.protege-par-macos'))
 
-    const preview: ImportReport = { ...noReport(''), ...extra, ok: true, bookmarks: links, folders, history: gain, details, message: previewSummary(def.name, { bookmarks: links, folders, history: gain, ...extra }, shown) }
+    const notes = [...problems, ...(denied ? [t('import.protege-par-macos')] : [])]
+    const preview: ImportReport = { ...noReport(''), ...extra, ok: true, bookmarks: links, folders, history: gain, details, ...(notes.length > 0 ? { notes } : {}), message: previewSummary(def.name, { bookmarks: links, folders, history: gain, ...extra }, shown) }
 
     const apply = (): ImportReport => {
       const brought: Brought = { ...nothingBrought(), asBookmarks: true }
@@ -663,7 +664,7 @@ export class ImportService {
       if (done.bookmarks === 0 && done.history === 0) return noReport(problems.join(' ') || t('import.rien-a-importer'), extra)
       const spaceId = this.spaceOf(brought)
       const undoToken = this.remember(brought)
-      return { ...done, ...(spaceId ? { spaceId } : {}), ok: true, ...(undoToken ? { undoToken } : {}), message: `${importSummary(def.name, done, shown)}${problems.length > 0 ? ` ${problems.join(' ')}` : ''}${denied ? ` ${t('import.protege-par-macos')}` : ''}` }
+      return { ...done, ...(notes.length > 0 ? { notes } : {}), ...(spaceId ? { spaceId } : {}), ok: true, ...(undoToken ? { undoToken } : {}), message: `${importSummary(def.name, done, shown)}${problems.length > 0 ? ` ${problems.join(' ')}` : ''}${denied ? ` ${t('import.protege-par-macos')}` : ''}` }
     }
     return { report: preview, apply }
   }
@@ -798,7 +799,9 @@ export class ImportService {
     }
     const figures = () => ({ bookmarks: counts.tabs + (zen?.bookmarks ?? 0), folders: counts.folders + (zen?.bookmarkFolders ?? 0), history: counts.history?.added ?? 0, spaces: counts.spaces + (zen?.bookmarkSpace?.added ? 1 : 0), favorites: counts.favorites, splits: counts.splits })
     const note = `${problems.length > 0 ? ` ${problems.join(' ')}` : ''}${denied ? ` ${t('import.protege-par-macos')}` : ''}`
-    const report: ImportReport = { ...noReport(''), ...extra(preview.details), ok: true, message: `${preview.message}${note}`, ...figures() }
+    const notes = [...problems, ...(denied ? [t('import.protege-par-macos')] : [])]
+    const noted = notes.length > 0 ? { notes } : {}
+    const report: ImportReport = { ...noReport(''), ...extra(preview.details), ...noted, ok: true, message: `${preview.message}${note}`, ...figures() }
     // Nothing new in the files: there is nothing to confirm, and the preview says so as the import would.
     if (total() === 0) return { report }
 
@@ -816,7 +819,7 @@ export class ImportService {
       const undoToken = this.remember(brought)
       // Only an import that brought something: one that found everything there already has nothing to take back, nor to explain.
       if (undoToken && arc) this.arcImports.push({ token: undoToken, imported: { spaces: counts.spaces, tabs: counts.tabs, folders: counts.folders, favorites: counts.favorites, splits: counts.splits } })
-      return { ...noReport(''), ...extra(summary.details), ...(spaceId ? { spaceId } : {}), ok: true, ...(undoToken ? { undoToken } : {}), message: `${summary.message}${note}`, ...figures() }
+      return { ...noReport(''), ...extra(summary.details), ...noted, ...(spaceId ? { spaceId } : {}), ok: true, ...(undoToken ? { undoToken } : {}), message: `${summary.message}${note}`, ...figures() }
     }
     return { report, apply }
   }

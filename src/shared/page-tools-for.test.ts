@@ -3,7 +3,7 @@ import { defaultSettings, type Settings } from './model'
 import { NO_PAGE_TOOLS } from './page-tools'
 import { anyToolWanted, pageToolsFor } from './page-tools-for'
 
-const settings = (patch: Partial<Settings> = {}): Settings => ({ ...defaultSettings(), ...patch })
+const settings = (patch: Partial<Settings> = {}): Settings => ({ ...defaultSettings(), videoPill: false, ...patch })
 const SITE = 'https://example.org/page'
 
 describe('the tools of a page', () => {
@@ -13,13 +13,13 @@ describe('the tools of a page', () => {
   })
 
   it('carry the Vim keys when the setting is on and the site is not in the list', () => {
-    expect(pageToolsFor(settings({ vimKeys: true }), SITE, false)).toEqual({ autoScroll: false, mouseGestures: false, scrollSync: false, vimKeys: true, scrollMemory: false, copyUnblock: false })
+    expect(pageToolsFor(settings({ vimKeys: true }), SITE, false)).toEqual({ autoScroll: false, mouseGestures: false, scrollSync: false, vimKeys: true, scrollMemory: false, copyUnblock: false, videoPill: false })
     expect(anyToolWanted(settings({ vimKeys: true }))).toBe(true)
   })
 
   it('leave the Vim keys off a site of the list, its subdomains too, and keep the other tools there', () => {
     const s = settings({ vimKeys: true, vimKeysExcludedHosts: ['example.org'], autoScroll: true })
-    expect(pageToolsFor(s, SITE, false)).toEqual({ autoScroll: true, mouseGestures: false, scrollSync: false, vimKeys: false, scrollMemory: false, copyUnblock: false })
+    expect(pageToolsFor(s, SITE, false)).toEqual({ autoScroll: true, mouseGestures: false, scrollSync: false, vimKeys: false, scrollMemory: false, copyUnblock: false, videoPill: false })
     expect(pageToolsFor(s, 'https://mail.example.org/', false).vimKeys).toBe(false)
     expect(pageToolsFor(s, 'https://example.com/', false).vimKeys).toBe(true)
   })

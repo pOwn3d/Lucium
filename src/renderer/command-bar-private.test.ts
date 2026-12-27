@@ -49,6 +49,17 @@ async function bar({ platform = 'darwin', settings = {}, privateWindow = false, 
 
 const field = (c: Element): HTMLInputElement => c.querySelector<HTMLInputElement>('input[role="combobox"]')!
 const privateButton = (c: Element): HTMLButtonElement | null => c.querySelector<HTMLButtonElement>('button.cb-private')
+/** The mode is entered by its command, which its name finds: the head of the bar has no button to enter it any more. */
+const enter = async (c: Element): Promise<void> => {
+  // Part of the name, so that the search line of the words typed is not taken for the command.
+  await write(c, 'mode priv')
+  const row = [...c.querySelectorAll('li[role="option"]')].find((li) => li.querySelector('.label')?.textContent === t('cmd.mode-prive-dans-la-barre'))!
+  await settle(() => void act(() => void row.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }))))
+  // What the typing of the name itself asked for (the suggestions, the note that they were asked) is not the test's.
+  suggest.mockClear()
+  omniboxInput.mockClear()
+  dispatch.mockClear()
+}
 const said = (c: Element): string => c.querySelector('.cb-private-said')?.textContent ?? ''
 const write = async (c: Element, text: string): Promise<void> => {
   type(field(c), text)
@@ -74,12 +85,17 @@ afterEach(() => {
 })
 
 describe('where « Privé » and ⇧⌘↩ exist', () => {
-  it('has the button in a normal window with private tabs allowed, and nowhere else', async () => {
-    expect(privateButton(await bar())?.textContent).toBe('Privé')
+  it('has the command of the mode, and no button, in a normal window with private tabs allowed, and nowhere else', async () => {
+    const offered = (c: Element): boolean => [...c.querySelectorAll('li[role="option"] .label')].some((label) => label.textContent === t('cmd.mode-prive-dans-la-barre'))
+    const normal = await bar()
+    expect(privateButton(normal)).toBeNull()
+    await write(normal, 'mode priv')
+    expect(offered(normal)).toBe(true)
     for (const shown of [{ settings: { privateTabs: false } }, { privateWindow: true }, { mode: 'split' as const }]) {
       mounted?.unmount()
       const c = await bar(shown)
-      expect(privateButton(c), JSON.stringify(shown)).toBeNull()
+      await write(c, 'mode priv')
+      expect(offered(c), JSON.stringify(shown)).toBe(false)
       expect(c.textContent, JSON.stringify(shown)).not.toContain('⇧⌘↵')
     }
   })
@@ -99,7 +115,7 @@ describe.each(PLATFORMS)('⇧⌘↩ on %s', (platform) => {
     await key(c, 'Enter', shiftCommand(platform))
     expect(submitUrl.mock.calls).toEqual([['https://exemple.org/a', 'new', false, true]])
     expect(used()).toEqual([])
-    expect(privateButton(c)?.getAttribute('aria-pressed')).toBe('false')
+    expect(privateButton(c)).toBeNull()
   })
 
   it('opens nothing on a line with no page, and says so', async () => {
@@ -111,10 +127,19 @@ describe.each(PLATFORMS)('⇧⌘↩ on %s', (platform) => {
     expect(said(c)).toBe(t('cmd.prive-ligne-impossible'))
     expect(c.querySelector('.cb-refused')?.textContent).toBe(t('cmd.prive-ligne-impossible'))
   })
+})
 
-  it('is written in the tooltip of the button « Privé » as this system writes it (the foot says three reminders at most)', async () => {
-    const c = await bar({ platform })
-    expect(privateButton(c)?.getAttribute('title')).toContain(platform === 'darwin' ? '⇧⌘↵' : 'Ctrl+Maj+Entrée')
+describe('⌥↵, a private window on the line', () => {
+  it('asks for it on an address of the web, and not on words to search', async () => {
+    const newPrivateWindow = vi.fn(async () => undefined)
+    const c = await bar()
+    ;(window as unknown as { lucium: Record<string, unknown> }).lucium['newPrivateWindow'] = newPrivateWindow
+    await write(c, 'chat noir')
+    await key(c, 'Enter', { altKey: true })
+    expect(newPrivateWindow).not.toHaveBeenCalled()
+    await write(c, 'exemple.org')
+    await key(c, 'Enter', { altKey: true })
+    expect(newPrivateWindow).toHaveBeenCalledWith('https://exemple.org')
   })
 })
 
@@ -146,14 +171,14 @@ describe('the bar opened from the address of a private tab', () => {
   })
 
   it('does not press the button over an ordinary tab, nor for a new tab opened over a private one', async () => {
-    expect(privateButton(await bar({ mode: 'current', initial: 'docs.test' }))?.getAttribute('aria-pressed')).toBe('false')
+    expect(privateButton(await bar({ mode: 'current', initial: 'docs.test' }))).toBeNull()
     mounted?.unmount()
-    expect(privateButton(await bar({ mode: 'new', more: overPrivateTab() }))?.getAttribute('aria-pressed')).toBe('false')
+    expect(privateButton(await bar({ mode: 'new', more: overPrivateTab() }))).toBeNull()
   })
 })
 
 describe('the mode « Privé »', () => {
-  const on = async (c: Element): Promise<void> => click(privateButton(c)!)
+  const on = enter
 
   it('says it is on: strip, pressed button, name of the field, announcement; the focus is in the field', async () => {
     const c = await bar()
@@ -193,7 +218,6 @@ describe('the mode « Privé »', () => {
     const c = await bar()
     await write(c, 'avant')
     expect(suggest.mock.calls).toEqual([['avant']])
-    suggest.mockClear()
     await on(c)
     await write(c, 'secret')
     expect(suggest).not.toHaveBeenCalled()
@@ -201,10 +225,10 @@ describe('the mode « Privé »', () => {
 
   it('is left by the button, the cross of the strip and ⌫ on the empty field, and ordinary again', async () => {
     const c = await bar()
-    for (const leave of [() => on(c), () => click(c.querySelector('.cb-strip-private .cb-strip-close')!), () => key(c, 'Backspace')]) {
+    for (const leave of [() => click(privateButton(c)!), () => click(c.querySelector('.cb-strip-private .cb-strip-close')!), () => key(c, 'Backspace')]) {
       await on(c)
       await leave()
-      expect(privateButton(c)?.getAttribute('aria-pressed')).toBe('false')
+      expect(privateButton(c)).toBeNull()
       expect(c.querySelector('.cb-strip-private')).toBeNull()
       expect(said(c)).toBe(t('cmd.prive-desactive'))
     }
@@ -226,7 +250,7 @@ function withOpenTab(url: string): Partial<SidebarState> {
 const sent = (): string[] => dispatch.mock.calls.map((call) => (call[0] as { type: string }).type)
 
 describe('the privacy guards of the mode', () => {
-  const on = async (c: Element): Promise<void> => click(privateButton(c)!)
+  const on = enter
 
   it('opens privately what is typed when no line is there to be picked', async () => {
     // Narrowed to the history, with no page of it found: ↩ takes the words themselves.
@@ -246,6 +270,7 @@ describe('the privacy guards of the mode', () => {
     expect(listed()).toContain('Restaurer la session Chantier')
     const before = c.querySelectorAll('[role="option"]').length
     await on(c)
+    await write(c, 'Chantier')
     expect(c.querySelectorAll('[role="option"]').length).toBeLessThan(before)
     expect(listed()).not.toContain('Restaurer la session Chantier')
   })
@@ -342,7 +367,7 @@ describe('an extension keyword and the mode « Privé »', () => {
 
   it('tells the extension nothing of what is typed in the mode', async () => {
     const c = await bar(keyworded())
-    await click(privateButton(c)!)
+    await enter(c)
     await write(c, 'kxp secret')
     expect(omniboxInput).not.toHaveBeenCalled()
   })

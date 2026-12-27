@@ -119,7 +119,7 @@ export async function smokePages(
   check('find: typing really searches: the counter reads 1/3', await waitFor(async () => (await textOf('.fb-count')) === '1 sur 3'), String(await textOf('.fb-count')))
   const matchColor = () => pageEval(findTab, `getComputedStyle(document.body, '::search-text').backgroundColor`)
   check('find: matches are painted in the colour the interface injects (the highlight rule applies), not the engine\'s yellow', await waitFor(async () => (await matchColor()) === 'rgb(165, 166, 35)'), String(await matchColor()))
-  check('find: previous and next appear with the counter, then the close button', (await count('.fb-prev, .fb-next')) === 2 && (await exists('.fb-sep')) && (await count('.fb-btn')) === 3)
+  check('find: previous and next appear with the counter, then the close button', (await count('.fb-prev, .fb-next')) === 2 && (await count('.fb-toggle')) === 2 && (await count('.fb-btn')) === 3)
   const inputBox = await rectOf('.fb-input')
   check('find: the field gives its width to the counter (about 157 wide with a counter)', !!inputBox && inputBox.width > 90 && inputBox.width < 180, JSON.stringify(inputBox))
   await key('Return')
@@ -165,7 +165,8 @@ export async function smokePages(
   check('peek: the header is 36 px tall under a 2 px edge in the colour of the space, and the corners are 12 px (spec 18.6)', (await rectOf('.pk-head'))?.height === 36 && edge === '2px' && (await styleOf('.pk-card', 'borderRadius')) === '12px', JSON.stringify({ head: await rectOf('.pk-head'), edge }))
   const scrim = await rectOf('.pk-scrim')
   check('peek: the scrim covers the page card only (the sidebar is not dimmed) in the veil of the sheets (--voile)',!!scrim && !!request?.stage && scrim.x === request.stage.x && scrim.y === request.stage.y && scrim.width === request.stage.width && scrim.height === request.stage.height && ['rgba(20, 18, 40, 0.32)', 'rgba(0, 0, 0, 0.5)'].includes((await styleOf('.pk-scrim', 'backgroundColor')) ?? ''), JSON.stringify(scrim))
-  check('peek: the buttons are named in French, with their keys', (await run<string>(`[...document.querySelectorAll('.pk-btn')].map((b) => (b.getAttribute('aria-label') || b.textContent).trim()).join('|')`)) === `${t('ctx.ouvrir-en-vue-scindee')}|${t('peek.ouvrir-en-onglet')}${onMac('⌘↩', 'Ctrl+Entrée')}|${t('panels.fermer-l-apercu-echap')}`)
+  const peekNames = await run<string>(`[...document.querySelectorAll('.pk-btn')].map((b) => (b.getAttribute('aria-label') || b.textContent).trim()).join('|')`)
+  check('peek: the buttons are named in French, the key of « Ouvrir en onglet » beside it', peekNames === `${t('ctx.ouvrir-en-vue-scindee')}|${t('peek.ouvrir-en-onglet')}|${t('panels.fermer-l-apercu-echap')}` && (await textOf('.pk-key')) === onMac('⌘↩', 'Ctrl+Entrée'), `${peekNames} ${String(await textOf('.pk-key'))}`)
   // The site and the path are two parts (the site is never the part that is cut), and a page over plain http is said to be so: the scheme is not shown.
   const peekSite = `${await textOf('.pk-addr .pk-site')}${await textOf('.pk-addr .pk-rest')}`
   check('peek: the page\'s title leads and the address shows without scheme, the site then its path', peekSite === `127.0.0.1:${new URL(base).port}/pg-peek/a/b` && (await exists('.pk-ttl')), String(await textOf('.pk-addr')))

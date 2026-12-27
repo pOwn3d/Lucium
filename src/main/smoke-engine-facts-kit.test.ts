@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { CHAIN, SUITES } from './smoke-suites'
-import { ECH_PAGE, ENGINE_FACTS_PAGE, FORM_VALUE, MEDIA_ACTIONS, PHONE, deviceVerdict, echVerdict, featuresOf, formPdf, holdsFieldValue, mediaScript, mediaVerdict, parallelVerdict, pdfFormVerdict, pdfPluginScript, silentWav, webGpuScript, webGpuVerdict } from './smoke-engine-facts-kit'
+import { CAPABILITY_APIS, capabilityScript, capabilityVerdict, ECH_PAGE, ENGINE_FACTS_PAGE, FORM_VALUE, MEDIA_ACTIONS, PHONE, deviceVerdict, echVerdict, featuresOf, formPdf, holdsFieldValue, mediaScript, mediaVerdict, parallelVerdict, pdfFormVerdict, pdfPluginScript, silentWav, webGpuScript, webGpuVerdict } from './smoke-engine-facts-kit'
 
 // The verdicts of the suite `engine-facts`, which no one has run yet: what each would say for each thing the engine can do, so that the day it runs,
 // a green or a red check means what its detail says. Electron is never reached.
@@ -143,6 +143,11 @@ describe('Encrypted Client Hello', () => {
 })
 
 describe('parallel downloads', () => {
+  it('fails when the saved file is not the one served, however it was fetched', () => {
+    expect(parallelVerdict({ ranges: ['bytes=0-', 'bytes=8388608-'], mostOpen: 2, intact: false }, false)).toMatchObject({ ok: false, state: 'damaged' })
+    expect(parallelVerdict({ ranges: ['bytes=0-', 'bytes=8388608-'], mostOpen: 2, intact: true }, false)).toMatchObject({ ok: true, state: 'parallel' })
+  })
+
   it('says parallel when several streams were open or several starts were asked for', () => {
     expect(parallelVerdict({ ranges: ['bytes=0-', 'bytes=6000000-'], mostOpen: 2 }, false)).toMatchObject({ ok: true, state: 'parallel' })
     expect(parallelVerdict({ ranges: [undefined, 'bytes=100-'], mostOpen: 1 }, false).state).toBe('parallel')
@@ -169,5 +174,16 @@ describe('the place of the suite in the table', () => {
     expect(entry?.order).toMatch(/LUCIUM_SMOKE_ONLY=engine-facts/)
     expect(readFileSync(join(__dirname, 'smoke-suites.ts'), 'utf8')).toContain(`run: async (context) => (await import('./smoke-engine-facts')).runEngineFactsSmoke(context)`)
     expect(CHAIN.map((suite) => suite.name)).not.toContain('engine-facts')
+  })
+})
+
+describe('96 · the capability APIs', () => {
+  const all = Object.fromEntries(CAPABILITY_APIS.map((name) => [name, true]))
+
+  it('names what a page does not see, and refuses an answer with a hole', () => {
+    expect(capabilityVerdict(all)).toMatchObject({ ok: true, state: 'all-present' })
+    expect(capabilityVerdict({ ...all, contactPicker: false }).state).toBe('absent: contactPicker')
+    expect(capabilityVerdict({ gamepad: true }).ok).toBe(false)
+    for (const name of CAPABILITY_APIS) expect(capabilityScript()).toContain(`${name}:`)
   })
 })

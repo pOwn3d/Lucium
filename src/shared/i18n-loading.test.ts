@@ -24,11 +24,11 @@ afterEach(() => {
 })
 
 /** A text, and the two forms of a count, in the language of the process. */
-const said = (): string[] => [t('menu.annuler'), tp('taskmanager.tabs', 1), tp('taskmanager.tabs', 2)]
+const said = (): string[] => [t('menu.annuler'), tp('work-view.sites', 1), tp('work-view.sites', 2)]
 const expected = {
-  fr: ['Annuler', '1 onglet', '2 onglets'],
-  en: ['Undo', '1 tab', '2 tabs'],
-  es: ['Deshacer', '1 pestaña', '2 pestañas']
+  fr: ['Annuler', '1 site', '2 sites'],
+  en: ['Undo', '1 site', '2 sites'],
+  es: ['Deshacer', '1 sitio', '2 sitios']
 }
 
 describe.each([

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { canRunImport, canUndoImport, categoryLabel, defaultCategories, isImportPreview, type ImportCategory, type ImportReport, type ImportSourceInfo } from '@shared/import-sources'
+import { canRunImport, canUndoImport, categoryLabel, counted, countText, defaultCategories, isImportPreview, suggestedSource, type ImportCategory, type ImportReport, type ImportSourceInfo } from '@shared/import-sources'
 import { GUIDED_SETUP_REQUEST } from '@shared/settings-guide'
-import { t, tp } from '@shared/i18n'
+import { t, type PluralBase } from '@shared/i18n'
 import { api } from './api'
 import { holdOverlay } from './overlay-hold'
 import { Button } from './ui/controls'
@@ -24,16 +24,42 @@ interface Outcome {
   warn?: boolean
 }
 
+/** The lines of the account. At the preview, what would be left aside is a link that opens the reasons. */
+function Outcomes({ report, pinned, preview, shown, onAside }: { report: ImportReport; pinned: boolean; preview?: boolean; shown?: boolean; onAside?: () => void }) {
+  return (
+    <ul className="import-outcomes lu-lined">
+      {importOutcomes(report, pinned, preview).map((line) => (
+        <li key={line.key} className={line.warn ? 'warn' : undefined}>
+          <Icon name={line.warn ? 'warning' : 'check'} />
+          <span className="import-text">
+            <strong>{line.label}</strong>
+            {line.warn && onAside ? (
+              <button type="button" className="link-button" data-action="aside" aria-expanded={shown} onClick={onAside}>
+                {line.text}
+              </button>
+            ) : (
+              <span>{line.text}</span>
+            )}
+          </span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 /** `pinned`: a sidebar of spaces was read (Arc, Zen), whose « bookmarks » are its pinned tabs (importers/service.ts). */
-export function importOutcomes(report: ImportReport, pinned = false): Outcome[] {
+export function importOutcomes(report: ImportReport, pinned = false, preview = false): Outcome[] {
   const lines: Outcome[] = []
-  if (report.bookmarks > 0) lines.push({ key: 'bookmarks', label: pinned ? t('import-sheet.onglets-epingles') : t('import-sheet.signets'), text: pinned ? tp('import-sheet.onglets-epingles-importes', report.bookmarks) : tp('import-sheet.signets-importes', report.bookmarks) })
-  if (report.folders > 0) lines.push({ key: 'folders', label: t('import-sheet.dossiers'), text: tp('import-sheet.dossiers-importes', report.folders) })
-  if (report.history > 0) lines.push({ key: 'history', label: t('import-sheet.historique'), text: tp('import-sheet.pages-d-historique', report.history) })
-  if (report.spaces) lines.push({ key: 'spaces', label: t('import-sheet.espaces'), text: tp('import-sheet.espaces-importes', report.spaces) })
-  if (report.favorites) lines.push({ key: 'favorites', label: t('import-sheet.favoris'), text: tp('import-sheet.favoris-importes', report.favorites) })
+  // Before the import nothing is « imported » yet: the figure alone.
+  const said = (key: PluralBase, count: number): string => (preview ? countText(count) : counted(key, count))
+  if (report.bookmarks > 0) lines.push({ key: 'bookmarks', label: pinned ? t('import-sheet.onglets-epingles') : t('import-sheet.signets'), text: pinned ? said('import-sheet.onglets-epingles-importes', report.bookmarks) : said('import-sheet.signets-importes', report.bookmarks) })
+  if (report.folders > 0) lines.push({ key: 'folders', label: t('import-sheet.dossiers'), text: said('import-sheet.dossiers-importes', report.folders) })
+  if (report.history > 0) lines.push({ key: 'history', label: t('import-sheet.historique'), text: said('import-sheet.pages-d-historique', report.history) })
+  if (report.spaces) lines.push({ key: 'spaces', label: t('import-sheet.espaces'), text: said('import-sheet.espaces-importes', report.spaces) })
+  if (report.favorites) lines.push({ key: 'favorites', label: t('import-sheet.favoris'), text: said('import-sheet.favoris-importes', report.favorites) })
+  if (report.splits) lines.push({ key: 'splits', label: t('import-sheet.vues-scindees'), text: said('import-sheet.vues-scindees-importees', report.splits) })
   const aside = report.skipped + (report.overLimit ?? 0)
-  if (aside > 0) lines.push({ key: 'aside', label: t('import-sheet.laisses-de-cote'), text: tp('import-sheet.elements-laisses', aside), warn: true })
+  if (aside > 0) lines.push({ key: 'aside', label: t('import-sheet.laisses-de-cote'), text: counted('import-sheet.elements-laisses', aside), warn: true })
   return lines
 }
 
@@ -53,6 +79,8 @@ export function ImportSheet() {
   // An import is being written, or taken back: the sheet cannot be left until it is over. Leaving would stop nothing (the import goes to its end)
   // and would take away the report, with the only button that takes the import back.
   const [writing, setWriting] = useState(false)
+  /** The browser chosen on opening, said to be found on this Mac. */
+  const [suggested, setSuggested] = useState<string | null>(null)
   // A report that lands out of view (a short window) is brought into it: it says why nothing happened.
   const shownReport = useRef<HTMLParagraphElement>(null)
   useEffect(() => {
@@ -63,7 +91,20 @@ export function ImportSheet() {
   useEffect(() => {
     let live = true
     act.importSources().then(
-      (list) => live && setSources(list),
+      (list) => {
+        if (!live) return
+        setSources(list)
+        // The browser used last is chosen already, and said to be found here: one click less. A choice already made is kept.
+        const found = suggestedSource(list)
+        if (!found) return
+        setSuggested(found.id)
+        setChosen((current) => {
+          if (current !== null) return current
+          setProfile(found.profiles[0]?.id)
+          setTicked(defaultCategories(found))
+          return found.id
+        })
+      },
       (error: unknown) => {
         console.warn('[import] cannot list the browsers:', error)
         if (live) setSources([])
@@ -168,11 +209,6 @@ export function ImportSheet() {
         </Button>
       )}
       {canUndoImport(report) && (
-        <Button disabled={busy} onClick={() => void undo(report!.undoToken!)}>
-          {t('import-sheet.annuler-l-import')}
-        </Button>
-      )}
-      {canUndoImport(report) && (
         <Button
           disabled={busy}
           onClick={() => {
@@ -213,6 +249,9 @@ export function ImportSheet() {
   )
 
   const hasDetails = !!report?.details && report.details.length > 0
+  // Something counted to show as lines: a preview, or the report of an import.
+  const figures = !!report && report.ok && (confirming || done !== null) && importOutcomes(report).length > 0
+  const aside = !!report && report.skipped + (report.overLimit ?? 0) > 0
 
   return (
     <Sheet
@@ -221,11 +260,21 @@ export function ImportSheet() {
       busy={writing}
       icon="upload"
       title={t('import-sheet.importer-depuis-votre-ancien-navigateur')}
+      // Taking an import back is a discreet link, apart from « Terminé »: it is the same command.
       footStart={
-        done && hasDetails ? (
-          <Button variant="text" dataAction="details" onClick={() => setDetailed(!detailed)}>
-            {detailed ? t('import-sheet.masquer-le-rapport') : t('import-sheet.voir-le-rapport')}
-          </Button>
+        canUndoImport(report) || (done && hasDetails) ? (
+          <>
+            {canUndoImport(report) && (
+              <Button variant="text" dataAction="undo" disabled={busy} onClick={() => void undo(report!.undoToken!)}>
+                {t('import-sheet.annuler-l-import')}
+              </Button>
+            )}
+            {done && hasDetails && (
+              <Button variant="text" dataAction="details" onClick={() => setDetailed(!detailed)}>
+                {detailed ? t('import-sheet.masquer-le-rapport') : t('import-sheet.voir-le-rapport')}
+              </Button>
+            )}
+          </>
         ) : undefined
       }
       actions={actions}
@@ -241,19 +290,7 @@ export function ImportSheet() {
             </span>
             {t('import-sheet.depuis-en-secondes', { name: done.from, seconds: done.seconds })}
           </p>
-          {report && (
-            <ul className="import-outcomes lu-lined">
-              {importOutcomes(report, done.pinned).map((line) => (
-                <li key={line.key} className={line.warn ? 'warn' : undefined}>
-                  <Icon name={line.warn ? 'warning' : 'check'} />
-                  <span className="import-text">
-                    <strong>{line.label}</strong>
-                    <span>{line.text}</span>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
+          {report && <Outcomes report={report} pinned={done.pinned} />}
           <p className="import-again">
             <Button variant="text" dataAction="again" disabled={busy} onClick={again}>
               {t('import-sheet.autre-import')}
@@ -271,7 +308,10 @@ export function ImportSheet() {
             <label className={`import-row ${s.id === chosen ? 'chosen' : ''}`}>
               <input type="radio" name="import-source" checked={s.id === chosen} disabled={busy} onChange={() => choose(s)} />
               <span className="import-text">
-                <strong>{s.name}</strong>
+                <strong>
+                  {s.name}
+                  {s.id === suggested && <span className="import-found">{t('import-sheet.trouve-sur-ce-mac')}</span>}
+                </strong>
                 <span>{s.blurb}</span>
               </span>
             </label>
@@ -305,12 +345,24 @@ export function ImportSheet() {
 
       {report && (
         <>
-          <p ref={shownReport} className={`import-report ${report.ok ? 'ok' : 'failed'}`} role={report.ok ? 'status' : 'alert'}>
+          {/* With figures on screen the sentence is only said (to a screen reader): the lines are the one account. */}
+          <p ref={shownReport} className={`import-report ${report.ok ? 'ok' : 'failed'}${figures ? ' lu-sr' : ''}`} role={report.ok ? 'status' : 'alert'}>
             {report.message}
           </p>
+          {confirming && figures && (
+            <>
+              <p className="import-ready">{t('import-sheet.pret-a-importer', { name: source?.name ?? '' })}</p>
+              <Outcomes report={report} pinned={source?.id === 'arc' || ticked.includes('sidebar')} preview onAside={() => setDetailed(!detailed)} shown={detailed} />
+            </>
+          )}
+          {figures && report.notes?.map((note) => (
+            <p key={note} className="import-note">
+              {note}
+            </p>
+          ))}
           {confirming && <p className="muted import-pending">{t('import-sheet.rien-n-est-encore-importe-confirmez-pour-l')}</p>}
           {report.details && report.details.length > 0 && (
-            <ul className="import-details" hidden={done !== null && !detailed} aria-label={t('import-sheet.detail-de-l-import')}>
+            <ul className="import-details" hidden={(done !== null || (confirming && aside)) && !detailed} aria-label={t('import-sheet.detail-de-l-import')}>
               {report.details.map((line, index) => (
                 // Two lines can read the same (two files that failed alike): the position keeps them apart.
                 <li key={`${index}-${line}`}>{line}</li>

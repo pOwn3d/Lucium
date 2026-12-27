@@ -25,18 +25,20 @@ extension BrowserModel {
         clearWatch = now
         let jobs = SiteClearPlanner.onClose(before: previous, after: state, settings: privacySettings)
         guard !jobs.isEmpty else { return }
-        Task { await run(jobs) }
+        clearRun = Task { await run(jobs) }
     }
 
     /// The sites to erase now that the application starts: the whole list, in every profile, when the person asked for it.
     func eraseAtLaunch() async {
-        await run(SiteClearPlanner.atLaunch(state: state, settings: privacySettings))
+        // No page has loaded yet, so WebKit has nothing still to write: no watching, which would hold the first page back for nothing.
+        await run(SiteClearPlanner.atLaunch(state: state, settings: privacySettings), waits: [.zero])
     }
 
-    func run(_ jobs: [SiteClearPlanner.Job]) async {
-        for job in jobs {
-            for site in job.sites { _ = await eraseSiteData(host: SiteClearPlanner.siteName(of: site), profileId: job.profileId) }
-        }
+    /// All the sites in one erasure, never one after the other: each would wait for the watching of those before it, and be lost if iOS suspends the
+    /// application meanwhile.
+    func run(_ jobs: [SiteClearPlanner.Job], waits: [Duration] = SiteData.quietWaits, pause: @MainActor (Duration) async -> Void = SiteData.sleep) async {
+        let hosts = jobs.map { SiteClearPlanner.Job(profileId: $0.profileId, sites: $0.sites.map { SiteClearPlanner.siteName(of: $0) }) }
+        _ = await eraseSiteData(hosts, waits: waits, pause: pause)
     }
 
     // MARK: What the settings page changes

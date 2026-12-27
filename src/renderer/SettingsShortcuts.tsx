@@ -20,6 +20,7 @@ import { readKeyboardCharacters } from './keyboard-layout'
 import {
   SEARCH_EXAMPLES,
   assignShortcut,
+  commandGroups,
   conflictNote,
   recordingStep,
   restoreRemoved,
@@ -30,6 +31,7 @@ import {
   type RemovedShortcut
 } from '@shared/shortcut-view'
 import { DOTS, Group, MoreText, Row, SEARCH } from './settings-parts'
+import { InputTabs } from './InputTabs'
 import { getLanguage, t } from '@shared/i18n'
 import { api } from './api'
 import { actionName } from './action-name'
@@ -302,12 +304,18 @@ export function ShortcutsPane({ bindings, platform, extensions = [], littleEvery
           </Row>
         </Group>
       </div>
+      <InputTabs current="shortcuts">
+        <button className="button shortcuts-essentials" onClick={() => api().openOverlay({ panel: 'shortcuts', essentials: true })}>
+          {t('settings-shortcuts.decouvrir-les-raccourcis-essentiels')}
+        </button>
+      </InputTabs>
       <div className="shortcuts-layout" data-setting="keyBindings">
         <div className="shortcuts-box">
           <div className="shortcuts-search">
             {SEARCH}
             <input type="search" data-autofocus placeholder={t('settings-shortcuts.saisissez-une-commande-ou-un-raccourci-comme', { example: SEARCH_EXAMPLES[getLanguage()] })} aria-label={t('settings-shortcuts.rechercher-un-raccourci')} value={filter} onChange={(e) => setFilter(e.target.value)} />
           </div>
+          <p className="pref-note">{t('settings-shortcuts.echap-annule')}</p>
           <div className="shortcuts-list">
             {empty ? (
               <p className="muted shortcut-empty">{t('settings-shortcuts.aucun-raccourci')}</p>
@@ -316,15 +324,15 @@ export function ShortcutsPane({ bindings, platform, extensions = [], littleEvery
                 {changed.length > 0 && (
                   <section aria-label={t('settings-shortcuts.raccourcis-personnalises')}>
                     <h4 className="shortcuts-head">{t('settings-shortcuts.raccourcis-personnalises')}</h4>
-                    {changed.map((c) => row(c, 'custom'))}
+                    <div className="shortcuts-group">{changed.map((c) => row(c, 'custom'))}</div>
                   </section>
                 )}
-                {rest.length > 0 && (
-                  <section aria-label={t('panels.tous-les-raccourcis')}>
-                    <h4 className="shortcuts-head">{t('settings-shortcuts.raccourcis-par-defaut')}</h4>
-                    {rest.map((c) => row(c, 'all'))}
+                {commandGroups(rest).map((group) => (
+                  <section key={group.name} aria-label={group.name}>
+                    <h4 className="shortcuts-head">{group.name}</h4>
+                    <div className="shortcuts-group">{group.commands.map((c) => row(c, 'all'))}</div>
                   </section>
-                )}
+                ))}
               </>
             )}
           </div>
@@ -333,9 +341,6 @@ export function ShortcutsPane({ bindings, platform, extensions = [], littleEvery
           <h2>{t('settings-shortcuts.raccourcis-personnalises')}</h2>
           <p>{t('settings-shortcuts.modifiez-les-raccourcis')}</p>
           <ShortcutNotice notice={notice} onRemove={removeConflicts} onUndo={undoNotice} hold={resetNotice.props} />
-          <button className="button shortcuts-essentials" onClick={() => api().openOverlay({ panel: 'shortcuts', essentials: true })}>
-            {t('settings-shortcuts.decouvrir-les-raccourcis-essentiels')}
-          </button>
           <div className="shortcuts-aside-foot" ref={menuBox}>
             <button className="button" disabled={customized === 0} onClick={resetAll}>
               {t('settings-shortcuts.tout-reinitialiser')}

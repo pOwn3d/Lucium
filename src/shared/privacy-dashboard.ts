@@ -22,6 +22,21 @@ export interface Protection {
 // The gate of the blocker (which switch filters what) is defined once, in blocker.ts; the dashboard and the Settings import it from here.
 export { adsBlockingOn, adsBlockingPatch, blockerIsOn } from './blocker'
 
+/** The protections that are on, named in one line, for the card at the head of the page. No figure: nothing is counted for it. */
+export function activeProtectionsText(settings: ProtectionSettings): string {
+  const names: Record<Protection['id'], string> = {
+    ads: t('privacy-dashboard.actif-pubs'),
+    banners: t('privacy-dashboard.actif-bannieres'),
+    fingerprint: t('privacy-dashboard.actif-empreinte'),
+    https: t('privacy-dashboard.actif-https'),
+    gpc: t('privacy-dashboard.actif-gpc'),
+    'tracking-params': t('privacy-dashboard.actif-adresses'),
+    dns: t('privacy-dashboard.actif-dns')
+  }
+  const on = protections(settings).filter((protection) => protection.on)
+  return on.length === 0 ? t('privacy-dashboard.aucune-protection-active') : on.map((protection) => names[protection.id]).join(' · ')
+}
+
 /** The protections in their order on screen, each named as its own setting is, and whether it is on. */
 export function protections(settings: ProtectionSettings): Protection[] {
   const adsOn = adsBlockingOn(settings)

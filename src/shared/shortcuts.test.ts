@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { defaultSettings, type Settings, type SidebarState, type TabItem } from './model'
 import { createInitialState } from './sidebar-state'
-import { isShortcutUrl, parseShortcutRequest, shortcutReplyId, shortcutReplyName, shortcutTabs, SHORTCUT_TABS_MAX } from './shortcuts'
+import { isShortcutUrl, parseShortcutRequest, shortcutReplyId, shortcutReplyName, shortcutSpace, shortcutTabs, SHORTCUT_TABS_MAX } from './shortcuts'
 
 const ID = '0f8fad5b-d9cb-469f-a165-70867728950e'
 const request = (rest: string): string => `lucium://shortcut?reply=${ID}&${rest}`
@@ -59,6 +59,21 @@ const perso = base.spaces[0]!
 const secret = { ...perso, id: 'secret', name: 'Secret' }
 const tab = (id: string, extra: Partial<TabItem> = {}): TabItem => ({ id, spaceId: perso.id, url: `https://${id}.example/page`, title: `Title ${id}`, pinned: false, createdAt: 0, lastActiveAt: 0, ...extra })
 const state = (tabs: TabItem[], settings: Partial<Settings> = {}): SidebarState => ({ ...base, spaces: [perso, secret], settings: { ...defaultSettings(), ...settings }, tabs })
+
+describe('the space a Focus filter names', () => {
+  it('is read from the request, trimmed, and nothing else passes', () => {
+    expect(parseShortcutRequest(request('action=focus&space=%20Travail%20'))).toEqual({ action: 'focus', space: 'Travail' })
+    for (const rest of ['action=focus', 'action=focus&space=%20', 'action=focus&space=a&space=b', 'action=focus&space=a&url=https%3A%2F%2Fexample.com', 'action=tabs&space=a']) {
+      expect(parseShortcutRequest(request(rest)), rest).toBeNull()
+    }
+  })
+
+  it('matches whatever the case or the form of an accent, and takes the first of two', () => {
+    const spaces = [{ id: 'a', name: 'Études' }, { id: 'b', name: 'études' }]
+    expect(shortcutSpace(spaces, 'E\u0301TUDES')).toBe('a')
+    expect(shortcutSpace(spaces, 'Etude')).toBeNull()
+  })
+})
 
 describe('the tabs that may be read', () => {
   it('gives the title and the address of each, the name the person chose first', () => {

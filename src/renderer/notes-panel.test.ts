@@ -142,10 +142,11 @@ describe('the notes panel', () => {
   })
 
   it('puts the focus on writing the first note rather than in the search when there is none, and leaves it in the search otherwise', () => {
-    // With no note the search takes nothing, and the main button of the foot (the only « Nouvelle note ») is marked to take the focus.
+    // With no note there is no search, and the main button of the foot (the only « Nouvelle note ») is marked to take the focus.
     const none = view({ notes: [] })
     expect(none).toMatch(/<button[^>]*data-autofocus="true"[^>]*>Nouvelle note<\/button>/)
-    expect(none).toMatch(/<input[^>]*type="search"[^>]*disabled=""/)
+    // No field to search among no note.
+    expect(none).not.toContain('type="search"')
     expect(none.match(/>Nouvelle note<\/button>/g)).toHaveLength(1)
     expect(view()).not.toMatch(/<button[^>]*data-autofocus/)
     expect(view()).toMatch(/<input[^>]*type="search"[^>]*autofocus=""/)

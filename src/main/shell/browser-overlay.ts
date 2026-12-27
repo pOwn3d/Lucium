@@ -96,6 +96,9 @@ export abstract class BrowserOverlay extends BrowserSite {
     return { panel: 'site', anchor: { x: strip.x, y: strip.y, width: strip.width, height: strip.height } }
   }
 
+  /** The panel of the site with the shield it hangs from (browser-layout.ts knows where it is). */
+  protected abstract atShield(request: OverlayRequest): OverlayRequest
+
   private openExtensionNewTab(request: OverlayRequest): boolean {
     if (request.panel !== 'commandbar' || request.mode !== 'new' || request.initial !== '' || this.isPrivate() || this.overlayRequest?.panel === 'dialog') return false
     const state = this.store.get()
@@ -177,7 +180,7 @@ export abstract class BrowserOverlay extends BrowserSite {
     // The notices of this window, read again: the list is this window's own, whatever the request carries.
     if (request.panel === 'notices') request = { panel: 'notices', items: this.noticeLog.list() }
     // The panel of the site hangs from the pane of the tab it is about: opened by ⌘I or the menu in a split view, it takes the place the button of that pane gives it.
-    if (request.panel === 'site' && request.anchor === undefined) request = this.withPaneAnchor(request)
+    if (request.panel === 'site') request = this.atShield(request.anchor === undefined ? this.withPaneAnchor(request) : request)
     if (request.panel === 'settings') return this.settingsOpener?.(request.pane, request.anchor)
     if (request.panel === 'extensions') return this.openExtensionsTab(request.target)
     // Whatever replaces the panel of ⌃Tab ends it; a split view waiting for the command bar is forgotten when another panel opens.
@@ -190,6 +193,7 @@ export abstract class BrowserOverlay extends BrowserSite {
     if (this.overlayRequest?.panel === 'peek' && request.panel !== 'peek') this.destroyPeek()
     if (this.overlayRequest?.panel === 'annotate' && request.panel !== 'annotate') this.dropCapture(this.overlayRequest.id)
     if (this.overlayRequest?.panel === 'fileoffer' && request.panel !== 'fileoffer') this.dismissFileOffer()
+    if (this.overlayRequest?.panel === 'print' && request.panel !== 'print') this.printSheet.end()
     this.setAsideQuestion(request)
     const wasPlus = this.overlayRequest?.panel === 'plus'
     // Seen once, from wherever it was opened: it then no longer opens by itself after an import (shared/arc-guide.ts).
@@ -292,6 +296,7 @@ export abstract class BrowserOverlay extends BrowserSite {
     if (closing.panel === 'leave') this.answerLeave(closing.request.id, false, true)
     // Dismissing a question of Lucium without answering is cancelling.
     if (closing.panel === 'ask') this.cancelAsk(closing.request.id, true)
+    if (closing.panel === 'print') this.printSheet.end()
     // Dismissing « Partager avec … » without answering is refusing the share.
     if (closing.panel === 'share') this.shareQuestions.cancel(closing.request.id)
     if (closing.panel === 'extreview') this.answerExtensionReview(closing.request.id, false, true)

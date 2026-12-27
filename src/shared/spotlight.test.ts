@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { defaultSettings, type Settings, type SidebarState, type TabItem } from './model'
 import { createInitialState } from './sidebar-state'
-import { profilesSharedWithLocked, spotlightDiff, spotlightEntries, spotlightTitle, SPOTLIGHT_HISTORY_MAX, type SpotlightHistory } from './spotlight'
+import { profilesSharedWithLocked, spotlightDiff, spotlightEntries, spotlightStateIds, spotlightTitle, SPOTLIGHT_HISTORY_MAX, type SpotlightHistory } from './spotlight'
 
 let ids = 0
 const base = createInitialState({ newId: () => `id-${++ids}`, now: 0 })
@@ -39,6 +39,12 @@ describe('what is indexed', () => {
 
   it('never holds a private tab', () => {
     expect(ids_(state({}, { tabs: [tab('a'), tab('hidden', { private: true })] }))).toEqual(['tab:a'])
+  })
+
+  it('never holds a tab opened from a favourite of the sidebar', () => {
+    const tabs = [tab('a'), tab('fav', { favoriteId: 'f1' })]
+    expect(ids_(state({}, { tabs }))).toEqual(['tab:a'])
+    expect([...spotlightStateIds(state({}, { tabs }))]).toEqual(['tab:a'])
   })
 
   it('never holds a tab of a space set to be locked, unlocked or not', () => {

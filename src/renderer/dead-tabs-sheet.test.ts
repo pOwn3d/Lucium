@@ -1,5 +1,5 @@
 // The sheet « Sites qui ne répondent plus » (DeadTabsSheet.tsx), drawn with no window on a snapshot (as tidy-panel.test.ts does): a row for each tab
-// with its icon, its name, its address, its reason and its space, ticked at first; what « Fermer les onglets cochés », « Tout garder » and « Afficher »
+// with its icon, its name, its address, its reason and its space, ticked at first; what « Archiver {n} onglets », « Plus tard » and a click on a row
 // ask of the main process. Which tabs are offered: shared/dead-tabs.test.ts.
 
 import { createElement } from 'react'
@@ -67,29 +67,31 @@ describe('the sheet of the tabs whose site no longer answers', () => {
     const { state, ids } = fixture()
     const { markup } = sheet(state, ENTRIES(ids))
     expect(markup).toMatch(/role="dialog"[^>]*aria-modal="true"/)
-    expect(markup).toContain('>Onglets morts</h2>')
-    expect(markup).toContain('3 onglets')
+    expect(markup).toContain('>3 onglets ne se sont pas chargés</h2>')
     for (const words of ['Ancien test', 'staging.example/app', 'Adresse introuvable', 'Refus', 'Connexion refusée', 'Délai dépassé', '🏡 Perso']) expect(markup, words).toContain(words)
     // The picture is the copy the main process keeps of the icon: the sheet asks the site for nothing.
     expect(markup).toContain(`src="${iconSource('https://icon.example/favicon.ico')}"`)
     expect(markup).not.toContain('src="https://')
-    expect(markup.match(/<input class="dt-box" type="checkbox"[^>]*\bchecked=""/g)).toHaveLength(3)
+    expect(markup.match(/<input class="dt-box" type="checkbox" (?!data-action)[^>]*\bchecked=""/g)).toHaveLength(3)
     expect(markup).toContain(frenchSpaces('aria-label="Fermer « Ancien test »"'))
-    // « Afficher » is on every row (planche C06), and closing one tab in the card of its « ⋯ ».
+    // Each row: the box, a click on the row that shows the tab, the reason as a tag, « Réessayer ». No « ⋯ » and no « Fermer » of its own.
     expect(markup).toContain(frenchSpaces('aria-label="Afficher l’onglet « Refus »"'))
-    expect(markup.match(/>Afficher<\/button>/g)).toHaveLength(3)
-    expect(markup.match(/class="lu-more-card"[^>]*hidden=""/g)).toHaveLength(3)
-    // The main button is « Archiver {n} onglets »; « Tout garder » is a text button of the foot, on the left.
-    expect(markup).toContain('>Archiver 3 onglets</button>')
-    expect(markup).toMatch(/lu-foot-start[^>]*><span class="dt-foot-start"><button[^>]*>Tout essayer<\/button><button[^>]*>Tout garder<\/button><\/span><\/span>/)
+    expect(markup).toContain(frenchSpaces('aria-label="Réessayer « Refus »"'))
+    expect(markup).not.toContain('lu-more')
+    expect(markup).not.toContain('>Afficher</button>')
+    // « Archiver {n} onglets » is the main button, « Plus tard » beside it; « Tout réessayer » on the left.
+    expect(markup).toMatch(/<button type="submit" class="lu lu-btn primary"[^>]*>Archiver 3 onglets<\/button>/)
+    expect(markup).toMatch(/>Plus tard<\/button>/)
+    expect(markup).toMatch(/lu-foot-start[^>]*><button[^>]*>Tout réessayer<\/button><\/span>/)
+    expect(markup).not.toContain('Tout garder')
     expect(markup).toContain('3 onglets cochés')
   })
 
-  it('tells the reason of each row in words, in its address line', () => {
+  it('tells the reason of each row in words, as a tag', () => {
     const { state, ids } = fixture()
     const { markup } = sheet(state, ENTRIES(ids))
-    expect(markup).toContain('<span class="dt-why">Adresse introuvable</span>')
-    expect(markup).toContain('<span class="dt-why">Connexion refusée</span>')
+    expect(markup).toContain('<span class="lu-tag dt-why">Adresse introuvable</span>')
+    expect(markup).toContain('<span class="lu-tag dt-why">Connexion refusée</span>')
   })
 
   it('makes the number of the main button follow the boxes', () => {
@@ -116,35 +118,25 @@ describe('the sheet of the tabs whose site no longer answers', () => {
     expect(view.asked()).toContain('closeOverlay')
   })
 
-  it('closes one tab with its own button, without ticking, and the sheet stays for the others', () => {
+  it('leaves with « Plus tard » without archiving nor keeping anything: nothing is remembered', () => {
     const { state, ids } = fixture()
     const view = sheet(state, ENTRIES(ids))
-    ;(view.button(frenchSpaces('Fermer maintenant « Ancien test »')).props['onClick'] as () => void)()
-    expect(view.dispatched()).toEqual([{ type: 'tabs/archive-many', ids: [ids[0]] }])
-    expect(view.asked()).not.toContain('closeOverlay')
+    ;(view.button('Plus tard').props['onClick'] as () => void)()
+    expect(view.dispatched()).toEqual([])
+    expect(view.asked()).toEqual(['closeOverlay'])
   })
 
-  it('goes with the last tab it closes by its own button', () => {
+  it('ticks and unticks every row with « Tout sélectionner »', () => {
     const { state, ids } = fixture()
-    const view = sheet(state, ENTRIES(ids).slice(0, 1))
-    ;(view.button(frenchSpaces('Fermer maintenant « Ancien test »')).props['onClick'] as () => void)()
-    expect(view.dispatched()).toEqual([{ type: 'tabs/archive-many', ids: [ids[0]] }])
-    expect(view.asked()).toContain('closeOverlay')
-  })
-
-  it('keeps them all with « Tout garder », and closes none', () => {
-    const { state, ids } = fixture()
-    const view = sheet(state, ENTRIES(ids))
-    ;(view.button('Tout garder').props['onClick'] as () => void)()
-    expect(view.dispatched()).toEqual([{ type: 'tabs/keep-dead', ids }])
-    expect(view.asked()).toContain('closeOverlay')
+    expect(sheet(state, ENTRIES(ids)).markup).toMatch(/<input class="dt-box" type="checkbox" data-action="all" checked=""\/>Tout sélectionner/)
+    expect(sheet(state, ENTRIES(ids), new Set([ids[0]!])).markup).toMatch(/<input class="dt-box" type="checkbox" data-action="all"\/>Tout sélectionner/)
   })
 
   it('cannot close anything once every row is unticked', () => {
     const { state, ids } = fixture()
     const { markup } = sheet(state, ENTRIES(ids), new Set(ids))
     // Off, the button stays reachable (a tooltip can say why) and does nothing.
-    expect(markup).toMatch(/<button type="submit" class="lu lu-btn secondary" aria-disabled="true" data-autofocus="true">Archiver 0 onglet<\/button>/)
+    expect(markup).toMatch(/<button type="submit" class="lu lu-btn primary" aria-disabled="true" data-autofocus="true">Archiver 0 onglet<\/button>/)
     expect(markup).toContain('0 onglet coché')
   })
 
@@ -165,25 +157,22 @@ describe('the sheet of the tabs whose site no longer answers', () => {
     expect(markup).toContain('Avec icône')
   })
 
-  it('lists the pinned tabs first, in a group of their own, then those of the day, each under its heading', () => {
+  it('lists the pinned tabs first in one list, and counts them beside « Tout sélectionner »', () => {
     const { state, ids } = fixture()
     const pinned = { ...state, tabs: state.tabs.map((tab) => (tab.id === ids[2] ? { ...tab, pinned: true } : tab)) }
     const { markup } = sheet(pinned, ENTRIES(ids))
-    const at = (words: string) => markup.indexOf(words)
-    expect(at('>Onglets épinglés</h3>')).toBeGreaterThan(-1)
-    expect(at('>Aujourd’hui</h3>')).toBeGreaterThan(at('>Onglets épinglés</h3>'))
-    expect(at('Avec icône')).toBeGreaterThan(at('>Onglets épinglés</h3>'))
-    expect(at('Avec icône')).toBeLessThan(at('>Aujourd’hui</h3>'))
-    expect(at('Ancien test')).toBeGreaterThan(at('>Aujourd’hui</h3>'))
+    expect(markup.indexOf('Avec icône')).toBeLessThan(markup.indexOf('Ancien test'))
+    expect(markup).toContain('<span class="dt-counts">1 épinglé · 2 d’aujourd’hui</span>')
+    expect(markup).not.toContain('<h3')
     // The pinned one is ticked as well: the button of the sheet asks first. Its box says that it leaves the pinned tabs.
-    expect(markup.match(/<input class="dt-box" type="checkbox"[^>]*\bchecked=""/g)).toHaveLength(3)
+    expect(markup.match(/<input class="dt-box" type="checkbox" (?!data-action)[^>]*\bchecked=""/g)).toHaveLength(3)
     expect(markup).toContain(frenchSpaces('aria-label="Retirer « Avec icône » des onglets épinglés"'))
     expect(markup).toContain(frenchSpaces('aria-label="Fermer « Ancien test »"'))
   })
 
-  it('has no heading when no pinned tab is among the rows', () => {
+  it('counts nothing when no pinned tab is among the rows', () => {
     const { state, ids } = fixture()
-    expect(sheet(state, ENTRIES(ids)).markup).not.toContain('<h3')
+    expect(sheet(state, ENTRIES(ids)).markup).not.toContain('dt-counts')
   })
 
   it('sends the ticked tabs to the archive in one go, a pinned one with them, so that one « Annuler » brings them all back', () => {
@@ -197,14 +186,14 @@ describe('the sheet of the tabs whose site no longer answers', () => {
   it('adds at the end the tabs a run finds while it is open, and says that the run goes on', () => {
     const { state, ids } = fixture()
     const { markup } = sheet(state, [ENTRIES(ids)[0]!], undefined, { deadTabs: [ENTRIES(ids)[0]!, ENTRIES(ids)[2]!], reloadRun: { done: 3, total: 9, phase: 'sleeping' } })
-    expect(markup).toContain('2 onglets')
+    expect(markup).toContain('>2 onglets ne se sont pas chargés</h2>')
     expect(markup.indexOf('Avec icône')).toBeGreaterThan(markup.indexOf('Ancien test'))
     expect(markup).not.toContain('Refus<')
     expect(markup).toContain(frenchSpaces('L’actualisation continue : la liste se complète au fil des résultats.'))
     expect(sheet(state, [ENTRIES(ids)[0]!]).markup).not.toContain('L’actualisation continue')
   })
 
-  it('leaves with Escape without keeping anything: the next run offers them again (« Tout garder » keeps them thirty days)', () => {
+  it('leaves with Escape without keeping anything: the next run offers them again (as « Plus tard »)', () => {
     const { state, ids } = fixture()
     const view = sheet(state, ENTRIES(ids))
     view.escape()
@@ -216,6 +205,6 @@ describe('the sheet of the tabs whose site no longer answers', () => {
     setLanguage('en')
     const { state, ids } = fixture()
     const { markup } = sheet(state, ENTRIES(ids))
-    for (const words of ['>Dead Tabs</h2>', 'Address not found', '>Archive 3 tabs</button>', '>Keep all</button>', '3 tabs checked']) expect(markup, words).toContain(words)
+    for (const words of ['>3 tabs did not load</h2>', 'Address not found', '>Archive 3 tabs</button>', '>Later</button>', '3 tabs checked']) expect(markup, words).toContain(words)
   })
 })

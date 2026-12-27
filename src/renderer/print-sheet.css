@@ -1,0 +1,25 @@
+/* « Aperçu avant impression » (PrintSheet.tsx), on the frame of ui/ui.css. Tokens only. The preview is a native view laid over `.print-preview`:
+   the sheet must not move once it is placed, hence no opening animation. */
+.lu-sheet.print-sheet { height: 600px; animation: none; }
+.print-sheet .lu-sheet-body { display: flex; padding: 0; overflow: hidden; border-top: 1px solid var(--ligne); }
+.print-body { display: flex; flex: 1; min-width: 0; min-height: 0; }
+.print-preview { display: flex; flex: 1; min-width: 0; align-items: center; justify-content: center; background: var(--surface-2); }
+.print-state { display: flex; flex-direction: column; align-items: center; gap: var(--e-2); max-width: 280px; margin: 0; text-align: center; color: var(--texte-2); }
+.print-state strong { color: var(--texte); }
+.print-options { display: flex; flex-direction: column; flex: none; gap: var(--e-3); width: 280px; overflow-y: auto; padding: var(--e-3) var(--e-4); }
+.print-field { display: flex; flex-direction: column; align-items: stretch; gap: var(--e-1); }
+.print-field .lu-select, .print-field .lu-select-btn { width: 100%; }
+.print-field > span { font-size: var(--t-aide); font-weight: var(--g-fort); color: var(--texte-2); }
+/* A choice of two reads as a choice: both on one rail, the chosen one raised (the plain segmented control has no rail, and the other word read as text). */
+.print-field .lu-segmented { align-self: flex-start; background: var(--surface-2); }
+.print-field .lu-segmented button[aria-checked='true'] { background: light-dark(var(--surface), var(--ligne)); box-shadow: inset 0 0 0 1px var(--ligne-forte); }
+.print-warning { margin: 0; padding: var(--e-2) var(--e-3); border-radius: var(--r-moyen); background: var(--attention-doux); color: var(--attention); font-size: var(--t-aide); }
+.print-more { border-top: 1px solid var(--ligne); padding-top: var(--e-2); }
+.print-more summary { min-height: 24px; cursor: pointer; font-weight: var(--g-fort); color: var(--texte-2); }
+.print-more > :not(summary) { margin-top: var(--e-3); }
+.print-toggle { display: flex; align-items: center; justify-content: space-between; gap: var(--e-2); min-height: 24px; }
+@media (max-width: 640px) {
+  .print-body { flex-direction: column; overflow-y: auto; }
+  .print-preview { flex: none; height: 240px; }
+  .print-options { width: auto; overflow: visible; }
+}

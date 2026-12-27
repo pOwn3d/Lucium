@@ -53,7 +53,7 @@ describe('« Mes styles »', () => {
     expect(sent).toEqual([])
   })
 
-  it('applies, renames and exports a style, and imports one', async () => {
+  it('applies, renames and exports a style', async () => {
     const { root, sent, chosen } = panel([soir])
     await click(root.querySelector('.tp-theme')!)
     expect(chosen).toEqual([soir.theme])
@@ -61,9 +61,8 @@ describe('« Mes styles »', () => {
     type(field(root), 'Nuit')
     await submit(root)
     await click(root.querySelector(`[aria-label="${t('theme-styles.exporter-name', { name: 'Soir' })}"]`)!)
-    await click(button(root, t('theme-styles.importer')))
     await settle()
-    expect(sent).toEqual([{ type: 'style/rename', id: 's1', name: 'Nuit' }, { kind: 'export-style', styleId: 's1' }, { kind: 'import-style' }])
+    expect(sent).toEqual([{ type: 'style/rename', id: 's1', name: 'Nuit' }, { kind: 'export-style', styleId: 's1' }])
     expect(said(root)).toBe('fait')
   })
 
@@ -77,10 +76,9 @@ describe('« Mes styles »', () => {
     expect(document.activeElement?.getAttribute('data-opens')).toBe('s1')
   })
 
-  it('offers neither saving nor importing when the list is full', () => {
+  it('offers no saving when the list is full', () => {
     const { root } = panel(Array.from({ length: 20 }, (_, n) => ({ ...soir, id: `s${n}` })))
     expect(button(root, t('theme-styles.enregistrer-ce-theme')).hasAttribute('disabled')).toBe(true)
-    expect(button(root, t('theme-styles.importer')).hasAttribute('disabled')).toBe(true)
     expect(root.textContent).toContain(t('theme-styles.la-liste-est-pleine', { max: 20 }))
   })
 
@@ -88,9 +86,6 @@ describe('« Mes styles »', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     const failure = new Error('down')
     const { root } = panel([soir], { themeCode: () => Promise.reject(failure), dispatch: () => Promise.reject(failure) })
-    await click(button(root, t('theme-styles.importer')))
-    await settle()
-    expect(said(root)).toBe(t('theme-editor.l-action-n-a-pas-abouti'))
     await click(root.querySelector(`[data-opens="s1"]`)!)
     await submit(root)
     await settle()

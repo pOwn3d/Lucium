@@ -178,7 +178,8 @@ final class PrivacyNavigationTests: BrowserCoreTestCase {
         try await go("/a.html", in: model)
         XCTAssertEqual(server.requestedPaths.filter { $0 == "/a.html" }.count, 1, "the page opened over http, once")
         let notice = try XCTUnwrap(model.privacyPrompts.notice, "the person was not told")
-        XCTAssertTrue(notice.contains("127.0.0.1"), notice)
+        // The host is written with invisible characters that keep a line from cutting it (`HostLines.unbroken`).
+        XCTAssertTrue(notice.filter { $0.unicodeScalars.allSatisfy { !"\u{2060}\u{200B}".unicodeScalars.contains($0) } }.contains("127.0.0.1"), notice)
         XCTAssertNil(model.privacyPrompts.refusal, "a refused connection is not a refused certificate")
     }
 

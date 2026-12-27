@@ -21,7 +21,6 @@ import { costTagsOf } from '@shared/features-sections'
 import { setLanguage, t, type MessageKey } from '@shared/i18n'
 import { SETTINGS_ANCHORS, SETTINGS_PAGES, type SettingsPage, type UiSnapshot } from '@shared/ipc'
 import { defaultSettings, type Settings } from '@shared/model'
-import { adsBlockingPatch } from '@shared/privacy-dashboard'
 import { createInitialState } from '@shared/sidebar'
 import { APPEARANCE_MIRROR_KEYS, CATALOGUE_FEATURES, FEATURE_ONLY_SWITCHES, FEATURE_THEMES, FLOW_ANCHORS, HOME_MIRROR_KEYS, NO_CONTROL_KEYS, PER_PROFILE_KEYS, ROW_ANCHORS, SETTINGS_CATEGORIES, SETTINGS_KEYS, categoryOfKey } from '@shared/settings-catalog'
 import { PAGE_KEYS, placementOf } from '@shared/settings-placement'
@@ -29,7 +28,6 @@ import { SUBPAGES } from '@shared/settings-subpages'
 import { CategoryContent } from './SettingsCategories'
 import { FoldPassContext, PaneContext, SettingsStateContext, type FoldPass } from './settings-context'
 import { frenchSpaces } from '@shared/french-typography'
-import { dropDown } from './render.test-support'
 
 const ctx = { now: 1, newId: () => 'id' }
 
@@ -94,6 +92,8 @@ const variants = (): UiSnapshot[] => [
   snapshotWith({ tabContainers: true, containers: [{ id: 'c1', name: 'Travail', color: 'blue' }], dohCustom: true, dohProvider: 'custom', openWithMemory: true, openWithApps: { pdf: '/Applications/Preview.app' } } as unknown as Partial<Settings>),
   // Windows: the row of its own update switch is drawn there, and in place of the one of macOS.
   snapshotWith({}, { platform: 'win32' }),
+  // The switch of the menu bar is drawn on Linux alone.
+  snapshotWith({}, { platform: 'linux' }),
   // macOS, said: the row of the copy of the profile before an update is drawn there only.
   snapshotWith({}, { platform: 'darwin' })
 ]
@@ -248,23 +248,12 @@ describe('what the categories draw', () => {
     }
   })
 
-  // `blockTrackers` is an alias of `blockAds` (the blocker reads either), so the second switch with the same label is gone.
-  it('draws one switch for the ads and the trackers, on while either key is, and writing both', () => {
-    const rowOf = (patch: Partial<Settings>) => markup('protection', snapshotWith(patch)).split('data-setting="blockAds"')[1]!.split('data-setting=')[0]!
-    expect(rowOf({ blockAds: false, blockTrackers: true })).toMatch(/role="switch"[^>]*checked=""/)
-    expect(rowOf({ blockAds: true, blockTrackers: false })).toMatch(/role="switch"[^>]*checked=""/)
-    expect(rowOf({ blockAds: false, blockTrackers: false })).not.toContain('checked=""')
+  // The blocker is part of the level of protection: its row stands for `blockAds`, with no switch of its own (the blocker stays off in « Fonctions en option »).
+  it('draws no switch of the blocker beside the level of protection, whose row stands for it', () => {
     const html = markup('protection', snapshotWith())
-    expect(html.match(/aria-label="Bloquer les publicités et les traqueurs"/g)).toHaveLength(1)
-    expect(html).not.toContain('<span class="pref-title">Bloquer les publicités et les traqueurs</span>')
+    expect(html).not.toContain('aria-label="Bloquer les publicités et les traqueurs"')
+    expect(html).toMatch(/data-setting="blockAds"[^>]*data-search="protectionLevel"|data-search="protectionLevel"[^>]*data-setting="blockAds"/)
     expect(html).not.toContain('data-setting="blockTrackers"')
-    // Off writes the alias too: otherwise the blocker, which reads either, would stay on.
-    const update = vi.fn()
-    const row = elementsOfCategory('protection', snapshotWith({ blockAds: true, blockTrackers: true }), update).find((element) => element.props['settingKey'] === 'blockAds')
-    ;(row?.props['onChange'] as (on: boolean) => void)(false)
-    ;(row?.props['onChange'] as (on: boolean) => void)(true)
-    expect(update.mock.calls).toEqual([[{ blockAds: false, blockTrackers: false }], [{ blockAds: true, blockTrackers: true }]])
-    expect(update.mock.calls.map(([patch]) => patch)).toEqual([adsBlockingPatch(false), adsBlockingPatch(true)])
   })
 
   it('offers « Recevoir les versions de test » next to the updates only in a build that carries a test channel, and writes the channel the box means', () => {
@@ -503,7 +492,6 @@ describe('the top of a page and its fold « Plus de réglages » (shared/setting
     expect(settled('protection', {}, 'page')).toMatch(titleOf('Réseau et listes de filtres'))
     // No title carries a count (SPEC § 8.3: « Langue 2 » is gone): the title is the name and, when the group has a text behind « En savoir plus », its « i ».
     expect(settled('protection', {}, 'page')).toMatch(titleOf('Protection'))
-    expect(settled('protection', {}, 'page')).toMatch(titleOf('Bloqueur'))
     expect(settled('navigation', {}, 'page')).toMatch(titleOf('Moteur de recherche'))
     expect(settled('tabs', {}, 'page')).toMatch(titleOf('Archivage et organisation'))
     for (const pane of SETTINGS_PAGES) for (const part of ['page', 'more', 'all'] as const) expect(settled(pane, {}, part), `${pane} ${part}`).not.toContain('pref-count')
@@ -643,11 +631,12 @@ describe('the optional features', () => {
   })
 
   it('draw the switch of each feature to add in « Fonctions en option » only: no category draws its row or its switch any more', () => {
-    for (const id of CATALOGUE_FEATURES) {
-      const feature = featureById(id)
-      for (const pane of SETTINGS_PAGES.filter((candidate) => candidate !== 'features')) {
-        for (const snapshot of variants()) {
-          const html = markup(pane, snapshot)
+    // Each page is drawn once, then asked about every feature: drawing it again for each feature runs past the time limit on a loaded machine.
+    for (const pane of SETTINGS_PAGES.filter((candidate) => candidate !== 'features')) {
+      for (const snapshot of variants()) {
+        const html = markup(pane, snapshot)
+        for (const id of CATALOGUE_FEATURES) {
+          const feature = featureById(id)
           // The one mirror of « Mon Lucium » carries the key of its feature, without its label: the line stays in « Fonctions en option ».
           if (!(pane === 'appearance' && (APPEARANCE_MIRROR_KEYS as readonly string[]).includes(feature.key))) expect(html, `${id} dans ${pane}`).not.toContain(`data-setting="${feature.key}"`)
           expect(html, `${id} dans ${pane}`).not.toContain(`aria-label="${escaped(feature.label)}"`)
@@ -778,7 +767,8 @@ describe('where the groups that the engine suites look for sit', () => {
   it('Mon Lucium: « Barre latérale » holds the side of the sidebar, a menu of its two sides, and has no switch for the picture of a space; the web panels are in « Fonctions en option » › Barre latérale et fenêtres', () => {
     const switches = switchesOf('appearance', 'Barre latérale')
     const group = markup('appearance', snapshotWith()).split('<span class="pref-title">Barre latérale</span>')[1]?.split('</section>')[0] ?? ''
-    expect(dropDown(group, 'Côté de la barre latérale')?.options.map((o) => `${o.value}:${o.label}${o.selected ? '*' : ''}`)).toEqual(['false:À gauche*', 'true:À droite'])
+    const sides = [...group.matchAll(/role="radio" aria-checked="(true|false)"[^>]*>([^<]*)<\/button>/g)].map((match) => `${match[2]}${match[1] === 'true' ? '*' : ''}`)
+    expect(sides).toEqual(['À gauche*', 'À droite'])
     expect(switches).not.toContain('Côté de la barre latérale')
     expect(switches.some((label) => label.includes('image pour un espace') || label.includes('olets web'))).toBe(false)
     expect(switchesOf('features', 'Barre latérale et fenêtres')).toContain('Volets web')

@@ -1,13 +1,13 @@
 /*
  * « Sites qui ne répondent plus » (design handoff § 13): the sheet of ui/surfaces.tsx (560 px) with a row for each tab whose site no longer answers.
- * Tokens only; the sheet gives the header, the foot and the scrolling of the body, this draws the rows. Only the chosen row shows its actions.
+ * Tokens only; the sheet gives the header, the foot and the scrolling of the body, this draws the rows.
  */
 .lu .dt-help { margin: 0 var(--e-4) var(--e-2); font-size: var(--t-aide); color: var(--texte-2); }
 .lu .dt-running { color: var(--texte-3); }
 .dt-row { min-height: 56px; padding-top: var(--e-1); padding-bottom: var(--e-1); }
 .dt-row.off .dt-text, .dt-row.off .dt-icon { opacity: 0.55; }
 .dt-row[aria-current='true'] { box-shadow: inset 2px 0 0 var(--ligne-forte); }
-/* The tick box is the only control of the row (§ 4.4): same drawing as ui.css `.lu-check`. */
+/* The tick box: same drawing as ui.css `.lu-check`. */
 .dt-box { appearance: none; flex: none; position: relative; width: 16px; height: 16px; margin: 0; border: 1px solid var(--ligne-forte); border-radius: 4px; background: var(--surface); }
 .dt-box:checked { border-color: var(--accent); background: var(--accent); }
 .dt-box:checked::after { content: ''; position: absolute; top: 1px; left: 4px; width: 5px; height: 9px; border: solid var(--sur-accent); border-width: 0 2px 2px 0; transform: rotate(45deg); }
@@ -16,8 +16,9 @@
 .dt-icon .favicon.monogram { display: grid; place-items: center; color: var(--texte-inverse); font-size: 10px; font-weight: var(--g-fort); }
 .dt-icon .favicon.emoji-icon { display: grid; place-items: center; font-size: 14px; border-radius: 0; }
 .dt-name { font-weight: var(--g-fort); }
-.dt-foot-start { display: inline-flex; gap: var(--e-2); }
-.dt-actions { display: flex; align-items: center; flex: none; gap: var(--e-1); }
-/* The groups, when pinned tabs are among the rows: the pinned ones first, then those of the day, each under a small heading. */
-.dt-group + .dt-group { margin-top: var(--e-2); }
-.dt-group-title { margin: 0; padding: var(--e-2) var(--e-4) var(--e-1); font-size: var(--t-aide); font-weight: var(--g-fort); color: var(--texte-2); }
+/* A click on the row, away from the box and « Réessayer », shows the tab behind the sheet. */
+.dt-show { display: flex; flex: 1; align-items: center; gap: var(--e-2); min-width: 0; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.dt-why { flex: none; }
+.dt-all { display: flex; align-items: center; justify-content: space-between; gap: var(--e-2); margin: 0 var(--e-4); padding: var(--e-1) 0; font-size: var(--t-aide); }
+.dt-all-label { display: inline-flex; align-items: center; gap: var(--e-2); font-weight: var(--g-fort); }
+.dt-counts { color: var(--texte-2); }

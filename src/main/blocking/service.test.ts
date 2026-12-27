@@ -516,6 +516,34 @@ describe('the hosts blocked on a page', () => {
   })
 })
 
+describe('the hosts blocked on a site since Lucium started', () => {
+  const mine = { reportScope: 'p1' }
+
+  it('adds up the pages of the site and outlives their navigations, until the counters are reset', async () => {
+    const service = make()
+    await start(service)
+    service.filter(request('https://ads1.example/a.js', mine), settings())
+    service.filter(request('https://news.test/autre', { resourceType: 'mainFrame', ...mine }), settings())
+    service.filter(request('https://ads1.example/b.js', { pageId: 'tab-2', ...mine }), settings())
+    service.filter(request('https://ads2.example/c.js', mine), settings())
+    expect(service.siteBlockedHosts('p1', 'https://news.test/encore')).toEqual([{ host: 'ads1.example', count: 2 }, { host: 'ads2.example', count: 1 }])
+    service.resetSessionBlockedCount()
+    expect(service.siteBlockedHosts('p1', 'https://news.test/')).toEqual([])
+  })
+
+  it('keeps sites and profiles apart, and takes nothing from a request with no scope', async () => {
+    const service = make()
+    await start(service)
+    service.filter(request('https://ads1.example/a.js', mine), settings())
+    service.filter(request('https://ads2.example/a.js'), settings())
+    service.filter(request('https://ads2.example/a.js', { reportScope: null }), settings())
+    expect(service.siteBlockedHosts('p1', 'https://news.test/')).toEqual([{ host: 'ads1.example', count: 1 }])
+    expect(service.siteBlockedHosts('p2', 'https://news.test/')).toEqual([])
+    expect(service.siteBlockedHosts('p1', 'https://autre.test/')).toEqual([])
+    expect(service.siteBlockedHosts('p1', 'about:blank')).toEqual([])
+  })
+})
+
 describe('the status shown in the settings', () => {
   it('lists every list with what is known about it', async () => {
     const service = make()

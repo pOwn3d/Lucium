@@ -168,20 +168,23 @@ describe('« Vider le cache » when its question goes', () => {
     const w = windowWithQuestions({}, {
       store: { get: () => state },
       followPaneFocus: () => undefined,
-      engineOf: () => ({ clearSiteData: cleared }),
+      engineOf: () => ({ clearSiteData: cleared, countProfileData: async () => ({ cacheBytes: 1024 }) }),
+      profileCacheBytes: shell['profileCacheBytes'],
       runtime: { tabs: {} },
       cacheAsking: false,
       confirmClearSiteCache: shell['confirmClearSiteCache'],
       markCache: () => undefined,
-      withPaneAnchor: (request: OverlayRequest) => request
+      withPaneAnchor: (request: OverlayRequest) => request,
+      atShield: (request: OverlayRequest) => request
     })
     const first = w.call<Promise<void>>('clearSiteCacheAndReload')
-    expect(w.shown()?.panel).toBe('ask')
+    // The cache is measured before the question opens.
+    await vi.waitFor(() => expect(w.shown()?.panel).toBe('ask'))
     w.call('openOverlay', { panel: 'site' })
     await first
     w.call('closeOverlay')
     void w.call<Promise<void>>('clearSiteCacheAndReload')
-    expect(w.shown()?.panel).toBe('ask')
+    await vi.waitFor(() => expect(w.shown()?.panel).toBe('ask'))
     expect(cleared).not.toHaveBeenCalled()
   })
 })

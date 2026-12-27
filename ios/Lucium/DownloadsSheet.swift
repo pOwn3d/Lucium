@@ -140,7 +140,7 @@ struct DownloadsSheet: View {
                 if let fraction = item.fraction { ProgressView(value: fraction) } else { ProgressView().progressViewStyle(.linear) }
             }
             status(item).font(.footnote).foregroundStyle(.secondaryText)
-            if !item.source.isEmpty { Text("download.from \(item.source)").font(.footnote).foregroundStyle(.secondaryText) }
+            if !item.source.isEmpty { Text("download.from \(HostLines.unbroken(item.source))").font(.footnote).foregroundStyle(.secondaryText) }
         }
         .contentShape(Rectangle())
         .onTapGesture { if let file { preview = file } }

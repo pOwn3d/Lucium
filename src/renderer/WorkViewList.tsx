@@ -18,10 +18,11 @@ export interface WorkViewListProps {
   onMenu: (view: WorkView, anchor: Element) => void
   /** Absent while there is no layout on screen to keep. */
   onSaveCurrent?: () => void
+  onNew: () => void
   onClose: () => void
 }
 
-export function WorkViewList({ views, spaces, onOpen, onMenu, onSaveCurrent, onClose }: WorkViewListProps) {
+export function WorkViewList({ views, spaces, onOpen, onMenu, onSaveCurrent, onNew, onClose }: WorkViewListProps) {
   const hue = useSpaceHue()
   return (
     <Sheet
@@ -32,6 +33,8 @@ export function WorkViewList({ views, spaces, onOpen, onMenu, onSaveCurrent, onC
       hue={hue}
       onCancel={onClose}
       cancelLabel={t('work-view.fermer')}
+      primary={{ label: t('work-view.nouvelle-vue') }}
+      onSubmit={onNew}
       footStart={
         <button type="button" className="tk-btn" disabled={!onSaveCurrent} onClick={onSaveCurrent}>
           <Icon name="plus" />

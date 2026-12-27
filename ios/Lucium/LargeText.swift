@@ -25,6 +25,37 @@ struct LargeTextToggleStyle: ToggleStyle {
     }
 }
 
+/// A label whose words are never hyphenated: at the accessibility sizes of text, when its longest word is wider than the line, the whole label takes the
+/// largest smaller size at which that word fits (at the usual sizes it is a plain text).
+struct WholeWords: View {
+    private let text: String
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    init(_ key: String.LocalizationValue) { text = String(localized: key) }
+    init(verbatim text: String) { self.text = text }
+
+    var body: some View {
+        if typeSize.isAccessibilitySize {
+            ViewThatFits(in: .horizontal) {
+                ForEach(DynamicTypeSize.allCases.filter { $0 >= .xxxLarge && $0 <= typeSize }.reversed(), id: \.self) { size in
+                    candidate.dynamicTypeSize(size)
+                }
+            }
+        } else {
+            Text(verbatim: text)
+        }
+    }
+
+    /// The text, as wide as its widest word when it is asked how wide it would like to be: the hidden words say that width.
+    private var candidate: some View {
+        let pieces = LineBreaks.pieces(of: text)
+        return ZStack(alignment: .leading) {
+            ForEach(pieces.indices, id: \.self) { index in Text(verbatim: pieces[index]).fixedSize().hidden() }
+            Text(verbatim: text).frame(idealWidth: 0, maxWidth: .infinity, alignment: .leading)
+        }
+    }
+}
+
 extension View {
     /// For a value that is one word (the name of a search engine): no line can break it, so it gets smaller instead of being cut.
     func wholeWord() -> some View { lineLimit(1).minimumScaleFactor(0.5) }

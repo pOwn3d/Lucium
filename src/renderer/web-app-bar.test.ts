@@ -41,6 +41,12 @@ describe('the header of an application window', () => {
     expect(markup).not.toContain('wa-outside')
   })
 
+  it('draws the bands around a rounded page, and none without one', async () => {
+    const { markup } = await bar({ rounded: { room: { x: 0, y: 38, width: 1000, height: 662 }, page: { x: 0, y: 69, width: 1000, height: 600 } } })
+    expect(markup).toContain('<div class="rounded-room" aria-hidden="true" style="left:0;top:38px;width:1000px;height:662px"><div style="left:0;top:31px;width:1000px;height:600px">')
+    expect((await bar()).markup).not.toContain('rounded-room')
+  })
+
   it('names the host of a page off the site and offers « Ouvrir dans Lucium »', async () => {
     const { markup, sent, press } = await bar({ outside: 'autre-site.example' })
     expect(markup).toContain('class="wa-outside"')

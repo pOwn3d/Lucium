@@ -7,16 +7,12 @@ import { undoableArchive } from '@shared/menu-state'
 import { EDITING_SCRIPT } from '@shared/text-format'
 import { t } from '@shared/i18n'
 import { formatSelection, isSpellChecking, jumpToSelection, setSpellChecking, transformSelection, useSelectionToFind } from './page-commands'
+import { menuSymbol } from './menu-icons'
 import type { MenuBarKit } from './menu-bar-kit'
 
 export function editMenu({ browser, actions, state, acc, onTab, facts, tabNow, report }: MenuBarKit): MenuItemConstructorOptions {
   const undoArchive = undoableArchive(state(), actions.sessionStart)
   const openFind = (replace: boolean) => browser.openOverlay({ panel: replace ? 'findreplace' : 'find' })
-  const stepFind = (forward: boolean) => {
-    const text = browser.snapshot().find?.text
-    if (text) browser.findInPage(text, { next: true, forward })
-  }
-
   // Edit › Undo: the text of the field being typed in, else the last tab archived.
   const undo = async () => {
     const focused = webContents.getFocusedWebContents()
@@ -35,31 +31,31 @@ export function editMenu({ browser, actions, state, acc, onTab, facts, tabNow, r
   return {
     label: t('menu.edition'),
     submenu: [
-      { label: undoArchive ? t('menu.annuler-l-archivage-de-l-onglet') : t('menu.annuler'), accelerator: 'CmdOrCtrl+Z', click: () => void undo() },
-      { role: 'redo', label: t('menu.retablir') },
+      { ...menuSymbol('arrow.uturn.backward'), label: undoArchive ? t('menu.annuler-l-archivage-de-l-onglet') : t('menu.annuler'), accelerator: 'CmdOrCtrl+Z', click: () => void undo() },
+      { ...menuSymbol('arrow.uturn.forward'), role: 'redo', label: t('menu.retablir') },
       { type: 'separator' },
-      { role: 'cut', label: t('menu.couper') },
-      { role: 'copy', label: t('menu.copier') },
-      { label: t('menu.copier-l-adresse'), accelerator: acc('copyUrl'), enabled: tabNow !== undefined, click: () => void browser.copyUrl('plain') },
-      { label: t('menu.copier-l-adresse-en-markdown'), accelerator: acc('copyUrlMarkdown'), enabled: tabNow !== undefined, click: () => void browser.copyUrl('markdown') },
-      { label: t('menu.copier-l-adresse-en-citation'), accelerator: acc('copyUrlQuote'), enabled: tabNow !== undefined, click: () => void browser.copyUrl('quote').catch(report('copy as quote')) },
-      { role: 'paste', label: t('menu.coller') },
-      { role: 'pasteAndMatchStyle', label: t('menu.coller-et-adapter-le-style') },
-      { role: 'delete', label: t('menu.supprimer') },
-      { role: 'selectAll', label: t('menu.tout-selectionner') },
+      { ...menuSymbol('scissors'), role: 'cut', label: t('menu.couper') },
+      { ...menuSymbol('doc.on.doc'), role: 'copy', label: t('menu.copier') },
+      { ...menuSymbol('link'), label: t('menu.copier-l-adresse'), accelerator: acc('copyUrl'), enabled: tabNow !== undefined, click: () => void browser.copyUrl('plain') },
+      { ...menuSymbol('link.badge.plus'), label: t('menu.copier-l-adresse-en-markdown'), accelerator: acc('copyUrlMarkdown'), enabled: tabNow !== undefined, click: () => void browser.copyUrl('markdown') },
+      { ...menuSymbol('text.quote'), label: t('menu.copier-l-adresse-en-citation'), accelerator: acc('copyUrlQuote'), enabled: tabNow !== undefined, click: () => void browser.copyUrl('quote').catch(report('copy as quote')) },
+      { ...menuSymbol('doc.on.clipboard'), role: 'paste', label: t('menu.coller') },
+      { ...menuSymbol('doc.on.clipboard.fill'), role: 'pasteAndMatchStyle', label: t('menu.coller-et-adapter-le-style') },
+      { ...menuSymbol('trash'), role: 'delete', label: t('menu.supprimer') },
+      { ...menuSymbol('character.cursor.ibeam'), role: 'selectAll', label: t('menu.tout-selectionner') },
       { type: 'separator' },
-      {
+      { ...menuSymbol('magnifyingglass'),
         label: t('menu.rechercher'),
         submenu: [
           { label: t('menu.rechercher-2'), accelerator: acc('find'), ...onTab, click: () => openFind(false) },
           { label: t('menu.trouver-et-remplacer'), accelerator: acc('findReplace'), ...onTab, click: () => openFind(true) },
-          { label: t('menu.occurrence-suivante'), accelerator: acc('findNext'), enabled: facts.finding, click: () => stepFind(true) },
-          { label: t('menu.occurrence-precedente'), accelerator: acc('findPrevious'), enabled: facts.finding, click: () => stepFind(false) },
+          { label: t('menu.occurrence-suivante'), accelerator: acc('findNext'), enabled: facts.finding, click: () => browser.stepFind(true) },
+          { label: t('menu.occurrence-precedente'), accelerator: acc('findPrevious'), enabled: facts.finding, click: () => browser.stepFind(false) },
           { label: t('menu.utiliser-la-selection-pour-rechercher'), accelerator: acc('useSelectionToFind'), ...onTab, click: () => void useSelectionToFind(browser).catch(report('use selection to find')) },
           { label: t('menu.aller-a-la-selection'), accelerator: acc('jumpToSelection'), ...onTab, click: () => void jumpToSelection(browser).catch(report('jump to selection')) }
         ]
       },
-      {
+      { ...menuSymbol('textformat.abc.dottedunderline'),
         label: t('menu.orthographe-et-grammaire'),
         submenu: [
           // The system's panel and its document check work on a native text view, which a web page is not.
@@ -71,7 +67,7 @@ export function editMenu({ browser, actions, state, acc, onTab, facts, tabNow, r
           disabled(t('menu.corriger-l-orthographe-automatiquement'))
         ]
       },
-      {
+      { ...menuSymbol('arrow.2.squarepath'),
         label: t('menu.substitutions'),
         submenu: [
           { role: 'showSubstitutions', label: t('menu.afficher-les-substitutions') },
@@ -84,7 +80,7 @@ export function editMenu({ browser, actions, state, acc, onTab, facts, tabNow, r
           disabled(t('menu.remplacement-du-texte'))
         ]
       },
-      {
+      { ...menuSymbol('textformat'),
         label: t('menu.transformations'),
         submenu: [
           { label: t('menu.mettre-en-majuscules'), click: () => void transformSelection(browser, 'upper').catch(report('upper case')) },
@@ -92,14 +88,14 @@ export function editMenu({ browser, actions, state, acc, onTab, facts, tabNow, r
           { label: t('menu.mettre-une-majuscule-a-chaque-mot'), click: () => void transformSelection(browser, 'capitalize').catch(report('capitalize')) }
         ]
       },
-      {
+      { ...menuSymbol('speaker.wave.2'),
         label: t('menu.parole'),
         submenu: [
           { role: 'startSpeaking', label: t('menu.commencer-la-lecture-a-voix-haute') },
           { role: 'stopSpeaking', label: t('menu.arreter-la-lecture-a-voix-haute') }
         ]
       },
-      {
+      { ...menuSymbol('textformat.size'),
         label: t('menu.format'),
         submenu: [
           {

@@ -80,14 +80,14 @@ export function AutoplaySettings({ snapshot, update }: { snapshot: UiSnapshot; u
 }
 
 /** The sites that have an autoplay of their own, each with its menu (« Par défaut » gives it back to the general choice), and the field that adds one. */
-export function SiteAutoplayList({ snapshot }: { snapshot: UiSnapshot }) {
+export function SiteAutoplayList({ snapshot, formOnly }: { snapshot: UiSnapshot; /** Nothing is remembered anywhere on the page: the field that adds a site alone, the page saying it once above. */ formOnly?: boolean }) {
   const { settings } = snapshot.state
   const sites = Object.entries(settings.siteAutoplay)
   const [mode, setMode] = useState<AutoplayMode>('allow')
   const choose = (site: string, value: AutoplayMode | null) => void api().dispatch({ type: 'autoplay/site', site, mode: value })
   return (
-    <Group keys={['siteAutoplay']} title={t('site-privacy-settings.lecture-automatique-par-site')}>
-      {sites.length === 0 && (
+    <Group keys={['siteAutoplay']} title={t(formOnly ? 'site-privacy-settings.ajouter-lecture-automatique' : 'site-privacy-settings.lecture-automatique-par-site')}>
+      {sites.length === 0 && !formOnly && (
         <div className="pref-row pref-message" role="status">
           {t('site-privacy-settings.aucun-site-n-a-de-reglage-propre')}
         </div>

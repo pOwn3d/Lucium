@@ -105,8 +105,8 @@ describe('findPanelFor', () => {
 })
 
 describe('findRequest', () => {
-  it('sends the step alone when the setting is off, whatever the buttons say', () => {
-    expect(findRequest({ regex: true, matchCase: true, wholeWord: true, accents: true }, false, { next: true })).toEqual({ next: true })
+  it('sends the step, the case and the whole words when the setting is off: the two other buttons do not exist then', () => {
+    expect(findRequest({ regex: true, matchCase: true, wholeWord: true, accents: true }, false, { next: true })).toEqual({ next: true, matchCase: true, wholeWord: true })
   })
 
   it('adds each pressed button and none of the others', () => {

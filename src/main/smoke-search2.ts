@@ -14,6 +14,7 @@ import type { AddressInfo } from 'node:net'
 import { BrowserWindow, clipboard, type WebContents } from 'electron'
 import { REGEX_ERROR_LABELS, REGEX_MATCH_MAX } from '@shared/regex-find'
 import type { SidebarState } from '@shared/model'
+import { EMPTY_TABS } from '@shared/command-bar'
 import type { SmokeContext } from './smoke'
 import { getWindowManager } from './shell/windows'
 import { noteCheck, OPEN_MORE_SETTINGS, recorderOf, sleep, waiterOf } from './smoke-kit'
@@ -162,7 +163,7 @@ export async function smokeSearch2(ctx: SmokeContext, check: Check): Promise<voi
     await clipboard.writeText(sentinel)
     await openBar('12*(3+4)')
     let list = await rows()
-    check('calc: "12*(3+4)" gives "= 84" at the top of the list, with the expression beside it and "Copier le résultat" as the hint', list[0]?.label === '= 84' && list[0]?.detail === '12*(3+4)' && list[0]?.hint === 'Copier le résultat' && list[0]?.selected === true, JSON.stringify(list.slice(0, 2)))
+    check('calc: "12*(3+4)" gives "= 84" at the top of the list, with the expression beside it and "↵ copier 84" as the hint', list[0]?.label === '= 84' && list[0]?.detail === '12*(3+4)' && list[0]?.hint === '↵ copier 84' && list[0]?.selected === true, JSON.stringify(list.slice(0, 2)))
     check('calc: the web search for the same text follows it', list[1]?.search === true && list[1]?.label === '12*(3+4)', JSON.stringify(list.slice(0, 3)))
     await key('Return')
     check('calc: Enter copies the answer to the clipboard and closes the bar', (await waitFor(async () => (await readClip()) === '84')) && (await waitFor(() => browser.currentPanel() === null)), (await readClip()))
@@ -465,12 +466,14 @@ export async function smokeSearch2(ctx: SmokeContext, check: Check): Promise<voi
 
       await openBar('')
       let names = await labels()
-      check('sources: the empty bar lists the open tabs by default', names.includes('zzsrc open'), JSON.stringify(names))
+      // Five recent tabs at most: which ones depends on the ranking, so the rows are told apart from the commands by the titles of the open tabs.
+      const tabTitles = new Set(state().tabs.map((tab) => tab.title))
+      check('sources: the empty bar lists five of the open tabs by default', names.filter((n) => tabTitles.has(n)).length === EMPTY_TABS, JSON.stringify(names))
       browser.closeOverlay()
       patch({ suggestTabs: false })
       await openBar('')
       names = await labels()
-      check('sources: and no tab, only the commands, when tabs are off', !names.some((n) => n.startsWith('zzsrc')) && names.length > 0, JSON.stringify(names))
+      check('sources: and no tab, only the commands, when tabs are off', !names.some((n) => tabTitles.has(n)) && names.length > 0, JSON.stringify(names))
       browser.closeOverlay()
       patch({ suggestTabs: true })
     } finally {

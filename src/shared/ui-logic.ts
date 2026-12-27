@@ -142,6 +142,9 @@ export interface PassphraseState {
   ready: boolean
 }
 
+/** The word under the gauge. Like the gauge it measures length only. Null while nothing is typed. */
+export const passphraseStrength = (segments: PassphraseState['segments']): 'weak' | 'fair' | 'strong' | null => (segments === 0 ? null : segments === 1 ? 'weak' : segments === 2 ? 'fair' : 'strong')
+
 export function passphraseState(first: string, second: string): PassphraseState {
   // Characters as a person counts them: an emoji is one, not two.
   const length = [...first].length

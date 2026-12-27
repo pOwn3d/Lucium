@@ -58,6 +58,8 @@ describe('the task manager', () => {
   it('says that a process could not be ended', async () => {
     const container = await shown(createElement(TaskManager), { listProcesses: () => Promise.resolve([row]), killProcess: refused })
     expect(alertOf(container)).toBeUndefined()
+    // Ending a process is offered in the view of the processes.
+    await click([...container.querySelectorAll('.lu-segmented button')].at(-1)!)
     await click(container.querySelector('[data-pid="5"]')!)
     await click([...container.querySelectorAll('.task-actions button')].at(-1)!)
     expect(alertOf(container)).toContain('Le processus n’a pas pu être arrêté')
@@ -82,7 +84,7 @@ describe('the sheet of a new space', () => {
 describe('find and replace', () => {
   it('says that the replacement could not be made, and does not search again as if it had been', async () => {
     const found: unknown[] = []
-    const container = await shown(createElement(FindReplace), { find: (...args: unknown[]) => void found.push(args), findReplace: refused, closeOverlay: () => undefined }, { state, find: { text: 'ancien', matches: 2, ordinal: 1 } })
+    const container = await shown(createElement(FindReplace), { find: (...args: unknown[]) => void found.push(args), findReplace: refused, findEditable: async () => true, closeOverlay: () => undefined }, { state, find: { text: 'ancien', matches: 2, ordinal: 1 } })
     expect(alertOf(container)).toBeUndefined()
     await key(container.querySelector('.fr-replacement')!, { key: 'Enter' })
     expect(alertOf(container)).toBe('Remplacement impossible')

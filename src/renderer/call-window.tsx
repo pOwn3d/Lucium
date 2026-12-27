@@ -7,6 +7,7 @@ import { CallWindowBand } from './CallWindowBand'
 import type { CallWindowCommand } from '@shared/call-window'
 import './call-window.css'
 import './call-drawings.css'
+import './forced-colors.css'
 import { lockDocumentDrops } from './surface'
 
 lockDocumentDrops()

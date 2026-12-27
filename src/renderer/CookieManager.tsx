@@ -41,6 +41,8 @@ function CookieSheet({ snapshot }: { snapshot: UiSnapshot }) {
   const [open, setOpen] = useState<string | null>(null)
   const [names, setNames] = useState<CookieName[] | null>(null)
   const [draft, setDraft] = useState('')
+  // The field that adds a kept site is shown on demand.
+  const [adding, setAdding] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
@@ -152,7 +154,7 @@ function CookieSheet({ snapshot }: { snapshot: UiSnapshot }) {
       icon="cookie"
       title={t('cookie-manager.titre')}
       count={sites === null ? undefined : tp('site-data.count-sites', sites.length)}
-      tools={confirming ? undefined : <SearchField label={t('cookie-manager.filtrer-les-sites')} value={filter} onChange={setFilter} autoFocus />}
+      tools={confirming || !sites?.length ? undefined : <SearchField label={t('cookie-manager.filtrer-les-sites')} value={filter} onChange={setFilter} autoFocus />}
       footStart={
         confirming ? undefined : (
           <Button variant="text-danger" disabled={busy || sites === null || sites.length === 0} onClick={() => setConfirming(true)}>
@@ -263,9 +265,18 @@ function CookieSheet({ snapshot }: { snapshot: UiSnapshot }) {
                 ))}
               </ul>
             )}
+            {!adding && (
+              <div className="cookies-add">
+                <Button variant="text" icon="plus" dataAction="add-kept" expanded={false} onClick={() => setAdding(true)}>
+                  {t('cookie-manager.ajouter-un-site')}
+                </Button>
+              </div>
+            )}
+            {adding && (
             <div className="cookies-add">
             <input
               className="cookies-draft"
+              autoFocus
               spellCheck={false}
               aria-label={t('cookie-manager.ajouter-un-site-a-garder')}
               {...draftError.field}
@@ -283,6 +294,7 @@ function CookieSheet({ snapshot }: { snapshot: UiSnapshot }) {
               {t('cookie-manager.garder')}
             </Button>
             </div>
+            )}
             {draftInvalid && (
               <p className="cookies-note warning" {...draftError.message}>
                 {t('cookie-manager.adresse-non-valide-domaine-avec-ou-sans-https')}

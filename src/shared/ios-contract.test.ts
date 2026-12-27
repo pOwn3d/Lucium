@@ -188,9 +188,10 @@ describe('iOS contract: string catalogue', () => {
       .filter((name) => name.endsWith('.swift'))
       .map((name) => readFileSync(join(IOS_SOURCES, name), 'utf8'))
       .join('\n')
-    // A key is a dotted lowercase word ("bar.back"); an interpolation in it ("bar.space.of \(name)") is "%@" in the catalogue.
+    // A key is a dotted lowercase word ("bar.back"); an interpolation in it ("bar.space.of \(name)") is "%@" in the catalogue, a call in it
+    // included ("\(HostLines.unbroken(host))").
     const used = new Set(
-      [...swift.matchAll(/"([a-z]+(?:\.[a-z-]+)+(?: \\\([^)]*\))*)"/g)].map((m) => m[1]!.replace(/\\\([^)]*\)/g, '%@')).filter((key) => !NOT_TEXT.has(key))
+      [...swift.matchAll(/"([a-z]+(?:\.[a-z-]+)+(?: \\\((?:[^()]|\([^()]*\))*\))*)"/g)].map((m) => m[1]!.replace(/\\\((?:[^()]|\([^()]*\))*\)/g, '%@')).filter((key) => !NOT_TEXT.has(key))
     )
     // The code writes a number as `\(n)`, which the catalogue keeps as `%lld`: both are one placeholder here.
     const known = new Set(keys.map((key) => key.replace(/%lld/g, '%@')))

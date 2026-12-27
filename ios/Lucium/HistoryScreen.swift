@@ -65,7 +65,7 @@ struct HistoryScreen: View {
             HStack(alignment: large ? .top : .center, spacing: Gap.m) {
                 SiteTile(address: entry.url, size: 22)
                 VStack(alignment: .leading, spacing: Gap.hair) {
-                    Text(verbatim: entry.title.isEmpty ? host : entry.title).font(.subheadline)
+                    if entry.title.isEmpty { HostText(host: host).font(.subheadline) } else { Text(verbatim: entry.title).font(.subheadline) }
                     // At the largest sizes the domain is the part to keep: one line cut at its end, and the time is only spoken.
                     Text(verbatim: large ? host : "\(host) · \(time)").font(.footnote).foregroundStyle(.secondaryText).lineLimit(1).truncationMode(.tail)
                 }

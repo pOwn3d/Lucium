@@ -114,10 +114,13 @@ describe('the sheet as it opens', () => {
     const markup = sheet('https://example.com/')
     const cta = markup.split('<button type="button" class="sd-cta"')[1]!.split('</button>')[0]!
     expect(cta).toContain('<span class="sd-cta-label">Effacer les données</span>')
-    expect([...cta.matchAll(/<kbd>([^<]+)<\/kbd>/g)].map(([, k]) => k)).toEqual(['⌥', '⇧', '⌘', 'X'])
-    expect(cta).toContain(frenchSpaces('title="Sans la feuille, pour le site de l’onglet : ⌥⇧⌘X"'))
+    // The keys are written under the button, not on it.
+    expect(cta).not.toContain('<kbd>')
+    const under = markup.split('<button type="button" class="sd-cta"')[1]!.split('</button>')[1]!
+    expect([...under.matchAll(/<kbd>([^<]+)<\/kbd>/g)].map(([, k]) => k)).toEqual(['⌥', '⇧', '⌘', 'X'])
+    expect(under).toContain(frenchSpaces('title="Sans la feuille, pour le site de l’onglet : ⌥⇧⌘X"'))
     // A shortcut taken away in Réglages is not shown.
-    expect(sheet('https://example.com/', { keyBindings: { clearSiteDataNow: '' } }).split('class="sd-cta"')[1]!.split('</button>')[0]).not.toContain('<kbd>')
+    expect(sheet('https://example.com/', { keyBindings: { clearSiteDataNow: '' } }).split('class="sd-cta"')[1]).not.toContain('<kbd>')
   })
 
   it('keeps the HTTP sign-in exception as a short note while the cookies are ticked', () => {

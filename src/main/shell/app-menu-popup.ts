@@ -3,6 +3,7 @@
 // installed (shell/app-menu-wiring.ts), the same entries and the same shortcuts; nothing is built here. It is drawn by Lucium as the right clicks are;
 // without the view that draws (the engine checks), the system's popup shows it.
 
+import { shortMenu } from './app-menu-short'
 import type { Template } from './drawn-context-menu'
 
 /** An entry of the installed menu, as far as this reads it (Electron's `MenuItem`). */
@@ -49,6 +50,8 @@ export function appMenuTemplate(items: readonly NativeItem[], window: unknown, c
 export interface AppMenuOptions {
   /** One menu of the bar, by its place; absent: the whole bar, its menus as submenus. */
   index?: number
+  /** The button ☰: the everyday commands first, the whole bar one level down (app-menu-short.ts). */
+  short?: boolean
   /** Who has the keyboard: what the roles act on. */
   contents?: unknown
   /** Draws the template by Lucium; false when it cannot. */
@@ -62,7 +65,10 @@ export function popupApplicationMenu<Window>(menu: PopupMenu<Window> | null, win
   if (!menu) return false
   const shown = options.index === undefined ? menu : (menu.items?.[options.index]?.submenu as PopupMenu<Window> | null | undefined)
   if (!shown) return false
-  if (options.draw && shown.items && options.draw(appMenuTemplate(shown.items, window, options.contents))) return true
+  if (options.draw && shown.items) {
+    const template = appMenuTemplate(shown.items, window, options.contents)
+    if (options.draw(options.short && options.index === undefined ? shortMenu(template) : template)) return true
+  }
   shown.popup({ window, x: at.x, y: at.y, ...(options.closed ? { callback: options.closed } : {}) })
   return true
 }

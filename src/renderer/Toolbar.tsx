@@ -1,5 +1,5 @@
 import './cookie-banner.css'
-import { Fragment, memo, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
+import { Fragment, memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
 import { rectOf } from './anchor'
 import { isActionSlot, ToolbarAction, TransientDownloads } from './ToolbarAction'
 import type { RuntimeState, Space, TabItem } from '@shared/model'
@@ -11,6 +11,7 @@ import { addressLabel, saysNotSecure } from '@shared/url'
 import { displayAddress } from '@shared/internal-page'
 import type { ToolbarKeys, ToolbarSuffixes } from '@shared/keybindings'
 import { api, useSnapshot } from './api'
+import { reportShield, tellShield } from './shield-place'
 import { AppMenuButton } from './AppMenuButton'
 import { ExtensionActions, openExtensionsPopover } from './ExtensionActions'
 import { HostText } from './HostText'
@@ -95,6 +96,7 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
   const rootRef = useRef<HTMLDivElement>(null)
   const leftRef = useRef<HTMLDivElement>(null)
   const rightRef = useRef<HTMLDivElement>(null)
+  useLayoutEffect(tellShield)
 
   // What VoiceOver hears once the cache is emptied: only for a change seen on the tab on screen, never for one found done when the tab is shown.
   const cleared = current ? runtime.tabs[current.id]?.cacheCleared : undefined
@@ -291,7 +293,7 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
           {/* « Infos et réglages du site » is part of the address: the shield, or for a page that is not safe the warning and « Non sécurisé » in words. Hidden by the person, the mark of the connection stands alone again. */}
           {shown('site') ? (
             <>
-              <button className="tb-button tb-control" data-insecure={insecure || undefined} aria-label={t('toolbar.infos-et-reglages-du-site')} aria-description={insecure ? t('toolbar.non-securise') : undefined} aria-describedby={bannerMark ? 'tb-cookie-mark' : undefined} {...tip(t('toolbar.infos-et-reglages-du-site'), 'siteInfo')} disabled={!current} onClick={() => act.openOverlay({ panel: 'site' })}>
+              <button ref={reportShield} className="tb-button tb-control" data-insecure={insecure || undefined} aria-label={t('toolbar.infos-et-reglages-du-site')} aria-description={insecure ? t('toolbar.non-securise') : undefined} aria-describedby={bannerMark ? 'tb-cookie-mark' : undefined} {...tip(t('toolbar.infos-et-reglages-du-site'), 'siteInfo')} disabled={!current} onClick={() => act.openOverlay({ panel: 'site' })}>
                 {insecure ? (
                   <>
                     <span className="tb-conn warning" aria-hidden="true">

@@ -364,6 +364,32 @@ describe('the commands of a withdrawal', () => {
   })
 })
 
+describe('the fix of an exploited flaw named in the feed, when the version is withdrawn', () => {
+  const marked = (version: string, security: string): string => signedFeed(writtenFeed({ ...(JSON.parse(unsignedFeedOf(version)) as Record<string, unknown>), security }))
+  const securityOnline = (files: Record<string, string>): unknown => (JSON.parse(TEST_FEED_KEYS.signedPart(files['feed.json'] as string) as string) as { security?: unknown }).security
+  const after = async (change: Record<string, string>): Promise<ReturnType<typeof server>> => {
+    const made = server({ ...published(), ...change })
+    expect(await withdraw(INPUT, made.deps)).toMatchObject({ ok: true })
+    expect(offeredBy(made.files)).toBe('1.0.1')
+    return made
+  }
+
+  it('follows the channel back to the kept feed, signed, so that the next publication still finds it', async () => {
+    expect(securityOnline((await after({ 'feed.json': marked(BAD, BAD) })).files)).toBe(BAD)
+  })
+
+  it('is the higher of the feed in place and the kept one', async () => {
+    expect(securityOnline((await after({ 'feed.json': marked(BAD, BAD), 'feed-1.0.1.json': marked('1.0.1', '1.0.0') })).files)).toBe(BAD)
+    expect(securityOnline((await after({ 'feed.json': marked(BAD, '1.0.0'), 'feed-1.0.1.json': marked('1.0.1', '1.0.1') })).files)).toBe('1.0.1')
+  })
+
+  it('is not taken from a feed in place that nobody signed here, and the run says so', async () => {
+    const made = await after({ 'feed.json': writtenFeed({ ...(JSON.parse(unsignedFeedOf(BAD)) as Record<string, unknown>), security: BAD }) })
+    expect(securityOnline(made.files)).toBeUndefined()
+    expect(made.said.join('\n')).toContain('give --security-version again')
+  })
+})
+
 describe('the withdrawal', () => {
   it('puts back the feed of the highest kept version below the withdrawn one, then sets the files of the withdrawn version aside', async () => {
     const s = server()
@@ -843,6 +869,9 @@ describe('the date of the feed a withdrawal writes', () => {
     const plain = JSON.parse(unsignedFeedOf('1.0.1')) as { releases: Array<{ updateTo: Record<string, unknown> }> }
     const back = JSON.parse(redated) as typeof plain & { withdrawn?: string[] }
     delete back.withdrawn
+    // The validity is counted again from the run, as for a feed published today.
+    expect((back as { expires?: string }).expires).toBe('2027-02-19T08:00:00Z')
+    delete (back as { expires?: string }).expires
     back.releases[0]!.updateTo['pub_date'] = plain.releases[0]!.updateTo['pub_date']
     expect(back).toEqual(plain)
     // Without a date to give, the feed keeps its own, as it always did.

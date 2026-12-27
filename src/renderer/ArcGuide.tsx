@@ -13,6 +13,8 @@ import './arc-guide.css'
 interface Action {
   label: string
   place: ArcGuidePlace
+  /** Where it leads, written beside the button. */
+  where: string
 }
 
 /** « Réglages › Navigation et recherche »: the label of a button that opens a category of the Settings. */
@@ -53,9 +55,12 @@ export function ArcGuide({ imported }: { imported?: ArcImported }) {
       <p className="ag-text">{text}</p>
       <div className="ag-actions">
         {actions.map((action) => (
-          <button key={action.place} type="button" className="tk-btn" aria-describedby={`ag-${id}`} onClick={() => go(action.place)}>
-            {action.label}
-          </button>
+          <span key={action.place} className="ag-action">
+            <span className="ag-where">{action.where}</span>
+            <button type="button" className="tk-btn" aria-label={`${action.label} : ${action.where}`} aria-describedby={`ag-${id}`} onClick={() => go(action.place)}>
+              {action.label}
+            </button>
+          </span>
         ))}
       </div>
     </li>
@@ -83,12 +88,14 @@ export function ArcGuide({ imported }: { imported?: ArcImported }) {
     >
       <p className="muted ag-intro">{t('arc-guide.intro')}</p>
       {parts.length > 0 && (
-        <p className="ag-imported">
-          {t('arc-guide.repris', { parts: parts.join(', ') })}
-        </p>
+        <ul className="ag-imported" aria-label={t('arc-guide.repris-nom')}>
+          {parts.map((part) => (
+            <li key={part}>{part}</li>
+          ))}
+        </ul>
       )}
 
-      {/* Two columns (mock-up W12): what changed its name at the left, what kept it and what Lucium does not have at the right. */}
+      {/* One table: what changed its name, then what kept it; what Lucium does not have is folded under it. */}
       <div className="ag-columns">
         <section aria-labelledby="ag-renamed">
           <h3 id="ag-renamed" className="ag-heading">
@@ -100,7 +107,7 @@ export function ArcGuide({ imported }: { imported?: ArcImported }) {
               t('arc-guide.ancien-little-arc'),
               t('little-arc-settings.mini-fenetre'),
               accelerator ? t('arc-guide.mini-fenetre-raccourci', { shortcut: formatAccelerator(accelerator, platform), menu }) : t('arc-guide.mini-fenetre-sans-raccourci', { menu }),
-              [{ label: t('arc-guide.ouvrir-mini-fenetre'), place: 'miniWindow' }]
+              [{ label: t('arc-guide.essayer'), place: 'miniWindow', where: menu }]
             )}
             {row(
               'tweaks',
@@ -109,9 +116,9 @@ export function ArcGuide({ imported }: { imported?: ArcImported }) {
               <>
                 {t('arc-guide.retouches-texte')} {!settings.boostsEnabled && t('arc-guide.retouches-coupees')}
               </>,
-              [{ label: settingsLabel('tools'), place: 'tweaks' }]
+              [{ label: t('arc-guide.voir'), place: 'tweaks', where: settingsLabel('tools') }]
             )}
-            {row('links', t('arc-guide.ancien-air-traffic-control'), t('settings.ou-s-ouvrent-les-liens'), t('arc-guide.liens-texte'), [{ label: settingsLabel('navigation'), place: 'linkRouting' }])}
+            {row('links', t('arc-guide.ancien-air-traffic-control'), t('settings.ou-s-ouvrent-les-liens'), t('arc-guide.liens-texte'), [{ label: t('arc-guide.voir'), place: 'linkRouting', where: settingsLabel('navigation') }])}
             {row(
               'glance',
               t('arc-guide.ancien-peek'),
@@ -119,7 +126,7 @@ export function ArcGuide({ imported }: { imported?: ArcImported }) {
               <>
                 {t('arc-guide.coup-d-oeil-texte')} {!settings.peekWithShift && t('arc-guide.coup-d-oeil-coupe')}
               </>,
-              [{ label: settingsLabel('navigation'), place: 'glance' }]
+              [{ label: t('arc-guide.voir'), place: 'glance', where: settingsLabel('navigation') }]
             )}
           </ul>
         </section>
@@ -147,10 +154,10 @@ export function ArcGuide({ imported }: { imported?: ArcImported }) {
             </ul>
           </section>
 
-          <section aria-labelledby="ag-absent">
-            <h3 id="ag-absent" className="ag-heading">
+          <details className="ag-folded">
+            <summary id="ag-absent" className="ag-heading">
               {t('arc-guide.absent-de-lucium')}
-            </h3>
+            </summary>
             <ul className="ag-absent">
               {excluded.map(([name, why]) => (
                 <li key={name}>
@@ -159,7 +166,7 @@ export function ArcGuide({ imported }: { imported?: ArcImported }) {
                 </li>
               ))}
             </ul>
-          </section>
+          </details>
         </div>
       </div>
     </Sheet>

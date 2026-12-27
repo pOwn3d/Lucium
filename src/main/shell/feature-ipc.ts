@@ -1,6 +1,7 @@
 // IPC of the features of the menu that have a panel: the import sheet and Find and Replace. Registered for each window with the
 // window's own scoped IPC and guard (see registerIpc).
 
+import { EDITABLE_PROBE } from '@shared/find-replace'
 import { join } from 'node:path'
 import { BrowserWindow, dialog, shell, app, type WebContents } from 'electron'
 import { Channel } from '@shared/ipc'
@@ -241,6 +242,12 @@ export function registerFeatureIpc(ipcMain: ScopedIpc, guard: (sender: WebConten
     // The command bar that asked is closed first: the panel opens beside the page, not under a dimmed layer.
     browser.closeOverlay()
     browser.webPanelRequest(request)
+  })
+
+  // Whether the page has a field to replace in. With no page, or a page that does not answer, it is taken to have one: nothing false is said.
+  ipcMain.handle(Channel.findEditable, async (e) => {
+    if (!guard(e.sender, Channel.findEditable)) return true
+    return (await browser.evaluateInPage(EDITABLE_PROBE)) !== false
   })
 
   ipcMain.handle(Channel.findReplace, async (e, raw: unknown) => {

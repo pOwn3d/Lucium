@@ -13,7 +13,7 @@ struct SyncScreen: View {
     var body: some View {
         Form {
             Section {
-                Toggle("sync.toggle", isOn: enabled)
+                Toggle(isOn: enabled) { WholeWords("sync.toggle") }
                     .frame(minHeight: 44)
             } footer: {
                 Text("sync.toggle.footer").foregroundStyle(.secondaryText)

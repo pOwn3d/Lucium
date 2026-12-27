@@ -37,6 +37,17 @@ public enum HostLines {
         }
         return found
     }
+
+    /// The same promise for a host written inside a sentence, where no view can choose the cut: word joiners keep each part whole (no hyphen, not even
+    /// after a real one) and a zero-width space lets the line end after a dot. A part longer than the line is still cut by the system, without a hyphen.
+    /// For display only: the text is no longer the host, so never compare, open or copy it.
+    public static func unbroken(_ host: String) -> String {
+        // An address that is not one (the words a person typed) keeps the breaks between its words.
+        if host.contains(" ") { return host }
+        return host.split(separator: ".", omittingEmptySubsequences: false)
+            .map { part in part.map(String.init).joined(separator: "\u{2060}") }
+            .joined(separator: ".\u{200B}")
+    }
 }
 
 /// What « Clear… » of the history screen offers: the last hour, the day under way, or all of it.

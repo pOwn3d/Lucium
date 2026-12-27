@@ -30,21 +30,23 @@ describe('the updates in the About window', () => {
     expect((await shown(null)).querySelector('.about-ver')!.textContent).toContain('Version 1.1.22 · Mac à puce Apple')
   })
 
-  it('says nothing when this run knows nothing', async () => {
-    expect((await shown(null)).querySelector('.about-pill')).toBeNull()
+  it('promises nothing when this run knows nothing', async () => {
+    const container = await shown(null)
+    expect(container.querySelector('.about-state')!.textContent).toBe('Mises à jour')
+    expect(container.querySelector('.about-check')!.textContent).toBe('Vérifier')
   })
 
-  it('says up to date, with a check, and offers no restart', async () => {
-    const container = await shown({ kind: 'current' })
-    expect(container.querySelector('.about-pill')!.textContent).toBe('À jour')
-    expect(container.querySelector('.about-pill svg')).not.toBeNull()
-    expect(container.querySelector('.about-update button')).toBeNull()
+  it('says up to date, when it looked and that it did by itself, and offers no restart', async () => {
+    const container = await shown({ kind: 'current', checkedAt: Date.now(), automatic: true })
+    expect(container.querySelector('.about-state')!.textContent).toBe('Lucium est à jour')
+    expect(container.querySelector('.about-card-text span')!.textContent).toMatch(/^Vérifié aujourd’hui à \d\d:\d\d · automatiquement$/)
+    expect(container.querySelector('.about-restart')).toBeNull()
   })
 
   it('names the update that waits and restarts on the press', async () => {
     const container = await shown({ kind: 'ready', version: '1.1.23' })
-    expect(container.querySelector('.about-pill')!.textContent).toBe('Mise à jour 1.1.23 prête')
-    await click(container.querySelector<HTMLButtonElement>('.about-update button')!)
+    expect(container.querySelector('.about-state')!.textContent).toBe('Mise à jour 1.1.23 prête')
+    await click(container.querySelector<HTMLButtonElement>('.about-restart')!)
     expect(restart).toHaveBeenCalledOnce()
   })
 })

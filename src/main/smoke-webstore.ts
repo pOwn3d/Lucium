@@ -388,12 +388,12 @@ export async function smokeWebStore(ctx: SmokeContext, check: Check): Promise<vo
     const again = await installFrom(real.wc, wide1.id)
     check('web store: asking for it again in the profile that has it is refused by the library itself, without a sheet or a download', again === 'unknown_error' && browser.currentPanel() === null && requestsNow() === beforeAgain, JSON.stringify({ again, requests: requestsNow() - beforeAgain }))
 
-    // ---- 8. a calm extension: the sheet has no warning, and the focus is on the confirm button ----
+    // ---- 8. a calm extension: the sheet has no warning, and the focus is on « Annuler » all the same ----
     const calmInstall = installFrom(real.wc, calm1.id)
     await askedForReview()
     const calmSheet = await sheetText()
     await shot('sheet-calm', overlayView.webContents)
-    check('web store: an extension that asks for little shows no warning, lists its one permission and puts the focus on "Ajouter"', calmSheet.warning === '' && calmSheet.items.length === 1 && calmSheet.items[0]!.includes('Enregistrer ses propres données') && calmSheet.focus.startsWith('Ajouter'), JSON.stringify(calmSheet))
+    check('web store: an extension that asks for little shows no warning, lists its one permission and puts the focus on "Annuler"', calmSheet.warning === '' && calmSheet.items.length === 1 && calmSheet.items[0]!.includes('Enregistrer ses propres données') && calmSheet.focus.startsWith('Annuler'), JSON.stringify(calmSheet))
     await clickSheet('Annuler')
     await calmInstall
 

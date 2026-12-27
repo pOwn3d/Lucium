@@ -3,6 +3,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createInitialState } from '@shared/sidebar'
 import type { SidebarState } from '@shared/model'
+import { quitClearPending } from '@shared/site-clear'
 import { fakeBrowser, methodsOf } from './browser-fake.test-support'
 
 vi.mock('electron', () => new Proxy({ autoUpdater: {}, BrowserWindow: {}, dialog: {}, shell: {} }, { get: (target, prop: string) => (prop in target ? (target as Record<string, unknown>)[prop] : {}) }))
@@ -48,5 +49,21 @@ describe('Browser.clearSitesOnQuit in « tous les sites » mode', () => {
     const { fake } = quitting(stateOf({ siteDataClearOnQuitAll: false }), wiped)
     await (shell['clearSitesOnQuit']!.call(fake.self) as Promise<string[]>).catch(() => undefined)
     expect(wiped).not.toHaveBeenCalled()
+  })
+})
+
+describe('Browser.clearSitesOnQuit with the settings as they come', () => {
+  it('erases nothing: every switch of the erasure at quit is off by default', async () => {
+    const start = createInitialState(ctx)
+    const wiped = vi.fn(async () => undefined)
+    const listed = vi.fn(async () => [])
+    const { fake } = quitting(start, wiped)
+    fake.self['runClearJob'] = listed
+    expect(await shell['clearSitesOnQuit']!.call(fake.self)).toEqual([])
+    expect(wiped).not.toHaveBeenCalled()
+    expect(listed).not.toHaveBeenCalled()
+    expect(quitClearPending(start, { private: false })).toBe(false)
+    // Each switch alone keeps the mode off: a default turned on by mistake would fail here.
+    expect([start.settings.siteDataClearOnCloseEnabled, start.settings.siteDataClearOnQuit, start.settings.siteDataClearOnQuitAll]).toEqual([false, false, false])
   })
 })

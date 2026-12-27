@@ -195,9 +195,37 @@ export function TabsSettings({ snapshot, update }: PaneProps) {
           checked={settings.sitePictureInPictureInLucium}
           onChange={(sitePictureInPictureInLucium) => update({ sitePictureInPictureInLucium })}
         />
+        <Check
+          settingKey="videoPill"
+          icon={<RowIcon color="purple">{ROW_ICONS.pip}</RowIcon>}
+          label={t('video-pill.setting')}
+          hint={t('video-pill.setting-hint')}
+          checked={settings.videoPill}
+          onChange={(videoPill) => update({ videoPill })}
+        />
         <Check settingKey="scrollSync" icon={<RowIcon color="purple">{ROW_ICONS.drag}</RowIcon>} label={t('web-tools-settings.defilement-synchronise-des-volets-d-une-vue')} info={t('web-tools-settings.ajoute-defilement-synchronise-au-menu-des')} checked={settings.scrollSync} onChange={(scrollSync) => update({ scrollSync })} />
         <Check settingKey="rememberScroll" label={t('features.retrouver-la-position-de-defilement-des-onglets')} info={t('features.la-position-de-defilement-d-un-onglet-est-gardee')} checked={settings.rememberScroll} onChange={(rememberScroll) => update({ rememberScroll })} />
         <Check settingKey="localSiteStrip" label={t('features.bande-des-sites-locaux')} hint={t('features.sous-un-site-local-localhost')} checked={settings.localSiteStrip} onChange={(localSiteStrip) => update({ localSiteStrip })} />
+      </Group>
+
+      <Group title={t('video-pill.sites')} keys={['videoPillHiddenSites']} footnote={t('video-pill.sites-note')}>
+        {settings.videoPillHiddenSites.length === 0 && (
+          <div className="pref-row pref-message" role="status">
+            {t('settings.aucun-site')}
+          </div>
+        )}
+        {settings.videoPillHiddenSites.map((host) => (
+          <div key={host} className="pref-row">
+            <div className="pref-label">
+              <code>{host}</code>
+            </div>
+            <div className="pref-control">
+              <button className="link-button" onClick={() => update({ videoPillHiddenSites: settings.videoPillHiddenSites.filter((h) => h !== host) })} aria-label={t('settings.retirer-name', { name: host })}>
+                {t('settings.retirer')}
+              </button>
+            </div>
+          </div>
+        ))}
       </Group>
 
       <Group keys={['miniWindowSites']} title={t('floating-site.section')} more={t('floating-site.note')} className="floating-sites-group">

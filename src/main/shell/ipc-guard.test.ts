@@ -489,6 +489,22 @@ describe('the erasure of the data of a profile', () => {
   })
 })
 
+describe('the box « Se souvenir » of the sheet of a proxy', () => {
+  const login = { username: 'a', password: 'b' }
+  const answers = (): unknown[] => browser.calls.filter((call) => call.name === 'answerAuth').map((call) => call.args)
+
+  it('is passed to the browser only when the interface says true', async () => {
+    await message(UI, Channel.answerAuth, 'auth-1', { ...login, remember: true })
+    await message(UI, Channel.answerAuth, 'auth-1', login)
+    await message(UI, Channel.answerAuth, 'auth-1', { ...login, remember: 'true' })
+    expect(answers()).toEqual([
+      ['auth-1', login, false, true],
+      ['auth-1', login, false, false],
+      ['auth-1', login, false, false]
+    ])
+  })
+})
+
 describe('the ids the interface names', () => {
   const TAB = 'tab-1'
   const long = (): string => 'x'.repeat(257)
@@ -514,6 +530,13 @@ describe('the ids the interface names', () => {
     [Channel.setScrollSynced, (id) => [id, true], 'setScrollSynced'],
     [Channel.zapStart, (id) => ['a.example', id], 'startZap']
   ]
+
+  it('takes a place of the shield, or none, and nothing else', async () => {
+    for (const x of [438, null]) await message(UI, Channel.setShieldAt, x)
+    expect(browser.names().filter((name) => name === 'setShieldAt')).toHaveLength(2)
+    for (const x of ['438', -1, Number.NaN, 1e9, {}]) await message(UI, Channel.setShieldAt, x)
+    expect(browser.names().filter((name) => name === 'setShieldAt')).toHaveLength(2)
+  })
 
   it.each(requests)('%s takes an id of a request, and no text of a document, a number or an empty text', async (channel, argsOf, call) => {
     await message(UI, channel, ...argsOf(TAB))

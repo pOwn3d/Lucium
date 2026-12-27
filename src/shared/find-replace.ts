@@ -113,3 +113,9 @@ export function parseReplaceRequest(raw: unknown): ReplaceRequest | null {
   if (typeof r['replacement'] !== 'string' || r['replacement'].length > REPLACE_TEXT_MAX) return null
   return { query: r['query'], replacement: r['replacement'], all: r['all'] === true, matchCase: r['matchCase'] === true, ...(r['wholeWord'] === true ? { wholeWord: true } : {}) }
 }
+
+/** Asked in the page: whether it has anything a replacement could write in (a text field that is neither read-only nor switched off, or an editable region). */
+export const EDITABLE_PROBE = `(() => {
+  const fields = document.querySelectorAll('textarea, input:not([type]), input[type="text" i], input[type="search" i], input[type="url" i], input[type="tel" i], input[type="email" i]')
+  return Array.from(fields).some((f) => !f.readOnly && !f.disabled) || document.querySelector('[contenteditable=""], [contenteditable="true" i], [contenteditable="plaintext-only" i]') !== null || document.designMode === 'on'
+})()`

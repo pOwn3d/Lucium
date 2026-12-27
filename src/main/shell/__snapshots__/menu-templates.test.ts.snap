@@ -888,7 +888,7 @@ exports[`the menu bar, as built > for a first launch: one space, no tab, every o
     - checked=false label="Clair" type="radio" click
     - checked=false label="Sombre" type="radio" click
     - type="separator"
-    - enabled=false label="Apparence demandée aux sites :"
+    - enabled=false label="Apparence demandée aux sites"
     - checked=true label="Automatique" type="radio" click
     - checked=false label="Clair" type="radio" click
     - checked=false label="Sombre" type="radio" click
@@ -1219,7 +1219,7 @@ exports[`the menu bar, as built > for a main window put away, with the space on 
     - checked=false label="Clair" type="radio" click(brings back)
     - checked=false label="Sombre" type="radio" click(brings back)
     - type="separator"
-    - enabled=false label="Apparence demandée aux sites :"
+    - enabled=false label="Apparence demandée aux sites"
     - checked=true label="Automatique" type="radio" click(brings back)
     - checked=false label="Clair" type="radio" click(brings back)
     - checked=false label="Sombre" type="radio" click(brings back)
@@ -1581,7 +1581,7 @@ exports[`the menu bar, as built > in a private window 1`] = `
     - checked=false label="Clair" type="radio" click
     - checked=false label="Sombre" type="radio" click
     - type="separator"
-    - enabled=false label="Apparence demandée aux sites :"
+    - enabled=false label="Apparence demandée aux sites"
     - checked=true label="Automatique" type="radio" click
     - checked=false label="Clair" type="radio" click
     - checked=false label="Sombre" type="radio" click
@@ -1932,7 +1932,7 @@ exports[`the menu bar, as built > with every optional entry, a Today tab on scre
     - checked=false label="Clair" type="radio" click
     - checked=false label="Sombre" type="radio" click
     - type="separator"
-    - enabled=false label="Apparence demandée aux sites :"
+    - enabled=false label="Apparence demandée aux sites"
     - checked=true label="Automatique" type="radio" click
     - checked=false label="Clair" type="radio" click
     - checked=false label="Sombre" type="radio" click
@@ -2297,7 +2297,7 @@ exports[`the menu bar, as built > with every optional entry, a pinned tab of a f
     - checked=false label="Clair" type="radio" click
     - checked=false label="Sombre" type="radio" click
     - type="separator"
-    - enabled=false label="Apparence demandée aux sites :"
+    - enabled=false label="Apparence demandée aux sites"
     - checked=true label="Automatique" type="radio" click
     - checked=false label="Clair" type="radio" click
     - checked=false label="Sombre" type="radio" click
@@ -2661,7 +2661,7 @@ exports[`the menu bar, as built > with every optional setting off and windows th
     - checked=false label="Clair" type="radio" click
     - checked=false label="Sombre" type="radio" click
     - type="separator"
-    - enabled=false label="Apparence demandée aux sites :"
+    - enabled=false label="Apparence demandée aux sites"
     - checked=true label="Automatique" type="radio" click
     - checked=false label="Clair" type="radio" click
     - checked=false label="Sombre" type="radio" click

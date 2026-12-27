@@ -4,6 +4,7 @@
 import { foreignLanguageOf } from '@shared/translate-quick'
 import { savePageFormat } from '@shared/save-page'
 import { isPdfViewerUrl } from '@shared/pdf-viewer'
+import type { PrintJobOptions } from '@shared/print-preview'
 import { isInternalPageUrl, isInternalScheme } from '@shared/internal-page'
 import { getLanguage } from '@shared/i18n'
 import { FIND_HIGHLIGHT_CSS, type FindOptions } from '@shared/ipc'
@@ -194,11 +195,20 @@ export abstract class ElectronPageNavigation extends ElectronPageBase {
       if (!success && reason && reason !== 'cancelled' && reason !== 'Print job canceled') console.error(`[engine] print failed on page ${this.id}: ${reason}`)
     })
   }
+  async printers(): Promise<Array<{ name: string; label: string }>> {
+    const printers = await this.webContents.getPrintersAsync()
+    // Electron 45 no longer says which printer is the default one in `PrinterInfo`; macOS and Windows leave it in the options.
+    const isDefault = (printer: Electron.PrinterInfo): number => ((printer.options as Record<string, unknown> | undefined)?.['isDefault'] === 'true' ? 1 : 0)
+    return [...printers].sort((a, b) => isDefault(b) - isDefault(a)).map((printer) => ({ name: printer.name, label: printer.displayName || printer.name }))
+  }
+  printTo(options: PrintJobOptions): Promise<string | null> {
+    return new Promise((resolve) => this.webContents.print(options, (success, reason) => resolve(success ? null : reason || 'unknown')))
+  }
   savePage(path: string): Promise<void> {
     return this.webContents.savePage(path, savePageFormat(path))
   }
   printToPdf(options: Parameters<Page['printToPdf']>[0]): Promise<Uint8Array> {
-    return this.webContents.printToPDF({ ...options, pageSize: 'A4', preferCSSPageSize: false })
+    return this.webContents.printToPDF({ pageSize: 'A4', ...options, preferCSSPageSize: false })
   }
   readArticle(): Promise<{ url: string; article: unknown } | null> {
     return this.gone ? Promise.resolve(null) : this.reader.article()

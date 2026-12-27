@@ -10,6 +10,7 @@ import { extensionMenuCommands, takenExtensionShortcuts } from '@shared/keybindi
 import { windowEntryLabel } from '@shared/window-names'
 import { t } from '@shared/i18n'
 import { KEEP_WINDOWS_SHORTCUT } from '@shared/keybindings'
+import { menuSymbol } from './menu-icons'
 import { shareApp } from './page-commands'
 import type { MenuBarKit } from './menu-bar-kit'
 
@@ -18,23 +19,23 @@ export function luciumMenu({ browser, actions, acc, alone, kept }: MenuBarKit): 
   return {
     label: t('menu.lucium'),
     submenu: [
-      { label: t('menu.a-propos-d-lucium'), click: actions.showAbout },
+      { ...menuSymbol('info.circle'), label: t('menu.a-propos-d-lucium'), click: actions.showAbout },
       { type: 'separator' },
-      { label: t('menu.reglages'), accelerator: acc('settings'), click: alone(() => browser.openOverlay({ panel: 'settings' })) },
-      { label: t('menu.definir-comme-navigateur-par-defaut'), enabled: !actions.isDefaultBrowser(), click: actions.setDefaultBrowser },
+      { ...menuSymbol('gearshape'), label: t('menu.reglages'), accelerator: acc('settings'), click: alone(() => browser.openOverlay({ panel: 'settings' })) },
+      { ...menuSymbol('globe'), label: t('menu.definir-comme-navigateur-par-defaut'), enabled: !actions.isDefaultBrowser(), click: actions.setDefaultBrowser },
       { type: 'separator' },
-      { label: t('menu.importer-depuis-un-autre-navigateur'), accelerator: acc('importData'), ...kept, click: actions.importDialog },
-      { label: t('menu.exporter-les-signets-html'), ...kept, click: actions.exportBookmarks },
-      { label: t('menu.rechercher-les-mises-a-jour'), click: actions.checkForUpdates },
+      { ...menuSymbol('square.and.arrow.down'), label: t('menu.importer-depuis-un-autre-navigateur'), accelerator: acc('importData'), ...kept, click: actions.importDialog },
+      { ...menuSymbol('square.and.arrow.up'), label: t('menu.exporter-les-signets-html'), ...kept, click: actions.exportBookmarks },
+      { ...menuSymbol('arrow.triangle.2.circlepath'), label: t('menu.rechercher-les-mises-a-jour'), click: actions.checkForUpdates },
       { type: 'separator' },
-      { role: 'services', label: t('menu.services') },
+      { ...menuSymbol('gearshape.2'), role: 'services', label: t('menu.services') },
       { type: 'separator' },
-      { role: 'hide', label: t('menu.masquer-lucium') },
-      { role: 'hideOthers', label: t('menu.masquer-les-autres') },
-      { role: 'unhide', label: t('menu.tout-afficher') },
+      { ...menuSymbol('eye.slash'), role: 'hide', label: t('menu.masquer-lucium') },
+      { ...menuSymbol('eye.slash.circle'), role: 'hideOthers', label: t('menu.masquer-les-autres') },
+      { ...menuSymbol('eye'), role: 'unhide', label: t('menu.tout-afficher') },
       { type: 'separator' },
-      { role: 'quit', label: t('menu.quitter-lucium') },
-      { label: t('menu.quitter-et-garder-les-fenetres'), accelerator: KEEP_WINDOWS_SHORTCUT, click: actions.quitKeepingWindows }
+      { ...menuSymbol('power'), role: 'quit', label: t('menu.quitter-lucium') },
+      { ...menuSymbol('rectangle.on.rectangle'), label: t('menu.quitter-et-garder-les-fenetres'), accelerator: KEEP_WINDOWS_SHORTCUT, click: actions.quitKeepingWindows }
     ]
   }
 }

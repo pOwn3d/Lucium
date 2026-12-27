@@ -55,7 +55,7 @@ export function siteSearchProblem(draft: SiteSearch, existing: readonly SiteSear
   if (!/^,?[a-z0-9]{1,12}$/i.test(draft.keyword)) return 'keyword'
   if (existing.some((s) => s.keyword === draft.keyword.toLowerCase())) return 'taken'
   if (draft.name.trim() === '') return 'name'
-  if (!isSiteAddress(draft.url)) return 'address'
+  if (!isSearchAddress(draft.url)) return 'address'
   return null
 }
 
@@ -140,4 +140,12 @@ export function groupSiteSearches(list: readonly SiteSearch[]): { name: string; 
     else groups.set(key, { name, url, keywords: [keyword] })
   }
   return [...groups.values()]
+}
+
+/** The searches as the settings page lists them: by name (no usage is counted anywhere), those whose name or a keyword holds what is typed. */
+export function listedSiteSearches(list: readonly SiteSearch[], needle: string): { name: string; url: string; keywords: string[] }[] {
+  const typed = needle.trim().toLowerCase()
+  return groupSiteSearches(list)
+    .filter(({ name, keywords }) => typed === '' || name.toLowerCase().includes(typed) || keywords.some((keyword) => keyword.toLowerCase().includes(typed)))
+    .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }))
 }

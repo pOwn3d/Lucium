@@ -84,3 +84,6 @@ export function peekAddress(url: string): string {
   const { host, rest } = peekAddressParts(url)
   return `${host}${rest}`
 }
+
+/** The key names « Ouvrir en onglet » declares (`aria-keyshortcuts` syntax, not a text to read). */
+export const PEEK_OPEN_KEYS = { mac: 'Meta+Enter', other: 'Control+Enter' } as const

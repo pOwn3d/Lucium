@@ -1,6 +1,7 @@
 // `window.lucium`: everything the interface can ask of the main process, as the preload exposes it. Moved out of ipc.ts as it was;
 // ipc.ts still exports it.
 
+import type { PrintAction, PrintPreviewReply, PrintRect, PrintSettings } from './print-preview'
 import type { ClearChoice } from './clear-all'
 import type { TextTranslateReply, TextTranslateRequest } from './translate-text'
 import type { StoreViewRect } from './store-view'
@@ -10,7 +11,7 @@ import type { AboutUpdateState } from './about'
 import type { LibraryReply, LibraryRequest } from './file-library'
 import type { LocalSiteAction } from './local-site'
 import type { PdfOcrAction, PdfOcrText } from './pdf-ocr'
-import type { BlockedHost } from './blocked-hosts'
+import type { BlockedReport } from './blocked-hosts'
 import type { OllamaModelList } from './ollama'
 import type { LiveTokenReply, LiveTokenRequest } from './live-token'
 import type { TranslateRequest, TranslateView } from './translate-local'
@@ -105,10 +106,16 @@ export interface LuciumApi {
    * interface has the keyboard. The main process reads it all again and opens nothing for a point outside the window or a menu that is not one.
    * Answers when the menu closes, or at once when none opened.
    */
-  showAppMenu(anchor: { x: number; y: number; menu?: number; field?: boolean; title?: boolean }): Promise<void>
+  showAppMenu(anchor: { x: number; y: number; menu?: number; field?: boolean; title?: boolean; short?: boolean }): Promise<void>
   /** A click on the toolbar's button « Contraste de la page »: the page of tab `id` goes dark or light, or back to Original (the main process looks at the page and decides). */
   /** « Aperçu mobile » of tab `id`, on or off: its page takes the room of a phone (shared/phone-preview.ts). */
   togglePhonePreview(id: string): void
+  /** Where the shield of the address is (its middle, CSS pixels of the window), so that a question of the page hangs from it; null: there is none. */
+  setShieldAt(x: number | null): void
+  /** « Surveiller la page actuelle » (Réglages › Pages surveillées): what Page › Surveiller cette page does, for the tab on screen. */
+  watchCurrentPage(): void
+  /** « Relancer Lucium » of the Settings: restarts only while a change of the way Lucium draws waits for it. */
+  restartForGraphics(): void
   /** The phone of a tab in preview, and whether it is turned (planche A08). */
   setPhonePreview(tabId: string, choice: { device: string; landscape: boolean }): void
   downloadAction(id: string, command: DownloadCommand): void
@@ -116,7 +123,7 @@ export interface LuciumApi {
   dragDownload(id: string): void
   answerPermission(id: string, allow: boolean, remember: boolean): void
   /** The sign-in panel's answer: the credentials, or null to cancel. They go to the engine and nowhere else. */
-  answerAuth(id: string, credentials: { username: string; password: string } | null): void
+  answerAuth(id: string, credentials: { username: string; password: string; remember?: boolean } | null): void
   /** The certificate sheet's answer: the fingerprint of the certificate to present, or null to present none. The main process reads both again. */
   answerClientCertificate(id: string, fingerprint: string | null, remember: boolean): void
   /** Opens the certificate manager of the system (macOS and Windows): the interface names no path. */
@@ -151,6 +158,12 @@ export interface LuciumApi {
   answerLeave(id: string, leave: boolean): void
   /** The answer to a question of Lucium (⌘Q, « Tout effacer »): the index of the button and the box ticked. Only the question of the window is answered, once. */
   answerAsk(id: string, response: number, checked: boolean, choice?: ClearChoice): void
+  /** Makes the preview of the print sheet with these settings; the number of pages of the PDF, or a failure. */
+  printPreview(id: string, settings: PrintSettings): Promise<PrintPreviewReply>
+  /** Where the print sheet draws its preview, in its own CSS pixels; null while it shows a message there. */
+  printPlace(id: string, rect: PrintRect | null): void
+  /** The answer of the print sheet: print (or save a PDF), the box of the system, or cancel. */
+  printAct(id: string, action: PrintAction, settings: PrintSettings): void
   /** The answer of the picker of what to share: the source picked and whether the box for the sound was ticked. Only the question of the window is answered, once, for a source that was offered. Closing the sheet without answering refuses the share. */
   answerShare(id: string, picked: string, audio: boolean): void
   /** The pictures (small `data:` JPEGs, by source id) of the sources the picker asked for, drawn once after its list is shown; `{}` when the system cannot draw them. */
@@ -335,7 +348,7 @@ export interface LuciumApi {
   /** How many requests the blocker cancelled on a tab since it last navigated. */
   blockedCount(tabId: string): Promise<number>
   /** The hosts the blocker cancelled requests for on a tab since it last navigated, the most blocked first; none for a private tab (the detail of the site panel). */
-  blockedHosts(tabId: string): Promise<BlockedHost[]>
+  blockedHosts(tabId: string): Promise<BlockedReport>
   /** « Afficher le bandeau »: reloads the tab with its cookie banner left alone and the site's recorded answer forgotten, so that the user answers. */
   showCookieBanner(tabId: string): void
   /** How many requests the blocker cancelled on every page since the application started (or since the last reset). */
@@ -376,6 +389,8 @@ export interface LuciumApi {
   firstLaunchConfirm(token: string): Promise<ImportReport>
   /** Replaces text in the editable parts of the current page; resolves to the sentence that says how many were replaced. */
   findReplace(request: ReplaceRequest): Promise<string>
+  /** Whether the page on screen has a field a replacement could write in. */
+  findEditable(): Promise<boolean>
   /** « Traduire du texte… » and the panel of an image or a zone (shared/translate-text.ts). */
   translateText(request: TextTranslateRequest): Promise<TextTranslateReply>
   /** The panel "Traduire cette page": asks the main process for a view of it, or to do one thing (translate, restore, look up or download a model). Null when refused. */
@@ -450,7 +465,7 @@ export interface LuciumApi {
   /** File › Nouvel onglet privé: a blank private tab with the command bar over it. */
   newPrivateTab(): void
   /** The sidebar's « Nouvelle fenêtre privée » button: the same window as File › Nouvelle fenêtre privée. Refused from a private window. */
-  newPrivateWindow(): void
+  newPrivateWindow(url?: string): void
   /** The user-script manager of Settings › Fonctions en option: the list, a script's code, a file to pick, adding, switching on, removing. The answer carries the list as it is now. */
   userScripts(request: UserScriptRequest): Promise<UserScriptReply>
   /** The Extensions page's one request (extension-page.ts); the answer says what was done, or why not. */
@@ -476,6 +491,8 @@ export interface LuciumApi {
   keyboardLayout(characters: Record<string, string>): void
   /** The selection of the ⌃Tab panel moved to another entry. */
   onCycleIndex(listener: (index: number) => void): () => void
+  /** Windows: Alt was pressed alone, the interface opens the menu of its ☰. */
+  onOpenAppMenu(listener: () => void): () => void
   /** Whether the window has the focus (another window or application in front, or not): told at once with the last word of the main process, then at each change.
    *  The focus of the interface's own document says less: a page of the window takes it while the window keeps the focus. */
   onWindowFocus(listener: (focused: boolean) => void): () => void

@@ -19,7 +19,7 @@
 
 import type { UpdateOffer } from './update-check'
 import { formatSize } from './translate-local'
-import { t } from './i18n'
+import { formatLocale, t } from './i18n'
 
 /** Wait this long after launch before the first look: the window is up and the pages are loading first. */
 export const AUTO_UPDATE_FIRST_DELAY_MS = 20_000
@@ -132,6 +132,8 @@ export interface UpdateNotice {
    * UPDATE_NOTICE_MAX_TIMES showings does not hold it back. Its showings are not counted.
    */
   urgent?: true
+  /** The feed that makes the offer is out of date since this instant: the notice says it after the offer. */
+  expired?: number
   /** Called on « Installer », « Installer et relancer » or the download page: that showing is not counted as a refusal. */
   accepted: () => void
 }
@@ -140,7 +142,19 @@ export interface UpdateNotice {
 export interface DroppedNotice {
   kind: 'dropped'
   dropped: DroppedUpdate
+  /** As in `UpdateNotice`. */
+  expired?: number
 }
+
+/** The notice of a feed whose `expires` is past (update-feed-date.ts, `expiredSince`): `since`, that instant. */
+export interface ExpiredNotice {
+  kind: 'expired'
+  since: number
+}
+
+/** The sentence that says the information about updates is old, with the day it ran out. */
+export const expiredFeedText = (since: number): string =>
+  t('auto-update.les-informations-de-mise-a-jour-sont-perimees', { date: new Intl.DateTimeFormat(formatLocale('en-GB'), { dateStyle: 'long' }).format(since) })
 
 /** The sentence that tells a dropped update; `version`, the version to install instead, when the feed offers one. */
 export function droppedUpdateText(dropped: DroppedUpdate, version?: string): string {

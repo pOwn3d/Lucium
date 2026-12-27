@@ -90,7 +90,7 @@ describe('the windows are told that the copy is of the Store', () => {
   const read = (file: string): string => readFileSync(join(__dirname, '..', '..', file), 'utf8')
   it('in their snapshot, in the About window and on the page of security', () => {
     expect(read('main/shell/browser.ts')).toContain('...updatesByStoreOfSnapshot(),')
-    expect(read('main/shell/about.ts')).toContain('process.arch, isStorePackage()))')
+    expect(read('main/shell/about.ts')).toContain('process.arch, isStorePackage(), process.platform')
     expect(read('renderer/SecurityCheck.tsx')).toContain('updatesByStore: snapshot.updatesByStore')
   })
 })

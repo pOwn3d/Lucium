@@ -21,7 +21,7 @@ let mounted: Mounted | null = null
 
 function bar(findRegex: boolean, find: unknown = null) {
   const base = createInitialState({ now: 0, newId: () => 'x' })
-  holder.snapshot = { state: { ...base, settings: { ...base.settings, findRegex } }, find }
+  holder.snapshot = { platform: 'darwin', state: { ...base, settings: { ...base.settings, findRegex } }, find }
   mounted = mount(createElement(FindBar))
   return mounted.container
 }
@@ -38,10 +38,19 @@ afterEach(() => {
 })
 
 describe('the buttons of the find bar', () => {
-  it('are not there with the setting off, and the bar keeps its field, its arrows and its close button', () => {
+  it('are case and whole words with the setting off, and both reach the search', async () => {
     const container = bar(false)
-    expect(container.querySelectorAll('[data-find-toggle]')).toHaveLength(0)
-    expect(container.querySelector('.fb-input')).not.toBeNull()
+    expect([...container.querySelectorAll<HTMLButtonElement>('[data-find-toggle]')].map((b) => b.dataset['findToggle'])).toEqual(['matchCase', 'wholeWord'])
+    expect(toggle(container, 'wholeWord')!.textContent).toBe('Mot entier')
+    type(container.querySelector<HTMLInputElement>('.fb-input')!, 'école')
+    await click(toggle(container, 'matchCase')!)
+    await click(toggle(container, 'wholeWord')!)
+    expect(holder.finds.at(-1)).toEqual(['école', { matchCase: true, wholeWord: true }])
+  })
+
+  it('announces Return, ⌘G and their reverses under the field', () => {
+    const container = bar(false)
+    expect(container.querySelector('.fb-hint')!.textContent).toBe('↵ ⌘G suivant · ⇧↵ ⇧⌘G précédent · Échap fermer')
   })
 
   it('are four with the setting on, named, and not pressed', () => {

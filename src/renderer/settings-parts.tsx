@@ -307,21 +307,6 @@ export function SubpageEmpty({ id, icon, title, text, action }: { id: SettingsSu
   )
 }
 
-/**
- * The one mention of a page whose rows are set for the profile of the space on screen (SPEC § 8.3): « Pour le profil « Perso » », in place of the mark
- * every such row used to carry. The other profiles are set in Profils, which the button leads to (`onChange`).
- */
-export function ProfileNote({ name, onChange }: { name: string; onChange: () => void }) {
-  return (
-    <p className="pref-profile" title={t('settings.profile-chip-title')}>
-      <span>{t('settings.profile-note', { name })}</span>
-      <button type="button" className="pref-profile-change" onClick={onChange}>
-        {t('settings.profile-note-change')}
-      </button>
-    </p>
-  )
-}
-
 /** In the results of a search, the way to the row where it lives: "Ouvrir dans Vie privée › Bloqueur". Null outside a search, or outside a category. */
 function OpenIn({ settingKey }: { settingKey?: string }) {
   const { searching, jump } = useContext(SearchingContext)
@@ -362,7 +347,7 @@ interface RowMarks {
   placement?: RowPlacement
   searchKey?: SearchId
   mirror?: boolean
-  /** The row is set for this profile (the one of the space on screen): its page says so once (`ProfileNote`), the row only carries the name. */
+  /** The row is set for this profile (the one of the space on screen): the title bar of the window says so once (`ProfileSelector`), the row only carries the name. */
   profile?: string
   scope?: RowScope
 }
@@ -592,7 +577,7 @@ export function Row({ label, hint: hintProp, info, more: moreProp, icon, childre
   )
 }
 
-export function Check({ label, hint: hintProp, info, more: moreProp, icon, checked, disabled, onChange, settingKey, changeKeys, placement, searchKey, mirror, profile, scope, isNew, shortcut, wholeHint }: { label: string; hint?: string; info?: string; more?: MoreParagraphs; icon?: ReactNode; checked: boolean; disabled?: boolean; onChange: (value: boolean) => void; isNew?: boolean; /** The help stands whole in the row, however long (the mock-ups that say a guarantee or a state there). */ wholeHint?: boolean; /** The keys of the shortcut the switch is about, drawn before it. */ shortcut?: readonly string[] } & RowMarks) {
+export function Check({ label, hint: hintProp, info, more: moreProp, icon, checked, disabled, onChange, settingKey, changeKeys, placement, searchKey, mirror, profile, scope, isNew, shortcut, wholeHint, sub }: { label: string; hint?: string; info?: string; more?: MoreParagraphs; icon?: ReactNode; checked: boolean; disabled?: boolean; onChange: (value: boolean) => void; isNew?: boolean; /** The help stands whole in the row, however long (the mock-ups that say a guarantee or a state there). */ wholeHint?: boolean; /** A switch that only means something while the one above is on: drawn indented under it. */ sub?: boolean; /** The keys of the shortcut the switch is about, drawn before it. */ shortcut?: readonly string[] } & RowMarks) {
   const { hint, more, cut } = wholeHint ? { hint: hintProp, more: moreProp, cut: false } : helpOf(hintProp, moreProp)
   const id = useId()
   const { hintId, infoId, describedBy: described } = useDescription(hint, info)
@@ -651,7 +636,7 @@ export function Check({ label, hint: hintProp, info, more: moreProp, icon, check
     )
   // The button of a result sits inside the label: a browser leaves a click on an interactive descendant to it, so the switch does not flip (OpenIn prevents the default too).
   return (
-    <label className="pref-row pref-check" {...attributes}>
+    <label className={`pref-row pref-check${sub ? ' pref-sub' : ''}`} {...attributes}>
       {icon}
       <div className="pref-label">
         {text}

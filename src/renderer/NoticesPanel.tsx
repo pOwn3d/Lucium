@@ -2,13 +2,15 @@
 // Opened by Affichage › Notifications récentes or the command bar.
 
 import type { NoticeEntry } from '@shared/notice-log'
+import { visitTime } from '@shared/history-days'
 import { api } from './api'
 import { t } from '@shared/i18n'
 import { Button } from './ui/controls'
 import { Sheet } from './ui/surfaces'
 import './notices.css'
 
-const time = (at: number): string => new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+// The hour as the language of the interface writes it, without the seconds.
+const time = (at: number): string => visitTime(at, false)
 
 /** The panel as it is drawn from the list it is given. */
 export function NoticesView({ items, onClose }: { items: readonly NoticeEntry[]; onClose: () => void }) {

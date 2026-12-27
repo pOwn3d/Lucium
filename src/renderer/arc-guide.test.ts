@@ -95,7 +95,7 @@ describe('the shortcut of the mini window', () => {
 
 describe('what the import brought', () => {
   it('is said in the words of the import sheet when the guide follows an import', () => {
-    expect(guide({}, brought).markup).toContain(frenchSpaces('Votre import a récupéré : 3 espaces, 42 onglets, 5 dossiers, 1 vue scindée.'))
+    expect(guide({}, brought).markup).toContain(frenchSpaces('aria-label="Ce que l’import a récupéré"><li>3 espaces</li><li>42 onglets</li><li>5 dossiers</li><li>1 vue scindée</li></ul>'))
   })
 
   it('is left out from the Help menu, and for an import that brought nothing to count', () => {
@@ -117,10 +117,10 @@ describe('what is off', () => {
 
 describe('the buttons', () => {
   const OPENS: Array<[string, number, string, ArcGuidePlace]> = [
-    ['mini', 0, 'Ouvrir une mini-fenêtre', 'miniWindow'],
-    ['tweaks', 0, 'Réglages › Extensions et outils', 'tweaks'],
-    ['links', 0, 'Réglages › Navigation', 'linkRouting'],
-    ['glance', 0, 'Réglages › Navigation', 'glance'],
+    ['mini', 0, 'Essayer', 'miniWindow'],
+    ['tweaks', 0, 'Voir', 'tweaks'],
+    ['links', 0, 'Voir', 'linkRouting'],
+    ['glance', 0, 'Voir', 'glance'],
     ['spaces', 0, 'Espaces', 'spaces'],
     ['spaces', 1, 'Archive', 'archive']
   ]
@@ -176,7 +176,7 @@ describe('in English', () => {
     setLanguage('en')
     const { markup } = guide({}, brought)
     expect(markup).toContain('>Coming from Arc?</h2>')
-    for (const words of ['Little Arc', 'Mini Window', 'Boosts', 'Tweaks', 'Air Traffic Control', 'Where Links Open', 'Peek', 'Glance', 'Open a Mini Window', 'Settings › Extensions and tools', 'Under another name', 'Not in Lucium', 'AI assistant', 'Your import brought in: 3 Spaces, 42 tabs, 5 folders, 1 split view.', 'Open one with ⌥⌘N, or from File › New Mini Window.']) {
+    for (const words of ['Little Arc', 'Mini Window', 'Boosts', 'Tweaks', 'Air Traffic Control', 'Where Links Open', 'Peek', 'Glance', '>Try it</button>', 'Settings › Extensions and tools', 'Under another name', 'Not in Lucium', 'AI assistant', '<li>3 Spaces</li><li>42 tabs</li>', 'Open one with ⌥⌘N, or from File › New Mini Window.']) {
       expect(markup, words).toContain(words)
     }
     for (const french of ['Vous venez', 'Sous un autre nom', 'Retouches', 'Ouvrir', 'Fermer', 'Réglages']) expect(markup, french).not.toContain(french)

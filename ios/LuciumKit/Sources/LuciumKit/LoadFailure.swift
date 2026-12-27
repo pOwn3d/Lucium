@@ -80,11 +80,13 @@ public struct LoadFailure: Equatable, Sendable {
     }
 
     /// « Clear this site's data », asked while this screen may be up: the erasure, and then only, the address of a loop of redirects of that site
-    /// loaded again. Answers what `erase` answered.
+    /// loaded again, unless `page` (the address of the tab) says the person went elsewhere while the erasure ran. Answers what `erase` answered.
     @MainActor
-    public static func eraseThenReload(_ failure: LoadFailure?, host: String, erase: @MainActor () async -> Int, reload: @MainActor (String) -> Void) async -> Int {
+    public static func eraseThenReload(_ failure: LoadFailure?, host: String, page: @MainActor () -> String?, erase: @MainActor () async -> Int,
+                                       reload: @MainActor (String) -> Void) async -> Int {
+        let before = page()
         let erased = await erase()
-        if let failure, failure.kind == .tooManyRedirects, SiteData.host(of: failure.address) == host, let address = failure.retryAddress { reload(address) }
+        if let failure, failure.kind == .tooManyRedirects, SiteData.host(of: failure.address) == host, let address = failure.retryAddress, page() == before { reload(address) }
         return erased
     }
 

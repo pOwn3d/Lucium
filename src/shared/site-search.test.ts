@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { cleanSiteSearches } from './state-clean'
 import { DEFAULT_SITE_SEARCHES } from './model'
-import { isSearchAddress, isSiteAddress, restoreDefaultSiteSearches, sameSiteSearches, siteSearchProblem, takesTerm, planSiteShortcuts, splitKeywords } from './site-search'
+import { isSearchAddress, isSiteAddress, restoreDefaultSiteSearches, sameSiteSearches, siteSearchProblem, takesTerm, planSiteShortcuts, splitKeywords, listedSiteSearches } from './site-search'
 
 const tw = { keyword: 'tw', name: 'Twitch', url: 'https://twitch.tv' }
 
@@ -161,5 +161,29 @@ describe('several keywords typed in the sheet of a shortcut', () => {
     const nearlyFull = Array.from({ length: 199 }, (_, i) => ({ keyword: `k${i}`, name: 'N', url: 'https://n.example/' }))
     expect(plan('cl ai', nearlyFull)).toMatchObject({ problem: 'full', entries: [] })
     expect(plan('cl', nearlyFull)).toMatchObject({ problem: null, entries: [entry('cl')] })
+  })
+})
+
+describe('a shortcut for a site of this machine', () => {
+  it('is accepted in plain http on this machine, and refused in plain http elsewhere', () => {
+    expect(siteSearchProblem({ ...tw, url: 'http://127.0.0.1:8780/' }, [])).toBeNull()
+    expect(siteSearchProblem({ ...tw, url: 'http://localhost:3000/' }, [])).toBeNull()
+    for (const url of ['http://example.org/', 'http://127.0.0.1.example.org/', 'http://user@localhost/']) expect(siteSearchProblem({ ...tw, url }, []), url).toBe('address')
+  })
+})
+
+describe('the searches as the settings list them', () => {
+  const list = [
+    { keyword: 'g', name: 'Google', url: 'https://google.com/?q=%s' },
+    { keyword: 'ddg', name: 'DuckDuckGo', url: 'https://duckduckgo.com/?q=%s' },
+    { keyword: 'img', name: 'google Images', url: 'https://google.com/images?q=%s' }
+  ]
+  it('are sorted by name, whatever their order in the state', () => {
+    expect(listedSiteSearches(list, '').map((s) => s.name)).toEqual(['DuckDuckGo', 'Google', 'google Images'])
+  })
+  it('keep those whose name or keyword holds what is typed', () => {
+    expect(listedSiteSearches(list, ' DDG ').map((s) => s.name)).toEqual(['DuckDuckGo'])
+    expect(listedSiteSearches(list, 'googl').map((s) => s.name)).toEqual(['Google', 'google Images'])
+    expect(listedSiteSearches(list, 'zzz')).toEqual([])
   })
 })

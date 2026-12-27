@@ -83,6 +83,7 @@ describe('what the buttons of the footer say and undo', () => {
     holder.bridge['listProcesses'] = () => Promise.resolve([{ pid: -1, kind: 'tab', name: 'Endormie', cpu: 0, memoryMb: 0, tabId: 't2', asleep: true }])
     mounted = mount(createElement(TaskManager))
     await act(async () => {})
+    await click([...mounted.container.querySelectorAll('.lu-segmented button')].at(-1)!)
     expect(mounted.container.querySelector('tr[data-pid="-1"] .col-pid')?.textContent).toBe('—')
   })
 })

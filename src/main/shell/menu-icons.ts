@@ -30,3 +30,26 @@ export function menuIcon(name: MenuIconName, danger = false): NativeImage | unde
   made.set(key, image)
   return image
 }
+
+const symbols = new Map<string, NativeImage | undefined>()
+
+/**
+ * The SF Symbol of an entry of the menu bar, to spread into it: an entry keeps its `role`, only the picture is added. macOS only (elsewhere the
+ * entry has no icon); a symbol that cannot be made leaves the entry without one, said once in the log.
+ */
+export function menuSymbol(name: string): { icon?: NativeImage } {
+  if (process.platform !== 'darwin') return {}
+  if (!symbols.has(name)) {
+    let image: NativeImage | undefined
+    try {
+      const picture = nativeImage.createMenuSymbol(name)
+      if (picture.isEmpty()) throw new Error('the picture is empty')
+      image = picture
+    } catch (error) {
+      console.error(`[menu] cannot make the symbol "${name}":`, error)
+    }
+    symbols.set(name, image)
+  }
+  const icon = symbols.get(name)
+  return icon ? { icon } : {}
+}

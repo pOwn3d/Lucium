@@ -24,7 +24,7 @@ Réglages › Navigation › « Moteur des fenêtres privées » (clé `privateS
 
 Dans la barre de commandes, un mot qui commence par `#` filtre les signets par étiquette (`#cui` pour `cuisine` : le début suffit, la casse et les accents ne comptent pas ; `#cuisine #dev` demande les deux). Un autre mot cherche dans le titre, l'adresse, la note et les étiquettes. Il faut la bibliothèque de signets active, et rien n'est proposé en fenêtre privée.
 
-**Mot-clé de signet : décision du 22 novembre 2026 (option B).** Un signet n'a pas de champ « mot-clé » : l'état, le nettoyage `state-clean.ts`, la synchronisation iOS et `docs/ios.md` restent inchangés. Pour ouvrir un site en tapant un mot, on utilise « Recherche dans un site » (Réglages › Navigation, groupe « Recherche dans un site » : le mot-clé seul ouvre le site) ; pour retrouver un signet, `#étiquette` ou quelques mots de son titre.
+**Mot-clé de signet : décision du 22 novembre 2026 (option B), confirmée le 27 décembre 2026 (carte LUC-1029).** Un signet n'a pas de champ « mot-clé » : l'état, le nettoyage `state-clean.ts`, la synchronisation iOS et `docs/ios.md` restent inchangés. Pour ouvrir un site en tapant un mot, on utilise « Recherche dans un site » (Réglages › Navigation, groupe « Recherche dans un site » : le mot-clé seul ouvre le site) ; pour retrouver un signet, `#étiquette` ou quelques mots de son titre.
 
 La liste tient 200 entrées (`SITE_SEARCHES_MAX`). La feuille « Créer un raccourci pour ce site… » accepte plusieurs mots-clés séparés par des espaces ou des virgules (une entrée chacun) et nomme ceux déjà pris sans bloquer les autres ; le formulaire des Réglages en prend un seul. Pleine, le formulaire et la feuille « Créer un raccourci pour ce site… » le disent et n'ajoutent rien ; « Rétablir les recherches par défaut » ne rend que ce qui tient.
 
@@ -34,14 +34,14 @@ La liste tient 200 entrées (`SITE_SEARCHES_MAX`). La feuille « Créer un racco
 
 ## Recherche avancée dans la page : casse, mots entiers, accents, expression régulière
 
-Quatre boutons apparaissent dans le panneau ⌘F quand la clé `findRegex` est activée (**désactivée** par défaut : le panneau reste sans ces boutons, à sa largeur de 300 px ; avec eux il est plus large). Aucun n'est enfoncé au départ ; en appuyer un relance la recherche aussitôt.
+Le panneau ⌘F porte toujours `Aa` et « Mot entier », avec sous le champ les touches de l'occurrence suivante et précédente. `é` et `.*` s'ajoutent quand la clé `findRegex` est activée (**désactivée** par défaut ; le panneau passe alors de 400 à 460 px). Aucun bouton n'est enfoncé au départ ; en appuyer un relance la recherche aussitôt, et ⌘G et ⇧⌘G gardent les boutons enfoncés.
 
 - `Aa` **Respecter la casse** : option de la recherche de Chromium, qui reste la recherche utilisée tant qu'aucun des deux boutons suivants ni `.*` n'est enfoncé.
-- `ab` (souligné) **Mots entiers** : seules les occurrences qui ne touchent aucune lettre, chiffre ou `_` de chaque côté sont gardées (`chat` ne trouve ni `chatte`, ni `achat`, ni `chat_`, mais `chat.` et `(chat)`). Les lettres accentuées sont des lettres (`cole` n'est pas un mot de `école`). Le texte tapé est cherché tel quel (les signes d'une expression y valent pour eux-mêmes), sauf si `.*` est aussi enfoncé : alors c'est l'expression qui est cherchée, et ses résultats sont filtrés de la même façon.
+- **Mot entier** : seules les occurrences qui ne touchent aucune lettre, chiffre ou `_` de chaque côté sont gardées (`chat` ne trouve ni `chatte`, ni `achat`, ni `chat_`, mais `chat.` et `(chat)`). Les lettres accentuées sont des lettres (`cole` n'est pas un mot de `école`). Le texte tapé est cherché tel quel (les signes d'une expression y valent pour eux-mêmes), sauf si `.*` est aussi enfoncé : alors c'est l'expression qui est cherchée, et ses résultats sont filtrés de la même façon.
 - `é` **Distinguer les accents** : la recherche passe par le moteur de Lucium décrit ci-dessous, qui compare les lettres telles qu'elles sont (`ete` ne trouve pas `été`) ; la casse suit le bouton `Aa`. Les mots entiers passent par ce même moteur, donc distinguent toujours les accents.
 - `.*` **Expression régulière** : voir ci-dessous.
 
-Le texte de la page est lu et comparé par le moteur de Lucium pour les trois derniers boutons ; l'expression ou le texte cherché n'est jamais envoyé à la page. Avec la clé désactivée, une demande de mots entiers, d'accents ou d'expression est ignorée par le processus principal, quoi que l'interface envoie.
+Le texte de la page est lu et comparé par le moteur de Lucium pour « Mot entier », `é` et `.*` ; l'expression ou le texte cherché n'est jamais envoyé à la page. Avec la clé désactivée, une demande d'accents ou d'expression est ignorée par le processus principal, quoi que l'interface envoie.
 
 ### Expression régulière
 

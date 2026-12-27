@@ -127,6 +127,16 @@ describe('the view of the menu', () => {
     expect(views[0]!.webContents.send).toHaveBeenLastCalledWith(Channel.drawnMenuShow, expect.objectContaining({ token: 2, x: 120, y: 60 }))
   })
 
+  it('gives the view the box of the page, in its own pixels', () => {
+    const { menus, menu, views, loaded } = setup()
+    const win = new FakeWindow()
+    menus.show(win as never, menu())
+    loaded()
+    views[0]!.webContents.zoom = 2
+    menus.show(win as never, { ...menu(), within: { left: 260, top: 80, right: 1200, bottom: 800 } })
+    expect(views[0]!.webContents.send).toHaveBeenLastCalledWith(Channel.drawnMenuShow, expect.objectContaining({ within: { left: 130, top: 40, right: 600, bottom: 400 } }))
+  })
+
   it('tells the view that the menu goes above its button', () => {
     const { menus, menu, views, loaded } = setup()
     menus.show(new FakeWindow() as never, { ...menu(), at: { x: 24, y: 700, above: true } })

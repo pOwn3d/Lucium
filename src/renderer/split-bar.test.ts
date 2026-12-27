@@ -37,12 +37,12 @@ afterEach(() => {
 describe('what the bar shows', () => {
   it('has the three ratios and "Échanger", and the ratio the panes have is the one that is pressed', () => {
     const html = markup()
-    expect(html).toContain('30 / 70')
+    expect(html).toContain('33 / 67')
     expect(html).toContain('50 / 50')
     expect(html).toContain('70 / 30')
     expect(html).toContain('Échanger')
     expect(html).toMatch(/aria-pressed="true"[^>]*>50 \/ 50/)
-    expect(html).toMatch(/aria-pressed="false"[^>]*>30 \/ 70/)
+    expect(html).toMatch(/aria-pressed="false"[^>]*>33 \/ 67/)
   })
 
   it('offers "Défilement synchronisé" only while the setting that offers it is on, and shows it pressed while the panes scroll together', () => {
@@ -68,7 +68,7 @@ describe('what the buttons send', () => {
     const [thirty, , seventy] = tree()
     thirty!.onClick()
     seventy!.onClick()
-    expect(sent.dispatch.mock.calls).toEqual([[{ type: 'split/ratios', id: 'sp1', ratios: [0.3, 0.7] }], [{ type: 'split/ratios', id: 'sp1', ratios: [0.7, 1 - 0.7] }]])
+    expect(sent.dispatch.mock.calls).toEqual([[{ type: 'split/ratios', id: 'sp1', ratios: [1 / 3, 1 - 1 / 3] }], [{ type: 'split/ratios', id: 'sp1', ratios: [0.7, 1 - 0.7] }]])
   })
 
   it('sends the swap of the two pages', () => {

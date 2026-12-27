@@ -1,3 +1,6 @@
+import { PrintSheet, type PrintTarget } from './print-sheet'
+import { createPdfPreview } from './pdf-preview'
+import { uiFactor } from '@shared/ui-scale'
 // The state of a window of the browser (every field of the class Browser, and its constructor), and what the layers of browser-*.ts call
 // in one another. The class is cut into layers by responsibility (docs/architecture.md): each layer extends the one below it and adds
 // methods only, so every field is set up here, in the order it always was.
@@ -29,7 +32,7 @@ import { BlankTabWatch } from './blank-tab-watch'
 import { UnreadWatch } from './unread-watch'
 import type { DockBadge } from './dock-badge'
 import type { NamedWindow } from '@shared/window-names'
-import { NO_WINDOW_SIDEBAR, sidebarPlacement, type SidebarPlacement, type WindowSidebar } from '@shared/window-sidebar'
+import { NO_WINDOW_SIDEBAR, sidebarPlacement, narrowWindowSidebar, type SidebarPlacement, type WindowSidebar } from '@shared/window-sidebar'
 import { SidebarTrace, sidebarFacts, type SidebarFacts } from './sidebar-trace'
 import { blockingService } from '../blocking'
 import { BlockerCss } from './blocker-css'
@@ -444,6 +447,23 @@ export abstract class BrowserBase {
   protected readonly panelConfigs = new Map<string, PanelConfig>()
   protected peekCounter = 0
   protected overlayRequest: OverlayRequest | null = null
+  /** The print sheet of this window (print-sheet.ts). */
+  readonly printSheet: PrintSheet = new PrintSheet({
+    target: () => this.printTarget(),
+    settings: () => this.store.get().settings,
+    mac: currentPlatform().id === 'darwin',
+    open: (request) => this.openOverlay(request),
+    shown: () => this.overlayRequest,
+    close: () => this.closeOverlay(),
+    createPreview: () => createPdfPreview(),
+    layer: () => ({ ...this.overlay.getBounds(), zoom: this.overlay.webContents.getZoomFactor() }),
+    layout: () => this.layout(),
+    remove: (view) => {
+      if (!this.win.isDestroyed()) this.win.contentView.removeChildView(view)
+    },
+    savePdf: (target, pdf) => this.savePdfAs(target, pdf),
+    toast: (message) => this.showToast(message)
+  })
   /** The theme looked at in the theme panel of this window (shared/theme-preview.ts). */
   protected themePreview: ThemePreview | null = null
   /** The capture the annotation sheet is open for: one at a time, dropped when the sheet goes (see `holdCapture`). */
@@ -698,7 +718,8 @@ export abstract class BrowserBase {
   protected liveAllowHost: ((host: string) => boolean) | null = null
   protected liveStartDelay: number | null = null
   /** Some in-page tool has been on since the pages were last told: the pages are visited when the settings change only then, so that nothing is done while all are off. */
-  protected pageToolsOn = false
+  // True at first: the video pill is on by default, so the pages may carry a tool before the first refresh.
+  protected pageToolsOn = true
   /** What costs something while it runs (the lookup of site icons, the sleep sweep) runs only while its setting is on: see feature-gate.ts. */
   protected readonly gates: FeatureGates
   /** The scriptlets of the blocker and the fingerprint protection for this window's pages; the private context of the window group has its own (see `configurePrivateContext`). */
@@ -853,7 +874,13 @@ export abstract class BrowserBase {
 
   /** Where this window's sidebar is and in which shape: its own choice over the setting `sidebarRight` (every layout of the window reads this, not the setting). */
   protected placement(): SidebarPlacement {
-    return sidebarPlacement(this.store.get().settings, this.sidebarChoice)
+    return sidebarPlacement(this.store.get().settings, this.drawnSidebarChoice())
+  }
+
+  /** This window's choice as its width lets it apply (window-sidebar.ts `narrowWindowSidebar`). */
+  protected drawnSidebarChoice(): WindowSidebar {
+    const bounds = this.win.isDestroyed() ? undefined : this.win.getContentBounds?.()
+    return narrowWindowSidebar(this.sidebarChoice, bounds ? bounds.width / uiFactor(this.store.get().settings.uiScale) : 0)
   }
 
   /** The journal of the changes of this window's sidebar and of the touches of its edge (sidebar-trace.ts: the report « Signaler un problème » carries it). */
@@ -897,6 +924,10 @@ export abstract class BrowserBase {
   protected abstract activePage(): Page | undefined
   abstract followPaneFocus(): void
   abstract closeOverlay(refocus?: boolean): void
+  /** The page the print sheet is about: the one on screen, or null. */
+  protected abstract printTarget(): PrintTarget | null
+  /** Asks where to save a PDF of this tab, then writes what `pdf` makes. */
+  protected abstract savePdfAs(tab: { url: string; title: string; private?: boolean }, pdf: () => Promise<Uint8Array>): Promise<void>
   /** Docks the extension's panel (browser-panels.ts); throws when it has no panel to show. */
   abstract openSidePanel(extensionId: string, tabKey: string | undefined): void
   protected abstract destroyPage(id: string, forSleep?: boolean): void

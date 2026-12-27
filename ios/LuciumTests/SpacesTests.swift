@@ -416,6 +416,7 @@ final class SpacesTests: BrowserCoreTestCase {
 
         model.close(try XCTUnwrap(model.activeTab))
         try await awaitCookies([], of: "work")
+        await model.clearRun?.value  // still watching the store: it must not reach the cookies of the next test
     }
 
     func testTheDataStaysWhileAnotherTabIsOnTheSiteAndGoesWithTheLastOne() async throws {
@@ -435,6 +436,34 @@ final class SpacesTests: BrowserCoreTestCase {
         XCTAssertEqual(kept, ["a"], "a tab is still on the site")
         model.close(second)
         try await awaitCookies([], of: "work")
+        await model.clearRun?.value  // as above
+    }
+
+    /// Several sites and profiles cost one watch, not one each, and all of them are gone before the first wait.
+    func testSeveralListedSitesAreErasedAtOnceAndWatchedOnce() async throws {
+        let model = await makeModel()
+        try await load("/a.html", in: model)  // work, 127.0.0.1
+        try await setCookie("a=1", in: model)
+        let view = try XCTUnwrap(model.webView)
+        let waiter = NavigationWaiter()
+        let other = try XCTUnwrap(URL(string: "http://localhost:\(port)/b.html"))
+        try await waiter.load(in: view) { view.load(URLRequest(url: other)) }
+        try await setCookie("b=2", in: model)
+        try await awaitCookies(["a", "b"], of: "work")
+        model.selectSpace("home")
+        try await load("/a.html", in: model)  // home, 127.0.0.1
+        try await setCookie("c=3", in: model)
+        try await awaitCookies(["c"], of: "home")
+
+        var waits: [Duration] = []
+        var atFirstWait: [[String]] = []
+        await model.run([.init(profileId: "work", sites: ["127.0.0.1:\(port)", "localhost:\(port)", "example.org"]),
+                         .init(profileId: "home", sites: ["127.0.0.1:\(port)", "example.org"])]) { wait in
+            if waits.isEmpty { atFirstWait = [await self.cookieNames(of: "work"), await self.cookieNames(of: "home")] }
+            waits.append(wait)
+        }
+        XCTAssertEqual(waits, SiteData.quietWaits, "the time does not grow with the number of sites")
+        XCTAssertEqual(atFirstWait, [[], []], "every site is erased before the first wait")
     }
 
     func testNothingIsErasedWhenTheFunctionIsOffOrTheSiteIsNotOnTheList() async throws {

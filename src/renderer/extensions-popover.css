@@ -25,7 +25,12 @@
 .xm-icon { flex: none; width: 20px; height: 20px; border-radius: var(--r-petit); object-fit: contain; }
 /* An extension with no icon (or one that does not load): its initial in a tile of the surface, not a broken picture. */
 .xm-letter { display: inline-grid; place-items: center; background: var(--surface-2); color: var(--texte-2); font-size: var(--t-aide); font-weight: var(--g-fort); }
-.xm-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.xm-text { display: flex; flex: 1; flex-direction: column; min-width: 0; line-height: 1.25; }
+.xm-access { overflow: hidden; color: var(--texte-2); font-size: var(--t-aide); text-overflow: ellipsis; white-space: nowrap; }
+.xm-site { margin-left: var(--e-2); color: var(--texte-2); font-size: var(--t-aide); font-weight: 400; }
+.xm-more { display: inline-grid; flex: none; place-items: center; width: 28px; height: 28px; border: 0; border-radius: var(--r-moyen); background: transparent; color: var(--texte-2); cursor: pointer; }
+.xm-more:hover { background: var(--presse); color: var(--texte); }
+.xm-name { flex: none; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Switched off in this profile: the row is quieter and opens nothing (the pin still works). The state is also said by the name read aloud and by the tooltip. */
 .xm-row.off .xm-main { color: var(--texte-3); cursor: default; }

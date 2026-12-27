@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { COMMANDS } from './keybindings'
 import { COMMANDS as ALL, effectiveAccelerator, findConflicts } from './keybindings'
 import { LANGUAGES, setLanguage } from './i18n'
-import { SEARCH_EXAMPLES, acceleratorWords, commandLabel, conflictAnnouncement, conflictNote, conflictPartners, matchesShortcut, queryWords, quotedNames, resolveConflicts, restoreRemoved, settleConflicts, shortcutSections, withoutConflicts } from './shortcut-view'
+import { SEARCH_EXAMPLES, acceleratorWords, commandLabel, conflictAnnouncement, conflictNote, conflictPartners, matchesShortcut, queryWords, quotedNames, resolveConflicts, restoreRemoved, settleConflicts, shortcutSections, withoutConflicts, commandGroups } from './shortcut-view'
 import { frenchSpaces } from './french-typography'
 
 describe('shortcutSections', () => {
@@ -307,5 +307,15 @@ describe('settleConflicts', () => {
   it('has nothing to do, and nothing to say, when no shortcut is shared', () => {
     expect(settleConflicts({}, 'darwin')).toBeUndefined()
     expect(settleConflicts({ newWindow: 'CmdOrCtrl+Alt+Shift+9' }, 'darwin')).toBeUndefined()
+  })
+})
+
+describe('the commands by group', () => {
+  it('puts each under its group, the groups in the order of the table, and drops none', () => {
+    const { all } = shortcutSections('')
+    const groups = commandGroups(all)
+    expect(groups.map((group) => group.name)).toEqual([...new Set(COMMANDS.map((command) => command.group))])
+    expect(groups.flatMap((group) => group.commands)).toHaveLength(all.length)
+    for (const group of groups) expect(group.commands.every((command) => command.group === group.name)).toBe(true)
   })
 })

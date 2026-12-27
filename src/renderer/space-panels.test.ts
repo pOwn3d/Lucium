@@ -244,15 +244,14 @@ describe('the theme panel', () => {
   const f = fixture()
   const panel = (from?: 'space', allOpen = false) => render(f.state, createElement(ThemeEditor, { spaceId: f.work, from, allOpen }))
 
-  it('counts the ready themes, with « Tous les thèmes » closed', () => {
+  it('shows eight ready themes, and names how many there are on the link that opens them all', () => {
     const markup = panel()
-    expect(markup).not.toContain('class="tp-theme"')
-    expect(markup).toContain(`<span class="tp-n">${READY_THEMES.length}</span>`)
+    expect(markup.match(/class="tp-theme"/g)).toHaveLength(8)
+    expect(markup).toContain(`Les ${READY_THEMES.length} thèmes`)
     expect(markup).toContain('aria-expanded="false"')
-    expect(markup).toContain('Tous les thèmes')
   })
 
-  it('lists every ready theme once, by dark and light, once « Tous les thèmes » is open', () => {
+  it('lists every ready theme once, by dark and light, once « Les 20 thèmes » is open', () => {
     const markup = panel(undefined, true)
     expect(markup).toContain('<h3 class="tp-group">Sombres</h3>')
     expect(markup).toContain('<h3 class="tp-group">Clairs</h3>')
