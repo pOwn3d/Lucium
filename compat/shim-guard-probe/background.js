@@ -3,6 +3,8 @@
 const out = (name, ok, value) => console.warn('SHIM_GUARD ' + JSON.stringify({ name, ok, value }))
 
 async function refused(name, api, method, args) {
+  // Said before the call: a walk that stops names the call it stopped on.
+  out('trying', true, name)
   try {
     await globalThis.__luciumShim.call(chrome.runtime.id, api, method, args)
     out(name, false, 'the call was allowed')
