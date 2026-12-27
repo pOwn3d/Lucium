@@ -1112,6 +1112,7 @@ describe('« Fenêtre à taille arrondie » in a mini window', () => {
     expect(t.pages[0]!.show.mock.lastCall?.[0]).toEqual(whole)
     t.store.set({ roundedWindow: true })
     expect(t.pages[0]!.show.mock.lastCall?.[0]).toEqual({ x: 50, y: 77, width: 800, height: 500 })
+    expect(said(t.created[0]!)).toBeDefined()
     t.store.set({ roundedWindow: false })
     expect(t.pages[0]!.show.mock.lastCall?.[0]).toEqual(whole)
     expect(said(t.created[0]!)).toBeUndefined()
