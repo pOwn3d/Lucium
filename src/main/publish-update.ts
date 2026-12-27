@@ -1582,9 +1582,12 @@ export async function publish(input: PublishInput, deps: PublishDeps): Promise<P
     // commit that is published still waits in changelog.d/.
     const notesLeft: Command = { program: 'git', args: ['-C', input.root, 'ls-tree', '-r', '-z', '--name-only', commit, '--', 'changelog.d'], timeoutMs: MINUTE }
     begin('Check the changelogs', [notesLeft], false)
+    let changelog = ''
     for (const name of ['CHANGELOG.md', 'CHANGELOG.fr.md']) {
-      const headingProblem = gate.changelogHeadingProblem(readOrFail(join(input.root, name), 'the changelog'), input.version, name)
+      const text = readOrFail(join(input.root, name), 'the changelog')
+      const headingProblem = gate.changelogHeadingProblem(text, input.version, name)
       if (headingProblem) fail(headingProblem)
+      if (name === 'CHANGELOG.md') changelog = text
     }
     ok(`CHANGELOG.md and CHANGELOG.fr.md carry the date of ${input.version}`)
     const listed = deps.run(notesLeft)
@@ -1592,6 +1595,15 @@ export async function publish(input: PublishInput, deps: PublishDeps): Promise<P
     const leftProblem = gate.unassembledProblem(listed.stdout)
     if (leftProblem) fail(leftProblem)
     ok('no release note is left in changelog.d/ at that commit')
+
+    // 2c bis. The lists of Safe browsing of that commit are those of this version: the settings say each version renews them.
+    const listsOfCommit: Command = { program: 'git', args: ['-C', input.root, 'show', `${commit}:resources/safe-browsing/SOURCES.json`], timeoutMs: MINUTE }
+    begin('Check the lists of Safe browsing', [listsOfCommit], false)
+    const lists = deps.run(listsOfCommit)
+    if (lists.status !== 0) fail(`cannot ask Git for the lists of Safe browsing of the commit ${commit}: ${failureOf(lists)}`)
+    const listsProblem = gate.staleSafeListsProblem(lists.stdout, changelog, input.version)
+    if (listsProblem) fail(listsProblem)
+    ok(`the lists of Safe browsing were made for ${input.version}`)
 
     // 2d. The engine suites passed on that commit, or the maintainer wrote why the publication goes without them.
     begin('Check the engine suites', [], false)

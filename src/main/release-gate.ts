@@ -312,6 +312,27 @@ export function changelogHeadingProblem(text: string, version: string, file: str
   return null
 }
 
+/** How many days before the date of a version its lists of Safe browsing may have been made: the time of a release, not more. */
+export const SAFE_LISTS_MAX_DAYS = 3
+
+/**
+ * Why the lists of Safe browsing the commit of a version carries (`sources`: its resources/safe-browsing/SOURCES.json) are not the ones of that version, or null. The
+ * application downloads nothing for this feature and the settings say each version renews the lists: a version with old ones makes that sentence false. Compared with the
+ * date of the version in the changelog, not with today's, so that the stable channel takes the archive that waited on the test one.
+ */
+export function staleSafeListsProblem(sources: string, changelog: string, version: string): string | null {
+  const again = 'Make them again with node scripts/build-safe-browsing.mjs and commit them in the release commit (step 3 of the release)'
+  const builtAt = parseObject(sources)?.['builtAt']
+  const made = typeof builtAt === 'string' ? Date.parse(`${builtAt}T00:00:00Z`) : Number.NaN
+  if (Number.isNaN(made)) return `resources/safe-browsing/SOURCES.json does not say when the lists of Safe browsing were made. ${again}`
+  const date = changelog.split('\n').find((line) => line.startsWith(`## [${version}] - `))?.trimEnd().slice(-10)
+  const released = Date.parse(`${date}T00:00:00Z`)
+  if (Number.isNaN(released)) return `the changelog gives no date to ${version}, which the date of the lists of Safe browsing is compared with`
+  const days = Math.round((released - made) / 86_400_000)
+  if (days <= SAFE_LISTS_MAX_DAYS) return null
+  return `the lists of Safe browsing were made on ${String(builtAt)}, ${days} days before the date of ${version} (${SAFE_LISTS_MAX_DAYS} at most). ${again}`
+}
+
 /**
  * Why the commit of a version still holds release notes that were never assembled, or null. `listing` is what
  * `git ls-tree -r -z --name-only <commit> -- changelog.d` prints: the commit is read, not the working tree, where the notes of the next version
