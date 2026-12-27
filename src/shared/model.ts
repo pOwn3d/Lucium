@@ -274,8 +274,6 @@ export interface Bookmark {
   /** Free labels, each once (compared without case or accents), at most `BOOKMARK_TAGS_MAX`. */
   tags: string[]
   note?: string
-  /** Typed alone in the command bar, it puts this bookmark first. Lower case; no other bookmark, shortcut or « ! » keyword has it when it is given. */
-  keyword?: string
   /** The icon of the page as the tab had it: a web address or a small `data:image/…` (see state-clean.ts). */
   faviconUrl?: string
   addedAt: number

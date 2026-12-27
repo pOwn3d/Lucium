@@ -7575,7 +7575,6 @@ export const fr = {
   'bookmarks.adresse': 'Adresse',
   'bookmarks.etiquettes-separees-par-des-virgules': 'Étiquettes (séparées par des virgules)',
   'bookmarks.lecture-outils': 'lecture, outils…',
-  'bookmarks.mot-cle': 'Mot-clé (facultatif)',
   'bookmarks.note': 'Note',
   'bookmarks.enregistrer': 'Enregistrer',
   'bookmarks.annuler': 'Annuler',

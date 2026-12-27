@@ -2,10 +2,9 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { frenchSpaces } from './french-typography'
-import { parseBookmarksTransferRequest, bookmarkAddressProblem, bookmarkKeywordProblem, bookmarkImportSummary, bookmarkKey, bookmarkNotice, bookmarkOutcome, bookmarkOf, cleanBookmarks, cleanTag, cleanTags, filterBookmarks, mergeBookmarks, parseTagInput, removeTag, renameTag, tagCounts, BOOKMARK_IMPORT_SCAN_MAX } from './bookmarks'
+import { parseBookmarksTransferRequest, bookmarkAddressProblem, bookmarkImportSummary, bookmarkKey, bookmarkNotice, bookmarkOutcome, bookmarkOf, cleanBookmarks, cleanTag, cleanTags, filterBookmarks, mergeBookmarks, parseTagInput, removeTag, renameTag, tagCounts, BOOKMARK_IMPORT_SCAN_MAX } from './bookmarks'
 import { BOOKMARKS_LIMIT, BOOKMARK_NOTE_MAX, BOOKMARK_TAGS_MAX, BOOKMARK_TAG_MAX, BOOKMARK_TITLE_MAX, BOOKMARK_URL_MAX, type Bookmark, type TabItem } from './model'
-import { createInitialState, reduce, type Ctx } from './sidebar'
-import { siteSearchProblemText } from './site-search'
+import type { Ctx } from './sidebar'
 import { setLanguage } from './i18n'
 
 const ctx = (now = 1_700_000_000_000): Ctx => {
@@ -285,47 +284,5 @@ describe('the request of the panel for the file of bookmarks', () => {
     expect(parseBookmarksTransferRequest({ op: 'import' })).toEqual({ op: 'import' })
     expect(parseBookmarksTransferRequest({ op: 'export', path: '/etc/passwd', text: 'x' })).toEqual({ op: 'export' })
     for (const bad of [null, undefined, 'import', 7, [], ['import'], {}, { op: 'IMPORT' }, { op: '/etc/passwd' }, { op: ['import'] }, { op: 7 }]) expect(parseBookmarksTransferRequest(bad), JSON.stringify(bad)).toBeNull()
-  })
-})
-
-describe('the keyword of a bookmark', () => {
-  const list = [
-    { id: 'a', url: 'https://a.example/', keyword: 'depot' },
-    { id: 'b', url: 'https://b.example/' }
-  ]
-  const searches = [{ keyword: 'mine', name: 'Mine', url: 'https://mine.example/' }]
-  const problem = (keyword: string, id = 'b') => bookmarkKeywordProblem(list, id, keyword, searches)
-
-  it('is refused when badly written', () => {
-    for (const keyword of ['', 'two words', 'a'.repeat(13), 'é', 'a.b', 'a-b', '!x']) expect(problem(keyword), keyword).toBe(siteSearchProblemText('keyword'))
-  })
-
-  it('is refused when a shortcut, a « ! » keyword or another bookmark has it, whatever its case', () => {
-    for (const keyword of ['mine', 'MINE', 'gh', 'w', 'depot', 'DePot']) expect(problem(keyword), keyword).toBe(siteSearchProblemText('taken'))
-  })
-
-  it('is accepted when free, and by the bookmark that already has it', () => {
-    expect(problem('libre')).toBeNull()
-    expect(problem(',net')).toBeNull()
-    expect(problem('depot', 'a')).toBeNull()
-  })
-
-  it('is read from a file in lower case, dropped when badly written, and kept by one bookmark only', () => {
-    const entry = (id: string, keyword: unknown) => ({ id, url: `https://${id}.example/`, title: id, tags: [], addedAt: 1, keyword })
-    const read = cleanBookmarks([entry('a', 'Depot'), entry('b', 'depot'), entry('c', 'two words'), entry('d', 7)])
-    expect(read.map((b) => b.keyword)).toEqual(['depot', undefined, undefined, undefined])
-    expect(read).toHaveLength(4)
-    expect('keyword' in read[2]!).toBe(false)
-  })
-
-  it('is set and removed through the reducer, which refuses a taken one with the whole edit', () => {
-    const ctx: Ctx = { now: 1, newId: () => 'x' }
-    const base = createInitialState(ctx)
-    const state = { ...base, bookmarks: cleanBookmarks([{ id: 'a', url: 'https://a.example/', title: 'A', tags: [], addedAt: 1 }]), settings: { ...base.settings, bookmarkManager: true } }
-    const set = reduce(state, { type: 'bookmark/edit', id: 'a', patch: { keyword: ' Depot ' } }, ctx)
-    expect(set.bookmarks[0]!.keyword).toBe('depot')
-    expect(reduce(set, { type: 'bookmark/edit', id: 'a', patch: { title: 'B', keyword: 'gh' } }, ctx)).toBe(set)
-    expect(reduce(set, { type: 'bookmark/edit', id: 'a', patch: { title: 'B' } }, ctx).bookmarks[0]!.keyword).toBe('depot')
-    expect('keyword' in reduce(set, { type: 'bookmark/edit', id: 'a', patch: { keyword: '' } }, ctx).bookmarks[0]!).toBe(false)
   })
 })
