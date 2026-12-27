@@ -80,6 +80,8 @@ export interface PageNavigation {
   certificate(): Promise<CertificateReport>
   /** Whether one of our error pages is on screen or on its way (the site does not answer, a certificate is refused, the page crashed): what the page now shows is not a page of the site. */
   showsError(): boolean
+  /** The address of the document now in the main frame, which is not always the one kept for the tab; '' when the page is gone. */
+  documentUrl(): string
   /** Whether the renderer of the page is gone after a crash: its document, and anything typed in it, no longer exists. */
   crashed(): boolean
   find(text: string, options: FindOptions): void

@@ -27,7 +27,7 @@ function windowWith(boost: Boost, over: { url?: string; privateTab?: boolean; pr
     boosts: [boost],
     settings: { ...defaultSettings(), boostsEnabled: over.boostsEnabled ?? true }
   }
-  const page = { applyCss: vi.fn(), setZoom: vi.fn(), runScript: vi.fn(), evaluate: vi.fn(async () => undefined), reload: vi.fn() }
+  const page = { id: 't1', documentUrl: () => over.url ?? 'https://www.site.example/page', applyCss: vi.fn(), setZoom: vi.fn(), runScript: vi.fn(), evaluate: vi.fn(async () => undefined), reload: vi.fn() }
   const fake: ReturnType<typeof fakeBrowser> = fakeBrowser({
     store: { get: () => state },
     pages: new Map(over.noPage ? [] : [['t1', page]]),
@@ -46,7 +46,7 @@ describe('a Tweak whose script is being typed', () => {
   it('gives a page that loads the saved script, never the one being typed', () => {
     const { page, load } = windowWith(tweak())
     load()
-    expect(page.runScript.mock.calls).toEqual([['window.__saved = 1']])
+    expect(page.runScript.mock.calls).toEqual([[expect.stringContaining('\nwindow.__saved = 1\n')]])
   })
 
   it('gives a page that loads nothing at all while no script was ever saved', () => {
@@ -58,7 +58,7 @@ describe('a Tweak whose script is being typed', () => {
   it('runs the script being typed once in the page shown when the preview is asked for, and says so', () => {
     const { page, preview } = windowWith(tweak())
     expect(preview()).toEqual({ ok: true, message: t('boost-editor.apercu-lance-dans-la-page-affichee') })
-    expect(page.runScript.mock.calls).toEqual([['window.__typed = 1']])
+    expect(page.runScript.mock.calls).toEqual([[expect.stringContaining('\nwindow.__typed = 1\n')]])
     // Nothing was stored by it: a page that loads afterwards still gets the saved script.
     expect(page.reload).not.toHaveBeenCalled()
   })

@@ -22,7 +22,7 @@ const script = (over: Partial<UserScript> = {}): UserScript => ({ id: 'u1', name
 function windowWith(tab: { private?: boolean }, privateWindow = false, scripts: UserScript[] = [script()]) {
   const base = createInitialState({ now: 0, newId: () => 'x' })
   const state = { ...base, tabs: [{ id: 't1', url: URL_OF_SITE, title: 'T', ...tab }], boosts: [boost], settings: { ...defaultSettings(), boostsEnabled: true, userScripts: true } }
-  const page = { applyCss: vi.fn(), setZoom: vi.fn(), runScript: vi.fn(), evaluate: vi.fn(async () => undefined), reload: vi.fn() }
+  const page = { documentUrl: () => URL_OF_SITE, applyCss: vi.fn(), setZoom: vi.fn(), runScript: vi.fn(), evaluate: vi.fn(async () => undefined), reload: vi.fn() }
   manager.matching.mockImplementation((url: string, inPrivate: boolean) => scripts.filter((s) => userScriptMatches(s, url, inPrivate)))
   // The methods of the layer that call each other run on the same stand-in.
   const fake: ReturnType<typeof fakeBrowser> = fakeBrowser({
