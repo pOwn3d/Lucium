@@ -94,7 +94,7 @@ export class AutoUpdater {
     const outcome = updateOutcome(this.deps.version, feed, answer, this.deps.target ?? currentFeedTarget())
     // A feed that could not be read says nothing about the age of the one before.
     if (answer.ok && outcome.kind !== 'failed') this.expiredAt = expiredSince(answer.json, this.deps.now?.() ?? Date.now())
-    rememberUpdateLook(outcome.kind, true, this.expiredAt !== null)
+    rememberUpdateLook(outcome.kind, true, this.expiredAt !== null, outcome.kind === 'available' ? outcome.offer.version : undefined)
     if (outcome.kind === 'available') {
       // The feed says the flaw is exploited and this version fixes it (shared/update-check.ts): the notice is not held back by the cap.
       const urgent = urgentSecurityFix(answer.ok ? answer.json : null, this.deps.version, outcome.offer.version)

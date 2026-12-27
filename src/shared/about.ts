@@ -119,12 +119,13 @@ export interface AboutEngine {
   windows?: 'x64' | 'arm'
 }
 
-/** What the About window knows of the updates, without asking anything: one waits to be installed, the last look of this run found none, or nothing (null). */
-export type AboutUpdateState = { kind: 'ready'; version: string } | { kind: 'current'; checkedAt?: number; automatic?: boolean } | null
+/** What the About window knows of the updates, without asking anything: one waits to be installed or to be downloaded, the last look of this run found none, or nothing (null). */
+export type AboutUpdateState = { kind: 'ready'; version: string } | { kind: 'current'; checkedAt?: number; automatic?: boolean } | { kind: 'available'; version: string } | null
 
 export function aboutUpdateLabel(state: AboutUpdateState): string {
   if (state === null) return ''
   if (state.kind === 'current') return t('about.a-jour')
+  if (state.kind === 'available') return t('about.lucium-version-disponible', { version: state.version })
   return state.version ? t('about.mise-a-jour-version-prete', { version: state.version }) : t('about.mise-a-jour-prete')
 }
 

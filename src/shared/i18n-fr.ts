@@ -42,6 +42,7 @@ export const fr = {
   'about.copier-les-informations': 'Copier les informations de version',
   'about.logiciel-libre': 'Logiciel libre GPL-3.0',
   'about.a-jour': 'À jour',
+  'about.lucium-version-disponible': 'Lucium {version} est disponible',
   'about.mise-a-jour-version-prete': 'Mise à jour {version} prête',
   'about.mise-a-jour-prete': 'Mise à jour prête',
   'about.redemarrer': 'Redémarrer',

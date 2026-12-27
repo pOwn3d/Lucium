@@ -97,7 +97,7 @@ If one of these commands answers anything else, do not open the application, and
 
 ### Updates
 
-On macOS the official build looks for a newer version 20 seconds after launch, then once a day, and tells you at the foot of the sidebar when there is one. Nothing is downloaded or installed before you click "Install". An update is installed only if it is signed by the same developer and is not older than the version you have. *Settings › About and updates › Updates* (“Check for updates automatically”) turns the check off; *Lucium › Check for Updates…* asks on demand. What this check sends is in the [table of connections](#connections-lucium-makes-by-itself).
+On macOS the official build looks for a newer version 20 seconds after launch, then once a day, and tells you at the foot of the sidebar when there is one. Nothing is downloaded or installed before you click "Install". Once a newer version was found, the About window names it, even after the notice is gone. An update is installed only if it is signed by the same developer and is not older than the version you have. *Settings › About and updates › Updates* (“Check for updates automatically”) turns the check off; *Lucium › Check for Updates…* asks on demand. What this check sends is in the [table of connections](#connections-lucium-makes-by-itself).
 
 Windows and Linux have no stable update file yet: the [beta](#windows-and-linux-unsigned-beta) is updated by hand. The test channel has one for Windows x64 and for the AppImage (none for the `.deb` and `.rpm` packages), which only a copy set to receive test versions reads. The two paragraphs below describe what the code does with such a file.
 

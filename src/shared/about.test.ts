@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { aboutVersionLine, ABOUT_LICENSE, ABOUT_ROWS, ABOUT_TARGETS, COMPANY_URL, ISSUES_URL, LICENSES_DOC, REPOSITORY_URL, aboutCheckNote, aboutCopyright, aboutCredit, aboutEngine, aboutEngineLabel, aboutFootnote, aboutPanelOptions, aboutTagline, aboutReport, aboutUrl, aboutVersion, aboutVersionLabel, displayAddress, parseAboutTarget, aboutCheckedLine } from './about'
+import { aboutVersionLine, ABOUT_LICENSE, ABOUT_ROWS, ABOUT_TARGETS, COMPANY_URL, ISSUES_URL, LICENSES_DOC, REPOSITORY_URL, aboutCheckNote, aboutCopyright, aboutCredit, aboutEngine, aboutEngineLabel, aboutFootnote, aboutPanelOptions, aboutTagline, aboutReport, aboutUrl, aboutVersion, aboutVersionLabel, displayAddress, parseAboutTarget, aboutCheckedLine, aboutStatusTitle } from './about'
 import { isNavigableUrl } from './url'
 import { setLanguage } from './i18n'
 import { frenchSpaces } from './french-typography'
@@ -233,5 +233,11 @@ describe('the card of the updates and the report of a bug', () => {
     expect(aboutEngineLabel(aboutEngine({ chrome: '156.0', electron: '45.2' }, 'darwin', null, 'arm64', false, '26.2'))).toBe('Chromium 156 · Electron 45 · macOS 26.2')
     expect(aboutEngineLabel(aboutEngine({ chrome: '156.0', electron: '45.2' }, 'win32', null, 'x64', false, '10.0'))).toBe('Chromium 156 · Electron 45 · Windows')
     expect(aboutEngine({}, 'darwin', null, 'arm64', false, 'not a version').system).toBeUndefined()
+  })
+})
+
+describe('a newer version that waits', () => {
+  it('is named by the card of the updates', () => {
+    expect(aboutStatusTitle({ kind: 'available', version: '1.1.31' })).toMatch(/1\.1\.31/)
   })
 })

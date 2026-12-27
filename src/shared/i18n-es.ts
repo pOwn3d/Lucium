@@ -38,6 +38,7 @@ export const es: Record<MessageKey, string> = {
   'about.copier-les-informations': 'Copiar la información de la versión',
   'about.logiciel-libre': 'Software libre GPL-3.0',
   'about.a-jour': 'Al día',
+  'about.lucium-version-disponible': 'Lucium {version} está disponible',
   'about.mise-a-jour-version-prete': 'Actualización {version} lista',
   'about.mise-a-jour-prete': 'Actualización lista',
   'about.redemarrer': 'Reiniciar',
