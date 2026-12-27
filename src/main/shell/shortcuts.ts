@@ -6,6 +6,7 @@ import {
   parseShortcutRequest,
   shortcutReplyId,
   shortcutReplyName,
+  shortcutSpace,
   SHORTCUT_CONFIRM_MS,
   SHORTCUT_REPLY_TTL_MS,
   type ReadableTab,
@@ -19,6 +20,9 @@ export interface ShortcutsHost {
   locked(): boolean
   openTab(url: string): void
   newTab(): void
+  spaces(): readonly { id: string; name: string }[]
+  /** Selects the space without bringing Lucium to the front: the Focus changed, the person asked for no window. */
+  showSpace(id: string): void
   /** The tabs that may be read (shared/shortcuts.ts, `shortcutTabs`). */
   tabs(): ReadableTab[]
   /** The native box: true on an explicit yes only; `signal` closes it. */
@@ -64,8 +68,15 @@ export class Shortcuts {
     if (!request) return this.refused('invalid')
     if (request.action === 'open') this.host.openTab(request.url)
     else if (request.action === 'new-tab') this.host.newTab()
+    else if (request.action === 'focus') this.showSpace(request.space)
     else return this.readTabs()
     return { ok: true }
+  }
+
+  private showSpace(name: string): void {
+    const id = shortcutSpace(this.host.spaces(), name)
+    if (id === null) console.warn('[shortcuts] the Focus filter names no space')
+    else this.host.showSpace(id)
   }
 
   private async readTabs(): Promise<ShortcutReply> {

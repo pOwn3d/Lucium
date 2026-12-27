@@ -15,3 +15,6 @@
 "error.declined" = "No se permitió leer las pestañas.";
 "error.busy" = "Lucium ya está pidiendo una confirmación. Respóndela y vuelve a ejecutar el atajo.";
 "error.noAnswer" = "Lucium no respondió. Inténtalo de nuevo con la aplicación abierta.";
+"focus.title" = "Mostrar un espacio";
+"focus.description" = "Muestra un espacio de Lucium cuando se activa este modo de concentración. Lucium debe estar abierto, con «Comandos por dirección lucium://» activado.";
+"focus.space" = "Nombre del espacio";

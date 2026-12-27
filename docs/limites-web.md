@@ -10,7 +10,7 @@ Les extensions ont leur propre page : [extensions-compatibilite.md](extensions-c
 |---|---|---|
 | Une page n'envoie une notification que si elle est ouverte et éveillée. Les notifications poussées par un serveur quand la page est fermée (Web Push, `PushManager.subscribe`) ne sont pas fournies. | Du moteur : Electron n'a pas de service de push pour les pages web. | Lu dans le code, pas mesuré : l'échec de `pushManager.subscribe` reste à constater sur un site d'essai. |
 | Un onglet mis en veille ou gelé ne notifie plus. | Conséquence de la ligne précédente : c'est la page qui notifie. La liste « Sites gardés éveillés » (Réglages › Onglets et fenêtres › Sites gardés éveillés) sert à cela. | Voulu. |
-| Un clic sur la notification d'une page ne montre pas forcément son onglet. | Du moteur : Electron ne transmet pas ce clic à l'application, et rien dans Lucium ne le remplace. | Lu dans le code, pas mesuré. |
+| Un clic sur la notification d'un service worker ou d'un cadre de la page ne montre pas forcément son onglet. Pour une notification créée par la page principale d'un onglet (`new Notification`), Lucium affiche l'onglet, sauf onglet ou fenêtre privés et espace verrouillé. | Du moteur : Electron ne transmet pas ce clic à l'application. Lucium ne relaie que celui de la page principale. | Lu dans le code, couvert par des tests unitaires ; le clic reste à essayer sur une build signée. |
 
 ## Appareils et matériel
 

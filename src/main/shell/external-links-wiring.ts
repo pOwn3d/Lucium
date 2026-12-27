@@ -87,7 +87,7 @@ export function installExternalLinks({ browser, store, sharedStore, lock, little
     focusMain()
     return windowManager.list().find((record) => record.id === 'main')?.win
   }
-  const shortcuts = addon ? new Shortcuts({ ...commands, tabs: () => shortcutTabs(sharedStore.get()), ...shortcutsPorts(addon, reveal) }, limiter) : null
+  const shortcuts = addon ? new Shortcuts({ ...commands, spaces: () => store.get().spaces, showSpace: (id) => browser.dispatch({ type: 'space/select', id }), tabs: () => shortcutTabs(sharedStore.get()), ...shortcutsPorts(addon, reveal) }, limiter) : null
   if (shortcuts) app.on('will-quit', () => shortcuts.dispose())
   openExternalUrl = (url) => {
     if (shortcuts && isShortcutUrl(url)) {

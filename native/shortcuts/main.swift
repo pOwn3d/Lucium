@@ -1,4 +1,5 @@
-// The actions Lucium offers in the Shortcuts app of macOS (App Intents): open an address, new tab, read the open tabs. An ExtensionKit
+// The actions Lucium offers in the Shortcuts app of macOS (App Intents): open an address, new tab, read the open tabs, and
+// the Focus filter of Lucium (System Settings › Focus), which shows a space. An ExtensionKit
 // extension in Contents/Extensions/, sandboxed with no other entitlement: it has no network, no file of Lucium and no state of its own.
 //
 // It does nothing itself. Each action hands Lucium a request by address (`lucium://shortcut?reply=…&action=…`, src/shared/shortcuts.ts),
@@ -53,7 +54,12 @@ func carrierApplication() -> URL {
   Bundle.main.bundleURL.deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
 }
 
-func ask(_ action: String, address: String? = nil) async throws -> Reply {
+/// The application that carries this extension, under the only identifier it is shipped with (electron-builder.yml, `appId`).
+func luciumIsRunning() -> Bool {
+  !NSRunningApplication.runningApplications(withBundleIdentifier: "app.lucium.browser").isEmpty
+}
+
+func ask(_ action: String, address: String? = nil, space: String? = nil, activates: Bool = true) async throws -> Reply {
   let id = UUID().uuidString.lowercased()
   let board = NSPasteboard(name: NSPasteboard.Name(replyPrefix + id))
   board.clearContents()
@@ -62,9 +68,12 @@ func ask(_ action: String, address: String? = nil) async throws -> Reply {
 
   var request = "lucium://shortcut?reply=\(id)&action=\(action)"
   if let address { request += "&url=\(escaped(address))" }
+  if let space { request += "&space=\(escaped(space))" }
   guard let link = URL(string: request) else { throw ShortcutFailure.invalid }
   // To the application that carries the extension, and no other one that would claim the scheme.
-  _ = try await NSWorkspace.shared.open([link], withApplicationAt: carrierApplication(), configuration: NSWorkspace.OpenConfiguration())
+  let configuration = NSWorkspace.OpenConfiguration()
+  configuration.activates = activates
+  _ = try await NSWorkspace.shared.open([link], withApplicationAt: carrierApplication(), configuration: configuration)
 
   let deadline = Date().addingTimeInterval(replyWait)
   while Date() < deadline {
@@ -140,5 +149,25 @@ struct ReadTabsIntent: AppIntent {
       return result
     }
     return .result(value: tabs)
+  }
+}
+
+/// The filter a person adds to a Focus in System Settings. macOS runs it when the Focus turns on, and again with no value when it turns off:
+/// nothing is done then. It never starts Lucium, nor brings it to the front.
+struct SpaceFocusFilter: SetFocusFilterIntent {
+  static var title: LocalizedStringResource = "focus.title"
+  static var description: IntentDescription? = IntentDescription("focus.description")
+
+  @Parameter(title: "focus.space")
+  var space: String?
+
+  var displayRepresentation: DisplayRepresentation {
+    DisplayRepresentation(title: "focus.title", subtitle: "\(space ?? "")")
+  }
+
+  func perform() async throws -> some IntentResult {
+    guard let space, !space.isEmpty, luciumIsRunning() else { return .result() }
+    _ = try await ask("focus", space: space, activates: false)
+    return .result()
   }
 }

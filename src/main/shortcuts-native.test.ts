@@ -25,8 +25,14 @@ describe('the extension of the Shortcuts actions', () => {
       expect([...other.keys()].sort(), language).toEqual([...english.keys()].sort())
       for (const [key, text] of other) expect(text.trim(), `${language} ${key}`).not.toBe('')
     }
-    const asked = [...swift.matchAll(/"((?:open|newTab|read|tab|error)\.[^"]*)"/g)].map((match) => match[1]!.replace('\\(\\.$address)', '${address}'))
+    const asked = [...swift.matchAll(/"((?:open|newTab|read|tab|error|focus)\.[^"]*)"/g)].map((match) => match[1]!.replace('\\(\\.$address)', '${address}'))
     expect([...new Set(asked)].sort()).toEqual([...english.keys()].sort())
+  })
+
+  it('lets a Focus neither launch Lucium nor bring it in front', () => {
+    const perform = /struct SpaceFocusFilter: SetFocusFilterIntent \{[\s\S]*?func perform\(\)[^\n]*\{\n([\s\S]*?)\n  \}/.exec(swift)![1]!
+    expect(perform).toMatch(/guard [^\n]*luciumIsRunning\(\) else \{ return \.result\(\) \}[\s\S]*ask\("focus"/)
+    expect(perform).toMatch(/ask\("focus"[^)\n]*activates: false\)/)
   })
 
   it('is sandboxed and granted nothing else: no network, no file', () => {

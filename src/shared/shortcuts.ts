@@ -1,9 +1,12 @@
-// The actions of the Shortcuts app of macOS (native/shortcuts/): open an address, new tab, read the open tabs. Pure; main/shell/shortcuts.ts
+// The actions of the Shortcuts app of macOS (native/shortcuts/): open an address, new tab, read the open tabs, and the Focus filter
+// that shows a space. Pure; main/shell/shortcuts.ts
 // runs them. The extension sends `lucium://shortcut?reply=<uuid>&action=…` and reads the answer on a pasteboard named after that number.
 //
 // THREAT MODEL. The request is an address: anyone who can make the system open one can send it (see automation-url.ts). So:
 //   - it obeys the same switch as the commands by address (`urlAutomation`, off by default), and a locked application takes none;
 //   - opening an address or a new tab is what `lucium://open` and `lucium://new-tab` already allow, with the same checks;
+//   - the Focus filter only selects a space, as a click on it does (a locked space stays locked), and is answered the same whether the name
+//     matches or not: the answer does not tell which spaces exist;
 //   - reading the tabs gives titles and addresses away: each request asks in a native box, and only an explicit yes answers. The box says that
 //     Lucium cannot tell which application asks, and only the tabs counted in it can be given: the list is taken before the question;
 //   - no private tab, nothing of a space set to be locked (unlocked now or not), no file or internal page, no login inside an address;
@@ -24,7 +27,7 @@ export const SHORTCUT_REPLY_TTL_MS = 30_000
 export const SHORTCUT_TABS_MAX = 1000
 const TITLE_MAX = 300
 
-export type ShortcutRequest = { action: 'open'; url: string } | { action: 'new-tab' } | { action: 'tabs' }
+export type ShortcutRequest = { action: 'open'; url: string } | { action: 'new-tab' } | { action: 'tabs' } | { action: 'focus'; space: string }
 export type ShortcutRefusal = 'disabled' | 'locked' | 'invalid' | 'declined' | 'busy'
 export interface ShortcutTab {
   title: string
@@ -52,19 +55,31 @@ export function shortcutReplyId(raw: string): string | null {
   return ids.length === 1 && UUID.test(ids[0]!) ? ids[0]! : null
 }
 
-/** What is asked, or null for anything that is not exactly one of the three actions with its own parameters. */
+/** What is asked, or null for anything that is not exactly one of the four actions with its own parameters. */
 export function parseShortcutRequest(raw: string): ShortcutRequest | null {
   if (shortcutReplyId(raw) === null || raw.length > AUTOMATION_URL_MAX || raw !== raw.trim()) return null
   const url = new URL(raw)
   if (url.username !== '' || url.password !== '' || url.port !== '' || url.hash !== '' || (url.pathname !== '' && url.pathname !== '/')) return null
   const given = [...url.searchParams]
   const action = url.searchParams.get('action')
-  const names = action === 'open' ? ['reply', 'action', 'url'] : ['reply', 'action']
+  const own = action === 'open' ? ['url'] : action === 'focus' ? ['space'] : []
+  const names = ['reply', 'action', ...own]
   if (given.length !== names.length || !names.every((name) => url.searchParams.has(name))) return null
   if (action === 'new-tab' || action === 'tabs') return { action }
+  if (action === 'focus') {
+    const space = url.searchParams.get('space')!.trim()
+    return space === '' ? null : { action, space }
+  }
   if (action !== 'open') return null
   const address = automationAddress(url.searchParams.get('url'))
   return address ? { action, url: address } : null
+}
+
+const spaceKey = (name: string): string => name.normalize('NFC').trim().toLowerCase()
+
+/** The space of that name, whatever its case; the first of the list when two share it. */
+export function shortcutSpace(spaces: readonly { id: string; name: string }[], name: string): string | null {
+  return spaces.find((space) => spaceKey(space.name) === spaceKey(name))?.id ?? null
 }
 
 /** The open tabs an action may read: title and address of each, under the rules above. */

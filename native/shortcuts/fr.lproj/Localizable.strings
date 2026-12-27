@@ -15,3 +15,6 @@
 "error.declined" = "La lecture des onglets n’a pas été autorisée.";
 "error.busy" = "Lucium demande déjà une confirmation. Répondez-y, puis relancez le raccourci.";
 "error.noAnswer" = "Lucium n’a pas répondu. Réessayez une fois l’application ouverte.";
+"focus.title" = "Afficher un espace";
+"focus.description" = "Affiche un espace de Lucium quand ce mode de concentration s’active. Lucium doit être ouvert, avec « Commandes par adresse lucium:// » activé.";
+"focus.space" = "Nom de l’espace";
