@@ -2,9 +2,9 @@ import Foundation
 import XCTest
 @testable import LuciumKit
 
-/// Audit 360 of 27 December 2026, the iOS findings IOS-01, IOS-02 and IOS-04: rules of LuciumKit, and wiring read from the sources
+/// Where a page really is (the pill, « Not secure », the address in the command bar) and the links for other applications: rules of LuciumKit, and wiring read from the sources
 /// (the views themselves need a simulator: `LuciumTests`).
-final class IOSAudit360Tests: XCTestCase {
+final class AddressAndAppLinkTests: XCTestCase {
     private let repository = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
 
@@ -17,14 +17,14 @@ final class IOSAudit360Tests: XCTestCase {
         return String(bar[try XCTUnwrap(bar.range(of: "struct AddressLabel")).lowerBound...])
     }
 
-    // MARK: IOS-01
+    // MARK: The host in the pill
 
     /// Cut by its end, `accounts.google.com.check.example.net` hides the one name that says whose site it is.
     func testTheHostOfThePillIsCutByItsStart() throws {
         XCTAssertTrue(try pill().contains("Text(verbatim: model.host).truncationMode(.head)"))
     }
 
-    // MARK: IOS-02
+    // MARK: The connection
 
     func testAPageOverHttpOrWithUnprotectedContentIsNotSecure() {
         XCTAssertTrue(PageConnection.isInsecure(address: "http://example.com/a", onlySecureContent: false, isLoading: false))
@@ -60,7 +60,7 @@ final class IOSAudit360Tests: XCTestCase {
         }
     }
 
-    // MARK: IOS-04
+    // MARK: Links for other applications
 
     private func link(_ address: String, byPerson: Bool = true) -> AppLink.Decision {
         AppLink.decide(URL(string: address)!, byPerson: byPerson)
