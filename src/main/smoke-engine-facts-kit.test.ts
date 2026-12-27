@@ -143,6 +143,11 @@ describe('Encrypted Client Hello', () => {
 })
 
 describe('parallel downloads', () => {
+  it('fails when the saved file is not the one served, however it was fetched', () => {
+    expect(parallelVerdict({ ranges: ['bytes=0-', 'bytes=8388608-'], mostOpen: 2, intact: false }, false)).toMatchObject({ ok: false, state: 'damaged' })
+    expect(parallelVerdict({ ranges: ['bytes=0-', 'bytes=8388608-'], mostOpen: 2, intact: true }, false)).toMatchObject({ ok: true, state: 'parallel' })
+  })
+
   it('says parallel when several streams were open or several starts were asked for', () => {
     expect(parallelVerdict({ ranges: ['bytes=0-', 'bytes=6000000-'], mostOpen: 2 }, false)).toMatchObject({ ok: true, state: 'parallel' })
     expect(parallelVerdict({ ranges: [undefined, 'bytes=100-'], mostOpen: 1 }, false).state).toBe('parallel')

@@ -83,6 +83,14 @@ describe('« Vues de travail… » of the « + »', () => {
   })
 })
 
+describe('the print sheet', () => {
+  it('is drawn by the layer', async () => {
+    const container = host({ printPreview: async () => ({ ok: false as const }), printPlace: () => {}, printAct: () => {} })
+    await settle(() => show({ panel: 'print', request: { id: 'print-1', printers: [], backgrounds: true, margins: 'normal', mac: true } }))
+    expect(container.querySelector('.print-sheet')).not.toBeNull()
+  })
+})
+
 describe('the site popover, which folds back before it closes', () => {
   const escape = (): Promise<void> => settle(() => void window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })))
 

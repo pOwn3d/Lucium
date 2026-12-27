@@ -398,7 +398,20 @@ export abstract class BrowserCommands extends BrowserOverlay {
 
   printPage(): void {
     this.followPaneFocus()
-    this.activePage()?.print()
+    const page = this.activePage()
+    if (!page) return
+    // A PDF is printed by its viewer, which knows the document: the box of the system, as before.
+    if (page.showsPdfViewer?.()) return page.print()
+    void this.printSheet
+      .open()
+      .catch((error: unknown) => {
+        console.error(`[print] the print sheet could not open on page ${page.id}:`, error)
+        return false
+      })
+      // Where the sheet cannot be shown (another question is on screen, the window is locked), the box of the system is what it was.
+      .then((opened) => {
+        if (!opened) page.print()
+      })
   }
 
   /** The suggested file name for "Save page as", or null when no page is open. Asked first: the pane it names is the one `savePage` saves after the box. */

@@ -2,6 +2,7 @@
 // tools, its keys, its life), joined into `Page` with its media (port-media.ts) and its place in the windows (port-windows.ts). Re-exported by
 // types.ts, which the rest of Lucium imports.
 
+import type { PrintJobOptions, PrintPaper } from '@shared/print-preview'
 import type { FormFieldHint } from '@shared/fake-fill'
 import type { FindOptions } from '@shared/ipc'
 import type { PageProbe } from '@shared/sleep'
@@ -91,8 +92,12 @@ export interface PageNavigation {
 export interface PageDocument {
   /** Opens the print dialog of the system. */
   print(): void
+  /** The printers of the system, the default one first. */
+  printers(): Promise<Array<{ name: string; label: string }>>
+  /** Prints with no box, as the print sheet of Lucium chose. Null when it went; else why not. */
+  printTo(options: PrintJobOptions): Promise<string | null>
   /** The page as a PDF, laid out for paper with the options given (header and footer templates, margins in inches). */
-  printToPdf(options: { displayHeaderFooter: boolean; headerTemplate: string; footerTemplate: string; printBackground: boolean; margins: { top: number; bottom: number; left: number; right: number } }): Promise<Uint8Array>
+  printToPdf(options: { displayHeaderFooter: boolean; headerTemplate: string; footerTemplate: string; printBackground: boolean; margins: { top: number; bottom: number; left: number; right: number }; pageSize?: PrintPaper; landscape?: boolean; scale?: number; pageRanges?: string }): Promise<Uint8Array>
   /** Saves the page with its resources to `path`: one MHTML file for a `.mhtml` name, else a complete HTML page and a folder of files. */
   savePage(path: string): Promise<void>
   /**

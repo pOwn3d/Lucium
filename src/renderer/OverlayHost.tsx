@@ -22,6 +22,7 @@ import { ImportSheet } from './ImportSheet'
 import { FirstLaunchSheet } from './FirstLaunchSheet'
 import { LeaveSheet } from './LeaveSheet'
 import { AskSheet } from './AskSheet'
+import { PrintSheet } from './PrintSheet'
 import { SharePicker } from './SharePicker'
 import { WhatsNewSheet } from './WhatsNewSheet'
 import { ArcGuide } from './ArcGuide'
@@ -351,6 +352,8 @@ export function OverlayHost() {
         return <LeaveSheet key={version} request={request.request} />
       case 'ask':
         return <AskSheet key={version} request={request.request} />
+      case 'print':
+        return <PrintSheet key={version} request={request.request} />
       case 'share':
         return <SharePicker key={version} request={request.request} />
       case 'whatsnew':

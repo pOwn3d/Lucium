@@ -14,7 +14,7 @@ import { installErrorLog } from './error-log'
 import { showSystemNotice } from './shell/system-notice'
 import { systemDifferentiate, systemDifferentiateSource } from './shell/system-differentiate'
 import { systemScrollBars, systemScrollBarsSource } from './shell/system-scroll-bars'
-import { applySingleStream } from './engine/single-stream'
+import { applyDownloadStreams } from './engine/single-stream'
 import { HistoryBook } from './history'
 import { PageIndexBook, followIndexSettings, setPageIndex } from './page-index'
 import { Browser } from './shell/browser'
@@ -166,12 +166,12 @@ if (!smoke) logUnhandledRejections()
 let tellUncaughtException: () => void = () => {}
 if (!smoke) logUncaughtExceptions(process, undefined, undefined, () => setTimeout(() => tellUncaughtException(), 0))
 
-// Resuming downloads after a restart needs each file written from its first byte to its last (see engine/single-stream.ts), and Chromium decides
-// that before the settings are read: the only thing looked at here is whether the file of the resume records exists (it exists only if the
-// setting was turned on). Nothing else is read or written for the function while it is off. The engine test asks for it in its own suites.
+// Big files are fetched in several requests, except when downloads may be resumed after a restart: that needs each file written from its first
+// byte to its last (see engine/single-stream.ts). Chromium decides it before the settings are read: the only thing looked at here is whether the file of the resume records exists (it exists only if the
+// setting was turned on). Nothing else is read or written for the resumption while it is off. The engine test asks for it in its own suites.
 try {
   const only = process.env['LUCIUM_SMOKE_ONLY'] ?? ''
-  applySingleStream({
+  applyDownloadStreams({
     userDataDir: app.getPath('userData'),
     exists: existsSync,
     commandLine: app.commandLine,

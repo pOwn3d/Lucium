@@ -635,6 +635,14 @@ export abstract class BrowserLayout extends BrowserPages {
     for (const view of views) this.win.contentView.addChildView(view)
   }
 
+  /** The preview of the print sheet is a view of its own: stacked just above the layer of panels while that sheet is open. */
+  private layoutPrintPreview(onTop: View[]): void {
+    const preview = this.overlayRequest?.panel === 'print' ? this.printSheet.view() : null
+    if (!preview) return
+    preview.view.setBounds(preview.bounds)
+    onTop.push(preview.view)
+  }
+
   /**
    * The view of the notice: kept while a notice shows (made before the first one, released a few minutes after the last), laid at the foot of the page area when
    * `allowed`, taken off otherwise. `onTop` is where the views that stay above the pages are gathered.
@@ -782,6 +790,7 @@ export abstract class BrowserLayout extends BrowserPages {
       if (this.overlayRequest.panel === 'peek') this.overlayRequest = { panel: 'peek', rect: this.toCss(this.peekRect()), stage: this.toCss(stage) }
       this.overlay.setBounds(this.overlayBounds(this.overlayRequest))
       onTop.push(this.overlay)
+      this.layoutPrintPreview(onTop)
     }
     // The notice of the window, over the page at its bottom left (§ 4.9): a view of its own, as big as its stack, made while a notice shows. Under the page in full
     // screen, which fills the window (its notice is said by `fullscreenNotice`).
