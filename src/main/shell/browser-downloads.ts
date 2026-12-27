@@ -29,6 +29,7 @@ import { currentPlatform } from '../platform'
 import type { TranslatePage } from '../translate/controller'
 import type { Bounds } from '../engine/types'
 import { noteExport } from './file-library'
+import type { PrintTarget } from './print-sheet'
 import { ImageTextTranslation, imageFrame, type ImageSource } from '../translate/image-text'
 import type { ImageTextView } from '@shared/translate-text'
 import { imageOfClick, systemLineEngine } from './image-text'
@@ -291,11 +292,15 @@ export abstract class BrowserDownloads extends BrowserPanels {
     if (!tab || !page) return
     const options = pdfPrintOptions(tab.url, new Date(), this.store.get().settings)
     if (options === null) return this.showToast(t('browser.seules-les-pages-web-peuvent-etre-enregistrees'))
+    await this.savePdfAs(tab, () => page.printToPdf(options))
+  }
+
+  protected async savePdfAs(tab: { url: string; title: string; private?: boolean }, pdf: () => Promise<Uint8Array>): Promise<void> {
     const folder = profileDownloadDir(this.store.get().settings, activeProfileId(this.store.get())) ?? app.getPath('downloads')
     const chosen = await downloadUi().chooseSave(this.win, { filename: pdfFileName(tab.title, { platform: currentPlatform().id, folder }), folder, url: tab.url })
     if (chosen === null) return
     try {
-      await writeFile(chosen, await page.printToPdf(options))
+      await writeFile(chosen, await pdf())
       noteExport(chosen, { private: this.isPrivate() || tab.private === true })
     } catch (error) {
       console.error(`[pdf] cannot save a page of ${logOrigin(tab.url)} to ${chosen}:`, error)
@@ -303,6 +308,12 @@ export abstract class BrowserDownloads extends BrowserPanels {
       return
     }
     this.showToast(t('browser.enregistre-name', { name: basename(chosen) }), { label: t('browser.afficher'), run: () => shell.showItemInFolder(chosen) })
+  }
+
+  protected printTarget(): PrintTarget | null {
+    const tab = activeTab(this.store.get())
+    const page = this.activePage()
+    return tab && page ? { tabId: tab.id, url: tab.url, title: tab.title, private: tab.private === true, page } : null
   }
 
   /**

@@ -51,6 +51,7 @@ const MIGRATED: Record<string, { exempt?: RegExp[]; why?: string }> = {
   'call-drawings.css': {},
   'phone-bar.css': {},
   'ask-sheet.css': {},
+  'print-sheet.css': {},
   'leave-sheet.css': {},
   'file-offer.css': {},
   'import-sheet.css': {},

@@ -190,6 +190,7 @@ export abstract class BrowserOverlay extends BrowserSite {
     if (this.overlayRequest?.panel === 'peek' && request.panel !== 'peek') this.destroyPeek()
     if (this.overlayRequest?.panel === 'annotate' && request.panel !== 'annotate') this.dropCapture(this.overlayRequest.id)
     if (this.overlayRequest?.panel === 'fileoffer' && request.panel !== 'fileoffer') this.dismissFileOffer()
+    if (this.overlayRequest?.panel === 'print' && request.panel !== 'print') this.printSheet.end()
     this.setAsideQuestion(request)
     const wasPlus = this.overlayRequest?.panel === 'plus'
     // Seen once, from wherever it was opened: it then no longer opens by itself after an import (shared/arc-guide.ts).
@@ -292,6 +293,7 @@ export abstract class BrowserOverlay extends BrowserSite {
     if (closing.panel === 'leave') this.answerLeave(closing.request.id, false, true)
     // Dismissing a question of Lucium without answering is cancelling.
     if (closing.panel === 'ask') this.cancelAsk(closing.request.id, true)
+    if (closing.panel === 'print') this.printSheet.end()
     // Dismissing « Partager avec … » without answering is refusing the share.
     if (closing.panel === 'share') this.shareQuestions.cancel(closing.request.id)
     if (closing.panel === 'extreview') this.answerExtensionReview(closing.request.id, false, true)

@@ -1,6 +1,7 @@
 // `window.lucium`: everything the interface can ask of the main process, as the preload exposes it. Moved out of ipc.ts as it was;
 // ipc.ts still exports it.
 
+import type { PrintAction, PrintPreviewReply, PrintRect, PrintSettings } from './print-preview'
 import type { ClearChoice } from './clear-all'
 import type { TextTranslateReply, TextTranslateRequest } from './translate-text'
 import type { StoreViewRect } from './store-view'
@@ -155,6 +156,12 @@ export interface LuciumApi {
   answerLeave(id: string, leave: boolean): void
   /** The answer to a question of Lucium (⌘Q, « Tout effacer »): the index of the button and the box ticked. Only the question of the window is answered, once. */
   answerAsk(id: string, response: number, checked: boolean, choice?: ClearChoice): void
+  /** Makes the preview of the print sheet with these settings; the number of pages of the PDF, or a failure. */
+  printPreview(id: string, settings: PrintSettings): Promise<PrintPreviewReply>
+  /** Where the print sheet draws its preview, in its own CSS pixels; null while it shows a message there. */
+  printPlace(id: string, rect: PrintRect | null): void
+  /** The answer of the print sheet: print (or save a PDF), the box of the system, or cancel. */
+  printAct(id: string, action: PrintAction, settings: PrintSettings): void
   /** The answer of the picker of what to share: the source picked and whether the box for the sound was ticked. Only the question of the window is answered, once, for a source that was offered. Closing the sheet without answering refuses the share. */
   answerShare(id: string, picked: string, audio: boolean): void
   /** The pictures (small `data:` JPEGs, by source id) of the sources the picker asked for, drawn once after its list is shown; `{}` when the system cannot draw them. */

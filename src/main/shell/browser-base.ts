@@ -1,3 +1,5 @@
+import { PrintSheet, type PrintTarget } from './print-sheet'
+import { createPdfPreview } from './pdf-preview'
 import { uiFactor } from '@shared/ui-scale'
 // The state of a window of the browser (every field of the class Browser, and its constructor), and what the layers of browser-*.ts call
 // in one another. The class is cut into layers by responsibility (docs/architecture.md): each layer extends the one below it and adds
@@ -445,6 +447,23 @@ export abstract class BrowserBase {
   protected readonly panelConfigs = new Map<string, PanelConfig>()
   protected peekCounter = 0
   protected overlayRequest: OverlayRequest | null = null
+  /** The print sheet of this window (print-sheet.ts). */
+  readonly printSheet: PrintSheet = new PrintSheet({
+    target: () => this.printTarget(),
+    settings: () => this.store.get().settings,
+    mac: currentPlatform().id === 'darwin',
+    open: (request) => this.openOverlay(request),
+    shown: () => this.overlayRequest,
+    close: () => this.closeOverlay(),
+    createPreview: () => createPdfPreview(),
+    layer: () => ({ ...this.overlay.getBounds(), zoom: this.overlay.webContents.getZoomFactor() }),
+    layout: () => this.layout(),
+    remove: (view) => {
+      if (!this.win.isDestroyed()) this.win.contentView.removeChildView(view)
+    },
+    savePdf: (target, pdf) => this.savePdfAs(target, pdf),
+    toast: (message) => this.showToast(message)
+  })
   /** The theme looked at in the theme panel of this window (shared/theme-preview.ts). */
   protected themePreview: ThemePreview | null = null
   /** The capture the annotation sheet is open for: one at a time, dropped when the sheet goes (see `holdCapture`). */
@@ -905,6 +924,10 @@ export abstract class BrowserBase {
   protected abstract activePage(): Page | undefined
   abstract followPaneFocus(): void
   abstract closeOverlay(refocus?: boolean): void
+  /** The page the print sheet is about: the one on screen, or null. */
+  protected abstract printTarget(): PrintTarget | null
+  /** Asks where to save a PDF of this tab, then writes what `pdf` makes. */
+  protected abstract savePdfAs(tab: { url: string; title: string; private?: boolean }, pdf: () => Promise<Uint8Array>): Promise<void>
   /** Docks the extension's panel (browser-panels.ts); throws when it has no panel to show. */
   abstract openSidePanel(extensionId: string, tabKey: string | undefined): void
   protected abstract destroyPage(id: string, forSleep?: boolean): void

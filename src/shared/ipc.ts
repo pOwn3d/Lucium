@@ -1,3 +1,4 @@
+import type { PrintSheetRequest } from './print-preview'
 import type { SettledConflict } from './sync-conflicts'
 import type { RoundedRoom } from './rounded-window'
 import type { SelectionFailure } from './translate-local'
@@ -310,6 +311,8 @@ type OverlayPanelRequest =
   | { panel: 'leave'; request: LeaveRequest }
   /** A question of Lucium itself (⌘Q, « Tout effacer »). Main-only; the panel answers with `answerAsk`, and closing it without answering is cancelling. */
   | { panel: 'ask'; request: AskSheetRequest }
+  /** « Aperçu avant impression » (⌘P). Main-only; the sheet answers with `printAct`, and closing it prints nothing. */
+  | { panel: 'print'; request: PrintSheetRequest }
   /** « Partager avec … »: what to share, asked by a page that calls getDisplayMedia (shared/display-media.ts). Main-only; the panel answers with `answerShare`, and closing it without answering refuses the share. */
   | { panel: 'share'; request: SharePickerRequest }
   /** The sheet of the first launch guide: three-step flow (data detection, appearance, protection summary). Opened on fresh profile or via Aide › Premier lancement…. */

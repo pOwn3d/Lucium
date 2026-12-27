@@ -35,7 +35,7 @@ describe('sheets and dialogs centred on the page area', () => {
       'whatsnew', 'workview', 'workviews', 'windowname', 'autoreload', 'tab', 'favorite', 'toolbarlayout',
       'filelibrary', 'archive', 'history', 'spaces', 'sessions', 'bookmarks', 'notes', 'discover', 'syncconflict', 'fileoffer', 'translateimage',
       // The sign-in of a proxy veils the window, its sheet centred on the page.
-      'auth'
+      'auth', 'print'
     ]
     expect([...PAGE_CENTRED_PANELS].sort()).toEqual([...expected].sort())
   })

@@ -746,6 +746,10 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
   on<[string, unknown, unknown, unknown]>(Channel.answerAsk, (id, response, checked, choice) => {
     if (isId(id)) browser.answerAsk(id, response, checked, false, choice)
   })
+  // The print sheet: the id, the settings and the rectangle are read again by its controller (print-sheet.ts).
+  ipcMain.handle(Channel.printPreview, (e, id: unknown, settings: unknown) => (guard(e.sender, Channel.printPreview) ? browser.printSheet.preview(id, settings) : { ok: false }))
+  on<[unknown, unknown]>(Channel.printPlace, (id, rect) => browser.printSheet.place(id, rect))
+  on<[unknown, unknown, unknown]>(Channel.printAct, (id, action, settings) => void browser.printSheet.act(id, action, settings))
   on<[]>(Channel.whatsNewDismiss, () => browser.dismissWhatsNew())
 
   // The tile « Partager » of the site panel: the same system menu as Page › Share…; the page is the one on screen, read here, never from the request.
