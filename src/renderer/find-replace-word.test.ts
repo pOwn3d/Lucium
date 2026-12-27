@@ -52,3 +52,15 @@ describe('« Tout » with nothing found', () => {
     expect(replaceButtons.map((one) => one.disabled)).toEqual([true, true])
   })
 })
+
+describe('the counter with nothing typed', () => {
+  // Beside « 0 sur 0 » the field was too narrow for its own hint, cut to « Recherc… ».
+  it('leaves its room to the hint of the field, and comes back with a search', () => {
+    const counter = (): string => mounted!.container.querySelector('.fr-count')!.textContent!
+    expect(counter()).toBe('')
+    type(field(0), 'canal')
+    expect(counter()).toBe(t('find-replace.position', { current: 0, total: 0 }))
+    type(field(0), '')
+    expect(counter()).toBe('')
+  })
+})

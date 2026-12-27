@@ -75,6 +75,7 @@ import { registerPrivacyIpc } from './privacy-ipc'
 import { registerCertificateIpc } from './certificate-ipc'
 import { openCertificateManager } from './certificate-manager'
 import { getWindowManager } from './window-manager-holder'
+import { taskHoldsUnsentInput, taskPages } from './task-pages'
 import { registerHardwareIpc } from './hardware-ipc'
 import { registerClipboardIpc } from './clipboard-ipc'
 import { registerUsageIpc } from './usage-ipc'
@@ -658,7 +659,7 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
     const view = getLockService()?.view()
     const locked = view ? hiddenIds(state, view) : new Set<string>()
     const untitled = { locked, private: new Set(state.tabs.filter((t) => t.private === true).map((t) => t.id)) }
-    const { pages, pageTabs, group, sleeping } = withoutHiddenTitles({ pages: browser.pageProcesses(), pageTabs: browser.pageTabs(), group: browser.rendererHosts(), sleeping: browser.sleepingTabs() }, untitled)
+    const { pages, pageTabs, group, sleeping } = withoutHiddenTitles({ pages: taskPages(browser), pageTabs: browser.pageTabs(), group: browser.rendererHosts(), sleeping: browser.sleepingTabs() }, untitled)
     // Every renderer is named after what it draws (the interface of a window, an extension, the frames of other sites of a tab, a worker…), never by an address.
     const hosts = await rendererHosts({
       group,
@@ -707,7 +708,7 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
   ipcMain.handle(Channel.killProcess, (e, pid: unknown, confirmed: unknown) => {
     // Only the process of a tab's page can be ended from the task manager, never the browser, a service, or the renderer of an extension.
     if (!guard(e.sender, Channel.killProcess)) return
-    return endProcess(pid, confirmed, { ownPid: process.pid, pages: () => browser.pageProcesses(), holdsUnsentInput: (id) => browser.holdsUnsentInput(id), kill: (id) => process.kill(id) })
+    return endProcess(pid, confirmed, { ownPid: process.pid, pages: () => taskPages(browser), holdsUnsentInput: (id) => taskHoldsUnsentInput(browser, id), kill: (id) => process.kill(id) })
   })
 
   on<[number, boolean?]>(Channel.toastAction, (id, second) => {

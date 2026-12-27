@@ -4714,7 +4714,7 @@ export const es: Record<MessageKey, string> = {
   'settings-search.answer-default-browser': 'Haz de Lucium tu navegador predeterminado con «{menu}»; el elemento aparece atenuado cuando ya lo es.',
   'settings-search.answer-devtools': 'Las herramientas para desarrolladores se abren con «{menu}»{shortcut}.',
   'settings-search.answer-downloads': 'La lista de descargas se abre con «{menu}»{shortcut}.',
-  'settings-search.answer-font': 'Lucium no permite elegir la tipografía. Para agrandar el texto: el tamaño de la interfaz o el zoom de la página{shortcut}.',
+  'settings-search.answer-font': 'La tipografía de la interfaz de Lucium no se puede cambiar. La de las páginas se elige en el ajuste «Tipografía de las páginas». Para agrandar el texto: el tamaño de la interfaz o el zoom de la página{shortcut}.',
   'settings-search.answer-fullscreen': 'La pantalla completa es un comando: «{menu}»{shortcut}.',
   'settings-search.answer-history': 'El historial se abre con «{menu}»{shortcut}. Aquí eliges si se conserva y puedes borrarlo.',
   'settings-search.answer-homepage': 'Lucium no tiene página de inicio: una pestaña nueva abre la barra de comandos{shortcut}, para escribir una dirección o una búsqueda.',
