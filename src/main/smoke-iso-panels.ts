@@ -15,6 +15,7 @@ import type { SmokeContext } from './smoke'
 import { clickThePageGets, cookiePartitionOf, noteCheck, sleep, waiterOf, FACTS, primaryModifier } from './smoke-kit'
 import { frenchSpaces } from '@shared/french-typography'
 import { t } from '@shared/i18n'
+import { EMPTY_ACTIONS } from '@shared/command-bar'
 import { siteActions, type SiteActionId } from '@shared/site-actions'
 import { ZAP_PANEL } from '@shared/boost'
 
@@ -230,7 +231,8 @@ async function isoPanelsChecks(ctx: SmokeContext, check: Check, atEnd: (step: ()
   const card = (await rectOf(ui, '.palette'))!
   // The rows are the options of the list: the titles of the groups ("Onglets ouverts", "Historique"…) are list items too, but neither chosen nor counted.
   const rows = await evaluate<Rect[]>(ui, `[...document.querySelectorAll('.results li[role=option]')].map((el) => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height } })`)
-  check('command bar: the card is inside the window and the list shows at least five rows, one under the other', card.x >= 0 && card.y >= 0 && card.x + card.width <= W && card.y + card.height <= H && rows.length >= 5 && rows.every((row, i) => i === 0 || row.y > rows[i - 1]!.y), JSON.stringify({ card, rows: rows.length, W, H }))
+  // No other tab is open here: the short list is the actions and « Tout voir ».
+  check('command bar: the card is inside the window and the list shows the actions and « Tout voir », one under the other', card.x >= 0 && card.y >= 0 && card.x + card.width <= W && card.y + card.height <= H && rows.length >= EMPTY_ACTIONS + 1 && rows.every((row, i) => i === 0 || row.y > rows[i - 1]!.y), JSON.stringify({ card, rows: rows.length, W, H }))
   const cardStyle = (await styleOf(ui, '.palette', ['transition-duration', 'animation-name']))!
   const rowAnimation = (await styleOf(ui, '.results li[role=option]', ['transition-duration', 'animation-name']))!
   check('command bar: no animation on the card or its rows (it opens in one frame)', cardStyle['animation-name'] === 'none' && /^0s(, 0s)*$/.test(cardStyle['transition-duration']!) && rowAnimation['animation-name'] === 'none' && /^0s(, 0s)*$/.test(rowAnimation['transition-duration']!), JSON.stringify({ cardStyle, rowAnimation }))

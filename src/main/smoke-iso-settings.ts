@@ -504,7 +504,7 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     // What Lucium added to the former Advanced pane is in Vie privée et sécurité, each group titled; the remembered permissions on their subpage.
     wc = await openPane('protection')
     const titles = await groupTitles(wc)
-    check('Vie privée et sécurité holds the groups Lucium added, titled', ['Protection', 'Bloqueur', 'Pistage et HTTPS', 'Autorisations des sites', 'Verrouillage', 'Réseau et listes de filtres'].every((t) => titles.includes(t)), titles.join('|'))
+    check('Vie privée et sécurité holds the groups Lucium added, titled', ['Protection', 'Mode de blocage', 'Pistage et HTTPS', 'Autorisations des sites', 'Verrouillage', 'Réseau et listes de filtres'].every((t) => titles.includes(t)), titles.join('|'))
     wc = await openPane('protection', 'permissions')
     check('opened at “permissions”, the window shows the subpage of the remembered permissions', (await waitFor(() => nearTopOfContent(wc, '#permissions'), 3000)) && (await textOf(wc, '#pane-heading')) === 'Autorisations mémorisées')
   })

@@ -1,4 +1,4 @@
-// The layout bar under a split view of two panes: 30 / 70, 50 / 50, 70 / 30, "Échanger" and, while the setting that offers it is on,
+// The layout bar under a split view of two panes: 33 / 67, 50 / 50, 70 / 30, "Échanger" and, while the setting that offers it is on,
 // "Défilement synchronisé". What the bar shows and what each button does are decided here; the UI only draws the items and runs their actions.
 
 import { t } from './i18n'

@@ -599,6 +599,8 @@ export async function runEngineSmoke(
   const overlayMouse = (type: 'mouseDown' | 'mouseMove' | 'mouseUp', x: number, y: number) =>
     ui.sendInputEvent({ type, x: Math.round(x), y: Math.round(y), button: 'left', clickCount: 1 } as Electron.MouseInputEvent)
   // On the tab « Couleur », the pad is in the disclosure « Contrôles de couleur avancés », folded when the editor opens: a real click on its title unfolds it.
+  // The editor is drawn a moment after the overlay opens: its tab is waited for before the click.
+  await overlayRect(`document.querySelector('.theme-pop [data-tab="color"]')`)
   await ui.executeJavaScript(`document.querySelector('.theme-pop [data-tab="color"]').click()`)
   const summary = await overlayRect("document.querySelector('.theme-advanced > summary')", true)
   if (summary && !(await ui.executeJavaScript(`document.querySelector('.theme-advanced').open`))) {
