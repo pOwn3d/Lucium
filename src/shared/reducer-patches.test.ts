@@ -50,6 +50,13 @@ describe('tab/update takes an address, a title and an icon, and nothing else', (
     expect(extAfter('https://b.example/')).toBe('https://b.example/')
   })
 
+  it('never goes on naming the site the tab left when it commits an about: document the state does not keep', () => {
+    const { ctx, state, tab } = oneTab('https://bank.example/')
+    const urlAfter = (url: string) => tabOf(run(ctx, state, { type: 'tab/update', id: tab.id, patch: { url } }), tab.id).url
+    // The page that opened the window can send it here and write into it: the bar must not say bank.example above what it wrote.
+    for (const blank of ['about:blank#x', 'about:blank?x', 'about:srcdoc', `about:blank#${'x'.repeat(70_000)}`]) expect(urlAfter(blank), blank.slice(0, 20)).toBe('about:blank')
+  })
+
   it('bounds the title and takes the control characters out of it', () => {
     const { ctx, state, tab } = oneTab()
     const titled = (title: unknown) => tabOf(run(ctx, state, { type: 'tab/update', id: tab.id, patch: patchOf({ title }) }), tab.id).title
