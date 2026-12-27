@@ -297,7 +297,11 @@ async function isoPanelsChecks(ctx: SmokeContext, check: Check, atEnd: (step: ()
   await waitFor(async () => (await rectOf(ui, '.scc')) !== null)
   await sleep(900)
   const scc = (await rectOf(ui, '.scc'))!
-  check('site panel: the card is inside the window, at its right', scc.x >= 0 && scc.y >= 0 && scc.x + scc.width <= W && scc.x > W / 2, JSON.stringify(scc))
+  // The card hangs from the shield of the address: the toolbar is in the window's page, the card in the overlay's, both from the same corner.
+  const shield = await rectOf(win.webContents, `button.tb-control[aria-label="${t('toolbar.infos-et-reglages-du-site')}"]`)
+  const arrow = await rectOf(ui, '.scc .scc-arrow')
+  const onShield = !!shield && !!arrow && Math.abs(arrow.x + arrow.width / 2 - (shield.x + shield.width / 2)) <= 1.5
+  check('site panel: the card is inside the window, its arrow on the shield of the address', scc.x >= 0 && scc.y >= 0 && scc.x + scc.width <= W && onShield, JSON.stringify({ scc, shield, arrow }))
   // The page actions as `siteActions` lists them for this page (the same pure function the panel and the menu « Plus d'actions » draw from), in that order, without the rules of the menu.
   const tileTitles = await evaluate<string[]>(ui, `[...document.querySelectorAll('.scc-tiles .scc-tile')].map((el) => el.getAttribute('aria-label'))`)
   const tabNow = state().tabs.find((tab) => tab.id === white)!
