@@ -1,3 +1,3 @@
 ### Sécurité
 
-- Un installeur Windows ou Linux n'est publié que si GitHub atteste que le passage de CI de son étiquette l'a construit. L'inventaire des composants nomme le moteur du téléchargement Mac.
+- **Installeurs Windows et Linux** : l’un d’eux n’est publié que si GitHub atteste que le passage de CI de son étiquette l’a construit. La liste des composants nomme le moteur du téléchargement Mac.
