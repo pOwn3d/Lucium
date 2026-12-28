@@ -239,7 +239,7 @@ export type Action =
   | { type: 'extension/set-noise'; profileId: string; mark: string; known: boolean }
   /** `shownElsewhere`: the tabs the other windows show (selected in a space of theirs), spared as the ones on screen here; the main process fills it (Browser.dispatch). */
   | { type: 'today/clear'; spaceId?: string; shownElsewhere?: readonly string[] }
-  | { type: 'archive/sweep'; shownElsewhere?: readonly string[] }
+  | { type: 'archive/sweep'; shownElsewhere?: readonly string[]; only?: readonly string[] }
   /** `back`: « Annuler » of the task manager, which asks the main process to put the tab back in the window and at the place it was closed from. */
   | { type: 'archive/restore'; id: string; back?: boolean }
   /** `count` tabs come back, in the order they were archived in; one by default. */

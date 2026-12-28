@@ -26,7 +26,7 @@ public enum SyncToday {
     public static let fieldClasses = SyncFieldClasses.Classes(
         synced: ["id", "spaceId", "customTitle", "icon", "activeAt"],
         seed: ["url", "title"],
-        local: ["image", "faviconUrl", "deadKept", "autoReload", "container", "windowKey", "openerId", "parentId", "treeCollapsed", "favoriteId", "createdAt", "lastActiveAt", "private", "keepAwake"])
+        local: ["image", "faviconUrl", "deadKept", "autoReload", "container", "windowKey", "openerId", "parentId", "treeCollapsed", "favoriteId", "createdAt", "lastActiveAt", "leftAt", "private", "keepAwake"])
     public static let notApplicable = ["pinned", "anchorUrl", "folderId"]
 
     // MARK: The activity

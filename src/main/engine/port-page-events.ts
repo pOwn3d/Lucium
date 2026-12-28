@@ -1,6 +1,7 @@
 // The engine port (types.ts), what a page tells the shell (`PageEvents`, given to `Engine.createPage`) and what it asks of it. Re-exported by
 // types.ts, which the rest of Lucium imports.
 
+import type { PagePost } from '@shared/popup'
 import type { CertificateVerdict, OfferedCertificate } from '@shared/client-certificate'
 import type { BannerState } from '@shared/cookie-refusal'
 import type { CallSession } from '@shared/call-window'
@@ -127,7 +128,7 @@ export interface PageEvents {
    * combination Electron lets the shell tell apart (shared/little-modifier.ts). `features` is the feature list the page gave `window.open`
    * (`details.features`): a sign-in window that asks for a size stays out of the mini window a plain `target="_blank"` link opens.
    */
-  openWindow(url: string, disposition: 'foreground' | 'background' | 'peek' | 'little' | 'split', byPage?: boolean, chromium?: string, features?: string): void
+  openWindow(url: string, disposition: 'foreground' | 'background' | 'peek' | 'little' | 'split', byPage?: boolean, chromium?: string, features?: string, post?: PagePost): void
   /**
    * The error page asks for a mini window, which browses normally. True when this page is private (its window or its tab): the address then
    * stays private, and the shell has dealt with it.

@@ -35,7 +35,7 @@ export const ACTIVE_AT_STEP_MS = 600_000
 export const TODAY_TAB_FIELD_CLASSES = {
   synced: ['id', 'spaceId', 'customTitle', 'icon', 'activeAt'],
   seed: ['url', 'title'],
-  local: ['image', 'faviconUrl', 'deadKept', 'autoReload', 'container', 'windowKey', 'openerId', 'parentId', 'treeCollapsed', 'favoriteId', 'createdAt', 'lastActiveAt', 'private', 'keepAwake'],
+  local: ['image', 'faviconUrl', 'deadKept', 'autoReload', 'container', 'windowKey', 'openerId', 'parentId', 'treeCollapsed', 'favoriteId', 'createdAt', 'lastActiveAt', 'leftAt', 'private', 'keepAwake'],
   notApplicable: ['pinned', 'anchorUrl', 'folderId']
 } as const
 

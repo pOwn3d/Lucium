@@ -22,7 +22,7 @@ import { isEncryptedProxy } from './network'
 import { LeaveGate, refusalAnswered } from './unload-guard'
 import { VisitTracker } from './visit-tracker'
 import { ElectronOpenedWindow, PopupWindows, type PopupOwner } from './popup-windows'
-import { opensScriptWindow, planOpen } from '@shared/popup'
+import { opensScriptWindow, planOpen, postReplayOf } from '@shared/popup'
 import { documentPipVerdict, isDocumentPipRequest, type DocumentPipRefusal } from '@shared/document-pip'
 import type { DocumentPipWindows } from './document-pip-windows'
 import { UnsavedRequests } from './download-staging'
@@ -545,7 +545,9 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
         const plan = planOpen(details)
         // An empty window the page will write into (the address it asks for after the click): it gets the window, which is the tab.
         if (plan.kind === 'tab' && plan.mode !== 'peek' && events.openScriptWindow && isPageOpenUrl(wc.getURL()) && opensScriptWindow(details)) return this.scriptWindowAnswer(popups, plan.mode)
-        if (plan.kind === 'tab') events.openWindow(url, plan.mode, true, details.disposition, details.features)
+        // A form sent to a new tab: what it typed goes with the address (same site only, see `postReplayOf`).
+        const post = postReplayOf(details)
+        if (plan.kind === 'tab') events.openWindow(url, plan.mode, true, details.disposition, details.features, ...(post ? [post] : []))
         // Only a web page opens popups: the page of an extension (a side panel) keeps getting its links in a tab.
         else if (!isPageOpenUrl(wc.getURL())) events.openWindow(url, 'peek', true)
         else {
