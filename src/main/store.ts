@@ -9,7 +9,7 @@ import { layoutOf, project, release, sameLayout, selectionOf, visibleTabIds, typ
 import { MAIN_WINDOW_KEY, EVERY_TAB_ACTIONS, REPLACING_ACTIONS, handOverTabs, putBackOwnTabs, windowsAreIndependent, withEveryTab } from '@shared/window-tabs'
 import { reportPersistenceNotice } from './persistence-notices'
 import { compareVersions } from '@shared/versions'
-import { DATA_FILE_MAX_BYTES, HeldFileError, copyOnVersionChange, copyToResume, readTextBounded, refuseWrites, setAsideOrHold, writeFileAtomic, writeFileAtomicAsync, writerVersionOf } from './persist'
+import { DATA_FILE_MAX_BYTES, HeldFileError, copyDaily, copyOnVersionChange, copyToResume, readableFutureCopy, readTextBounded, refuseWrites, setAsideOrHold, writeFileAtomic, writeFileAtomicAsync, writerVersionOf } from './persist'
 
 const SAVE_DELAY_MS = 300
 /** The write waits for a quiet moment, but never longer than this from the first change: a title that changes faster than the delay would otherwise hold it back for good. */
@@ -70,29 +70,69 @@ function knownFields(): { top: ReadonlySet<string>; settings: ReadonlySet<string
   return { top: knownTopLevel, settings: new Set(Object.keys(defaultSettings())) }
 }
 
+/** An error of the system (EBUSY, EIO, EACCES…), which says nothing about what the file holds. */
+const isSystemError = (error: unknown): boolean => /^E[A-Z]+$/.test(String((error as NodeJS.ErrnoException | null)?.code ?? ''))
+
+/** A file held for a moment (antivirus, indexer, network volume) is asked for again. */
+export const READ_RETRY_WAITS_MS: readonly number[] = [20, 100, 400]
+function readRetrying(path: string, readText: (path: string) => string): string {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return readText(path)
+    } catch (error) {
+      const ms = READ_RETRY_WAITS_MS[attempt]
+      if (ms === undefined || !isSystemError(error)) throw error
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
+    }
+  }
+}
+
 /**
  * Reads the state file. A corrupt file is moved aside (never silently discarded) and replaced by a fresh state; the user is told
  * (persistence-notices.ts). When even the move fails, the fresh state is used all the same and nothing is written over the file.
  * `readable` tells the caller that the state in memory is not the one the user had: what the state no longer names must not be deleted then.
  * The file is parsed once; what it holds that this version does not know is kept for the store made from the state (`foreignOfState`).
  */
-export function readState(path: string, appVersion?: string): LoadedState {
+export function readState(path: string, appVersion?: string, readText: (path: string) => string = (file) => readTextBounded(file, DATA_FILE_MAX_BYTES)): LoadedState {
   if (!existsSync(path)) return { state: freshState(), readable: false, fresh: true, fromNewerVersion: false }
   let parsed: unknown
   let state: SidebarState
   try {
-    parsed = parseStateText(readTextBounded(path, DATA_FILE_MAX_BYTES))
+    parsed = parseStateText(readRetrying(path, readText))
     state = savedStateOf(parsed)
     const { top, settings } = knownFields()
     const foreign = foreignFieldsOf(parsed, top, settings)
     if (foreign) foreignOfState.set(state, foreign)
   } catch (error) {
+    if (isSystemError(error)) {
+      // The disk or another program, not the content: the file stays where it is, and nothing is written over it in this run.
+      refuseWrites(path, `it could not be read (${String(error)})`)
+      console.error(`[store] ${path} could not be read; it is left as it is and nothing is written over it in this run:`, error)
+      reportPersistenceNotice({ kind: 'unreadable', file: basename(path), reason: String((error as Error).message) })
+      return { state: createInitialState(liveCtx()), readable: false, fresh: false, fromNewerVersion: false }
+    }
     // A file of a more recent version is not damaged: it is kept under its own name, which the pruning of damaged ones never touches.
     setAsideOrHold(path, error, 'store', error instanceof NewerStateError ? 'future' : 'corrupt')
     return { state: createInitialState(liveCtx()), readable: false, fresh: false, fromNewerVersion: false }
   }
+  try {
+    copyDaily(path)
+  } catch (error) {
+    console.error(`[store] no daily copy of ${path} could be made; the launch goes on:`, error)
+  }
   const fromNewerVersion = appVersion === undefined ? false : keepStateOfOtherVersion(path, writerVersionOf((parsed as Record<string, unknown>)[WRITER_FIELD]), appVersion)
   return { state, readable: true, fresh: false, fromNewerVersion }
+}
+
+/** Whether a file set aside as newer is one this version reads. */
+function readsAsState(text: string): boolean {
+  try {
+    savedStateOf(parseStateText(text))
+    return true
+  } catch {
+    // Still a later format, or damaged since: not offered.
+    return false
+  }
 }
 
 /**
@@ -110,7 +150,7 @@ function keepStateOfOtherVersion(path: string, writer: string | null, running: s
   // Looked for before this launch adds its own copy.
   let resume: string | null = null
   try {
-    resume = copyToResume(path, writer, running)
+    resume = copyToResume(path, writer, running) ?? readableFutureCopy(path, readsAsState)
   } catch (error) {
     console.error(`[store] cannot look for a copy of ${path} left by a newer version; none is offered:`, error)
   }

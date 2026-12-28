@@ -3,6 +3,7 @@
 
 import { closeSync, constants, fchmodSync, fstatSync, fsyncSync, lstatSync, openSync, renameSync, rmSync, writeSync, type Stats } from 'node:fs'
 import { lstat, open } from 'node:fs/promises'
+import { dirname } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
 
 /** The error `open(2)` gives for a link met with `O_NOFOLLOW`, made by hand where that flag does not exist (Windows). */
@@ -48,11 +49,30 @@ const HELD_RENAME_CODES = new Set(['EPERM', 'EACCES', 'EBUSY'])
 
 const isHeld = (error: unknown): boolean => process.platform === 'win32' && HELD_RENAME_CODES.has((error as NodeJS.ErrnoException | null)?.code ?? '')
 
+/**
+ * The new name is in the folder, and the folder is flushed too: without it a power cut can bring the old file back. Not on Windows, where a folder
+ * cannot be opened. A file system that refuses is logged: the file itself is already on the disk.
+ */
+export function syncFolderOf(path: string, sync: (fd: number) => void = fsyncSync): void {
+  if (process.platform === 'win32') return
+  try {
+    const fd = openSync(dirname(path), 'r')
+    try {
+      sync(fd)
+    } finally {
+      closeSync(fd)
+    }
+  } catch (error) {
+    console.warn(`[persist] the folder of ${path} could not be flushed:`, error)
+  }
+}
+
 /** `renameSync` of a file written aside onto the one it replaces; holds the process while it waits for a held file (see `HELD_RENAME_WAITS_MS`). */
 export function renameOver(from: string, to: string): void {
   for (let attempt = 0; ; attempt++) {
     try {
       renameSync(from, to)
+      syncFolderOf(to)
       return
     } catch (error) {
       const ms = HELD_RENAME_WAITS_MS[attempt]
@@ -71,6 +91,7 @@ export async function renameOverAsync(from: string, to: string, stillWanted: () 
     if (!stillWanted()) return false
     try {
       renameSync(from, to)
+      syncFolderOf(to)
       return true
     } catch (error) {
       const ms = HELD_RENAME_WAITS_MS[attempt]

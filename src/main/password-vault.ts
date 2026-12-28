@@ -16,11 +16,11 @@
 // service says how many were left out.
 
 import { randomBytes, timingSafeEqual } from 'node:crypto'
-import { chmodSync, copyFileSync, existsSync, linkSync, readFileSync, renameSync, rmSync, statSync } from 'node:fs'
+import { chmodSync, copyFileSync, existsSync, linkSync, readFileSync, rmSync, statSync } from 'node:fs'
 import { basename } from 'node:path'
 import { storedContact, type ContactDetails } from '@shared/contact'
 import { exportText, mergeLogins, parseExportText, type ParsedLogins } from '@shared/password-csv'
-import { writeDurableFile } from './durable-write'
+import { renameOver, writeDurableFile } from './durable-write'
 import { pruneSideFiles, readTextBounded, sideFiles } from './persist'
 import { ExportCryptoError, SCRYPT_DEFAULT, deriveKeys, type ScryptParams } from './export-crypto'
 import { ATTEMPTS_FILE_MAX, NO_ATTEMPTS, afterWrongPhrase, attemptsText, parseAttempts, waitMs, type Attempts } from './vault-attempts'
@@ -119,7 +119,7 @@ export function writePrivateFile(path: string, text: string, options: { keepPrev
   try {
     writeDurableFile(temporary, text)
     if (options.keepPrevious) keepPreviousVault(path)
-    renameSync(temporary, path)
+    renameOver(temporary, path)
     // The mode is the privacy of the file on macOS and Linux; Windows has none to read (isOwnerOnlyMode), and the vault must be writable there.
     const platform = options.platform ?? currentPlatform().id
     if (!isOwnerOnlyMode(statSync(path).mode, platform)) chmodSync(path, 0o600)

@@ -377,7 +377,7 @@ async function main(): Promise<void> {
   const offlineCopies = new OfflineCopies(join(app.getPath('userData'), 'read-later-copies'))
   setOfflineCopies(offlineCopies)
   followReadLater(sharedStore, offlineCopies)
-  offlineCopies.settle({ readable: loadedState.readable, trusted: stateTrusted }, sharedStore.get())
+  offlineCopies.settle({ readable: loadedState.readable, trusted: stateTrusted, fresh: loadedState.fresh }, sharedStore.get())
   // The files of functions that no longer exist (the keys of the online providers of the summary).
   removeRetiredFiles(app.getPath('userData'))
   // The copies of another browser's history that an import cut short left in the temporary folder: up to a gigabyte each. Only those untouched

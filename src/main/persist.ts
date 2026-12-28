@@ -42,7 +42,7 @@ export const SIDE_FILES_KEPT = 3
  * `dropped`: the file as it was before entries it no longer accepts were left out (userscripts.json). `future`: a state written by a newer version.
  * `version-change`: the state as another version of the application left it, copied before this one writes it.
  */
-export type SideKind = 'corrupt' | 'avant-restauration' | 'dropped' | 'future' | 'version-change'
+export type SideKind = 'corrupt' | 'avant-restauration' | 'dropped' | 'future' | 'version-change' | 'daily'
 
 const byAge = new Intl.Collator('en', { numeric: true })
 
@@ -71,9 +71,17 @@ export function firstFree(base: string, ext = ''): string {
   for (let n = 1; ; n++) if (!existsSync(`${base}-${n}${ext}`)) return `${base}-${n}${ext}`
 }
 
-/** Whether a state file was set aside at some point (a damaged or a newer one): the file it replaced may still hold what the current one does not name. */
-export function hasSetAsideFiles(path: string): boolean {
-  return sideFiles(path, 'corrupt').length > 0 || sideFiles(path, 'future').length > 0
+/** How long a file set aside keeps what it may name from being deleted: the time to notice and to take it back. */
+export const SET_ASIDE_FREEZE_MS = 30 * 24 * 60 * 60 * 1000
+
+/** Whether a state file was set aside recently (a damaged or a newer one): the file it replaced may still hold what the current one does not name. */
+export function hasSetAsideFiles(path: string, now = Date.now()): boolean {
+  const files = [...sideFiles(path, 'corrupt'), ...sideFiles(path, 'future')]
+  // A name without a time keeps the freeze: how old it is cannot be told.
+  return files.some((name) => {
+    const at = /\.(?:corrupt|future)-(\d{13})(?:-\d+)?$/.exec(name)
+    return !at || now - Number(at[1]) < SET_ASIDE_FREEZE_MS
+  })
 }
 
 /**
@@ -108,6 +116,21 @@ export function copyBeforeRestore(path: string, when = new Date()): string {
   const copy = firstFree(`${path}.avant-restauration-${stamp(when)}`)
   copyFileSync(path, copy)
   pruneSideFiles(path, 'avant-restauration')
+  return copy
+}
+
+/** How many daily copies of the state are kept. */
+export const DAILY_COPIES_KEPT = 5
+
+/**
+ * The copy of the whole state (favourites, bookmarks, Tweaks and settings included, which the copies of the session leave out) made at the first
+ * launch of a day, from a file that was just read. Answers null when today's copy exists. Throws when the copy fails.
+ */
+export function copyDaily(path: string, when = new Date()): string | null {
+  const copy = `${path}.daily-${stamp(when).slice(0, 10)}`
+  if (existsSync(copy)) return null
+  copyFileSync(path, copy)
+  pruneSideFiles(path, 'daily', DAILY_COPIES_KEPT)
   return copy
 }
 
@@ -157,6 +180,11 @@ export function copyToResume(path: string, writer: string | null, running: strin
       return from !== null && compareVersions(from, writer) > 0 && compareVersions(from, running) <= 0
     }) ?? null
   )
+}
+
+/** The most recent file set aside as written by a newer version that this one can read after all; null when there is none. */
+export function readableFutureCopy(path: string, reads: (text: string) => boolean): string | null {
+  return sideFiles(path, 'future').find((file) => reads(readTextBounded(file, DATA_FILE_MAX_BYTES))) ?? null
 }
 
 /**

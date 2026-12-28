@@ -22,6 +22,8 @@ export type PersistenceNotice =
   | { kind: 'copy-to-resume'; file: string; copy: string }
   /** The file was unreadable and could not be moved either: the application started from nothing and writes nothing over it for now. */
   | { kind: 'kept-in-place'; file: string; reason: string; moveError: string }
+  /** The system refused to read the file: it stays where it is, and nothing is written over it in this run. */
+  | { kind: 'unreadable'; file: string; reason: string }
   /** The file cannot be written: the data stays in memory and the write is tried again. */
   | { kind: 'save-failed'; file: string; reason: string }
   /** A copy of the session cannot be written (see session-backups.ts): the copies stop being kept until it works again; nothing else is affected. */
@@ -147,6 +149,8 @@ export function noticeDialog(notice: PersistenceNotice, newestCopy: number | nul
         message: t('persistence-notices.une-copie-de-vos-donnees-peut-etre-reprise'),
         detail: paragraphs(t('persistence-notices.avant-votre-retour-a-une-version-plus-ancienne', { copy: notice.copy }), t('persistence-notices.pour-reprendre-cette-copie'))
       }
+    case 'unreadable':
+      return { message: unreadableTitle(notice.file), detail: t('persistence-notices.lecture-refusee', { file: notice.file, reason: notice.reason }) }
     case 'kept-in-place': {
       const values = { file: notice.file, reason: notice.reason, moveError: notice.moveError }
       return {
