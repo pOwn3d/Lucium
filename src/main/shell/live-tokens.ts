@@ -164,7 +164,11 @@ export function followLiveTokens(
   log: (message: string, error: unknown) => void = console.error
 ): () => void {
   let before = mineHosts(store.get().folders)
+  let folders = store.get().folders
   return store.subscribe((state) => {
+    // Nothing to compare while the folders are the same list.
+    if (state.folders === folders) return
+    folders = state.folders
     const now = mineHosts(state.folders)
     for (const host of before) {
       if (now.has(host)) continue

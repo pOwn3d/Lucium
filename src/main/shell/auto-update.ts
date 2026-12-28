@@ -224,8 +224,10 @@ export class AutoUpdater {
     const { firstMs, periodMs } = this.deps.delays ?? { firstMs: AUTO_UPDATE_FIRST_DELAY_MS, periodMs: AUTO_UPDATE_PERIOD_MS }
     // Node's timers do not count the time the computer sleeps: the day is read on the wall clock, looked at often enough.
     let lookedAt = Date.now()
+    const step = Math.min(periodMs, AUTO_UPDATE_CLOCK_MS)
     const due = () => {
-      if (Date.now() - lookedAt < periodMs) return
+      // The clock is looked at on its own beat, which the first look is not on: that much early still counts as a period.
+      if (Date.now() - lookedAt < periodMs - Math.min(firstMs, step / 2)) return
       lookedAt = Date.now()
       look()
     }
@@ -234,7 +236,7 @@ export class AutoUpdater {
         lookedAt = Date.now()
         look()
       }, firstMs),
-      setInterval(due, Math.min(periodMs, AUTO_UPDATE_CLOCK_MS))
+      setInterval(due, step)
     )
     this.unwatch = this.deps.watchFocus?.(() => void this.offer()) ?? null
   }

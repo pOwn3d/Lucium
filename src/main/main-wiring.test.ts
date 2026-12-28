@@ -393,7 +393,7 @@ describe('the folders of the containers the application left (the sweep of the l
   it('removes nothing when the state cannot be trusted at this launch (a copy of one that was set aside is kept beside it): what it named would be taken for unused', async () => {
     const { folder, ghost } = await leftWithAGhost()
     try {
-      writeFileSync(join(folder, 'userData', 'state.json.corrupt-1700000000000'), '{}')
+      writeFileSync(join(folder, 'userData', `state.json.corrupt-${Date.now()}`), '{}')
       const second = await run({ dataFolder: folder })
       second.dispose()
       expect(existsSync(ghost)).toBe(true)
