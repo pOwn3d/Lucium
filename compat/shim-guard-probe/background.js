@@ -5,11 +5,15 @@ const out = (name, ok, value) => console.warn('SHIM_GUARD ' + JSON.stringify({ n
 async function refused(name, api, method, args) {
   // Said before the call: a walk that stops names the call it stopped on.
   out('trying', true, name)
+  // A worker that is alive and still has no answer says so; a stopped one says nothing.
+  const unanswered = setTimeout(() => out('waiting', true, name), 5000)
   try {
     await globalThis.__luciumShim.call(chrome.runtime.id, api, method, args)
     out(name, false, 'the call was allowed')
   } catch (error) {
     out(name, /no permission/i.test(String(error.message)), String(error.message))
+  } finally {
+    clearTimeout(unanswered)
   }
 }
 
@@ -35,6 +39,9 @@ async function run() {
   await refused('unknown api', 'fs', 'readFile', ['/etc/passwd'])
   out('done', true, null)
 }
+
+// Said by each start of the worker that the test hears: a walk cut short by a restart shows here.
+out('started', true, Date.now())
 
 // Started by a page of the test server, so that the test is listening when the results come.
 chrome.tabs.onUpdated.addListener((_tabId, info, tab) => {
