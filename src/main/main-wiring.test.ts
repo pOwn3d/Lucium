@@ -10,12 +10,16 @@ import { PAGE_TOGGLE_SHORTCUT } from '@shared/page-annotate'
 import { Channel, type UiSnapshot } from '@shared/ipc'
 import { LAUNCH_SHEET_DELAY_MS } from './shell/launch-sheets'
 import { runMain, type MainRun } from './main-run.test-support'
+import { STARTED_AFTER_MS, STARTS_FILE } from './shell/startup-guard'
+import { t } from '@shared/i18n'
 import { posix } from './windows.test-support'
 
 vi.mock('electron', async () => (await import('./main-run.test-support')).mainElectron())
 vi.mock('electron-chrome-extensions', async () => ({ ElectronChromeExtensions: (await import('./profile-made.test-support')).realLibrary() }))
 vi.mock('electron-chrome-extensions/browser-action', () => ({ injectBrowserAction: () => {} }))
 vi.mock('electron-chrome-web-store', () => ({}))
+// The check of the files beside the archive reads with Electron's `original-fs`, which a test has not: it has its own tests (unpacked-integrity.test.ts).
+vi.mock('./unpacked-integrity', async (original) => ({ ...(await original<object>()), checkUnpackedFiles: () => [] }))
 // The blocker updates its lists at the start: nothing of it is looked at here.
 vi.mock('./blocking', async () => {
   const { soft } = await import('./main-run.test-support')
@@ -889,5 +893,37 @@ describe('the lock and the synchronisation at the launch (docs/synchronisation.m
     const closed = vi.spyOn(sync, 'dispose').mockResolvedValue(undefined)
     for (const listener of main.listeners('will-quit')) listener({ preventDefault: () => undefined })
     expect(closed).toHaveBeenCalled()
+  })
+})
+
+// The built application only: a start that reached its window is noted as one, and a copy opened from the disk image offers to move itself.
+describe('the first window of the built application (shell/startup-guard.ts, shell/applications-folder.ts)', { timeout: 30_000 }, () => {
+  const platform = Object.getOwnPropertyDescriptor(process, 'platform')!
+  afterEach(() => Object.defineProperty(process, 'platform', platform))
+
+  it('notes the start as done once the window has stayed up, and offers the move to a copy on a volume that cannot be written', async () => {
+    // The folder Electron says its resources are in: the icon of the application is looked for there.
+    const resources = mkdtempSync(join(tmpdir(), 'lucium-resources-'))
+    Object.defineProperty(process, 'resourcesPath', { value: resources, configurable: true })
+    const main = await run({ packaged: true })
+    const starts = join(main.world.userData, STARTS_FILE)
+    expect(readFileSync(starts, 'utf8')).toBe('1')
+    const electron = (await import('electron')) as unknown as { app: { getPath(name: string): string } }
+    const paths = electron.app.getPath
+    electron.app.getPath = (name) => (name === 'exe' ? '/Volumes/lucium-test-image/Lucium.app/Contents/MacOS/Lucium' : paths(name))
+    try {
+      Object.defineProperty(process, 'platform', { ...platform, value: 'darwin' })
+      const { windows } = await worlds()
+      const timers = vi.spyOn(globalThis, 'setTimeout')
+      windows.made[0]!.emit('ready-to-show')
+      const noted = timers.mock.calls.filter(([, delay]) => delay === STARTED_AFTER_MS)
+      timers.mockRestore()
+      expect(noted).toHaveLength(1)
+      ;(noted[0]![0] as () => void)()
+      expect(readFileSync(starts, 'utf8')).toBe('0')
+      await vi.waitFor(() => expect(main.world.boxes).toContainEqual(expect.objectContaining({ message: t('move-app.message') })))
+    } finally {
+      electron.app.getPath = paths
+    }
   })
 })
