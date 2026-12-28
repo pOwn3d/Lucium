@@ -46,8 +46,10 @@ export function stateOf(seed: Seed): SidebarState {
 
 export class Device {
   state: SidebarState
-  readonly marks: MarkBook
+  marks: MarkBook
   readonly bases: BaseStore
+  /** The data folder of this device (its bases are there). */
+  readonly dir: string
   clock = NOW
   categories: Set<SyncCategory>
   locked = new Set<string>()
@@ -77,9 +79,9 @@ export class Device {
   ) {
     this.state = stateOf(seed)
     this.marks = new MarkBook(id)
-    const dir = tempDir('lucium-sync-device-')
-    mkdirSync(dir, { recursive: true })
-    this.bases = new BaseStore(join(dir))
+    this.dir = tempDir('lucium-sync-device-')
+    mkdirSync(this.dir, { recursive: true })
+    this.bases = new BaseStore(join(this.dir))
     this.categories = new Set(categories)
   }
 

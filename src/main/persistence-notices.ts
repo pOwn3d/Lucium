@@ -31,6 +31,10 @@ export type PersistenceNotice =
    * sits at the machine. `reason` is the sentence that says so. A box the user closes, not a toast that passes while nobody looks.
    */
   | { kind: 'lock-off'; reason: string }
+  /** The state was not read and something had been exchanged with other devices: that memory is forgotten, so that nothing is removed there (sync/state-guard.ts). */
+  | { kind: 'sync-restarted'; folder: boolean }
+  /** The same, but the memory could not be forgotten: the synchronisation is switched off. */
+  | { kind: 'sync-off' }
 
 type Listener = (notice: PersistenceNotice) => void
 
@@ -105,6 +109,12 @@ export function noticeDialog(notice: PersistenceNotice, newestCopy: number | nul
   if (notice.kind === 'lock-off') {
     return { message: t('persistence-notices.le-verrouillage-est-desactive'), detail: paragraphs(notice.reason, t('persistence-notices.vos-espaces-ne-sont-plus-proteges', { settingsPath: settingsPath('lock') })) }
   }
+  if (notice.kind === 'sync-restarted') {
+    const body = [t('persistence-notices.synchro-reprise-detail')]
+    if (notice.folder) body.push(t('persistence-notices.synchro-reprise-dossier'))
+    return { message: t('persistence-notices.synchro-reprise'), detail: paragraphs(...body) }
+  }
+  if (notice.kind === 'sync-off') return { message: t('persistence-notices.synchro-coupee'), detail: t('persistence-notices.synchro-coupee-detail') }
   switch (notice.kind) {
     case 'set-aside': {
       const values = { file: notice.file, reason: notice.reason, backup: notice.backup }

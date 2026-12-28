@@ -264,6 +264,15 @@ export class SyncStore {
   }
 
   /** A new identifier for the folder: the sequence starts again (it is the one of that identifier). */
+  /** What this Mac exchanged through the folder is forgotten: the next reading takes every file again, and this Mac writes a new file under a new identifier. */
+  forgetMacFolderExchanges(): void {
+    this.change((draft) => {
+      draft.macFolder.sealedId = null
+      draft.macFolder.sequence = 0
+      draft.macFolder.seen = {}
+    })
+  }
+
   setMacFolderIdentity(sealedId: string): void {
     this.change((draft) => {
       draft.macFolder.sealedId = sealedId

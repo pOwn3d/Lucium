@@ -11,6 +11,7 @@ import type { PlatformId } from '@shared/platform'
 import { reduce } from '@shared/sidebar'
 import type { ScryptParams } from '../export-crypto'
 import { MacSyncError, type MacSyncLimits } from '../mac-sync-file'
+import { takePersistenceNotices } from '../persistence-notices'
 import { tempDir } from '../temp-dir'
 import { BaseStore } from './bases'
 import { FolderCodeError, MARKS_DELAY_MS, MacFolderSync, folderFileName, nodeFolderFs, type FolderFs, type FolderRead, type FolderStatus, type FolderTimers } from './mac-folder'
@@ -19,6 +20,7 @@ import { MAX_INVALID_PROOFS, REFUSAL_MS } from './limits'
 import { MarkStore } from './mark-store'
 import type { SecretBox } from './secret-box'
 import { NOW, stateOf, type Seed } from './session-rig.test-support'
+import { guardSyncMemory } from './state-guard'
 import { SyncStore } from './sync-store'
 
 const CHEAP: ScryptParams = { N: 2 ** 14, r: 8, p: 1 }
@@ -85,7 +87,7 @@ class Mac {
   duringSeal: (() => void) | null = null
 
   constructor(
-    readonly id: string,
+    public id: string,
     seed: Seed,
     readonly shared: string,
     public machine = id,
@@ -97,8 +99,9 @@ class Mac {
     this.folder = this.make(fs)
   }
 
-  make(fs: FolderFs = nodeFolderFs): MacFolderSync {
+  make(fs: FolderFs = nodeFolderFs, stateHeld = false): MacFolderSync {
     return new MacFolderSync({
+      stateHeld,
       store: this.store,
       // The keychain of the machine as it is at each call: a test changes `machine` while a key is being derived.
       box: { available: () => true, seal: (plain) => keychainOf(this.machine).seal(plain), open: (sealed) => keychainOf(this.machine).open(sealed) },
@@ -1364,5 +1367,62 @@ describe('a folder that keeps refusing (card 2019)', () => {
     a.folder.setEnabled(true)
     await vi.waitFor(() => expect(a.folder.status().state).toBe('failed'))
     expect(a.folder.status().stopped).toBeUndefined()
+  })
+})
+
+describe('a Mac whose state could not be read (card 2231)', () => {
+  /** Two Macs that have converged through the folder. */
+  async function converged(): Promise<[Mac, Mac, string]> {
+    const { folder } = sharedFolder()
+    const [a, b] = three(folder) as [Mac, Mac, Mac]
+    await a.join({ create: true })
+    await b.join({ create: false })
+    await a.read(NOW + 60_000)
+    await b.read(NOW + 120_000)
+    expect(a.view()).toEqual(b.view())
+    return [a, b, folder]
+  }
+
+  /** The next launch of `mac` over a fresh state: the guard of the launch, then a new object of the folder, the phrase typed again. */
+  async function relaunchFresh(mac: Mac, stateHeld = false): Promise<FolderStatus> {
+    mac.folder.dispose()
+    // A new process: no timer of the last run is left (the hand timers of this bench outlive the object).
+    mac.timers.pending.clear()
+    mac.state = stateOf({ spaces: [{ id: 'fresh', name: 'Perso' }] })
+    guardSyncMemory({ userData: mac.data, store: mac.store, statePath: join(mac.data, 'state.json'), loaded: { readable: false, state: mac.state } })
+    mac.id = `${mac.id}-again`
+    mac.clock = NOW + 200_000
+    mac.folder = mac.make(nodeFolderFs, stateHeld)
+    mac.folder.start()
+    mac.folder.setPassphrase(PHRASE, { create: false })
+    return mac.folder.readNow()
+  }
+
+  it('removes nothing from the other Mac, and takes back what the folder has', async () => {
+    const [a, b] = await converged()
+    const before = b.state.tabs.map((tab) => tab.id).sort()
+    await relaunchFresh(a)
+    await b.read(NOW + 260_000)
+    expect(b.state.tabs.map((tab) => tab.id).sort()).toEqual(before)
+    expect(a.state.tabs.map((tab) => tab.id).sort()).toEqual(before)
+    takePersistenceNotices()
+  })
+
+  it('reads and writes nothing while the state is held', async () => {
+    const [a, , folder] = await converged()
+    const files = readdirSync(folder).sort()
+    const book = join(a.data, 'mac-folder-marks.json')
+    const status = await relaunchFresh(a, true)
+    // Nothing follows the held state either: the book stays the one of the guard, which holds no entity this state was given since.
+    const marked = readFileSync(book, 'utf8')
+    a.clock = NOW + 210_000
+    a.state = stateOf({ spaces: [{ id: 'later' }] })
+    for (const listener of [...a.listeners]) listener()
+    a.timers.runDelay(MARKS_DELAY_MS)
+    expect(readFileSync(book, 'utf8')).toBe(marked)
+    expect(status).toMatchObject({ state: 'failed', code: 'state-held' })
+    expect(readdirSync(folder).sort()).toEqual(files)
+    expect(a.state.tabs).toEqual([])
+    takePersistenceNotices()
   })
 })

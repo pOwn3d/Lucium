@@ -150,6 +150,19 @@ export class MarkBook {
     this.pruneAdopted()
   }
 
+  /**
+   * A book that holds the state as it is and claims none of it: every field and list has the zero mark, so whatever another device says of the same thing wins, and
+   * no tombstone says anything went. For a state that is not the person's (state-guard.ts): it must not count as their last gesture.
+   */
+  static unspoken(device: string, view: TrackedView): MarkBook {
+    const entities: MarksFile['entities'] = {}
+    for (const [kind, byId] of Object.entries(view.entities)) {
+      entities[kind] = Object.fromEntries(Object.entries(byId).map(([id, fields]) => [id, Object.fromEntries(Object.entries(fields).map(([name, value]) => [name, { hash: hashOf(value), stamp: ZERO_STAMP }]))]))
+    }
+    const orders = Object.fromEntries(Object.entries(view.order).map(([key, ids]) => [key, { hash: hashOf(ids), stamp: ZERO_STAMP }]))
+    return new MarkBook(device, { version: MARKS_VERSION, clock: { ms: 0, counter: 0 }, entities, tombstones: {}, orders })
+  }
+
   /** An adopted tab that left the shared set (closed, pinned, taken out) is no longer adopted: if it comes back, it is a new tab of this device. */
   private pruneAdopted(): void {
     const shared = this.entities[TODAY_TAB_KIND]

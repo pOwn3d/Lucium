@@ -17,6 +17,7 @@ import {
   buildRecordOf,
   buildRecordProblems,
   changelogHeadingProblem,
+  staleSafeListsProblem,
   engineRunProblems,
   journalLine,
   readBuildRecord,
@@ -537,5 +538,23 @@ describe('the changelogs of the repository', () => {
   it('go back in time from the top: no version is dated before the one under it', () => {
     const dates = english.slice(1).map((heading) => heading.rest.replace(/^- /, ''))
     expect(dates).toEqual([...dates].sort().reverse())
+  })
+})
+
+describe('the lists of Safe browsing of a version', () => {
+  const log = '## [0.3.0] - 2026-11-20\r\n'
+  const made = (builtAt: unknown): string => JSON.stringify({ builtAt })
+
+  it('takes lists made in the three days before the date of the version, or after it', () => {
+    for (const day of ['2026-11-17', '2026-11-20', '2026-11-22']) expect(staleSafeListsProblem(made(day), log, '0.3.0')).toBeNull()
+  })
+
+  it('refuses older lists, and ones that do not say when they were made', () => {
+    expect(staleSafeListsProblem(made('2026-11-16'), log, '0.3.0')).toMatch(/4 days before the date of 0\.3\.0 \(3 at most\)/)
+    for (const sources of [made(undefined), made('yesterday'), 'not json']) expect(staleSafeListsProblem(sources, log, '0.3.0')).toMatch(/does not say when/)
+  })
+
+  it('refuses a version the changelog does not date', () => {
+    expect(staleSafeListsProblem(made('2026-11-20'), '## [0.3.0] - Unreleased\n', '0.3.0')).toMatch(/gives no date/)
   })
 })
