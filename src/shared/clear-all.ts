@@ -73,10 +73,10 @@ export function clearAllPrompt(state: SidebarState, profileId: string, kind: Cle
   if (kind === 'identity') parts.push(t('clear-all.les-onglets-de-ce-profil-se-ferment-et-une-nouvelle'))
   else parts.push(t('clear-all.les-onglets-ouverts-se-rechargent'))
   parts.push(t('clear-all.les-conteneurs-ne-sont-pas-effaces'))
-  // A new identity empties the archive of the profile (identityActions); the plain erasure does not.
+  parts.push(t('clear-all.l-archive-est-effacee'))
   if (kind === 'everything') parts.push(t('clear-all.ce-qui-reste'))
   parts.push(t('clear-all.les-copies-du-profil-sont-supprimees'))
-  if (kind === 'identity') parts.push(t('clear-all.les-copies-illisibles-sont-supprimees'))
+  parts.push(t('clear-all.les-copies-illisibles-sont-supprimees'))
   if (several) parts.push(t('clear-all.effacer-tous-les-profils-etend-l-effacement'))
   return { message, detail: parts.join('\n\n') }
 }

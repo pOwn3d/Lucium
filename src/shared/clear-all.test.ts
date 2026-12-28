@@ -91,12 +91,13 @@ describe('the confirmation', () => {
     expect(identity.message).toBe(frenchSpaces('Nouvelle identité ?'))
     expect(identity.detail).toContain('se ferment')
     expect(identity.detail).not.toContain('s’actualisent')
-    // A new identity also removes the copies of the state that can no longer be read; « tout effacer » keeps them.
-    expect(identity.detail).toContain('illisibles')
-    expect(clearAllPrompt(single, 'default', 'everything').detail).not.toContain('illisibles')
-    // What the plain erasure leaves is said; a new identity empties the archive, and does not say it stays.
-    expect(clearAllPrompt(single, 'default', 'everything').detail).toContain('archive des onglets fermés')
-    expect(identity.detail).not.toContain('archive des onglets fermés')
+    // Both empty the archive and remove the copies of the state that can no longer be read, and say that nothing restores them.
+    for (const kind of ['everything', 'identity'] as const) {
+      const { detail } = clearAllPrompt(single, 'default', kind)
+      expect(detail).toContain('illisibles')
+      expect(detail).toContain('L’archive des onglets fermés est effacée')
+      expect(detail).toContain('rien ne pourra les restaurer')
+    }
   })
 })
 
