@@ -350,6 +350,9 @@ export function OverlayHost() {
       case 'settings':
         // The Settings window is a window of its own: the overlay never receives this request.
         return null
+      case 'extensions':
+        // The Extensions page is a tab (browser-overlay.ts): the overlay never receives this request.
+        return null
       case 'boost':
         return <BoostEditor key={version} host={request.host} id={request.id} zap={request.zap === true} />
       case 'peek':

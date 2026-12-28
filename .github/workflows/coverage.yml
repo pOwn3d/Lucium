@@ -1,0 +1,34 @@
+name: Coverage
+
+# Once a week, the unit tests with their coverage, and the lines covered of each folder on the page of the run, so that an area that goes back is seen.
+# No threshold and not a required check (vitest.config.mts). Nothing is uploaded and no secret is read.
+
+on:
+  schedule:
+    - cron: '23 3 * * 1'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: coverage-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  coverage:
+    name: Coverage by folder
+    runs-on: macos-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Unit tests with coverage
+        run: pnpm test:coverage
+      - name: By folder
+        # Also after a failed test: the report is written all the same (reportOnFailure).
+        if: ${{ !cancelled() }}
+        run: node scripts/coverage-by-folder.mjs >> "$GITHUB_STEP_SUMMARY"

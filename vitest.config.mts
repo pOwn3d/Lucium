@@ -1,5 +1,8 @@
+import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { configDefaults, defineConfig } from 'vitest/config'
+
+const releaseTools = JSON.parse(readFileSync(new URL('./src/main/release-tools.json', import.meta.url), 'utf8')) as string[]
 
 export default defineConfig({
   resolve: { alias: { '@shared': fileURLToPath(new URL('./src/shared', import.meta.url)) } },
@@ -17,12 +20,12 @@ export default defineConfig({
     // A measured run is several times slower: the tests keep their logic and get more time, so that the measure does not fail on the clock.
     ...(process.argv.includes('--coverage') ? { testTimeout: 60_000 } : {}),
     // `pnpm test:coverage`: which lines of the product the unit tests run. Measured on the product only: the tests, their supports, the engine
-    // suites (they need a real Electron), the witnesses of the linter and the code of other projects are left out. A file no test imports counts too, at zero.
+    // suites (they need a real Electron), the release tools of src/main, the witnesses of the linter and the code of other projects are left out. A file no test imports counts too, at zero.
     // No threshold: the figure is there to find the code nothing runs, not to be reached with tests that prove nothing.
     coverage: {
       provider: 'v8',
       include: ['src/**/*.{ts,tsx}'],
-      exclude: ['src/**/*.test.{ts,tsx}', 'src/**/*test-support.ts', 'src/main/smoke*.ts', 'src/main/translate/vendor/**', 'src/**/*.d.ts', 'src/**/lint-witness.ts'],
+      exclude: ['src/**/*.test.{ts,tsx}', 'src/**/*test-support.ts', 'src/main/smoke*.ts', 'src/main/translate/vendor/**', 'src/**/*.d.ts', 'src/**/lint-witness.ts', ...releaseTools.map((tool) => `src/main/${tool}.ts`)],
       reporter: ['text-summary', 'json-summary', 'html'],
       reportsDirectory: 'coverage',
       // The figure is wanted even when a test fails: a measured run is slower, and a test close to its time limit can pass it.

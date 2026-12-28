@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { FilterListSpec } from '@shared/filter-lists'
 import { ListStore } from './list-store'
 import { updateList, type FetchLike, type UpdateContext } from './list-updater'
-import { listText, startTestServer, type TestServer } from './test-server'
+import { listText, startTestServer, type TestServer } from './test-server.test-support'
 
 let server: TestServer
 let dir: string
