@@ -183,7 +183,10 @@ extension BrowserModel {
     func releasePrivateStoreIfUnused() {
         guard privateStore != nil else { return }
         let stillShown = webViews.keys.contains { id in state.tabs.first { $0.id == id }?.isPrivate == true }
-        if !stillShown { privateStore = nil }
+        if !stillShown {
+            privateStore = nil
+            downloads.forgetPrivate()
+        }
     }
 
     /// Closes every private tab: the person leaves the private browsing in one gesture.

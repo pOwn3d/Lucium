@@ -28,11 +28,11 @@ final class LocalizationTests: XCTestCase {
     /// The start page is drawn by SwiftUI and reads its three texts from the catalogue: the sentence at its foot is the one the project lead chose.
     func testTheStartPageSentencesAreInBothLanguages() throws {
         func text(_ key: String, _ language: String) throws -> String { String(localized: String.LocalizationValue(key), bundle: try bundle(language)) }
-        XCTAssertEqual(try text("start.privacy", "fr"), "Rien ne quitte cet appareil.")
-        XCTAssertEqual(try text("start.privacy", "en"), "Nothing leaves this device.")
+        XCTAssertEqual(try text("start.privacy", "fr"), "Lucium garde vos données sur cet appareil.")
+        XCTAssertEqual(try text("start.privacy", "en"), "Lucium keeps your data on this device.")
         // With the synchronisation on and a Mac paired, the one exception is said where the person reads it (decision of the project lead, 18 November 2026).
-        XCTAssertEqual(try text("start.privacy.sync", "fr"), "Rien ne quitte cet appareil, sauf vers votre Mac, sur votre réseau.")
-        XCTAssertEqual(try text("start.privacy.sync", "en"), "Nothing leaves this device, except to your Mac, on your network.")
+        XCTAssertEqual(try text("start.privacy.sync", "fr"), "Lucium garde vos données sur cet appareil, et ne les copie que vers votre Mac, sur votre réseau.")
+        XCTAssertEqual(try text("start.privacy.sync", "en"), "Lucium keeps your data on this device, and copies them only to your Mac, on your network.")
         // The page reads the sentence that matches what is true, by the key the logic of LuciumKit chose.
         XCTAssertEqual(StartView.privacyKey(for: StartPageContent.privacyNote(synchronizing: false)), "start.privacy")
         XCTAssertEqual(StartView.privacyKey(for: StartPageContent.privacyNote(synchronizing: true)), "start.privacy.sync")

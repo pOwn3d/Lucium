@@ -34,6 +34,11 @@ extension BrowserModel {
         for list in attached { ContentBlocker.install(list, on: configuration) }
         navigationPolicy.configure(configuration)
         configuration.allowsInlineMediaPlayback = true
+        // The full screen of a player with its own buttons (what an iPad, served the desktop pages, meets on video sites).
+        configuration.preferences.isElementFullscreenEnabled = true
+        configuration.preferences.isFraudulentWebsiteWarningEnabled = deviceSwitches.warnFraudulentSites
+        let system = ProcessInfo.processInfo.operatingSystemVersion
+        configuration.applicationNameForUserAgent = BrowserIdentity.applicationName(major: system.majorVersion, minor: system.minorVersion)
         let view = WKWebView(frame: .zero, configuration: configuration)
         attachedBlockers[ObjectIdentifier(view)] = attached
         navigationPolicy.attach(to: view)

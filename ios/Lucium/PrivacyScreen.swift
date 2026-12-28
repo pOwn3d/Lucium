@@ -41,8 +41,28 @@ struct PrivacyForm: View {
                     Text(model.privacySettings.blockMode == .strict ? "privacy.mode.strict-help" : "privacy.mode.standard-help")
                     if model.blockerModeBusy { Text("privacy.mode.busy") }
                     Text(model.embedded == nil ? "privacy.blocker.lists.none" : "privacy.blocker.lists")
+                    // How old the lists are: they change with the application only.
+                    if let date = model.embedded?.registry.copyDate { Text("privacy.blocker.lists.date \(date.formatted(date: .abbreviated, time: .omitted))") }
                 }
                 .foregroundStyle(.secondaryText)
+            }
+            Section {
+                Toggle("privacy.fraud", isOn: $model.deviceSwitches.warnFraudulentSites).frame(minHeight: 44)
+            } footer: {
+                Text("privacy.fraud-help").foregroundStyle(.secondaryText)
+            }
+            Section {
+                Toggle("privacy.location", isOn: $model.deviceSwitches.allowLocation).frame(minHeight: 44)
+            } footer: {
+                Text("privacy.location-help").foregroundStyle(.secondaryText)
+            }
+            Section {
+                Toggle("privacy.apps", isOn: $model.deviceSwitches.openLinksInApps).frame(minHeight: 44)
+            } footer: {
+                Text("privacy.apps-help").foregroundStyle(.secondaryText)
+            }
+            Section {
+                NavigationLink { ClearDataScreen(model: model) } label: { Text("cleardata.title").frame(minHeight: 44) }
             }
             Section {
                 NavigationLink {

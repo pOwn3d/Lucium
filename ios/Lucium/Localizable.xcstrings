@@ -675,6 +675,226 @@
         }
       }
     },
+    "cleardata.action": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Borrar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Effacer"
+          }
+        }
+      }
+    },
+    "cleardata.confirm %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear the data of the profile %@?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Borrar los datos del perfil %@?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Effacer les données du profil %@ ?"
+          }
+        }
+      }
+    },
+    "cleardata.confirm.message": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This cannot be undone."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta acción no se puede deshacer."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette action est irréversible."
+          }
+        }
+      }
+    },
+    "cleardata.footer %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For the profile %@. Clearing the cookies signs you out of the sites."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para el perfil %@. Borrar las cookies cierra tus sesiones en los sitios."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pour le profil %@. Effacer les cookies vous déconnecte des sites."
+          }
+        }
+      }
+    },
+    "cleardata.kind.cache": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cache"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Caché"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cache"
+          }
+        }
+      }
+    },
+    "cleardata.kind.cookies": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cookies and site data"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cookies y datos de sitios"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cookies et données de sites"
+          }
+        }
+      }
+    },
+    "cleardata.kind.history": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "History"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Historial"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Historique"
+          }
+        }
+      }
+    },
+    "cleardata.period": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Period"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Periodo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Période"
+          }
+        }
+      }
+    },
+    "cleardata.sites": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sites with data"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sitios con datos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sites qui gardent des données"
+          }
+        }
+      }
+    },
+    "cleardata.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear browsing data"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Borrar datos de navegación"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Effacer les données de navigation"
+          }
+        }
+      }
+    },
     "command.add-favorite": {
       "localizations": {
         "en": {
@@ -2731,6 +2951,94 @@
           "stringUnit": {
             "state": "translated",
             "value": "oui"
+          }
+        }
+      }
+    },
+    "download.ask.action": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descargar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Télécharger"
+          }
+        }
+      }
+    },
+    "download.ask.message %@ %@ %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ from %2$@ (%3$@). It goes to the Files app, in the Downloads folder of Lucium."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ de %2$@ (%3$@). Irá a la app Archivos, carpeta Downloads de Lucium."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ depuis %2$@ (%3$@). Il ira dans l’app Fichiers, dossier Downloads de Lucium."
+          }
+        }
+      }
+    },
+    "download.ask.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download this file?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Descargar este archivo?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Télécharger ce fichier ?"
+          }
+        }
+      }
+    },
+    "download.ask.unknown-size": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "unknown size"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tamaño desconocido"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "taille inconnue"
           }
         }
       }
@@ -5227,6 +5535,50 @@
         }
       }
     },
+    "privacy.apps": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open links in their apps"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir los enlaces en sus apps"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir les liens dans leurs applications"
+          }
+        }
+      }
+    },
+    "privacy.apps-help": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off by default: a link stays in Lucium. When on, iOS may open the app that owns the site, except from a private tab."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desactivado por defecto: un enlace se queda en Lucium. Al activarlo, iOS puede abrir la app del sitio, salvo desde una pestaña privada."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Désactivé par défaut : un lien reste dans Lucium. Une fois activé, iOS peut ouvrir l’application du site, sauf depuis un onglet privé."
+          }
+        }
+      }
+    },
     "privacy.banners": {
       "localizations": {
         "en": {
@@ -5289,6 +5641,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Les listes sont dans l’application et ne sont jamais téléchargées ; leurs licences sont dans « Licences et crédits »."
+          }
+        }
+      }
+    },
+    "privacy.blocker.lists.date %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lists copied on %@. They change with the application only."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listas copiadas el %@. Solo cambian con la aplicación."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listes copiées le %@. Elles ne changent qu’avec l’application."
           }
         }
       }
@@ -5865,6 +6239,50 @@
         }
       }
     },
+    "privacy.fraud": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Warn about fraudulent sites"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avisar de sitios fraudulentos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avertir des sites frauduleux"
+          }
+        }
+      }
+    },
+    "privacy.fraud-help": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off by default. When on, the system checks the sites you visit against the list of a provider it chooses, which receives information about that visit."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desactivado por defecto. Al activarlo, el sistema compara los sitios que visitas con la lista de un proveedor que elige, que recibe información sobre la visita."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Désactivé par défaut. Une fois activé, le système compare les sites visités à la liste d’un fournisseur qu’il choisit, qui reçoit des informations sur la visite."
+          }
+        }
+      }
+    },
     "privacy.gpc": {
       "localizations": {
         "en": {
@@ -6125,6 +6543,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "Niveau de protection"
+          }
+        }
+      }
+    },
+    "privacy.location": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Let sites ask for my location"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permitir que los sitios pidan mi ubicación"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permettre aux sites de demander ma position"
+          }
+        }
+      }
+    },
+    "privacy.location-help": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off by default. When on, each site still has to ask you."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desactivado por defecto. Al activarlo, cada sitio todavía tiene que pedírtelo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Désactivé par défaut. Une fois activé, chaque site doit encore vous le demander."
           }
         }
       }
@@ -9124,19 +9586,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nothing leaves this device."
+            "value": "Lucium keeps your data on this device."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nada sale de este dispositivo."
+            "value": "Lucium guarda tus datos en este dispositivo."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rien ne quitte cet appareil."
+            "value": "Lucium garde vos données sur cet appareil."
           }
         }
       }
@@ -9146,19 +9608,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nothing leaves this device, except to your Mac, on your network."
+            "value": "Lucium keeps your data on this device, and copies them only to your Mac, on your network."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nada sale de este dispositivo, salvo hacia tu Mac, en tu red."
+            "value": "Lucium guarda tus datos en este dispositivo y solo los copia a tu Mac, en tu red."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rien ne quitte cet appareil, sauf vers votre Mac, sur votre réseau."
+            "value": "Lucium garde vos données sur cet appareil, et ne les copie que vers votre Mac, sur votre réseau."
           }
         }
       }

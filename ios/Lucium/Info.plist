@@ -14,6 +14,11 @@
 	     requires this key to stay false. -->
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<!-- A sound or a video a page plays goes on in the background, like in any browser (`LuciumApp`). -->
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>audio</string>
+	</array>
 	<key>UIFileSharingEnabled</key>
 	<true/>
 	<key>LSSupportsOpeningDocumentsInPlace</key>

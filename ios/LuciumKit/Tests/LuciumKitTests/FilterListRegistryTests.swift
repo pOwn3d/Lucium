@@ -96,3 +96,16 @@ struct FilterListRegistryTests {
         #expect(registry.problems == ["sample: sample.network.json has 150001 rules"])
     }
 }
+
+@Suite("The date the blocker's lists are from")
+struct FilterListCopyDateTests {
+    @Test func isTheOldestCopy() throws {
+        let one = try FilterListRegistry.decode(registryJSON())
+        let older = String(decoding: registryJSON(), as: UTF8.self)
+            .replacingOccurrences(of: #""id": "sample""#, with: #""id": "older""#)
+            .replacingOccurrences(of: "2026-11-17T20:00:00Z", with: "2026-09-01T00:00:00Z")
+        let other = try #require(try FilterListRegistry.decode(Data(older.utf8)).lists.first)
+        let both = FilterListRegistry(schema: 1, generatedAt: one.generatedAt, lists: one.lists + [other])
+        #expect(both.copyDate == other.fetchedDate)
+    }
+}

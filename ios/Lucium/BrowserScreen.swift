@@ -57,6 +57,7 @@ struct BrowserScreen: View {
                     .preferredColorScheme(model.forcedColorScheme)
             }
             .modifier(SiteDataFlow(model: model))
+            .modifier(DownloadQuestionFlow(downloads: model.downloads))
             .sheet(isPresented: Binding(get: { model.downloads.sheetShown && !model.usesSidebar }, set: { model.downloads.sheetShown = $0 })) {
                 DownloadsSheet(downloads: model.downloads)
                     .preferredColorScheme(model.forcedColorScheme)
@@ -171,5 +172,30 @@ struct PageArea: View {
         } else {
             Color(.systemBackground)  // until the blocker is ready no page is made, so that none loads unfiltered
         }
+    }
+}
+
+/// The question before a download: its name, where it comes from and its size.
+private struct DownloadQuestionFlow: ViewModifier {
+    let downloads: DownloadsModel
+
+    func body(content: Content) -> some View {
+        content.adaptiveAlert(Text("download.ask.title"), presenting: presented, close: "tabs.cancel",
+                              choices: { _ in [DialogChoice(Text("download.ask.action")) { downloads.answer(true) }] },
+                              message: { _ in message })
+    }
+
+    private var presented: Binding<DownloadQuestion?> {
+        Binding(get: { downloads.question }, set: { value in
+            guard value == nil, let asked = downloads.question else { return }
+            // A dialog that goes away without a choice is a no. Answered on the next turn: the button that closed it runs its action first.
+            Task { @MainActor in if downloads.question == asked { downloads.answer(false) } }
+        })
+    }
+
+    private var message: Text {
+        guard let question = downloads.question else { return Text(verbatim: "") }
+        let size = question.bytes.map { $0.formatted(.byteCount(style: .file)) } ?? String(localized: "download.ask.unknown-size")
+        return Text("download.ask.message \(question.name) \(HostLines.unbroken(question.host)) \(size)")
     }
 }

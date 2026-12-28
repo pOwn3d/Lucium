@@ -67,6 +67,28 @@
         }
       }
     },
+    "NSLocationWhenInUseUsageDescription": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lucium gives your location to a website only when you turned it on and allowed that website."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lucium solo da tu ubicación a un sitio web si lo has activado y lo has permitido para ese sitio."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lucium ne donne votre position à un site que si vous l’avez activé et autorisé pour ce site."
+          }
+        }
+      }
+    },
     "NSMicrophoneUsageDescription": {
       "localizations": {
         "en": {
@@ -85,6 +107,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lucium utilise le micro pour un site seulement quand vous l’autorisez."
+          }
+        }
+      }
+    },
+    "NSPhotoLibraryAddUsageDescription": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lucium adds to your photos the pictures you choose to save from a page."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lucium añade a tus fotos las imágenes que decides guardar desde una página."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lucium ajoute à vos photos les images que vous choisissez d’enregistrer depuis une page."
           }
         }
       }

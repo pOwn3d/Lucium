@@ -69,13 +69,16 @@ final class PrivacyNavigation: NSObject, WKNavigationDelegate {
 
     /// The scripts every web view carries. They are put back whole when a setting changes: `WKUserContentController` can only remove all of
     /// its scripts, so whatever else wants one (the YouTube and cookie-banner scripts, later) is added here too.
-    static func installScripts(on controller: WKUserContentController, options: PrivacyOptions) {
+    static func installScripts(on controller: WKUserContentController, options: PrivacyOptions, allowLocation: Bool = false) {
         // The page guard's script (`PageGuard`) is the plan of the page that is on its way: it stays, the others are put back.
         let pageGuard = controller.userScripts.filter { $0.source.hasPrefix(PageGuard.marker) }
         controller.removeAllUserScripts()
         for script in pageGuard { controller.addUserScript(script) }
         if options.globalPrivacyControl {
             controller.addUserScript(WKUserScript(source: gpcScript, injectionTime: .atDocumentStart, forMainFrameOnly: false))
+        }
+        if !allowLocation {
+            controller.addUserScript(WKUserScript(source: LocationRefusal.script, injectionTime: .atDocumentStart, forMainFrameOnly: false))
         }
     }
 
@@ -91,7 +94,7 @@ final class PrivacyNavigation: NSObject, WKNavigationDelegate {
 
     /// A web view that is about to be made: its configuration gets the scripts.
     func configure(_ configuration: WKWebViewConfiguration) {
-        Self.installScripts(on: configuration.userContentController, options: currentOptions)
+        Self.installScripts(on: configuration.userContentController, options: currentOptions, allowLocation: allowsLocation)
     }
 
     /// A web view that was just made.
@@ -99,8 +102,10 @@ final class PrivacyNavigation: NSObject, WKNavigationDelegate {
 
     /// The setting changed: the awake web views carry the new scripts from their next page on.
     func optionsChanged(on views: [WKWebView]) {
-        for view in views { Self.installScripts(on: view.configuration.userContentController, options: currentOptions) }
+        for view in views { Self.installScripts(on: view.configuration.userContentController, options: currentOptions, allowLocation: allowsLocation) }
     }
+
+    private var allowsLocation: Bool { model?.deviceSwitches.allowLocation ?? false }
 
     private var currentOptions: PrivacyOptions { model?.privacySettings.options ?? .none }
 
@@ -161,6 +166,19 @@ final class PrivacyNavigation: NSObject, WKNavigationDelegate {
         if action.shouldPerformDownload { return DownloadNavigation.policy(shouldPerformDownload: true, address: action.request.url) }
         guard let tab = tabId(of: webView), action.targetFrame?.isMainFrame == true, let url = action.request.url,
               let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https" else { return .allow }
+        // Another application claims some sites: unless the person allowed it, a link to another site is loaded by the application itself, which keeps it here.
+        if UniversalLinkRule.staysInBrowser(target: url, current: webView.url, linkActivated: action.navigationType == .linkActivated,
+                                            method: action.request.httpMethod ?? "GET", isPrivate: model?.isPrivate(tab: tab) ?? true,
+                                            openLinksInApps: model?.deviceSwitches.openLinksInApps ?? false) {
+            var kept = action.request
+            prepare(&kept, for: webView)
+            let target = PrivacyRules.rewriteNavigation(RewriteRequest(url: url.absoluteString, method: "GET"), options: currentOptions) { http in
+                upgrades.upgrade(page: tab, http: http)?.https
+            }
+            if let target, let rewritten = URL(string: target) { kept.url = rewritten }
+            Task { @MainActor [weak webView] in webView?.load(kept) }
+            return .cancel
+        }
         let address = url.absoluteString
         // The history holds the address that was loaded, which the rules already treated. A reload or a step back does not go through them again.
         if action.navigationType == .backForward || action.navigationType == .reload { return .allow }

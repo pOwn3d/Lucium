@@ -1,5 +1,6 @@
 import LuciumKit
 import SwiftUI
+import UIKit
 
 /// The lock (`LuciumKit.LockController` holds what is locked and asks the owner); this is what the browser does about it. A covered space has no
 /// tab on screen (`activeTab` is nil, which is also why no view is made for it), and the pages of every covered space are put to sleep: their views are
@@ -89,7 +90,9 @@ extension BrowserModel {
         case .background:
             lockOnLeaving()
             sync?.leftScreen()
-            Task { await enterBackground() }
+            // The system gives a few seconds more, so that the state is written and the downloads that are running finish or keep what they need.
+            let task = BackgroundWindow(downloads: downloads)
+            Task { await enterBackground(); await task.finish() }
         case .active:
             didBecomeActive()
             sync?.becameActive()
@@ -101,4 +104,34 @@ extension BrowserModel {
 
     /// Lucium is left: what is set to be locked is locked now, before anything else is done in the background.
     func lockOnLeaving() { lock?.lockAll() }
+}
+
+/// The time the system gives after the application left the screen. When it runs out, the running downloads are stopped with their resumption data.
+@MainActor
+private final class BackgroundWindow {
+    private var id = UIBackgroundTaskIdentifier.invalid
+    private let downloads: DownloadsModel
+
+    init(downloads: DownloadsModel) {
+        self.downloads = downloads
+        id = UIApplication.shared.beginBackgroundTask { [weak self] in
+            MainActor.assumeIsolated {
+                _ = Task { await self?.downloads.suspendRunning(); self?.end() }
+            }
+        }
+    }
+
+    /// Ends the window once nothing is downloading any more.
+    func finish() async {
+        while id != .invalid, downloads.list.runningCount > 0 {
+            do { try await Task.sleep(for: .seconds(1)) } catch { break }  // cancelled with the application
+        }
+        end()
+    }
+
+    private func end() {
+        guard id != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(id)
+        id = .invalid
+    }
 }

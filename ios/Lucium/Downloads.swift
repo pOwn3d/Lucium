@@ -24,7 +24,18 @@ final class DownloadsModel: NSObject, WKDownloadDelegate {
         }
     }
 
-    private(set) var list = DownloadList()
+    private(set) var list = DownloadList() {
+        didSet { if list != oldValue { write() } }
+    }
+    /// The file the person is asked about; nil when nothing waits for an answer.
+    private(set) var question: DownloadQuestion?
+    @ObservationIgnored private var questionAnswer: CheckedContinuation<Bool, Never>?
+    /// How the person is asked. The tests answer by themselves.
+    @ObservationIgnored var ask: (@MainActor (DownloadQuestion) async -> Bool)?
+    /// A web view of the profile of a space, to take up a download whose tab is gone.
+    @ObservationIgnored var viewForResume: (String) -> WKWebView? = { _ in nil }
+    /// Where the list and what a resumption needs are kept; nil: this run only.
+    @ObservationIgnored let storage: URL?
     /// Whether a space is covered by the lock (`BrowserModel` gives the real answer). The lines of a covered space are not shown anywhere.
     @ObservationIgnored var isCovered: (String) -> Bool = { _ in false }
     var sheetShown = false
@@ -51,10 +62,89 @@ final class DownloadsModel: NSObject, WKDownloadDelegate {
     @ObservationIgnored private var announceTask: Task<Void, Never>?
     @ObservationIgnored private let announceFor: Duration
 
-    init(directory: URL, announceFor: Duration = .seconds(5)) {
+    init(directory: URL, storage: URL? = nil, announceFor: Duration = .seconds(5)) {
         self.directory = directory
+        self.storage = storage
         self.announceFor = announceFor
         super.init()
+        restore()
+    }
+
+    // MARK: Asking
+
+    /// The answer of the person to the question on screen.
+    func answer(_ yes: Bool) {
+        question = nil
+        questionAnswer?.resume(returning: yes)
+        questionAnswer = nil
+    }
+
+    /// One question at a time: a file that comes while another waits for its answer is refused, so a page cannot pile them up.
+    private func confirmed(_ next: DownloadQuestion) async -> Bool {
+        if let ask { return await ask(next) }
+        guard question == nil else { return false }
+        return await withCheckedContinuation { continuation in
+            question = next
+            questionAnswer = continuation
+        }
+    }
+
+    // MARK: What is kept
+
+    private var listFile: URL? { storage?.appending(path: "downloads.json") }
+    private func resumeFile(_ id: String) -> URL? { storage?.appending(path: "\(id).resume") }
+
+    private func restore() {
+        guard let listFile, FileManager.default.fileExists(atPath: listFile.path) else { return }
+        do {
+            let kept = try JSONDecoder().decode([DownloadItem].self, from: Data(contentsOf: listFile))
+            list = DownloadList(restoring: kept) { id in resumeFile(id).map { FileManager.default.fileExists(atPath: $0.path) } ?? false }
+        } catch {
+            report("the list of downloads cannot be read, it starts empty: \(error)")
+        }
+    }
+
+    private func write() {
+        guard let storage, let listFile else { return }
+        do {
+            try FileManager.default.createDirectory(at: storage, withIntermediateDirectories: true)
+            try JSONEncoder().encode(list.kept).write(to: listFile, options: .atomic)
+        } catch {
+            report("the list of downloads was not written: \(error)")
+        }
+    }
+
+    private func keep(resumeData data: Data, id: String) {
+        guard let storage, let file = resumeFile(id), list.item(id)?.isPrivate == false else { return }
+        do {
+            try FileManager.default.createDirectory(at: storage, withIntermediateDirectories: true)
+            try data.write(to: file, options: .atomic)
+        } catch {
+            report("what a download needs to resume was not written: \(error)")
+        }
+    }
+
+    private func forgetResumeData(_ id: String) {
+        guard let file = resumeFile(id), FileManager.default.fileExists(atPath: file.path) else { return }
+        do { try FileManager.default.removeItem(at: file) } catch { report("the resumption data of a download was not removed: \(error)") }
+    }
+
+    /// The last private tab is closed: nothing of what it downloaded stays in the list (the files stay where they were put).
+    func forgetPrivate() {
+        for item in list.items where item.isPrivate && item.phase == .running { cancel(item.id) }
+        list.forgetPrivate()
+    }
+
+    /// The application is about to be suspended for good: what runs is stopped with what a resumption needs, and kept.
+    func suspendRunning() async {
+        for (key, entry) in live where list.item(entry.id)?.phase == .running {
+            list.fail(id: entry.id, message: String(localized: "download.failed.connection-lost"), canResume: false)
+            let data = await entry.download.cancel()
+            guard let data else { removePartialFile(of: entry); discard(key); continue }
+            live[key]?.resumeData = data
+            keep(resumeData: data, id: entry.id)
+            list.canBeResumed(id: entry.id)
+        }
     }
 
     /// The folder of the downloads: the one the Files app shows.
@@ -118,13 +208,14 @@ final class DownloadsModel: NSObject, WKDownloadDelegate {
     // MARK: A download starts
 
     /// A navigation became a download (`didBecome`): the application takes it over. `spaceId` is the space of the page that asked.
-    func adopt(_ download: WKDownload, spaceId: String = "") {
+    func adopt(_ download: WKDownload, spaceId: String = "", isPrivate: Bool = false) {
         download.delegate = self
         let id = UUID().uuidString.lowercased()
         var entry = Live(id: id, download: download, origin: download.webView)
         entry.observers = observe(download.progress, id: id)
         live[ObjectIdentifier(download)] = entry
-        list.begin(id: id, source: AddressResolver.host(of: download.originalRequest?.url?.absoluteString ?? ""), spaceId: spaceId)
+        list.begin(id: id, source: AddressResolver.host(of: download.originalRequest?.url?.absoluteString ?? ""), spaceId: spaceId,
+                   isPrivate: isPrivate)
     }
 
     private func observe(_ progress: Progress, id: String) -> [NSKeyValueObservation] {
@@ -144,6 +235,13 @@ final class DownloadsModel: NSObject, WKDownloadDelegate {
         guard let entry = live[ObjectIdentifier(download)] else { return nil }
         // A resumption keeps the file it was writing.
         if let destination = entry.destination { return destination }
+        let name = FileNames.suggested(suggestedFilename, fallback: String(localized: "download.fallback-name"))
+        let wanted = DownloadQuestion(name: name, host: AddressResolver.host(of: response.url?.absoluteString ?? ""), expectedLength: response.expectedContentLength)
+        guard await confirmed(wanted) else {
+            discard(ObjectIdentifier(download))
+            list.remove(id: entry.id)
+            return nil
+        }
         do {
             let destination = try claim(suggestedFilename)
             live[ObjectIdentifier(download)]?.destination = destination
@@ -158,6 +256,7 @@ final class DownloadsModel: NSObject, WKDownloadDelegate {
     func downloadDidFinish(_ download: WKDownload) {
         guard let entry = live.removeValue(forKey: ObjectIdentifier(download)) else { return }
         list.finish(id: entry.id, size: entry.destination.flatMap(fileSize(of:)))
+        forgetResumeData(entry.id)
         if let name = list.item(entry.id)?.fileName { release(name) }
         announce(entry.id)
     }
@@ -167,7 +266,8 @@ final class DownloadsModel: NSObject, WKDownloadDelegate {
         guard let entry = live[key] else { return }
         // A line that already ended (cancelled by the person) is not told again: WebKit reports the cancellation as a failure.
         guard list.item(entry.id)?.phase == .running else { discard(key); return }
-        let canResume = resumeData != nil && entry.origin != nil
+        let canResume = resumeData != nil
+        if let resumeData { keep(resumeData: resumeData, id: entry.id) }
         live[key]?.resumeData = canResume ? resumeData : nil
         list.fail(id: entry.id, message: Self.failureMessage(error), canResume: canResume)
         print("[downloads] \(entry.destination?.lastPathComponent ?? "a download") failed: \(error)")
@@ -189,14 +289,20 @@ final class DownloadsModel: NSObject, WKDownloadDelegate {
 
     /// Starts a failed download again from what was received, in the same line.
     func resume(_ id: String) async {
-        guard let key = live.first(where: { $0.value.id == id })?.key, let entry = live[key], let data = entry.resumeData, let origin = entry.origin,
-              list.item(id)?.phase == .failed else { return }
+        guard let item = list.item(id), item.phase == .failed else { return }
+        let held = live.first(where: { $0.value.id == id })
+        var data = held?.value.resumeData
+        if data == nil, let file = resumeFile(id), FileManager.default.fileExists(atPath: file.path) {
+            do { data = try Data(contentsOf: file) } catch { report("what the download needs to resume cannot be read: \(error)") }
+        }
+        // The tab the download came from, else a page of the same profile: WebKit resumes from the cookies of that view.
+        guard let data, let origin = held?.value.origin ?? viewForResume(item.spaceId) else { return }
         list.resumed(id: id)
-        live[key] = nil
+        if let held { live[held.key] = nil }
         let download = await origin.resumeDownload(fromResumeData: data)
         download.delegate = self
         var next = Live(id: id, download: download, origin: origin)
-        next.destination = entry.destination
+        next.destination = held?.value.destination ?? inside(item.fileName)
         next.observers = observe(download.progress, id: id)
         live[ObjectIdentifier(download)] = next
     }
@@ -207,7 +313,14 @@ final class DownloadsModel: NSObject, WKDownloadDelegate {
             removePartialFile(of: entry)
             discard(key)
         }
-        if let item = list.item(id) { release(item.fileName) }
+        if let item = list.item(id) {
+            release(item.fileName)
+            // The partial file of a line of an earlier run, which nothing holds any more.
+            if item.phase == .failed, let url = inside(item.fileName), FileManager.default.fileExists(atPath: url.path) {
+                do { try FileManager.default.removeItem(at: url) } catch { report("the partial file \(item.fileName) was not removed: \(error)") }
+            }
+        }
+        forgetResumeData(id)
         list.remove(id: id)
     }
 

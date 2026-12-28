@@ -1,5 +1,6 @@
 import LuciumKit
 import SwiftUI
+import WebKit
 
 /// What the settings screen reads and changes on the model (docs/ios.md, "Les réglages"). The rules are in `LuciumKit` (`SettingsLayout`,
 /// `chooseSearchEngine`), proved there; this is the part that keeps the state and tells the screen.
@@ -8,6 +9,14 @@ extension BrowserModel {
     func openSettings(on row: SettingsRow? = nil) {
         settingsStart = row
         settingsShown = true
+    }
+
+    /// The switches of this phone changed: written at once, and the awake pages take them from their next load on.
+    func deviceSwitchesChanged() {
+        for view in webViews.values { view.configuration.preferences.isFraudulentWebsiteWarningEnabled = deviceSwitches.warnFraudulentSites }
+        navigationPolicy.optionsChanged(on: Array(webViews.values))
+        guard let switchesFile else { return }
+        do { try deviceSwitches.save(to: switchesFile) } catch { report(.state, "the switches of this device were not written: \(error)") }
     }
 
     /// The profile the settings of the navigation are about: the one of the space on screen.

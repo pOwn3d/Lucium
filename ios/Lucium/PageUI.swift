@@ -59,6 +59,8 @@ final class PageUI: NSObject, WKUIDelegate {
 }
 
 extension BrowserModel {
+    func isPrivate(tab id: String) -> Bool { state.tabs.first { $0.id == id }?.isPrivate == true }
+
     /// The tab a web view belongs to.
     func tabId(of view: WKWebView) -> String? { webViews.first { $0.value === view }?.key }
 

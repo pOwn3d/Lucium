@@ -87,6 +87,9 @@ public struct FilterListRegistry: Codable, Equatable, Sendable {
         case incomplete([String])
     }
 
+    /// The date of the oldest copy among the lists: what the person is told the blocker dates from. Nil when no list carries a date that reads.
+    public var copyDate: Date? { lists.compactMap(\.fetchedDate).min() }
+
     /// Reads a registry and refuses one that does not say where every list comes from.
     public static func decode(_ data: Data) throws -> FilterListRegistry {
         let registry = try JSONDecoder().decode(FilterListRegistry.self, from: data)

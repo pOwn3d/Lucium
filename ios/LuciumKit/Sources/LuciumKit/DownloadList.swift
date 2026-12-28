@@ -1,8 +1,8 @@
 import Foundation
 
 /// One line of the list of downloads.
-public struct DownloadItem: Equatable, Identifiable, Sendable {
-    public enum Phase: Equatable, Sendable { case running, finished, failed, cancelled }
+public struct DownloadItem: Equatable, Identifiable, Codable, Sendable {
+    public enum Phase: String, Equatable, Codable, Sendable { case running, finished, failed, cancelled }
 
     public let id: String
     /// The name of the file in the downloads folder; empty until the destination is chosen.
@@ -20,6 +20,8 @@ public struct DownloadItem: Equatable, Identifiable, Sendable {
     public var failure: String?
     /// Whether WebKit gave back what a resumption needs.
     public var canResume: Bool
+    /// Asked by a private tab: the line is never written to disk and goes with the last private tab.
+    public var isPrivate = false
 
     /// How far the download is, from 0 to 1; `nil` while the size is unknown.
     public var fraction: Double? {
@@ -46,10 +48,10 @@ public struct DownloadList: Equatable, Sendable {
     public var hasEnded: Bool { items.contains { $0.phase != .running } }
 
     /// A download starts: it goes to the top.
-    public mutating func begin(id: String, source: String, spaceId: String = "") {
+    public mutating func begin(id: String, source: String, spaceId: String = "", isPrivate: Bool = false) {
         guard item(id) == nil else { return }
         items.insert(DownloadItem(id: id, fileName: "", source: source, spaceId: spaceId, phase: .running, receivedBytes: 0, totalBytes: 0, failure: nil,
-                                  canResume: false), at: 0)
+                                  canResume: false, isPrivate: isPrivate), at: 0)
     }
 
     /// The lines the person may see: those of the spaces `isCovered` does not name. Everything that shows downloads reads this, never `items`.
@@ -103,6 +105,29 @@ public struct DownloadList: Equatable, Sendable {
         items[index].phase = .running
         items[index].failure = nil
         items[index].canResume = false
+    }
+
+    /// The lines of private tabs go (the last private tab was closed).
+    public mutating func forgetPrivate() { items.removeAll { $0.isPrivate } }
+
+    /// What is written to disk: nothing of a private tab.
+    public var kept: [DownloadItem] { items.filter { !$0.isPrivate } }
+
+    /// The list of a previous run. A line that was running then did not survive it: it failed, and can be taken up again only when `resumable` holds
+    /// what a resumption needs.
+    public init(restoring kept: [DownloadItem], resumable: (String) -> Bool) {
+        items = kept.filter { !$0.isPrivate }.map { line in
+            var line = line
+            if line.phase == .running { line.phase = .failed }
+            line.canResume = line.phase == .failed && resumable(line.id)
+            return line
+        }
+    }
+
+    /// A failed line has what a resumption needs.
+    public mutating func canBeResumed(id: String) {
+        guard let index = items.firstIndex(where: { $0.id == id }), items[index].phase == .failed else { return }
+        items[index].canResume = true
     }
 
     public mutating func remove(id: String) { items.removeAll { $0.id == id } }

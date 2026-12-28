@@ -51,6 +51,11 @@ final class BrowserModel {
         set { sidebarPreference.set(newValue, portrait: padPortrait) }
     }
     @ObservationIgnored let sidebarFile: URL?
+    /// The switches of this phone only (`DeviceSwitches`), in a file next to the sidebar's choice.
+    var deviceSwitches = DeviceSwitches() {
+        didSet { if deviceSwitches != oldValue { deviceSwitchesChanged() } }
+    }
+    @ObservationIgnored let switchesFile: URL?
     /// The row of the two-column settings last looked at, reopened the next time.
     var settingsLastRow = SettingsRow.searchEngine
     /// The settings screen (`SettingsScreen`), opened by the gear of the bottom bar and of the iPad's sidebar, and the page it opens on (the list when nil).
@@ -181,7 +186,10 @@ final class BrowserModel {
         self.isPhone = isPhone
         self.sidebarFile = sidebarFile
         sidebarPreference = Self.sidebarPreference(in: sidebarFile)
-        self.downloads = DownloadsModel(directory: downloadsDirectory)
+        switchesFile = sidebarFile?.deletingLastPathComponent().appending(path: "device-switches.json")
+        deviceSwitches = switchesFile.map(DeviceSwitches.load(from:)) ?? DeviceSwitches()
+        self.downloads = DownloadsModel(directory: downloadsDirectory,
+                                        storage: sidebarFile?.deletingLastPathComponent().appending(path: "downloads", directoryHint: .isDirectory))
         let initial = state.consistent() ?? Self.defaultState()
         self.state = initial
         unreadableLibraryEntries = initial.unreadableLibraryEntries
@@ -208,6 +216,11 @@ final class BrowserModel {
         navigationPolicy.model = self
         pageUI.model = self
         downloads.isCovered = { [weak self] space in self?.lock?.covers(space: space) ?? false }
+        downloads.viewForResume = { [weak self] space in
+            guard let self, let view = webView, let shown = activeTab, !shown.isPrivate,
+                  state.spaces.first(where: { $0.id == space })?.profileId == activeSpace.profileId else { return nil }
+            return view
+        }
     }
 
     var spaces: [Space] { state.spaces }
