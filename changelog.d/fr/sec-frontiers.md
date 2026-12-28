@@ -6,3 +6,4 @@
 - **Caméra et micro** : ils sont désormais demandés et retenus séparément ; un oui au micro ne donne plus la caméra.
 - **Autorisations** : une réponse « cette fois » disparaît quand l’onglet passe à un autre site, une page refusée trois fois n’est plus interrogée, et une question système répondue trop vite ne vaut pas un oui.
 - **Sites dangereux** : « Continuer quand même » est sous « Avancé ».
+- **Pages de Lucium** : ni caméra, ni micro, ni position pour elles, quoi qui demande, et pas d’outils de développement dans l’application construite.

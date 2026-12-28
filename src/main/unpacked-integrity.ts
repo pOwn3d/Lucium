@@ -27,7 +27,11 @@ export interface UnpackedSeal {
 /** The header of this application is a few hundred kilobytes; a length that is not plausible is not read. */
 const HEADER_MAX_BYTES = 64 * 1024 * 1024
 
-/** A native module is signed after the archive is made, so its hash in the header is the one of the unsigned file: the system's signature check answers for it. */
+/**
+ * A native module is signed after the archive is made, so its hash in the header is the one of the unsigned file: it cannot be compared here.
+ * Nothing checks it at launch: the main process runs with library validation off (the Widevine module, docs/drm.md section 8), so what protects
+ * these files is the seal of the signed bundle that Gatekeeper reads and the right macOS asks to write into an installed application.
+ */
 const isSignedAfterPacking = (path: string): boolean => /\.(node|dylib)$/.test(path)
 
 /** The SHA-256 the header keeps of a file, lower case, or undefined. */

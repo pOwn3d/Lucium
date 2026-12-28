@@ -6,3 +6,4 @@
 - **Camera and microphone**: they are now asked and kept apart; a yes to the microphone no longer gives the camera.
 - **Permissions**: an answer given "this time" goes when the tab moves to another site, a page refused three times is no longer asked, and a system question answered too fast does not count as a yes.
 - **Dangerous sites**: "Continue anyway" is under "Advanced".
+- **Lucium’s own pages**: they are given no camera, microphone or position, whatever asks, and have no developer tools in the built application.

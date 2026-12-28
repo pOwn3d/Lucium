@@ -4,6 +4,7 @@
 // is recorded, written to disk or sent. Built by default; LUCIUM_ANNOTATE=0 turns it off, from the sources or in a smoke run only (main/index.ts).
 
 import { BrowserWindow, app, desktopCapturer, globalShortcut, ipcMain, session, systemPreferences, webContents, type IpcMainEvent, type IpcMainInvokeEvent, type WebContents } from 'electron'
+import { guardOwnSession } from '../engine/session-hooks'
 import {
   WINDOW_SHARE_CHANNEL,
   capturableWindows,
@@ -109,7 +110,9 @@ export class WindowShare {
 
   constructor(private readonly deps: WindowShareDeps) {
     // Only the page of the view is given the window that was chosen: not a frame inside it, nor another page that would live in its partition.
-    session.fromPartition(VIEW_PARTITION).setDisplayMediaRequestHandler((request, callback) => {
+    const own = session.fromPartition(VIEW_PARTITION)
+    guardOwnSession(own, ['display-capture'])
+    own.setDisplayMediaRequestHandler((request, callback) => {
       const source = sourceForView(this.source, request.frame, this.view !== null && !this.view.isDestroyed() ? this.view.webContents.mainFrame : null)
       callback(source ? { video: { id: source.id, name: source.name } } : null)
     })
