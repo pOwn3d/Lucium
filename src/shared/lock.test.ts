@@ -180,6 +180,7 @@ describe('cleanLockedSpaces and lockPhraseProblem', () => {
     expect(lockPhraseProblem('e\u0301'.repeat(4))).toBe(short)
     expect(lockPhraseProblem('x'.repeat(LOCK_PHRASE_MAX + 1))).toBe(frenchSpaces('La phrase du verrou est trop longue.'))
     expect(lockPhraseProblem(42)).toBe(frenchSpaces('La phrase du verrou est invalide.'))
+    expect(lockPhraseProblem('motdepasse123')).toMatch(/trop courante/)
   })
 })
 
