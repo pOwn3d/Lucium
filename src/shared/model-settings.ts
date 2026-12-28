@@ -109,6 +109,8 @@ export interface Settings {
   dragWindowFromToolbar: boolean
   /** Linux: the bar of menus stays in the window. Off by default: the menus are under the button ☰ and Alt shows the system's bar. */
   showMenuBar: boolean
+  /** Windows: the bar of menus stays in the window, centred on its first row. On by default; off, the menus are under the button ☰. */
+  windowsMenuBar: boolean
   /** The note under the command bar about suggestions being asked of the search engine was read and closed. */
   suggestionsNoticeSeen: boolean
   /**

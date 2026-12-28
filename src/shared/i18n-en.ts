@@ -2692,6 +2692,7 @@ export const en: Record<MessageKey, string> = {
   'gestures.rechercher-dans-la-page': 'Find in Page',
   'settings.toujours-afficher-la-barre-des-menus': 'Always show the menu bar',
   'settings.sans-elle-la-touche-alt': 'Without it, the menus are under the Menu button, and the Alt key shows the bar.',
+  'settings.sans-elle-les-menus-sous-le-bouton': 'Without it, the menus are under the Menu button.',
   'settings.sub-gestureshapes': 'Action of each gesture',
   'settings.sub-gestureshapes-intro': 'Choose what each of the six shapes drawn with the right button does.',
   'web-tools-settings.longueur-minimale-d-un-trait': 'Shortest stroke',

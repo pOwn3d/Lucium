@@ -79,9 +79,18 @@ describe('what a window is given', () => {
 
   it('is made from the settings of the window before any page has told what is behind the buttons', () => {
     const { settings } = createInitialState({ now: 1, newId: () => 'id' })
-    expect(firstControlsOverlay({ ...settings, windowBorder: 10, showToolbar: true, uiScale: 100 }, { dark: true })).toEqual({ color: CONTROLS_BACKGROUND, symbolColor: CONTROLS_SYMBOL.onDark, height: 42 })
-    expect(firstControlsOverlay({ ...settings, windowBorder: 0, showToolbar: true, uiScale: 100 }, { dark: false })).toEqual({ color: CONTROLS_BACKGROUND, symbolColor: CONTROLS_SYMBOL.onLight, height: 32 })
-    expect(firstControlsOverlay({ ...settings, windowBorder: 10, showToolbar: true, uiScale: 100 }, { dark: false, privateBar: true }).symbolColor).toBe(CONTROLS_SYMBOL.onDark)
+    expect(firstControlsOverlay({ ...settings, windowBorder: 10, showToolbar: true, uiScale: 100, windowsMenuBar: false }, { dark: true })).toEqual({ color: CONTROLS_BACKGROUND, symbolColor: CONTROLS_SYMBOL.onDark, height: 42 })
+    // With the menu bar (the default) the buttons cover its row and the border above it.
+    expect(firstControlsOverlay({ ...settings, windowBorder: 10, showToolbar: true, uiScale: 100 }, { dark: true }).height).toBe(38)
+    expect(firstControlsOverlay({ ...settings, windowBorder: 0, showToolbar: true, uiScale: 100, windowsMenuBar: false }, { dark: false })).toEqual({ color: CONTROLS_BACKGROUND, symbolColor: CONTROLS_SYMBOL.onLight, height: 32 })
+    expect(firstControlsOverlay({ ...settings, windowBorder: 10, showToolbar: true, uiScale: 100, windowsMenuBar: false }, { dark: false, privateBar: true }).symbolColor).toBe(CONTROLS_SYMBOL.onDark)
+  })
+})
+
+describe('the buttons over the menu bar', () => {
+  it('are as high as its row, in a split view too, and written in the ink of the window, not of a private bar', () => {
+    expect(controlsHeight({ kind: 'browser', margin: 10, split: true, menuBar: true })).toBe(38)
+    expect(controlsOverlay({ appearance: 'light', toolbar: true, split: false, privateBar: true, kind: 'browser', margin: 10, menuBar: true }).symbolColor).toBe(CONTROLS_SYMBOL.onLight)
   })
 })
 

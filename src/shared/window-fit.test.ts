@@ -66,6 +66,12 @@ describe('the menus where no bar of the system exists', () => {
     expect([menuBarShown(linux, { showMenuBar: true }), menuButtonNeeded(linux, { showMenuBar: true })]).toEqual([true, false])
     expect([menuBarShown({ drawnMenuBar: false }, { showMenuBar: true }), menuButtonNeeded({ drawnMenuBar: false }, { showMenuBar: false })]).toEqual([false, false])
   })
+  it('has a switch of its own on Windows, the system whose buttons lie over the window', () => {
+    const windows = { drawnMenuBar: true, controlsOverlay: true }
+    expect(menuBarShown(windows, { showMenuBar: false, windowsMenuBar: true })).toBe(true)
+    expect([menuBarShown(windows, { showMenuBar: true, windowsMenuBar: false }), menuButtonNeeded(windows, { showMenuBar: true, windowsMenuBar: false })]).toEqual([false, true])
+    expect(menuBarShown(linux, { showMenuBar: false, windowsMenuBar: true })).toBe(false)
+  })
   it('reads the request of the button, and refuses a short form that is no boolean', () => {
     const window = { width: 800, height: 600 }
     expect(appMenuRequest({ x: 1, y: 2, short: true }, window)).toMatchObject({ short: true })

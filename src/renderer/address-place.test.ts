@@ -59,6 +59,14 @@ describe('the place of the address', () => {
     }
   })
 
+  // The chef's request (LUC-1118): the field has the whole room of the bar, with a path or with a host alone.
+  it('never bounds the width of the field, in the stylesheet', () => {
+    const sheet = readFileSync(new URL('./toolbar.css', import.meta.url), 'utf8')
+    const rules = sheet.match(/[^{}]*\.tb-address(?:-inner)?(?![-\w])[^{}]*\{[^}]*\}/g) ?? []
+    expect(rules.length).toBeGreaterThan(1)
+    for (const rule of rules) if (!/ \.tb-/.test(rule.split('{')[0]!)) expect(rule.split('{')[1]).not.toContain('max-width')
+  })
+
   it('draws a long host in two parts, the registrable domain in the one that does not give way', () => {
     const split = '<span class="host-sub">accounts.example.com.session-check.</span><span class="host-domain">evil.example</span>'
     expect(addressOf(bar(tabOn(LONG)))).toContain(`<span class="host-split tb-host">${split}</span>`)

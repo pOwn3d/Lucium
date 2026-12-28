@@ -91,8 +91,6 @@ html.private .shell {
 .tb-address-inner .tb-control:hover:not(:disabled) { background: var(--survol); color: var(--texte); }
 .tb-address-inner .tb-control[data-insecure] { display: inline-flex; align-items: center; gap: var(--e-1); width: auto; padding: 0 var(--e-1); background: var(--danger-doux); color: var(--danger); }
 .tb-address-inner .tb-control .tb-insecure { padding: 0; background: none; }
-/* The field keeps to the middle of its room on a wide window; with the whole address (« show the full URL ») it takes it all. */
-.tb-address-inner:not(:has(.tb-rest)) { max-width: 520px; }
 .tb-link { width: 24px; height: 24px; border-radius: 6px; display: inline-grid; place-items: center; flex: none; margin-left: auto; color: var(--texte-2); }
 .tb-link:hover:not(:disabled) { background: var(--survol); color: var(--texte); }
 .tb-link:disabled { color: var(--texte-3); }

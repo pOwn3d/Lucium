@@ -41,8 +41,8 @@ export interface PlatformFacts {
   /** One menu bar for the whole application, outside the windows (the app menu, Services, Hide). Elsewhere each window carries its own bar. */
   globalMenuBar: boolean
   /**
-   * The window draws the menu bar itself, above the page, and keeps the system's hidden (refonte T16, Linux). Windows has no bar at all: its menus are
-   * behind the button ☰.
+   * The window draws the menu bar itself, above the page, and keeps the system's hidden (refonte T16, Linux; Windows too, centred on the row of the
+   * system's buttons). Without it the menus are behind the button ☰.
    */
   drawnMenuBar: boolean
   /** The system translates pages itself (Apple's Translation framework, main/translate/engines.ts). */
@@ -123,7 +123,7 @@ export const PLATFORM_FACTS: Readonly<Record<PlatformId, PlatformFacts>> = {
     dock: false,
     touchId: false,
     globalMenuBar: false,
-    drawnMenuBar: false,
+    drawnMenuBar: true,
     systemTranslation: false,
     imageText: true,
     spotlight: false,

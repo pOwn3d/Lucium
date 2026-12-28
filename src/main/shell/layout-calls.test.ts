@@ -172,13 +172,13 @@ describe('the page card under the row above it', () => {
   const spaceId = base.activeSpaceId
 
   /** The top of the page card of a window with a page on screen, alone or in a split view. */
-  function stageY(split: boolean, showMenuBar = false): number {
+  function stageY(split: boolean, showMenuBar = false, more: Record<string, unknown> = {}): number {
     const tab = { id: 'a', spaceId, url: 'https://a.example/', title: 'a', pinned: false, createdAt: 1, lastActiveAt: 2 }
     const state = {
       ...base,
       tabs: [tab, { ...tab, id: 'b' }],
       activeTabBySpace: { ...base.activeTabBySpace, [spaceId]: 'a' },
-      settings: { ...base.settings, showMenuBar },
+      settings: { ...base.settings, showMenuBar, windowsMenuBar: false, ...more },
       splits: split ? [{ id: 'sp', tabIds: ['a', 'b'], orientation: 'horizontal', ratios: [0.5, 0.5] }] : []
     } as unknown as SidebarState
     const fake = fakeBrowser({
@@ -197,14 +197,32 @@ describe('the page card under the row above it', () => {
     expect([stageY(false), stageY(true)]).toEqual([10 + TOOLBAR_BAR_HEIGHT, 10 + PANE_BAR_HEIGHT])
   })
 
+  // Windows: the bare strip the buttons need without a toolbar is the menu bar's row itself, not a second one under it.
+  it('gives the menu bar of Windows one row, with the toolbar or without it', () => {
+    const controls = platform.controls
+    platform.controls = true
+    platform.menuBar = true
+    try {
+      expect(stageY(false, false, { windowsMenuBar: true })).toBe(10 + MENU_BAR_HEIGHT + TOOLBAR_BAR_HEIGHT)
+      expect(stageY(false, false, { windowsMenuBar: true, showToolbar: false })).toBe(10 + MENU_BAR_HEIGHT)
+      expect(stageY(false, false, { showToolbar: false })).toBe(10 + TOOLBAR_BAR_HEIGHT)
+    } finally {
+      platform.controls = controls
+      platform.menuBar = false
+    }
+  })
+
   // Without that row the view of the page would lie over the menu bar the window draws.
   it('leaves a row for the menu bar where the window draws one (Linux)', () => {
+    const controls = platform.controls
     platform.menuBar = true
+    platform.controls = false
     try {
       expect(stageY(false, true)).toBe(10 + MENU_BAR_HEIGHT + TOOLBAR_BAR_HEIGHT)
       expect(stageY(false)).toBe(10 + TOOLBAR_BAR_HEIGHT)
     } finally {
       platform.menuBar = false
+      platform.controls = controls
     }
   })
 })

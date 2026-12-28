@@ -514,6 +514,8 @@ export function clampSettings(input: Settings): Settings {
     updateChannel: settings.updateChannel === 'test' ? 'test' : 'stable',
     // Strictly `true`: a damaged value, a file without the field (every profile of the 1.1.5, whatever its `autoUpdate`) and an old switch left on all give OFF; no migration turns it on.
     windowsAutoUpdate: settings.windowsAutoUpdate === true,
+    // On by default: only a written `false` removes the bar.
+    windowsMenuBar: settings.windowsMenuBar !== false,
     autoInstallUpdates: settings.autoInstallUpdates === true,
     updateNotices: cleanUpdateNotices(settings.updateNotices),
     autoArchiveHours: cleanDelay(settings.autoArchiveHours, defaults.autoArchiveHours),

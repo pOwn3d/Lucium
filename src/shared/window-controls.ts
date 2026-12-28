@@ -7,7 +7,7 @@
 // Pure: no Electron, no DOM. The platform layer hands the result to the window (main/platform/index.ts, `syncControlsOverlay`).
 
 import { APP_MENU_TITLES } from './app-menu-bar'
-import { PANE_BAR_HEIGHT, TOOLBAR_BAR_HEIGHT, WEB_APP_HEADER_HEIGHT } from './ipc-layout'
+import { MENU_BAR_HEIGHT, PANE_BAR_HEIGHT, TOOLBAR_BAR_HEIGHT, WEB_APP_HEADER_HEIGHT } from './ipc-layout'
 import type { Settings } from './model'
 import { uiFactor } from './ui-scale'
 import { pageMargin } from './window-look'
@@ -52,29 +52,34 @@ export function controlsSymbolColor(back: ControlsBackdrop): string {
 }
 
 /**
- * The height of the buttons. In a browser window they cover the row of the toolbar (in a split view, of the bars of the panes, as high) and the border
+ * The height of the buttons. With the menu bar drawn in the window (`menuBar`) they cover its row, which is the first one, and the border above it.
+ * Otherwise, in a browser window they cover the row of the toolbar (in a split view, of the bars of the panes, as high) and the border
  * above it (the card starts under them, at `stageTop`); in an application window, the header the page draws (`WEB_APP_HEADER_HEIGHT`). In CSS pixels; the caller scales it with the interface.
  */
-export function controlsHeight(o: { kind: 'browser' | 'app'; margin: number; split?: boolean }): number {
-  return o.kind === 'app' ? WEB_APP_HEADER_HEIGHT : o.margin + (o.split === true ? PANE_BAR_HEIGHT : TOOLBAR_BAR_HEIGHT)
+export function controlsHeight(o: { kind: 'browser' | 'app'; margin: number; split?: boolean; menuBar?: boolean }): number {
+  if (o.kind === 'app') return WEB_APP_HEADER_HEIGHT
+  return o.margin + (o.menuBar === true ? MENU_BAR_HEIGHT : o.split === true ? PANE_BAR_HEIGHT : TOOLBAR_BAR_HEIGHT)
 }
 
 /** What the window is given: the buttons over the bar, no background of their own, their symbols in the ink that reads there. */
-export function controlsOverlay(o: ControlsBackdrop & { kind: 'browser' | 'app'; margin: number; scale?: number }): ControlsOverlay {
-  return { color: CONTROLS_BACKGROUND, symbolColor: controlsSymbolColor(o), height: Math.round(controlsHeight(o) * (o.scale ?? 1)) }
+export function controlsOverlay(o: ControlsBackdrop & { kind: 'browser' | 'app'; margin: number; scale?: number; menuBar?: boolean }): ControlsOverlay {
+  // The row of the menu bar is the window itself, whatever is under it.
+  const symbolColor = controlsSymbolColor(o.menuBar === true ? { ...o, toolbar: false } : o)
+  return { color: CONTROLS_BACKGROUND, symbolColor, height: Math.round(controlsHeight(o) * (o.scale ?? 1)) }
 }
 
 /**
  * The buttons a browser window is made with, before any page or theme has told what is behind them: the window's own settings, the system's scheme.
  * The window then follows what it shows (main/shell/browser-layout.ts, `syncControlsOverlay`).
  */
-export function firstControlsOverlay(settings: Pick<Settings, 'windowBorder' | 'showToolbar' | 'uiScale'>, o: { dark: boolean; privateBar?: boolean }): ControlsOverlay {
+export function firstControlsOverlay(settings: Pick<Settings, 'windowBorder' | 'showToolbar' | 'uiScale' | 'windowsMenuBar'>, o: { dark: boolean; privateBar?: boolean }): ControlsOverlay {
   return controlsOverlay({
     kind: 'browser',
     margin: pageMargin(settings),
     scale: uiFactor(settings.uiScale),
     toolbar: settings.showToolbar,
     split: false,
+    menuBar: settings.windowsMenuBar,
     appearance: o.dark ? 'dark' : 'light',
     privateBar: o.privateBar === true
   })
@@ -115,13 +120,18 @@ export function appMenuRequest(value: unknown, window: { width: number; height: 
  */
 export const sidebarHoldsMenu = (o: { sidebarVisible: boolean; docked: boolean; showToolbar: boolean }): boolean => !o.showToolbar || (o.sidebarVisible && !o.docked)
 
-type MenuFacts = { drawnMenuBar: boolean }
+type MenuFacts = { drawnMenuBar: boolean; controlsOverlay?: boolean }
+type MenuSettings = { showMenuBar: boolean; windowsMenuBar?: boolean }
 
-/** Linux: whether the window keeps its bar of menus (Réglages › « Toujours afficher la barre des menus »). False where no bar is drawn in the window. */
-export const menuBarShown = (facts: MenuFacts, settings: { showMenuBar: boolean }): boolean => facts.drawnMenuBar && settings.showMenuBar
+/**
+ * Whether the window keeps its bar of menus (Réglages › « Toujours afficher la barre des menus »). Each system has its own switch: off by default on Linux
+ * (`showMenuBar`), on by default on Windows, the system whose buttons lie over the window (`windowsMenuBar`). False where no bar is drawn in the window.
+ */
+export const menuBarShown = (facts: MenuFacts, settings: MenuSettings): boolean =>
+  facts.drawnMenuBar && (facts.controlsOverlay === true ? settings.windowsMenuBar === true : settings.showMenuBar)
 
-/** Linux without its bar: the menus are under the button ☰, as on Windows (there the system's buttons over the page say so, `useControlsOverlay`). */
-export const menuButtonNeeded = (facts: MenuFacts, settings: { showMenuBar: boolean }): boolean => facts.drawnMenuBar && !settings.showMenuBar
+/** A window that draws its menus but not their bar (Linux, Windows): they are under the button ☰. */
+export const menuButtonNeeded = (facts: MenuFacts, settings: MenuSettings): boolean => facts.drawnMenuBar && !menuBarShown(facts, settings)
 
 /** A strip of a split view, in the stage's coordinates (the strip of a pane is as wide as the pane and sits above it). */
 interface Strip {

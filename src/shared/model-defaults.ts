@@ -176,6 +176,7 @@ export function defaultSettings(): Settings {
     reloadAllWakes: false,
     dragWindowFromToolbar: true,
     showMenuBar: false,
+    windowsMenuBar: true,
     boostsEnabled: true,
     boostScriptImport: 'ask',
     boostSharing: true,
