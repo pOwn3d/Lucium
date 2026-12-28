@@ -4,7 +4,7 @@
 
 import { describe, expect, it, vi } from 'vitest'
 import { engineForPages, FakePageContents, madeViews, makePage } from './electron-page.test-support'
-import { ElectronOpenedWindow } from './popup-windows'
+import { ElectronOpenedWindow, openerAddressOf } from './popup-windows'
 import type { OpenedWindow } from './types'
 
 vi.mock('electron', async () => (await import('./electron-page.test-support')).electronStub())
@@ -44,6 +44,15 @@ describe('an empty window a page opens and writes into', () => {
     expect(events.openWindow).not.toHaveBeenCalled()
     await new Promise((resolve) => setImmediate(resolve))
     expect(contents.close).not.toHaveBeenCalled()
+  })
+
+  it('has the address of its opener read when it is made, before that page can go elsewhere', async () => {
+    const opener = { url: 'https://boutique.example/escarpins' }
+    const contents = { ...contentsOf(), opener }
+    const { wc } = await shopPage((window) => void (window as ElectronOpenedWindow).take(contents.session as never))
+    ;(wc.open('about:blank') as Answer).createWindow!({ webContents: contents })
+    opener.url = 'https://ailleurs.example/'
+    expect(openerAddressOf(contents as never)).toBe('https://boutique.example/escarpins')
   })
 
   it('is made with the smallest text size of the settings, as any tab: it cannot be set once the window exists', async () => {

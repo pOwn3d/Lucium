@@ -22,6 +22,21 @@ import type { OpenedWindow, PageEvents } from './types'
 import { currentPlatform } from '../platform'
 
 /** A window a page opened and holds a handle to, waiting to become the page of a tab (PageEvents.openScriptWindow). */
+const openerAddresses = new WeakMap<WebContents, string>()
+
+/**
+ * The address of the page that opened `contents`, as it was when the window was made. `webContents.opener` is read live by Electron: a page that
+ * sends itself to a site left out of the protections would hand that exemption to the blank window it wrote. Called where the window is created
+ * (the opener is still held in `window.open` there), then by the page guard: the first address read is the one kept.
+ */
+export function openerAddressOf(contents: WebContents): string | undefined {
+  const kept = openerAddresses.get(contents)
+  if (kept !== undefined) return kept
+  const url = contents.opener?.url
+  if (url !== undefined) openerAddresses.set(contents, url)
+  return url
+}
+
 export class ElectronOpenedWindow implements OpenedWindow {
   private used = false
 
@@ -198,6 +213,7 @@ export class PopupWindows {
       return
     }
     const contents = win.webContents
+    openerAddressOf(contents)
     const popup: Popup = { win, contents, id: contents.id, opener: owner.contents.id, key: owner.key, scope: owner.scope, gesture: new GestureLedger() }
     this.open.add(popup)
     win.once('closed', () => {

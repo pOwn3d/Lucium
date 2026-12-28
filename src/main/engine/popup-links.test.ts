@@ -6,16 +6,17 @@ import { FakePageContents, FakePopupWindow, FakeWindow } from './electron-page.t
 const opened = vi.hoisted(() => vi.fn(async (_link: string) => undefined))
 vi.mock('electron', async () => (await import('./electron-page.test-support')).electronStub({ shell: { openExternal: opened } }))
 
-const { PopupWindows } = await import('./popup-windows')
+const { openerAddressOf, PopupWindows } = await import('./popup-windows')
 const { HttpsUpgrades } = await import('./https-upgrade')
 
-function popup() {
+function popup(opener?: { url: string }) {
   const popups = new PopupWindows(new HttpsUpgrades(), () => 'allow')
   const ask = vi.fn(async () => true)
   popups.askAppLink = ask
   const owner = { key: 'tab-1', contents: new FakePageContents(), win: new FakeWindow(), events: { openWindow: vi.fn() }, scope: null }
   popups.watch(owner as never)
   const win = new FakePopupWindow(2)
+  if (opener) Object.assign(win.webContents, { opener })
   owner.contents.emit('did-create-window', win)
   return { popups, ask, contents: win.webContents }
 }
@@ -50,5 +51,14 @@ describe('the click a popup needs to share the screen', () => {
     expect(popups.takeShareGesture(contents as never, Date.now())).toBe(true)
     expect(popups.takeShareGesture(contents as never, Date.now())).toBe(false)
     expect(popups.takeShareGesture(new FakePageContents() as never, Date.now())).toBe(false)
+  })
+})
+
+describe('the address of the page that opened a popup', () => {
+  it('is read when the window is made, before that page can go elsewhere', () => {
+    const opener = { url: 'https://shop.example/' }
+    const { contents } = popup(opener)
+    opener.url = 'https://elsewhere.example/'
+    expect(openerAddressOf(contents as never)).toBe('https://shop.example/')
   })
 })

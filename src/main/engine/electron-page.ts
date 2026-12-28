@@ -21,7 +21,7 @@ import { FLOATING_WORLD } from './floating-video-scripts'
 import { isEncryptedProxy } from './network'
 import { LeaveGate, refusalAnswered } from './unload-guard'
 import { VisitTracker } from './visit-tracker'
-import { ElectronOpenedWindow, PopupWindows, type PopupOwner } from './popup-windows'
+import { ElectronOpenedWindow, openerAddressOf, PopupWindows, type PopupOwner } from './popup-windows'
 import { opensScriptWindow, planOpen, pageLoadOf } from '@shared/popup'
 import { documentPipVerdict, isDocumentPipRequest, type DocumentPipRefusal } from '@shared/document-pip'
 import type { DocumentPipWindows } from './document-pip-windows'
@@ -613,6 +613,7 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
           this.events.openWindow('about:blank', mode, true)
           return spare
         }
+        openerAddressOf(contents)
         const opened = new ElectronOpenedWindow(contents)
         try {
           this.events.openScriptWindow?.(opened, mode)

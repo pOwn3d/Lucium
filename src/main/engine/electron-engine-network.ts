@@ -62,6 +62,7 @@ import { profileDirectory, STORE_DIR } from './web-store-files'
 import { isProfileId } from '@shared/profiles'
 import type { ExtensionTabHooks, GenericLocaleProvider, InnerGuardProvider, PageGuardProvider, PermissionPolicy, RequestBlocker, ResponsePolicy, SiteDataEngineRequest } from './types'
 import { t } from '@shared/i18n'
+import { openerAddressOf } from './popup-windows'
 import { pageGuardPath, PAGE_GUARD_ID, PAGE_GUARD_WORKER_ID, Scope, Profile } from './electron-engine-base'
 import { ElectronEnginePreloads } from './electron-engine-preloads'
 
@@ -1072,7 +1073,7 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
       // click to open one must not find the canvas, the audio and WebRTC unprotected there.
       const popup = this.popups.ownerKeyOf(event.sender) !== undefined
       // The blank window a page writes into has no address of its own: it gets what its opener gets (see `guardPageUrl`).
-      const url = isMainFrameSender(event) && (popup || this.pageOfContents(event.sender)) ? guardPageUrl(claimed, event.senderFrame?.url, event.sender.opener?.url) : ''
+      const url = isMainFrameSender(event) && (popup || this.pageOfContents(event.sender)) ? guardPageUrl(claimed, event.senderFrame?.url, openerAddressOf(event.sender)) : ''
       const id = this.pageOfContents(event.sender)?.id
       if (provider && url !== '') plan = provider({ pageUrl: url, ...(id !== undefined ? { pageId: id } : {}) })
       // A page that is not a tab (a popup, a preview, a mini window, an application) has no entry in the `PageGuard` of its window: its WebRTC policy is set here.
