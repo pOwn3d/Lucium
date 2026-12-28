@@ -498,6 +498,9 @@ export function FirstLaunchSheet() {
               value={defaultNote || (isDefault ? t('settings.home-lucium-est-par-defaut') : t('first-launch.ouvrira-les-liens'))}
               action={isDefault === false && <Button onClick={makeDefault}>{t('first-launch.definir')}</Button>}
             />
+            <li className="fl-line" data-line="sync">
+              <span className="lu-help">{t('first-launch.synchro-limites')}</span>
+            </li>
           </ul>
         )}
 

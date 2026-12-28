@@ -277,7 +277,7 @@ describe('the subpage', () => {
     const page = await openPage('#files/sync')
     const sentence = t('sync.categories-never')
     expect(page.textContent).toContain(sentence)
-    for (const word of ['mots de passe', 'cookies', 'sessions', 'connexions automatiques']) expect(sentence).toContain(word)
+    for (const word of ['mots de passe', 'cookies', 'sessions', 'connexions automatiques', 'historique', 'signets', 'Lire plus tard']) expect(sentence).toContain(word)
   })
 
   it('lists the devices with their dates, forgets one when asked, and adds an iPhone', async () => {
@@ -537,7 +537,8 @@ describe('between the Macs, through a folder', () => {
     const b = folderBridge(() => view())
     const page = await openPage('#files/sync')
     const text = textOf(page)
-    for (const key of ['sync.folder-synced-title', 'sync.folder-synced-spaces', 'sync.folder-never-title', 'sync.folder-never-cookies', 'sync.folder-never-passwords', 'sync.folder-how'] as const) expect(text).toContain(textOf({ textContent: t(key) } as Element))
+    for (const key of ['sync.folder-synced-title', 'sync.folder-synced-spaces', 'sync.folder-never-title', 'sync.folder-never-cookies', 'sync.folder-never-passwords', 'sync.folder-never-other', 'sync.folder-how'] as const) expect(text).toContain(textOf({ textContent: t(key) } as Element))
+    for (const word of ['Historique', 'signets', 'Lire plus tard']) expect(t('sync.folder-never-other')).toContain(word)
     const on = page.querySelector<HTMLInputElement>(`main input[aria-label="${t('sync.folder-switch-label')}"]`)!
     expect(on.checked).toBe(false)
     expect(page.textContent).not.toContain(t('sync.folder-choose'))

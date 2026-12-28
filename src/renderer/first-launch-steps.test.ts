@@ -152,6 +152,14 @@ describe('steps 2 and 3', () => {
     expect(sent).toContainEqual({ type: 'settings/update', patch: { autoArchiveHours: 168 } })
   })
 
+  it('says at the last step what the synchronization does not carry', async () => {
+    const root = await open()
+    await toEnd(root)
+    const line = root.querySelector('[data-line="sync"]')!.textContent
+    expect(line).toBe(t('first-launch.synchro-limites'))
+    for (const word of ['historique', 'mots de passe', 'cookies', 'sessions', 'signets', 'quatre au plus']) expect(line).toContain(word)
+  })
+
   const dataLine = (root: HTMLElement) => root.querySelector('[data-line="data"] .lu-help')!.textContent
   const backToData = async (root: HTMLElement) => {
     await click(root.querySelector<HTMLButtonElement>('[data-line="data"] button')!)
