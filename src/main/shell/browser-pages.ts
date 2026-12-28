@@ -273,7 +273,7 @@ export abstract class BrowserPages extends BrowserTools {
       openWindow: (url, disposition, byPage = false, chromium?: string, features?: string, post?: PagePost) => {
         if (disposition === 'split') return this.openLinkInSplit(tab, url)
         // A form keeps what was typed: a tab, which is the one place its load can carry it (no mini window, no Glance).
-        if (post) return this.openTabFromPage(tab, url, disposition === 'background' ? 'background' : 'foreground', byPage, false, post)
+        if (post?.data) return this.openTabFromPage(tab, url, disposition === 'background' ? 'background' : 'foreground', byPage, false, post)
         const current = this.store.get().tabs.find((t) => t.id === tab.id)
         // A mini window only where one can open (a private or guest window has no opener) and never from a private tab: ⌥⌘-clic, and a link that would open a
         // new tab on another site. The choice is shared/little-modifier.ts `linkWindowDestination`.
@@ -285,7 +285,7 @@ export abstract class BrowserPages extends BrowserTools {
         // The window is made with the profile of this tab's space, and archived there: not the space another window happens to show.
         if (where === 'little') this.littleOpener?.(url, { spaceId: (current ?? tab).spaceId, from: this.windowBounds() })
         else if (where === 'peek') this.openPeek(url, tab.id)
-        else this.openTabFromPage(tab, url, disposition, byPage)
+        else this.openTabFromPage(tab, url, disposition, byPage, false, post)
       },
       keptPrivate: (url) => {
         const now = this.tabNow(tab)

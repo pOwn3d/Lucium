@@ -124,3 +124,14 @@ describe('a popup that asks for a document Picture-in-Picture window', () => {
     expect(lines(warn)).toContain('[engine] refused a document Picture-in-Picture window asked by a popup')
   })
 })
+
+describe('the person, while the feature is off', () => {
+  it('is told once per page where the switch is', async () => {
+    const { wc, events } = await pageWithPip(false)
+    const told = vi.fn()
+    ;(events as { screenShareBlocked?: typeof told }).screenShareBlocked = told
+    wc.open('about:blank', PIP_REQUEST)
+    wc.open('about:blank', PIP_REQUEST)
+    expect(told).toHaveBeenCalledTimes(1)
+  })
+})

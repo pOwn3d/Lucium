@@ -8,9 +8,9 @@
 // request filter, privacy options. What a tab has on the web contents itself (certificate errors, error pages, HTTPS first, the key
 // shortcuts) is given to it again here, since the page that opened it holds those for its own contents only.
 
-import { BrowserWindow, screen, type HandlerDetails, type Session, type WebContents, type WebPreferences, type WindowOpenHandlerResponse } from 'electron'
+import { BrowserWindow, screen, shell, type HandlerDetails, type Session, type WebContents, type WebPreferences, type WindowOpenHandlerResponse } from 'electron'
 import { parseErrorAction } from '@shared/error-pages'
-import { externalLinkOf, GestureLedger, isPageOpenUrl, OPEN_GESTURE_WINDOW_MS, schemeOf } from '@shared/external-links'
+import { appLinkOf, externalLinkOf, GestureLedger, isPageOpenUrl, OPEN_GESTURE_WINDOW_MS, schemeOf } from '@shared/external-links'
 import { pageDialogPreferences } from '@shared/page-dialog'
 import { MAX_POPUPS_PER_TAB, POPUP_MIN_SIZE, PopupLimiter, planOpen, popupBounds, popupContentBounds, popupKey, popupTitle, type OpenPlan } from '@shared/popup'
 import { isDocumentPipRequest } from '@shared/document-pip'
@@ -82,6 +82,36 @@ export class PopupWindows {
     /** The smallest text size the settings ask for (0: Chromium's own), as the engine gives it to the pages it makes. */
     private readonly minimumFontSize: () => number = () => 0
   ) {}
+
+  /** Asks about a link to another application, under the site of the popup; absent, such a link is blocked as before. */
+  askAppLink?: (contents: WebContents, scheme: string, clicked: boolean) => Promise<boolean>
+  private readonly asking = new Set<number>()
+  private readonly askedUnclicked = new Set<number>()
+
+  /** A click or a key in the popup `contents` just now, used up: what a share of the screen asks of a tab (`Page.takeShareGesture`). */
+  takeShareGesture(contents: WebContents, now: number): boolean {
+    for (const popup of this.open) if (popup.contents === contents) return popup.gesture.take(now, OPEN_GESTURE_WINDOW_MS)
+    return false
+  }
+
+  /** A link of a popup to another application: asked like the link of a tab, once without a click (never mail or telephone). False when nobody is asked. */
+  private appLink(popup: Popup, url: string): boolean {
+    const link = appLinkOf(url) ?? externalLinkOf(url)
+    const ask = this.askAppLink
+    if (!link || !ask || this.asking.has(popup.id)) return false
+    const clicked = popup.gesture.take(Date.now(), OPEN_GESTURE_WINDOW_MS)
+    if (!clicked) {
+      if (!appLinkOf(url) || this.askedUnclicked.has(popup.id)) return false
+      this.askedUnclicked.add(popup.id)
+    }
+    this.asking.add(popup.id)
+    const scheme = schemeOf(url)
+    void ask(popup.contents, scheme, clicked)
+      .then((allowed) => (allowed ? shell.openExternal(link) : undefined))
+      .catch((error: unknown) => console.error(`[engine] cannot open a ${scheme} link of a popup:`, error instanceof Error ? error.message : String(error)))
+      .finally(() => this.asking.delete(popup.id))
+    return true
+  }
 
   /** Starts listening for the windows `owner` opens (a window made without `request` saying yes never gets here: the handler denies the rest). */
   watch(owner: PopupOwner): void {
@@ -230,7 +260,7 @@ export class PopupWindows {
       // The buttons of an error page are links of ours, answered by `PageErrors`.
       if (isPageOpenUrl(url) || parseErrorAction(url) !== null) return
       event.preventDefault()
-      console.warn(`[engine] kept a popup from going to ${schemeOf(url)}`)
+      if (!this.appLink(popup, url)) console.warn(`[engine] kept a popup from going to ${schemeOf(url)}`)
     }
     contents.on('will-navigate', (event, url) => guard(event, url))
     contents.on('will-redirect', (event, url) => guard(event, url))
@@ -285,7 +315,9 @@ export class PopupWindows {
       const { url } = details
       // A popup floats no document (`documentPictureInPicture.requestWindow()`): refused, and never made a blank tab of the window behind.
       if (isDocumentPipRequest(details)) console.warn('[engine] refused a document Picture-in-Picture window asked by a popup')
-      else if (externalLinkOf(url)) console.warn(`[engine] blocked a popup opening a ${schemeOf(url)} link`)
+      else if (externalLinkOf(url) || appLinkOf(url)) {
+        if (!this.appLink(popup, url)) console.warn(`[engine] blocked a popup opening a ${schemeOf(url)} link`)
+      }
       else if (!isPageOpenUrl(url)) console.warn(`[engine] blocked window.open to ${schemeOf(url)} from a popup`)
       else if (!popup.gesture.take(Date.now(), OPEN_GESTURE_WINDOW_MS)) console.warn('[engine] ignored a window.open in a popup that no click explains')
       else {

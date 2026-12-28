@@ -98,6 +98,7 @@ export class ElectronEngine extends ElectronEngineDownloads implements Engine {
     const judged = withJudgedIcon(noted, shellId, pageUrl, () => (scope ? scope.blocker : this.requestBlocker) ?? null)
     let page: ElectronPage
     try {
+      this.popups.askAppLink ??= (contents, scheme, clicked) => this.askAppLink(contents, scheme, clicked)
       page = new ElectronPage(opts.id, view, win, judged, this.upgrades, this.popups, scope?.key ?? null, this.unsaved, relocate, () => this.beforeNavigation(sessionOfPage, profile ?? this.routedProfileOf(scope)), (pageId) => this.blockExceptionHandlers.get(pageId), () => this.miniOpener, () => this.popupPolicy, lendHost, (scheme, clicked, asker) => (asker ? this.askAppLink(wc, scheme, clicked, asker) : this.askAppLink(wc, scheme, clicked)), this.documentPip, () => this.problemReporter, () => this.mailHandler(), () => this.taskManagerOpener)
       // A page taken over from another window was made with its preferences: it is not prepared for a Space of its own.
       page.ownSpace = !opened && opts.ownSpace === true

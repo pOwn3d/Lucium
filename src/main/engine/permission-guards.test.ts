@@ -51,7 +51,7 @@ function installed(options: { policy?: PermissionPolicy | null; gesture?: boolea
   const engine = Object.assign(Object.create(ElectronEngine.prototype) as Record<string, unknown>, {
     pages: new Map([['tab-a', page]]),
     pageByContents: new Map([[tab.id, 'tab-a']]),
-    popups: { windowOf: () => undefined, ownerKeyOf: () => undefined },
+    popups: { windowOf: () => undefined, ownerKeyOf: () => undefined, takeShareGesture: () => false },
     hardware: { mayRequest: hardwareAsked },
     downloadListeners: new Set(),
     downloadCounter: 0,

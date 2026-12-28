@@ -119,10 +119,15 @@ export function opensScriptWindow(details: { url: unknown; disposition: unknown;
 /** A form sent to a new tab (`target=_blank`), as the load of that tab replays it. */
 export interface PagePost {
   /** Electron's `UploadRawData` and `UploadFile` items, passed through as they came: the typed text, never written anywhere. */
-  data: readonly unknown[]
+  data?: readonly unknown[]
   /** The `content-type` line of the request. */
-  headers: string
+  headers?: string
   referrer: { url: string; policy: string }
+}
+
+/** What the load of a new tab needs besides its address: the form, else only where it comes from (`noreferrer` gives no address). */
+export function pageLoadOf(details: Parameters<typeof postReplayOf>[0]): PagePost | undefined {
+  return postReplayOf(details) ?? (details.referrer?.url ? { referrer: { url: details.referrer.url, policy: details.referrer.policy } } : undefined)
 }
 
 /**

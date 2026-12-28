@@ -376,7 +376,7 @@ describe('a window that a page opens without a click of the user', () => {
     wc.url = 'https://shop.example/panier'
     wc.clickInFrame('https://pay.example')
     wc.openFromFrame('https://pay.example/window', 'https://pay.example/button')
-    expect(events.openWindow).toHaveBeenCalledWith('https://pay.example/window', 'foreground', true, 'foreground-tab', '')
+    expect(events.openWindow).toHaveBeenCalledWith('https://pay.example/window', 'foreground', true, 'foreground-tab', '', { referrer: { url: expect.any(String), policy: expect.any(String) } })
     expect(popupBlocked).not.toHaveBeenCalled()
     // One click, one window: the same frame asking again is a script.
     expect(wc.openFromFrame('https://pay.example/second', 'https://pay.example/button')).toEqual({ action: 'deny' })

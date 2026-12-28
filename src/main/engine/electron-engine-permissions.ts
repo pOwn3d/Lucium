@@ -59,6 +59,7 @@ export abstract class ElectronEnginePermissions extends ElectronEngineProfile {
       // A tab given the camera, the microphone or the screen may be in a call: the sleep sweep leaves it running (Page.usesCapture).
       const callback = (granted: boolean): void => {
         if (granted && wc && (permission === 'media' || permission === 'display-capture')) this.pageOfContents(wc)?.noteCapture()
+        if (granted && wc && permission === 'media' && process.platform === 'darwin') this.tellSystemRefusal(wc, 'mediaTypes' in details ? details.mediaTypes : undefined)
         if (!granted || permission !== 'display-capture') return answer(granted)
         // A screen is only ever given through the list (display-grant.ts).
         if (!displayGrants.give(() => answer(true))) this.endUnlistedCapture(wc, ('securityOrigin' in details && typeof details.securityOrigin === 'string' ? details.securityOrigin : undefined) ?? details.requestingUrl)
@@ -263,11 +264,23 @@ export abstract class ElectronEnginePermissions extends ElectronEngineProfile {
     closeOnPageClick(popup, this.pagesIn(parent))
   }
 
+  /** Lucium said yes and macOS says no (Settings of the system): the page only reports a blocked camera, so the reason is said here. */
+  private tellSystemRefusal(wc: WebContents, types: ReadonlyArray<'video' | 'audio'> | undefined): void {
+    for (const type of types ?? []) {
+      const kind = type === 'video' ? 'camera' : 'microphone'
+      const status = systemPreferences.getMediaAccessStatus(kind)
+      if (status !== 'denied' && status !== 'restricted') continue
+      this.pageOfContents(wc)?.screenShareBlocked(kind === 'camera' ? t('engine.macos-refuse-la-camera') : t('engine.macos-refuse-le-micro'))
+    }
+  }
+
   /** A tab page, with a click or a key in it just now (not a popup, a panel or a page of an extension): the only asker of `display-capture`.
    *  The click is used up by the share it allows: one click shares the screen once, not every call of the next five seconds. */
   private mayShareScreen(wc: WebContents | null): boolean {
-    const page = wc ? this.pageOfContents(wc) : undefined
-    return page !== undefined && page.takeShareGesture(Date.now())
+    if (!wc) return false
+    // A popup is not a tab page: its own click counts.
+    const page = this.pageOfContents(wc)
+    return page ? page.takeShareGesture(Date.now()) : this.popups.takeShareGesture(wc, Date.now())
   }
 
   /**
