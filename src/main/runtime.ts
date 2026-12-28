@@ -145,7 +145,7 @@ export function mayReadDevelopmentEnv(): boolean {
 
 /** Whether every call of every extension is written to the output (LUCIUM_EXT_LOG=1): a diagnostic of a run from the sources only. */
 export function extensionLogWanted(env: NodeJS.ProcessEnv = process.env): boolean {
-  return mayReadDevelopmentEnv() && env['LUCIUM_EXT_LOG'] === '1'
+  return env['LUCIUM_EXT_LOG'] === '1' && mayReadDevelopmentEnv()
 }
 
 /**
