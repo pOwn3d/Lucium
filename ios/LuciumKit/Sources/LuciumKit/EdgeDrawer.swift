@@ -60,6 +60,10 @@ public enum EdgeDrawer {
     /// button of the bottom bar). The iPad keeps it.
     public static func allowsWebKitBackGesture(isPhone: Bool) -> Bool { !isPhone }
 
+    /// A horizontal distance of the screen as the sidebar reads it: towards the page is positive. The sidebar is on the leading edge, the right one in a
+    /// language written from right to left.
+    public static func inward(_ screenDistance: Double, rightToLeft: Bool) -> Double { rightToLeft ? -screenDistance : screenDistance }
+
     /// How far out the sidebar is, from 0 (away) to 1 (all out), while a finger has dragged `translation` points to the right (negative: to the left)
     /// since the drag began, from the state it was in then.
     public static func progress(wasOpen: Bool, translation: Double, width: Double) -> Double {

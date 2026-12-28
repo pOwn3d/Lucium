@@ -170,7 +170,15 @@ struct PageArea: View {
                 }
             }
         } else {
-            Color(.systemBackground)  // until the blocker is ready no page is made, so that none loads unfiltered
+            // Until the blocker is ready no page is made, so that none loads unfiltered; the first launch compiles the lists, a few seconds.
+            VStack(spacing: Gap.m) {
+                ProgressView()
+                Text("browser.preparing").font(.footnote).foregroundStyle(.secondaryText).multilineTextAlignment(.center)
+            }
+            .padding(Gap.xl)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Color(.systemBackground))
+            .accessibilityElement(children: .combine)
         }
     }
 }

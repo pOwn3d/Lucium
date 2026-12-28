@@ -41,3 +41,13 @@ struct SleepPlannerTests {
         #expect(SleepPlanner.tabsToSleep(awake, cap: 0) == ["b"])
     }
 }
+
+@Suite("What the person is told when memory ran low")
+struct SleepCutTests {
+    @Test func onlyWhenAPrivateTabACallOrASoundIsCut() {
+        let awake = [tab("plain", 1), tab("call", 2, capturing: true), tab("music", 3, media: true), tab("secret", 4)]
+        #expect(!SleepPlanner.cutsSomething(awake, sleeping: ["plain"], privateIds: ["secret"]))
+        for id in ["call", "music", "secret"] { #expect(SleepPlanner.cutsSomething(awake, sleeping: [id], privateIds: ["secret"]), "\(id)") }
+        #expect(!SleepPlanner.cutsSomething(awake, sleeping: [], privateIds: ["secret"]))
+    }
+}

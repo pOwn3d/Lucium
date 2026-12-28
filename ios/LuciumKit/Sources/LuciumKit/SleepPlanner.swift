@@ -29,6 +29,11 @@ public enum SleepPlanner {
     /// What is left under memory pressure: only the tab on screen.
     public static let pressureCap = 1
 
+    /// Whether freeing those tabs loses something the person had going: a private tab (its sign-ins go with it), a call, a sound or a video.
+    public static func cutsSomething(_ awake: [AwakeTab], sleeping: [String], privateIds: Set<String>) -> Bool {
+        awake.contains { sleeping.contains($0.id) && (privateIds.contains($0.id) || $0.isCapturing || $0.isPlayingMedia) }
+    }
+
     /// The ids to put to sleep, the least recently shown first. `cap` is the number of web views to keep; the tab on screen counts and is never
     /// chosen. Tabs that must stay awake count too, so the result can leave more than `cap` awake rather than cut a call or a video. Under
     /// `pressure` (iOS warned about memory) only the tab on screen is spared: a page that is freed can be loaded again, an application that is

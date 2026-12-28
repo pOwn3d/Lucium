@@ -675,6 +675,28 @@
         }
       }
     },
+    "browser.preparing": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preparing the blocker…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preparando el bloqueador…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Préparation du bloqueur…"
+          }
+        }
+      }
+    },
     "cleardata.action": {
       "localizations": {
         "en": {
@@ -4787,6 +4809,116 @@
         }
       }
     },
+    "linkmenu.download": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download the linked file"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descargar el archivo enlazado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Télécharger le fichier lié"
+          }
+        }
+      }
+    },
+    "linkmenu.new-tab": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open in a new tab"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir en una pestaña nueva"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir dans un nouvel onglet"
+          }
+        }
+      }
+    },
+    "linkmenu.private-tab": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open in a private tab"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir en una pestaña privada"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir dans un onglet privé"
+          }
+        }
+      }
+    },
+    "loadfailure.process-ended.text %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The page of %@ stopped twice in a row, for lack of memory or because of an error."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La página de %@ se ha detenido dos veces seguidas, por falta de memoria o por un error."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La page de %@ s’est arrêtée deux fois de suite, faute de mémoire ou à cause d’une erreur."
+          }
+        }
+      }
+    },
+    "loadfailure.process-ended.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The page was closed"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La página se ha cerrado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La page a été fermée"
+          }
+        }
+      }
+    },
     "lock.alert.title": {
       "localizations": {
         "en": {
@@ -5188,19 +5320,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The lock covers the screens of Lucium. It does not encrypt the files of the application."
+            "value": "The lock covers the screens of Lucium. It does not encrypt the application's files: downloaded files stay visible in the Files app. The history of a profile is hidden while a space that uses it is locked."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El bloqueo cubre las pantallas de Lucium. No cifra los archivos de la aplicación."
+            "value": "El bloqueo cubre las pantallas de Lucium. No cifra los archivos de la aplicación: los archivos descargados siguen visibles en la app Archivos. El historial de un perfil se oculta mientras un espacio que lo usa esté bloqueado."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le verrou couvre les écrans de Lucium. Il ne chiffre pas les fichiers de l'application."
+            "value": "Le verrou couvre les écrans de Lucium. Il ne chiffre pas les fichiers de l’application : les fichiers téléchargés restent visibles dans l’app Fichiers. L’historique d’un profil est masqué tant qu’un espace qui l’utilise est verrouillé."
           }
         }
       }
@@ -5315,6 +5447,28 @@
         }
       }
     },
+    "memory.cut": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Memory ran low: a private tab, a call or a playback was stopped."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ha faltado memoria: se ha detenido una pestaña privada, una llamada o una reproducción."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La mémoire a manqué : un onglet privé, un appel ou une lecture a été arrêté."
+          }
+        }
+      }
+    },
     "page.downloads": {
       "localizations": {
         "en": {
@@ -5355,6 +5509,72 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chercher dans la page"
+          }
+        }
+      }
+    },
+    "page.login.insecure": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This connection is not encrypted: the password can be read on the way."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta conexión no está cifrada: la contraseña puede leerse por el camino."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette connexion n’est pas chiffrée : le mot de passe peut être lu en chemin."
+          }
+        }
+      }
+    },
+    "page.login.name": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nombre"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nom"
+          }
+        }
+      }
+    },
+    "page.login.password": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Password"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contraseña"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mot de passe"
           }
         }
       }
@@ -5443,6 +5663,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Message de la page"
+          }
+        }
+      }
+    },
+    "page.print": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Print"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Imprimir"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Imprimer"
           }
         }
       }
@@ -7848,19 +8090,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Links open in Safari, only when you tap them. Lucium sends nothing on its own."
+            "value": "The links open in Lucium, only when you tap them. Lucium sends nothing by itself."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los enlaces se abren en Safari, solo cuando los tocas. Lucium no envía nada por su cuenta."
+            "value": "Los enlaces se abren en Lucium, solo cuando los tocas. Lucium no envía nada por sí mismo."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les liens s’ouvrent dans Safari, seulement quand vous les touchez. Lucium n’envoie rien de lui-même."
+            "value": "Les liens s’ouvrent dans Lucium, seulement quand vous les touchez. Lucium n’envoie rien de lui-même."
           }
         }
       }

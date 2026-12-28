@@ -54,6 +54,8 @@ final class PrivacyNavigation: NSObject, WKNavigationDelegate {
     /// Hands an address to the system; false when no application takes it. The tests replace it: they open nothing.
     var openExternal: @MainActor (URL) async -> Bool = { await UIApplication.shared.open($0) }
     private var timers: [String: Task<Void, Never>] = [:]
+    /// When the process of the page of a tab last ended.
+    private var processEnds: [String: Double] = [:]
     /// The tabs whose next navigation is one the person asked for (an address typed): it forgets the loop guard of HTTPS first.
     private var personLoads: Set<String> = []
     private var rewrites: [String: Int] = [:]
@@ -220,6 +222,43 @@ final class PrivacyNavigation: NSObject, WKNavigationDelegate {
         return .cancel
     }
 
+    // MARK: A server that asks for a name and a password
+
+    func webView(_ webView: WKWebView, respondTo challenge: URLAuthenticationChallenge) async -> (URLSession.AuthChallengeDisposition, URLCredential?) {
+        let space = challenge.protectionSpace
+        switch AuthChallengeRule.decide(method: space.authenticationMethod, previousFailures: challenge.previousFailureCount) {
+        case .system: return (.performDefaultHandling, nil)
+        case .giveUp: return (.performDefaultHandling, nil)
+        case .ask: break
+        }
+        // Only the tab on screen asks: a tab behind cannot make a dialog appear.
+        guard let model, !space.isProxy(), webView === model.webView, let tab = tabId(of: webView) else { return (.performDefaultHandling, nil) }
+        let answer = await withCheckedContinuation { continuation in
+            model.show(PagePanel(kind: .login(encrypted: space.receivesCredentialSecurely), host: space.host, message: space.realm ?? "") {
+                continuation.resume(returning: $0)
+            }, in: webView)
+        }
+        guard let answer else { return (.cancelAuthenticationChallenge, nil) }
+        let typed = AuthChallengeRule.split(answer)
+        return (.useCredential, URLCredential(user: typed.name, password: typed.password, persistence: AuthChallengeRule.persistence(isPrivate: model.isPrivate(tab: tab))))
+    }
+
+    // MARK: A process that ended
+
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        guard let tab = tabId(of: webView), let model else { return }
+        let now = model.clock()
+        let previous = processEnds[tab]
+        processEnds[tab] = now
+        model.answerPanel(tab: tab, nil)
+        print("[privacy] the process of the page of tab \(tab) ended")
+        if PageCrashRule.reloadsByItself(previousEnd: previous, now: now) {
+            webView.reload()
+        } else {
+            model.loadFailures[tab] = LoadFailure(kind: .processEnded, address: webView.url?.absoluteString ?? "")
+        }
+    }
+
     // MARK: Following a load
 
     func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
@@ -317,7 +356,7 @@ final class PrivacyNavigation: NSObject, WKNavigationDelegate {
     }
 
     /// Shows a line for a few seconds. A newer line replaces it, and the timer of the older one then does nothing.
-    private func show(notice: String) {
+    func show(notice: String) {
         noticeGeneration += 1
         let generation = noticeGeneration
         model?.privacyPrompts.notice = notice
@@ -371,6 +410,7 @@ final class PrivacyNavigation: NSObject, WKNavigationDelegate {
         timers[tab]?.cancel()
         timers[tab] = nil
         personLoads.remove(tab)
+        processEnds[tab] = nil
         rewrites[tab] = nil
     }
 }

@@ -493,7 +493,7 @@ struct SidebarTabRow: View {
             }
             .buttonStyle(.plain)
             if showsClose {
-                Button { model.close(tab) } label: { IconView(.close, size: 14).frame(width: 32, height: 32).contentShape(Rectangle()) }
+                Button { model.close(tab) } label: { IconView(.close, size: 14).frame(width: 44, height: 44).contentShape(Rectangle()) }
                     .buttonStyle(.plain)
                     .foregroundStyle(shown ? Color.primary : Color.tintedSecondaryText)
                     .accessibilityLabel(Text("tabs.close"))

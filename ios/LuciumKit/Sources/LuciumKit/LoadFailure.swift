@@ -25,6 +25,8 @@ public struct LoadFailure: Equatable, Sendable {
         /// The certificate of the site was refused (expired, self-signed, not trusted, not valid yet) on an address the person asked for directly. It
         /// used to leave a blank page: only a page that HTTPS first had upgraded got the prompt of `PrivacyNavigation` (`HttpsUpgrades.refused`).
         case certificate
+        /// The process of the page ended twice in a minute (`PageCrashRule`).
+        case processEnded = "process-ended"
         /// Anything else the system reports.
         case other
     }
@@ -49,7 +51,7 @@ public struct LoadFailure: Equatable, Sendable {
         case .tooManyRedirects: "icon-err-redirect"
         case .hostNotFound: "icon-err-notfound"
         case .timedOut: "icon-err-timeout"
-        case .offline, .cannotConnect, .connectionLost, .other: "icon-err-offline"
+        case .offline, .cannotConnect, .connectionLost, .processEnded, .other: "icon-err-offline"
         }
     }
 
@@ -64,7 +66,7 @@ public struct LoadFailure: Equatable, Sendable {
         // A device of the person's own network keeps « Try again » (the designer's last row): what else to do is already on the screen.
         case .certificate, .secureConnection: canGoBack && !isLocalNetwork ? .goBack : (retryAddress == nil ? nil : .retry)
         case .tooManyRedirects: retryAddress == nil ? nil : (isPrivate ? .retry : .eraseSiteData)
-        case .offline, .hostNotFound, .timedOut, .cannotConnect, .connectionLost, .other: retryAddress == nil ? nil : .retry
+        case .offline, .hostNotFound, .timedOut, .cannotConnect, .connectionLost, .processEnded, .other: retryAddress == nil ? nil : .retry
         }
     }
 

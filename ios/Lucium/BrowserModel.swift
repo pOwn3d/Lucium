@@ -159,6 +159,8 @@ final class BrowserModel {
     var history = HistoryBook()
     @ObservationIgnored var historyFile: HistoryFile?
     @ObservationIgnored var historySaveTask: Task<Void, Never>?
+    /// The history as the file holds it: a state write with no new visit writes nothing of it.
+    @ObservationIgnored var writtenHistory: HistoryBook?
     /// The address each tab last noted as a visit, so that the many changes of one load note it once.
     @ObservationIgnored var historyLastVisit: [String: String] = [:]
     @ObservationIgnored let sideStore: TabSideStore?
@@ -299,7 +301,7 @@ final class BrowserModel {
 
     /// The request an address field text stands for: an address, or a search (the same rules as the Mac, `AddressResolver`).
     static func request(for text: String, searchTemplate: String = AddressResolver.defaultSearchTemplate) -> URLRequest? {
-        guard let resolved = AddressResolver.resolve(text, searchTemplate: searchTemplate) else { return nil }
+        guard let resolved = AddressResolver.resolveOnPhone(text, searchTemplate: searchTemplate) else { return nil }
         switch resolved {
         case .url(let address), .search(let address):
             guard let url = URL(string: address) else { return nil }

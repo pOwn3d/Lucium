@@ -50,6 +50,13 @@ extension BrowserModel {
         #endif
         // The system's find bar (UIFindInteraction): the entry of the page menu opens it; it also answers ⌘F on an iPad keyboard.
         view.isFindInteractionEnabled = true
+        // Pull the page down to load it again.
+        let refresh = UIRefreshControl()
+        refresh.addAction(UIAction { [weak view, weak refresh] _ in
+            view?.reload()
+            refresh?.endRefreshing()
+        }, for: .valueChanged)
+        view.scrollView.refreshControl = refresh
         webViews[tab.id] = view
         observe(view, tabId: tab.id)
         view.pageZoom = display(of: tab).zoomFactor
@@ -129,7 +136,10 @@ extension BrowserModel {
                                   // So does a page that waits for the answer to its dialog.
                                   keepAwake: tab.keepAwake || tab.isPrivate || pagePanels[id] != nil))
         }
-        for id in SleepPlanner.tabsToSleep(facts, cap: effectiveAwakeCap, underPressure: underPressure) { putToSleep(id) }
+        let chosen = SleepPlanner.tabsToSleep(facts, cap: effectiveAwakeCap, underPressure: underPressure)
+        let privateIds = Set(state.tabs.filter(\.isPrivate).map(\.id))
+        if SleepPlanner.cutsSomething(facts, sleeping: chosen, privateIds: privateIds) { navigationPolicy.show(notice: String(localized: "memory.cut")) }
+        for id in chosen { putToSleep(id) }
     }
 
     /// The tabs that have a live view, for the tests and the screen.
