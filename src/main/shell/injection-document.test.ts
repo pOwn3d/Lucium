@@ -21,9 +21,9 @@ const boost = { ...cleanBoost({ host: 'site.example', js: 'ran.push("tweak")', j
 const script = { id: 'u1', name: 'A script', source: 'ran.push("user")', enabled: true, allowPrivate: false, matches: ['https://site.example/*'], excludes: [], runAt: 'document-end' } as unknown as UserScript
 
 /** What the two ways of injecting hand to the page for a tab whose state says it is on the site. */
-function injected(document = SITE, sources = { tweak: boost.js, user: script.source }): { sent: string[]; css: string } {
+function injected(document = SITE, sources = { tweak: boost.js, user: script.source }, tweak: object = {}, address = SITE): { sent: string[]; css: string } {
   const base = createInitialState({ now: 0, newId: () => 'x' })
-  const state = { ...base, tabs: [{ id: 't1', url: SITE, title: 'T' }], boosts: [{ ...boost, js: sources.tweak, css: 'body { color: red }' }], settings: { ...defaultSettings(), boostsEnabled: true, userScripts: true } }
+  const state = { ...base, tabs: [{ id: 't1', url: address, title: 'T' }], boosts: [{ ...boost, js: sources.tweak, css: 'body { color: red }', ...tweak }], settings: { ...defaultSettings(), boostsEnabled: true, userScripts: true } }
   const sent: string[] = []
   const page = { id: 1, documentUrl: () => document, applyCss: vi.fn(), setZoom: vi.fn(), runScript: (js: string) => sent.push(js), evaluate: async (js: string) => void sent.push(js) }
   manager.matching.mockReturnValue([{ ...script, source: sources.user }])
@@ -40,10 +40,10 @@ function injected(document = SITE, sources = { tweak: boost.js, user: script.sou
 }
 
 /** The document changes after the injection was asked for: the scripts are chosen on the site, and run at `address`. */
-function ranOn(address: string, scripts: string[] = injected().sent): string[] {
+function ranOn(address: string, scripts: string[] = injected().sent, secretField = false): string[] {
   const ran: string[] = []
   const { protocol, hostname } = new URL(address)
-  for (const js of scripts) runInNewContext(js, { ran, location: { protocol, hostname }, window: {}, console })
+  for (const js of scripts) runInNewContext(js, { ran, location: { protocol, hostname }, window: {}, console, document: { readyState: 'complete', querySelector: () => (secretField ? {} : null) } })
   return ran
 }
 
@@ -76,6 +76,22 @@ describe('what a script cannot do to the guard', () => {
   it('a script that asks for strict mode keeps it', () => {
     const { sent } = injected(SITE, { tweak: '// a comment\n"use strict"\nran.push(String((function () { return this === undefined })()))', user: script.source })
     expect(ranOn(SITE, sent)).toEqual(['true', 'user'])
+  })
+})
+
+describe('the sensitive pages', () => {
+  it('a user script does not start on a page with a password or a card field; a Tweak the person wrote still does', () => {
+    expect(ranOn(SITE, injected().sent, true)).toEqual(['tweak'])
+  })
+
+  it('a script that came with an imported Tweak does not start there either', () => {
+    expect(ranOn(SITE, injected(SITE, undefined, { foreignScript: true }).sent, true)).toEqual([])
+  })
+
+  it('is not sent at all to a listed site or a sign-in address, the one of the person still is', () => {
+    const address = 'https://site.example/login'
+    expect(ranOn(address, injected(address, undefined, { foreignScript: true }, address).sent)).toEqual(['user'])
+    expect(ranOn(address, injected(address, undefined, {}, address).sent)).toEqual(['tweak', 'user'])
   })
 })
 

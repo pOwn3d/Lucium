@@ -140,6 +140,17 @@ describe('the preview', () => {
     expect(error).toHaveBeenCalledWith(expect.stringContaining('[print] no preview'), expect.any(Error))
   })
 
+  it('never names the site of a private page in that line, which ends up in the report a person shares', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { sheet, request, settings, page, state } = stand()
+    state.target!.private = true
+    await sheet.open()
+    page.printToPdf.mockRejectedValueOnce(new Error('gone'))
+    await sheet.preview(request().id, settings())
+    expect(error.mock.calls.at(-1)![0]).toContain('(a private page)')
+    expect(error.mock.calls.at(-1)![0]).not.toContain('example.org')
+  })
+
   it('goes with the sheet, and Escape in it closes the sheet', async () => {
     const { sheet, request, settings, preview, deps } = stand()
     await sheet.open()

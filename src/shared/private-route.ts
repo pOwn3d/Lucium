@@ -18,3 +18,9 @@ export function containerSessionKey(profiles: ProfileOverrides, containerId: str
 export function erasesSharedContainers(profiles: ProfileOverrides, inUse: readonly string[], erased: readonly string[]): boolean {
   return inUse.every((id) => erased.includes(id) || containerSessionKey(profiles, 'x', id) !== 'x')
 }
+
+/**
+ * Where a private context stands for a permission before any question: web notifications are refused, as private browsing does elsewhere (a
+ * notification stays in the system's notification centre, under the name of the site). Everything else is asked.
+ */
+export const privateStanding = (permission: string): 'deny' | undefined => (permission === 'notifications' ? 'deny' : undefined)

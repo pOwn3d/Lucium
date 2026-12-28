@@ -740,6 +740,20 @@ export function guardWorld(plan: GuardPlan): void {
     }
   }
 
+  // ---- Global Privacy Control: the property the specification asks for beside the `Sec-GPC` header ----
+  if (plan.gpc) {
+    try {
+      for (const name of ['Navigator', 'WorkerNavigator']) {
+        const proto = w[name] && w[name].prototype
+        if (!proto) continue
+        const get = disguise(() => true, describe(proto, 'userAgent')?.get ?? fnToString)
+        define(proto, 'globalPrivacyControl', { get, configurable: true, enumerable: true })
+      }
+      patchToString()
+    } catch (error) {
+      warn('the Global Privacy Control property', error)
+    }
+  }
   if (plan.fingerprint) {
     try {
       reduceFingerprint(plan.fingerprint)

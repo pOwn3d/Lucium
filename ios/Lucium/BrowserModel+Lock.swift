@@ -83,7 +83,9 @@ extension BrowserModel {
     func sceneChanged(to phase: ScenePhase, cover: PrivacyCover) {
         // A private page must not show in the app switcher either, lock or no lock: the same window, with the private mark instead of the lock.
         let lockCover = lock?.coversScreen(sceneActive: phase == .active) ?? false
-        let privateCover = phase != .active && activeTab?.isPrivate == true
+        // `usesSidebar`: the iPad keeps its list of tabs beside the page.
+        let privateCover = phase != .active && AppSwitcherCover.hidesPrivate(activeIsPrivate: activeTab?.isPrivate == true, anyPrivate: !state.privateTabs.isEmpty,
+                                                                             listShown: tabsSheetShown || spacesSheetShown || drawerShown || usesSidebar)
         cover.set(shown: lockCover || privateCover, lock: lockCover)
         switch phase {
         case .background:

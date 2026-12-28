@@ -1,4 +1,9 @@
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
+import { strictTransportHosts } from './strict-transport'
+import { STRICT_TRANSPORT_FILE, strictTransportStore } from './strict-transport-store'
 import { SITE_DATA_TYPES, type EngineSiteDataType } from '@shared/site-data'
 import { assertWebOrigins, clearInterfaceIcons, clearInterfaceTraces, countSiteCookies, eraseSiteData, profileExtensionOrigins, type InterfaceSessionLike, type SessionLike, type StorageHostLister } from './site-data'
 import { t } from '@shared/i18n'
@@ -56,6 +61,23 @@ describe('assertWebOrigins', () => {
       expect(() => assertWebOrigins([bad]), bad).toThrow(/Refusing/)
     }
     expect(() => assertWebOrigins(['https://example.com', 'http://localhost:3000'])).not.toThrow()
+  })
+})
+
+describe('the hosts held to strict transport security, after the erasure of a site', () => {
+  it('no longer name the erased site, nor its « www. », and keep the other sites', async () => {
+    const folder = mkdtempSync(join(tmpdir(), 'lucium-site-strict-'))
+    try {
+      const { ses } = fakeSession([], {}, folder)
+      strictTransportStore.attach(ses)
+      for (const host of ['example.com', 'www.example.com', 'autre.fr']) strictTransportHosts.note(ses, `https://${host}/`, 'max-age=600')
+      strictTransportStore.flush(ses)
+      await eraseSiteData(ses, request())
+      expect(['example.com', 'www.example.com', 'autre.fr'].map((host) => strictTransportHosts.isStrict(ses, host))).toEqual([false, false, true])
+      expect((JSON.parse(readFileSync(join(folder, STRICT_TRANSPORT_FILE), 'utf8')) as { hosts: unknown[] }).hosts).toHaveLength(1)
+    } finally {
+      rmSync(folder, { recursive: true, force: true })
+    }
   })
 })
 

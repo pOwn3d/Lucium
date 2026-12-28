@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { isWideHost } from '../main/shell/boost-host'
 import { isBroadTweakTarget, isSensitiveHost, normalizeHost } from './boost-sensitive-sites'
 
-const CATEGORIES = ['banking', 'messaging', 'health', 'administration', 'password-managers']
+const CATEGORIES = ['banking', 'messaging', 'health', 'administration', 'password-managers', 'sign-in-and-stores']
 const HOST = /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]*$/
 
 const raw = readFileSync(new URL('./boost-sensitive-sites.json', import.meta.url), 'utf8')
@@ -14,7 +14,7 @@ const raw = readFileSync(new URL('./boost-sensitive-sites.json', import.meta.url
 describe('boost-sensitive-sites.json', () => {
   const data = JSON.parse(raw) as Record<string, unknown>
 
-  it('has exactly the five categories, each a non-empty list of strings', () => {
+  it('has exactly the six categories, each a non-empty list of strings', () => {
     expect(Object.keys(data).sort()).toEqual([...CATEGORIES].sort())
     for (const id of CATEGORIES) {
       const list = data[id]

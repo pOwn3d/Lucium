@@ -25,6 +25,7 @@ import { ExtensionLedger } from './extension-ledger'
 import { type EceRouter } from './ece-router'
 import { WebStore } from './web-store'
 import { ExtensionPreloads } from './extension-runtime'
+import { extensionLogWanted } from '../runtime'
 import { SwitchedPreload } from './switched-preload'
 import { SIGN_IN_PRELOAD_EXCLUDES } from '@shared/google-sign-in'
 import { SignInAgents } from './google-sign-in-agent'
@@ -78,7 +79,7 @@ export function normalizeTabCall(arg: unknown): unknown {
 }
 
 /** Diagnostics switch: print the console of extension workers and pages (LUCIUM_EXT_LOG=1). */
-export const EXTENSION_LOG = process.env['LUCIUM_EXT_LOG'] === '1'
+export const EXTENSION_LOG = extensionLogWanted()
 
 export const LOG_START = Date.now()
 

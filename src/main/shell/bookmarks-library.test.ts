@@ -13,6 +13,7 @@ vi.mock('electron', () => ({ dialog: dialogs }))
 
 import { BOOKMARKS_FILE_MAX_BYTES, libraryEmptyMessage, libraryEntriesFromHtml, libraryOffMessage, libraryPrivateMessage, transferBookmarks } from './bookmarks-library'
 import { frenchSpaces } from '@shared/french-typography'
+import { expectMode } from '../windows.test-support'
 
 let dir: string
 const win = {} as BrowserWindow
@@ -104,6 +105,7 @@ describe('exporting, then importing', () => {
     expect(reply.message).toContain('3 signets')
     expect(readFileSync(chosen, 'utf8')).toBe(exportLibraryHtml(library).html)
     expect(readdirSync(dir)).toEqual(['biblio.html'])
+    expectMode(chosen, 0o600)
 
     choose(chosen)
     const back = target(stateWith([]))

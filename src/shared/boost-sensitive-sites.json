@@ -1,4 +1,5 @@
 {
+  "sign-in-and-stores": ["accounts.google.com", "myaccount.google.com", "chromewebstore.google.com", "appleid.apple.com", "idmsa.apple.com", "login.live.com", "login.microsoftonline.com", "account.microsoft.com", "checkout.stripe.com", "addons.mozilla.org", "accounts.firefox.com"],
   "banking": [
     "paypal.com",
     "stripe.com",

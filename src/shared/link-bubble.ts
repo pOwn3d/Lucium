@@ -31,7 +31,25 @@ export function linkBubbleText(url: unknown): string | null {
   if (line === '') return null
   // The internal addresses (lucium:, lucium-error:, lucium-ui:…) are the shell's own: a person has nothing to check in them (graphiste 1.4).
   if (/^lucium(?:-[a-z]+)?:/i.test(line)) return null
-  return line.length > LINK_BUBBLE.chars ? `${line.slice(0, LINK_BUBBLE.chars - 1)}…` : line
+  const shown = withoutCredentials(line)
+  return shown.length > LINK_BUBBLE.chars ? `${shown.slice(0, LINK_BUBBLE.chars - 1)}…` : shown
+}
+
+/** The longest host the bubble writes whole: a longer one is cut by its start, its end being the domain that says whose site it is. */
+const HOST_CHARS = 60
+
+/**
+ * The address without the name and the password written before the host (`https://accounts.google.com:x@evil.example/` must not read as
+ * Google's), and with a long host cut by its start: the bubble cuts what does not fit by its end.
+ */
+function withoutCredentials(line: string): string {
+  if (!URL.canParse(line)) return line
+  const url = new URL(line)
+  if (url.username === '' && url.password === '' && url.host.length <= HOST_CHARS) return line
+  url.username = ''
+  url.password = ''
+  const host = url.host
+  return host.length <= HOST_CHARS ? url.href : url.href.replace(host, `…${host.slice(1 - HOST_CHARS)}`)
 }
 
 /** The widest the bubble may be on a page `pageWidth` wide (its shadow band not counted). */

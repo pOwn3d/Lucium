@@ -10,8 +10,9 @@
 // The same order as @electron/osx-sign 1.3.3 (the signer of electron-builder): files that are Mach-O, then .app and .framework bundles, by depth.
 //
 // Which entitlements each piece gets (`entitlementsFor`): the same split as Chromium's own signing and the defaults of @electron/osx-sign, and not one file
-// for every piece. The unsigned executable memory and the loading of libraries signed by another team are only for the helper that hosts the Widevine
-// module; the main process, which loads our own native modules, keeps library validation on (docs/drm.md section 8).
+// for every piece. The unsigned executable memory and the loading of libraries signed by another team are for the main process and the plain and
+// « Plugin » helpers, which the Widevine module needs (so library validation is off in the main process too); never for the renderer and GPU
+// helpers (docs/drm.md section 8).
 
 import { closeSync, openSync, readdirSync, readSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'

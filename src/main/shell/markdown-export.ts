@@ -12,6 +12,7 @@ import { createZip } from '@shared/zip'
 import type { Page } from '../engine/types'
 import { t, tp } from '@shared/i18n'
 import { assertTestRun } from '../test-seam'
+import { replaceFileDurably } from '../durable-write'
 import { noteExport } from './file-library'
 
 /** The tab that is exported, and the window that shows what the export has to say. */
@@ -109,7 +110,7 @@ async function save(target: MarkdownTarget, result: MdResult): Promise<void> {
   if (!path) return
   try {
     if (!archive) {
-      await writeFile(path, result.markdown, 'utf8')
+      replaceFileDurably(path, result.markdown)
       noteExport(path, { private: target.private })
       target.toast(t('browser.enregistre-name', { name: basename(path) }), { label: t('browser.afficher'), run: () => ui.reveal(path) })
       return
@@ -120,7 +121,7 @@ async function save(target: MarkdownTarget, result: MdResult): Promise<void> {
     const encoder = new TextEncoder()
     const entries = [{ name: 'page.md', data: encoder.encode(markdownWithImages(result, local)) }, ...downloaded.files.map((file) => ({ name: file.name, data: file.data }))]
     if (downloaded.failures.length > 0 || result.warnings.length > 0) entries.push({ name: 'bilan.txt', data: encoder.encode(report(downloaded.failures, result.warnings)) })
-    await writeFile(path, createZip(entries))
+    replaceFileDurably(path, createZip(entries))
     noteExport(path, { private: target.private })
     const kept = downloaded.files.length
     const saved = { name: basename(path), kept }
@@ -215,13 +216,13 @@ export async function savePage(target: MarkdownTarget): Promise<void> {
       if (downloaded.files.length > 0) {
         const folder = await newImagesFolder(dirname(path), imagesFolderName(basename(path)))
         // The archive names its files `images/image-001.png`; here they sit straight in the folder. The folder was just created by us, so nothing of the user's is replaced.
-        for (const file of downloaded.files) await writeFile(join(dirname(path), folder, file.name.replace(/^images\//, '')), file.data)
+        for (const file of downloaded.files) await writeFile(join(dirname(path), folder, file.name.replace(/^images\//, '')), file.data, { mode: 0o600 })
         for (const file of downloaded.files) local.set(file.reference, folderImageLink(folder, file.name))
       }
       kept = downloaded.files.length
       for (const failure of downloaded.failures) console.warn('[markdown] image kept as a link:', failure)
     }
-    await writeFile(path, markdownWithImages(result, local), 'utf8')
+    replaceFileDurably(path, markdownWithImages(result, local))
     noteExport(path, { private: target.private })
     const saved = { name: basename(path), kept }
     const message = result.images.length === 0 ? t('browser.enregistre-name', { name: saved.name }) : tp('markdown-export.enregistre-name-images', result.images.length, saved)

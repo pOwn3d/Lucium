@@ -32,6 +32,7 @@ import {
   parseUnlockRequest,
   redactForLock,
   redactSnapshotForLock,
+  reminderNotificationBody,
   retryDelayMs,
   runtimeOfTabs
 } from './lock'
@@ -166,9 +167,9 @@ describe('cleanLockedSpaces and lockPhraseProblem', () => {
   })
 
   it('accepts a phrase of at least the minimum, counted in characters', () => {
-    expect(lockPhraseProblem('x'.repeat(LOCK_PHRASE_MIN))).toBeNull()
-    expect(lockPhraseProblem('日本語日本語日本')).toBeNull()
-    expect(lockPhraseProblem('x'.repeat(LOCK_PHRASE_MAX))).toBeNull()
+    expect(lockPhraseProblem('river lamp stone'.slice(0, LOCK_PHRASE_MIN))).toBeNull()
+    expect(lockPhraseProblem('日本語中文漢字한국어ไทย')).toBeNull()
+    expect(lockPhraseProblem('river lamp '.padEnd(LOCK_PHRASE_MAX, 'stone and water '))).toBeNull()
     for (const bad of ['', 'court', 'x'.repeat(LOCK_PHRASE_MIN - 1), 'x'.repeat(LOCK_PHRASE_MAX + 1), 42, null, undefined]) expect(lockPhraseProblem(bad), String(bad)).toMatch(/phrase/i)
   })
 
@@ -179,6 +180,7 @@ describe('cleanLockedSpaces and lockPhraseProblem', () => {
     expect(lockPhraseProblem('e\u0301'.repeat(4))).toBe(short)
     expect(lockPhraseProblem('x'.repeat(LOCK_PHRASE_MAX + 1))).toBe(frenchSpaces('La phrase du verrou est trop longue.'))
     expect(lockPhraseProblem(42)).toBe(frenchSpaces('La phrase du verrou est invalide.'))
+    expect(lockPhraseProblem('motdepasse123')).toMatch(/trop courante/)
   })
 })
 
@@ -624,5 +626,31 @@ describe('profileClearRefusal', () => {
     expect(profileClearRefusal(state(), ['work'], 'default')).toBeNull()
     expect(profileClearRefusal(state(), ['work'], 'ancien')).toBeNull()
     expect(profileClearRefusal(state(), [], 'travail')).toBeNull()
+  })
+})
+
+describe('the tab reminders of a locked space', () => {
+  const reminder = (id: string, spaceId: string) => ({ id, spaceId, url: `https://${id}.example/`, title: `Titre ${id}`, dueAt: 2, createdAt: 1 })
+  const withReminders = (): SidebarState => ({ ...sample(), tabReminders: [reminder('r-home', 'home'), reminder('r-work', 'work')] })
+
+  it('are not shown, neither with their space locked nor with the application locked', () => {
+    expect(redactForLock(withReminders(), { appLocked: false, lockedSpaces: ['work'] }).tabReminders.map((r) => r.id)).toEqual(['r-home'])
+    expect(redactForLock(withReminders(), { appLocked: true, lockedSpaces: [] }).tabReminders).toEqual([])
+    expect(hiddenIds(withReminders(), { appLocked: false, lockedSpaces: ['work'] }).has('r-work')).toBe(true)
+  })
+
+  it('cannot be opened nor cancelled while their space is locked', () => {
+    const state = withReminders()
+    for (const type of ['reminder/open', 'reminder/cancel']) {
+      expect(lockRefuses({ type, id: 'r-work' }, ['work'], 'home', state)).toBe(true)
+      expect(lockRefuses({ type, id: 'r-home' }, ['work'], 'home', state)).toBe(false)
+    }
+  })
+
+  it('fall due without their title', () => {
+    const work = reminder('r-work', 'work')
+    expect(reminderNotificationBody(work, { appLocked: false, lockedSpaces: [] })).toBe('Titre r-work')
+    expect(reminderNotificationBody(work, { appLocked: false, lockedSpaces: ['work'] })).toBe('')
+    expect(reminderNotificationBody(work, { appLocked: true, lockedSpaces: [] })).toBe('')
   })
 })

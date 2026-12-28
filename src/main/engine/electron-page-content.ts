@@ -68,7 +68,8 @@ export abstract class ElectronPageContent extends ElectronPageNavigation {
   async readText(maxChars: number): Promise<string> {
     if (this.gone) return ''
     const text: unknown = await this.webContents.executeJavaScript(`(document.body ? document.body.innerText : '').slice(0, ${Math.floor(maxChars)})`)
-    return typeof text === 'string' ? text : ''
+    // Cut here too: the script ran in the page's own world, where `slice` is the page's.
+    return typeof text === 'string' ? text.slice(0, Math.floor(maxChars)) : ''
   }
 
   /** The fields of the form under (x, y), marked with an attribute the fill step reads back. Read-only: nothing is written here. */

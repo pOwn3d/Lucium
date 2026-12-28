@@ -221,6 +221,17 @@ describe('DebuggerGuard events', () => {
     expect(evaluate({ contextId: 8 })).toBe('Not allowed')
   })
 
+  it('holds back the isolated worlds it did not ask for: the one of the preloads of the application has the origin of the page', () => {
+    const guard = new DebuggerGuard(ID)
+    const isolated = (id: number, name: string) => ({ context: { id, origin: 'https://shop.example', name, uniqueId: `u${id}`, auxData: { type: 'isolated' } } })
+    expect(guard.event('Runtime.executionContextCreated', isolated(4, 'Electron Isolated Context'))).toBe(false)
+    expect(guard.command('Runtime.evaluate', { expression: '1', contextId: 4 }, 'https://shop.example/')).toBe('Not allowed')
+    expect(guard.command('Page.createIsolatedWorld', { frameId: 'f', worldName: 'Electron Isolated Context' }, 'https://shop.example/')).toBe('Not allowed')
+    expect(guard.command('Page.createIsolatedWorld', { frameId: 'f', worldName: 'mine' }, 'https://shop.example/')).toBeNull()
+    expect(guard.event('Runtime.executionContextCreated', isolated(5, 'mine'))).toBe(true)
+    expect(guard.command('Runtime.evaluate', { expression: '1', contextId: 5 }, 'https://shop.example/')).toBeNull()
+  })
+
   it('does not let a context of another extension become nameable', () => {
     const guard = new DebuggerGuard(ID)
     guard.event('Runtime.executionContextCreated', created(3, `chrome-extension://${OTHER}`))

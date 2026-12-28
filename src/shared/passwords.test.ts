@@ -289,14 +289,15 @@ describe('what the panel may ask', () => {
   it('says why a phrase is not one', () => {
     expect(phraseProblem('court')).toMatch(/au moins 12/)
     expect(phraseProblem('une phrase assez longue')).toBeNull()
+    expect(phraseProblem('motdepasse123')).toMatch(/trop courante/)
     expect(phraseProblem(12)).toMatch(/invalide/)
     expect(phraseProblem('x'.repeat(PASSWORD_LIMITS.phraseMax + 1))).toMatch(/trop longue/)
   })
 
   it('takes a phrase of exactly the shortest and the longest length, and not one character less or more', () => {
-    expect(phraseProblem('x'.repeat(PASSWORD_LIMITS.phraseMin))).toBeNull()
+    expect(phraseProblem('river lamp stone'.slice(0, PASSWORD_LIMITS.phraseMin))).toBeNull()
     expect(phraseProblem('x'.repeat(PASSWORD_LIMITS.phraseMin - 1))).toMatch(/au moins 12/)
-    expect(phraseProblem('x'.repeat(PASSWORD_LIMITS.phraseMax))).toBeNull()
+    expect(phraseProblem('river lamp '.padEnd(PASSWORD_LIMITS.phraseMax, 'stone and water '))).toBeNull()
     // The longest phrase that can be chosen can also be typed to unlock the vault, or to change it.
     const longest = 'x'.repeat(PASSWORD_LIMITS.phraseMax)
     expect(parsePasswordRequest({ kind: 'unlock', phrase: longest })).toEqual({ kind: 'unlock', phrase: longest })

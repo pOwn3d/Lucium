@@ -41,6 +41,16 @@ describe('the private tabs of the normal windows', () => {
     expect(engine.openEphemeral.mock.calls).toEqual([['main', 'default'], ['main', 'work']])
   })
 
+  it('refuse web notifications without asking, and ask for the rest', () => {
+    const policies: Array<{ lookup(origin: string, permission: string): string | undefined }> = []
+    const scope = new Proxy({} as Record<string, unknown>, { get: (_t, prop) => (prop === 'setPermissionPolicy' ? (policy: (typeof policies)[number]) => policies.push(policy) : prop === 'then' ? undefined : () => undefined) })
+    const { fake } = leaderWith()
+    Object.assign(fake.self, { engine: { openEphemeral: () => scope } })
+    shell['privateContext']!.call(fake.self, 'default')
+    expect(policies[0]!.lookup('https://a.example', 'notifications')).toBe('deny')
+    expect(policies[0]!.lookup('https://a.example', 'geolocation')).toBeUndefined()
+  })
+
   it('are all erased with the last private tab', () => {
     const { fake, own } = leaderWith()
     const contexts = ['default', 'work'].map((id) => shell['privateContext']!.call(fake.self, id) as { dispose: ReturnType<typeof vi.fn> })

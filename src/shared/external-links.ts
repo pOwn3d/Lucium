@@ -104,6 +104,18 @@ export function isAppScheme(scheme: string): boolean {
 }
 
 /**
+ * Whether the system may be handed this address at all, once a question is answered yes: mail, telephone, or another application's scheme. The
+ * engine asks it for `openExternal`, the question Chromium raises on its own for a server's redirect or a frame, which never went through
+ * `appLinkOf`: a scheme that never leaves is refused there without a question. Only the scheme is read (a sign-in that comes back to its
+ * application carries a long address).
+ */
+export function mayLeaveBrowser(url: unknown): boolean {
+  if (typeof url !== 'string' || !URL.canParse(url)) return false
+  const scheme = new URL(url).protocol
+  return (EXTERNAL_SCHEMES as readonly string[]).includes(scheme) || isAppScheme(scheme)
+}
+
+/**
  * The address of a link to another application, to hand to the system once the user said yes, or null when it is not one: a mail or
  * telephone link (they need no question), a scheme that never leaves (`NEVER_APP_SCHEMES`), or something that is not a well-formed link.
  */

@@ -284,7 +284,7 @@ describe('locking again', () => {
 describe('changing the lock', () => {
   it('chooses a phrase the first time: it must be long enough, and the lock goes on', async () => {
     const { service, files, settings, update, attached } = setup({}, false)
-    expect(await service.configure({ op: 'set-phrase', phrase: 'court' })).toMatchObject({ ok: false, message: expect.stringMatching(/au moins 8/) })
+    expect(await service.configure({ op: 'set-phrase', phrase: 'court' })).toMatchObject({ ok: false, message: expect.stringMatching(/au moins 12/) })
     expect(files.setPhrase).not.toHaveBeenCalled()
     expect(await service.configure({ op: 'set-phrase', phrase: PHRASE })).toEqual({ ok: true })
     expect(files.setPhrase).toHaveBeenCalledWith(PHRASE)

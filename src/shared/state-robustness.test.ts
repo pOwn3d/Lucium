@@ -141,6 +141,7 @@ function rich(): SidebarState {
     enabled: false,
     css: 'a { color: red }',
     js: 'void 0',
+    foreignScript: true,
     jsEnabled: false,
     jsDraft: 'void 1',
     zoom: 1.5,

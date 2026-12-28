@@ -97,6 +97,8 @@ export interface PasswordFiles {
   chooseToWrite(): Promise<string | null>
   readText(path: string, maxBytes: number): Promise<{ ok: true; text: string } | { ok: false; message: string }>
   writePrivate(path: string, text: string): void
+  /** Asks whether the file just imported, which holds the passwords in clear, goes to the trash. True once it is there. */
+  offerToTrash?(path: string): Promise<boolean>
 }
 
 /** The system clipboard, as the service uses it (the application's own is Electron's, whose text calls answer by promise). */
@@ -624,10 +626,12 @@ export class PasswordService {
   private async totpCopy(id: string, window: PasswordWindow): Promise<PasswordReply> {
     if (!this.deps.vault.isUnlocked()) return this.reply(window, false, t('pwd.le-coffre-est-verrouille'))
     const clipboard = this.deps.clipboard
-    if (!clipboard) return this.reply(window, false, t('pwd.totp-presse-papiers-indisponible'))
+    if (!clipboard?.writeSecret) return this.reply(window, false, t('pwd.totp-presse-papiers-indisponible'))
     const made = this.codeOf(id)
     if (typeof made === 'string') return this.reply(window, false, made)
-    return this.copyToClipboard(made.code, (text) => clipboard.writeText(text), window, { copied: (seconds) => t('pwd.totp-copie', { seconds }), failed: t('pwd.totp-copie-impossible'), what: 'a one-time code' })
+    // A one-time code is a secret too: written with the same markers as a password.
+    const writeSecret = clipboard.writeSecret.bind(clipboard)
+    return this.copyToClipboard(made.code, writeSecret, window, { copied: (seconds) => t('pwd.totp-copie', { seconds }), failed: t('pwd.totp-copie-impossible'), what: 'a one-time code' })
   }
 
   /**
@@ -1020,9 +1024,20 @@ export class PasswordService {
     try {
       const report = await this.deps.vault.addMany(parsed.parsed)
       this.touch()
-      return this.reply(window, true, t('pwd.report-supprimez-maintenant-le-fichier-csv', { report: describeReport(report) }), { report })
+      const said = (await this.trashed(files, path)) ? 'pwd.report-fichier-csv-a-la-corbeille' : 'pwd.report-supprimez-maintenant-le-fichier-csv'
+      return this.reply(window, true, t(said, { report: describeReport(report) }), { report })
     } catch (error) {
       return this.reply(window, false, this.failure('importing a CSV file', error))
+    }
+  }
+
+  private async trashed(files: PasswordFiles, path: string): Promise<boolean> {
+    try {
+      return (await files.offerToTrash?.(path)) === true
+    } catch (error) {
+      // The passwords are imported: only the file stays, and the message says to delete it. The path is not logged (it holds the account's name).
+      console.error('[passwords] the imported CSV file could not be moved to the trash:', error instanceof Error ? error.name : typeof error)
+      return false
     }
   }
 

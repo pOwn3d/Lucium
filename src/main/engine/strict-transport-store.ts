@@ -34,7 +34,7 @@ export class StrictTransportStore {
   private readonly waiting = new Set<object>()
 
   constructor(
-    private readonly hosts: Pick<StrictTransportHosts, 'records' | 'restore' | 'forget' | 'onChange'>,
+    private readonly hosts: Pick<StrictTransportHosts, 'records' | 'restore' | 'forget' | 'forgetNames' | 'onChange'>,
     private readonly delayMs = WRITE_DELAY_MS
   ) {
     hosts.onChange((session) => this.schedule(session))
@@ -100,6 +100,13 @@ export class StrictTransportStore {
     } catch (error) {
       console.error(`[engine] cannot write the hosts held to strict transport security (${file}), so they will be forgotten at the next launch:`, messageOf(error))
     }
+  }
+
+  /** A site is erased: its names leave the record, on disk at once (also for a session nothing was read for in this run). */
+  forgetNames(session: StoredSession, names: readonly string[]): void {
+    this.attach(session)
+    this.hosts.forgetNames(session, names)
+    this.flush(session)
   }
 
   /**

@@ -9,6 +9,18 @@ import { DOM_HINTS_SCRIPT } from '../blocking/dom-hints'
 import type { DomHints } from '../blocking/filter-engine'
 
 /** What the stylesheet needs of a page. */
+/** The most names of each kind, and the longest name, taken from a page. */
+const HINTS_MAX = 20_000
+const HINT_CHARS_MAX = 2_048
+
+/** What the scan answered, as far as it is what was asked: the script runs in the page's own world, which answers what it likes. */
+export function domHintsOf(raw: unknown): DomHints | undefined {
+  if (typeof raw !== 'object' || raw === null) return undefined
+  const list = (value: unknown): string[] => (Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string' && v.length <= HINT_CHARS_MAX).slice(0, HINTS_MAX) : [])
+  const { classes, ids, hrefs } = raw as Record<string, unknown>
+  return { classes: list(classes), ids: list(ids), hrefs: list(hrefs) }
+}
+
 export interface BlockerCssPage {
   applyCss(css: string, slot: 'blocker'): void
   evaluate(js: string): Promise<unknown>
@@ -63,16 +75,18 @@ export class BlockerCss {
     if (!(adsBlockingOn(settings) && settings.blockCosmetic) && !cookieBannersMayAct(settings)) return
     const scan = async (): Promise<void> => {
       // A page that is navigating away refuses the script: the cosmetic pass is skipped for it, and the journal says so.
-      const hints = (await page.evaluate(DOM_HINTS_SCRIPT).catch((error: unknown) => {
-        this.deps.skipped?.(key, error instanceof Error ? error.message : String(error))
-        return undefined
-      })) as DomHints | undefined
+      const hints = domHintsOf(
+        await page.evaluate(DOM_HINTS_SCRIPT).catch((error: unknown) => {
+          this.deps.skipped?.(key, error instanceof Error ? error.message : String(error))
+          return undefined
+        })
+      )
       // The page may have moved on while the script ran, or the options changed.
       if (!hints || this.scans.get(key) !== generation || !isCurrent()) return
       const current = urlOf()
       if (current !== undefined) give(this.deps.blocker.cosmeticCss(current, this.deps.settings(), hints, key))
     }
     const later = this.deps.later ?? ((run, ms) => void setTimeout(run, ms).unref())
-    for (const delay of this.deps.delays) later(() => void scan(), delay)
+    for (const delay of this.deps.delays) later(() => void scan().catch((error: unknown) => this.deps.skipped?.(key, error instanceof Error ? error.message : String(error))), delay)
   }
 }

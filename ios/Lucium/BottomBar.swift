@@ -176,7 +176,7 @@ struct CopyAddressButton: View {
 
     var body: some View {
         if !model.activeSpaceCovered, !model.addressText.isEmpty {
-            Button("share.copy-address") { UIPasteboard.general.string = model.addressText }
+            Button("share.copy-address") { model.copyToPasteboard(model.privacySettings.copiedAddress(model.addressText)) }
         }
     }
 }

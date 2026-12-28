@@ -11,7 +11,7 @@ vi.mock('electron', () => ({ dialog: dialogs }))
 
 import { exportBookmarks, lockedExportMessage, nothingToExportMessage, privateExportMessage } from './bookmarks-export'
 import { frenchSpaces } from '@shared/french-typography'
-import { onWindows } from '../windows.test-support'
+import { expectMode, onWindows } from '../windows.test-support'
 
 let dir: string
 const win = {} as BrowserWindow
@@ -44,6 +44,8 @@ describe('exportBookmarks', () => {
     expect(readFileSync(chosen, 'utf8')).not.toContain('aujourdhui.example')
     // Nothing else appeared next to it (no temporary file, no copy).
     expect(readdirSync(dir)).toEqual(['mes-signets.html'])
+    // Readable by its owner alone: it names the pages kept.
+    expectMode(chosen, 0o600)
     const [, options] = dialogs.showSaveDialog.mock.calls[0]!
     expect(options).toMatchObject({ defaultPath: 'lucium-signets.html', filters: [{ extensions: ['html'] }] })
   })

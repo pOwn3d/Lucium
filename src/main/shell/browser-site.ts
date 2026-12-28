@@ -19,7 +19,7 @@ import { pageFontCss } from '@shared/page-font'
 import { normalizeSiteDataPrefs, parseSiteHost, quickClearRequest, rememberSiteHosts, siteOrigins, type SiteDataBatchRequest, type SiteDataRequest, type SiteDataResult, type SiteDataSiteResult } from '@shared/site-data'
 import { pageAnimation } from '@shared/site-data-overlay'
 import type { Page } from '../engine/types'
-import { wrapUserScript } from '@shared/userscript'
+import { wrapUserScript, isSensitiveUrl } from '@shared/userscript'
 import { userScripts } from '../userscripts'
 import { fontScript } from './boost-fonts'
 import { guardedScript, isDocumentOf } from './document-guard'
@@ -37,9 +37,9 @@ import { BrowserCapture } from './browser-capture'
 const systemLook = (): SystemLook => ({ reduceTransparency: nativeTheme.prefersReducedTransparency, highContrast: nativeTheme.shouldUseHighContrastColors })
 
 /** The script of a Tweak of the site of `siteUrl`, run only in a document of that site (document-guard.ts). */
-function runBoostScript(page: Page, siteUrl: string, js: string): void {
+function runBoostScript(page: Page, siteUrl: string, js: string, foreign = false): void {
   try {
-    page.runScript(guardedScript(siteUrl, js))
+    page.runScript(guardedScript(siteUrl, js, js, { noSecretFields: foreign }))
   } catch (error) {
     console.error(`[boost] a script was not run on page ${page.id}:`, error instanceof Error ? error.message : String(error))
   }
@@ -111,7 +111,7 @@ export abstract class BrowserSite extends BrowserCapture {
     const tab = this.store.get().tabs.find((t) => t.id === tabId)
     if (!page || !tab) return
     const boosts = this.boostsFor(tab)
-    const { css, scripts } = combineBoosts(boosts)
+    const { css } = combineBoosts(boosts)
     // A stylesheet cannot ask where it is: the document is read here. The kept address may still name the site of a page that was left.
     const onSite = isDocumentOf(tab.url, page.documentUrl())
     // The imposed font comes first and gives way to a Tweak of the site that chose its own. It applies to private tabs too (it is a need of the person, not of a site).
@@ -121,7 +121,14 @@ export abstract class BrowserSite extends BrowserCapture {
     if (onSite && fonts.length > 0) void this.giveFonts(tabId, page, fonts)
     // The Tweak's text size sets the base; the zoom the user chose (⌘+ ⌘−) comes on top of it: the site's, or the tab's own for a page that has no host.
     page.setZoom(this.pageZoomOf(tabId))
-    if (runScript) for (const script of scripts) runBoostScript(page, tab.url, script)
+    // A script that came in with an imported Tweak runs on no sensitive page, as a user script does; what the person wrote themselves does.
+    if (runScript) {
+      const sensitive = isSensitiveUrl(tab.url)
+      for (const boost of boosts) {
+        const script = combineBoosts([boost]).scripts[0]
+        if (script !== undefined && !(boost.foreignScript && sensitive)) runBoostScript(page, tab.url, script, boost.foreignScript)
+      }
+    }
   }
 
   /**
@@ -158,7 +165,7 @@ export abstract class BrowserSite extends BrowserCapture {
         manager.recordFailure(script.id, message)
       }
       try {
-        page.evaluate(guardedScript(tab.url, script.source, wrapUserScript(script))).catch(failed)
+        page.evaluate(guardedScript(tab.url, script.source, wrapUserScript(script), { noSecretFields: true })).catch(failed)
       } catch (error) {
         failed(error)
       }

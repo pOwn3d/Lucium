@@ -412,12 +412,12 @@ describe('describeSiteDataNotice', () => {
   const site = (host: string, failed = false) => ({ host, results: [{ type: 'cookies' as const, ok: !failed, ...(failed ? { error: 'x' } : {}) }] })
 
   it('names the site that was cleared', () => {
-    expect(describeSiteDataNotice([site('example.com')], { private: false })).toEqual({ title: 'Données effacées', body: 'example.com' })
+    expect(describeSiteDataNotice([site('example.com')], { private: false })).toEqual({ title: 'Données effacées', body: '1 site' })
   })
 
   it('counts several sites and names the first ones', () => {
-    expect(describeSiteDataNotice([site('a.example'), site('b.example')], { private: false }).body).toBe(frenchSpaces('2 sites : a.example, b.example'))
-    expect(describeSiteDataNotice(['a', 'b', 'c', 'd', 'e'].map((h) => site(`${h}.example`)), { private: false }).body).toBe(frenchSpaces('5 sites : a.example, b.example, c.example et 2 autres'))
+    expect(describeSiteDataNotice([site('a.example'), site('b.example')], { private: false }).body).toBe('2 sites')
+    expect(describeSiteDataNotice(['a', 'b', 'c', 'd', 'e'].map((h) => site(`${h}.example`)), { private: false }).body).toBe('5 sites')
   })
 
   it('says it was incomplete and names the sites that failed, not the others', () => {

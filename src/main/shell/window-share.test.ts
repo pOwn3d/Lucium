@@ -108,7 +108,7 @@ vi.mock('electron', () => {
     app: { focus: electron.focus },
     webContents: { getFocusedWebContents: () => electron.focused.contents },
     globalShortcut: { register: electron.register, unregister: electron.unregister, isRegistered: () => electron.own.value },
-    session: { fromPartition: () => ({ setDisplayMediaRequestHandler: electron.setDisplayMediaRequestHandler }) },
+    session: { fromPartition: () => ({ setDisplayMediaRequestHandler: electron.setDisplayMediaRequestHandler, setPermissionRequestHandler: () => undefined, setPermissionCheckHandler: () => undefined }) },
     systemPreferences: { getMediaAccessStatus: () => electron.status.value }
   }
 })

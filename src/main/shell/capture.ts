@@ -19,6 +19,15 @@ export interface CaptureHost {
   openOverlay(request: OverlayRequest): void
   currentOverlay(): OverlayRequest | null
   dropCapture(id?: string): void
+  showToast?: Browser['showToast']
+}
+
+/** A capture nobody was asked about: saved and copied; of a private page, copied only (a private window writes nothing the person did not name a place for). */
+async function keepCapture(host: CaptureHost, png: Buffer, suffix: string, isPrivate: boolean): Promise<string | null> {
+  if (!isPrivate) return saveCapture(png, suffix, { private: false })
+  await copyCapture(png)
+  host.showToast?.(t('capture.capture-copiee-dans-le-presse-papiers'), undefined, undefined, { done: true })
+  return null
 }
 
 /**
@@ -29,14 +38,14 @@ export interface CaptureHost {
  */
 export async function deliverCapture(host: CaptureHost, png: Buffer, suffix: string, isPrivate: boolean, asked = false): Promise<string | null> {
   const held = host.holdCapture(png, suffix, isPrivate, asked)
-  if (!held) return saveCapture(png, suffix, { private: isPrivate })
+  if (!held) return keepCapture(host, png, suffix, isPrivate)
   host.openOverlay({ panel: 'annotate', id: held.id, width: held.width, height: held.height, ...(isPrivate ? { private: true as const } : {}) })
   const open = host.currentOverlay()
   if (open?.panel === 'annotate' && open.id === held.id) return null
   // Another panel kept the place (a page's box is waiting for an answer): the capture is saved as it always was, not lost with the sheet.
   host.dropCapture(held.id)
-  console.warn('[capture] the annotation sheet could not open; the capture was saved as it is')
-  return saveCapture(png, suffix, { private: isPrivate })
+  console.warn('[capture] the annotation sheet could not open; the capture is kept as it is')
+  return keepCapture(host, png, suffix, isPrivate)
 }
 
 /**

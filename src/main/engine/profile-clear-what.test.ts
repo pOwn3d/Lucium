@@ -10,7 +10,7 @@ import { keptOrigins } from '@shared/clear-all'
 const held = vi.hoisted(() => ({ userData: '', asked: [] as Array<{ session: string; call: string; options?: unknown }> }))
 const recorder = (session: string): unknown => {
   const say = (call: string) => async (options?: unknown) => void held.asked.push({ session, call, options })
-  return { clearData: say('clearData'), clearCache: say('clearCache'), clearAuthCache: say('clearAuthCache'), closeAllConnections: say('closeAllConnections'), getStoragePath: () => null, cookies: { get: async () => [], flushStore: async () => undefined } }
+  return { clearData: say('clearData'), clearCache: say('clearCache'), clearAuthCache: say('clearAuthCache'), closeAllConnections: say('closeAllConnections'), clearHostResolverCache: say('clearHostResolverCache'), getStoragePath: () => null, cookies: { get: async () => [], flushStore: async () => undefined } }
 }
 
 vi.mock('electron', async () =>
@@ -61,7 +61,8 @@ describe('« Cookies et données » alone', () => {
   it('leaves the cache of the profile and of its containers, and signs them out', async () => {
     const { profile, container } = await erase({ siteData: true, cache: false }, [])
     for (const entries of [profile, container]) {
-      expect(calls(entries)).toEqual(['clearData', 'clearAuthCache', 'closeAllConnections'])
+      // The session of the profile empties its DNS cache too; a container's does not (it is wiped whole when the profile is erased).
+      expect(calls(entries)).toEqual(['clearData', 'clearAuthCache', ...(entries === profile ? ['clearHostResolverCache'] : []), 'closeAllConnections'])
       expect(typesOf(entries[0]!)).toContain('cookies')
       expect(typesOf(entries[0]!)).not.toContain('cache')
     }

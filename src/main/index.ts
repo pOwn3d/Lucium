@@ -33,6 +33,7 @@ import { LittleShortcut, gateLittleShortcut, reportLittleShortcutTaken } from '.
 import { PRIVILEGED_SCHEMES } from '@shared/privileged-schemes'
 import { persistableState } from '@shared/sidebar'
 import { profileRecordsHistory } from '@shared/profiles'
+import { guardOwnSession } from './engine/session-hooks'
 import { SessionWriter, gateWindowMemory, readSession } from './shell/session'
 import { recoverMissingProfiles } from './shell/recover-profiles'
 import { selectionOfSaved, sessionWindowCount } from '@shared/window-session'
@@ -404,7 +405,8 @@ async function main(): Promise<void> {
   setPageIndex(pageIndex)
   followIndexSettings(sharedStore, pageIndex)
   const preload = join(__dirname, '../preload/index.js')
-  const webPreferences = { preload, sandbox: true, contextIsolation: true, nodeIntegration: false, nodeIntegrationInSubFrames: false, webviewTag: false }
+  const webPreferences = { preload, sandbox: true, contextIsolation: true, nodeIntegration: false, nodeIntegrationInSubFrames: false, webviewTag: false, devTools: !isBuiltApp() }
+  guardOwnSession(electronModule.session.defaultSession)
 
   // Settings › Onglets et fenêtres: the windows come back where they were. The first one is placed here, the others once the browser is running.
   const sessionPath = join(app.getPath('userData'), 'windows.json')

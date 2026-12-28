@@ -54,3 +54,16 @@ describe('the place of the bubble', () => {
     expect(linkBubbleBounds(page, 220, { x: 312 + 220, y: top + 10 }).x).toBe(312 - shadow)
   })
 })
+
+describe('what the bubble does not let pass for the host', () => {
+  it('drops the name and password written before it', () => {
+    expect(linkBubbleText('https://accounts.google.com:secret@evil.example/a')).toBe('https://evil.example/a')
+  })
+
+  it('cuts a very long host by its start, keeping the domain that owns it', () => {
+    const text = linkBubbleText(`https://accounts.google.com.${'a'.repeat(60)}.evil.example/x`)!
+    expect(text.startsWith('https://…')).toBe(true)
+    expect(text).toContain('.evil.example/x')
+    expect(text).not.toContain('accounts.google.com')
+  })
+})

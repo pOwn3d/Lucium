@@ -5,7 +5,7 @@ import { totalmem } from 'node:os'
 import { isSearchAddress } from '@shared/site-search'
 import { cleanSearchFilters } from '@shared/page-index'
 import { isOllamaAddress, listOllamaModels, testOllamaConnection } from '@shared/ollama'
-import { BrowserWindow, clipboard, dialog, ipcMain as electronIpc, net, shell, type WebContents } from 'electron'
+import { app, BrowserWindow, clipboard, dialog, ipcMain as electronIpc, net, shell, type WebContents } from 'electron'
 import { parseCaptureThen } from '@shared/annotate'
 import {
   Channel,
@@ -618,7 +618,8 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
     // While a VPN extension routes a profile, what is typed would leave by the person's own address: no suggestion is asked (shared/extension-proxy.ts).
     if (holdsOwnLookups(state.settings)) return []
     // Nothing cached and no credentials (see SUGGEST_FETCH_INIT): `net` is the application's own session.
-    return fetchSuggestions(searchUrlTemplate, query, (url, init) => net.fetch(url, init))
+    // `userAgentFallback` is what the pages present (`presentPagesAsChrome`).
+    return fetchSuggestions(searchUrlTemplate, query, (url, init) => net.fetch(url, init), app.userAgentFallback)
   })
 
   on<[{ x: number; y: number; width: number; height: number }, unknown]>(Channel.captureRegion, (rect, then) => {

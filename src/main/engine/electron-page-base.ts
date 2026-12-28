@@ -32,6 +32,7 @@ export abstract class ElectronPageBase {
   protected loan: { host: BrowserWindow; end: (why: 'gone' | 'crashed' | 'navigated' | 'given') => void } | null = null
   /** The user was told about a window this document tried to open without a click (once per document: see `PageEvents.popupBlocked`). */
   protected popupNoticed = false
+  protected blobNoticed = false
   /** This document was asked about a link to another application that no click explained (once per document: see `openAppLink`). */
   protected appLinkAsked = false
   /** The same, for a link asked by a frame of another site or by nobody named: kept apart, so that such a frame cannot spend the page's one question. */

@@ -2,11 +2,12 @@
 // they lead to: the system boxes, the share of a screen, the choice of a device, the web hardware.
 
 import type { CertificateVerdict, OfferedCertificate } from '@shared/client-certificate'
+import { logPage } from '@shared/url'
 import { BrowserWindow, desktopCapturer, dialog, Menu, screen, systemPreferences, type IpcMainEvent, type MenuItemConstructorOptions, type Session, type WebContents, webContents as allWebContents, type WebFrameMain } from 'electron'
 import { isAuthContents } from './web-auth'
-import { appLinkPermission, externalSchemeOf, fileSystemDetail, mayRemember, permissionSheet, questionPlace, routePermission } from '@shared/permissions'
+import { appLinkPermission, externalSchemeOf, fileSystemDetail, mayRemember, mediaPermissionOf, PERMISSION_ARM_MS, permissionSheet, questionPlace, routePermission } from '@shared/permissions'
 import { queriedPermission } from '@shared/permission-state'
-import type { LinkAsker } from '@shared/external-links'
+import { mayLeaveBrowser, schemeOf, type LinkAsker } from '@shared/external-links'
 import { isMainFrameSender } from '@shared/surface-guard'
 import { closeOnPageClick, type ClosablePopup } from './action-popup'
 import { OpenQuestions, questionKey } from './open-questions'
@@ -65,6 +66,11 @@ export abstract class ElectronEnginePermissions extends ElectronEngineProfile {
       }
       // The page of a sign-in flow has no address bar to say who is asking: it may ask for nothing.
       if (isAuthContents(wc)) return callback(false)
+      // Chromium asks this one by itself for a redirect or a frame: a scheme that never leaves gets no question (shared/external-links.ts).
+      if (permission === 'openExternal' && !mayLeaveBrowser('externalURL' in details ? details.externalURL : undefined)) {
+        console.warn(`[engine] refused to hand a ${'externalURL' in details && typeof details.externalURL === 'string' ? schemeOf(details.externalURL) : 'unknown:'} address to the system: that scheme never leaves the browser`)
+        return callback(false)
+      }
       // A page of an extension is never given the screen (routePermission refuses it): the one page that holds this permission is the helper page of a capture of the
       // sound of a tab, while the claim it was made for has not begun (tab-capture.ts). The stream is answered by the display handler below, with the sound of that tab.
       if (permission === 'display-capture' && this.helperMayShare(ses, wc)) return callback(true)
@@ -80,6 +86,8 @@ export abstract class ElectronEnginePermissions extends ElectronEngineProfile {
       const policy = policyOf()
       if (!policy) return callback(false)
       const { origin } = route
+      // The camera and the microphone are asked, kept and read apart, by the devices the request names.
+      const asked = permission === 'media' ? mediaPermissionOf('mediaTypes' in details ? details.mediaTypes : undefined) : permission
       if (permission === 'display-capture' && !policy.screenShareAllowed()) {
         console.warn(`[engine] refused to share the screen to ${origin}: sharing the screen is turned off in the settings`)
         return callback(false)
@@ -91,18 +99,26 @@ export abstract class ElectronEnginePermissions extends ElectronEngineProfile {
         return callback(false)
       }
       // What was remembered is only read for a permission that may be remembered: openExternal is asked each time, whatever an older version kept.
-      if (mayRemember(origin, permission)) {
-        const remembered = policy.lookup(origin, permission)
+      if (mayRemember(origin, asked)) {
+        const remembered = policy.lookup(origin, asked)
         if (remembered) return callback(remembered === 'allow')
         // A yes this tab was given for the site holds while its page lives: the site is not asked about twice. A no is asked again when the
         // page asks again (the user has no other place to take it back).
-        if (tabAnswers && wc && this.tabAnswers.of(wc.id, origin, permission) === 'allow') return callback(true)
+        if (tabAnswers && wc && this.tabAnswers.of(wc.id, origin, asked) === 'allow') return callback(true)
+      }
+      if (wc && this.tabAnswers.worn(wc.id, origin, asked)) {
+        console.info(`[engine] refused "${permission}" to ${origin} without a question: it was refused several times to this document`)
+        return callback(false)
       }
       /** The answer of the user, kept for the tab unless the user had it remembered (the state then answers, and can be changed in the settings). */
       const answered = (granted: boolean): void => {
-        if (tabAnswers && wc && !wc.isDestroyed() && mayRemember(origin, permission) && policy.lookup(origin, permission) === undefined) {
+        if (wc && !wc.isDestroyed()) {
+          this.watchDocument(wc)
+          if (!granted) this.tabAnswers.refuse(wc.id, origin, asked)
+        }
+        if (tabAnswers && wc && !wc.isDestroyed() && mayRemember(origin, asked) && policy.lookup(origin, asked) === undefined) {
           const tab = wc.id
-          if (this.tabAnswers.note(tab, ses, origin, permission, granted ? 'allow' : 'deny')) wc.once('destroyed', () => this.tabAnswers.forget(tab))
+          this.tabAnswers.note(tab, ses, origin, asked, granted ? 'allow' : 'deny')
         }
         callback(granted)
       }
@@ -111,10 +127,10 @@ export abstract class ElectronEnginePermissions extends ElectronEngineProfile {
       // A popup, and the page of a window that is not a tab (a mini window, a web app), have no panel to put the question in: the panel of a tab is in the window of the
       // tab, behind. The question is put on the window of the page itself, as a sheet of the system, and what is answered is not remembered. (A popup used to be
       // refused without a word, which is how Meet in a window of its own could not be given the camera.)
-      const question = this.putQuestion(policy, wc, origin, permission, scheme || undefined)
+      const question = this.putQuestion(policy, wc, origin, asked, scheme || undefined)
       if (!question) return callback(false)
       question.answer.then(answered, (error: unknown) => {
-        console.error(`[engine] permission ${question.place === 'sheet' ? 'sheet' : 'prompt'} failed for ${origin}/${permission}:`, error)
+        console.error(`[engine] permission ${question.place === 'sheet' ? 'sheet' : 'prompt'} failed for ${logPage(origin, ses.getStoragePath?.() === null)}/${permission}:`, error)
         callback(false)
       })
     })
@@ -125,8 +141,16 @@ export abstract class ElectronEnginePermissions extends ElectronEngineProfile {
         return hardwareProfile !== undefined && this.hardware.mayRequest({ permission, origin: details.securityOrigin ?? requestingOrigin, ...(details.embeddingOrigin !== undefined ? { embeddingOrigin: details.embeddingOrigin } : {}), contentsKnown: wc !== null, isMainFrame: details.isMainFrame })
       }
       if (route.kind !== 'policy') return route.kind === 'grant'
-      return this.permissionStanding(ses, wc ? wc.id : null, route.origin, permission) === 'allow'
+      return this.permissionStanding(ses, wc ? wc.id : null, route.origin, permission === 'media' ? mediaPermissionOf(details.mediaType) : permission) === 'allow'
     })
+  }
+
+  /** The answers and refusals of a tab go with its document and its page: watched once, from its first answer. */
+  private watchDocument(wc: WebContents): void {
+    const tab = wc.id
+    if (!this.tabAnswers.watch(tab)) return
+    wc.on('did-navigate', (_e, url: string) => this.tabAnswers.navigated(tab, URL.canParse(url) ? new URL(url).origin : ''))
+    wc.once('destroyed', () => this.tabAnswers.forget(tab))
   }
 
   /**
@@ -248,8 +272,13 @@ export abstract class ElectronEnginePermissions extends ElectronEngineProfile {
     const sheet = permissionSheet(origin, permission, detail)
     if (window.isMinimized()) window.restore()
     window.show()
+    const shownAt = Date.now()
     const answer = await dialog.showMessageBox(window, { type: 'question', message: sheet.message, detail: sheet.detail, buttons: [sheet.deny, sheet.allow], defaultId: 0, cancelId: 0, noLink: true })
-    return answer.response === 1
+    if (answer.response !== 1) return false
+    // As in the panel: a yes that came before the question could be read is a click or a key aimed at something else.
+    if (Date.now() - shownAt >= PERMISSION_ARM_MS) return true
+    console.warn(`[engine] refused "${permission}" to ${origin}: the sheet was answered before it could be read`)
+    return false
   }
 
   /**
@@ -353,7 +382,7 @@ export abstract class ElectronEnginePermissions extends ElectronEngineProfile {
       if (ended === 0 && !wc.isDestroyed()) throw new Error('no frame of that origin was found')
       if (ended > 0) this.pageOfContents(wc)?.screenShareBlocked(t('display-media.page-arretee'))
     } catch (error) {
-      console.error(`[display-media] a capture of ${origin} did not go through the list and its frames could not be ended, so its page is crashed:`, error)
+      console.error(`[display-media] a capture of ${logPage(origin, wc?.session?.getStoragePath?.() === null)} did not go through the list and its frames could not be ended, so its page is crashed:`, error)
       if (wc && !wc.isDestroyed()) {
         wc.forcefullyCrashRenderer()
         this.pageOfContents(wc)?.screenShareBlocked(t('display-media.page-arretee'))

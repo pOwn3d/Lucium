@@ -164,10 +164,11 @@ function cleanImported(raw: unknown): Boost['imported'] {
  * case, a true flag, and the one value of `jsEnabled` that means something (`false`: the script waits). Anything else is dropped
  * (the result has no `undefined` keys, so the saved JSON stays clean).
  */
-export function cleanBoostExtras(input: { fontFamily?: unknown; textCase?: unknown; invert?: unknown; jsEnabled?: unknown; imported?: unknown }): Pick<Boost, 'fontFamily' | 'textCase' | 'invert' | 'jsEnabled' | 'imported'> {
+export function cleanBoostExtras(input: { fontFamily?: unknown; textCase?: unknown; invert?: unknown; jsEnabled?: unknown; imported?: unknown; foreignScript?: unknown }): Pick<Boost, 'fontFamily' | 'textCase' | 'invert' | 'jsEnabled' | 'imported' | 'foreignScript'> {
   const imported = cleanImported(input.imported)
   return {
     ...(imported ? { imported } : {}),
+    ...(input.foreignScript === true ? { foreignScript: true as const } : {}),
     ...(fontById(input.fontFamily) ? { fontFamily: input.fontFamily as string } : {}),
     ...(BOOST_TEXT_CASES.includes(input.textCase as BoostTextCase) ? { textCase: input.textCase as BoostTextCase } : {}),
     ...(input.invert === true ? { invert: true } : {}),

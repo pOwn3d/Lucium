@@ -34,6 +34,18 @@ struct NetworkSyncConnector: SyncConnecting, @unchecked Sendable {
             if seen.mismatched { throw SyncConnectError.fingerprintMismatch }
             throw error
         }
+        // A `.local` name is looked up on the network by the system: what it led to must be of the local network, like a typed address.
+        if !allowsLoopback, case .hostPort(let remote, _)? = connection.currentPath?.remoteEndpoint {
+            let reached: String? = switch remote {
+            case .ipv4(let address): "\(address)"
+            case .ipv6(let address): "\(address)"
+            default: nil
+            }
+            if let reached, !SyncAddress.isLocalEndpoint(reached) {
+                transport.close()
+                throw SyncConnectError.failed("the name leads outside the local network")
+            }
+        }
         guard let presented = seen.fingerprint else {
             transport.close()
             throw SyncConnectError.failed("the handshake ended without a certificate")

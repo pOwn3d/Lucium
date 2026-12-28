@@ -1,5 +1,6 @@
 // What the toolbar above the page shows and how it is laid out.
 
+import { getDomain } from 'tldts'
 import { DISPLAY_ORIGIN, displayAddress, isInternalPageUrl } from './internal-page'
 import { registrableDomain } from './tab-grouping'
 
@@ -32,7 +33,8 @@ export function toolbarAddress(url: string, fullUrl: boolean): ToolbarAddress {
 export function hostParts(host: string): { sub: string; domain: string } {
   const port = host.startsWith('[') ? '' : (/:\d+$/.exec(host)?.[0] ?? '')
   const name = host.slice(0, host.length - port.length)
-  const domain = registrableDomain(name)
+  // The whole public suffix list (`eu.org`, `s3.amazonaws.com`): the short list of `registrableDomain` would leave the owner's name in the part that gives way.
+  const domain = getDomain(name, { allowPrivateDomains: true }) ?? registrableDomain(name)
   return { sub: name.slice(0, name.length - domain.length), domain: domain + port }
 }
 

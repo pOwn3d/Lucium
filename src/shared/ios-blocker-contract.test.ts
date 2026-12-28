@@ -64,7 +64,10 @@ describe('iOS contract: blocker vectors', () => {
       const answer = questionById(question)!.answers.find((candidate) => candidate.id === chosen.answers[question])!
       Object.assign(written, answer.patch)
     }
-    delete written.reduceFingerprint // the one setting the iPhone does not have
+    // The settings the iPhone does not have.
+    delete written.reduceFingerprint
+    delete written.blockPings
+    delete written.trimReferer
     expect(written).toEqual(patch)
   })
 })

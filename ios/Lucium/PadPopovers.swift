@@ -55,7 +55,7 @@ struct SharePopoverButton: View {
         ChromeButton(icon: .link, label: "page.share", enabled: model.shareURL != nil) { showsCode = false; shown = true }
             .background(shown ? AnyShapeStyle(.accentFill.opacity(0.14)) : AnyShapeStyle(Color.clear), in: RoundedRectangle(cornerRadius: Radius.m, style: .continuous))
             .popover(isPresented: $shown) {
-                if let url = model.shareURL { content(url) }
+                if let url = model.sharedURL { content(url) }
             }
     }
 
@@ -70,8 +70,8 @@ struct SharePopoverButton: View {
                     .background(Color.qrPaper, in: RoundedRectangle(cornerRadius: Radius.l))
                     .frame(maxWidth: .infinity)
             } else {
-                action("share.copy-address") { UIPasteboard.general.string = url.absoluteString; shown = false }
-                action("share.copy-markdown") { UIPasteboard.general.string = PageShare.markdownLink(title: model.pageTitle, url: url); shown = false }
+                action("share.copy-address") { model.copyToPasteboard(url.absoluteString); shown = false }
+                action("share.copy-markdown") { model.copyToPasteboard(PageShare.markdownLink(title: model.pageTitle, url: url)); shown = false }
                 action("share.qr") { showsCode = true }
                 Divider()
                 ShareLink(item: url, subject: Text(verbatim: model.pageTitle)) { Text("share.more").frame(maxWidth: .infinity, minHeight: 44, alignment: .leading) }

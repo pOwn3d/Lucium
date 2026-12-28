@@ -370,6 +370,7 @@ export function describeSiteDataNotice(sites: readonly SiteDataSiteResult[], opt
   const failed = failedSites(sites)
   const title = failed.length === 0 ? t('site-data.donnees-effacees') : t('site-data.effacement-incomplet')
   if (options.private) return { title, body: t('menu.private-window-name') }
-  if (failed.length === 0) return { title, body: sites.length === 1 ? sites[0]!.host : tp('site-data.count-sites-hosts', sites.length, { hosts: hostList(sites.map((s) => s.host)) }) }
+  // Never the name of what was erased: the system keeps its notices, and the erasure was to forget that site. A failure names it: it is to be tried again.
+  if (failed.length === 0) return { title, body: tp('site-data.count-sites', sites.length) }
   return { title, body: t('site-data.echec-pour-hosts', { hosts: hostList(failed.map((s) => s.host)) }) }
 }

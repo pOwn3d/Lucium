@@ -94,6 +94,9 @@ describe('the confirmation', () => {
     // A new identity also removes the copies of the state that can no longer be read; « tout effacer » keeps them.
     expect(identity.detail).toContain('illisibles')
     expect(clearAllPrompt(single, 'default', 'everything').detail).not.toContain('illisibles')
+    // What the plain erasure leaves is said; a new identity empties the archive, and does not say it stays.
+    expect(clearAllPrompt(single, 'default', 'everything').detail).toContain('archive des onglets fermés')
+    expect(identity.detail).not.toContain('archive des onglets fermés')
   })
 })
 

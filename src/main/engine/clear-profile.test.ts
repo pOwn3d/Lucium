@@ -11,8 +11,9 @@ function fakeSession(jar: JarCookie[], failing: string[] = []) {
     if (failing.some((host) => url.includes(host))) throw new Error('locked')
     return undefined
   })
-  const session: ClearableSession = { clearData, cookies: { get: async () => jar, remove, flushStore: async () => undefined } }
-  return { session, clearData, remove }
+  const clearStorageData = vi.fn(async (_options: { origin: string }) => undefined)
+  const session: ClearableSession = { clearData, clearStorageData, cookies: { get: async () => jar, remove, flushStore: async () => undefined } }
+  return { session, clearData, clearStorageData, remove }
 }
 
 describe('erasing a profile session', () => {
@@ -53,6 +54,33 @@ describe('erasing a profile session', () => {
     } finally {
       error.mockRestore()
     }
+  })
+})
+
+// The licences of protected video are in no data type: only an erasure that names an origin reaches them.
+describe('the video licences of an erasure that lists its data types', () => {
+  const origins = (mock: ReturnType<typeof fakeSession>['clearStorageData']) => mock.mock.calls.map((call) => call[0].origin)
+
+  it('go origin by origin for every site that is not spared, when a site is spared', async () => {
+    const { session, clearStorageData } = fakeSession([jarCookie('.autre.net'), jarCookie('.exemple.org')])
+    await clearProfileSession(session, { extensionOrigins: [], keepHosts: ['app.exemple.org'], storageHosts: ['video.test', 'sub.app.exemple.org', 'exemple.org'] })
+    // Neither the spared site, nor its subdomain, nor its parent domain is named: that call would take their cookies.
+    expect(origins(clearStorageData)).toEqual(['https://autre.net', 'http://autre.net', 'https://video.test', 'http://video.test'])
+  })
+
+  it('go too when the cache box is unticked, the cookies read before they are erased', async () => {
+    const jar = [jarCookie('.autre.net')]
+    const { session, clearData, clearStorageData } = fakeSession(jar)
+    clearData.mockImplementation(async () => void jar.splice(0))
+    await clearProfileSession(session, { extensionOrigins: [], keepHosts: [], only: 'siteData', storageHosts: ['video.test'] })
+    expect(origins(clearStorageData)).toEqual(['https://autre.net', 'http://autre.net', 'https://video.test', 'http://video.test'])
+  })
+
+  it('need no such call when everything goes, or the cache alone', async () => {
+    const { session, clearStorageData } = fakeSession([jarCookie('.autre.net')])
+    await clearProfileSession(session, { extensionOrigins: [], keepHosts: [], storageHosts: ['video.test'] })
+    await clearProfileSession(session, { extensionOrigins: [], keepHosts: ['exemple.org'], only: 'cache', storageHosts: ['video.test'] })
+    expect(clearStorageData).not.toHaveBeenCalled()
   })
 })
 

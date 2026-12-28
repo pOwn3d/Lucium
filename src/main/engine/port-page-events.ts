@@ -233,6 +233,8 @@ export interface PageEvents {
   passwordSubmitted?(frameUrl: string, submission: Submission): void
   /** The page tried to open a window that no click of the user explains (a script on its own, a click used up already): nothing was opened. `site` is the page's host, as the interface names it. Called once per document. */
   popupBlocked?(site: string, url: string): void
+  /** The page tried to show a document it made itself (`blob:`) in its tab or in a new window, which no tab holds: nothing was opened. Called once per document. */
+  blobRefused?(site: string): void
   /** A `mailto:` or `tel:` link the user clicked, or a link to another application the user said yes to, could not be handed to the system. Only the scheme is reported, never the address. */
   externalLinkFailed?(scheme: string): void
   /** A server asks this page for a client certificate: the sheet of the window of the page. Only wired for the pages of tabs; null when it has nowhere to be shown. */

@@ -496,6 +496,8 @@ export interface Boost {
    * of Tweaks says under the name ("Importée le … par …, non vérifié"): the name is the author's own claim, never checked.
    */
   imported?: { at: number; author: string }
+  /** Set once, when a JavaScript came in with an imported Tweak, from any door: it then runs on no sensitive page. */
+  foreignScript?: true
 }
 
 /** What the UI sends to save a Tweak: everything but the host is optional (a missing id creates one). */

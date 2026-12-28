@@ -8,7 +8,7 @@ import type { DownloadInfo } from '@shared/model'
 import { interruptedBecause } from '@shared/downloads-view'
 import { safeDownloadName } from '@shared/chrome-compat'
 import { isAuthContents } from './web-auth'
-import { hostOf as hostOfUrl, logOrigin } from '@shared/url'
+import { hostOf as hostOfUrl, logPage } from '@shared/url'
 import { boundedDownloadName, uniquePath } from './download-paths'
 import { chosenFilePath } from './download-names'
 import { DownloadStaging, stagedOutcome, stagingRootFor } from './download-staging'
@@ -242,7 +242,7 @@ export abstract class ElectronEngineDownloads extends ElectronEnginePermissions 
         }
       } catch (error) {
         // No place to put the file (the temporary folder cannot be made): the download stops, and the log says which one.
-        console.error(`[downloads] cannot prepare the place of download ${id} (${logOrigin(item.getURL())}):`, error)
+        console.error(`[downloads] cannot prepare the place of download ${id} (${logPage(item.getURL(), ses.getStoragePath?.() === null)}):`, error)
         item.cancel()
         return
       }

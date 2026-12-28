@@ -152,6 +152,8 @@ export function vaultErrorMessage(error: unknown): string {
   switch (error.kind) {
     case 'weak-passphrase':
       return t('vault-crypto.la-phrase-est-trop-courte')
+    case 'common-passphrase':
+      return t('passwords.la-phrase-est-trop-courante')
     case 'not-an-export':
       return t('vault-crypto.ce-fichier-n-est-pas-un-fichier-de-mots-de')
     case 'unsupported':

@@ -334,3 +334,12 @@ describe('an answer the caller gives itself', () => {
     expect(await (await guarded('https://clients2.google.com/hop')).text()).toBe('from the network')
   })
 })
+
+describe('the answer of an update check', () => {
+  it('is read before the library sees it', async () => {
+    const answers: boolean[] = []
+    const transport = vi.fn(async () => new Response('gateway error', { status: 502 })) as unknown as typeof fetch
+    await createStoreFetch({ transport, onUpdateAnswer: (answer) => answers.push(answer.unreadable) })('https://update.googleapis.com/service/update2/json', { method: 'POST', body: '{}' })
+    expect(answers).toEqual([true])
+  })
+})

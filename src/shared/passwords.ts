@@ -3,6 +3,7 @@
 // reads a file or touches a page. The secrets themselves live in the main process only (src/main/password-vault.ts): no type of this
 // file that reaches the interface carries a password.
 
+import { isTrivialPhrase } from './weak-phrase'
 import { generatorOptionsOf, type GeneratorOptions } from './password-generator'
 import { t } from './i18n'
 import type { PasswordHealth } from './password-health'
@@ -449,5 +450,6 @@ export function phraseProblem(value: unknown): string | null {
   if (typeof value !== 'string') return t('passwords.la-phrase-est-invalide')
   if ([...value.normalize('NFKC')].length < PASSWORD_LIMITS.phraseMin) return t('passwords.la-phrase-doit-faire-au-moins-phrasemin', { phraseMin: PASSWORD_LIMITS.phraseMin })
   if (value.length > PASSWORD_LIMITS.phraseMax) return t('passwords.la-phrase-est-trop-longue')
+  if (isTrivialPhrase(value)) return t('passwords.la-phrase-est-trop-courante')
   return null
 }

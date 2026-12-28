@@ -1,4 +1,4 @@
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
+import { chmodSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -11,6 +11,7 @@ vi.mock('electron', () => ({ dialog: dialogs }))
 
 import { HistoryStore, type HistoryVeil } from '../history'
 import { exportableHistory } from '@shared/history-csv'
+import { expectMode } from '../windows.test-support'
 import { exportHistory, nothingToExportHistoryMessage, privateHistoryExportMessage } from './history-export'
 
 let dir: string
@@ -52,6 +53,15 @@ describe('exportHistory', () => {
         '"\'=cmd|""/c calc""!A1","https://b.example/?q=1,2",1,2026-12-05T09:00:00.000Z\r\n'
     )
     expect(dialogs.showSaveDialog).toHaveBeenCalledWith(win, expect.objectContaining({ defaultPath: 'lucium-historique.csv', filters: [{ name: 'Fichier CSV', extensions: ['csv'] }] }))
+  })
+
+  it('leaves the file readable by its owner alone, also in place of a file others could read', async () => {
+    const chosen = join(dir, 'historique.csv')
+    writeFileSync(chosen, 'ancien')
+    chmodSync(chosen, 0o644)
+    dialogs.showSaveDialog.mockResolvedValue({ canceled: false, filePath: chosen })
+    await exportHistory({ win, isPrivate: false, entries: () => pages })
+    expectMode(chosen, 0o600)
   })
 
   it('refuses in a private window: no dialog, no history read, no file', async () => {

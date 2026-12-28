@@ -80,7 +80,7 @@ win.queryLocalFonts = function queryLocalFonts() { return Promise.resolve([{ fam
 `
 
 interface World {
-  run(plan: { scriptlets?: ScriptletCall[]; fingerprint?: FingerprintConfig | null }): void
+  run(plan: { scriptlets?: ScriptletCall[]; fingerprint?: FingerprintConfig | null; gpc?: true }): void
   eval<T = unknown>(code: string): T
   logs: Logs
 }
@@ -95,7 +95,7 @@ function world(options: { cores?: number; memory?: number; screen?: [number, num
   return {
     logs,
     run: (plan) => {
-      vm.runInContext(`(function (globalThis) { return (${guardWorld.toString()})(${JSON.stringify({ scriptlets: plan.scriptlets ?? [], fingerprint: plan.fingerprint ?? null })}) })(__win)`, context)
+      vm.runInContext(`(function (globalThis) { return (${guardWorld.toString()})(${JSON.stringify({ scriptlets: plan.scriptlets ?? [], fingerprint: plan.fingerprint ?? null, ...(plan.gpc ? { gpc: true } : {}) })}) })(__win)`, context)
     },
     eval: <T>(code: string) => inPage(win, code) as T
   }
@@ -104,6 +104,19 @@ function world(options: { cores?: number; memory?: number; screen?: [number, num
 const call = (id: ScriptletCall['id'], ...args: string[]): ScriptletCall => ({ id, args })
 const standard = (seed = 1234): FingerprintConfig => ({ ...FINGERPRINT_LEVELS.standard, seed })
 const strict = (seed = 1234): FingerprintConfig => ({ ...FINGERPRINT_LEVELS.strict, seed })
+
+describe('Global Privacy Control', () => {
+  it('reads as navigator.globalPrivacyControl while it is on, through a getter that looks like the browser’s own, and is not there otherwise', () => {
+    const off = world()
+    off.run({ scriptlets: [] })
+    expect(off.eval(`'globalPrivacyControl' in Navigator.prototype`)).toBe(false)
+    const on = world()
+    on.run({ gpc: true })
+    expect(on.eval('new Navigator().globalPrivacyControl')).toBe(true)
+    expect(on.eval(`Object.getOwnPropertyDescriptor(Navigator.prototype, 'globalPrivacyControl').get.toString()`)).not.toContain('return true')
+    expect(on.logs.warn).toEqual([])
+  })
+})
 
 describe('the scriptlets', () => {
   it('set-constant: the property reads as the constant, and the page cannot change it', () => {
