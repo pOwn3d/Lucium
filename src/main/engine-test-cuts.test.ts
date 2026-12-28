@@ -29,6 +29,7 @@ const READINGS: readonly Reading[] = [
   { file: 'src/main/index.ts', code: 'const demoLaunch = refused.length === 0 ? demoLaunchOf(', plumbing: 'hands the switch to demo-state.ts, which refuses the demonstration with it' },
   { file: 'src/main/index.ts', code: 'if (!smoke) logUnhandledRejections()', doc: 'le journal des rejets et des exceptions non capturés' },
   { file: 'src/main/index.ts', code: 'if (!smoke) logUncaughtExceptions(', doc: 'le journal des rejets et des exceptions non capturés' },
+  { file: 'src/main/index.ts', code: 'if (!smoke) dialog.showErrorBox(', doc: 'le journal des rejets et des exceptions non capturés' },
   { file: 'src/main/index.ts', code: "force: smoke && (only === '' || only === 'downloadresume')", doc: 'ils se font en un seul flux' },
   { file: 'src/main/index.ts', code: "const measuring = smoke && process.env['LUCIUM_SMOKE_ONLY'] === 'perf'", doc: 'la suite `perf` les démarre' },
   { file: 'src/main/index.ts', code: 'if (smoke) {\n  const skipped', doc: 'remplacés par une ligne de journal), et le trousseau de macOS' },

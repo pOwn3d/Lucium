@@ -171,16 +171,11 @@ platform.declareAppUserModelId(app)
 if (!smoke) logUnhandledRejections()
 // The same for an exception nothing caught; the policy (go on, write it, tell once) is in rejection-log.ts. The notice needs a window: main() sets it.
 let tellUncaughtException: () => void = () => {}
-if (!smoke)
-  logUncaughtExceptions(
-    process,
-    (...args) => {
-      console.error(...args)
-      appendFatal(app.getPath('userData'), args.map(String).join(' '))
-    },
-    undefined,
-    () => setTimeout(() => tellUncaughtException(), 0)
-  )
+const writeUncaught = (...args: unknown[]): void => {
+  console.error(...args)
+  appendFatal(app.getPath('userData'), args.map(String).join(' '))
+}
+if (!smoke) logUncaughtExceptions(process, writeUncaught, undefined, () => setTimeout(() => tellUncaughtException(), 0))
 
 // « Dessiner sans la carte graphique » (engine/software-drawing.ts): the engine takes it before the application is ready only.
 try {
@@ -982,7 +977,7 @@ if (primaryInstance) {
     const text = describeReason(error)
     appendFatal(app.getPath('userData'), `fatal ${text}`)
     // Launched from the Dock, the application would otherwise not open and say nothing. Not in a test, where nobody closes the box.
-    if (!process.argv.includes('--smoke')) dialog.showErrorBox(t('persistence-notices.demarrage-impossible'), t('persistence-notices.demarrage-impossible-detail', { file: join(app.getPath('userData'), FATAL_LOG_NAME), reason: text.slice(0, 300) }))
+    if (!smoke) dialog.showErrorBox(t('persistence-notices.demarrage-impossible'), t('persistence-notices.demarrage-impossible-detail', { file: join(app.getPath('userData'), FATAL_LOG_NAME), reason: text.slice(0, 300) }))
     app.exit(1)
   })
 }
