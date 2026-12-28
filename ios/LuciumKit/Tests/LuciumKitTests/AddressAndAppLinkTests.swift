@@ -24,6 +24,13 @@ final class AddressAndAppLinkTests: XCTestCase {
         XCTAssertTrue(try pill().contains("Text(verbatim: model.host).truncationMode(.head)"))
     }
 
+    /// Beside « Not secure » a narrow pill kept some eleven characters of the host: the words give way when the whole host does not fit with them.
+    func testTheWordsOfAnInsecurePageShowOnlyWhenTheWholeHostFitsWithThem() throws {
+        let body = try pill().replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression)
+        XCTAssertTrue(body.contains("ViewThatFits(in: .horizontal) { row(words: true) row(words: false) }"))
+        XCTAssertTrue(body.contains("if words { Text(\"bar.insecure\")"))
+    }
+
     // MARK: The connection
 
     func testAPageOverHttpOrWithUnprotectedContentIsNotSecure() {

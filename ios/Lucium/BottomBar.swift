@@ -150,6 +150,19 @@ struct AddressLabel: View {
     }
 
     var body: some View {
+        // The words only when the whole host fits beside them: they would otherwise take the room of the name of the site, on a narrow iPhone or at
+        // a large size of text. The warning sign stays either way, and VoiceOver says them; at the largest sizes they never show.
+        if model.isInsecure, !typeSize.isAccessibilitySize {
+            ViewThatFits(in: .horizontal) {
+                row(words: true)
+                row(words: false)
+            }
+        } else {
+            row(words: false)
+        }
+    }
+
+    private func row(words: Bool) -> some View {
         HStack(spacing: 6) {
             if model.activeTab?.isPrivate == true {
                 ProjectIcon(name: .privateMask, size: 16).foregroundStyle(.fieldHint)  // what a private tab is, always in sight
@@ -158,8 +171,7 @@ struct AddressLabel: View {
             }
             if model.isInsecure {
                 IconView(.alert, size: 15).foregroundStyle(Color.danger)
-                // At the largest sizes of text the words would leave no room for the host: the warning sign stays, VoiceOver says it.
-                if !typeSize.isAccessibilitySize { Text("bar.insecure").foregroundStyle(Color.danger).fixedSize() }
+                if words { Text("bar.insecure").foregroundStyle(Color.danger).fixedSize() }
             }
             if model.host.isEmpty {
                 Text("bar.address.placeholder").foregroundStyle(.fieldHint)
