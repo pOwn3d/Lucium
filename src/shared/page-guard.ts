@@ -14,6 +14,8 @@ export interface GuardPlan {
   fingerprint: FingerprintConfig | null
   /** What is done with the cookie banner of the document; absent or null: nothing. */
   banner?: BannerTask | null
+  /** Global Privacy Control is on: the document reads it as `navigator.globalPrivacyControl`, as the specification asks beside the header. */
+  gpc?: true
 }
 
 export const NO_PLAN: GuardPlan = { scriptlets: [], fingerprint: null }
@@ -23,7 +25,8 @@ export function cleanGuardPlan(raw: unknown): GuardPlan {
   if (typeof raw !== 'object' || raw === null) return NO_PLAN
   const r = raw as Record<string, unknown>
   const banner = isBannerTask(r['banner']) ? { banner: r['banner'] } : {}
-  return { scriptlets: cleanScriptletCalls(r['scriptlets']), fingerprint: cleanFingerprintConfig(r['fingerprint']), ...banner }
+  const gpc = r['gpc'] === true ? { gpc: true as const } : {}
+  return { scriptlets: cleanScriptletCalls(r['scriptlets']), fingerprint: cleanFingerprintConfig(r['fingerprint']), ...banner, ...gpc }
 }
 
 const WEB_ADDRESS = /^https?:\/\//i
@@ -48,4 +51,4 @@ export function guardPageUrl(claimed: unknown, frameUrl: unknown, openerUrl?: un
 /** The blank document, with or without a fragment or a query. */
 const BLANK = /^about:blank(?:[?#]|$)/i
 
-export const isEmptyPlan = (plan: GuardPlan): boolean => plan.scriptlets.length === 0 && plan.fingerprint === null && !plan.banner
+export const isEmptyPlan = (plan: GuardPlan): boolean => plan.scriptlets.length === 0 && plan.fingerprint === null && !plan.banner && !plan.gpc

@@ -10,7 +10,8 @@ import { PageGuard, SiteSeeds } from './page-guard'
 
 function setup(initial: Partial<Settings> = {}) {
   // The cookie banners are left out of these cases: they arm the guard by themselves (the last cases of this file).
-  let settings: Settings = { ...defaultSettings(), blockCookieBanners: false, ...initial }
+  // So is Global Privacy Control, on for a new profile, which arms it too.
+  let settings: Settings = { ...defaultSettings(), blockCookieBanners: false, sendGpc: false, ...initial }
   const guards: Array<PageGuardProvider | null> = []
   const policies: Array<ResponsePolicy | null> = []
   const inners: Array<InnerGuardProvider | null> = []
@@ -39,7 +40,7 @@ describe('the cookie banner in the page guard', () => {
   it('arms the guard for the banners alone, and gives a document what the blocker says of its banner', () => {
     const bannerTask = vi.fn((_url: string, _settings: Settings, _pageId: string | null) => 'refuse' as const)
     const guards: Array<PageGuardProvider | null> = []
-    let settings: Settings = { ...defaultSettings(), ...adsBlockingPatch(false) }
+    let settings: Settings = { ...defaultSettings(), ...adsBlockingPatch(false), sendGpc: false }
     const guard = new PageGuard({
       settings: () => settings,
       engine: { setPageGuard: (p) => void guards.push(p), setInnerGuard: () => {}, setGenericLocale: () => {}, setResponsePolicy: () => {} },
@@ -60,6 +61,17 @@ describe('the cookie banner in the page guard', () => {
 })
 
 const planOf = (provider: PageGuardProvider | null, url: string): GuardPlan => provider!({ pageUrl: url })
+
+describe('Global Privacy Control in the page guard', () => {
+  it('arms the guard by itself, and tells each document to carry the property beside the header', () => {
+    const { guard, guards, set } = setup({ ...adsBlockingPatch(false), sendGpc: true })
+    guard.configure()
+    expect(planOf(guards[0]!, 'https://news.test/')).toMatchObject({ gpc: true, scriptlets: [], fingerprint: null })
+    set({ sendGpc: false })
+    guard.configure()
+    expect(guards.at(-1)).toBeNull()
+  })
+})
 
 describe('the page guard of a window', () => {
   it('costs nothing while the features are off (blocking and fingerprint protection): the engine is not called, no page is touched, nothing is asked of the blocker', () => {
