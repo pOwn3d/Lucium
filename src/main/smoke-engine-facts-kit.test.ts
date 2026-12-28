@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { deflateSync } from 'node:zlib'
 import { describe, expect, it } from 'vitest'
 import { CHAIN, SUITES } from './smoke-suites'
-import { CAPABILITY_APIS, capabilityScript, capabilityVerdict, ECH_PAGE, ENGINE_FACTS_PAGE, FORM_VALUE, MEDIA_ACTIONS, PHONE, deviceVerdict, echVerdict, featuresOf, formPdf, holdsFieldValue, mediaScript, mediaVerdict, parallelVerdict, pdfFormVerdict, pdfPluginScript, silentWav, webGpuScript, webGpuVerdict } from './smoke-engine-facts-kit'
+import { ECH_PAGE, ENGINE_FACTS_PAGE, BROKEN_PDF, CHOICE_VALUE, FIELDS, FORM_PATH, FORM_VALUE, MEDIA_ACTIONS, PHONE, brokenTextScript, catchSaveScript, deviceVerdict, filledIn, inflated, isDrawOffered, onPage, pageRectScript, echVerdict, featuresOf, formPdf, holdsFieldValue, mediaScript, mediaVerdict, parallelVerdict, pdfAnnotateScript, pdfAnnotateVerdict, pdfFormVerdict, silentWav, webGpuScript, webGpuVerdict, CAPABILITY_APIS, capabilityScript, capabilityVerdict } from './smoke-engine-facts-kit'
 
 // The verdicts of the suite `engine-facts`, which no one has run yet: what each would say for each thing the engine can do, so that the day it runs,
 // a green or a red check means what its detail says. Electron is never reached.
@@ -82,17 +83,24 @@ describe('the device mode', () => {
   })
 })
 
+/** A script of the viewer, run against a stand-in for its document. */
+const inViewer = (script: string, document: unknown, window: unknown = {}): Promise<unknown> => new Function('document', 'window', 'btoa', `return ${script}`)(document, window, btoa)
+/** A document whose `selector` sits `depth` shadow roots down. */
+const nested = (found: Record<string, unknown>): unknown => {
+  const inner = { querySelector: (s: string) => found[s] ?? null, querySelectorAll: () => [] }
+  return { querySelector: () => null, querySelectorAll: () => [{ shadowRoot: null }, { shadowRoot: inner }] }
+}
+
 describe('a PDF form', () => {
-  it('builds a PDF with one text field and a valid cross-reference table', () => {
+  it('builds a PDF with a text field, a checkbox and a list, and a valid cross-reference table', () => {
     const text = formPdf().toString('latin1')
-    expect(text).toContain('/AcroForm')
-    expect(text).toContain('/FT /Tx')
+    for (const part of ['/AcroForm', '/FT /Tx', '/FT /Btn', '/FT /Ch', `(${CHOICE_VALUE})`]) expect(text).toContain(part)
     const xref = Number(/startxref\n(\d+)/.exec(text)?.[1])
     expect(text.slice(xref, xref + 4)).toBe('xref')
     const offsets = Array.from(text.matchAll(/(\d{10}) 00000 n /g), (match) => Number(match[1]))
-    expect(offsets).toHaveLength(6)
+    expect(offsets).toHaveLength(10)
     offsets.forEach((offset, i) => expect(text.slice(offset, offset + `${i + 1} 0 obj`.length)).toBe(`${i + 1} 0 obj`))
-    expect(holdsFieldValue(formPdf(), FORM_VALUE)).toBe(false)
+    expect(filledIn(formPdf())).toEqual({ text: false, check: false, choice: false })
   })
 
   it('finds a typed value as a string or as UTF-16 hexadecimal, and nothing else', () => {
@@ -103,28 +111,78 @@ describe('a PDF form', () => {
     expect(holdsFieldValue(Buffer.from('<< /V (a.b) >>', 'latin1'), 'a+b')).toBe(false)
   })
 
-  it('judges the saved file, and fails when there is no viewer or no file', () => {
-    expect(pdfFormVerdict({ viewer: true, saved: Buffer.from('/V (Lucium)') })).toMatchObject({ ok: true, state: 'value-kept' })
-    expect(pdfFormVerdict({ viewer: true, saved: formPdf() })).toMatchObject({ ok: true, state: 'value-not-found' })
+  it('judges each of the three fields of the saved file, and fails when there is no viewer or no file', () => {
+    const all = Buffer.from(`/V (${FORM_VALUE}) /V /Yes /V (${CHOICE_VALUE})`)
+    expect(pdfFormVerdict({ viewer: true, saved: all })).toMatchObject({ ok: true, state: 'values-kept' })
+    expect(pdfFormVerdict({ viewer: true, saved: Buffer.from(`/V (${FORM_VALUE}) /V /Off /V (un)`) })).toMatchObject({ state: 'partly-kept', detail: expect.stringContaining('text true, checkbox false, list false') })
+    expect(pdfFormVerdict({ viewer: true, saved: formPdf() })).toMatchObject({ state: 'values-not-found' })
     expect(pdfFormVerdict({ viewer: true, saved: null })).toMatchObject({ ok: false, state: 'no-file' })
-    expect(pdfFormVerdict({ viewer: false, saved: formPdf() })).toMatchObject({ ok: false, state: 'no-viewer' })
+    expect(pdfFormVerdict({ viewer: false, saved: all })).toMatchObject({ ok: false, state: 'no-viewer' })
+    const unshown = pdfFormVerdict({ viewer: true, saved: null, noEmbed: 'no page on screen' })
+    expect(unshown).toMatchObject({ ok: false, state: 'no-embed', detail: expect.stringContaining('no page on screen') })
   })
 
-  it('names the missing plugin of the viewer, with what was seen in its place', () => {
-    const verdict = pdfFormVerdict({ viewer: true, saved: null, noEmbed: 'no pdf-viewer element' })
-    expect(verdict).toMatchObject({ ok: false, state: 'no-embed' })
-    expect(verdict.detail).toContain('no pdf-viewer element')
+  it('opens the whole page, so that every field is where a click can reach it', () => {
+    expect(FORM_PATH).toBe('/form.pdf#view=Fit')
+    expect(readFileSync(join(__dirname, 'smoke-engine-facts.ts'), 'utf8')).toContain('openTab(`${base}${FORM_PATH}`)')
   })
 
-  it('looks for the plugin in the shadow root of the viewer, and says what is there when it is not', () => {
-    const run = (viewer: unknown): unknown => new Function('document', `return ${pdfPluginScript()}`)({ querySelector: (selector: string) => (selector === 'pdf-viewer' ? viewer : null) })
-    const holding = (embed: unknown): unknown => ({ shadowRoot: { querySelector: (selector: string) => (selector === 'embed' ? embed : null), querySelectorAll: () => [{ localName: 'viewer-toolbar' }] } })
-    const sized = (width: number, height: number): unknown => ({ getBoundingClientRect: () => ({ x: 1, y: 2, width, height }) })
-    expect(run(holding(sized(30, 40)))).toEqual({ found: true, x: 1, y: 2, w: 30, h: 40 })
-    expect(run(holding(sized(0, 0)))).toEqual({ found: false, seen: 'the embed has no size (0x0)' })
-    expect(run(holding(null))).toEqual({ found: false, seen: 'no embed in the shadow root of pdf-viewer, which holds [viewer-toolbar]' })
-    expect(run({ shadowRoot: null })).toEqual({ found: false, seen: 'pdf-viewer has no shadow root' })
-    expect(run(null)).toEqual({ found: false, seen: 'no pdf-viewer element' })
+  it('turns a point of the page, counted from its bottom, into a point of the window', () => {
+    expect(onPage({ x: 10, y: 20, w: 600, h: 400 }, 0, 200)).toEqual({ x: 10, y: 20 })
+    expect(onPage({ x: 10, y: 20, w: 600, h: 400 }, FIELDS.check[0], FIELDS.check[1])).toEqual({ x: 50, y: 240 })
+  })
+
+  it('reads where the page is, through the shadow roots of the viewer', async () => {
+    const embed = { getBoundingClientRect: () => ({ x: 5, y: 7 }) }
+    const viewer = { shadowRoot: nested({ embed }), viewport: { getPageScreenRect: () => ({ x: 1, y: 2, width: 30, height: 20 }) } }
+    expect(await inViewer(pageRectScript(), nested({ 'pdf-viewer': viewer }))).toEqual({ x: 6, y: 9, w: 30, h: 20 })
+    expect(await inViewer(pageRectScript(), nested({}))).toBeNull()
+  })
+
+  it('keeps the bytes the viewer would have written through the dialog of the system', async () => {
+    const window: { __saved?: string | null; showSaveFilePicker?: () => Promise<{ createWritable(): Promise<{ write(part: unknown): Promise<void>; close(): Promise<void> }> }> } = {}
+    await inViewer(catchSaveScript(), nested({}), window)
+    const writable = await (await window.showSaveFilePicker!()).createWritable()
+    await writable.write(Buffer.from('%PDF'))
+    expect(window.__saved).toBeNull()
+    await writable.write(Buffer.from('-1.7'))
+    await writable.close()
+    expect(Buffer.from(window.__saved!, 'base64').toString()).toBe('%PDF-1.7')
+  })
+})
+
+describe('the annotations of a PDF', () => {
+  const run = (ids: string[] | null): Promise<unknown> => inViewer(pdfAnnotateScript(), nested(ids ? { 'viewer-toolbar': { shadowRoot: { querySelector: (s: string) => (ids.includes(s) ? {} : null) } } } : {}))
+  const stream = (content: string): string => `<< /Filter /FlateDecode >>stream\n${deflateSync(content).toString('latin1')}\nendstream`
+
+  it('reads the annotation buttons of the toolbar, and judges an answer it cannot read', async () => {
+    expect(await run(null)).toBeNull()
+    expect(pdfAnnotateVerdict(await run(['#annotate']))).toMatchObject({ ok: true, state: 'draw' })
+    expect(pdfAnnotateVerdict(await run(['#annotate', '#text-annotate']))).toMatchObject({ state: 'draw-and-text' })
+    expect(pdfAnnotateVerdict(await run(['#text-annotate']))).toMatchObject({ state: 'text' })
+    expect(pdfAnnotateVerdict(await run([]))).toMatchObject({ state: 'not-offered' })
+    expect(pdfAnnotateVerdict(await run(null))).toMatchObject({ ok: false, state: 'unreadable' })
+    expect(pdfAnnotateVerdict({ draw: true })).toMatchObject({ ok: false, state: 'unreadable' })
+    expect([isDrawOffered({ draw: true }), isDrawOffered({ draw: false }), isDrawOffered('no viewer')]).toEqual([true, false, false])
+  })
+
+  it('counts the strokes written into the page, compressed or not, apart from the annotation objects', () => {
+    const drawn = Buffer.from(`${stream('/GOOG:INKIsInker BMC S EMC /GOOG:INKIsInker BMC S EMC')} << /Subtype /Widget >>`, 'latin1')
+    expect(inflated(drawn)).toContain('/GOOG:INKIsInker')
+    expect(pdfAnnotateVerdict({ draw: true, text: false }, drawn).detail).toContain('2 stroke(s) in the page, 0 annotation object(s)')
+    expect(pdfAnnotateVerdict({ draw: true, text: false }, Buffer.from('<< /Subtype /Ink >>')).detail).toContain('0 stroke(s) in the page, 1 annotation object(s)')
+    expect(pdfAnnotateVerdict({ draw: true, text: false }).detail).toContain('no copy saved')
+    expect(inflated(Buffer.from('stream\nplain\nendstream'))).toContain('plain')
+  })
+
+  it('quotes what the viewer says of a broken file', async () => {
+    const dialog = { shadowRoot: { textContent: '  Erreur \n Échec de chargement  ' } }
+    const said = await inViewer(brokenTextScript(), nested({ 'viewer-error-dialog': dialog }))
+    expect(said).toBe('Erreur Échec de chargement')
+    expect(await inViewer(brokenTextScript(), nested({}))).toBeNull()
+    expect(pdfAnnotateVerdict({ draw: true, text: false }, null, said as string).detail).toContain('for a broken file: Erreur Échec de chargement')
+    expect(pdfAnnotateVerdict({ draw: true, text: false }).detail).toContain('no message for a broken file')
+    expect(BROKEN_PDF.toString().startsWith('%PDF-')).toBe(true)
   })
 })
 
@@ -174,6 +232,19 @@ describe('the place of the suite in the table', () => {
     expect(entry?.order).toMatch(/LUCIUM_SMOKE_ONLY=engine-facts/)
     expect(readFileSync(join(__dirname, 'smoke-suites.ts'), 'utf8')).toContain(`run: async (context) => (await import('./smoke-engine-facts')).runEngineFactsSmoke(context)`)
     expect(CHAIN.map((suite) => suite.name)).not.toContain('engine-facts')
+  })
+
+  it('announces as many facts as it measures, in the suite, its file and the document, the PDF annotations among them', () => {
+    const read = (path: string) => readFileSync(join(__dirname, path), 'utf8')
+    const what = SUITES.find((suite) => suite.name === 'engine-facts')?.what
+    const doc = read('../../docs/limites-web.md')
+    expect(read('smoke-engine-facts.ts').match(/await measure\('/g)).toHaveLength(8)
+    expect(read('smoke-engine-facts.ts')).toContain('measure eight things')
+    expect(what).toContain('Measures eight things')
+    expect(what).toContain('PDF annotations')
+    expect(what).toContain('capability APIs')
+    expect(doc).toContain('Ce que le moteur fait déjà : huit questions')
+    expect(doc).toContain('Huit lignes de la liste')
   })
 })
 
