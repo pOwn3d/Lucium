@@ -875,6 +875,14 @@ describe('the lock and the synchronisation at the launch (docs/synchronisation.m
     vi.spyOn(lock, 'isSpaceLocked').mockImplementation((spaceId) => spaceId === 'locked')
     expect(macFolder.given!.host.isSpaceLocked('locked')).toBe(true)
     expect(macFolder.given!.host.isSpaceLocked('open')).toBe(false)
+    // The exchange reads the shared state of the normal windows, and writes through the reducer's own action, so that what it closes or opens follows.
+    const { Browser } = await import('./shell/browser')
+    const dispatched = vi.spyOn(Browser.prototype, 'dispatch')
+    const before = macFolder.given!.host.state()
+    expect(before.spaces.length).toBeGreaterThan(0)
+    const patch = { upserts: [], removals: [], order: {}, settings: {} } as never
+    macFolder.given!.host.apply(patch)
+    expect(dispatched).toHaveBeenCalledWith({ type: 'sync/apply', patch })
     const changed = vi.spyOn(sync, 'lockChanged').mockResolvedValue(undefined)
     ;(lock as unknown as { emit(): void }).emit()
     expect(changed).toHaveBeenCalled()
