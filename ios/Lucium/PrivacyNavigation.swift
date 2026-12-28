@@ -1,5 +1,6 @@
 import LuciumKit
 import SwiftUI
+import UIKit
 import WebKit
 
 /// What the privacy rules tell the person, and what they ask of them. It lives in the model (one stored property), so the screen redraws.
@@ -12,9 +13,18 @@ struct PrivacyPrompts {
         let http: String
     }
 
+    /// A link for another application, waiting for the person's answer (`AppLink`).
+    struct AppRequest: Equatable, Identifiable {
+        let id = UUID()
+        let tabId: String
+        let kind: AppLink.Kind
+        let url: URL
+    }
+
     /// A line the screen shows for a few seconds: "this site does not answer over HTTPS, the page opens over HTTP".
     var notice: String?
     var refusal: Refusal?
+    var appRequest: AppRequest?
 }
 
 /// The web views' navigation delegate: every main-frame navigation goes through the privacy rules of the Mac (docs/ios.md, "Vie privée").
@@ -41,6 +51,8 @@ final class PrivacyNavigation: NSObject, WKNavigationDelegate {
     /// and five seconds is long to wait in a test).
     var upgrades: HttpsUpgrades
     var timeout: Duration
+    /// Hands an address to the system; false when no application takes it. The tests replace it: they open nothing.
+    var openExternal: @MainActor (URL) async -> Bool = { await UIApplication.shared.open($0) }
     private var timers: [String: Task<Void, Never>] = [:]
     /// The tabs whose next navigation is one the person asked for (an address typed): it forgets the loop guard of HTTPS first.
     private var personLoads: Set<String> = []
@@ -129,6 +141,22 @@ final class PrivacyNavigation: NSObject, WKNavigationDelegate {
     }
 
     private func decide(_ webView: WKWebView, _ action: WKNavigationAction) async -> WKNavigationActionPolicy {
+        if let url = action.request.url {
+            let byPerson = action.navigationType == .linkActivated || action.navigationType == .formSubmitted
+            let decision = AppLink.decide(url, byPerson: byPerson)
+            if decision != .web {
+                // Only the tab on screen speaks, and a frame of a page (an advertisement) only when the person touched it.
+                if webView === model?.webView, byPerson || action.targetFrame?.isMainFrame != false, let tab = tabId(of: webView) {
+                    if case .ask(let kind) = decision {
+                        model?.privacyPrompts.appRequest = PrivacyPrompts.AppRequest(tabId: tab, kind: kind, url: url)
+                    } else {
+                        let prefix = (url.scheme?.lowercased() ?? "") + ":"
+                        show(notice: String(localized: "applink.refused \(prefix)"))
+                    }
+                }
+                return .cancel
+            }
+        }
         // A link marked `download` is a file, not a page: it never goes through the rewrites below, which would load it as a page.
         if action.shouldPerformDownload { return DownloadNavigation.policy(shouldPerformDownload: true, address: action.request.url) }
         guard let tab = tabId(of: webView), action.targetFrame?.isMainFrame == true, let url = action.request.url,
@@ -260,6 +288,16 @@ final class PrivacyNavigation: NSObject, WKNavigationDelegate {
         view.load(request)
     }
 
+    /// « Open », on the question about a link for another application.
+    func openApp(_ request: PrivacyPrompts.AppRequest) {
+        model?.privacyPrompts.appRequest = nil
+        Task { @MainActor [weak self] in
+            guard let self, await !self.openExternal(request.url) else { return }
+            print("[link] the system opened no application for a \(request.url.scheme ?? "") link")
+            self.show(notice: String(localized: "applink.none"))
+        }
+    }
+
     /// Shows a line for a few seconds. A newer line replaces it, and the timer of the older one then does nothing.
     private func show(notice: String) {
         noticeGeneration += 1
@@ -310,6 +348,7 @@ final class PrivacyNavigation: NSObject, WKNavigationDelegate {
     /// A tab was closed or went to sleep: nothing of it is remembered.
     func forget(tab: String) {
         model?.loadFailures[tab] = nil
+        if model?.privacyPrompts.appRequest?.tabId == tab { model?.privacyPrompts.appRequest = nil }
         upgrades.forget(page: tab)
         timers[tab]?.cancel()
         timers[tab] = nil

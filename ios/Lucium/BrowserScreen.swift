@@ -35,7 +35,7 @@ struct BrowserScreen: View {
                     .preferredColorScheme(model.forcedColorScheme)
             }
             .fullScreenCover(isPresented: $model.commandBarShown, onDismiss: { model.commandBarSeed = "" }) {
-                CommandBar(model: model, text: model.commandBarSeed)
+                CommandBar(model: model, text: model.commandBarSeed, current: model.activeSpaceCovered ? "" : model.addressText)
                     .preferredColorScheme(model.forcedColorScheme)
             }
             .sheet(isPresented: $model.spacesSheetShown) {

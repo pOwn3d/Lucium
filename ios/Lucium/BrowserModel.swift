@@ -68,6 +68,8 @@ final class BrowserModel {
     var commandBarSeed = ""
     var addressText = ""
     private(set) var host = ""
+    /// The page on screen did not come, whole, over an encrypted connection (`PageConnection`).
+    private(set) var isInsecure = false
     private(set) var canGoBack = false
     private(set) var canGoForward = false
     private(set) var isLoading = false
@@ -396,6 +398,7 @@ final class BrowserModel {
             view.observe(\.canGoBack, changeHandler: refresh),
             view.observe(\.canGoForward, changeHandler: refresh),
             view.observe(\.isLoading, changeHandler: refresh),
+            view.observe(\.hasOnlySecureContent, changeHandler: refresh),
         ]
     }
 
@@ -413,6 +416,7 @@ final class BrowserModel {
         isLoading = view?.isLoading ?? false
         let address = view?.url?.absoluteString ?? ""
         host = AddressResolver.host(of: address)
+        isInsecure = PageConnection.isInsecure(address: address, onlySecureContent: view?.hasOnlySecureContent ?? false, isLoading: isLoading)
         addressText = address.hasPrefix("about:") ? "" : address
     }
 

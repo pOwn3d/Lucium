@@ -8,6 +8,9 @@ struct CommandBar: View {
     @Bindable var model: BrowserModel
     @State private var text: String
     @State private var filter: Filter?
+    @State private var selection: TextSelection?
+    /// The address of the page on screen when the bar opened with it, else empty.
+    private let current: String
     @FocusState private var focused: Bool
     @Environment(\.locale) private var locale
     @ScaledMetric(relativeTo: .body) private var bodyLine = 22.0
@@ -15,10 +18,12 @@ struct CommandBar: View {
 
     enum Filter { case commands, tabs, history }
 
-    /// `text` and `filter` are what the bar opens with: nothing, for the person; something, for the tests that look at a screen.
-    init(model: BrowserModel, text: String = "", filter: Filter? = nil) {
+    /// `text` and `filter` are what the bar opens with (« Change the address », or a test that looks at a screen). With no `text`, the field holds the
+    /// `current` address, selected: read it, copy it, correct it, or type over it.
+    init(model: BrowserModel, text: String = "", current: String = "", filter: Filter? = nil) {
         self.model = model
-        _text = State(initialValue: text)
+        self.current = text.isEmpty ? current : ""
+        _text = State(initialValue: text.isEmpty ? current : text)
         _filter = State(initialValue: filter)
     }
 
@@ -54,7 +59,7 @@ struct CommandBar: View {
             if large { cancelButton }
             HStack(spacing: Gap.s) {
                 IconView(.search, size: 18).foregroundStyle(.fieldHint)
-                TextField(large ? "" : "bar.address.placeholder", text: $text, prompt: large ? nil : Text("bar.address.placeholder").foregroundStyle(.fieldHint))
+                TextField(large ? "" : "bar.address.placeholder", text: $text, selection: $selection, prompt: large ? nil : Text("bar.address.placeholder").foregroundStyle(.fieldHint))
                     // The system shrinks a placeholder that does not fit: at those sizes it is drawn here, at full size, on two lines.
                     .overlay(alignment: .leading) {
                         if large && text.isEmpty {
@@ -63,6 +68,9 @@ struct CommandBar: View {
                     }
                     .font(.body)
                     .focused($focused)
+                    .onChange(of: focused) {
+                        if focused, !current.isEmpty, text == current { selection = TextSelection(range: text.startIndex..<text.endIndex) }
+                    }
                     .keyboardType(.webSearch)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
@@ -122,7 +130,8 @@ struct CommandBar: View {
     // MARK: Results
 
     /// What the lists say for the text typed, read through the model (which knows what the lock hides) and put in order by `CommandBarLayout`.
-    private var content: CommandBarContent { model.commandBarContent(for: text, filter: filter) }
+    // The address the bar opened with is not a search until it is changed: the tabs and favourites stay listed.
+    private var content: CommandBarContent { model.commandBarContent(for: text == current ? "" : text, filter: filter) }
 
     @ViewBuilder private var results: some View {
         let content = content

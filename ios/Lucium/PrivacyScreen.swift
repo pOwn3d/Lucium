@@ -135,6 +135,18 @@ extension View {
 private struct PrivacyPromptsModifier: ViewModifier {
     @Bindable var model: BrowserModel
 
+    private var appTitle: LocalizedStringKey {
+        switch model.privacyPrompts.appRequest?.kind {
+        case .mail: "applink.mail"
+        case .call: "applink.call"
+        case .message: "applink.message"
+        case .faceTime: "applink.facetime"
+        case .appStore: "applink.app-store"
+        case .other: "applink.other \((model.privacyPrompts.appRequest?.url.scheme?.lowercased() ?? "") + ":")"
+        case nil: ""
+        }
+    }
+
     func body(content: Content) -> some View {
         content
             .overlay(alignment: .top) {
@@ -152,6 +164,12 @@ private struct PrivacyPromptsModifier: ViewModifier {
                 [DialogChoice(Text("privacy.refused.http"), role: .destructive) { model.navigationPolicy.continueOverHttp(refusal) }]
             } message: { refusal in
                 Text("privacy.refused.message \(HostLines.unbroken(refusal.host))")
+            }
+            .adaptiveAlert(Text(appTitle), presenting: $model.privacyPrompts.appRequest, close: "tabs.cancel") { request in
+                [DialogChoice(Text("applink.open")) { model.navigationPolicy.openApp(request) }]
+            } message: { request in
+                // What would be handed to the other application, as the page wrote it.
+                Text(verbatim: String(request.url.absoluteString.prefix(200)))
             }
     }
 }
