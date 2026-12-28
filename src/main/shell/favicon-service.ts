@@ -152,6 +152,7 @@ export class FaviconService {
     this.ses = session.fromPartition(PARTITION)
     this.proxy = this.deps.followProxy?.(this.ses, 'the favicon lookups') ?? null
     this.resolver = new FaviconResolver({
+      online: () => net.isOnline(),
       fetch: requestFetch(this.ses, () => this.proxy?.settled()),
       enabled: () => this.deps.store.get().settings.resolveFavicons && !holdsOwnLookups(this.deps.store.get().settings),
       deliver: (ids, origin, faviconUrl) => this.deps.dispatch({ type: 'favicon/fill', entries: ids.map((id): IconFill => fillOf(id, origin, faviconUrl)) }),

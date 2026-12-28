@@ -14,6 +14,8 @@ export interface UpdatePrepareDeps {
   /** The custom icon off the bundle (shell/app-icon.ts); nothing to do outside macOS. */
   takeIconOff: () => Promise<void>
   log: (line: string) => void
+  /** No copy was made although it is asked for: kept for the next launch to say. */
+  skipped?: (reason: string) => void
 }
 
 export interface CopyFlushDeps {
@@ -44,7 +46,8 @@ export function createUpdatePreparation(deps: UpdatePrepareDeps): () => Promise<
         deps.log(`[update] the profile could not be flushed before its copy, which goes on: ${error instanceof Error ? error.message : String(error)}`)
       }
       try {
-        await deps.copy({ ...deps.files(), log: deps.log })
+        const outcome = await deps.copy({ ...deps.files(), log: deps.log })
+        if (outcome.kind === 'skipped') deps.skipped?.(outcome.reason)
       } catch (error) {
         deps.log(`[update] the profile copy failed, the installation goes on: ${error instanceof Error ? error.message : String(error)}`)
       }

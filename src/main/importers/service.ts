@@ -654,12 +654,18 @@ export class ImportService {
     const apply = (): ImportReport => {
       const brought: Brought = { ...nothingBrought(), asBookmarks: true }
       const done = noReport('')
-      for (const set of news) {
-        this.bring(brought, { spaces: set.spaces, tabs: set.tabs, folders: set.folders, favorites: set.favorites })
-        done.bookmarks += set.tabs.length
-        done.folders += set.folders.length
+      try {
+        for (const set of news) {
+          this.bring(brought, { spaces: set.spaces, tabs: set.tabs, folders: set.folders, favorites: set.favorites })
+          done.bookmarks += set.tabs.length
+          done.folders += set.folders.length
+        }
+        if (entries.length > 0) done.history = this.bringHistory(brought, entries)
+      } catch (error) {
+        // What was already brought can be taken back.
+        this.remember(brought)
+        throw error
       }
-      if (entries.length > 0) done.history = this.bringHistory(brought, entries)
       Object.assign(done, extra)
       if (done.bookmarks === 0 && done.history === 0) return noReport(problems.join(' ') || t('import.rien-a-importer'), extra)
       const spaceId = this.spaceOf(brought)

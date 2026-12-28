@@ -63,3 +63,17 @@ describe('the forced end of loading', () => {
     expect(announce).toHaveBeenCalledTimes(2)
   })
 })
+
+describe('a page that has still not arrived', () => {
+  it('is not announced loaded: the count starts again', () => {
+    const timer = new LoadingTimer()
+    const announce = vi.fn()
+    let loading = true
+    timer.start(() => false, announce, () => loading)
+    vi.advanceTimersByTime(FORCED_LOADING_END_MS * 2)
+    expect(announce).not.toHaveBeenCalled()
+    loading = false
+    vi.advanceTimersByTime(FORCED_LOADING_END_MS)
+    expect(announce).toHaveBeenCalledTimes(1)
+  })
+})

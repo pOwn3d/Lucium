@@ -11,11 +11,13 @@ export class LoadingTimer {
    * Starts the count (a load that starts again replaces the one before). When it runs out, `announce` runs unless `isGone` says the page was closed or
    * destroyed in the meantime: the timer outlives a destroyed page otherwise, and a page that is gone announces nothing.
    */
-  start(isGone: () => boolean, announce: () => void): void {
+  start(isGone: () => boolean, announce: () => void, stillLoading: () => boolean = () => false): void {
     this.cancel()
     this.timer = setTimeout(() => {
       this.timer = null
       if (isGone()) return
+      // The page itself has not arrived: the end is not forced on a slow network, the count starts again.
+      if (stillLoading()) return this.start(isGone, announce, stillLoading)
       announce()
     }, FORCED_LOADING_END_MS)
   }

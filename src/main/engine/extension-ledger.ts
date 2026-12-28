@@ -15,6 +15,12 @@ export class ExtensionLedger {
 
   constructor(private readonly path: string) {}
 
+  /** Every extension ever loaded in a profile and not removed since, those switched off or not loaded yet included. */
+  idsIn(profileId: string): string[] {
+    const prefix = `${profileId}:`
+    return Object.keys(this.load()).filter((key) => key.startsWith(prefix)).map((key) => key.slice(prefix.length))
+  }
+
   versionOf(profileId: string, extensionId: string): string | undefined {
     return this.load()[`${profileId}:${extensionId}`]
   }

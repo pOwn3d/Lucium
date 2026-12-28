@@ -54,8 +54,13 @@ const overlap = (a: Rect, b: Rect): { width: number; height: number } => ({
  * centred on the first screen (a screen that is no longer plugged in must not hide a window). The size never exceeds the screen's.
  */
 export function fitToDisplays(bounds: Rect, displays: readonly Rect[]): Rect | null {
-  const first = displays[0]
-  if (!first) return null
+  if (displays.length === 0) return null
+  // The screen that shows the most of the window bounds its size; the first one when none shows it.
+  const shown = (display: Rect): number => {
+    const seen = overlap(bounds, display)
+    return Math.max(0, seen.width) * Math.max(0, seen.height)
+  }
+  const first = displays.reduce((best, display) => (shown(display) > shown(best) ? display : best))
   const width = Math.min(Math.max(Math.round(bounds.width), WINDOW_MIN.width), Math.max(first.width, WINDOW_MIN.width))
   const height = Math.min(Math.max(Math.round(bounds.height), WINDOW_MIN.height), Math.max(first.height, WINDOW_MIN.height))
   const placed = { x: Math.round(bounds.x), y: Math.round(bounds.y), width, height }

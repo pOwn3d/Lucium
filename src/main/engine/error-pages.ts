@@ -101,6 +101,9 @@ export interface PageErrorsHost {
 /** How often the page « Hors ligne » asks whether the computer has a network again. */
 export const RECONNECT_POLL_MS = 2000
 
+/** The failures a lost network gives: each is asked for again once, when the computer goes from no network to a network. */
+export const RELOADED_WHEN_BACK: ReadonlySet<string> = new Set(['ERR_INTERNET_DISCONNECTED', 'ERR_NETWORK_CHANGED', 'ERR_NAME_NOT_RESOLVED', 'ERR_ADDRESS_UNREACHABLE'])
+
 export class PageErrors {
   /** While the page « Hors ligne » is on screen: the watch for the network coming back. */
   private reconnect: ReturnType<typeof setInterval> | null = null
@@ -287,7 +290,7 @@ export class PageErrors {
     this.shown = shown
     const page = renderErrorPage(shown)
     const markup = `<head>${page.head}</head><body>${page.body}</body>`
-    if (shown.kind === 'load' && shown.name === 'ERR_INTERNET_DISCONNECTED') this.awaitConnection(shown)
+    if (shown.kind === 'load' && RELOADED_WHEN_BACK.has(shown.name)) this.awaitConnection(shown)
     // innerHTML does not run scripts and does not fire another load: it cannot loop back into this handler.
     // Only into the document Chromium commits for a failed load (`chrome-error:`): checked in the document itself, at the moment of the
     // write, because by the time this runs a page that loaded since may be the one on screen, and it must not be overwritten.
