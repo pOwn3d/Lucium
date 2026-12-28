@@ -29,6 +29,7 @@ function rig() {
     littleOpener: null,
     opening: null,
     posting: null,
+    laterLoads: new Map(),
     creating: new Set(),
     pages: new Map(),
     pageSession: new Map(),
@@ -55,7 +56,8 @@ function rig() {
     ensurePage: shell['ensurePage']
   })
   const events = shell['pageEvents']!.call(fake.self, opener, () => true) as PageEvents
-  return { events, loadURL, state: () => state }
+  const show = () => void shell['ensurePage']!.call(fake.self, state.tabs.at(-1)!)
+  return { events, loadURL, show, state: () => state }
 }
 
 describe('the tab of a form sent to a new tab', () => {
@@ -64,5 +66,24 @@ describe('the tab of a form sent to a new tab', () => {
     r.events.openWindow('https://banque.example/releve', disposition, true, 'foreground-tab', '', post)
     expect(r.state().tabs.at(-1)!.url).toBe('https://banque.example/releve')
     expect(r.loadURL).toHaveBeenCalledExactlyOnceWith('https://banque.example/releve', post)
+  })
+})
+
+// ⌘-click and the middle click: ten links behind are ten tabs, not ten pages loading.
+describe('the tab of a link opened behind', () => {
+  const from = { referrer: post.referrer }
+
+  it('loads nothing until it is shown, and then says where it comes from', () => {
+    const r = rig()
+    r.events.openWindow('https://site.example/article', 'background', true, 'background-tab', '', from)
+    expect(r.loadURL).not.toHaveBeenCalled()
+    r.show()
+    expect(r.loadURL).toHaveBeenCalledExactlyOnceWith('https://site.example/article', from)
+  })
+
+  it('is loaded at once in front, with where it comes from', () => {
+    const r = rig()
+    r.events.openWindow('https://site.example/article', 'foreground', true, 'foreground-tab', '', from)
+    expect(r.loadURL).toHaveBeenCalledExactlyOnceWith('https://site.example/article', from)
   })
 })

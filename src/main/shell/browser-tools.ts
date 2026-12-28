@@ -11,6 +11,7 @@ import { profileOfSpace } from '@shared/profiles'
 import { sameReadLaterPage } from '@shared/read-later'
 import { chosenReaderTheme, readerThemePatch, type ReaderThemeChange, type ReaderThemeRef } from '@shared/reader-theme'
 import type { ReaderThemeState } from '@shared/reader-theme-panel'
+import { setBounded } from '@shared/bounded'
 import { containerForUrl, containerOfTab } from '@shared/containers'
 import { openTabMode } from '@shared/link-open'
 import { activeTab, splitFor, tabOpenedSince } from '@shared/sidebar'
@@ -26,6 +27,7 @@ import { isSiteExcluded, setSiteExcluded } from '@shared/sleep'
 import { settingsPath } from '@shared/settings-path'
 import { summaryAvailable } from '@shared/ollama'
 import type { PageMenuOptions } from '../engine/types'
+import { MEMORY_MAX } from './browser-base'
 import { batterySaver } from './battery-saver'
 import { energyWatch } from './energy-watch'
 import { PAGE_WATCH_DEFAULT_MINUTES, addWatch, isWatchableUrl } from '@shared/page-watch'
@@ -190,8 +192,15 @@ export abstract class BrowserTools extends BrowserMedia {
     // An empty window the page holds (`held`) is not an abandoned empty tab: the page is about to send it somewhere, and closes it itself.
     const send = held ? open : () => this.blankTabs.applyFromTab(tab.id, url, byPage, open)
     if (!post) return send()
-    // A form sent to a new tab: its page is made at once, behind too, since what it carries is kept nowhere else.
     const before = new Set(this.store.get().tabs.map((item) => item.id))
+    // Behind and with no form (⌘-click, middle click): the page is not made now. Where it comes from waits for its first load.
+    if (!post.data && mode === 'background') {
+      send()
+      const made = this.store.get().tabs.find((item) => !before.has(item.id))
+      if (made) setBounded(this.laterLoads, made.id, { url, post }, MEMORY_MAX)
+      return
+    }
+    // A form sent to a new tab: its page is made at once, behind too, since what it carries is kept nowhere else.
     this.posting = { url, before, post }
     try {
       send()
@@ -204,6 +213,9 @@ export abstract class BrowserTools extends BrowserMedia {
 
   /** The form under way to the tab being made (see `openTabFromPage`); `before` are the tabs that were there, none of which is that one. */
   protected posting: { url: string; before: ReadonlySet<string>; post: PagePost } | null = null
+
+  /** Where the address of a tab opened behind comes from, until its first load (memory only). */
+  protected readonly laterLoads = new Map<string, { url: string; post: PagePost }>()
 
   /** « Open in a split view » in the menu of a link: a new tab, as a pane after those on screen. A full split view takes no more and nothing is opened. */
   protected openLinkInSplit(from: TabItem, url: string): void {

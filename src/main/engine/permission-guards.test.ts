@@ -221,6 +221,18 @@ describe('sharing the screen', () => {
     expect(world.policy!.ask).not.toHaveBeenCalled()
   })
 
+  it('is granted to a popup that was just clicked, and refused to one that was not', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    for (const clicked of [true, false]) {
+      const world = installed()
+      const popup = { ...tab, id: 500 }
+      const takeShareGesture = vi.fn(() => clicked)
+      Object.assign(world.engine.popups as object, { takeShareGesture, ownerKeyOf: () => 'tab-a' })
+      expect(await world.request(popup, 'display-capture'), String(clicked)).toBe(clicked)
+      expect(takeShareGesture).toHaveBeenCalledExactlyOnceWith(popup, expect.any(Number))
+    }
+  })
+
   it('goes to the question when the setting allows it and a click explains it, and the tab is then kept awake', async () => {
     const world = installed()
     tab.forcefullyCrashRenderer.mockClear()
