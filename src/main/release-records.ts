@@ -49,6 +49,8 @@ export interface RecordDeps {
   writeText: (path: string, text: string) => void
   now: () => Date
   gate: typeof ReleaseGate
+  /** The versions of the machine that built (macOS, Xcode, Node): kept in the record, so that a published build can be looked at again. */
+  machine?: () => Record<string, string>
 }
 
 /**
@@ -85,7 +87,7 @@ export function writeBuildRecord(input: { version: string; archive: string; star
   if ('problem' in end) return { ok: false, problem: end.problem }
   const record = deps.gate.buildRecordOf({ version: input.version, archive: { name: basename(input.archive), ...deps.weigh(input.archive) }, start: input.start, end: end.state, now: deps.now() })
   const file = join(dirname(input.archive), deps.gate.buildRecordNameOf(input.version, input.arch))
-  deps.writeText(file, `${JSON.stringify(record, null, 2)}\n`)
+  deps.writeText(file, `${JSON.stringify(deps.machine ? { ...record, machine: deps.machine() } : record, null, 2)}\n`)
   deps.say(`Build record: ${file}`)
   deps.say(`  commit ${record.commit}, archive SHA-256 ${record.archive.sha256}`)
   if (!record.clean) {
@@ -179,6 +181,12 @@ function runFailedAlone(root: string, failed: readonly string[], deps: RecordDep
 }
 
 /** The real effects: git and pnpm in `root`, without a shell. */
+/** The first line a tool prints about itself, or `unknown` when it cannot be run (a record is still written). */
+function versionLine(tool: string, args: string[]): string {
+  const done = spawnSync(tool, args, { encoding: 'utf8' })
+  return (done.status === 0 ? done.stdout.split('\n')[0]?.trim() : '') || 'unknown'
+}
+
 export function realRecordDeps(root: string, say: (line: string) => void, gate: typeof ReleaseGate): RecordDeps {
   return {
     say,
@@ -196,6 +204,7 @@ export function realRecordDeps(root: string, say: (line: string) => void, gate: 
       mkdirSync(dirname(path), { recursive: true })
       writeFileSync(path, text)
     },
-    now: () => new Date()
+    now: () => new Date(),
+    machine: () => ({ macos: versionLine('sw_vers', ['-productVersion']), xcode: versionLine('xcodebuild', ['-version']), node: process.version })
   }
 }

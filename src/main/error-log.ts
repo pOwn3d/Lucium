@@ -1,7 +1,8 @@
 // The last lines the main process wrote to its error log, kept in memory for Settings › Général › État de Lucium: the lines a person would otherwise find
 // only by starting the application from a terminal. Nothing is written to disk and nothing leaves the machine; the pane shows them apart from the report.
 // A line is redacted as it enters (shared/log-redaction.ts: a path keeps its file name, an address its host), so that the name of the account and the
-// sites that failed are in no line the pane, the report or a copy can show; the console itself still writes the line in full.
+// paths and addresses of pages are in no line the pane or a copy can show. The names of the sites that failed (the hosts) stay: the pane says so.
+// The console itself still writes the line in full.
 // Wrapping `console.error` costs a push on an array of 50 lines, and only when the application writes an error.
 
 import { format } from 'node:util'

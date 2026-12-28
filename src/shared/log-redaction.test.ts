@@ -143,3 +143,15 @@ describe('the cost of reducing a line', () => {
     }
   })
 })
+
+describe('a path of Linux or of Windows', () => {
+  it('never keeps the name of the account', () => {
+    expect(redactLogLine('cannot write /home/jane/.config/Lucium/history.json')).toBe('cannot write history.json')
+    expect(redactLogLine('/run/media/jane/usb/a.txt and /media/jane')).toBe('a.txt and ~')
+    expect(redactLogLine("open 'C:\\Users\\Jane Doe\\AppData\\Roaming\\Lucium\\state.json'")).toBe("open 'state.json'")
+    expect(redactLogLine('cannot write C:\\Users\\jane\\AppData\\Local\\Programs\\x.log now')).toBe('cannot write x.log now')
+    expect(redactLogLine('{"path":"C:\\\\Users\\\\jane\\\\a.txt"}')).toBe('{"path":"a.txt"}')
+    expect(redactLogLine('at fn (file:///C:/Users/jane/x.js:1:2)')).toBe('at fn (x.js:1:2)')
+    expect(redactLogLine('home is C:\\Users\\jane')).toBe('home is ~')
+  })
+})

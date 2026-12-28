@@ -4,8 +4,11 @@
 // Pure and idempotent: a line that was redacted comes out unchanged. Every expression reads a line in a time proportional to its length: a line
 // can be written by a page, and it is reduced in the main process.
 
-/** A folder that names a person or what is theirs: the home of an account on a Mac (`/Users/<name>`, as the system's firmlink spells it too), an external disk (`/Volumes/<name>`). */
-const HOME = String.raw`(?:(?:/System/Volumes/Data)?/Users/|/Volumes/)`
+/**
+ * A folder that names a person or what is theirs: the home of an account on a Mac (`/Users/<name>`, as the system's firmlink spells it too) or on Linux
+ * (`/home/<name>`), an external disk (`/Volumes/<name>`, `/media/<name>`). Windows writes its own with backslashes: `WINDOWS_HOME`, below.
+ */
+const HOME = String.raw`(?:(?:/System/Volumes/Data)?/Users/|/Volumes/|/home/|/run/media/|/media/)`
 /** What ends a path that stands between quotes or brackets: the closing mark of any of them (such a path may hold spaces: « Application Support »). */
 const CLOSERS = String.raw`'"\`)\]>`
 /** The opening marks that are not closing ones too. One of them ends the search for the closing mark: without that, a line made of `(~/a` again and again would be read to its end once per parenthesis. */
@@ -31,7 +34,20 @@ const WORD = String.raw`[^\s/~'"\`()\[\]<>]${SEGMENT_CHAR}*`
 const SPACED = String.raw`(?:${SEGMENT_CHAR}| (?=(?:${WORD} )?${WORD}/))`
 const BARE = new RegExp(String.raw`(?<![\w.~/-])((?:${HOME}${SPACED}+|~(?=/))(?:/${SPACED}*)*)`, 'g')
 
-const HOME_PREFIX = /^(?:(?:(?:\/System\/Volumes\/Data)?\/Users|\/Volumes)\/[^/]*|~)/
+// 0. A home of Windows (`C:\Users\<name>\…`), with backslashes, doubled ones (a path inside JSON) or slashes. Between quotes or brackets its segments may
+// hold spaces; alone, a segment may hold one when a separator follows within two words, as on the other systems.
+const WIN_SEP = String.raw`(?:\\{1,2}|/)`
+const WINDOWS_HOME = String.raw`[A-Za-z]:${WIN_SEP}Users${WIN_SEP}`
+const WIN_DELIMITED = new RegExp(String.raw`(['"\`(\[<])(${WINDOWS_HOME}[^\n${CLOSERS}${OPENERS}]*)(?=[${CLOSERS}])`, 'gi')
+const WIN_SEGMENT_CHAR = String.raw`[^\s\\/'"\`()\[\]<>]`
+const WIN_WORD = String.raw`${WIN_SEGMENT_CHAR}+`
+const WIN_SPACED = String.raw`(?:${WIN_SEGMENT_CHAR}| (?=(?:${WIN_WORD} )?${WIN_WORD}[\\/]))`
+const WIN_BARE = new RegExp(String.raw`(?<![\w/])(${WINDOWS_HOME}${WIN_SPACED}+(?:${WIN_SEP}${WIN_SPACED}*)*)`, 'gi')
+
+/** The file name of a path of Windows; the home itself comes out as `~`. */
+const windowsName = (path: string): string => path.split(/[\\/]+/).filter(Boolean).slice(3).at(-1) ?? '~'
+
+const HOME_PREFIX = /^(?:(?:(?:\/System\/Volumes\/Data)?\/Users|\/Volumes|\/home|\/run\/media|\/media)\/[^/]*|\/?[A-Za-z]:\/Users\/[^/]*|~)/
 
 /** The file name of a path; a home itself (`/Users/jane`, `~`) comes out as `empty`: the name of the account is never kept. */
 function fileNameOf(path: string, empty: string): string {
@@ -82,6 +98,8 @@ function redactMailto(whole: string, rest: string): string {
 /** One line of the log with its paths reduced to file names and its addresses to hosts. Nothing else of the line changes. */
 export function redactLogLine(line: string): string {
   return line
+    .replace(WIN_DELIMITED, (_whole, open: string, path: string) => `${open}${windowsName(path)}`)
+    .replace(WIN_BARE, (_whole, path: string) => windowsName(path))
     .replace(DELIMITED, (_whole, open: string, path: string) => `${open}${fileNameOf(path, '~')}`)
     .replace(ADDRESS, redactAddress)
     .replace(MAILTO, redactMailto)

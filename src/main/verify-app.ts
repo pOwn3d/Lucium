@@ -20,10 +20,11 @@ import { join, relative, sep } from 'node:path'
 // What is expected, read from the files of the repository that say it
 
 /** What electron-builder.yml says of the bundle: its identifier, and the address schemes it registers. */
-export function builderFacts(yaml: string): { identifier: string; urlSchemes: string[] } | null {
+export function builderFacts(yaml: string): { identifier: string; urlSchemes: string[]; minimumSystemVersion: string } | null {
   const identifier = /^appId: (\S+)$/m.exec(yaml)?.[1]
   const urlSchemes = [...yaml.matchAll(/^\s+CFBundleURLSchemes: \[([^\]]*)\]$/gm)].flatMap((found) => (found[1] ?? '').split(',').map((scheme) => scheme.trim()).filter(Boolean))
-  return identifier && urlSchemes.length > 0 ? { identifier, urlSchemes } : null
+  const minimumSystemVersion = /^  minimumSystemVersion: '([\d.]+)'$/m.exec(yaml)?.[1]
+  return identifier && urlSchemes.length > 0 && minimumSystemVersion ? { identifier, urlSchemes, minimumSystemVersion } : null
 }
 
 export interface FuseWire {
@@ -40,6 +41,8 @@ export interface VerifyInput {
   identifier: string
   /** The address schemes its Info.plist registers (electron-builder.yml): these and no other. */
   urlSchemes: string[]
+  /** The oldest macOS its Info.plist declares (`mac.minimumSystemVersion` of electron-builder.yml): what the site and the cask promise. */
+  minimumSystemVersion: string
   /**
    * The team that must have signed it. Null only with `--any-team` (`teamChoice`): the team is then read from the signature, said, and only its
    * consistency is checked, which the signature of anyone passes. That is a look at a copy, not the check of a build to hand out.
@@ -646,6 +649,7 @@ export async function verifyApp(input: VerifyInput, deps: VerifyDeps): Promise<V
     add(verdict('address schemes', sorted(schemes) === sorted(input.urlSchemes) ? [] : [`CFBundleURLTypes registers ${sorted(schemes)}, expected ${sorted(input.urlSchemes)}`], sorted(schemes)))
     const unsaid = USAGE_KEYS.filter((key) => typeof plist[key] !== 'string' || plist[key] === '')
     add(verdict('usage sentences', unsaid.map((key) => `Info.plist lacks ${key} (electron-builder.yml, mac.extendInfo): macOS never asks for that permission, or asks in the words of Electron`), USAGE_KEYS.join(', ')))
+    add(verdict('minimum macOS', plist['LSMinimumSystemVersion'] === input.minimumSystemVersion ? [] : [`LSMinimumSystemVersion is ${JSON.stringify(plist['LSMinimumSystemVersion'] ?? null)}, expected "${input.minimumSystemVersion}" (electron-builder.yml, mac.minimumSystemVersion): read it again at an upgrade of Electron`], input.minimumSystemVersion))
     add(verdict('downgrades', plist['ElectronSquirrelPreventDowngrades'] === true ? [] : ['Info.plist lacks ElectronSquirrelPreventDowngrades: an update could install an older build'], 'refused (ElectronSquirrelPreventDowngrades)'))
   }
 

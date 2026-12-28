@@ -85,7 +85,7 @@ These are the steps of the Mac. What Windows and Linux add, and when, is in [One
 
 1. **Check the state.** The required checks of `main` are green. Run the **Smoke (macOS)** workflow manually on the commit the version starts from, and read the result: it is the one macOS workflow of the engine checks ([smoke-macos.yml](../../.github/workflows/smoke-macos.yml): unit tests on macOS, `pnpm test:engine`, `pnpm compat:compare` against `compat/baseline-*.json`, `pnpm test:engine:webstore`, `pnpm test:engine:extwindows`, `pnpm package`, on macOS runners on Apple silicon, with the standard Electron; the chain is cut over several of them, and the job *Verdict of every machine* fails when a suite did not run). The runner has a screen of 1024 × 768 at scale 1, so the suites that still cannot pass there, named in `compat/runner-limits.json`, are not run by that workflow (the step *Verdict of the chain* lists them with their reason): they are judged at step 6, on the Mac. It starts by hand (Actions tab > *Smoke (macOS)* > *Run workflow*), every night and on every pushed tag `v*`, so the tag of the version gets a second run of it. Read the last night of the end-to-end tests too (workflow **E2E**), or start it by hand if the commit is newer than the night. Both open windows and never have to run on the maintainer's Mac.
 2. **Decide the version.** Breaking change of the state file, settings or shortcuts: raise the minor (below 1.0.0). Otherwise the patch.
-3. **Prepare the changelog.** Renew the lists of safe browsing first: `node scripts/build-safe-browsing.mjs` downloads the two public lists and rewrites `resources/safe-browsing/`; commit it. A build with `--notarize` refuses a snapshot more than seven days old. Then assemble the release notes of [changelog.d/](../../changelog.d/README.md): `node scripts/changelog-assemble.mjs` (`--dry-run` to read the result first) adds them to the topmost section when it says `Unreleased`, else to a new `## [Unreleased]`, and removes the files; it writes nothing if one is wrong. Read both changelogs: `changelog.d/en/` and `changelog.d/fr/` must be empty in the release commit. Then, in [CHANGELOG.md](../../CHANGELOG.md) and [CHANGELOG.fr.md](../../CHANGELOG.fr.md), the topmost section becomes `## [X.Y.Z] - YYYY-MM-DD`: replace `Unreleased` by the date in the heading of the version being prepared (`## [1.0.0] - Unreleased`), or rename `## [Unreleased]` when the changes were gathered there. Update the links at the bottom, and the table of supported versions in [SECURITY.md](../../SECURITY.md) (the new version is the one supported; the previous one is not). The release workflow **fails if the section for the version is missing or empty**; the notes of the update feed are the first paragraph of the French section.
+3. **Prepare the changelog.** Renew the lists of safe browsing first: `node scripts/build-safe-browsing.mjs` downloads the two public lists and rewrites `resources/safe-browsing/`; commit it. A build with `--notarize` refuses a snapshot more than seven days old. Then assemble the release notes of [changelog.d/](../../changelog.d/README.md): `node scripts/changelog-assemble.mjs` (`--dry-run` to read the result first) adds them to the topmost section when it says `Unreleased`, else to a new `## [Unreleased]`, and removes the files; it writes nothing if one is wrong. Read both changelogs: `changelog.d/en/` and `changelog.d/fr/` must be empty in the release commit. Then, in [CHANGELOG.md](../../CHANGELOG.md) and [CHANGELOG.fr.md](../../CHANGELOG.fr.md), the topmost section becomes `## [X.Y.Z] - YYYY-MM-DD`: replace `Unreleased` by the date in the heading of the version being prepared (`## [1.0.0] - Unreleased`), or rename `## [Unreleased]` when the changes were gathered there. Update the links at the bottom. [SECURITY.md](../../SECURITY.md) names no version number (the supported ones are what the two channels offer): nothing to update there. The release workflow **fails if the section for the version is missing or empty**; the notes of the update feed are the first paragraph of the French section.
    **Update the block list of extensions** ([extension-blocklist-data.ts](../../src/shared/extension-blocklist-data.ts)) before the notes are assembled. Look for a report published since the last version by a researcher or vendor who names the extensions as malicious (not merely risky) and prints their identifiers. Open the report itself, not an article about it, and copy the identifiers by program or by paste, never by hand or from memory. Add them as a new group with the author, the date, the address and the day of the copy, give the reason that fits, adjust the count in `extension-blocklist.test.ts`, and cite the source in the release notes. Remove an identifier whose report is withdrawn or whose extension was proven clean. No new entry is a normal result; Lucium never downloads the list.
 4. **Bump the version** in `package.json` (`"version": "X.Y.Z"`). The workflow fails if the tag and this version differ.
 5. **Open the pull request** `chore(release): vX.Y.Z` with those files, and merge it once its required checks pass: a release commit reaches `main` like any other change ([GOVERNANCE.md](../../GOVERNANCE.md#the-rules-of-main)).
@@ -117,7 +117,7 @@ These are the steps of the Mac. What Windows and Linux add, and when, is in [One
 19. **Publish the draft Release.** Read its notes first: they link to the download page of lucium.app, and they describe no file that the Release does not hold.
 20. **After:** announce in the Discussions. No section has to be opened for the next changes: they wait in `changelog.d/`.
 
-Hot fix: same steps with a patch version, from `main`. There is no maintenance branch: only the latest release is supported ([SECURITY.md](../../SECURITY.md)). A security fix that cannot wait a day on the test channel goes to stable with `--security-fix "<reason>"`: it is still published on the test channel first and attested, and the reason is kept in the journal ([The lock between the channels](#the-lock-between-the-channels)).
+Hot fix: same steps with a patch version, from `main`. There is no maintenance branch: only what the two channels offer is supported ([SECURITY.md](../../SECURITY.md)). A security fix that cannot wait a day on the test channel goes to stable with `--security-fix "<reason>"`: it is still published on the test channel first and attested, and the reason is kept in the journal ([The lock between the channels](#the-lock-between-the-channels)).
 
 ## The maintainer's assistant and the go for a version
 
@@ -195,28 +195,15 @@ mv lucium-linux-*-UNSIGNED-check-build/* .
 The artifacts are **kept 7 days**: copy them at once. `build.yml`, which the tag starts by itself, is not their source.
 
 - **Linux sums**: the step *What the packages carry* of each package job prints them (`sha256sum`). Compare each of the four files with its line.
-- **Windows sum**: the log of `windows.yml` prints **no sum of the installer** ([what is missing](#what-stays-manual-and-what-is-missing)). Until it does, tie the file to the run through GitHub's digest of the artifact archive, then take the sum of the installer from the checked archive:
-
-  ```sh
-  gh api repos/pOwn3d/Lucium/actions/runs/<windows run>/artifacts --jq '.artifacts[] | "\(.id) \(.name) \(.digest)"'
-  gh api repos/pOwn3d/Lucium/actions/artifacts/<id of lucium-win-UNSIGNED-check-build>/zip > win.zip
-  # ARM64: the same three lines with lucium-win-arm64-UNSIGNED-check-build, into win-arm64.zip
-  shasum -a 256 win.zip                           # must be the digest above
-  unzip win.zip && shasum -a 256 Lucium-Setup-*.exe
-  ```
+- **Windows sum**: the step *Name the installer as a check build* of each installer job prints it (`sha256sum`). Compare each of the two files with its line.
 
 Then, in `beta-X.Y.Z`, rename the files (renamed, never rebuilt) and write the sums file. Two things change in the names: the suffix `UNSIGNED-check-build` becomes `beta-unsigned`, and the x64 words of Linux, `x86_64` (the AppImage and the `.rpm`) and `amd64` (the `.deb`), become `x64`, as in the Release of 1.1.10. `publish-update.mjs` refuses a name with `x86_64`.
 
 ```sh
-for file in *-UNSIGNED-check-build.*; do
-  name=${file/UNSIGNED-check-build/beta-unsigned}
-  name=${name/-linux-x86_64-/-linux-x64-}
-  name=${name/-linux-amd64-/-linux-x64-}
-  mv -n "$file" "$name"
-done
-shasum -a 256 *-beta-unsigned.* > SHA256SUMS.txt
-wc -l SHA256SUMS.txt                              # 7
+node scripts/gather-release-files.mjs beta-X.Y.Z --tag vX.Y.Z    # renames, checks the seven names, verifies each attestation, writes SHA256SUMS.txt
 ```
+
+It refuses a folder that misses one of the seven files or holds another. `--no-attestation` is for the files that have none (below), and the output says they were not verified.
 
 There are seven files: the two Windows installers (x64 and arm64), a `.deb` and an AppImage for x64 and for arm64, and an `.rpm` for x64.
 
@@ -267,13 +254,12 @@ The attestation of a publication (not the [provenance attestation](#provenance-a
 
 ### What stays manual, and what is missing
 
-**Manual on purpose** (no workflow signs code, publishes or holds a secret): the Mac build, signature and notarization; starting the two workflows on the tag; copying, checking and renaming the files; every feed publication and attestation; the Release upload and notes; the site; the cask.
+**Manual on purpose** (no workflow signs code, publishes or holds a secret): the Mac build, signature and notarization; starting the two workflows on the tag; copying and checking the files; every feed publication and attestation; the Release upload and notes; the site; the cask.
 
-**Missing**, as read on 5 December 2026. None of it is done by this document:
+**Missing**, as read on 28 December 2026. None of it is done by this document:
 
-- `windows.yml` prints no SHA-256 of the installer, although `publish-update.mjs --sha256` expects the sum the run logged.
-- The two workflows do not start on a tag by themselves, keep their artifacts 7 days only, and name the files `UNSIGNED-check-build`: the renaming and `SHA256SUMS.txt` are made by hand.
-- No script gathers and checks the seven files, and none checks that the three systems, the feeds, the Release and the download pages name the same version.
+- The two workflows do not start on a tag by themselves.
+- Nothing checks that the three systems, the feeds, the Release and the download pages name the same version.
 - The sums of Windows and Linux are not in the signed annotation of the tag: the files are built after it. `release.yml` reads the Mac's sums only, and its notes say the Release holds no application.
 - Each system takes its own command, trial and attestation. No real x64 Linux machine and no real Windows PC has been used for a trial.
 - Stable feeds of Windows and Linux: none (404). Test feeds: Windows and the AppImage answer, the `.deb` ones do not. The web server of lucium.app has not been shown to serve `.exe`, `.AppImage` and `.deb`.
@@ -603,7 +589,7 @@ The feed lists the versions withdrawn from its channel, in a key of Lucium's own
 { "currentRelease": "1.0.1", "page": "…", "en": { … }, "releases": [ … ], "withdrawn": ["1.0.2"] }
 ```
 
-It travels in the feed a copy reads anyway (the daily look, when "Check for updates automatically" is on, and Check for Updates…): **no other request is made**, and a copy with the automatic look off learns it only when its user checks. It is under the same checks as the rest of the feed, no more: read over https from the address built into the application, bounded in size, written by the same command with the same key, and read back from the web after each change. The feed has no signature of its own; the archive it names is what the hash and the code signature protect. A list could at worst make a copy say "withdrawn" and open the download page the same feed names.
+It travels in the feed a copy reads anyway (the daily look, when "Check for updates automatically" is on, and Check for Updates…): **no other request is made**, and a copy with the automatic look off learns it only when its user checks. It is under the same checks as the rest of the feed, no more: read over https from the address built into the application, bounded in size, written by the same command with the same key, and read back from the web after each change. The feed is signed from 1.0 on (a copy believes it only when a key built into it signed it, [above](#steps-for-a-release)), and the archive it names is protected by its hash and the code signature. A list could at worst make a copy say "withdrawn" and open the download page the same feed names.
 
 | Who writes the list | When |
 |---|---|
