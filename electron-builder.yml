@@ -290,6 +290,8 @@ nsis:
   oneClick: false
   perMachine: false
   allowToChangeInstallationDirectory: true
+  # An unsigned installer run from the temporary folder must never ask for administrator rights (windows-update.ts).
+  allowElevation: false
   deleteAppDataOnUninstall: false
   # build/installer.nsh is included by electron-builder by itself (its default `include`): the registry entries that make Lucium selectable as default browser.
 

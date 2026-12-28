@@ -193,3 +193,15 @@ describe('the words of an urgent notice', () => {
     expect(updateNoticeText('install', '0.2.2', undefined, false, undefined, false).message).toBe('Lucium 0.2.2 est disponible.')
   })
 })
+
+describe('the day of the last read of the feed', () => {
+  const memory = cleanUpdateNotices({ version: '1.2.3', shown: 1, read: 5000 })
+
+  it('is kept through every change of the memory', () => {
+    expect(memory.read).toBe(5000)
+    expect(afterNoticeShown(memory, '1.2.4').read).toBe(5000)
+    expect(afterNoticeAccepted(memory, '1.2.3').read).toBe(5000)
+    expect(withoutDrop(memory).read).toBe(5000)
+    expect(cleanUpdateNotices({ read: -1 }).read).toBeUndefined()
+  })
+})

@@ -3,6 +3,7 @@
 // (`guidePlan`) and keeps the values that put them back (`undoPatch`). Pure: the Settings window draws it (renderer/GuideSettings.tsx) and writes
 // the patch through `settings/update`, where the reducer cleans it like any other change.
 
+import { autoUpdateKey } from './platform'
 import { systemOffers } from './settings-platform'
 import { LANGUAGE_NAMES, t, tp, type MessageKey } from './i18n'
 import type { OverlayRequest, SettingsPane } from './ipc'
@@ -475,6 +476,7 @@ const flag = (label: MessageKey, key: GuideKey): GuideRow => ({ label, keys: [ke
 /** One row per setting the questions write, keyed by that setting. */
 export const GUIDE_ROWS: Readonly<Record<string, GuideRow>> = {
   autoUpdate: flag('features.rechercher-les-mises-a-jour-automatiquement', 'autoUpdate'),
+  windowsAutoUpdate: flag('features.rechercher-les-mises-a-jour-automatiquement', 'windowsAutoUpdate'),
   whatsNewSheet: flag('features.nouveautes-apres-une-mise-a-jour', 'whatsNewSheet'),
   warnBeforeQuitting: flag('settings.avertir-avant-de-quitter', 'warnBeforeQuitting'),
   language: {
@@ -556,6 +558,11 @@ export function guideQuestionsOf(scope: SettingsPane | 'all', platform?: unknown
 
 /** Where the system translates nothing, « macOS first » and « without macOS » are one answer: the second stays, and no longer writes the switch. */
 function askedOn(question: GuideQuestion, platform: unknown): GuideQuestion {
+  // Windows and Linux read their own switch of the look for updates (platform.ts, `autoUpdateKey`).
+  if (question.id === 'mises-a-jour') {
+    const key = autoUpdateKey(platform)
+    return key === 'autoUpdate' ? question : { ...question, answers: question.answers.map((answer) => ({ ...answer, patch: { [key]: answer.patch.autoUpdate } })) }
+  }
   if (question.id !== 'traduction' || systemOffers('systemTranslation', platform)) return question
   const answers = question.answers
     .filter((answer) => answer.id !== 'macos')

@@ -237,6 +237,17 @@ describe('restart: « Installer et relancer »', () => {
     expect(log.mock.calls.some(([line]) => String(line).includes('no valid answer'))).toBe(true)
   })
 
+  it('asks when the feed cannot be read, and runs nothing on a no', async () => {
+    const confirmUnverified = vi.fn(async () => false)
+    const { installer, deps } = setup({ withdrawn: async () => null, confirmUnverified })
+    await installer.download('1.2.0', offer())
+    installer.restart()
+    await settled()
+    expect(confirmUnverified).toHaveBeenCalledWith('1.2.0')
+    expect(deps.launch).not.toHaveBeenCalled()
+    expect(installer.isReady()).toBe(true)
+  })
+
   it('leaves Lucium open and untouched when the installer cannot be started, says why, and keeps the file for another try', async () => {
     const launch = vi.fn<WindowsUpdateDeps['launch']>().mockRejectedValueOnce(new Error('spawn EACCES')).mockResolvedValue(undefined)
     const { installer, deps, reported } = setup({ launch })

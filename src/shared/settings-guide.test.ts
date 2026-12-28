@@ -84,7 +84,8 @@ describe('the table of the questions', () => {
   })
 
   it('has one row of « Ce qui va changer » for every setting it writes, and no row nothing writes', () => {
-    const written = new Set(GUIDE_QUESTIONS.flatMap(keysOf))
+    // Windows and Linux write their own key for the look for updates.
+    const written = new Set([...GUIDE_QUESTIONS, ...guideQuestionsOf('general', 'win32')].flatMap(keysOf))
     for (const key of written) expect(rowOfKey(key as keyof Settings), key).toBeDefined()
     for (const [id, row] of Object.entries(GUIDE_ROWS)) {
       expect(row.keys.some((key) => written.has(key)), id).toBe(true)
@@ -268,5 +269,13 @@ describe('the complete configuration', () => {
 
   it('opens from the menu and the sheets at an address the Settings window knows', () => {
     expect(settingsHash(GUIDED_SETUP_REQUEST.pane!, GUIDED_SETUP_REQUEST.anchor)).toBe('home/guide')
+  })
+})
+
+describe('the answer « automatic updates » on each system', () => {
+  it.each([['darwin', 'autoUpdate'], ['win32', 'windowsAutoUpdate'], ['linux', 'windowsAutoUpdate']])('writes the switch %s reads', (platform, key) => {
+    const [auto, asked] = guideQuestionsOf('general', platform).find((question) => question.id === 'mises-a-jour')!.answers
+    expect(auto!.patch).toEqual({ [key]: true })
+    expect(asked!.patch).toEqual({ [key]: false })
   })
 })

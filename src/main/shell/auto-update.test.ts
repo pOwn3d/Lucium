@@ -598,3 +598,44 @@ describe('a feed that is out of date', () => {
     expect(told).toEqual([])
   })
 })
+
+describe('a feed that has not been read for long', () => {
+  const failing = () => ({ ok: false as const, reason: 'blocked' })
+  const day = 24 * 60 * 60 * 1000
+
+  function watched(read: number | undefined, now: number) {
+    const p = profile({ updateNotices: { version: '', shown: 0, ...(read === undefined ? {} : { read }) } })
+    p.clock.now = now
+    const told: number[] = []
+    const updater = new AutoUpdater({
+      settings: p.settings,
+      version: '0.2.1',
+      target: { platform: 'darwin', arch: 'arm64' },
+      platform: 'darwin',
+      feed: () => FEED,
+      fetchFeed: async () => failing(),
+      notify: () => true,
+      notifyExpired: (notice) => (told.push(notice.since), true),
+      remember: (updateNotices) => p.set({ updateNotices }),
+      installer: () => null,
+      now: () => p.clock.now
+    })
+    return { updater, told, p }
+  }
+
+  it('is told as old information after two weeks, not before', async () => {
+    const early = watched(1000, 1000 + 13 * day)
+    await early.updater.check()
+    expect(early.told).toEqual([])
+    const late = watched(1000, 1000 + 15 * day)
+    await late.updater.check()
+    expect(late.told).toEqual([1000])
+  })
+
+  it('starts counting at the first failure of a copy that never read one', async () => {
+    const never = watched(undefined, 500)
+    await never.updater.check()
+    expect(never.told).toEqual([])
+    expect(never.p.settings().updateNotices.read).toBe(500)
+  })
+})

@@ -16,7 +16,8 @@ export function createDebAdviser(format: PackageFormat, globalPrivacyControl: ()
     arch: process.arch,
     downloads: () => app.getPath('downloads'),
     // Global Privacy Control goes with the download as with every request the application makes for itself (shared/own-requests.ts).
-    download: (offer) => downloadDeb({ fetch: fetchDeb, headers: ownRequestHeaders({}, globalPrivacyControl()), workFolder: installerFolder(app.getPath('temp')), downloads: app.getPath('downloads'), arch: process.arch, format }, offer),
+    // The data folder, not the temporary one: on Linux every account writes to /tmp and could take the name first.
+    download: (offer) => downloadDeb({ fetch: fetchDeb, headers: ownRequestHeaders({}, globalPrivacyControl()), workFolder: installerFolder(app.getPath('userData')), downloads: app.getPath('downloads'), arch: process.arch, format }, offer),
     copy: systemCopy
   }
 }
