@@ -1,6 +1,25 @@
 # Version iOS (iPhone et iPad)
 
-Étude et fondations de la version iOS. **Rien ici n'est publié, signé ni envoyé à Apple.** Ce document dit ce qui est *vérifié* (lu dans la documentation d'Apple, ou essayé dans ce dépôt sur un simulateur iOS), ce qui est *supposé*, et ce qui a été *décidé* par le chef de projet le 17 novembre 2026 (§15). Une phrase « mesuré » renvoie à un essai fait pour cette étude ; une phrase « supposé » n'a été ni lue ni essayée.
+Étude, puis suivi de la version iOS. **L'application n'est pas publiée sur l'App Store.**
+
+## État au 28 décembre 2026
+
+| Point | État |
+|---|---|
+| App Store | pas publiée ; fiche créée dans App Store Connect (§10) |
+| TestFlight | des builds ont tourné sur un iPhone réel ; dernier essai rapporté : synchronisation, 19 novembre 2026 (§13) |
+| Simulateur | iOS 26.5, iPhone 17 Pro ; les tests s'y lancent en CI |
+| Appareil réel | hors synchronisation, rien n'est rapporté ; aucun iPad, aucun appareil ancien |
+
+**Campagne à faire sur appareil** (iPhone ancien et récent, iPad), résultats à dater ici : lecture vidéo et plein écran ; son écran verrouillé et image dans l'image ; « Enregistrer dans Photos » ; connexion Google, Microsoft et une banque ; position d'un site (réglage éteint puis allumé) ; lien d'un site qui a son application (réglage éteint puis allumé) ; page protégée par mot de passe ; téléchargement, sortie de l'application puis reprise ; Face ID et Touch ID ; AutoFill et clés d'accès ; dossier dans Fichiers, Quick Look, partage, impression ; durée du premier lancement ; mémoire avec 4 onglets éveillés ; VoiceOver, Contrôle de sélection, Contrôle vocal.
+
+**Restent ouverts (décision ou maquette du chef de projet)** : plusieurs fenêtres sur iPad ; mode lecteur, traduction, icônes de sites, widgets et Raccourcis ; listes du bloqueur téléchargées (une connexion de plus) ; rythme des versions qui les rafraîchissent ; version minimale (iOS 18 ou 26) ; licences des listes face à l'App Store et classification d'âge ; contrôle iOS requis sur `main` ; compilation périodique des vraies listes en CI (la règle actuelle de `ios.yml` interdit la minuterie et l'installation de pnpm) ; droit « navigateur » d'Apple.
+
+**Sites frauduleux** (décision du chef de projet, 28 décembre 2026) : l'avertissement de WebKit est **allumé** au départ, avec son interrupteur dans Vie privée et bloqueur. Le système envoie alors des informations sur les visites à son fournisseur de listes.
+
+`state.json` (espaces, onglets, favoris) entre dans la sauvegarde de l'appareil (iCloud si la personne l'a activée) ; l'historique, les vignettes et l'état des pages en sont exclus.
+
+Ce document dit aussi ce qui suit. Ce document dit ce qui est *vérifié* (lu dans la documentation d'Apple, ou essayé dans ce dépôt sur un simulateur iOS), ce qui est *supposé*, et ce qui a été *décidé* par le chef de projet le 17 novembre 2026 (§15). Une phrase « mesuré » renvoie à un essai fait pour cette étude ; une phrase « supposé » n'a été ni lue ni essayée.
 
 ![La page de démarrage sur un simulateur iPhone 17 Pro, en français : le champ « Rechercher ou saisir une adresse », six favoris en tuiles (quatre, puis deux) sur le dégradé de l'espace Travail, la phrase « Rien ne quitte cet appareil. », et la barre du bas de l'approche C](images/ios-demarrage-fr.png)
 
@@ -118,7 +137,7 @@ Les icônes des maquettes sont dessinées par le projet (traits sur grille de 20
 
 La capture en tête de ce document la montre sur un iPhone ; l'iPad tenu droit la montre de même, avec le contenu centré.
 
-**Ce qu'elle montre** (décision du chef de projet, 18 novembre 2026), de haut en bas, sur le dégradé de l'espace posé pâle comme sur la feuille `C2` : un **champ « Rechercher ou saisir une adresse »** ; les **favoris du profil** de l'espace, en tuiles, **quatre par rangée** ; en bas, discrète, la phrase **« Rien ne quitte cet appareil. »**. Sans favori, une phrase dit comment en ajouter (« Aucun favori pour l'instant. Ouvrez une page, appuyez longuement sur son onglet, puis choisissez « Ajouter aux favoris ». »).
+**Ce qu'elle montre** (décision du chef de projet, 18 novembre 2026), de haut en bas, sur le dégradé de l'espace posé pâle comme sur la feuille `C2` : un **champ « Rechercher ou saisir une adresse »** ; les **favoris du profil** de l'espace, en tuiles, **quatre par rangée** ; en bas, discrète, la phrase **« Lucium garde vos données sur cet appareil. »** (« Rien ne quitte cet appareil. » jusqu'au 28 décembre 2026). Sans favori, une phrase dit comment en ajouter (« Aucun favori pour l'instant. Ouvrez une page, appuyez longuement sur son onglet, puis choisissez « Ajouter aux favoris ». »).
 
 **Un seul moteur de saisie.** Le champ n'est pas un champ : c'est un bouton qui ouvre **la même barre de commandes** que la pastille d'adresse (`model.commandBarShown`). Les tuiles sont les `FavoriteTile` de la feuille et de la barre latérale : un appui ouvre le favori comme dans la feuille (`openFavorite`), un appui long propose de le retirer. **Aucune connexion** : une tuile est la lettre de son site (§3, « Icônes de sites »), rien n'est téléchargé pour la dessiner.
 
@@ -1198,7 +1217,7 @@ Le test du bloqueur contient son propre **témoin** : la même page, sans les r�
 
 | Choix | Valeur | Raison |
 |---|---|---|
-| Déclenchement | une pull request qui change `ios/**`, `scripts/ios-check.sh` ou `ios.yml` ; à la main (`workflow_dispatch`) | un changement qui ne touche rien de cela ne peut pas casser l'application ; **jamais** sur une minuterie ni sur un push |
+| Déclenchement | une pull request qui change `ios/**`, `scripts/ios-check.sh` ou `ios.yml` ; à la main (`workflow_dispatch`) | un changement qui ne touche rien de cela ne peut pas casser l'application ; **jamais** sur une minuterie ni sur un push. Depuis le 28 décembre 2026 il lance aussi les tests d'interface (`LUCIUM_IOS_UI=1`) et une seconde fois le tout sur un iPad |
 | Dépôt privé | **le job est ignoré** tant que le dépôt est privé (sauf lancement à la main) | même règle que les deux jobs macOS de `ci.yml` : un runner macOS ne coûte rien que sur un dépôt **public** (0,062 USD/minute sinon) |
 | Contrôle requis de `main` | **non** (les sept de `ci.yml` et `pr-conventions.yml` ne changent pas) | un rouge se lit, il ne bloque pas, tant que le job n'a pas assez tourné pour qu'on lui fasse confiance ; l'exiger changerait les règles de `main` (`GOVERNANCE.md`, `docs/community/maintainers.md`) |
 | Runner | `macos-26` (Apple silicon), **épinglé** | `macos-latest` change de macOS avec le temps, donc d'Xcode et de simulateurs |

@@ -39,6 +39,14 @@ public enum AddressResolver {
         return search(text, searchTemplate)
     }
 
+    /// The same on a phone, where no file is opened from the address bar: a `file://` address is words to search for.
+    public static func resolveOnPhone(_ input: String, searchTemplate: String = defaultSearchTemplate) -> ResolvedInput? {
+        guard case .url(let address) = resolve(input, searchTemplate: searchTemplate), address.lowercased().hasPrefix("file:") else {
+            return resolve(input, searchTemplate: searchTemplate)
+        }
+        return .search(searchAddress(for: address, template: searchTemplate))
+    }
+
     /// The page of the results of the engine for some words, even when they read as an address.
     public static func searchAddress(for query: String, template: String) -> String {
         template.replacingOccurrences(of: "%s", with: encodeURIComponent(query))

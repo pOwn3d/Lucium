@@ -140,7 +140,11 @@ struct SettingsPage: View {
         case .licenses: LicensesScreen()
         case .sync:
             if let sync = model.sync { SyncScreen(controller: sync) }
-        case .about: AboutScreen(languageCode: locale.language.languageCode?.identifier)
+        case .about:
+            AboutScreen(languageCode: locale.language.languageCode?.identifier) { url in
+                model.settingsShown = false
+                model.receive(url)
+            }
         case .reset: EmptyView()
         }
     }
@@ -177,14 +181,16 @@ private struct ChangedMark: View {
 /// open in Safari, on the tap and not before: nothing is sent by the application itself.
 struct AboutScreen: View {
     let languageCode: String?
+    /// Opens a page of the project's site in Lucium itself, on the tap and not before.
+    let open: (URL) -> Void
 
     var body: some View {
         List {
             Section {
                 LabeledContent("settings.about.version") { Text(verbatim: Self.versionText).textSelection(.enabled).foregroundStyle(.secondaryText) }
                     .frame(minHeight: 44)
-                Link("settings.about.site", destination: AboutLinks.site(languageCode: languageCode)).frame(minHeight: 44)
-                Link("settings.about.help", destination: AboutLinks.help(languageCode: languageCode)).frame(minHeight: 44)
+                Button("settings.about.site") { open(AboutLinks.site(languageCode: languageCode)) }.frame(minHeight: 44)
+                Button("settings.about.help") { open(AboutLinks.help(languageCode: languageCode)) }.frame(minHeight: 44)
             } footer: {
                 Text("settings.about.footer").foregroundStyle(.secondaryText)
             }

@@ -180,3 +180,61 @@ struct PageShareTests {
         #expect(PageShare.pdfFileName(title: "  ", fallback: "") == "téléchargement.pdf", "an empty fallback is still a name")
     }
 }
+
+@Suite("The list of downloads that is kept")
+struct DownloadsKeptTests {
+    private func list() -> DownloadList {
+        var list = DownloadList()
+        list.begin(id: "a", source: "files.example")
+        list.begin(id: "b", source: "files.example", isPrivate: true)
+        list.begin(id: "c", source: "files.example")
+        list.finish(id: "c")
+        return list
+    }
+
+    @Test func nothingOfAPrivateTabIsKept() {
+        #expect(list().kept.map(\.id) == ["c", "a"])
+        var closed = list()
+        closed.forgetPrivate()
+        #expect(closed.items.map(\.id) == ["c", "a"])
+    }
+
+    @Test func aLineThatWasRunningComesBackFailedAndResumesOnlyWithItsData() {
+        let restored = DownloadList(restoring: list().items) { $0 == "a" }
+        #expect(restored.items.map(\.id) == ["c", "a"])
+        #expect(restored.item("a")?.phase == .failed)
+        #expect(restored.item("a")?.canResume == true)
+        #expect(restored.item("c")?.phase == .finished)
+        #expect(DownloadList(restoring: list().items) { _ in false }.item("a")?.canResume == false)
+    }
+
+    @Test func onlyAFailedLineCanBeGivenWhatResumingNeeds() {
+        var list = list()
+        list.canBeResumed(id: "c")
+        #expect(list.item("c")?.canResume == false)
+        list.fail(id: "a", message: "cut", canResume: false)
+        list.canBeResumed(id: "a")
+        #expect(list.item("a")?.canResume == true)
+    }
+
+    @Test func theQuestionSaysNoSizeWhenTheServerAnnouncedNone() {
+        #expect(DownloadQuestion(name: "a.zip", host: "files.example", expectedLength: -1).bytes == nil)
+        #expect(DownloadQuestion(name: "a.zip", host: "files.example", expectedLength: 42).bytes == 42)
+    }
+}
+
+@Suite("When the list of downloads is written again")
+struct DownloadsWriteTests {
+    @Test func onAChangeOfTheLinesAndNotOfTheBytes() {
+        var list = DownloadList()
+        list.begin(id: "a", source: "files.example")
+        var next = list
+        next.progress(id: "a", received: 10, total: 100)
+        #expect(!next.differsOnDisk(from: list))
+        next.finish(id: "a")
+        #expect(next.differsOnDisk(from: list))
+        var secret = list
+        secret.begin(id: "p", source: "files.example", isPrivate: true)
+        #expect(!secret.differsOnDisk(from: list))
+    }
+}

@@ -54,6 +54,8 @@ final class PrivacyNavigation: NSObject, WKNavigationDelegate {
     /// Hands an address to the system; false when no application takes it. The tests replace it: they open nothing.
     var openExternal: @MainActor (URL) async -> Bool = { await UIApplication.shared.open($0) }
     private var timers: [String: Task<Void, Never>] = [:]
+    /// When the process of the page of a tab last ended.
+    private var processEnds: [String: Double] = [:]
     /// The tabs whose next navigation is one the person asked for (an address typed): it forgets the loop guard of HTTPS first.
     private var personLoads: Set<String> = []
     private var rewrites: [String: Int] = [:]
@@ -69,13 +71,16 @@ final class PrivacyNavigation: NSObject, WKNavigationDelegate {
 
     /// The scripts every web view carries. They are put back whole when a setting changes: `WKUserContentController` can only remove all of
     /// its scripts, so whatever else wants one (the YouTube and cookie-banner scripts, later) is added here too.
-    static func installScripts(on controller: WKUserContentController, options: PrivacyOptions) {
+    static func installScripts(on controller: WKUserContentController, options: PrivacyOptions, allowLocation: Bool = false) {
         // The page guard's script (`PageGuard`) is the plan of the page that is on its way: it stays, the others are put back.
         let pageGuard = controller.userScripts.filter { $0.source.hasPrefix(PageGuard.marker) }
         controller.removeAllUserScripts()
         for script in pageGuard { controller.addUserScript(script) }
         if options.globalPrivacyControl {
             controller.addUserScript(WKUserScript(source: gpcScript, injectionTime: .atDocumentStart, forMainFrameOnly: false))
+        }
+        if !allowLocation {
+            controller.addUserScript(WKUserScript(source: LocationRefusal.script, injectionTime: .atDocumentStart, forMainFrameOnly: false))
         }
     }
 
@@ -91,7 +96,7 @@ final class PrivacyNavigation: NSObject, WKNavigationDelegate {
 
     /// A web view that is about to be made: its configuration gets the scripts.
     func configure(_ configuration: WKWebViewConfiguration) {
-        Self.installScripts(on: configuration.userContentController, options: currentOptions)
+        Self.installScripts(on: configuration.userContentController, options: currentOptions, allowLocation: allowsLocation)
     }
 
     /// A web view that was just made.
@@ -99,8 +104,10 @@ final class PrivacyNavigation: NSObject, WKNavigationDelegate {
 
     /// The setting changed: the awake web views carry the new scripts from their next page on.
     func optionsChanged(on views: [WKWebView]) {
-        for view in views { Self.installScripts(on: view.configuration.userContentController, options: currentOptions) }
+        for view in views { Self.installScripts(on: view.configuration.userContentController, options: currentOptions, allowLocation: allowsLocation) }
     }
+
+    private var allowsLocation: Bool { model?.deviceSwitches.allowLocation ?? false }
 
     private var currentOptions: PrivacyOptions { model?.privacySettings.options ?? .none }
 
@@ -166,6 +173,16 @@ final class PrivacyNavigation: NSObject, WKNavigationDelegate {
         if action.shouldPerformDownload { return DownloadNavigation.policy(shouldPerformDownload: true, address: action.request.url) }
         guard let tab = tabId(of: webView), action.targetFrame?.isMainFrame == true, let url = action.request.url,
               let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https" else { return .allow }
+        // Another application claims some sites: unless the person allowed it, a link to another site is loaded by the application itself, which keeps it here.
+        if UniversalLinkRule.staysInBrowser(target: url, current: webView.url, linkActivated: action.navigationType == .linkActivated,
+                                            method: action.request.httpMethod ?? "GET", isPrivate: model?.isPrivate(tab: tab) ?? true,
+                                            openLinksInApps: model?.deviceSwitches.openLinksInApps ?? false) {
+            // Loaded as the person's own load: it comes back here, where the rules of the navigation (tracking, HTTPS first) apply to it.
+            var kept = action.request
+            prepare(&kept, for: webView)
+            Task { @MainActor [weak webView] in webView?.load(kept) }
+            return .cancel
+        }
         let address = url.absoluteString
         // The history holds the address that was loaded, which the rules already treated. A reload or a step back does not go through them again.
         if action.navigationType == .backForward || action.navigationType == .reload { return .allow }
@@ -205,6 +222,43 @@ final class PrivacyNavigation: NSObject, WKNavigationDelegate {
         // The load starts once this answer is given: a load made before it would be the one that the answer cancels.
         Task { @MainActor [weak webView] in webView?.load(request) }
         return .cancel
+    }
+
+    // MARK: A server that asks for a name and a password
+
+    func webView(_ webView: WKWebView, respondTo challenge: URLAuthenticationChallenge) async -> (URLSession.AuthChallengeDisposition, URLCredential?) {
+        let space = challenge.protectionSpace
+        switch AuthChallengeRule.decide(method: space.authenticationMethod, previousFailures: challenge.previousFailureCount) {
+        case .system: return (.performDefaultHandling, nil)
+        case .giveUp: return (.performDefaultHandling, nil)
+        case .ask: break
+        }
+        // Only the tab on screen asks: a tab behind cannot make a dialog appear.
+        guard let model, !space.isProxy(), webView === model.webView, let tab = tabId(of: webView) else { return (.performDefaultHandling, nil) }
+        let answer = await withCheckedContinuation { continuation in
+            model.show(PagePanel(kind: .login(encrypted: space.receivesCredentialSecurely), host: space.host, message: space.realm ?? "") {
+                continuation.resume(returning: $0)
+            }, in: webView)
+        }
+        guard let answer else { return (.cancelAuthenticationChallenge, nil) }
+        let typed = AuthChallengeRule.split(answer)
+        return (.useCredential, URLCredential(user: typed.name, password: typed.password, persistence: AuthChallengeRule.persistence(isPrivate: model.isPrivate(tab: tab))))
+    }
+
+    // MARK: A process that ended
+
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        guard let tab = tabId(of: webView), let model else { return }
+        let now = model.clock()
+        let previous = processEnds[tab]
+        processEnds[tab] = now
+        model.answerPanel(tab: tab, nil)
+        print("[privacy] the process of the page of tab \(tab) ended")
+        if PageCrashRule.reloadsByItself(previousEnd: previous, now: now) {
+            webView.reload()
+        } else {
+            model.loadFailures[tab] = LoadFailure(kind: .processEnded, address: webView.url?.absoluteString ?? "")
+        }
     }
 
     // MARK: Following a load
@@ -304,7 +358,7 @@ final class PrivacyNavigation: NSObject, WKNavigationDelegate {
     }
 
     /// Shows a line for a few seconds. A newer line replaces it, and the timer of the older one then does nothing.
-    private func show(notice: String) {
+    func show(notice: String) {
         noticeGeneration += 1
         let generation = noticeGeneration
         model?.privacyPrompts.notice = notice
@@ -358,6 +412,7 @@ final class PrivacyNavigation: NSObject, WKNavigationDelegate {
         timers[tab]?.cancel()
         timers[tab] = nil
         personLoads.remove(tab)
+        processEnds[tab] = nil
         rewrites[tab] = nil
     }
 }

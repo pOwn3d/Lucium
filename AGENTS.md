@@ -66,6 +66,8 @@ These are principles of the project ([GOVERNANCE.md](GOVERNANCE.md)). Do not add
 - an **online AI service**: no call to a hosted model, no new provider, no assistant, chat or agent in the browser;
 - a paid tier, advertising or an affiliate link.
 
+One exception, decided by the project lead (28 December 2026): on iPhone and iPad, WebKit's warning about fraudulent sites is **on** by default. It has its switch and its line in the README, and it changes nothing else.
+
 More generally, nothing leaves the machine without the user's explicit choice. A new network call is off by default, has its switch, is listed in the table of connections of the README, and is named in the pull request. Older connections are not all like this: the README table says which ones a new profile makes by itself, and the icons of the sidebar have no switch. If the task seems to need one of the things above, stop and say so instead of building it.
 
 ## 6. The rest, in short

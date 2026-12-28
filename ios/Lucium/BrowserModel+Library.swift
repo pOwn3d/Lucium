@@ -152,8 +152,10 @@ extension BrowserModel {
     /// Opens what was typed: an address, or a search with the engine of the profile (the Mac's rules, `AddressResolver`).
     func open(_ text: String) {
         commandBarShown = false
-        guard let request = request(for: text) else { return }
-        webView?.load(request)
+        guard var request = request(for: text), let view = webView else { return }
+        // The person's own load, like an address submitted: it carries the privacy signal and resets the loop guard of HTTPS first.
+        navigationPolicy.prepare(&request, for: view)
+        view.load(request)
     }
 
     /// The request a typed text stands for in the active space: an address, or a search with the engine of its profile.

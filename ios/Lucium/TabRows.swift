@@ -38,7 +38,7 @@ struct TabRowView: View {
             }
             .buttonStyle(.plain)
             if showsClose {
-                Button { model.close(tab) } label: { IconView(.close, size: 15).frame(width: 32, height: 32).contentShape(Rectangle()) }
+                Button { model.close(tab) } label: { IconView(.close, size: 15).frame(width: 44, height: 44).contentShape(Rectangle()) }
                     .buttonStyle(.borderless)
                     .foregroundStyle(.secondaryText)
                     .accessibilityLabel(Text("tabs.close"))

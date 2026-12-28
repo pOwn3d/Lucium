@@ -7,10 +7,10 @@ final class LoadFailureActionTests: XCTestCase {
         LoadFailure(kind: kind, address: address)
     }
 
-    func testEachOfTheTenKindsHasItsOneAction() {
+    func testEachKindHasItsOneAction() {
         let expected: [LoadFailure.Kind: LoadFailure.Action] = [
             .offline: .retry, .hostNotFound: .retry, .timedOut: .retry, .cannotConnect: .retry, .connectionLost: .retry, .secureConnection: .goBack,
-            .other: .retry, .badAddress: .editAddress, .certificate: .goBack, .tooManyRedirects: .eraseSiteData,
+            .other: .retry, .processEnded: .retry, .badAddress: .editAddress, .certificate: .goBack, .tooManyRedirects: .eraseSiteData,
         ]
         XCTAssertEqual(expected.count, LoadFailure.Kind.allCases.count)
         for kind in LoadFailure.Kind.allCases { XCTAssertEqual(failure(kind).action(canGoBack: true), expected[kind], kind.rawValue) }

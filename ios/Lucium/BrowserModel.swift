@@ -51,6 +51,11 @@ final class BrowserModel {
         set { sidebarPreference.set(newValue, portrait: padPortrait) }
     }
     @ObservationIgnored let sidebarFile: URL?
+    /// The switches of this phone only (`DeviceSwitches`), in a file next to the sidebar's choice.
+    var deviceSwitches = DeviceSwitches() {
+        didSet { if deviceSwitches != oldValue { deviceSwitchesChanged() } }
+    }
+    @ObservationIgnored let switchesFile: URL?
     /// The row of the two-column settings last looked at, reopened the next time.
     var settingsLastRow = SettingsRow.searchEngine
     /// The settings screen (`SettingsScreen`), opened by the gear of the bottom bar and of the iPad's sidebar, and the page it opens on (the list when nil).
@@ -154,6 +159,8 @@ final class BrowserModel {
     var history = HistoryBook()
     @ObservationIgnored var historyFile: HistoryFile?
     @ObservationIgnored var historySaveTask: Task<Void, Never>?
+    /// The history as the file holds it: a state write with no new visit writes nothing of it.
+    @ObservationIgnored var writtenHistory: HistoryBook?
     /// The address each tab last noted as a visit, so that the many changes of one load note it once.
     @ObservationIgnored var historyLastVisit: [String: String] = [:]
     @ObservationIgnored let sideStore: TabSideStore?
@@ -181,7 +188,10 @@ final class BrowserModel {
         self.isPhone = isPhone
         self.sidebarFile = sidebarFile
         sidebarPreference = Self.sidebarPreference(in: sidebarFile)
-        self.downloads = DownloadsModel(directory: downloadsDirectory)
+        switchesFile = sidebarFile?.deletingLastPathComponent().appending(path: "device-switches.json")
+        deviceSwitches = switchesFile.map(DeviceSwitches.load(from:)) ?? DeviceSwitches()
+        self.downloads = DownloadsModel(directory: downloadsDirectory,
+                                        storage: sidebarFile?.deletingLastPathComponent().appending(path: "downloads", directoryHint: .isDirectory))
         let initial = state.consistent() ?? Self.defaultState()
         self.state = initial
         unreadableLibraryEntries = initial.unreadableLibraryEntries
@@ -208,6 +218,11 @@ final class BrowserModel {
         navigationPolicy.model = self
         pageUI.model = self
         downloads.isCovered = { [weak self] space in self?.lock?.covers(space: space) ?? false }
+        downloads.viewForResume = { [weak self] space in
+            guard let self, let view = webView, let shown = activeTab, !shown.isPrivate,
+                  state.spaces.first(where: { $0.id == space })?.profileId == activeSpace.profileId else { return nil }
+            return view
+        }
     }
 
     var spaces: [Space] { state.spaces }
@@ -286,7 +301,7 @@ final class BrowserModel {
 
     /// The request an address field text stands for: an address, or a search (the same rules as the Mac, `AddressResolver`).
     static func request(for text: String, searchTemplate: String = AddressResolver.defaultSearchTemplate) -> URLRequest? {
-        guard let resolved = AddressResolver.resolve(text, searchTemplate: searchTemplate) else { return nil }
+        guard let resolved = AddressResolver.resolveOnPhone(text, searchTemplate: searchTemplate) else { return nil }
         switch resolved {
         case .url(let address), .search(let address):
             guard let url = URL(string: address) else { return nil }

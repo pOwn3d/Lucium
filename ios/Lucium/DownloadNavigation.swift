@@ -38,6 +38,7 @@ extension PrivacyNavigation {
     /// A navigation became a download: the model takes it over, with the space of the tab it came from. (The model owns this delegate: it is there for as
     /// long as a download can begin.)
     private func adopt(_ download: WKDownload, from view: WKWebView) {
-        model?.downloads.adopt(download, spaceId: model?.spaceId(of: view) ?? "")
+        let isPrivate = model?.tabId(of: view).map { model?.isPrivate(tab: $0) ?? false } ?? false
+        model?.downloads.adopt(download, spaceId: model?.spaceId(of: view) ?? "", isPrivate: isPrivate)
     }
 }

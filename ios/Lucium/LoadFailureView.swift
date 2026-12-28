@@ -167,6 +167,7 @@ struct LoadFailureView: View {
         case .badAddress: "loadfailure.bad-address.title"
         case .secureConnection: "loadfailure.secure-connection.title"
         case .certificate: "loadfailure.certificate.title"
+        case .processEnded: "loadfailure.process-ended.title"
         case .other: "loadfailure.other.title"
         }
     }
@@ -182,6 +183,7 @@ struct LoadFailureView: View {
         case .badAddress: "loadfailure.bad-address.text \(site)"
         case .secureConnection: "loadfailure.secure-connection.text \(site)"
         case .certificate: "loadfailure.certificate.text \(site)"
+        case .processEnded: "loadfailure.process-ended.text \(site)"
         case .other: "loadfailure.other.text \(site)"
         }
     }

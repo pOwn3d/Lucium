@@ -1,8 +1,8 @@
 # Lucium for iOS (foundation)
 
 The iPhone and iPad application: native Swift and SwiftUI on WebKit. This folder holds the groundwork only: a web view, the bottom bar of
-the mockups (approach C), per-space profiles, an embedded content blocker, and the tests that prove the chain. **Nothing here is signed or
-published** (`AGENTS.md`, section 7). The study and the decisions of the project lead (17 November 2026) are in [docs/ios.md](../docs/ios.md) (in French).
+the mockups (approach C), per-space profiles, an embedded content blocker, and the tests that prove the chain. **Not published on the App Store** (builds have run on a real iPhone through
+TestFlight; only the maintainer signs and sends them, `AGENTS.md`, section 7). The study and the decisions of the project lead (17 November 2026) are in [docs/ios.md](../docs/ios.md) (in French).
 
 ```
 project.yml      the Xcode project, described for XcodeGen (Lucium.xcodeproj is generated and not committed)
@@ -62,7 +62,7 @@ On GitHub the same script runs in [`.github/workflows/ios.yml`](../.github/workf
 
 ## Rules that apply here
 
-- Every visible text is a key of `Lucium/Localizable.xcstrings`, in French and in English (`AGENTS.md`, section 3).
+- Every visible text is a key of `Lucium/Localizable.xcstrings`, in French, in English and in Spanish (`AGENTS.md`, section 3).
 - No colour is written in the Swift sources: system colours and the asset catalogue (`AGENTS.md`, section 4). The colour of a space is read from the theme in the state.
 - No icon of the system (SF Symbols) in a screen: the project's icons are vectors of the asset catalogue (`Icon*`, drawn by `ProjectIcon`). A new one is an SVG with its `Contents.json` in `Assets.xcassets/Icons`; `src/shared/ios-contract.test.ts` refuses a symbol of the system, an icon named and not drawn, and a drawing never used.
 - No telemetry, no account, no network call of our own, no online service (`AGENTS.md`, section 5).

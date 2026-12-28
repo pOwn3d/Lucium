@@ -36,6 +36,7 @@ final class DownloadsTests: BrowserCoreTestCase {
     func makeDownloadsModel() async -> BrowserModel {
         let model = BrowserModel.launch(directory: directory.appending(path: "files"), embeddedLists: { nil }, downloadsDirectory: downloadsDirectory)
         await model.prepare()
+        model.downloads.ask = { _ in true }  // the person says yes: the question has its own test
         return model
     }
 

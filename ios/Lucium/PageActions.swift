@@ -29,6 +29,17 @@ extension BrowserModel {
         presentFind(interaction)
     }
 
+    /// The system's print sheet for the page in front of the person.
+    func printPage() {
+        guard let view = webView, canSavePDF else { return }
+        let controller = UIPrintInteractionController.shared
+        let info = UIPrintInfo(dictionary: nil)
+        info.jobName = pageTitle.isEmpty ? host : pageTitle
+        controller.printInfo = info
+        controller.printFormatter = view.viewPrintFormatter()
+        controller.present(animated: true)
+    }
+
     /// The page as a PDF in the folder of the downloads. The whole page is drawn, not only what is on screen (`WKPDFConfiguration` with no rectangle).
     func savePageAsPDF() async {
         guard let view = webView, canSavePDF else { return }
@@ -98,6 +109,10 @@ struct PageActionsMenu: View {
         }
         Button("page.find") { model.findInPage() }.disabled(!model.canFindInPage)
         Button("page.save-pdf") { Task { await model.savePageAsPDF() } }.disabled(!model.canSavePDF)
+        Button("page.print") { model.printPage() }.disabled(!model.canSavePDF)
+        if let site = model.siteOfActivePage {
+            Button("sitedata.menu \(HostLines.unbroken(site))") { model.siteDataAsked = site }
+        }
     }
 
     @ViewBuilder private var displayItems: some View {
