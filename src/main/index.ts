@@ -72,6 +72,7 @@ import { reportPersistenceNotice } from './persistence-notices'
 import { OfflineCopies, followReadLater, setOfflineCopies } from './offline-copies'
 import { copyBeforeRestore, lastSetAsideAt } from './persist'
 import { initScrollMemory } from './scroll-memory-store'
+import { initTabHistory } from './tab-history-store'
 import { scheduleLaunchSheet, showLaunchSheet, watchFirstLoad } from './shell/launch-sheets'
 import { noteCleanExit, noteLaunch } from './shell/clean-exit'
 import { shownState } from './shell/lock-state'
@@ -419,6 +420,9 @@ async function main(): Promise<void> {
   // Where each tab's page was scrolled to (Réglages › Onglets › Retrouver la position de défilement): a small file, read only when the function is on.
   const scrollPositions = initScrollMemory(join(app.getPath('userData'), 'scroll.json'))
   app.on('will-quit', () => scrollPositions.flush())
+  // The Back / Forward list of each tab, kept for after a relaunch (tab-history-store.ts).
+  const tabPages = initTabHistory(join(app.getPath('userData'), 'tab-history.json'))
+  app.on('will-quit', () => tabPages.flush())
   const history = new HistoryBook(app.getPath('userData'), (profileId) => profileRecordsHistory(sharedStore.get().settings, profileId), !smoke)
   // The full-text index of the pages visited (page-index.ts): written only while « Rechercher dans le contenu des pages » is on, and erased as soon as it goes off
   // (not at launch: a state that could not be read starts from the defaults, and must not take the index with it).
@@ -759,7 +763,10 @@ async function main(): Promise<void> {
     saveWindows: () => {
       if (sharedStore.get().settings.restoreWindows || keepWindowsAsked(keepWindowsMarker)) sessionWriter.flush()
     },
-    saveScrollPositions: () => scrollPositions.flush(),
+    saveScrollPositions: () => {
+      scrollPositions.flush()
+      tabPages.flush()
+    },
     copyOnExit: () => void backups.backUp('quit'),
     markCleanExit: () => noteCleanExit(app.getPath('userData')),
     confirmed: () => quitConfirmed,

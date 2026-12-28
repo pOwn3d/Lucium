@@ -1,7 +1,7 @@
 // The Back / Forward list of a tab whose page was let go for a sleep. A page that is destroyed takes its list with it, and the page made when the
 // tab is shown again would start at the tab's address alone: the list is read just before the page goes, kept here, and given to the next page of
-// the tab (Electron's `navigationHistory.restore`). In memory only, for as long as the application runs: nothing of it is written, so it adds no
-// address to the state file, and a relaunch starts every tab at its address as before. Bounded like the list of a closed tab (closed-history.ts:
+// the tab (Electron's `navigationHistory.restore`). In memory only; what a relaunch gets back is another file's (tab-history-store.ts), which leaves
+// the state file alone. Bounded like the list of a closed tab (closed-history.ts:
 // web pages only, 20 at most), and forgotten with the history of the profile or of a site.
 
 import type { ClosedHistory } from '@shared/model'

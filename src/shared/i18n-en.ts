@@ -5047,7 +5047,7 @@ export const en: Record<MessageKey, string> = {
   'settings.un-clic-sur-le-dock-ou-cmd-tab-ramene-toutes': 'A click on the Dock or switching to Lucium brings all its windows forward; when off, only the last used one comes back.',
   'settings.un-clic-sur-le-dock-ou-cmd-tab-ramene-toutes.hors-mac': 'A macOS setting: no effect on this system.',
   'settings.autres-reglages-des-fenetres': 'Other window settings',
-  'settings.garde-avec-l-archive-jusqu-a-20-adresses': 'Keeps up to 20 pages per archived tab: “Reopen Last Closed Tab” and the archive also restore the Back button. A tab whose memory was released, or not yet opened since launch, keeps only its address. Lucium’s data takes a little more room.',
+  'settings.garde-avec-l-archive-jusqu-a-20-adresses': 'Keeps up to 20 pages per archived tab: “Reopen Last Closed Tab” and the archive also restore the Back button. Lucium’s data takes a little more room.',
   'settings.police-des-pages': 'Page font',
   'settings.police-des-pages-aide': 'Replaces the fonts of websites with a font of your system.',
   'settings.police-des-sites': 'Website fonts',

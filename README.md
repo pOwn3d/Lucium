@@ -168,6 +168,8 @@ The reference is [docs/fonctions.md](docs/fonctions.md) (in French): every optio
 
 Lucium has no account and no telemetry. What follows lists the connections it makes by itself, beyond the pages you open. If you see one that is missing, report it: it is a bug.
 
+**Back and Forward after a relaunch.** Lucium writes, on this computer only, the web pages behind and ahead of each open tab (20 at most per tab), so that Back still works after it is reopened. Never from a private or guest window, a private tab, or a profile whose history is off; clearing the history takes them too.
+
 **What Lucium remembers about your reading**, on this Mac only, in its own files: for a page of Read Later, the time it takes to read (worked out from its text when you save it) and how far you read it; for a live folder, which articles you have not opened yet. Nothing of it comes from a private tab or a private window, and nothing of it is sent anywhere.
 
 On macOS, “Find tabs and bookmarks in Spotlight” (off by default) writes into the index of your Mac the title and the site name of your tabs and bookmarks, and of your recent history if you also turn that on. No address, no private tab, no space set to be locked, nothing while Lucium itself is set to be locked. Anyone using your Mac session can read these titles from Spotlight; turning the option off empties the index.

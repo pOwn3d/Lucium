@@ -6,6 +6,7 @@ import type { StoreViewRect } from '@shared/store-view'
 import { type WebContents } from 'electron'
 import type { SettingsAnchor, SettingsPane, TooltipRequest } from '@shared/ipc'
 import { activeProfileId, isProfileId, knownProfiles, profileOfSpace } from '@shared/profiles'
+import { tabHistory } from '../tab-history-store'
 import { activeTab, splitFor } from '@shared/sidebar'
 import { paneContent } from '@shared/split'
 import type { HistoryEntry, TabItem } from '@shared/model'
@@ -42,6 +43,7 @@ function forgetSpan(browser: BrowserCapture, from: number, to: number, profileId
   // The pages leave the ranking of the command bar with the history: read before they go, the same ones (those the lock lets be read).
   const urls = log.between(from, to).map((page) => page.url)
   const gone = log.removeBetween(from, to)
+  tabHistory().forgetUrls(profileId, urls)
   for (const url of urls) getPageIndex()?.of(profileId).remove(url)
   if (urls.length > 0) browser['dispatch']({ type: 'commandbar/forget', profileId, urls })
   return gone
@@ -376,6 +378,7 @@ export abstract class BrowserCapture extends BrowserReload {
     const scope: ClosedPagesScope = { profileId, ...(site ? { site } : {}) }
     // The lists kept in memory for the sleeping tabs of the profile are history too.
     this.leader.slept.forgetPages(scope)
+    tabHistory().forgetPages(scope)
     this.dispatch({ type: 'archive/forget-pages', ...scope })
     // The hosts held to strict transport security are a record of visits too.
     const name = site?.host.replace(/:\d+$/, '')

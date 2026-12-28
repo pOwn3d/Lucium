@@ -9,6 +9,7 @@ import { javascriptHostOf } from '@shared/site-javascript'
 import { parseSiteHost } from '@shared/site-data'
 import { referencedImages } from '@shared/space-image'
 import { activeProfileId, profileLabel, profilesInUse } from '@shared/profiles'
+import { tabHistory } from '../tab-history-store'
 import { changedSettings, inheritedSettings, privateAction } from '@shared/private-window'
 import { guestInherited } from '@shared/guest-window'
 import { touchesWindowLook } from '@shared/window-look'
@@ -421,7 +422,8 @@ export abstract class BrowserActions extends BrowserNetwork {
         const page = owner?.pages.get(tabId)
         if (!tab) return undefined
         // A page closed just before (the pass of the automatic archive) left its list with the sleeping tabs.
-        if (!page) return this.leader.slept.take(tab, this.sessionKeyOf(tab))
+        // A tab not opened since the launch has its list in the file of the last run.
+        if (!page) return this.leader.slept.take(tab, this.sessionKeyOf(tab)) ?? tabHistory().take(tab, this.sessionKeyOf(tab))
         try {
           const { entries, index } = page.navigationEntries()
           return closedHistoryOf(entries, index, tab.url)
