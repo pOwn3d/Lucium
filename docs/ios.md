@@ -15,6 +15,8 @@
 
 **Restent ouverts (décision ou maquette du chef de projet)** : plusieurs fenêtres sur iPad ; mode lecteur, traduction, icônes de sites, widgets et Raccourcis ; listes du bloqueur téléchargées (une connexion de plus) ; rythme des versions qui les rafraîchissent ; version minimale (iOS 18 ou 26) ; licences des listes face à l'App Store et classification d'âge ; contrôle iOS requis sur `main` ; compilation périodique des vraies listes en CI (la règle actuelle de `ios.yml` interdit la minuterie et l'installation de pnpm) ; droit « navigateur » d'Apple.
 
+**Sites frauduleux** (décision du chef de projet, 28 décembre 2026) : l'avertissement de WebKit est **allumé** au départ, avec son interrupteur dans Vie privée et bloqueur. Le système envoie alors des informations sur les visites à son fournisseur de listes.
+
 `state.json` (espaces, onglets, favoris) entre dans la sauvegarde de l'appareil (iCloud si la personne l'a activée) ; l'historique, les vignettes et l'état des pages en sont exclus.
 
 Ce document dit aussi ce qui suit. Ce document dit ce qui est *vérifié* (lu dans la documentation d'Apple, ou essayé dans ce dépôt sur un simulateur iOS), ce qui est *supposé*, et ce qui a été *décidé* par le chef de projet le 17 novembre 2026 (§15). Une phrase « mesuré » renvoie à un essai fait pour cette étude ; une phrase « supposé » n'a été ni lue ni essayée.

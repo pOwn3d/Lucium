@@ -1,7 +1,7 @@
-Lucium is a web browser for iPhone and iPad. Every web page is shown with WKWebView (WebKit); no other web engine (guideline 2.5.6).
+Lucium is a web browser for iPhone and iPad. Every web page is shown with WKWebView (WebKit); no other web engine (2.5.6).
 
 SIGN-IN AND TESTING
-No account, sign-in, purchase, subscription or advertising: no demo account is needed. Tap the address field in the bottom bar, type an address or a search: the page opens.
+No account, sign-in, purchase or advertising: no demo account is needed. Tap the address field in the bottom bar, type an address or a search: the page opens.
 
 WHERE TO FIND EACH FEATURE
 - Tabs: the right-hand button of the bottom bar opens the tabs sheet (pinned, folders, today, archive).
@@ -15,10 +15,10 @@ THE CONTENT BLOCKER
 The blocker uses WKContentRuleList. Its filter lists (public ad and tracker rules) are inside the app: nothing is downloaded, and they change only with an update. Authors and licenses: Licenses screen.
 
 JAVASCRIPT THE APP RUNS IN PAGES (guidelines 2.5.2 and 4.7)
-The app adds its own scripts to pages with WKUserScript, to hide cookie banners, apply its lists' rules and its YouTube rules, and expose the Global Privacy Control signal. All this code is in the app bundle; no native function of the device is exposed to a web page (no script message handler).
+The app adds its own scripts to pages with WKUserScript, to hide cookie banners, apply its lists' rules and its YouTube rules, and expose the Global Privacy Control signal. This code is in the app bundle; no native function of the device is exposed to a web page (no script message handler).
 
 NETWORK
-The app makes no connection of its own, except one that is off by default: the gear > Synchronization pairs it with the person's own Mac, at a local-network address only (no Bonjour, no server or account of ours). The person turns it on and reads the QR code the Mac shows (camera, NSCameraUsageDescription; a code can be typed instead; local network: NSLocalNetworkUsageDescription). Otherwise: no analytics, crash reporting, account or update check, and no download of lists. It connects to the pages the person opens, loads what they load, and saves files they or a page start downloading (WKDownload). Pages may ask for camera, mic or, if turned on, location; their audio goes on in the background.
+The app makes no connection of its own, except one that is off by default: the gear > Synchronization pairs it with the person's own Mac, at a local-network address only (no Bonjour, no server or account of ours). The person turns it on and reads the QR code the Mac shows (camera, NSCameraUsageDescription; a code can be typed instead; local network: NSLocalNetworkUsageDescription). Otherwise: no analytics, crash reporting, account or update check, and no download of lists. It connects to the pages the person opens, loads what they load, and saves files they or a page start downloading (WKDownload). WebKit's fraudulent website warning is on (switch in Privacy). Pages may ask for camera, mic or, if turned on, location; their audio goes on in the background.
 
 APP TRANSPORT SECURITY
 Info.plist sets NSAllowsArbitraryLoadsInWebContent: some pages a browser opens are http. With "HTTPS first" (not for local addresses or ports other than 80) the app asks for https:// first and opens http:// only if the site refuses or stays silent for 5 seconds, and says so. An invalid certificate never falls back to http without the person's tap. NSAllowsArbitraryLoads is not set.
@@ -30,4 +30,4 @@ OTHER POINTS
 - No donation button (guideline 3.2.2).
 - Default browser: the entitlement was requested on 19 November 2026; this build does not carry it. http and https are declared (CFBundleURLTypes).
 - The app's own rules against YouTube ads block only in part. DRM-protected videos may not play.
-- Lucium is free software (GPL-3.0-or-later, with an additional permission for distribution through the App Store); the source is public.
+- Lucium is free software (GPL-3.0-or-later plus an App Store permission); the source is public.

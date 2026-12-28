@@ -6508,19 +6508,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Off by default. When on, the system checks the sites you visit against the list of a provider it chooses, which receives information about that visit."
+            "value": "On by default. While on, the system checks the sites you visit against the list of a provider it chooses, which receives information about that visit."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Desactivado por defecto. Al activarlo, el sistema compara los sitios que visitas con la lista de un proveedor que elige, que recibe información sobre la visita."
+            "value": "Activado por defecto. Mientras lo está, el sistema compara los sitios que visitas con la lista de un proveedor que elige, que recibe información sobre la visita."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Désactivé par défaut. Une fois activé, le système compare les sites visités à la liste d’un fournisseur qu’il choisit, qui reçoit des informations sur la visite."
+            "value": "Activé par défaut. Tant qu’il l’est, le système compare les sites visités à la liste d’un fournisseur qu’il choisit, qui reçoit des informations sur la visite."
           }
         }
       }

@@ -10,18 +10,18 @@ private func temporaryFile() throws -> URL {
 
 @Suite("The switches of this phone")
 struct DeviceSwitchesTests {
-    @Test func everySwitchIsOffUntilTurnedOn() throws {
-        #expect(DeviceSwitches.load(from: try temporaryFile()) == DeviceSwitches(warnFraudulentSites: false, allowLocation: false, openLinksInApps: false))
+    @Test func onlyTheFraudWarningIsOnUntilThePersonChooses() throws {
+        #expect(DeviceSwitches.load(from: try temporaryFile()) == DeviceSwitches(warnFraudulentSites: true, allowLocation: false, openLinksInApps: false))
     }
 
     @Test func whatIsSavedIsReadBack() throws {
         let file = try temporaryFile()
-        let switches = DeviceSwitches(warnFraudulentSites: true, allowLocation: true, openLinksInApps: false)
+        let switches = DeviceSwitches(warnFraudulentSites: false, allowLocation: true, openLinksInApps: false)
         try switches.save(to: file)
         #expect(DeviceSwitches.load(from: file) == switches)
     }
 
-    @Test func aMissingKeyIsOffAndADamagedFileTurnsNothingOn() throws {
+    @Test func aMissingKeyAndADamagedFileGiveTheDefaults() throws {
         let file = try temporaryFile()
         try Data(#"{"allowLocation":true}"#.utf8).write(to: file)
         #expect(DeviceSwitches.load(from: file) == DeviceSwitches(allowLocation: true))
