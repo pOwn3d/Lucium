@@ -9132,6 +9132,7 @@ export const en: Record<MessageKey, string> = {
   'security-check.prot-fingerprint-off': 'Fingerprinting is not reduced.',
   'security-check.upd-auto-on': 'Automatic update checking is switched on in Settings.',
   'security-check.upd-auto-off': 'Lucium does not look for a new version by itself: remember the Lucium › Check for Updates menu.',
+  'security-check.upd-version-datee': 'Browser engine: {name} {version}, published on {date}. Security fixes released after that date are not in it.',
   'security-check.upd-version': 'Browser engine: {name} {version}.',
   'security-check.vault-lock-on': 'Lucium’s lock is on: a phrase is asked for what you chose to protect.',
   'security-check.vault-lock-off': 'Lucium’s lock is off: neither the application nor a Space asks for a phrase.',

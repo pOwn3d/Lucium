@@ -335,7 +335,7 @@ Pour Windows et Linux, oui, en [bêta non signée](#windows-et-linux-bêta-non-s
 
 ### Comment Lucium se met-il à jour ?
 
-La version officielle pour macOS interroge son adresse de mise à jour une fois par jour et vous prévient quand une version est sortie (sous Windows et Linux seulement si vous allumez cette recherche, éteinte par défaut) ; elle ne l'installe qu'à votre clic, et seulement si la nouvelle version est signée par le même développeur ([Mises à jour](#mises-à-jour)). Une build que vous avez compilée ne se met jamais à jour toute seule. Les correctifs de sécurité vont dans la version suivante : seule la dernière est maintenue ([SECURITY.md](SECURITY.md)).
+La version officielle pour macOS interroge son adresse de mise à jour une fois par jour et vous prévient quand une version est sortie (sous Windows et Linux seulement si vous allumez cette recherche, éteinte par défaut) ; elle ne l'installe qu'à votre clic, et seulement si la nouvelle version est signée par le même développeur ([Mises à jour](#mises-à-jour)). Une build que vous avez compilée ne se met jamais à jour toute seule. Les correctifs de sécurité vont dans la version suivante : seule la dernière est maintenue ([SECURITY.md](SECURITY.md)). Le moteur peut avoir plusieurs semaines de retard sur les correctifs de sécurité de Chromium (sur macOS il suit castLabs) : le contrôle de sécurité des Réglages en donne la date.
 
 ### Netflix et les autres vidéos protégées se lisent-ils ?
 

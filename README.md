@@ -331,7 +331,7 @@ For Windows and Linux, yes, as an [unsigned beta](#windows-and-linux-unsigned-be
 
 ### How does Lucium update?
 
-The official build for macOS checks its update address once a day and tells you when a version is out (on Windows and Linux only if you switch that check on, it is off by default); it installs it only when you click, and only if the new version is signed by the same developer ([Updates](#updates)). A build you made yourself never updates itself. Security fixes go into the next version: only the latest one is supported ([SECURITY.md](SECURITY.md)).
+The official build for macOS checks its update address once a day and tells you when a version is out (on Windows and Linux only if you switch that check on, it is off by default); it installs it only when you click, and only if the new version is signed by the same developer ([Updates](#updates)). A build you made yourself never updates itself. Security fixes go into the next version: only the latest one is supported ([SECURITY.md](SECURITY.md)). The engine can lag behind Chromium's security fixes by several weeks (on macOS it follows castLabs): Settings › Security check gives its date.
 
 ### Do Netflix and other protected videos play?
 

@@ -9129,6 +9129,7 @@ export const es: Record<MessageKey, string> = {
   'security-check.prot-fingerprint-off': 'No se reduce la huella digital del navegador.',
   'security-check.upd-auto-on': 'La búsqueda automática de actualizaciones está activada en Ajustes.',
   'security-check.upd-auto-off': 'Lucium no busca una versión nueva por sí mismo: acuérdate del menú Lucium › Buscar actualizaciones.',
+  'security-check.upd-version-datee': 'Motor del navegador: {name} {version}, publicado el {date}. No incluye las correcciones de seguridad posteriores a esa fecha.',
   'security-check.upd-version': 'Motor del navegador: {name} {version}.',
   'security-check.vault-lock-on': 'El bloqueo de Lucium está activado: se pide una frase para lo que elegiste proteger.',
   'security-check.vault-lock-off': 'El bloqueo de Lucium está desactivado: ni la aplicación ni ningún espacio piden una frase.',

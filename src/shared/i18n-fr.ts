@@ -9136,6 +9136,7 @@ export const fr = {
   'security-check.prot-fingerprint-off': 'L’empreinte numérique n’est pas réduite.',
   'security-check.upd-auto-on': 'La recherche automatique des mises à jour est activée dans les Réglages.',
   'security-check.upd-auto-off': 'Lucium ne cherche pas de nouvelle version de lui-même : pensez au menu Lucium › Rechercher les mises à jour.',
+  'security-check.upd-version-datee': 'Moteur du navigateur : {name} {version}, publié le {date}. Les correctifs de sécurité parus après cette date n’y sont pas.',
   'security-check.upd-version': 'Moteur du navigateur : {name} {version}.',
   'security-check.vault-lock-on': 'Le verrouillage de Lucium est activé : une phrase est demandée pour ce que vous avez choisi de protéger.',
   'security-check.vault-lock-off': 'Le verrouillage de Lucium est désactivé : ni l’application ni un espace ne demande de phrase.',
