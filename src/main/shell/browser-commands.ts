@@ -30,7 +30,7 @@ import { hostOf } from '@shared/url'
 import { deliverOmnibox, omniboxTarget, type OmniboxAnswer, type OmniboxInputRequest, type OmniboxRequest } from '@shared/omnibox'
 import { typedStaysPrivate } from '@shared/command-bar'
 import { omniboxSessionsOf } from './omnibox-sessions'
-import type { ActionMenuEntry, Page } from '../engine/types'
+import type { ActionMenuEntry, Page, OpenedWindow } from '../engine/types'
 import { withPinned } from '@shared/extension-overflow'
 import { askContactFill } from './contact-fill-box'
 import { runDevTools } from './devtools-command'
@@ -793,7 +793,7 @@ export abstract class BrowserCommands extends BrowserOverlay {
   }
 
   /** Registers how to open a mini window (set once the shell has created the machinery). */
-  setLittleOpener(opener: (url: string, origin?: LittleOrigin) => void): void {
+  setLittleOpener(opener: (url: string, origin?: LittleOrigin, window?: OpenedWindow) => void): void {
     this.littleOpener = opener
   }
 

@@ -13,7 +13,7 @@ import { canReopen, mayRemember, remember, take, takeLast, reopenable, type Clos
 import { cleanWindowName, namedWindows, spacedWindowTitle, tabWindowTitle, unspacedWindowTitle, windowNamesKey, type NamedWindow, type WindowEntry } from '@shared/window-names'
 import { windowChoices } from '@shared/window-move'
 import type { WindowSidebar } from '@shared/window-sidebar'
-import type { Engine } from '../engine/types'
+import type { Engine, OpenedWindow } from '../engine/types'
 import { liveCtx, StateStore, WindowView } from '../store'
 import { Browser, NO_HISTORY, type HistoryLog } from './browser'
 import { CloseGuard } from './close-guard'
@@ -86,7 +86,7 @@ export interface WindowManagerDeps {
   /** Creates a window and its two views (UI loaded, not shown yet) at `bounds`; `privateWindow` loads the private look, `guest` (with it) the guest's instead. */
   createChrome: (id: string, bounds: Rect, privateWindow: boolean, guest?: boolean) => Chrome
   openSettings: (pane?: SettingsPane, anchor?: SettingsAnchor) => void
-  openLittle: (url: string, origin?: LittleOrigin) => void
+  openLittle: (url: string, origin?: LittleOrigin, window?: OpenedWindow) => void
   systemDark: () => boolean
   /** When the last real click or key was, anywhere in the application: a private window left alone locks itself by it (shell/private-lock.ts). Absent: never seen. */
   lastUserInputAt?: () => number

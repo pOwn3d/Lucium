@@ -110,7 +110,7 @@ export function createOwnWindows({ engine, store, sharedStore, browser, history,
       return view
     }
   })
-  browser.setLittleOpener((url, origin) => little.openLink(url, origin))
+  browser.setLittleOpener((url, origin, window) => little.openLink(url, origin, window))
   // « Image dans l'image » asked from Lucium (the menu, the media player): the live view of the tab in a small window without a frame, above the others,
   // with a bar of controls over it (shell/floating-video.ts). One for the whole group of windows. Its own content is black and loads nothing: the page
   // is lent to it, and the bar is a view of the interface laid over the page.

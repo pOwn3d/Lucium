@@ -391,6 +391,32 @@ describe('a locked space', () => {
   })
 })
 
+describe('a window Chromium opened for a link', () => {
+  afterEach(() => setLockService(null))
+  const taken = (value: boolean) => ({ taken: value })
+
+  it('is made the page of the mini window, which loads nothing into it: the window loads itself, with its form and its opener', () => {
+    const t = setup()
+    const window = taken(true)
+    t.little.openLink('https://banque.example/payer', undefined, window)
+    expect(t.engine.createPage).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ adopt: window }), expect.anything())
+    expect(t.pages[0]!.loadURL).not.toHaveBeenCalled()
+  })
+
+  it('loads the address when the engine did not take the window (another session)', () => {
+    const t = setup()
+    t.little.openLink('https://banque.example/payer', undefined, taken(false))
+    expect(t.pages[0]!.loadURL).toHaveBeenCalledExactlyOnceWith('https://banque.example/payer')
+  })
+
+  it('is left to the engine to close when no mini window can open (a locked space)', () => {
+    setLockService({ isAppLocked: () => true, isSpaceLocked: () => false, lockedSpaces: () => [] } as never)
+    const t = setup()
+    t.little.openLink('https://banque.example/payer', undefined, taken(false))
+    expect(t.engine.createPage).not.toHaveBeenCalled()
+  })
+})
+
 describe('forgotten mini windows', () => {
   it('closes and archives a window once it has been open for the delay, not before', () => {
     const t = setup({ littleArcArchiveHours: 12 })

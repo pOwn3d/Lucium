@@ -92,14 +92,26 @@ export abstract class BrowserPages extends BrowserTools {
   }
 
   /**
-   * See PageEvents.takeWindow. Only a tab that lives in the session of the page can be made of the window: a container rule for the address, or a
-   * space moved to another profile since the page was made, keeps the load by the address (the engine would refuse the window).
+   * See PageEvents.takeWindow. A tab or a mini window that lives in the session of the page can be made of the window; a Glance cannot (yet). A
+   * container rule for the address, a page in a container or a space moved to another profile since the page was made keeps the load by the address
+   * (the engine would refuse the window).
    */
   private takeWindow(from: TabItem, request: { url: string; disposition: 'foreground' | 'background'; chromium?: string; features?: string }): WindowTaker | null {
     const tab = this.tabNow(from)
-    if (this.destinationOf(tab, { ...request, byPage: true }) !== 'tab') return null
+    const where = this.destinationOf(tab, { ...request, byPage: true })
+    if (where === 'peek') return null
     const settings = this.store.get().settings
     const { url } = request
+    if (where === 'little') {
+      // The mini window makes its page in the profile of the space the link comes from, outside any container.
+      const profile = this.store.get().spaces.find((space) => space.id === tab.spaceId)?.profileId ?? 'default'
+      if (this.pageSession.get(tab.id) !== `profile:${profile}`) return null
+      return {
+        autoplay: autoplayModeFor(settings, url),
+        ownSpace: false,
+        take: (window) => this.littleOpener?.(url, { spaceId: tab.spaceId, from: this.windowBounds() }, window)
+      }
+    }
     // The container the new tab will be in, by the same choice as `openTabFromPage` and the reducer.
     const container = tab.private === true ? undefined : (this.inheritedContainer(tab, url).container ?? containerForUrl(settings, url))
     const { container: _opener, ...rest } = tab

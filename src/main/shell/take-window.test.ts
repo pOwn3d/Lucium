@@ -11,6 +11,7 @@ vi.mock('electron', () => new Proxy({}, { get: () => ({}) }))
 const { Browser } = await import('./browser')
 const shell = methodsOf(Browser.prototype)
 
+const BOUNDS = { x: 0, y: 0, width: 1200, height: 800 }
 const request = (url: string, disposition: 'foreground' | 'background' = 'foreground') => ({ url, disposition, chromium: `${disposition}-tab`, features: '' })
 
 function shopTab({ settings = {}, little = false, session = 'profile:default', current = true } = {}) {
@@ -62,6 +63,7 @@ function shopTab({ settings = {}, little = false, session = 'profile:default', c
     destinationOf: shell['destinationOf'],
     sessionKeyOf: shell['sessionKeyOf'],
     preparesOwnSpace: () => false,
+    windowBounds: () => BOUNDS,
     ensurePage: shell['ensurePage']
   })
   const events = shell['pageEvents']!.call(fake.self, opener, () => current) as PageEvents
@@ -82,12 +84,26 @@ describe('the tab of a window taken for a link', () => {
     }
   })
 
-  it('is not taken when the address goes to a mini window: a link to another site', () => {
+  it('goes to the mini window a link to another site opens, which is made of that very window', () => {
     const w = shopTab({ little: true })
-    expect(w.events.takeWindow!(request('https://banque.example/'))).toBeNull()
+    const taker = w.events.takeWindow!(request('https://banque.example/payer'))!
+    expect(taker).toMatchObject({ ownSpace: false })
+    const tabs = w.state().tabs.length
+    taker.take(w.window)
+    expect(w.littleOpener).toHaveBeenCalledExactlyOnceWith('https://banque.example/payer', { spaceId: w.opener.spaceId, from: BOUNDS }, w.window)
+    expect(w.state().tabs).toHaveLength(tabs)
+    expect(w.createPage).not.toHaveBeenCalled()
     // The same site still becomes a tab, and so does another site with the mini window of links switched off.
     expect(w.events.takeWindow!(request('https://boutique.example/a'))).not.toBeNull()
-    expect(shopTab({ little: true, settings: { littleArcNewTabLinks: false } }).events.takeWindow!(request('https://banque.example/'))).not.toBeNull()
+    const off = shopTab({ little: true, settings: { littleArcNewTabLinks: false } })
+    off.events.takeWindow!(request('https://banque.example/'))!.take(off.window)
+    expect(off.littleOpener).not.toHaveBeenCalled()
+  })
+
+  it('does not go to a mini window when the page is not in the profile the mini window would use', () => {
+    for (const session of ['container:bank', 'private:default', 'profile:travail']) {
+      expect(shopTab({ little: true, session }).events.takeWindow!(request('https://banque.example/')), session).toBeNull()
+    }
   })
 
   it('is not taken when the address goes to a Glance', () => {

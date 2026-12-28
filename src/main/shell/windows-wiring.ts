@@ -75,7 +75,7 @@ export function createWindowManager({ engine, sharedStore, views, history, windo
       return { win: extra, overlay: extraOverlay, floating: extraFloating, messages: messageView(webPreferences, query), tabCard: tabCardView(webPreferences, query) }
     },
     openSettings: (pane, anchor) => settings.open(pane, anchor),
-    openLittle: (url, origin) => little.openLink(url, origin),
+    openLittle: (url, origin, window) => little.openLink(url, origin, window),
     systemDark: () => nativeTheme.shouldUseDarkColors,
     lastUserInputAt: () => engine.lastUserInputAt()
   })
