@@ -80,9 +80,10 @@ export abstract class BrowserLayout extends BrowserPages {
     // The preview ends with its tab: one brought back (⇧⌘T) comes back at full size.
     if (this.leader === this) for (const id of this.phoneTabs) if (!tabIds.has(id)) this.phoneTabs.delete(id)
     if (this.leader === this) for (const id of this.phoneChoices.keys()) if (!tabIds.has(id)) this.phoneChoices.delete(id)
-    if (this.leader === this) scrollMemory().forget(tabIds)
-    // Every tab of every window: the lists on disk (tab-history-store.ts) go with their tabs, and with the history of a profile switched off.
+    // A private window leads a group of its own: its tabs say nothing of which normal tabs are still open.
     if (this.leader === this && !this.isPrivate()) {
+      scrollMemory().forget(tabIds)
+      // Every tab of every window: the lists on disk (tab-history-store.ts) go with their tabs, and with the history of a profile switched off.
       tabHistory().prune(new Set(this.store.root().get().tabs.map((t) => t.id)), (profileId) => profileRecordsHistory(state.settings, profileId))
     }
     // The last private tab is gone: its session goes with it.

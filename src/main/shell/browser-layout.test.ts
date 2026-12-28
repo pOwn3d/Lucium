@@ -10,6 +10,7 @@ const cursor = vi.hoisted(() => ({ x: 0, y: 0 }))
 vi.mock('electron', () => new Proxy({ screen: { getCursorScreenPoint: () => cursor } } as Record<string | symbol, unknown>, { get: (target, prop) => (prop in target ? target[prop] : {}) }))
 const { Browser } = await import('./browser')
 const { setDrawnMenus } = await import('./drawn-menu')
+const { initScrollMemory } = await import('../scroll-memory-store')
 const shell = methodsOf(Browser.prototype)
 
 /** The menus drawn by Lucium, as the wiring of the windows sets them: which windows were told to close theirs. */
@@ -86,5 +87,29 @@ describe('the bubble of a hovered link', () => {
     const staying = syncHost(['https://journal.example/'], undefined, { win: { id: 'w' } })
     shell['sync']!.call(staying.fake.self)
     expect(staying.fake.names()).not.toContain('linkBubble.hide')
+  })
+})
+
+describe('the scroll positions when a window synchronizes', () => {
+  const URL = 'https://journal.example/'
+
+  /** A window that leads its own group, as the main window and every private window do, over a memory that holds the position of its tab and of a tab it does not have. */
+  function synced(isPrivate: boolean) {
+    const memory = initScrollMemory(null)
+    const host = syncHost([URL], undefined, { win: { id: 'w' }, isPrivate: () => isPrivate, phoneTabs: new Set(), phoneChoices: new Map() })
+    host.fake.self['leader'] = host.fake.self
+    const own = host.active()!.id
+    memory.remember(own, URL, 200)
+    memory.remember('a tab it does not have', URL, 400)
+    shell['sync']!.call(host.fake.self)
+    return { kept: memory.positionFor('a tab it does not have', URL), own: memory.positionFor(own, URL) }
+  }
+
+  it('keeps those of the normal tabs when a private window synchronizes', () => {
+    expect(synced(true).kept).toBe(400)
+  })
+
+  it('forgets those of the closed tabs when a normal window synchronizes', () => {
+    expect(synced(false)).toEqual({ kept: undefined, own: 200 })
   })
 })
