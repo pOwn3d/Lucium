@@ -1757,6 +1757,7 @@ export const en: Record<MessageKey, string> = {
   'engine-status.lecture-en-cours': 'Reading…',
   'engine-status.les-dernieres-lignes-du-processus-principal-sur-cet-ordinateur-seulement': 'The last 50 error lines of the main process, on this Mac only. May contain site names: read before you paste.',
   'engine-status.les-dernieres-lignes-du-processus-principal-sur-cet-ordinateur-seulement.hors-mac': 'The last 50 error lines of the main process, on this computer only. May contain site names: read before you paste.',
+  'engine-status.les-videos-protegees-hors-mac': 'Protected videos (Netflix, for example) do not play on this system.',
   'engine-status.les-videos-protegees-ne-se-lisent-pas': 'Protected videos (Netflix, for example) do not play in this variant; the DRM variant plays them.',
   'engine-status.listes-du-bloqueur': 'Blocker lists',
   'engine-status.memoire-et-processus': 'Memory and processes',

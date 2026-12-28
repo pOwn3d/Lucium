@@ -101,3 +101,7 @@ export function buildReport(input: StatusInput): string {
     tp('engine-status.journal-count-lignes-non-incluses', host.log?.length ?? 0)
   ].join('\n')
 }
+
+/** Why protected videos do not play in a build without the DRM module: only macOS has a variant that plays them. */
+export const noProtectedVideoKey = (platform: unknown): 'engine-status.les-videos-protegees-ne-se-lisent-pas' | 'engine-status.les-videos-protegees-hors-mac' =>
+  typeof platform !== 'string' || platform === 'darwin' ? 'engine-status.les-videos-protegees-ne-se-lisent-pas' : 'engine-status.les-videos-protegees-hors-mac'

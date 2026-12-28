@@ -4,7 +4,7 @@ Question : l'extension Claude (Anthropic, id `fcoeoabgfenejglbffodgkkbkcdhcgfn`,
 
 **Réponse : en grande partie, et tout ce qui peut être vérifié sans compte l'est.** Le service worker démarre sans erreur, le panneau s'ouvre et montre l'écran « Se connecter », les scripts de contenu s'injectent, le débogueur, les captures, les groupes d'onglets, le raccourci ⌘E, la messagerie native et le retour de connexion depuis `claude.ai` fonctionnent. Deux choses ne peuvent pas être prouvées ici et sont à faire par vous : **la connexion à un compte** et **l'appairage avec Claude Code** (voir « Ce qu'il faut faire »). Une réserve : le second appui sur ⌘E ne referme pas le panneau de l'extension réelle déconnectée (voir « Ce qui ne marche pas »).
 
-Mesures faites sur Electron 45.0.0 / Chromium 156.0.8078.48, `electron-chrome-extensions` 4.9.0, avec une copie de l'extension et jamais de compte : aucun identifiant n'a été tapé, aucun hôte de messagerie réel n'a été lancé.
+Mesures faites sur Electron 45.0.0 / Chromium 156.0.8078.48, `electron-chrome-extensions` 4.9.0, avec une copie de l'extension et jamais de compte : aucun identifiant n'a été tapé, aucun hôte de messagerie réel n'a été lancé. Elles n'ont pas été rejouées sur les versions plus récentes d'Electron et de la bibliothèque.
 
 ## Charger l'extension
 

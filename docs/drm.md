@@ -1,6 +1,6 @@
 # Variante DRM (Widevine) : construire, signer et faire évoluer
 
-La variante DRM est Lucium construit sur l'Electron de castLabs (« ECS », *Electron for Content Security*), le seul Electron qui sait charger le module Widevine qu'exigent les services de vidéo protégée. **Seul Netflix a été vérifié** ; Disney+ et Prime Video ne l'ont pas été. Elle se construit en local, sur un Mac Apple silicon, signée par EVS puis par un Developer ID Apple et notarisée (section 8) ; aucune version n'en est encore publiée. La build standard, sur l'Electron officiel épinglé dans `package.json`, reste la ligne principale.
+La variante DRM est Lucium construit sur l'Electron de castLabs (« ECS », *Electron for Content Security*), le seul Electron qui sait charger le module Widevine qu'exigent les services de vidéo protégée. **Seul Netflix a été vérifié** ; Disney+ et Prime Video ne l'ont pas été. Elle se construit en local, sur un Mac Apple silicon, signée par EVS puis par un Developer ID Apple et notarisée (section 8) ; c'est la build que lucium.app propose. La build standard, sur l'Electron officiel épinglé dans `package.json`, reste la ligne principale.
 
 ## 1. Ce que fournit Electron officiel : rien
 

@@ -1761,6 +1761,7 @@ export const fr = {
   'engine-status.lecture-en-cours': 'Lecture en cours…',
   'engine-status.les-dernieres-lignes-du-processus-principal-sur-cet-ordinateur-seulement': 'Les 50 dernières lignes d’erreur du processus principal, sur ce Mac seulement. Peut contenir des noms de sites : relisez avant de coller.',
   'engine-status.les-dernieres-lignes-du-processus-principal-sur-cet-ordinateur-seulement.hors-mac': 'Les 50 dernières lignes d’erreur du processus principal, sur cet ordinateur seulement. Peut contenir des noms de sites : relisez avant de coller.',
+  'engine-status.les-videos-protegees-hors-mac': 'Les vidéos protégées (Netflix, par exemple) ne se lisent pas sur ce système.',
   'engine-status.les-videos-protegees-ne-se-lisent-pas': 'Les vidéos protégées (Netflix, par exemple) ne se lisent pas dans cette variante ; la variante DRM les lit.',
   'engine-status.listes-du-bloqueur': 'Listes du bloqueur',
   'engine-status.memoire-et-processus': 'Mémoire et processus',

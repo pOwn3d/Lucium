@@ -1,6 +1,6 @@
 # API matérielles du web : WebHID, WebUSB, Web Serial
 
-Réglage `webHardware` (« API matérielles du web », **désactivé par défaut**), fonction `web-hardware` du registre (`src/shared/features.ts`, `docs/fonctions.md`). Ce document dit ce qui est livré, ce que le moteur permet réellement (vérifié dans les définitions d'Electron 45.0.0) et le modèle de menace.
+Réglage `webHardware` (« API matérielles du web », **désactivé par défaut**), fonction `web-hardware` du registre (`src/shared/features.ts`, `docs/fonctions.md`). Ce document dit ce qui est livré, ce que le moteur permet réellement (vérifié dans les définitions d'Electron 45.0.0, non relu depuis) et le modèle de menace.
 
 ## Ce que fait la fonction
 
