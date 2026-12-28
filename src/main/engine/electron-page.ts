@@ -22,7 +22,7 @@ import { isEncryptedProxy } from './network'
 import { LeaveGate, refusalAnswered } from './unload-guard'
 import { VisitTracker } from './visit-tracker'
 import { webAutoplayPolicy } from './autoplay'
-import { ElectronOpenedWindow, PopupWindows, type PopupOwner } from './popup-windows'
+import { ElectronOpenedWindow, openerAddressOf, PopupWindows, type PopupOwner } from './popup-windows'
 import { opensScriptWindow, planOpen, pageLoadOf, takesChromiumWindow } from '@shared/popup'
 import { documentPipVerdict, isDocumentPipRequest, type DocumentPipRefusal } from '@shared/document-pip'
 import type { DocumentPipWindows } from './document-pip-windows'
@@ -626,6 +626,7 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
           this.events.openWindow(url, mode, true)
           return spare
         }
+        openerAddressOf(contents)
         const opened = new ElectronOpenedWindow(contents, taker?.ownSpace === true)
         try {
           take(opened)
