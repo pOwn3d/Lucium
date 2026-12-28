@@ -575,3 +575,22 @@ describe('the refusal of a client certificate', () => {
     expect(told).not.toHaveBeenCalled()
   })
 })
+
+describe('a document with no address of its own is judged on its own origin, never on where its opener is now', () => {
+  // A site opens a blank window, then sends its own tab to a site the user trusts: `opener.origin` is read at the time of the question.
+  const blankWindow = (origin: string) => ({ ...tab, opener: { origin: 'https://victim.example' }, mainFrame: { origin, framesInSubtree: [] } })
+  const asked = async (details: Record<string, unknown>, origin = 'https://attacker.example') => {
+    const policy = shellPolicy({ remembered: 'allow' })
+    const granted = await installed({ policy }).request(blankWindow(origin), 'geolocation', { requestingUrl: 'about:blank', ...details })
+    return { granted, origins: policy.lookup.mock.calls.map((call) => (call as unknown[])[0]) }
+  }
+
+  it('reads what was remembered for the origin of the window itself', async () => {
+    expect(await asked({ isMainFrame: true })).toEqual({ granted: true, origins: ['https://attacker.example'] })
+  })
+
+  it('refuses a blank frame, whose origin the engine does not tell, and an opaque origin', async () => {
+    expect(await asked({ isMainFrame: false })).toEqual({ granted: false, origins: [] })
+    expect(await asked({ isMainFrame: true }, 'null')).toEqual({ granted: false, origins: [] })
+  })
+})

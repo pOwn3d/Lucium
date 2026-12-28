@@ -83,6 +83,9 @@ export function cleanTabUpdate(raw: unknown, tab: TabItem, allowInternalPages = 
   // the tab would otherwise go on naming the site it has left, above the page of another one.
   const address = typeof url === 'string' ? cutAddress(url, TAB_URL_MAX) : undefined
   if (address !== undefined && (isNavigableUrl(address) || isViewSourceUrl(address) || (isExtensionPageUrl(address) && isExtensionPageUrl(tab.url) && extensionOrigin(address) === extensionOrigin(tab.url)) || (isInternalPageUrl(address) && (isInternalPageUrl(tab.url) || (allowInternalPages && tab.private !== true && tab.container === undefined))))) patch.url = address
+  // An `about:` document that is not kept (`about:blank#x`, `about:blank?x`) can be written into by the page that sent the tab there: the tab must
+  // not go on naming the site it has left above it.
+  else if (address?.startsWith('about:')) patch.url = 'about:blank'
   const text = printable(title, TITLE_MAX)
   if (text !== null) patch.title = text
   const icon = cleanFaviconUrl(faviconUrl)

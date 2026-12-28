@@ -90,6 +90,21 @@ describe('space transfer', () => {
     expect(spaceTransferRefusal(many, work, [])).not.toBeNull()
   })
 
+  it('gives a new id to whatever the file named with more than letters, digits, - and _, and keeps what points to it', () => {
+    const { s, work } = world()
+    const file = JSON.parse(JSON.stringify(spaceTransferOf(s, work)))
+    const hostile = `x'),alert(1);//`
+    const folder = file.aside.folders[0].id
+    for (const tab of file.aside.tabs) if (tab.folderId === folder) tab.folderId = hostile
+    file.aside.folders[0].id = hostile
+    const parsed = parseSpaceTransfer(file)
+    if (!parsed.ok) throw new Error(parsed.message)
+    const back = reduce(createInitialState(makeCtx('z')), { type: 'space/import', aside: parsed.aside }, makeCtx('y'))
+    const imported = back.folders.find((f) => f.name === 'Dossier')!
+    expect(imported.id).toMatch(/^[\w-]+$/)
+    expect(back.tabs.find((t) => t.url === 'https://one.example/')!.folderId).toBe(imported.id)
+  })
+
   it('is imported on another profile of the app: space, folder and tabs back, in a new space on screen, ids made anew where taken', () => {
     const { s, work, one, two } = world()
     const file = JSON.parse(JSON.stringify(spaceTransferOf(s, work)))

@@ -68,8 +68,9 @@ export abstract class ElectronEnginePermissions extends ElectronEngineProfile {
       // A page of an extension is never given the screen (routePermission refuses it): the one page that holds this permission is the helper page of a capture of the
       // sound of a tab, while the claim it was made for has not begun (tab-capture.ts). The stream is answered by the display handler below, with the sound of that tab.
       if (permission === 'display-capture' && this.helperMayShare(ses, wc)) return callback(true)
-      // An about:blank window (a call window a site writes into) asks under the origin it inherits: the request's security origin, else its opener's.
-      const inherited = ('securityOrigin' in details && typeof details.securityOrigin === 'string' ? details.securityOrigin : undefined) ?? wc?.opener?.origin
+      // An about:blank window (a call window a site writes into) asks under the origin it inherits: the request's security origin, else its own document's.
+      // Never `wc.opener`, whose origin is where the opener is now, not who wrote the window. A blank frame has no origin told here: it is refused.
+      const inherited = ('securityOrigin' in details && typeof details.securityOrigin === 'string' ? details.securityOrigin : undefined) ?? (details.isMainFrame ? wc?.mainFrame?.origin : undefined)
       const route = routePermission(permission, details.requestingUrl, manifestPermissionsOf, inherited)
       if (route.kind === 'grant') return callback(true)
       // Refused without a question, and not without a trace: a site that waits for an answer it never gets is found in the log.
