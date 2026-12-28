@@ -3,13 +3,13 @@
 // the user chose in the save dialog (the interface sends options, never a path), and the file is written in place rather than through a
 // temporary file next to it. A private window keeps no space, pin or favourite: it exports nothing and opens no dialog.
 
-import { writeFile } from 'node:fs/promises'
 import { basename } from 'node:path'
 import { dialog, type BrowserWindow } from 'electron'
 import { bookmarksExportSummary, exportBookmarksHtml, type BookmarksExportOptions, type BookmarksExportOutcome } from '@shared/bookmarks-html'
 import type { SidebarState } from '@shared/model'
 import { writeFailureReason } from '../importers/read-error'
 import { t } from '@shared/i18n'
+import { replaceFileDurably } from '../durable-write'
 import { noteExport } from './file-library'
 
 // Functions, not constants: the language of the process is set after this module is loaded.
@@ -38,7 +38,7 @@ export async function exportBookmarks(target: BookmarksExportTarget, options: Bo
   // Giving up writes nothing and says nothing.
   if (saved.canceled || !saved.filePath) return { path: null, message: '' }
   try {
-    await writeFile(saved.filePath, html, 'utf8')
+    replaceFileDurably(saved.filePath, html)
     noteExport(saved.filePath)
   } catch (error) {
     console.error(`[bookmarks] cannot write ${saved.filePath}:`, error)

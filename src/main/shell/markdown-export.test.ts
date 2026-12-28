@@ -1,4 +1,5 @@
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, existsSync, symlinkSync, writeFileSync } from 'node:fs'
+import { expectMode } from '../windows.test-support'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -134,6 +135,7 @@ describe('saving', () => {
     expect(ui.askImages).not.toHaveBeenCalled()
     expect(ui.chooseSave).toHaveBeenCalledWith(expect.anything(), 'Cours - Markdown.md', 'md')
     expect(readFileSync(path, 'utf8')).toBe('# Cours : Markdown\n\n## Plan\n\nSource\u00a0: <https://example.com/docs/a>\n')
+    expectMode(path, 0o600)
     expect(toasts.map((t) => t.message)).toEqual(['Enregistré\u00a0: Cours - Markdown.md'])
     toasts[0]!.action!.run()
     expect(ui.reveal).toHaveBeenCalledWith(path)

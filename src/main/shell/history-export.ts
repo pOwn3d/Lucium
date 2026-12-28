@@ -2,13 +2,13 @@
 // the one path written is the one the user chose in the save dialog, the file is written only after that choice and in place (no temporary file
 // beside it), nothing is sent anywhere, and a private window exports nothing and opens no dialog. The text comes from shared/history-csv.ts.
 
-import { writeFile } from 'node:fs/promises'
 import { basename } from 'node:path'
 import { dialog, type BrowserWindow } from 'electron'
 import { historyCsv } from '@shared/history-csv'
 import type { HistoryEntry } from '@shared/model'
 import { t } from '@shared/i18n'
 import { writeFailureReason } from '../importers/read-error'
+import { replaceFileDurably } from '../durable-write'
 import { noteExport } from './file-library'
 
 // Functions, not constants: the language of the process is set after this module is loaded.
@@ -58,7 +58,8 @@ export async function exportHistory(target: HistoryExportTarget): Promise<Histor
   // Giving up writes nothing and says nothing.
   if (saved.canceled || !saved.filePath) return { path: null, message: '' }
   try {
-    await writeFile(saved.filePath, historyCsv(entries), 'utf8')
+    // Owner-only (0600): a browsing history is nobody else's to read.
+    replaceFileDurably(saved.filePath, historyCsv(entries))
     noteExport(saved.filePath)
   } catch (error) {
     // The log names the file, never what is in it.
