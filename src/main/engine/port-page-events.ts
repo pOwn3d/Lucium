@@ -1,6 +1,7 @@
 // The engine port (types.ts), what a page tells the shell (`PageEvents`, given to `Engine.createPage`) and what it asks of it. Re-exported by
 // types.ts, which the rest of Lucium imports.
 
+import type { AutoplayMode } from '@shared/autoplay'
 import type { PagePost } from '@shared/popup'
 import type { CertificateVerdict, OfferedCertificate } from '@shared/client-certificate'
 import type { BannerState } from '@shared/cookie-refusal'
@@ -115,6 +116,16 @@ export interface OpenedWindow {
   readonly taken: boolean
 }
 
+/** What the shell answers when it takes the window a page opens: what that window is made with, and what becomes of it. */
+export interface WindowTaker {
+  /** The autoplay rule of the address the window is going to (it cannot be changed once the window exists). */
+  autoplay: AutoplayMode
+  /** The window is made to take the full screen of a Space of its own (see `Engine.createPage`, `ownSpace`). */
+  ownSpace: boolean
+  /** Makes the page of it, `Engine.createPage` taking `window` as `adopt` before this returns, or the engine closes it. */
+  take(window: OpenedWindow): void
+}
+
 export interface PageEvents {
   update(patch: PageUpdate): void
   /** The page was just given the camera, the microphone or a screen to share (`Page.usesCapture`, `Page.sharesScreen`). */
@@ -140,6 +151,11 @@ export interface PageEvents {
    * panel) leaves this out, and the request is an `openWindow` as any other.
    */
   openScriptWindow?(window: OpenedWindow, disposition: 'foreground' | 'background'): void
+  /**
+   * A page is about to open a window at a web address (`takesChromiumWindow`, shared/popup.ts). The shell answers with a `WindowTaker` when the
+   * address goes to a place that can be made of that very window, in the session of the page; null (or nothing) keeps the request an `openWindow`.
+   */
+  takeWindow?(request: { url: string; disposition: 'foreground' | 'background'; chromium?: string; features?: string }): WindowTaker | null | undefined
   /**
    * The user pressed the mouse or a key inside this page, or in a cover of ours laid over it (the reader, the page of a crash): it becomes the focused pane of a
    * split view. A click in a frame of another site is not told (its process draws it); a key is, whichever frame has the keyboard (see `Page.hasFocus`).

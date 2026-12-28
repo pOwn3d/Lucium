@@ -76,7 +76,7 @@ describe('an empty window a page opens and writes into', () => {
     expect(answer.createWindow!({ webContents: contents })).toBe(contents)
     await new Promise((resolve) => setImmediate(resolve))
     expect(contents.close).toHaveBeenCalledOnce()
-    expect(error).toHaveBeenCalledWith(expect.stringContaining('cannot make a tab'), 'no room')
+    expect(error).toHaveBeenCalledWith(expect.stringContaining('cannot make a page'), 'no room')
     error.mockRestore()
     warn.mockRestore()
   })
@@ -160,6 +160,18 @@ describe('the contents of a window a page opened', () => {
     privateWindow.createPage({ id: 'tab-2', profileId: 'default', adopt: window }, pageEvents() as never)
     expect((madeViews.at(-1)!.options as { webContents?: unknown }).webContents).toBe(contents)
     expect(window.taken).toBe(true)
+  })
+
+  it('say of the page made of them what they were made with: a Space of its own for full screen, whatever the tab asks', async () => {
+    const { engine } = await engineForPages()
+    const session = (engine.scopes as Map<string, { session: object }>).get('private')!.session
+    const create = await realCreatePage(engine)
+    for (const prepared of [true, false]) {
+      const contents = Object.assign(new FakePageContents(), { session })
+      const window = new ElectronOpenedWindow(contents as never, prepared)
+      const page = create({ id: `tab-${prepared}`, profileId: 'private', adopt: window, ownSpace: !prepared }, pageEvents()) as { ownSpace: boolean }
+      expect(page.ownSpace).toBe(prepared)
+    }
   })
 
   it('are closed when the page of the tab cannot be made of them, and the failure is passed on', async () => {

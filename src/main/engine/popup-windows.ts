@@ -25,7 +25,11 @@ import { currentPlatform } from '../platform'
 export class ElectronOpenedWindow implements OpenedWindow {
   private used = false
 
-  constructor(private readonly contents: WebContents) {}
+  constructor(
+    private readonly contents: WebContents,
+    /** Whether the window was made to take a Space of its own when full screen. */
+    readonly ownSpace: boolean = false
+  ) {}
 
   get taken(): boolean {
     return this.used
