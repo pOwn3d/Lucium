@@ -168,6 +168,8 @@ La référence est [docs/fonctions.md](docs/fonctions.md) : chaque fonction opt
 
 Lucium n'a ni compte ni télémétrie. Voici les connexions qu'il établit de lui-même, en dehors des pages que vous ouvrez. Si vous en voyez une qui n'y figure pas, signalez-la : c'est un bug.
 
+**Précédent et Suivant après une relance.** Lucium écrit, sur cet ordinateur seulement, les pages web situées derrière et devant chaque onglet ouvert (20 au plus par onglet), pour que Précédent marche encore après sa réouverture. Jamais depuis une fenêtre privée ou invitée, un onglet privé ou un profil dont l'historique est coupé ; effacer l'historique les efface aussi.
+
 **Ce que Lucium retient de vos lectures**, sur ce Mac seulement, dans ses propres fichiers : pour une page de « Lire plus tard », sa durée de lecture (calculée depuis son texte quand vous l’enregistrez) et jusqu’où vous l’avez lue ; pour un dossier en direct, les articles que vous n’avez pas encore ouverts. Rien ne vient d’un onglet ou d’une fenêtre privée, et rien n’est envoyé.
 
 Sur macOS, « Retrouver onglets et signets dans Spotlight » (désactivé par défaut) écrit dans l’index de votre Mac le titre et le nom du site de vos onglets et signets, et de votre historique récent si vous l’activez aussi. Aucune adresse, aucun onglet privé, aucun espace réglé pour être verrouillé, rien quand Lucium lui-même est réglé pour être verrouillé. Toute personne qui utilise votre session peut lire ces titres depuis Spotlight ; couper l’option vide l’index.

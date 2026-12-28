@@ -5047,7 +5047,7 @@ export const es: Record<MessageKey, string> = {
   'settings.un-clic-sur-le-dock-ou-cmd-tab-ramene-toutes': 'Un clic en el Dock o cambiar a Lucium trae todas sus ventanas al frente; si está desactivado, solo vuelve la última que usaste.',
   'settings.un-clic-sur-le-dock-ou-cmd-tab-ramene-toutes.hors-mac': 'Es un ajuste de macOS: no tiene efecto en este sistema.',
   'settings.autres-reglages-des-fenetres': 'Otros ajustes de las ventanas',
-  'settings.garde-avec-l-archive-jusqu-a-20-adresses': 'Conserva hasta 20 páginas por pestaña archivada: «Reabrir la última pestaña cerrada» y el archivo también restauran el botón Atrás. Una pestaña cuya memoria se liberó, o que aún no se ha abierto desde el inicio, conserva solo su dirección. Los datos de Lucium ocupan un poco más de espacio.',
+  'settings.garde-avec-l-archive-jusqu-a-20-adresses': 'Conserva hasta 20 páginas por pestaña archivada: «Reabrir la última pestaña cerrada» y el archivo también restauran el botón Atrás. Los datos de Lucium ocupan un poco más de espacio.',
   'settings.police-des-pages': 'Tipografía de las páginas',
   'settings.police-des-pages-aide': 'Sustituye las tipografías de los sitios por una del sistema.',
   'settings.police-des-sites': 'Tipografía de cada sitio',

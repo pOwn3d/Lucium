@@ -43,6 +43,8 @@ import { SIDEBAR_SLIDE_MS, SIDEBAR_SLIDE_STEP_MS, THEME_MAX_HEIGHT, THEME_WIDTH 
 import { BrowserPages } from './browser-pages'
 import { FullscreenNotice } from './fullscreen-notice'
 import { scrollMemory } from '../scroll-memory-store'
+import { tabHistory } from '../tab-history-store'
+import { profileRecordsHistory } from '@shared/profiles'
 import { drawnMenus } from './drawn-menu'
 import { Channel } from '@shared/ipc-channels'
 import { showDrawnTemplate } from './drawn-context-menu'
@@ -79,6 +81,10 @@ export abstract class BrowserLayout extends BrowserPages {
     if (this.leader === this) for (const id of this.phoneTabs) if (!tabIds.has(id)) this.phoneTabs.delete(id)
     if (this.leader === this) for (const id of this.phoneChoices.keys()) if (!tabIds.has(id)) this.phoneChoices.delete(id)
     if (this.leader === this) scrollMemory().forget(tabIds)
+    // Every tab of every window: the lists on disk (tab-history-store.ts) go with their tabs, and with the history of a profile switched off.
+    if (this.leader === this && !this.isPrivate()) {
+      tabHistory().prune(new Set(this.store.root().get().tabs.map((t) => t.id)), (profileId) => profileRecordsHistory(state.settings, profileId))
+    }
     // The last private tab is gone: its session goes with it.
     this.leader.releasePrivateContext()
     this.syncCycleWatch()

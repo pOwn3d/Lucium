@@ -5055,7 +5055,7 @@ export const fr = {
   'settings.un-clic-sur-le-dock-ou-cmd-tab-ramene-toutes': 'Un clic sur le Dock ou le passage à Lucium ramène toutes ses fenêtres devant ; désactivé, seule la dernière revient.',
   'settings.un-clic-sur-le-dock-ou-cmd-tab-ramene-toutes.hors-mac': 'Réglage propre à macOS : sans effet sur ce système.',
   'settings.autres-reglages-des-fenetres': 'Autres réglages des fenêtres',
-  'settings.garde-avec-l-archive-jusqu-a-20-adresses': 'Garde jusqu’à 20 pages par onglet archivé : « Rouvrir le dernier onglet fermé » et l’archive rétablissent aussi le bouton Précédent. Un onglet dont la mémoire a été libérée, ou pas encore ouvert depuis le lancement, ne garde que son adresse. Les données de Lucium prennent un peu plus de place.',
+  'settings.garde-avec-l-archive-jusqu-a-20-adresses': 'Garde jusqu’à 20 pages par onglet archivé : « Rouvrir le dernier onglet fermé » et l’archive rétablissent aussi le bouton Précédent. Les données de Lucium prennent un peu plus de place.',
   'settings.police-des-pages': 'Police des pages',
   'settings.police-des-pages-aide': 'Remplace la police des sites par une police du système.',
   'settings.police-des-sites': 'Police des sites',

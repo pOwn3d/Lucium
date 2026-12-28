@@ -25,6 +25,7 @@ import { notificationClickTab } from '@shared/notification-click'
 import { LEAVE_FULLSCREEN, fullscreenReported, type FullscreenStep } from '@shared/html-fullscreen'
 import { parseCssColor } from '@shared/theme'
 import { profileOfSpace, profileRecordsHistory } from '@shared/profiles'
+import { tabHistory } from '../tab-history-store'
 import { linkWindowDestination } from '@shared/little-modifier'
 import { isOwnSite } from '@shared/party'
 import { httpsFallbackNotice } from '@shared/privacy'
@@ -122,7 +123,9 @@ export abstract class BrowserPages extends BrowserTools {
     this.carriedHistory.delete(tab.id)
     const history = this.reopened.take(tab)
     // Taken whatever follows: a list is offered once, to the first page the tab gets after its sleep.
-    const slept = this.leader.slept.take(tab, this.sessionKeyOf(tab))
+    // At the first page of a launch, the list written by the last run (tab-history-store.ts) stands for it.
+    const saved = this.isPrivate() ? undefined : tabHistory().take(tab, this.sessionKeyOf(tab))
+    const slept = this.leader.slept.take(tab, this.sessionKeyOf(tab)) ?? saved
     // A page rebuilt for the autoplay rule goes back to where it was; a reopened tab goes back through the pages it had, and so does a tab that
     // wakes from a sleep that freed its page; otherwise the address.
     if (adopt?.taken) {
@@ -385,6 +388,21 @@ export abstract class BrowserPages extends BrowserTools {
   }
 
   /**
+   * Keeps on disk the Back / Forward list of the page of `id`, for after a relaunch. Never from a private or guest window, nor for a private
+   * tab, nor for a profile that keeps no history.
+   */
+  protected saveTabHistory(id: string): void {
+    if (this.isPrivate() || this.isGuest()) return
+    const page = this.pages.get(id)
+    const state = this.store.get()
+    const tab = state.tabs.find((t) => t.id === id)
+    if (!page || !tab || tab.private === true) return
+    const profileId = profileOfSpace(state, tab.spaceId)
+    if (!profileRecordsHistory(state.settings, profileId)) return tabHistory().drop(id)
+    tabHistory().record(tab, { profileId, session: this.sessionKeyOf(tab) }, () => page.navigationEntries())
+  }
+
+  /**
    * Destroys the page of a tab. `forSleep`: the tab stays and will get a page again (a sleep, the window put away), so its Back / Forward list is
    * kept in memory for that page; every other end of a page (the tab closed, another session, a pinned tab back at its address) keeps nothing.
    */
@@ -394,7 +412,8 @@ export abstract class BrowserPages extends BrowserTools {
     if (forSleep) {
       const tab = this.store.get().tabs.find((t) => t.id === id)
       if (tab) this.leader.slept.keep(tab, this.pageSession.get(id) ?? this.sessionKeyOf(tab), () => page.navigationEntries())
-    }
+      this.saveTabHistory(id)
+    } else if (!this.isPrivate()) tabHistory().drop(id)
     // A page that holds the window in full screen leaves it before it is destroyed: Electron does not give the window back when the page goes in full screen.
     if (this.fullscreenTab === id) {
       this.fullscreenTab = null
@@ -728,6 +747,7 @@ export abstract class BrowserPages extends BrowserTools {
       const onPage = url !== undefined && isInternalPageUrl(url) && !this.isPrivate()
       this.store.dispatch({ type: 'tab/update', id, patch: { url, title, faviconUrl }, ...(onPage ? { allowInternalPages: true } : {}) })
     }
+    if (url !== undefined || title !== undefined) this.saveTabHistory(id)
     // A page that reached another site takes that site's sound, or gets its own back.
     if (url !== undefined) this.applySiteMute(id, url)
     // Only a page whose mode is not the one its address wants costs anything (a timer, outside the page's own event: the page is destroyed and made again).
