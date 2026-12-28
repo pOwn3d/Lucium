@@ -2695,6 +2695,7 @@ export const fr = {
   'gestures.rechercher-dans-la-page': 'Rechercher dans la page',
   'settings.toujours-afficher-la-barre-des-menus': 'Toujours afficher la barre des menus',
   'settings.sans-elle-la-touche-alt': 'Sans elle, les menus sont sous le bouton Menu, et la touche Alt affiche la barre.',
+  'settings.sans-elle-les-menus-sous-le-bouton': 'Sans elle, les menus sont sous le bouton Menu.',
   'settings.sub-gestureshapes': 'Action de chaque geste',
   'settings.sub-gestureshapes-intro': 'Choisissez ce que fait chacune des six formes tracées avec le bouton droit.',
   'web-tools-settings.longueur-minimale-d-un-trait': 'Longueur minimale d’un trait',

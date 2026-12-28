@@ -372,7 +372,7 @@ export abstract class BrowserLayout extends BrowserPages {
       sideInset: this.cardLeft(sidebarVisible, scaled(side, k)),
       sidebarRight,
       panelWidth: dock === null ? null : scaled(shownPanelWidth({ wanted: dock, windowWidth: width / k, sideWidth: side, margin }), k),
-      top: scaled(stageTop({ showToolbar, toolbarLine: showToolbar && this.toolbarLine(), sidebarRight, docked, margin, controls: currentPlatform().facts.controlsOverlay, split, menuBar: menuBarShown(currentPlatform().facts, settings), lightsOverPage: currentPlatform().facts.trafficLights && !sidebarVisible }), k),
+      top: scaled(stageTop({ showToolbar, toolbarLine: showToolbar && this.toolbarLine(), sidebarRight, docked, margin, controls: currentPlatform().facts.controlsOverlay && !menuBarShown(currentPlatform().facts, settings), split, menuBar: menuBarShown(currentPlatform().facts, settings), lightsOverPage: currentPlatform().facts.trafficLights && !sidebarVisible }), k),
       margin: scaled(margin, k),
       panelHeaderHeight: scaled(this.webPanel ? WEB_PANEL_HEADER_HEIGHT : SIDE_PANEL_HEADER_HEIGHT, k)
     })
@@ -598,6 +598,7 @@ export abstract class BrowserLayout extends BrowserPages {
       scale: this.k(),
       toolbar: state.settings.showToolbar && !overSidebar,
       split: !!active && !!splitFor(state, active.id),
+      menuBar: menuBarShown(platform.facts, state.settings),
       appearance: space ? resolveAppearance(space.theme, this.systemDark) : 'dark',
       privateBar: this.isPrivate()
     })

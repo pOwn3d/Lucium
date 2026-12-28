@@ -1329,6 +1329,7 @@ export const NOT_OPTIONAL_SETTINGS: Partial<Record<BooleanSettingKey | 'blockTra
   siteDataNotify: 'option de « Effacer les données du site » (Réglages › Vie privée et sécurité) : une notification après un effacement sans le panneau, rien ne tourne',
   welcomeDone: 'mémoire de l\'ancienne feuille de bienvenue, pas une fonction',
   showMenuBar: 'Linux : affichage de la barre des menus dans la fenêtre, pas une fonction',
+  windowsMenuBar: 'Windows : affichage de la barre des menus dans la fenêtre, pas une fonction',
   roundedWindow: 'protection contre l’empreinte numérique, dessinée avec elle dans Vie privée et sécurité (groupe « Taille de la fenêtre »)',
   roundedWindowFullscreen: 'option de « Fenêtre à taille arrondie » : sans effet quand celle-ci est désactivée',
   fingerprintStrict: "option de la protection contre l'empreinte numérique (fingerprint) : chiffres plus stricts, sans effet quand celle-ci est désactivée",

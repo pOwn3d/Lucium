@@ -323,7 +323,7 @@ function Shell({ snapshot, systemDark, systemLook }: { snapshot: UiSnapshot; sys
   const windowWidth = useWindowWidth()
   const sidebarWidth = useSidebarWidth(state.settings.sidebarWidth, FLOATING, pageMargin(state.settings))
   const lights = PLATFORM_FACTS[platformOf(snapshot.platform)].trafficLights
-  // Linux: the window draws its menu bar above the page, which starts one row lower (shared/frame-layout.ts `stageTop`).
+  // Windows, Linux: the window draws its menu bar above the page, which starts one row lower (shared/frame-layout.ts `stageTop`).
   const menuBar = menuBarShown(PLATFORM_FACTS[platformOf(snapshot.platform)], state.settings)
   const space = state.spaces.find((s) => s.id === state.activeSpaceId) ?? state.spaces[0]!
   const activeId = state.activeTabBySpace[space.id]
@@ -402,7 +402,9 @@ function Shell({ snapshot, systemDark, systemLook }: { snapshot: UiSnapshot; sys
   const platform = platformOf(snapshot.platform)
   // Windows: the button ☰ starts the sidebar when the full sidebar is on screen, else the toolbar (spec § 14).
   // Where the menus have no bar of their own (Windows, and Linux unless the bar is kept), the button ☰ opens them.
-  const appButton = controls || menuButtonNeeded(PLATFORM_FACTS[platform], state.settings)
+  const appButton = !menuBar && (controls || menuButtonNeeded(PLATFORM_FACTS[platform], state.settings))
+  // With the menu bar, the buttons of the system are on its row: the toolbar and the bars of the panes below have their whole width.
+  const controlsOnBar = controls && !menuBar
   const menuInBar = appButton && !sidebarHoldsMenu({ sidebarVisible, docked, showToolbar })
   const newTabKeys = effectiveAccelerator('newTab', state.settings.keyBindings, platform)
   // The keys the tooltips of the toolbar show: the shortcuts as they are set now.
@@ -420,18 +422,18 @@ function Shell({ snapshot, systemDark, systemLook }: { snapshot: UiSnapshot; sys
         <SidePanelFrame sites={panelSites} nav={panelNav} lights={lights} name={dock.name} width={panelWidth} margin={margin} panelAtLeft={right} onClose={() => act.closeSidePanel()} onWidth={(sidePanelWidth) => void act.dispatch({ type: 'settings/update', patch: { sidePanelWidth } })} />
       )}
       <main
-        className={`stage ${showToolbar || right || docked || controls || (lights && !sidebarVisible) ? 'with-toolbar' : ''}${activeSplit ? ' split-view' : ''}${menuBar ? ' has-menu-bar' : ''}`}
+        className={`stage ${showToolbar || right || docked || controlsOnBar || (lights && !sidebarVisible) ? 'with-toolbar' : ''}${activeSplit ? ' split-view' : ''}${menuBar ? ' has-menu-bar' : ''}`}
         style={right ? { marginLeft: outer, marginRight: inner } : { marginLeft: inner, marginRight: outer }}
       >
         {/* Siblings keyed by the language need a key of their own each: two equal keys left the bar of the former language under the new one. */}
         {menuBar && <WindowMenuBar key={`menu-bar:${getLanguage()}`} />}
         {/* Windows, toolbar hidden: the strip above the card is bare, and it drags the window (window-controls.css). */}
-        {controls && !showToolbar && !activeSplit && <div className="stage-strip" aria-hidden="true" />}
+        {controlsOnBar && !showToolbar && !activeSplit && <div className="stage-strip" aria-hidden="true" />}
         {showToolbar && !activeSplit && (
-          <Toolbar key={`toolbar:${getLanguage()}`} space={space} current={current} runtime={runtime} sidebarVisible={sidebarVisible} fullUrl={state.settings.fullUrlInToolbar} layout={state.settings.toolbarLayout} arrange={snapshot.private !== true} draggable={state.settings.dragWindowFromToolbar} zoomMark={zoomMark(state.settings, current?.url)} sidebarRight={right} leading={leading} menu={menuInBar} underControls={controls} badges={state.settings.tabStateBadges} keys={keys} suffixes={suffixes} />
+          <Toolbar key={`toolbar:${getLanguage()}`} space={space} current={current} runtime={runtime} sidebarVisible={sidebarVisible} fullUrl={state.settings.fullUrlInToolbar} layout={state.settings.toolbarLayout} arrange={snapshot.private !== true} draggable={state.settings.dragWindowFromToolbar} zoomMark={zoomMark(state.settings, current?.url)} sidebarRight={right} leading={leading} menu={menuInBar} underControls={controlsOnBar} badges={state.settings.tabStateBadges} keys={keys} suffixes={suffixes} />
         )}
         {activeSplit && (
-          <SplitDividers split={activeSplit} tabs={state.tabs} activeId={current?.id} runtime={runtime} draggable={state.settings.dragWindowFromToolbar} stageLeft={stageLeft} lights={lights} controls={controls} menu={menuInBar} scrollSync={state.settings.scrollSync} synced={snapshot.scrollSyncedSplits?.includes(activeSplit.id) === true} keys={keys} suffixes={suffixes} badges={state.settings.tabStateBadges} uiScale={state.settings.uiScale} spaceLocked={spaceLocked} />
+          <SplitDividers split={activeSplit} tabs={state.tabs} activeId={current?.id} runtime={runtime} draggable={state.settings.dragWindowFromToolbar} stageLeft={stageLeft} lights={lights} controls={controlsOnBar} menu={menuInBar} scrollSync={state.settings.scrollSync} synced={snapshot.scrollSyncedSplits?.includes(activeSplit.id) === true} keys={keys} suffixes={suffixes} badges={state.settings.tabStateBadges} uiScale={state.settings.uiScale} spaceLocked={spaceLocked} />
         )}
         {spaceLocked && <LockScreen snapshot={snapshot} kind="space" space={space} systemDark={systemDark} />}
         {/* The page of the tab is in Lucium's floating window: its place says so, and brings the video back or the window to the front. */}

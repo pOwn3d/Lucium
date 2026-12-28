@@ -203,7 +203,8 @@ export function createPlatform(id: PlatformId, seams: PlatformSeams = {}): Platf
       win.setWindowButtonVisibility(visible)
       return true
     },
-    browserWindowMenu: () => (facts.drawnMenuBar ? { autoHideMenuBar: true } : {}),
+    // Windows draws its bar too, over a hidden title bar: the system shows none there, so nothing is asked of it.
+    browserWindowMenu: () => (facts.drawnMenuBar && !facts.controlsOverlay ? { autoHideMenuBar: true } : {}),
     windowIcon: (read) => (id === 'linux' ? { icon: read() } : {}),
     removeWindowMenu: (win) => {
       if (facts.globalMenuBar) return false

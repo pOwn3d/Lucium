@@ -65,7 +65,7 @@ import { Favicon, FolderBlock, FolderField, Section, SidebarUiContext, SplitRow,
 import { getLanguage, t, tp } from '@shared/i18n'
 import { reloadButtonBusy } from '@shared/reload-all'
 import { proxyMarkedTabs } from '@shared/proxy-mark'
-import { menuButtonNeeded, sidebarHoldsMenu } from '@shared/window-controls'
+import { menuBarShown, menuButtonNeeded, sidebarHoldsMenu } from '@shared/window-controls'
 import { ProxyPilotMark } from './ProxyPilotMark'
 import './sidebar.css'
 import './sidebar-interactions.css'
@@ -691,7 +691,7 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
         <div className={showToolbar ? 'toolbar' : 'toolbar wraps'}>
           {/* The word « Menu » stands beside it (mock-up W08) unless the row also holds the arrows and the extensions, with the toolbar hidden. */}
           {/* Windows: the button ☰ starts this row while the sidebar is on screen, or when there is no toolbar to hold it (spec § 14; the menu bar is not there). */}
-          {(controls || menuButtonNeeded(PLATFORM_FACTS[platformOf(snapshot.platform)], state.settings)) && sidebarHoldsMenu({ sidebarVisible, docked: false, showToolbar }) && <AppMenuButton className="icon sidebar-menu" word={showToolbar} />}
+          {!menuBarShown(PLATFORM_FACTS[platformOf(snapshot.platform)], state.settings) && (controls || menuButtonNeeded(PLATFORM_FACTS[platformOf(snapshot.platform)], state.settings)) && sidebarHoldsMenu({ sidebarVisible, docked: false, showToolbar }) && <AppMenuButton className="icon sidebar-menu" word={showToolbar} />}
           <button
             className="icon sidebar-toggle"
             title={tip(t('sidebar.masquer-la-barre-laterale'), key('toggleSidebar'))}

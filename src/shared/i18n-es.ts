@@ -2691,6 +2691,7 @@ export const es: Record<MessageKey, string> = {
   'gestures.rechercher-dans-la-page': 'Buscar en la página',
   'settings.toujours-afficher-la-barre-des-menus': 'Mostrar siempre la barra de menús',
   'settings.sans-elle-la-touche-alt': 'Sin ella, los menús están en el botón Menú y la tecla Alt muestra la barra.',
+  'settings.sans-elle-les-menus-sous-le-bouton': 'Sin ella, los menús están en el botón Menú.',
   'settings.sub-gestureshapes': 'Acción de cada gesto',
   'settings.sub-gestureshapes-intro': 'Elige qué hace cada una de las seis formas dibujadas con el botón derecho.',
   'web-tools-settings.longueur-minimale-d-un-trait': 'Trazo más corto',
