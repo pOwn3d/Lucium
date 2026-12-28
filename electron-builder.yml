@@ -147,6 +147,8 @@ asarUnpack:
   - out/preload/internal-extensions.js
 mac:
   category: public.app-category.productivity
+  # The oldest macOS the site, the README and the Homebrew cask promise (the floor of the Electron inside): checked by `pnpm verify:app`.
+  minimumSystemVersion: '13.0'
   # The Lucium icon (the default version of the fan logo, Clair), written by `pnpm icons:logo` from the drawing of scripts/logo/fan-logo.ts.
   icon: build/icon.icns
   # `dir` is what `pnpm package` builds: the Apple silicon app, so building on arm64 must produce an arm64 app, not an x64 bundle. The Intel build exists too, through `zip` and `dmg` below.
@@ -410,6 +412,11 @@ deb:
     # loaded at run time (dlopen), so absent from DT_NEEDED and unseen by ldd: without it, installed without the recommended packages, Lucium crashes
     # at start on Ubuntu 22.04 and Debian 12
     - libgl1
+  # Recommended, not required: `gio` (« Open with », default browser) is in libglib2.0-bin, which a minimal Debian or Ubuntu may lack. The first name is
+  # electron-builder's own default, which this list replaces.
+  recommends:
+    - libappindicator3-1
+    - libglib2.0-bin
   # The definition of the Tweak file type, where the system reads them (fpm takes "source=destination"); the post-install of the package refreshes the database.
   fpm:
     - build/linux/lucium-boost.xml=/usr/share/mime/packages/lucium-boost.xml

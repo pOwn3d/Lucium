@@ -9,7 +9,7 @@ import type { FetchLike } from './list-updater'
 import { BLOCKED_HOSTS_PER_PAGE_MAX } from '@shared/blocked-hosts'
 import { BlockingService, FIRST_LIST_RETRY_MS, type BlockedRequest, type BlockingSettings } from './service'
 import { expectMode } from '../windows.test-support'
-import { listText, startTestServer, type TestServer } from './test-server'
+import { listText, startTestServer, type TestServer } from './test-server.test-support'
 
 const ghosteryBackend = await loadGhosteryBackend()
 

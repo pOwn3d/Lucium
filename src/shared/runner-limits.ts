@@ -65,6 +65,12 @@ export function judgeRun(report: CompatReport, limits: Readonly<RunnerLimits>, a
   return verdict
 }
 
+/**
+ * How many suites of one run may pass only when run again alone before the run fails anyway: beyond a few, the retry is hiding a defect of order or
+ * of shared state rather than a slow runner.
+ */
+export const MAX_FLAKY_SUITES = 3
+
 /** The same report without the suites of the limits: what the comparison with the reference of the Mac can still say of a run on a runner. */
 export function withoutLimitedSuites(report: CompatReport, limits: Readonly<RunnerLimits>): CompatReport {
   return { ...report, suites: Object.fromEntries(Object.entries(report.suites).filter(([name]) => !Object.hasOwn(limits, name))) }

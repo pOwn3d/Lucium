@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { COPY_PREFIX } from '../importers/sqlite'
-import { batch, logFile, tableFile } from './leveldb-fixture'
+import { batch, logFile, tableFile } from './leveldb-fixture.test-support'
 import { QUOTA_DB_MAX, hostOfIndexedDbFolder, hostOfStorageKey, listStorageHosts } from './storage-hosts'
 import { onWindows } from '../windows.test-support'
 

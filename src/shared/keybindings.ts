@@ -434,20 +434,22 @@ export interface SuggestedShortcut {
  * extension command that comes first (by extension id, then by name, so that the menu and the Extensions page agree whatever order they list them in).
  * Such a shortcut gets no key in the menu: on macOS the first menu item that holds a key receives it, so the extension would show a key it never hears.
  */
-export function takenExtensionShortcuts(shortcuts: readonly SuggestedShortcut[], bindings: KeyBindings | undefined): Set<string> {
+export function takenExtensionShortcuts(shortcuts: readonly SuggestedShortcut[], bindings: KeyBindings | undefined, platform: PlatformId = 'darwin'): Set<string> {
+  // Off macOS there is no Command key: "CmdOrCtrl" and "Ctrl" are one press.
+  const pressOf = (accelerator: string): string => macPress(platform === 'darwin' ? accelerator : accelerator.replace(/CmdOrCtrl|CommandOrControl/i, 'Ctrl'))
   const held = new Set<string>()
   for (const { id } of COMMANDS) {
-    const accelerator = effectiveAccelerator(id, bindings)
-    if (accelerator) held.add(macPress(accelerator))
-    const second = secondAccelerator(id, bindings)
-    if (second) held.add(macPress(second))
+    const accelerator = effectiveAccelerator(id, bindings, platform)
+    if (accelerator) held.add(pressOf(accelerator))
+    const second = secondAccelerator(id, bindings, platform)
+    if (second) held.add(pressOf(second))
   }
   const keyOf = (shortcut: SuggestedShortcut): string => `${shortcut.extensionId}:${shortcut.name}`
   const taken = new Set<string>()
   for (const shortcut of [...shortcuts].sort((a, b) => (keyOf(a) < keyOf(b) ? -1 : keyOf(a) > keyOf(b) ? 1 : 0))) {
     // `_execute_action` and its kin are not commands of the menu: they hold no key and lose none.
     if (shortcut.accelerator === null || shortcut.name.startsWith('_execute_')) continue
-    const press = macPress(shortcut.accelerator)
+    const press = pressOf(shortcut.accelerator)
     if (held.has(press)) taken.add(keyOf(shortcut))
     else held.add(press)
   }

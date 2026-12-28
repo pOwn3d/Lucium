@@ -921,6 +921,8 @@ describe('what `pnpm typecheck` and `pnpm lint` cover', () => {
     expect(new Set(Object.values(config.categories))).toEqual(new Set(['off']))
     expect(config.rules).toEqual({
       'typescript/no-floating-promises': 'error',
+      'typescript/no-misused-promises': ['error', { checksVoidReturn: false }],
+      'typescript/switch-exhaustiveness-check': ['error', { considerDefaultExhaustiveForUnions: true }],
       'no-unused-vars': ['error', { args: 'after-used', argsIgnorePattern: '^_', varsIgnorePattern: '^_', caughtErrors: 'none', ignoreRestSiblings: true }]
     })
     // The hooks rules, on the whole interface; no other part of the tree has rules of its own, so none can switch a rule off for a folder.

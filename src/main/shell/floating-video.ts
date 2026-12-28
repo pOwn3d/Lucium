@@ -12,6 +12,7 @@ import { isMainFrameSender } from '@shared/surface-guard'
 import { shutByLock } from './lock-gate'
 import type { Rect } from '@shared/window-layout'
 import type { Page, ViewLoan } from '../engine/types'
+import { platformOf, type PlatformId } from '@shared/platform'
 
 /** The id of the floating window among the windows the engine attaches pages to (index.ts, `windows`). */
 export const FLOATING_WINDOW_ID = 'floating-video'
@@ -42,6 +43,8 @@ export interface FloatingOwner {
 }
 
 export interface FloatingVideoDeps {
+  /** The system whose command key closes the window; the running one when absent. */
+  platform?: PlatformId
   /** Makes the window (not shown), at `bounds`: no frame, above the other windows, its own content black. */
   createWindow(bounds: Rect): BrowserWindow
   /** Makes the view of the bar (transparent, the interface's preload) and loads it. */
@@ -175,9 +178,11 @@ export class FloatingVideo {
       })
       // Closed by something else than its bar (the application quits): the view goes back to its tab, nothing is shown.
       win.on('closed', () => this.end(self, 'quiet'))
-      // ⌘W in the floating window closes it, as its close button does: left to the menu bar, it would close the tab of the window behind.
+      // ⌘W (Ctrl+W off macOS) in the floating window closes it, as its close button does: left to the menu bar, it would close the tab of the window behind.
       bar.webContents.on('before-input-event', (event, input) => {
-        if (input.type === 'keyDown' && input.meta && !input.shift && !input.alt && !input.control && input.key.toLowerCase() === 'w') {
+        const onMac = (this.deps.platform ?? platformOf(process.platform)) === 'darwin'
+        const command = onMac ? input.meta && !input.control : input.control && !input.meta
+        if (input.type === 'keyDown' && command && !input.shift && !input.alt && input.key.toLowerCase() === 'w') {
           event.preventDefault()
           this.end(self, 'close')
         }

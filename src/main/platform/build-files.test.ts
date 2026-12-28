@@ -342,6 +342,12 @@ describe('the dependencies of the .deb', () => {
   const alternatives = depends.map((entry) => entry.split(' | '))
   const named = new Set(alternatives.flat())
 
+  it('recommends the package that brings `gio`, beside what electron-builder recommends by itself', () => {
+    const recommends = /^ {2}recommends:\n((?: {4}.*\n)+)/m.exec(read('electron-builder.yml'))?.[1] ?? ''
+    expect(recommends).toContain('- libappindicator3-1')
+    expect(recommends).toContain('- libglib2.0-bin')
+  })
+
   it('keeps every dependency electron-builder would have given, since the list replaces its own', () => {
     const { default: FpmTarget } = createRequire(createRequire(import.meta.url).resolve('electron-builder/package.json'))('app-builder-lib/out/targets/FpmTarget.js') as {
       default: { prototype: { getDefaultDepends: (target: string) => string[] } }

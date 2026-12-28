@@ -23,6 +23,9 @@ import { NOW, stateOf, type Seed } from './session-rig.test-support'
 import { guardSyncMemory } from './state-guard'
 import { SyncStore } from './sync-store'
 
+// Real work (scrypt, TLS, the real extension library): the default 5 s is passed on a loaded machine.
+vi.setConfig({ testTimeout: 30_000 })
+
 const CHEAP: ScryptParams = { N: 2 ** 14, r: 8, p: 1 }
 const PHRASE = 'une phrase de groupe assez longue'
 const OTHER_PHRASE = 'une autre phrase tout aussi longue'

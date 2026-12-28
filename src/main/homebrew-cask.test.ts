@@ -29,6 +29,7 @@ import {
 } from './homebrew-cask'
 import * as dmg from './make-dmg'
 import * as publication from './publish-update'
+import { PROFILE_COPIES_DIR } from '../shared/profile-copy'
 import { buildRecordNameOf as gateBuildRecordNameOf, buildRecordOf, readBuildRecord } from './release-gate'
 import { releaseFile } from './update-feed-file'
 import { onWindows } from './windows.test-support'
@@ -64,6 +65,7 @@ cask "lucium" do
 
   zap trash: [
     "~/Library/Application Support/Lucium",
+    "~/Library/Application Support/lucium-profile-backups",
     "~/Library/Caches/app.lucium.browser",
     "~/Library/Caches/app.lucium.browser.ShipIt",
     "~/Library/HTTPStorages/app.lucium.browser",
@@ -143,10 +145,12 @@ describe('zap', () => {
     for (const path of ZAP_TRASH) {
       const parent = path.slice(0, path.lastIndexOf('/'))
       expect(SHARED_FOLDERS, path).toContain(parent)
-      expect(path.slice(parent.length + 1), path).toMatch(new RegExp(`^(?:${DATA_FOLDER}|${BUNDLE_ID.replaceAll('.', '\\.')}(?:\\..+)?)$`))
+      expect(path.slice(parent.length + 1), path).toMatch(new RegExp(`^(?:${DATA_FOLDER}|${PROFILE_COPIES_DIR}|${BUNDLE_ID.replaceAll('.', '\\.')}(?:\\..+)?)$`))
     }
     // What the code and the build name: the data folder of Electron (productName), and Squirrel's work folder (docs/drm.md, section 12).
     expect(ZAP_TRASH).toContain('~/Library/Application Support/Lucium')
+    // The dated copies of the profile hold history, cookies and the vault: "remove everything" takes them too.
+    expect(ZAP_TRASH).toContain(`~/Library/Application Support/${PROFILE_COPIES_DIR}`)
     expect(ZAP_TRASH).toContain('~/Library/Caches/app.lucium.browser.ShipIt')
   })
 

@@ -85,6 +85,7 @@ import { cardPosition, currentCard } from '@shared/notice-cards'
 import { MAX_DOWNLOADS_KEPT, MEMORY_MAX, SLEEP_SWEEP_MS, type WindowMoves } from './browser-base'
 import { BrowserLayout } from './browser-layout'
 import { safeListsStatus } from '../safe-lists'
+import { keyringOfSnapshot } from '../keyring-state'
 
 export { NO_HISTORY, type BrowserOptions, type HistoryLog, type ProfileHistoryLog, type WindowMoves } from './browser-base'
 
@@ -612,6 +613,7 @@ export class Browser extends BrowserLayout {
       ...updatesByHandOfSnapshot(),
       ...updatesByPackageOfSnapshot(),
       ...updatesByStoreOfSnapshot(),
+      ...keyringOfSnapshot(),
       ...littleShortcutOfSnapshot(),
       ...annotateShortcutOfSnapshot(),
       ...shortcutDeliveryOfSnapshot(),

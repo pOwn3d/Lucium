@@ -650,6 +650,8 @@ export interface UiSnapshot {
   updatesByHand?: true
   /** A package of the Microsoft Store: the Store updates it (main/platform/windows-store.ts). Absent otherwise. */
   updatesByStore?: true
+  /** Linux without a keyring: cookies are sealed with a key written in the engine (shared/security-check.ts). */
+  cookiesWithoutKeyring?: true
   /** A .deb: the package manager installs the updates, and no copy of the profile is made before one. */
   updatesByPackage?: true
   /** The system-wide shortcut of the mini window is switched on, and another application owns its keys (main/shell/little-shortcut.ts). Absent otherwise. */

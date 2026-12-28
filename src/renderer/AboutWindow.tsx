@@ -145,6 +145,8 @@ export function AboutWindow() {
       <footer className="about-foot">
         <button type="button" className="about-company" aria-label={nameOf('site')} onClick={() => api().openAbout('site')}>
           {t('about.logiciel-libre')} · {t('about-window.droits', { year: ABOUT_YEAR, company: ABOUT_COMPANY })}
+          <br />
+          {t('about.sans-garantie')}
         </button>
       </footer>
     </main>

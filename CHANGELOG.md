@@ -15,17 +15,17 @@ Print preview, a floating-window button on videos, a redrawn command bar, sheets
 ### Added
 
 - **Focus filter**: a macOS Focus can show a space of Lucium, once added in System Settings, with “Commands by lucium:// address” switched on.
-- **Graphics card**: a setting (Tools and extensions) for Windows and Intel Macs with two graphics cards: Automatic (by default), Power saving (integrated) or Powerful (dedicated). It is a request made to the engine at the next launch, not tried on a machine with two cards.
+- **Graphics card**: a setting (Extensions and tools) for Windows and Intel Macs with two graphics cards: Automatic (by default), Power saving (integrated) or Powerful (dedicated). It is a request made to the engine at the next launch, not tried on a machine with two cards.
 - **Print preview**: ⌘P (Ctrl+P on Windows and Linux) now shows the pages before printing, with destination, copies, pages, orientation, paper, margins and scale; the print dialog of the system stays one click away.
 - **Blocked trackers by site**: the site panel also lists the hosts blocked on this site since Lucium opened, kept in memory only.
 - **Language asked of a site**: a language can be picked site by site from the site panel (`Accept-Language` header); nothing changes until you pick one.
-- **Draw without the graphics card**: a setting (Tools and extensions), off by default and taken at the next launch, for when the display is broken; pages and videos are slower then.
+- **Draw without the graphics card**: a setting (Extensions and tools), off by default and taken at the next launch, for when the display is broken; pages and videos are slower then.
 - **Raw JSON and Markdown files**: a bar offers to lay them out; the raw text stays one click away.
 - **Extensions menu**: each extension says whether its manifest makes it active on the site on screen, and a “⋯” button opens its settings.
 - **Rounded window size**: a setting (Privacy and security, off by default) shows the page at a rounded size, so that sites read the size of the window less precisely.
 - **Guest window**: a short note in the sidebar says what it does not show and what it erases.
 - **Menu of a video**: a right click on a video or an audio player offers its own commands first: play or pause, sound, loop, save, copy the address, and for a video the floating window and full screen.
-- **Floating window button**: a small button shows at the top of a video you point at. A right click hides it on the site or for good, and Settings › Tabs brings it back. It does not show in private tabs, on short or silent videos, or on videos embedded from another site.
+- **Floating window button**: a small button shows at the top of a video you point at. A right click hides it on the site or for good, and Settings › Tabs and windows brings it back. It does not show in private tabs, on short or silent videos, or on videos embedded from another site.
 
 ### Changed
 

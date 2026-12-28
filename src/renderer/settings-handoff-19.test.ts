@@ -70,7 +70,7 @@ describe('the line of a feature (§ 19.12)', () => {
 
   it('says once that a feature that is off costs nothing, under the title of the page', () => {
     const html = page('#features')
-    expect(html.split(t('settings.fonctions-coupee-ne-coute-rien')).length - 1).toBe(1)
+    expect(html.split(t('settings.cat-features-blurb')).length - 1).toBe(1)
   })
 })
 

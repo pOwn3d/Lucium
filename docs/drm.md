@@ -153,7 +153,7 @@ LUCIUM_SIGN_IDENTITY="Developer ID Application: …" node scripts/package-drm.mj
 - Identité : identifiant `app.lucium.browser.drm.trial.<fusible en minuscules>` et nom interne `lucium-essai-<fusible en minuscules>`, donc un dossier de données à part (`~/Library/Application Support/lucium-essai-<fusible>`), un verrou d'instance à part et un élément Touch ID à part : une copie ne lit pas le profil réel et n'y écrit pas.
 - Cache EVS à part (`dist-drm-trial/<fusible>/evs-cache.json`) : le cache de l'outil ne garde que 16 signatures, et un essai ne doit pas chasser celle de la build installée.
 
-Résultat sur castLabs 45.0.0-alpha.14+wvcus avec castlabs-evs 1.3.2 : chacun des cinq fusibles fermé seul est refusé (`400 Bad Request`, puis `ValidityError: Binary signature denied`) ; l'ensemble `castlabs-set` est accepté, et Netflix y lit. **À refaire sur `45.5.0+wvcus`** avant la première build publiée sur ce moteur : rien ne garantit qu'EVS signe le même ensemble d'une version à l'autre (`node scripts/package-drm.mjs --vmp --fuse-trial castlabs-set`).
+Résultat sur castLabs 45.0.0-alpha.14+wvcus avec castlabs-evs 1.3.2 : chacun des cinq fusibles fermé seul est refusé (`400 Bad Request`, puis `ValidityError: Binary signature denied`) ; l'ensemble `castlabs-set` est accepté, et Netflix y lit. **À refaire sur `45.5.0+wvcus`** (la 1.1.29 a été publiée sur ce moteur ; aucun relevé écrit ne dit que l'essai des fusibles y a été refait) : rien ne garantit qu'EVS signe le même ensemble d'une version à l'autre (`node scripts/package-drm.mjs --vmp --fuse-trial castlabs-set`).
 
 ## 6. Chiffrement des cookies : un passage à sens unique
 

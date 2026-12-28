@@ -4,7 +4,7 @@ import { join } from 'node:path'
 // First: how the catalogues of the interface are read, before any module can ask for a text.
 import './catalogues'
 import * as electronModule from 'electron'
-import { app, BrowserWindow, dialog, nativeTheme, powerMonitor, protocol, screen, shell, systemPreferences, WebContentsView, type WebContents, type WebPreferences } from 'electron'
+import { app, BrowserWindow, clipboard, dialog, nativeTheme, powerMonitor, protocol, safeStorage, screen, shell, systemPreferences, WebContentsView, type WebContents, type WebPreferences } from 'electron'
 import { sweepStaleCopiesSoon } from './importers/sqlite'
 import { ElectronEngine } from './engine/electron-engine'
 import { setInternalPagesHome } from './engine/internal-pages'
@@ -23,7 +23,8 @@ import { PageIndexBook, followIndexSettings, setPageIndex } from './page-index'
 import { Browser } from './shell/browser'
 import { containersNamedBeforeRestore, mayDeleteBackgroundMedia, readSessionCopies, sweepBackgroundMedia } from './shell/background-media-sweep'
 import { removeRetiredFiles } from './retired-files'
-import { followAppIcon, takeAppIconOffForUpdate } from './shell/app-icon'
+import { followAppIcon, loadIcon, takeAppIconOffForUpdate } from './shell/app-icon'
+import { recordKeyring } from './keyring-state'
 import { followAppearance } from './shell/appearance'
 import { currentPlatform } from './platform'
 import { createAutoUpdater, gateAutoUpdate, withdrawnInFeed } from './shell/auto-update'
@@ -55,7 +56,8 @@ import { createWindowManager, followDockClicks, openExtensionWindows } from './s
 import { installExternalLinks } from './shell/external-links-wiring'
 import { SpotlightClicks } from './shell/spotlight'
 import { installSpotlight } from './shell/spotlight-wiring'
-import { setKeyPlatform, t } from '@shared/i18n'
+import { applyLanguage, getLanguage, setKeyPlatform, t } from '@shared/i18n'
+import { downloadPageUrl } from '@shared/update-check'
 import { platformOf, autoInstallOn, autoUpdateOn } from '@shared/platform'
 import { firstControlsOverlay } from '@shared/window-controls'
 import { WaitingLinks } from '@shared/waiting-links'
@@ -113,6 +115,8 @@ import { installPrepareBeforeQuit, installUpdateQuitCheck } from './shell/update
 import { currentUpdateSources } from './shell/update-source'
 import { dropDevelopmentEnv, isBuiltApp, isSmokeRun, readDevelopmentEnv, refusalMessage, refusedSwitches, smokeWindowOptions } from './runtime'
 import { refuseLaunch, refuseTamperedLaunch } from './launch-refusal'
+import { offerMoveToApplications, runsFromImage } from './shell/applications-folder'
+import { noteStart, noteStarted, offerRecovery, STARTED_AFTER_MS, STARTS_BEFORE_OFFER } from './shell/startup-guard'
 import { checkUnpackedFiles, tamperedMessage } from './unpacked-integrity'
 import { DEMO_HOST_RULES, demoLaunchOf, demoOverlayRequest, demoSettingsPatch, demoUpdateOffer } from '@shared/demo-state'
 import { startDemo } from './shell/demo-answers'
@@ -337,6 +341,7 @@ async function main(): Promise<void> {
   installErrorLog()
   // The keys named inside the sentences (menus, dialogs) are those of the system this process runs on (shared/key-words.ts).
   setKeyPlatform(platformOf(process.platform))
+  recordKeyring(process.platform, () => safeStorage.getSelectedStorageBackend())
   // The engine can give the graphics card up and say nothing, on every system (shell/rendering-watch.ts). Listening before `ready`, so that no news is missed.
   const renderingWatch = new RenderingWatch({ app, log: (line) => console.error(line) }).start()
   setRenderingWatch(renderingWatch)
@@ -383,6 +388,11 @@ async function main(): Promise<void> {
   if (demo) sharedStore.dispatch({ type: 'settings/update', patch: { ...demoSettingsPatch(demo), welcomeDone: true } })
   // The sign of a clean exit (shell/clean-exit.ts): still there from the last run means that run ended abnormally. The engine test runs in a data folder of its own (and opens no launch sheet).
   const lastRun = noteLaunch(app.getPath('userData'))
+  // Two starts that never reached a window: the built application asks before it loads anything (shell/startup-guard.ts).
+  const guarded = isBuiltApp() && !smoke && !demo
+  const unfinishedStarts = guarded ? noteStart(app.getPath('userData'), lastRun.abnormal) : 0
+  if (guarded && unfinishedStarts >= STARTS_BEFORE_OFFER) applyLanguage(sharedStore.get().settings, app.getLocale())
+  const recovery = await offerRecovery(unfinishedStarts, { ask: (options) => dialog.showMessageBox(options), copy: (text) => clipboard.writeText(text), dataFolder: app.getPath('userData'), downloadPage: downloadPageUrl(getLanguage()) })
   // What the state no longer names is deleted at this launch only when the state was read, was not written by a later version (which may name what
   // this one does not know), and no set-aside copy of it is kept beside it: otherwise what it named would be taken for unused. The same answer holds
   // for the background media here and the folders of deleted containers below.
@@ -438,6 +448,7 @@ async function main(): Promise<void> {
     // Windows: the system's three buttons over the right end of the toolbar (the page draws the rest of the title bar); the layout follows what is behind them.
     ...platform.windowFrame(TRAFFIC_LIGHTS, firstControlsOverlay(sharedStore.get().settings, { dark: nativeTheme.shouldUseDarkColors })),
     ...platform.browserWindowMenu(),
+    ...platform.windowIcon(() => loadIcon(sharedStore.get().settings.appIcon)),
     webPreferences
   })
   const overlay = new WebContentsView({ webPreferences })
@@ -461,7 +472,7 @@ async function main(): Promise<void> {
   }, passkeys.served)
   // « Redémarrer sans extensions » (`--no-extensions`): the engine makes every profile of this run with no extension, and the Web Store stays idle. Told before the
   // first profile is made; nothing is written, so the next normal launch loads everything again.
-  const withoutExtensions = noExtensionsFromArgv(process.argv, process.platform === 'win32')
+  const withoutExtensions = noExtensionsFromArgv(process.argv, process.platform === 'win32') || recovery === 'without-extensions'
   if (withoutExtensions) engine.disableExtensionsForSession()
   // What a previous session left in the temporary folder of downloads (files opened without keeping, files that waited for a place) goes now, and again when the application quits.
   engine.sweepDownloadStaging()
@@ -855,6 +866,16 @@ async function main(): Promise<void> {
       win.setIgnoreMouseEvents(true)
       win.showInactive()
     } else win.show()
+    if (guarded) setTimeout(() => noteStarted(app.getPath('userData')), STARTED_AFTER_MS)
+    if (guarded && process.platform === 'darwin' && runsFromImage(app.getPath('exe'))) {
+      void offerMoveToApplications({
+        ask: (options) => dialog.showMessageBox(win, options),
+        askNow: (options) => dialog.showMessageBoxSync(win, options),
+        move: (conflictHandler) => app.moveToApplicationsFolder({ conflictHandler }),
+        showError: (title, detail) => dialog.showErrorBox(title, detail),
+        log: (line, error) => console.error(line, error)
+      }).catch((error: unknown) => console.error('[applications] cannot offer the move to the Applications folder:', error))
+    }
     if (measuring) console.log(formatMarker({ kind: 'shown', uptimeMs: process.uptime() * 1000 }))
     // A file that could not be read or written at start-up (or since) is told in a dialog on this window; the engine test has no one to answer it.
     // The state of a more recent version is told in a sheet of the layer of the panels (§ 14), shown once that layer has drawn its first page.

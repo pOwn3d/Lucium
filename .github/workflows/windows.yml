@@ -1,6 +1,6 @@
 name: Windows
 
-# The Windows checks of Lucium, on GitHub runners (windows-latest, and windows-11-arm for the ARM64 installer). Lucium is written and measured on macOS; this is the only place the code runs on
+# The Windows checks of Lucium, on GitHub runners (windows-latest for the tests; windows-2025 and windows-11-arm for the installers). Lucium is written and measured on macOS; this is the only place the code runs on
 # Windows (docs/plateformes.md). Four jobs, none of them a REQUIRED check of main (the seven of ci.yml and pr-conventions.yml are untouched; docs/community/
 # maintainers.md holds the table), and none of them hides a failure: no `continue-on-error`, no retry. What cannot pass on Windows for a reason of substance
 # (a macOS feature) is skipped in the test itself, per platform, with the reason written there; a failing test is a defect to fix or a line to explain.
@@ -84,7 +84,7 @@ jobs:
       matrix:
         include:
           - arch: x64
-            runner: windows-latest
+            runner: windows-2025
             # The machine word of a PE header (IMAGE_FILE_MACHINE_AMD64), and the folder electron-builder unpacks into.
             machine: '0x8664'
             unpacked: win-unpacked
@@ -202,6 +202,8 @@ jobs:
             mv "$file" "${file%.*}-UNSIGNED-check-build.${file##*.}"
           done
           ls -l dist/*-UNSIGNED-check-build.*
+          # The sum of the installer, which `publish-update.mjs --sha256` expects (as linux.yml prints those of its packages).
+          sha256sum dist/*-UNSIGNED-check-build.*
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ matrix.artifact }}

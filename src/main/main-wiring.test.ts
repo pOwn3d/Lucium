@@ -21,6 +21,12 @@ vi.mock('./blocking', async () => {
   const { soft } = await import('./main-run.test-support')
   return { blockingService: () => soft }
 })
+// The folder of the Macs is made for real; what it is given is kept, to ask it what the application answers.
+const macFolder = vi.hoisted(() => ({ given: undefined as undefined | { host: { isSpaceLocked(spaceId: string): boolean; isAppLocked(): boolean } } }))
+vi.mock('./sync/sync-wiring', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./sync/sync-wiring')>()
+  return { ...actual, createMacFolderSync: (options: Parameters<typeof actual.createMacFolderSync>[0]) => ((macFolder.given = options), actual.createMacFolderSync(options)) }
+})
 // The engine test is run from its own module, loaded only when the application is run as the engine test.
 vi.mock('./smoke-run', () => ({ runSmokeSuites: vi.fn(async () => undefined) }))
 // The end of a refused launch (launch-refusal.ts, tested on its own): here it stands for a box that stays open, so that what index.ts does meanwhile is seen. A refusal
@@ -825,5 +831,38 @@ describe('the lock of a space alone, the windows of the extensions and the annot
     expect(hidden('a-profile-no-space-has')).toBe(true)
     expect(annotation).toHaveBeenCalledTimes(1)
     expect(translation).toHaveBeenCalledTimes(1)
+  })
+})
+
+// Last: this run keeps its data folder.
+describe('a run of main() taken down', { timeout: 30_000 }, () => {
+  it('leaves no save of the windows waiting once it is taken down', async () => {
+    const folder = mkdtempSync(join(tmpdir(), 'lucium-main-kept-'))
+    const main = await run({ dataFolder: folder })
+    main.dispose()
+    current = undefined
+    const file = join(folder, 'userData', 'windows.json')
+    rmSync(file, { force: true })
+    // Longer than the delay of the writer (500 ms).
+    await new Promise((resolve) => setTimeout(resolve, 900))
+    expect(existsSync(file)).toBe(false)
+    rmSync(folder, { recursive: true, force: true })
+  })
+})
+
+describe('the lock and the synchronisation at the launch (docs/synchronisation.md §6.1)', { timeout: 30_000 }, () => {
+  it('gives the exchange the lock of the spaces, sets the door at a lock and closes it at the quit', async () => {
+    const main = await run()
+    const lock = (await import('./lock-service')).getLockService()!
+    const sync = (await import('./sync/registry')).getSyncService()!
+    vi.spyOn(lock, 'isSpaceLocked').mockImplementation((spaceId) => spaceId === 'locked')
+    expect(macFolder.given!.host.isSpaceLocked('locked')).toBe(true)
+    expect(macFolder.given!.host.isSpaceLocked('open')).toBe(false)
+    const changed = vi.spyOn(sync, 'lockChanged').mockResolvedValue(undefined)
+    ;(lock as unknown as { emit(): void }).emit()
+    expect(changed).toHaveBeenCalled()
+    const closed = vi.spyOn(sync, 'dispose').mockResolvedValue(undefined)
+    for (const listener of main.listeners('will-quit')) listener({ preventDefault: () => undefined })
+    expect(closed).toHaveBeenCalled()
   })
 })

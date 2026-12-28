@@ -181,7 +181,10 @@ export async function runMain(options: { argv?: string[]; env?: Record<string, s
     return process
   }) as never)
   const consoles = (['log', 'info', 'warn', 'error', 'debug'] as const).map((level) => vi.spyOn(console, level).mockImplementation((...args: unknown[]) => void current.logged.push(`${level}: ${args.map((arg) => (arg instanceof Error ? arg.stack ?? arg.message : String(arg))).join(' ')}`)))
+  // The writers of the windows file that armed a timer: stopped with the run, or one would write after its data folder is gone and try again every half minute.
+  const writers = new Set<{ cancel(): void }>()
   const dispose = (): void => {
+    for (const writer of writers) writer.cancel()
     vi.unstubAllGlobals()
     onProcess.mockRestore()
     for (const spy of consoles) spy.mockRestore()
@@ -195,6 +198,12 @@ export async function runMain(options: { argv?: string[]; env?: Record<string, s
   }
   try {
     vi.resetModules()
+    const { SessionWriter } = await import('./shell/session')
+    const changed = SessionWriter.prototype.changed
+    SessionWriter.prototype.changed = function (this: InstanceType<typeof SessionWriter>): void {
+      writers.add(this)
+      changed.call(this)
+    }
     await import('./index')
     // main() is asynchronous: its listeners are there once it went through the application's start (not for a launch that was refused or handed to another instance).
     if (options.waitForMain !== false) await vi.waitFor(() => { if (!current.appEvents.some(([event]) => event === 'second-instance')) throw new Error('main() has not finished') }, { timeout: 5000, interval: 25 })

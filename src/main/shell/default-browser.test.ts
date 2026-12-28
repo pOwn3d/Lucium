@@ -210,6 +210,13 @@ describe('making Lucium the default browser of a Linux desktop', () => {
     expect(warned).toHaveBeenCalledWith(expect.stringContaining('[default-browser]'), 'xdg-settings exited with 2')
   })
 
+  it('says an AppImage cannot be chosen when the desktop refuses it, not to open the installed app', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const { ports: p } = ports('linux', { appImage: true, setLinuxWebBrowser: () => Promise.reject(new Error('no such entry')) })
+    expect(await makeDefaultBrowser(p)).toBe('failed-appimage')
+    expect(defaultBrowserNotice('failed-appimage').detail).toContain('AppImage')
+  })
+
   it('does not ask the desktop when a scheme was refused, from a development copy, or on another system', async () => {
     const refused = ports('linux', { setClient: () => false })
     expect(await makeDefaultBrowser(refused.ports)).toBe('failed')

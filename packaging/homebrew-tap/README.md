@@ -12,7 +12,7 @@ Installing with the full name trusts this one cask of the tap, and nothing else 
 
 - It downloads the disk image the download page of lucium.app offers, `https://lucium.app/updates/darwin-arm64/Lucium-<version>-arm64.dmg`, checks its SHA-256, and copies `Lucium.app` to `/Applications`. That image is signed with the project's Developer ID and notarized by Apple: Gatekeeper checks it as it would a download from the site. The cask runs no script and never removes the quarantine mark.
 - Lucium updates itself (Lucium › Check for Updates…). The cask says so (`auto_updates true`), so `brew upgrade` leaves it alone; `brew upgrade --greedy` installs the version of the cask when it is newer than the one you have.
-- `brew uninstall --cask lucium` removes the application and keeps your data. `brew uninstall --zap --cask lucium` also moves to the Trash the data folder (`~/Library/Application Support/Lucium`: your spaces, tabs, history, password vault and extensions), the caches and the preferences of Lucium. It does not remove the items Lucium keeps in the keychain, nor your downloads.
+- `brew uninstall --cask lucium` removes the application and keeps your data. `brew uninstall --zap --cask lucium` also moves to the Trash the data folder (`~/Library/Application Support/Lucium`: your spaces, tabs, history, password vault and extensions) and the dated copies of it (`lucium-profile-backups`, beside it), the caches and the preferences of Lucium. It does not remove the items Lucium keeps in the keychain, nor your downloads.
 
 ## How the cask is made
 

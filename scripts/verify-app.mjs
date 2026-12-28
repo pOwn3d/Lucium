@@ -9,7 +9,7 @@
 // What it checks, every line whatever the one before found (src/main/verify-app.ts):
 //   - the signature of the whole bundle (codesign --verify --deep --strict), who signed it (a Developer ID, the hardened runtime), and its
 //     designated requirement (the identifier, the team): what an update is checked against;
-//   - Info.plist: the identifier of electron-builder.yml (app.lucium.browser), the version of package.json, the address schemes, downgrades refused;
+//   - Info.plist: the identifier of electron-builder.yml (app.lucium.browser), the version of package.json, the address schemes, the oldest macOS, downgrades refused;
 //   - the engine built in: the stable castLabs build ("+wvcus") of the Electron pinned in package.json, never a prerelease
 //     (src/main/drm-engine-guard.ts), and the fuses of castLabs' set, read in the binary;
 //   - app.asar: the hash of its header is the one Info.plist seals, every unpacked file is there, it holds the built application, its modules and package.json and nothing else, and no file of the tests is in the package;
@@ -82,7 +82,7 @@ const exceptionFile = join(root, ENGINE_EXCEPTION_FILE)
 const engineException = readEngineException(existsSync(exceptionFile) ? readFileSync(exceptionFile, 'utf8') : null, pinned)
 if (engineException.problem) stop(engineException.problem)
 const builder = builderFacts(readFileSync(join(root, 'electron-builder.yml'), 'utf8'))
-if (!builder) stop('electron-builder.yml names no appId or no address scheme: what the app must carry cannot be read')
+if (!builder) stop('electron-builder.yml names no appId, no address scheme or no minimum macOS: what the app must carry cannot be read')
 const chosen = teamChoice(parsed.options, process.env.LUCIUM_TEAM_ID)
 if (!chosen.ok) stop(chosen.message)
 const team = chosen.team
@@ -113,6 +113,7 @@ const result = await verifyApp(
     version,
     identifier: builder.identifier,
     urlSchemes: builder.urlSchemes,
+    minimumSystemVersion: builder.minimumSystemVersion,
     team,
     keychainEntitlements: readFileSync(join(root, 'native', 'vault-keychain', 'entitlements.plist.in'), 'utf8'),
     webauthnEntitlements: readFileSync(join(root, ENTITLEMENTS_WEBAUTHN), 'utf8'),
