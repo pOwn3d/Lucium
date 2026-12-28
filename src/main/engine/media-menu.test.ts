@@ -15,12 +15,16 @@ const flags = { isPaused: false, isMuted: false, isLooping: false }
 
 beforeEach(() => setLanguage('fr'))
 
+const { UnsavedRequests } = await import('./download-staging')
+
 describe('the menu of a video', () => {
   it('holds the commands of the video, then its address, then the commands of the page', async () => {
     const { wc } = await makePage({ events: { floatVideo: vi.fn() } })
     const menu = wc.rightClick({ mediaType: 'video', srcURL: SRC, mediaFlags: flags })
     expect(labels(menu).slice(0, 10)).toEqual(['Pause', 'Couper le son', 'Fenêtre flottante', 'Plein écran', 'Lire en boucle', '-', 'Enregistrer la vidéo sous…', 'Copier l’adresse de la vidéo', '-', t('sidebar.recharger')])
+    const noted = vi.spyOn(UnsavedRequests.prototype, 'expectFromMenu')
     itemLabelled(menu, 'Enregistrer la vidéo sous…')!.click!()
+    expect(noted).toHaveBeenCalledExactlyOnceWith(wc.session, SRC)
     expect(wc.downloadURL).toHaveBeenCalledWith(SRC)
   })
 

@@ -231,7 +231,8 @@ export abstract class ElectronEngineDownloads extends ElectronEnginePermissions 
       const warn = confirmExecutable !== null && warnsBeforeSaving({ enabled: true, resumed: resumed !== null, temporary: Boolean(temporary), filename: basename(proposed), mimeType, platform })
       // A download no click asked for, from a site that already had one: a question first (see DownloadBurst). Never one an extension or a resumption named.
       let many: Promise<boolean> | null = null
-      if (policy.confirmMultiple && !requested && !resumed && !item.hasUserGesture()) {
+      // A « Save… » of Lucium's own menus is a click too, though `downloadURL` carries no gesture.
+      if (policy.confirmMultiple && !requested && !resumed && !asked && !item.hasUserGesture() && !this.unsaved.takeFromMenu(ses, [item.getURL(), ...item.getURLChain()])) {
         const host = hostOfUrl(sourceContents?.getURL() || item.getURL())
         const confirmMultiple = policy.confirmMultiple
         this.burst ??= new DownloadBurst()
@@ -420,7 +421,8 @@ export abstract class ElectronEngineDownloads extends ElectronEnginePermissions 
               keepStaged = true
             }
           }
-          if (!staging && outcome === 'completed') {
+          // Only a file under the waiting name takes another: one resumed from a record without it (an earlier version) already has its own.
+          if (!staging && outcome === 'completed' && path !== finalPath) {
             // Someone may have put a file of that name there meanwhile: it is not overwritten.
             const to = existsSync(finalPath) ? uniquePath(dirname(finalPath), basename(finalPath), this.reservedPaths, takenOnDisk) : finalPath
             try {
