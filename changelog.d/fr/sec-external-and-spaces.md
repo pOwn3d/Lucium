@@ -1,1 +1,0 @@
-- Une page ne peut plus faire proposer par Lucium l'ouverture d'une session à distance ou le montage d'un disque (`ssh:`, `vnc:`, `smb:`…) par une redirection ou un cadre. Un fichier d'espace importé n'ouvre que des pages web.
