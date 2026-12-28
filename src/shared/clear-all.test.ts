@@ -98,6 +98,9 @@ describe('the confirmation', () => {
       expect(detail).toContain('L’archive des onglets fermés est effacée')
       expect(detail).toContain('rien ne pourra les restaurer')
     }
+    // Only the plain erasure leaves tabs open: it alone says what stays.
+    expect(clearAllPrompt(single, 'default', 'everything').detail).toContain('les réglages propres à un site')
+    expect(identity.detail).not.toContain('les réglages propres à un site')
   })
 })
 
