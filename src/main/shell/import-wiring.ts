@@ -7,7 +7,7 @@ import { dialog } from 'electron'
 import { t } from '@shared/i18n'
 import type { HistoryBook } from '../history'
 import { desktopFolders } from '../importers/desktop-names'
-import { countImportedHistory, mergeImportedHistory, mergeImportedHistoryTracked } from '../importers/history-target'
+import { countImportedHistory, importedHistoryRoom, mergeImportedHistory, mergeImportedHistoryTracked } from '../importers/history-target'
 import { ImportService, setImportService } from '../importers/service'
 import { windowsAppNames } from '../importers/windows-names'
 import type { currentPlatform } from '../platform'
@@ -52,6 +52,7 @@ export function installImportService({ platform, development, browser, store, hi
       mergeHistory: (entries) => mergeImportedHistory(history, entries),
       // The preview counts, and "Annuler l'import" takes back, in that same profile.
       countHistory: (entries) => countImportedHistory(history, entries),
+      historyRoom: () => importedHistoryRoom(history),
       mergeHistoryTracked: (entries) => mergeImportedHistoryTracked(history, entries),
       chooseFile: async (source, expected) => {
         const picked = await dialog.showOpenDialog(windowManager.focused().win, {

@@ -62,6 +62,8 @@ const DAY_MS = 86_400_000
 // An hourly look, not an hourly download: a list is fetched again only once its `filterUpdateDays` (4 by default) have passed since it was
 // last checked, or when the user asks for it.
 const CHECK_EVERY_MS = 3_600_000
+/** A list never installed is asked for again after these waits, then at the hourly look: a first launch without network is not left an hour with the short built-in list. */
+export const FIRST_LIST_RETRY_MS: readonly number[] = [60_000, 5 * 60_000, 15 * 60_000]
 const COUNTERS_MAX = 500
 
 interface Compiled {
@@ -107,6 +109,8 @@ export class BlockingService {
   private forceUpdate = false
   private timer: ReturnType<typeof setInterval> | null = null
   private disposed = false
+  private retry: ReturnType<typeof setTimeout> | null = null
+  private retries = 0
 
   constructor(private deps: BlockingDeps) {
     this.store = new ListStore(deps.dir)
@@ -124,6 +128,7 @@ export class BlockingService {
       // Nothing to block: let go of the engines (some 10 MB of buffers with the full lists, 20 to 30 MB of resident memory: docs/performance.md) and of the timer.
       if (this.timer) clearInterval(this.timer)
       this.timer = null
+      this.stopRetry()
       if (this.engines.size > 0) {
         this.engines.clear()
         this.emit('engine')
@@ -166,6 +171,7 @@ export class BlockingService {
     this.disposed = true
     if (this.timer) clearInterval(this.timer)
     this.timer = null
+    this.stopRetry()
     this.listeners.clear()
   }
 
@@ -176,6 +182,25 @@ export class BlockingService {
 
   private emit(event: BlockingEvent): void {
     for (const listener of this.listeners) listener(event)
+  }
+
+  private stopRetry(): void {
+    if (this.retry) clearTimeout(this.retry)
+    this.retry = null
+  }
+
+  private retryMissingLists(): void {
+    const config = this.config
+    if (this.disposed || this.retry || !config) return
+    if (!activeLists(this.catalog, config).some((list) => !this.store.meta(list.id)?.hash)) return void (this.retries = 0)
+    const wait = FIRST_LIST_RETRY_MS[this.retries]
+    if (wait === undefined) return
+    this.retries++
+    this.retry = setTimeout(() => {
+      this.retry = null
+      void this.run()
+    }, wait)
+    this.retry.unref?.()
   }
 
   // ---------- work: cache, downloads, compilation ----------
@@ -196,6 +221,7 @@ export class BlockingService {
         console.error('[blocking] update failed:', error)
       } finally {
         this.running = null
+        this.retryMissingLists()
         this.emit('status')
       }
     })()

@@ -556,6 +556,16 @@ describe('showUpdateNotice: the notice of the background look', () => {
     return { showToast, accepted, shown: () => showToast.mock.calls[0] as Shown }
   }
 
+  it('says what a restart cuts before cutting it', () => {
+    const installer = { restart: vi.fn(() => true), readyVersion: () => '0.2.2', installsAtQuit: true }
+    const showToast = vi.fn()
+    electron.showMessageBox.mockResolvedValue({ response: 1 })
+    showUpdateNotice({ win: win as never, browser: { showToast }, restartLoses: () => true }, { kind: 'restart', version: '0.2.2', offer, current: '0.2.1', accepted: vi.fn() }, installer as never)
+    ;(showToast.mock.calls[0] as Shown)[1].run()
+    expect(electron.showMessageBox).toHaveBeenCalledTimes(1)
+    expect(installer.restart).not.toHaveBeenCalled()
+  })
+
   it('is a notice of the sidebar, never a box: « Installer » then the download, then « Installer et relancer »', async () => {
     const { updater, installer } = setup()
     const n = show('install', installer)

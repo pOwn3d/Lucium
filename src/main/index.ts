@@ -77,7 +77,11 @@ import { SessionBackups, gateBackups, setSessionBackups } from './shell/backups'
 import { configureUserScripts } from './userscripts'
 import { configureNotes } from './notes-store'
 import { BackupFiles } from './backup-store'
-import { logUncaughtExceptions, logUnhandledRejections } from './rejection-log'
+import { appendFatal, FATAL_LOG_NAME } from './fatal-log'
+import { noteSkippedCopy, tellSkippedCopy } from './profile-copy-skipped'
+import { liveTokenStore } from './shell/live-tokens-electron'
+import { followLiveTokens } from './shell/live-tokens'
+import { describeReason, logUncaughtExceptions, logUnhandledRejections } from './rejection-log'
 import { LockService, NO_TOUCH_ID, setLockService, type PowerEvent } from './lock-service'
 import { LockStore } from './lock-store'
 import { STATE_VERSION } from '@shared/model'
@@ -169,7 +173,11 @@ platform.declareAppUserModelId(app)
 if (!smoke) logUnhandledRejections()
 // The same for an exception nothing caught; the policy (go on, write it, tell once) is in rejection-log.ts. The notice needs a window: main() sets it.
 let tellUncaughtException: () => void = () => {}
-if (!smoke) logUncaughtExceptions(process, undefined, undefined, () => setTimeout(() => tellUncaughtException(), 0))
+const writeUncaught = (...args: unknown[]): void => {
+  console.error(...args)
+  appendFatal(app.getPath('userData'), args.map(String).join(' '))
+}
+if (!smoke) logUncaughtExceptions(process, writeUncaught, undefined, () => setTimeout(() => tellUncaughtException(), 0))
 
 // « Dessiner sans la carte graphique » (engine/software-drawing.ts): the engine takes it before the application is ready only.
 try {
@@ -356,6 +364,7 @@ async function main(): Promise<void> {
   if (smoke || demo) app.setPath('downloads', join(app.getPath('userData'), 'downloads'))
   
   const statePath = join(app.getPath('userData'), 'state.json')
+  tellSkippedCopy(app.getPath('userData'))
   // The version is given to both: the file says which version wrote it, and the first launch of another version keeps a copy of it before anything
   // is written (store.ts, `keepStateOfOtherVersion`).
   const loadedState = readState(statePath, app.getVersion())
@@ -383,7 +392,7 @@ async function main(): Promise<void> {
   const offlineCopies = new OfflineCopies(join(app.getPath('userData'), 'read-later-copies'))
   setOfflineCopies(offlineCopies)
   followReadLater(sharedStore, offlineCopies)
-  offlineCopies.settle({ readable: loadedState.readable, trusted: stateTrusted }, sharedStore.get())
+  offlineCopies.settle({ readable: loadedState.readable, trusted: stateTrusted, fresh: loadedState.fresh }, sharedStore.get())
   // The files of functions that no longer exist (the keys of the online providers of the summary).
   removeRetiredFiles(app.getPath('userData'))
   // The copies of another browser's history that an import cut short left in the temporary folder: up to a gigabyte each. Only those untouched
@@ -515,7 +524,8 @@ async function main(): Promise<void> {
   // Settings › Téléchargements et fichiers › Synchronisation: the service holds a switch that is OFF and opens nothing until the person turns it on. Switched on and with an
   // iPhone paired, the Mac listens for as long as Lucium is unlocked (docs/synchronisation.md §6.1): a lock closes the door and an unlock opens it; the quit closes it.
   // The state of the normal windows, written through the browser (the action `sync/apply` of the reducer) so that what it closes or opens follows.
-  const syncHost: SessionHost = { state: () => sharedStore.get(), apply: (patch) => browser.dispatch({ type: 'sync/apply', patch }), isSpaceLocked: (spaceId) => lock.isSpaceLocked(spaceId), isAppLocked: () => lock.isAppLocked() }
+  followLiveTokens(sharedStore, liveTokenStore)
+  const syncHost: SessionHost = { state: () => sharedStore.get(), apply: (patch) => browser.dispatch({ type: 'sync/apply', patch }), isSpaceLocked: (spaceId) => lock.isSpaceLocked(spaceId), isAppLocked: () => lock.isAppLocked(), keepCopy: () => backups.backUp('before-restore').ok }
   const sync = createSyncService({
     userData: app.getPath('userData'),
     isLocked: () => lock.isAppLocked(),
@@ -587,7 +597,8 @@ async function main(): Promise<void> {
       sharing: annotateShare?.isSharing() === true || pageAnnotate?.isPresenting() === true,
       front: front ? { kind: front.kind, alive: !front.win.isDestroyed(), focused: true } : null
     })
-    return allowed && front ? { win: front.win, browser: front.browser } : null
+    const restartLoses = (): boolean => windowManager.privateWindows().length > 0 || windowManager.list().some((w) => w.browser.snapshot().downloads.some((d) => d.state === 'progressing'))
+    return allowed && front ? { win: front.win, browser: front.browser, restartLoses } : null
   }
   // Settings › General › "Rechercher les mises à jour automatiquement": a background look for a newer version at the address built into the build,
   // said in a notice of the sidebar. The notice shows only in the normal window the user works in, while it has the focus: never in a private
@@ -777,6 +788,7 @@ async function main(): Promise<void> {
         log: (line) => console.warn(line)
       }),
     copy: copyProfile,
+    skipped: (reason) => noteSkippedCopy(app.getPath('userData'), reason),
     files: () => ({ dataDir: app.getPath('userData'), copiesDir: copiesDirBeside(app.getPath('userData'), PROFILE_COPIES_DIR), version: app.getVersion() }),
     takeIconOff: process.platform === 'darwin' ? takeAppIconOffForUpdate : async () => {},
     log: (line) => console.warn(line)
@@ -962,6 +974,10 @@ async function main(): Promise<void> {
 if (primaryInstance) {
   main().catch((error: unknown) => {
     console.error('[main] fatal:', error)
+    const text = describeReason(error)
+    appendFatal(app.getPath('userData'), `fatal ${text}`)
+    // Launched from the Dock, the application would otherwise not open and say nothing. Not in a test, where nobody closes the box.
+    if (!smoke) dialog.showErrorBox(t('persistence-notices.demarrage-impossible'), t('persistence-notices.demarrage-impossible-detail', { file: join(app.getPath('userData'), FATAL_LOG_NAME), reason: text.slice(0, 300) }))
     app.exit(1)
   })
 }

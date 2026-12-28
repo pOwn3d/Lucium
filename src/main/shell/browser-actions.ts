@@ -2,6 +2,7 @@
 // interface or from the shell), the notices they lead to, and the profiles.
 
 import { erasesSharedContainers } from '@shared/private-route'
+import { liveTokenStore } from './live-tokens-electron'
 import type { ClosedHistory, SidebarState } from '@shared/model'
 import { newlyArchived } from '@shared/archive'
 import { javascriptHostOf } from '@shared/site-javascript'
@@ -500,6 +501,14 @@ export abstract class BrowserActions extends BrowserNetwork {
       return erased.length
     }
     const what = request ? { history: request.history, siteData: request.siteData, cache: request.cache } : CLEAR_EVERYTHING
+    // « Tout effacer » takes the tokens of the live folders with the data of the sites.
+    if (what.siteData) {
+      try {
+        liveTokenStore().keepOnly(new Set())
+      } catch (error) {
+        console.error('[clear-all] the tokens of the live folders could not be removed:', error)
+      }
+    }
     return eraseProfiles((id) => this.clearProfile(id, keep, erased, onUnreadableKept, what), erased)
   }
 

@@ -33,6 +33,8 @@ const PENDING_MAX = 2000
 
 export interface ResolverDeps {
   fetch: FetchLike
+  /** Whether the computer has a network. */
+  online?: () => boolean
   /** Read again before each site is started: switching the setting off stops the lookups at once. */
   enabled(): boolean
   /** The icon found for a site, for every item that waits for it. */
@@ -239,7 +241,8 @@ export class FaviconResolver {
     this.running.delete(origin)
     if (icon !== null) this.found.set(origin, icon)
     else {
-      this.failed.set(origin, this.now())
+      // A failure met with no network says nothing about the site: it is asked for again.
+      if (!(reason === 'network' && this.deps.online?.() === false)) this.failed.set(origin, this.now())
       this.reasons[reason]++
       if (reason === 'no-icon') this.causes.set(trace.join(', '), (this.causes.get(trace.join(', ')) ?? 0) + 1)
     }

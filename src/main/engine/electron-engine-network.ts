@@ -375,7 +375,7 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
     const only = what.siteData && what.cache ? undefined : what.siteData ? ('siteData' as const) : ('cache' as const)
     // Extensions keep their storage and service workers in the same session: wiping them would break every extension of the profile.
     const storageHosts = await licenceHosts(ses, keepHosts, only)
-    await clearProfileSession(ses, { extensionOrigins: profileExtensionOrigins(this.loaded, profileId), keepHosts, only, storageHosts })
+    await clearProfileSession(ses, { extensionOrigins: profileExtensionOrigins(this.loaded, profileId, this.extensionLedger().idsIn(profileId)), keepHosts, only, storageHosts })
     // The cache alone signs nobody out: the connections, the decisions of the session and its sign-ins stay.
     if (only === 'cache') {
       this.siteIcons.clear()

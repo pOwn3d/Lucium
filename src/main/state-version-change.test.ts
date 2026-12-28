@@ -86,7 +86,8 @@ describe('the same version started again', () => {
     session(path, OLDER, 'https://example.org/a')
     const { loaded } = session(path, OLDER, 'https://example.org/b')
     expect(loaded).toMatchObject({ readable: true, fromNewerVersion: false })
-    expect(namesBeside(path)).toEqual(['state.json'])
+    // The daily copy only: none for a change of version.
+    expect(namesBeside(path)).toEqual(['state.json', expect.stringMatching(/^state\.json\.daily-/)])
     expect(takePersistenceNotices()).toEqual([])
   })
 

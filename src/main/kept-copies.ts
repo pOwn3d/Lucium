@@ -22,7 +22,7 @@ export interface KeptCopiesPlace {
   ownsUnnamed: boolean
 }
 
-const STATE_SIDE_KINDS: readonly SideKind[] = ['corrupt', 'future', 'avant-restauration', 'version-change']
+const STATE_SIDE_KINDS: readonly SideKind[] = ['corrupt', 'future', 'avant-restauration', 'version-change', 'daily']
 
 const gone = (error: unknown): boolean => (error as NodeJS.ErrnoException).code === 'ENOENT'
 

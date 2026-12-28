@@ -1,5 +1,5 @@
 // The memory pressure of the system, read when the sleep sweep runs (it has no timer of its own): macOS tells it in
-// `kern.memorystatus_vm_pressure_level`; elsewhere, or when that cannot be read, the share of free memory stands for it (shared/sleep.ts).
+// `kern.memorystatus_vm_pressure_level`, and the last level read stands when it cannot; elsewhere the share of free memory is read (shared/sleep.ts).
 
 import { execFile } from 'node:child_process'
 import { freemem, totalmem } from 'node:os'
@@ -28,14 +28,18 @@ const SYSTEM: PressureSources = { platform: process.platform, sysctl, freeMemory
 /** A reader of the pressure that keeps its last reading for `PRESSURE_READING_TTL_MS`. */
 export function pressureReader(sources: PressureSources = SYSTEM): () => Promise<MemoryPressure> {
   let last: { at: number; reading: Promise<MemoryPressure> } | null = null
+  let level: MemoryPressure = 'normal'
   const fromFreeMemory = (): MemoryPressure => pressureOfFreeMemory(sources.freeMemory(), sources.totalMemory())
   const read = async (): Promise<MemoryPressure> => {
     if (sources.platform !== 'darwin') return fromFreeMemory()
     const printed = await sources.sysctl().catch((error: unknown) => {
-      console.warn('[sleep] cannot read the memory pressure of the system, the free memory stands for it:', (error as Error).message)
+      console.warn('[sleep] cannot read the memory pressure of the system, the last level read stands:', (error as Error).message)
       return ''
     })
-    return pressureOfLevel(printed) ?? fromFreeMemory()
+    // macOS counts its cached files as used: the « free » memory of a healthy Mac is near nothing, and would put every tab to sleep. An unreadable
+    // level says nothing new: the last one read stands, « normal » before any.
+    level = pressureOfLevel(printed) ?? level
+    return level
   }
   return () => {
     const now = sources.now()

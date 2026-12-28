@@ -280,8 +280,8 @@ export function searchIndex(pages: readonly IndexedPage[], query: string, limit:
   const found: Array<{ page: IndexedPage; inText: string; rank: number }> = []
   for (const page of pages) {
     const { title, text } = foldedPage(page)
-    const haystack = `${title} ${text}`
-    if (!words.every((word) => haystack.includes(word)) || !accept(page)) continue
+    // Looked for in one then the other: joining them would copy the whole index at each keystroke.
+    if (!words.every((word) => title.includes(word) || text.includes(word)) || !accept(page)) continue
     const inText = words.find((word) => text.includes(word)) ?? words[0]!
     found.push({ page, inText, rank: words.length > 1 && (text.includes(phrase) || text.includes(words.join(' '))) ? 1 : 0 })
   }

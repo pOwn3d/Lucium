@@ -29,7 +29,7 @@ describe('when the sweep may delete', () => {
 
   it('may not delete while a set-aside state of a newer or damaged version is kept beside it', () => {
     const statePath = join(root, 'state.json')
-    writeFileSync(`${statePath}.future-1700000000000`, '{}')
+    writeFileSync(`${statePath}.future-${Date.now()}`, '{}')
     expect(mayDeleteBackgroundMedia(statePath, true)).toBe(false)
     expect(existsSync(join(root, 'media', 'orphan.gif'))).toBe(true)
   })

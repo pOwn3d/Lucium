@@ -381,6 +381,8 @@ export interface InstallContext {
   win: BrowserWindow
   /** The sidebar that shows the notice of the download, and the sheet of the offer when the window can show it (else the offer is a box of the system). */
   browser?: ToastHost & Partial<UpdateSheetHost>
+  /** Whether a restart now would cut a download or close private tabs. */
+  restartLoses?: () => boolean
 }
 
 /** A box on the window that asked, or on the focused one when it was closed meanwhile, or on none. */
@@ -505,7 +507,11 @@ export function showUpdateNotice(context: InstallContext & { browser: ToastHost 
       void shell.openExternal(notice.offer.url).catch((error: unknown) => console.error('[update] the download page could not be opened:', error))
       return
     }
-    if (notice.kind === 'restart' && installer.restart()) return
+    if (notice.kind === 'restart') {
+      // The box says what the restart is before anything is cut.
+      if (context.restartLoses?.()) return void askRestart(context, installer.readyVersion() || notice.offer.version, installer).catch((error: unknown) => console.error('[update] the restart could not be offered:', error))
+      if (installer.restart()) return
+    }
     startDownload(context, notice.offer, notice.current, installer)
   }
   // A package notice leads to the box with the command, not to a page: its button says so.

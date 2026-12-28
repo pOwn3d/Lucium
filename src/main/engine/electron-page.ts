@@ -163,7 +163,8 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
     const forceLoadingEnd = (): void =>
       this.loadingTimer.start(
         () => this.gone || this.closing,
-        () => events.update({ loading: false, visit: visits.loadStopped(), ...history() })
+        () => events.update({ loading: false, visit: visits.loadStopped(), ...history() }),
+        () => wc.isLoadingMainFrame()
       )
     // Loading a page again replaces its frozen document with a live one.
     wc.on('did-start-loading', () => {

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { FAVICON_FILE_MAX, FAVICON_HTML_MAX, type IconJob } from '@shared/favicon'
 import { FaviconResolver, type FetchLike, type ResolverDeps, type ResolverLimits } from './favicon-resolver'
 
@@ -610,3 +610,15 @@ describe('the bytes of the icon that was found', () => {
   })
 })
 
+
+describe('a failure met with no network', () => {
+  it.each([[false, 2], [true, 1]])('online %s: the site is asked %i time(s) over two requests', async (online, times) => {
+    const web = { fetch: vi.fn(async () => { throw new Error('net::ERR_INTERNET_DISCONNECTED') }) as unknown as FetchLike }
+    const { resolver } = resolverFor(web, { online: () => online })
+    for (const id of ['favorite:1', 'favorite:2']) {
+      resolver.enqueue([job(id, 'https://exemple.fr/')])
+      await resolver.idle()
+    }
+    expect((web.fetch as unknown as { mock: { calls: unknown[] } }).mock.calls).toHaveLength(times)
+  })
+})

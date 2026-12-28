@@ -4,7 +4,7 @@
 
 import { AsyncLocalStorage } from 'node:async_hooks'
 import type { HistoryEntry } from '@shared/model'
-import { DEFAULT_HISTORY_PROFILE, type HistoryBook } from '../history'
+import { DEFAULT_HISTORY_PROFILE, MAX_ENTRIES, type HistoryBook } from '../history'
 
 const target = new AsyncLocalStorage<string>()
 
@@ -26,3 +26,6 @@ export const countImportedHistory = (book: HistoryBook, entries: HistoryEntry[])
 
 /** `mergeImportedHistory`, and the way back (the "Annuler l'import" of the sheet). The undo acts on the history that received the pages, whatever profile is current when it runs. */
 export const mergeImportedHistoryTracked = (book: HistoryBook, entries: HistoryEntry[]): { touched: number; undo: () => number } => book.of(historyProfileOfImport()).mergeTracked(entries)
+
+/** How many more addresses the history of the import's profile holds before the oldest leave. */
+export const importedHistoryRoom = (book: HistoryBook): number => Math.max(0, MAX_ENTRIES - book.of(historyProfileOfImport()).size())

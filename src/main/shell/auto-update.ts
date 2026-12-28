@@ -63,6 +63,9 @@ export interface AutoUpdateDeps {
   delays?: { firstMs: number; periodMs: number }
 }
 
+/** How often the clock is compared with the last look. */
+export const AUTO_UPDATE_CLOCK_MS = 15 * 60 * 1000
+
 /**
  * Settings › General › "Rechercher les mises à jour automatiquement": looks for a newer version in the background (AUTO_UPDATE_FIRST_DELAY_MS after
  * launch, then every AUTO_UPDATE_PERIOD_MS) and offers it in a notice of the sidebar (shared/auto-update.ts says when); a running version the feed
@@ -238,7 +241,22 @@ export class AutoUpdater {
         .then((outcome) => outcome?.kind === 'failed' && console.warn('[update] background check failed:', outcome.reason))
         .catch((error: unknown) => console.warn('[update] background check crashed:', error))
     const { firstMs, periodMs } = this.deps.delays ?? { firstMs: AUTO_UPDATE_FIRST_DELAY_MS, periodMs: AUTO_UPDATE_PERIOD_MS }
-    this.timers.push(setTimeout(look, firstMs), setInterval(look, periodMs))
+    // Node's timers do not count the time the computer sleeps: the day is read on the wall clock, looked at often enough.
+    let lookedAt = Date.now()
+    const step = Math.min(periodMs, AUTO_UPDATE_CLOCK_MS)
+    const due = () => {
+      // The clock is looked at on its own beat, which the first look is not on: that much early still counts as a period.
+      if (Date.now() - lookedAt < periodMs - Math.min(firstMs, step / 2)) return
+      lookedAt = Date.now()
+      look()
+    }
+    this.timers.push(
+      setTimeout(() => {
+        lookedAt = Date.now()
+        look()
+      }, firstMs),
+      setInterval(due, step)
+    )
     this.unwatch = this.deps.watchFocus?.(() => void this.offer()) ?? null
   }
 

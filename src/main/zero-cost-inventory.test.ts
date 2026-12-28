@@ -90,6 +90,7 @@ const INVENTORY: Entry[] = [
   { kind: 'recurring timer', file: 'shell/browser.ts', count: 1, why: "the sleep sweep, gate 'sleep' (smoke-features.ts)" },
   { kind: 'recurring timer', file: 'shell/browser-layout.ts', count: 1, why: "the sliding of the page card, which ends by itself in a fraction of a second" },
   { kind: 'recurring timer', file: 'shell/battery-saver.ts', count: 1, why: 'armed only on battery power with the setting on (battery-saver.test.ts)' },
+  { kind: 'subscription to the state', file: 'shell/live-tokens.ts', count: 1, why: 'part of the base: a comparison of the list of folders, which drops the token of a host whose last folder left (audit-sync.test.ts)' },
   { kind: 'recurring timer', file: 'blocking/service.ts', count: 1, why: 'armed only while an option of the blocker needs a list (blocking/service.test.ts)' },
   { kind: 'recurring timer', file: 'engine/web-store.ts', count: 1, why: "`schedule()` arms it only when installing is on and updates are not 'À la demande' (the default)" },
   { kind: 'recurring timer', file: 'shell/resource-watch.ts', count: 1, why: "the 2 s refresh of the resource panel of the sidebar: armed when a first panel opens in any window, cleared when the last one closes (or the application locks), never while none is open; the watch itself exists only while 'resource-gauge' is on (resource-watch.test.ts)" },

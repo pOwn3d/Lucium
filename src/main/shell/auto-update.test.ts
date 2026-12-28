@@ -8,7 +8,7 @@ import type { FeedTarget } from '@shared/update-target'
 
 vi.mock('electron', () => ({ app: { getVersion: () => '0.2.1', isPackaged: false, on: vi.fn(), off: vi.fn() }, autoUpdater: {}, BrowserWindow: {}, dialog: {}, net: {}, shell: {} }))
 
-const { AutoUpdater } = await import('./auto-update')
+const { AutoUpdater, AUTO_UPDATE_CLOCK_MS } = await import('./auto-update')
 const { forgetUpdateLooks, updateState } = await import('./update-look')
 
 // Each launch starts its updater (the focus is listened to from there); its timers are the test's, and never run unless the test says so.
@@ -637,5 +637,23 @@ describe('a feed that has not been read for long', () => {
     await never.updater.check()
     expect(never.told).toEqual([])
     expect(never.p.settings().updateNotices.read).toBe(500)
+  })
+})
+
+describe('the daily look', () => {
+  it('follows the clock of the wall: a computer that slept looks when the day has passed', async () => {
+    vi.useFakeTimers()
+    try {
+      const run = launch(profile())
+      await vi.advanceTimersByTimeAsync(2 * HOUR)
+      const before = run.fetchFeed.mock.calls.length
+      // Asleep for a day: the clock moved, the timers did not.
+      vi.setSystemTime(Date.now() + 25 * HOUR)
+      await vi.advanceTimersByTimeAsync(AUTO_UPDATE_CLOCK_MS)
+      expect(run.fetchFeed.mock.calls.length).toBe(before + 1)
+      run.updater.stop()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

@@ -70,6 +70,8 @@ export type FolderFileState =
   | 'old-version'
   /** Sealed with another passphrase. */
   | 'wrong-passphrase'
+  /** Written by a later version of Lucium than this one. */
+  | 'newer'
   /** Not a file of this kind, damaged, too large, a link, of a version this one does not read, or written under another Mac's name. */
   | 'unreadable'
   /** Opened only to say who wrote it, because the folder is refused as it is (too many files, identity this Mac cannot open): nothing of it is taken. */
@@ -114,6 +116,8 @@ export interface FolderStatus {
   unreadable: number
   notDownloaded: number
   oldVersions: number
+  /** Entities not taken because the clock of the device that wrote them is more than a week ahead. */
+  clockAhead?: number
   files: FolderFileReport[]
   /** This Mac wrote its file at this reading. */
   wrote: boolean

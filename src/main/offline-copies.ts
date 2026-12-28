@@ -139,8 +139,9 @@ export class OfflineCopies {
    * At launch. A state that was not read lists none of the pages: their text must not stay where no list shows it. One that was read but cannot
    * be trusted (a later version wrote it, a set-aside copy waits beside it) keeps them.
    */
-  settle(launch: { readable: boolean; trusted: boolean }, state: Followed): void {
-    if (!launch.readable) return void this.removeAll()
+  settle(launch: { readable: boolean; trusted: boolean; fresh: boolean }, state: Followed): void {
+    // Set aside or held, the state may be taken back: its copies stay. Only a new profile has none to keep.
+    if (!launch.readable) return void (launch.fresh && this.removeAll())
     if (!launch.trusted) return
     if (!state.settings.readLaterOfflineCopy) return void this.removeAll()
     this.sweep(new Set(state.readLater.map((item) => item.id)))
