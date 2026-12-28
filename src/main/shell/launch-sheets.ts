@@ -25,8 +25,8 @@ export interface LaunchHost {
    * file has none of the newer flags: a profile with tabs is never taken for a new one.
    */
   newProfile: boolean
-  settings(): Pick<Settings, 'welcomeDone' | 'whatsNewSheet' | 'lastSeenVersion' | 'firstLaunchDone'>
-  update(patch: Partial<Pick<Settings, 'welcomeDone' | 'lastSeenVersion' | 'firstLaunchDone'>>): void
+  settings(): Pick<Settings, 'welcomeDone' | 'whatsNewSheet' | 'lastSeenVersion' | 'firstLaunchDone' | 'firstRunStep'>
+  update(patch: Partial<Pick<Settings, 'welcomeDone' | 'lastSeenVersion' | 'firstLaunchDone' | 'firstRunStep'>>): void
   open(request: OverlayRequest): void
   /**
    * Whether the layer took the request just made (its panel is the one on screen): the shell refuses a panel while the application is locked or a page's
@@ -45,7 +45,7 @@ export interface LaunchHost {
   }
 }
 
-/** This run of the application opened the first-launch guide: it is the person's first session (SPEC § 19.5). */
+/** This run of the application opened the questions or the guide of a first launch: it is the person's first session (SPEC § 19.5). */
 let firstSession = false
 
 /** True during the first session of a new profile: no suggestion is offered then, and the next launch is free of that. */
@@ -67,9 +67,9 @@ export function resetFirstSessionForTest(): void {
  * application. An existing profile does not see it by itself (Aide › Premier lancement opens the guide), whatever its file says: a file written
  * before the flags existed has `welcomeDone` false (the default) and no `lastSeenVersion`, and it is still a profile that was used (decision of 3 November 2026).
  */
-export function showLaunchSheet(host: LaunchHost, version: string): 'firstlaunch' | 'whatsnew' | 'restore' | null {
+export function showLaunchSheet(host: LaunchHost, version: string): 'launchchoices' | 'firstlaunch' | 'whatsnew' | 'restore' | null {
   const shown = chooseLaunchSheet(host, version)
-  if (shown === 'firstlaunch') firstSession = true
+  if (shown === 'launchchoices' || shown === 'firstlaunch') firstSession = true
   if (shown !== null || !host.recovery) return shown
   // After an abnormal exit, and only when no other sheet took the launch (the news of an update, a first launch): one sheet at a time.
   const facts = { abnormal: host.recovery.abnormal, newProfile: host.newProfile, appLocked: host.recovery.appLocked(), offerable: host.recovery.abnormal ? host.recovery.offerable() : 0 }
@@ -86,11 +86,18 @@ function openSheet(host: LaunchHost, request: OverlayRequest): boolean {
   return false
 }
 
-function chooseLaunchSheet(host: LaunchHost, version: string): 'firstlaunch' | 'whatsnew' | null {
+function chooseLaunchSheet(host: LaunchHost, version: string): 'launchchoices' | 'firstlaunch' | 'whatsnew' | null {
   const settings = host.settings()
-  if (host.newProfile && !settings.firstLaunchDone) {
+  // The two questions of a new profile (LaunchChoicesSheet), at every launch until answered: the step stays, so a sheet closed without an answer
+  // comes back. Its answer opens the guide, or restarts and leaves the step at 'guide'.
+  if (settings.firstRunStep === 'choices') {
+    if (!openSheet(host, { panel: 'launchchoices' })) return null
+    host.update({ welcomeDone: true, lastSeenVersion: version })
+    return 'launchchoices'
+  }
+  if (settings.firstRunStep === 'guide' || (host.newProfile && !settings.firstLaunchDone)) {
     if (!openSheet(host, { panel: 'firstlaunch' })) return null
-    host.update({ firstLaunchDone: true, welcomeDone: true, lastSeenVersion: version })
+    host.update({ firstLaunchDone: true, firstRunStep: 'done', welcomeDone: true, lastSeenVersion: version })
     return 'firstlaunch'
   }
 

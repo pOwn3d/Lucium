@@ -559,6 +559,7 @@ const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
   suggestionsNoticeSeen: bool,
   welcomeDone: bool,
   firstLaunchDone: bool,
+  firstRunStep: (v) => v === 'choices' || v === 'guide' || v === 'done',
   arcGuideSeen: bool,
   annotateBarHintSeen: bool,
   archiveNoticeSeen: bool,

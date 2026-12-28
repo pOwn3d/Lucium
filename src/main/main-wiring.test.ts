@@ -259,14 +259,14 @@ describe('the sheet of the launch (shell/launch-sheets.ts)', () => {
     window.emit('ready-to-show')
     return { windows, drawn: () => layer.webContents.emit('did-finish-load'), elapse: () => vi.advanceTimersByTime(LAUNCH_SHEET_DELAY_MS) }
   }
-  const sheets = (windows: { made: Array<{ webContents: { sent: unknown[][] } }> }): string[] => panelsAsked(windows).flatMap((request) => (request?.panel === 'firstlaunch' || request?.panel === 'welcome' || request?.panel === 'news' ? [request.panel] : []))
+  const sheets = (windows: { made: Array<{ webContents: { sent: unknown[][] } }> }): string[] => panelsAsked(windows).flatMap((request) => (request?.panel === 'launchchoices' || request?.panel === 'firstlaunch' || request?.panel === 'welcome' || request?.panel === 'news' ? [request.panel] : []))
 
-  it('opens the guide of the first launch once the window is shown, in a profile that is new, a moment after the layer has drawn', async () => {
+  it('asks the two questions of a new profile once the window is shown, in a profile that is new, a moment after the layer has drawn', async () => {
     await run()
     const window = await shown()
     expect(sheets(window.windows)).toEqual([])
     window.elapse()
-    expect(sheets(window.windows)).toEqual(['firstlaunch'])
+    expect(sheets(window.windows)).toEqual(['launchchoices'])
   })
 
   it('waits for the layer while it loads (a request sent before its first page is lost), and gives nothing to a window that was closed meanwhile', async () => {
@@ -276,7 +276,7 @@ describe('the sheet of the launch (shell/launch-sheets.ts)', () => {
     expect(sheets(loading.windows)).toEqual([])
     loading.drawn()
     loading.elapse()
-    expect(sheets(loading.windows)).toEqual(['firstlaunch'])
+    expect(sheets(loading.windows)).toEqual(['launchchoices'])
     vi.useRealTimers()
     current!.dispose()
     await run()
@@ -292,14 +292,29 @@ describe('the sheet of the launch (shell/launch-sheets.ts)', () => {
     expect(sheets(window.windows)).toEqual([])
   })
 
+  it('asks again at the next launch a new profile that left without answering', async () => {
+    const folder = mkdtempSync(join(tmpdir(), 'lucium-launch-'))
+    try {
+      const first = await run({ dataFolder: folder })
+      first.quit()
+      first.dispose()
+      await run({ dataFolder: folder })
+      const two = await shown()
+      two.elapse()
+      expect(sheets(two.windows)).toEqual(['launchchoices'])
+    } finally {
+      rmSync(folder, { recursive: true, force: true })
+    }
+  })
+
   it('knows whether the profile is new from the state file read at the start: a profile that was used gets no guide by itself, even one that never saw it', async () => {
     const folder = mkdtempSync(join(tmpdir(), 'lucium-launch-'))
     try {
       const first = await run({ dataFolder: folder })
       const { windows, engine } = await worlds()
       const from = { id: windows.made[0]!.webContents.id, mainFrame: {}, getURL: () => 'file:///app/index.html' }
-      // The profile was used, and left before the guide came: its state is written, with the guide not shown.
-      await engine.ipcHandle.get(Channel.dispatch)!({ sender: from, senderFrame: from.mainFrame }, { type: 'settings/update', patch: { warnBeforeQuitting: true } })
+      // The profile was used and its questions answered, but it left before the guide came: its state is written, with the guide not shown.
+      await engine.ipcHandle.get(Channel.dispatch)!({ sender: from, senderFrame: from.mainFrame }, { type: 'settings/update', patch: { warnBeforeQuitting: true, firstRunStep: 'done' } })
       first.quit()
       first.dispose()
       await run({ dataFolder: folder })
@@ -321,6 +336,8 @@ describe('the sign of a clean exit and « Reprendre où vous en étiez ? » (she
     const { windows, engine } = await worlds()
     const from = { id: windows.made[0]!.webContents.id, mainFrame: {}, getURL: () => 'file:///app/index.html' }
     for (const url of ['https://one.example/', 'https://two.example/']) await engine.ipcHandle.get(Channel.dispatch)!({ sender: from, senderFrame: from.mainFrame }, { type: 'tab/open', url, background: true })
+    // The two questions of the first launch are answered: until then they take the launch.
+    await engine.ipcHandle.get(Channel.dispatch)!({ sender: from, senderFrame: from.mainFrame }, { type: 'settings/update', patch: { firstRunStep: 'done' } })
     // The state is written on the quit, as in « knows whether the profile is new »: a profile that was used.
     first.quit()
     leave(first)

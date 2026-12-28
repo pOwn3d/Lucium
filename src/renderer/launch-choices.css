@@ -1,0 +1,8 @@
+/* The two questions of a new profile (mockup of 28 December 2026): the form sheet of ui/surfaces.tsx at 440 px, one framed block for each. Tokens only. */
+.lu-sheet[data-sheet='launch-choices'] .lc-form { display: flex; flex-direction: column; gap: var(--e-3); padding: var(--e-1) var(--e-4) var(--e-3); }
+.lc-form p { margin: 0; }
+.lc-lead { color: var(--texte-2); }
+.lc-question { display: flex; flex-direction: column; gap: var(--e-2); padding: var(--e-3); border-radius: var(--r-moyen); background: var(--surface-2); color: var(--texte); }
+.lc-head { display: flex; align-items: center; justify-content: space-between; gap: var(--e-3); }
+.lc-head h3 { margin: 0; font-size: var(--t-texte); font-weight: var(--g-fort); }
+.lc-problem { color: var(--texte); font-weight: var(--g-fort); }

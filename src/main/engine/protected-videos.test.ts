@@ -5,6 +5,12 @@ import { describe, expect, it, vi } from 'vitest'
 import { applyProtectedVideos, followProtectedVideos, markProtectedVideos, PROTECTED_VIDEOS_OFF_MARK, protectedVideosOff, protectedVideosOfSnapshot, protectedVideosRestartPending } from './protected-videos'
 
 const folder = () => mkdtempSync(join(tmpdir(), 'lucium-videos-'))
+/** The data folder of a profile that has already run: it has its state file. */
+const profile = () => {
+  const dir = folder()
+  writeFileSync(join(dir, 'state.json'), '{}')
+  return dir
+}
 const engine = () => {
   const appendSwitch = vi.fn()
   return { app: { commandLine: { appendSwitch } }, appendSwitch }
@@ -13,9 +19,15 @@ const engine = () => {
 describe('the switch of protected videos', () => {
   it('leaves the component updater alone while nothing was turned off', () => {
     const { app, appendSwitch } = engine()
-    expect(applyProtectedVideos({ userDataDir: folder(), app })).toBe(false)
+    expect(applyProtectedVideos({ userDataDir: profile(), app })).toBe(false)
     expect(appendSwitch).not.toHaveBeenCalled()
     expect(protectedVideosOff()).toBe(false)
+  })
+
+  it('stops the component updater on a new profile, which nobody has asked yet', () => {
+    const { app, appendSwitch } = engine()
+    expect(applyProtectedVideos({ userDataDir: folder(), app })).toBe(true)
+    expect(appendSwitch).toHaveBeenCalledExactlyOnceWith('disable-component-update')
   })
 
   it('stops the component updater at the next launch once turned off', () => {
@@ -48,9 +60,9 @@ describe('the switch of protected videos', () => {
   })
 
   it('is offered only by a build that has the module, with what waits for a restart', () => {
-    applyProtectedVideos({ userDataDir: folder(), app: engine().app })
+    applyProtectedVideos({ userDataDir: profile(), app: engine().app })
     expect(protectedVideosOfSnapshot({ protectedVideos: false })).toEqual({})
-    applyProtectedVideos({ userDataDir: folder(), app: engine().app, drm: true })
+    applyProtectedVideos({ userDataDir: profile(), app: engine().app, drm: true })
     expect(protectedVideosOfSnapshot({ protectedVideos: true })).toEqual({ protectedVideos: {} })
     expect(protectedVideosOfSnapshot({ protectedVideos: false })).toEqual({ protectedVideos: { restartPending: true } })
   })

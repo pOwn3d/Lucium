@@ -78,6 +78,32 @@ describe('the first launch', () => {
   })
 })
 
+describe('the two questions of a new profile', () => {
+  beforeEach(() => resetFirstSessionForTest())
+
+  it('come before the guide, and again at every launch until they are answered', () => {
+    for (const newProfile of [true, false]) {
+      const run = launch({ firstRunStep: 'choices', lastSeenVersion: '' }, '0.2.0', newProfile)
+      expect(run.result).toBe('launchchoices')
+      expect(run.opened).toEqual([{ panel: 'launchchoices' }])
+      expect(run.settings()).toMatchObject({ firstRunStep: 'choices', firstLaunchDone: false, welcomeDone: true, lastSeenVersion: '0.2.0' })
+      expect(isFirstSession()).toBe(true)
+    }
+  })
+
+  it('are followed by the guide at the launch after the restart the answer asked for', () => {
+    const run = launch({ firstRunStep: 'guide', lastSeenVersion: '0.2.0' }, '0.2.0', false)
+    expect(run.result).toBe('firstlaunch')
+    expect(run.opened).toEqual([{ panel: 'firstlaunch' }])
+    expect(run.settings()).toMatchObject({ firstRunStep: 'done', firstLaunchDone: true })
+    expect(isFirstSession()).toBe(true)
+  })
+
+  it('never come on a profile made before them', () => {
+    expect(defaultSettings().firstRunStep).toBe('done')
+  })
+})
+
 describe('an update', () => {
   it('opens the news once: the version is noted, so the next launch has nothing to show', () => {
     const run = launch({ lastSeenVersion: '0.1.0' })

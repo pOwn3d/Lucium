@@ -7,7 +7,7 @@ import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test, type ElectronApplication } from '@playwright/test'
 import { launchLucium, type Running } from './launch'
-import { callBridge, dispatch, editStateOnDisk, openTab, overlayPage, serveSite, setSettings, stateOnDisk, tabAt, titledPage, waitForState, waitForStateFile, expectStays, snapshotOf, type LocalSite } from './helpers'
+import { answerLaunchChoices, callBridge, dispatch, editStateOnDisk, openTab, overlayPage, serveSite, setSettings, stateOnDisk, tabAt, titledPage, waitForState, waitForStateFile, expectStays, snapshotOf, type LocalSite } from './helpers'
 
 let site: LocalSite
 let running: Running | undefined
@@ -145,6 +145,10 @@ test('first launch: the first launch of a new profile opens the guide, once; a p
   running = await launchLucium()
   const dataDir = running.dataDir
   let overlay = await overlayPage(running.app)
+  // The two questions come first, with nothing they command turned on; « Continuer » opens the guide.
+  await expect.poll(async () => (await snapshotOf(running!.page)).state.settings['firstRunStep'], { timeout: 15_000 }).toBe('choices')
+  expect((await snapshotOf(running.page)).state.settings['webStoreUpdates']).toBe('manual')
+  await answerLaunchChoices(running.app, running.page)
   await expect.poll(() => sheetShown(overlay), { timeout: 15_000 }).toBe('first-launch')
   // Noted at once, with the welcome and the version as seen: neither the guide, nor the welcome, nor the news comes at the next launch.
   const version = await appVersion(running.app)

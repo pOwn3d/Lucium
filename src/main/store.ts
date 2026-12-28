@@ -181,7 +181,9 @@ export function loadState(path: string): SidebarState {
  */
 export function freshState(): SidebarState {
   const state = createInitialState(liveCtx())
-  return { ...state, settings: { ...state.settings, welcomeDone: false } }
+  // Nothing a question of the first launch commands is on before its answer: protected videos ask Google for a module (the other one, updates of
+  // the extensions, is on demand by default already).
+  return { ...state, settings: { ...state.settings, welcomeDone: false, firstRunStep: 'choices', protectedVideos: false } }
 }
 
 export interface StateStoreOptions {

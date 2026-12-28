@@ -323,6 +323,8 @@ type OverlayPanelRequest =
   | { panel: 'share'; request: SharePickerRequest }
   /** The sheet of the first launch guide: three-step flow (data detection, appearance, protection summary). Opened on fresh profile or via Aide › Premier lancement…. */
   | { panel: 'firstlaunch' }
+  /** The two questions of a new profile, asked before any connection they command. Main-only (the launch, main/shell/launch-sheets.ts). */
+  | { panel: 'launchchoices' }
   /** What changed in this version, read from the changelog shipped with the application. Main-only (an update, Aide › Nouveautés). */
   | { panel: 'whatsnew'; sheet: WhatsNewSheet }
   /** « Vous venez d’Arc ? »: where the things known from Arc are in Lucium. Main-only (the end of an import from Arc, Aide › Vous venez d’Arc ?); `imported` is what that import brought. */

@@ -263,6 +263,7 @@ export const NO_CONTROL_KEYS = {
   cookieBannerBaseline: 'a memory: whether the profile was made before the refusal of cookie banners, which « modified » and « Rétablir » compare that choice with',
   welcomeDone: 'a memory: the old welcome sheet was shown once, so a fresh profile is not mistaken for a new one',
   firstLaunchDone: 'flag: the first-launch guide was shown (Help › First Launch opens it again)',
+  firstRunStep: 'a memory: what a new profile still has to be asked (the two questions of the first launch) or shown (the guide)',
   arcGuideSeen: 'flag: the guide for people coming from Arc was shown (Help › Coming from Arc? opens it again)',
   translateSystemNoticeSeen: 'a memory: the one-time notice of macOS\'s translation (Apple may count its use) was given, the first time macOS translated a page in one click, or a selection',
   lastSeenVersion: 'a memory: the version the last launch ran, to tell an update (the sheet of the news is a feature, `whatsNewSheet`)',
