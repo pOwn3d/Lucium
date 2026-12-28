@@ -78,6 +78,8 @@ import { configureNotes } from './notes-store'
 import { BackupFiles } from './backup-store'
 import { appendFatal, FATAL_LOG_NAME } from './fatal-log'
 import { noteSkippedCopy, tellSkippedCopy } from './profile-copy-skipped'
+import { liveTokenStore } from './shell/live-tokens-electron'
+import { followLiveTokens } from './shell/live-tokens'
 import { describeReason, logUncaughtExceptions, logUnhandledRejections } from './rejection-log'
 import { LockService, NO_TOUCH_ID, setLockService, type PowerEvent } from './lock-service'
 import { LockStore } from './lock-store'
@@ -522,7 +524,8 @@ async function main(): Promise<void> {
   // One store of sync.json for the iPhone and for the folder of the Macs: two would each write over what the other changed.
   const syncStore = new SyncStore(join(app.getPath('userData'), SYNC_FILES.config))
   // The state of the normal windows, written through the browser (the action `sync/apply` of the reducer) so that what it closes or opens follows.
-  const syncHost: SessionHost = { state: () => sharedStore.get(), apply: (patch) => browser.dispatch({ type: 'sync/apply', patch }), isSpaceLocked: (spaceId) => lock.isSpaceLocked(spaceId), isAppLocked: () => lock.isAppLocked() }
+  followLiveTokens(sharedStore, liveTokenStore)
+  const syncHost: SessionHost = { state: () => sharedStore.get(), apply: (patch) => browser.dispatch({ type: 'sync/apply', patch }), isSpaceLocked: (spaceId) => lock.isSpaceLocked(spaceId), isAppLocked: () => lock.isAppLocked(), keepCopy: () => backups.backUp('before-restore').ok }
   const sync = createSyncService({
     userData: app.getPath('userData'),
     isLocked: () => lock.isAppLocked(),

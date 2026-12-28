@@ -43,6 +43,7 @@ const FILE_STATE: Record<FolderFileReport['state'], () => string> = {
   'not-downloaded': () => t('sync.folder-file-not-downloaded'),
   'old-version': () => t('sync.folder-file-old'),
   'wrong-passphrase': () => t('sync.folder-file-wrong-passphrase'),
+  newer: () => t('sync.folder-file-newer'),
   unreadable: () => t('sync.folder-file-unreadable'),
   listed: () => t('sync.folder-file-listed')
 }
@@ -357,6 +358,7 @@ export function MacFolderSettings({ folder, ask, message = '' }: { folder: Folde
                 </button>
               </Row>
             )}
+            {(folder.status.clockAhead ?? 0) > 0 && <Row label={<span role="status">{tp('sync.folder-clock-ahead', folder.status.clockAhead ?? 0)}</span>} />}
             {folder.lastConflicts !== null && <Row label={<span role="status">{tp('sync.folder-conflicts', folder.lastConflicts.count, { date: when(folder.lastConflicts.at) })}</span>} />}
             <SyncedLists />
             <Row label={t('sync.folder-leave')} hint={t('sync.folder-leave-hint')}>

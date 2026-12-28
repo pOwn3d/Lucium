@@ -192,7 +192,11 @@ const sha = (bytes: Buffer | string): string => createHash('sha256').update(byte
 const failureCode = (error: unknown): string => (error instanceof MacSyncError ? error.kind : ((error as NodeJS.ErrnoException | null)?.code ?? (error as Error | null)?.name ?? typeof error))
 
 /** Why opening a file failed, as the state of the file. The error's message is never kept: it may name a path, and a state is what the page shows. */
-const stateOfError = (error: unknown): FolderFileState => (error instanceof MacSyncError && error.kind === 'wrong-passphrase' ? 'wrong-passphrase' : 'unreadable')
+const stateOfError = (error: unknown): FolderFileState => {
+  if (!(error instanceof MacSyncError)) return 'unreadable'
+  if (error.newer) return 'newer'
+  return error.kind === 'wrong-passphrase' ? 'wrong-passphrase' : 'unreadable'
+}
 
 export class MacFolderSync {
   private readonly fs: FolderFs
@@ -229,6 +233,8 @@ export class MacFolderSync {
   private failures = 0
   private last: FolderStatus = emptyStatus('off', null)
   private lastConflicts: FolderView['lastConflicts'] = null
+  /** What the reading in progress refused for a date too far ahead. */
+  private clockAhead = 0
   /** The files opened only to be named (`describe`), by the hash of their bytes. */
   private readonly listed = new Map<string, { hash: string; report: FolderFileReport }>()
 
@@ -666,7 +672,8 @@ export class MacFolderSync {
     const files: FolderFileReport[] = []
     const generation = this.generation
     for (const id of [...ids].sort().slice(0, MAX_LISTED_FILES)) if (this.stillAllowed(passphrase, generation)) files.push(await this.describe(folder, id, passphrase))
-    this.last = { ...emptyStatus(state, now), files }
+    this.last = { ...emptyStatus(state, now), files, ...(this.clockAhead > 0 ? { clockAhead: this.clockAhead } : {}) }
+    this.clockAhead = 0
     return this.status()
   }
 
@@ -768,7 +775,10 @@ export class MacFolderSync {
         saveMarks: () => this.saveMarks(),
         bases: this.ports.bases,
         now: this.ports.now,
-        onRefused: (peer, refused) => console.warn(`[mac-folder] ${refused.length} entities of ${peer} were not taken (${[...new Set(refused.map((one) => one.reason))].join(', ')})`)
+        onRefused: (peer, refused) => {
+          this.clockAhead += refused.filter((one) => one.reason === 'future-mark').length
+          console.warn(`[mac-folder] ${refused.length} entities of ${peer} were not taken (${[...new Set(refused.map((one) => one.reason))].join(', ')})`)
+        }
       }
     )
     if (!applied.ok) {

@@ -10,7 +10,7 @@
 import { isListedTab, type SidebarState } from '@shared/model'
 import type { SyncCategory } from '@shared/sync-ipc'
 import { ZERO_STAMP, type SyncEntity, type SyncFields, type SyncSnapshot } from '@shared/sync-snapshot'
-import { isCredentialFieldName, sendableAddress } from '@shared/sync-address'
+import { cleanSyncAddress, isCredentialFieldName, sendableAddress } from '@shared/sync-address'
 import { admitTabs, roundActiveAt, TODAY_TAB_KIND, type TodayCandidate } from '@shared/sync-today'
 import { ARCHIVE_PER_SPACE_SENT, SYNCED_SETTINGS, classesOf, isKind, type SyncKind } from './field-classes'
 import { earlier, listKindOf, type MarkBook, type TrackedView } from './marks'
@@ -34,7 +34,15 @@ function followedFields(kind: SyncKind, entity: Entity): Record<string, unknown>
 
 /** The seed fields of an entity: copied when it is created on the other device, then local. */
 function seedFields(kind: SyncKind, entity: Entity): Record<string, unknown> {
-  return Object.fromEntries(classesOf(kind).seed.flatMap((name) => (record(entity)[name] !== undefined ? [[name, ADDRESS_FIELDS.includes(name) ? sendableAddress(record(entity)[name]) : record(entity)[name]]] : [])))
+  const seeds = Object.fromEntries(classesOf(kind).seed.flatMap((name) => (record(entity)[name] !== undefined ? [[name, ADDRESS_FIELDS.includes(name) ? sendableAddress(record(entity)[name]) : record(entity)[name]]] : [])))
+  // A tab that shows a local file or a blank page travels with its pinned address (none when it has none): the other side refuses the whole entity
+  // for an address it cannot take, and an entity left out of the file reads as « deleted » on every device.
+  if (kind === 'tab' && seeds['url'] !== undefined && cleanSyncAddress(seeds['url']) === null) {
+    const anchor = cleanSyncAddress(record(entity)['anchorUrl'])
+    if (anchor === null) delete seeds['url']
+    else seeds['url'] = anchor
+  }
+  return seeds
 }
 
 /** Whether the book follows a field of an entity of this kind: what `adopt` is told. Fields of a kind this version does not know are followed as they come. */

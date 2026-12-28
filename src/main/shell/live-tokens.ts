@@ -14,6 +14,7 @@
 //  - everything read from the file is hostile: bounded, parsed again, a damaged file counts as "no token".
 
 import { existsSync, rmSync } from 'node:fs'
+import type { Folder } from '@shared/model'
 import { isGitlabHost, LIVE_FOLDERS_MAX } from '@shared/live-folders'
 import { isLiveToken } from '@shared/live-token'
 import { isRecord } from '@shared/record'
@@ -119,6 +120,15 @@ export class LiveTokens implements LiveTokenPort {
     this.write({ v: 1, tokens: rest })
   }
 
+  /** Forgets every token whose host is not in `hosts`. Opens nothing. */
+  keepOnly(hosts: ReadonlySet<string>): void {
+    const file = this.read()
+    const gone = Object.keys(file.tokens).filter((host) => !hosts.has(host))
+    if (gone.length === 0) return
+    for (const host of gone) delete file.tokens[host]
+    this.write(file)
+  }
+
   get(host: string): string | null {
     if (!isGitlabHost(host)) return null
     const { tokens } = this.read()
@@ -138,4 +148,32 @@ export class LiveTokens implements LiveTokenPort {
     if (!isLiveToken(token)) throw new LiveTokenError('unreadable')
     return token
   }
+}
+
+/** The hosts whose « mine » folders are in a state. */
+export function mineHosts(folders: readonly Folder[]): Set<string> {
+  return new Set(folders.flatMap((folder) => (folder.live?.source.kind === 'gitlab' && folder.live.source.mode === 'mine' ? [folder.live.source.host] : [])))
+}
+
+/**
+ * A token goes with the last folder of its host. Only a folder seen to leave removes one: a state that was not read at launch removes nothing.
+ */
+export function followLiveTokens(
+  store: { get(): { folders: readonly Folder[] }; subscribe(listener: (state: { folders: readonly Folder[] }) => void): () => void },
+  tokens: () => Pick<LiveTokens, 'clear'>,
+  log: (message: string, error: unknown) => void = console.error
+): () => void {
+  let before = mineHosts(store.get().folders)
+  return store.subscribe((state) => {
+    const now = mineHosts(state.folders)
+    for (const host of before) {
+      if (now.has(host)) continue
+      try {
+        tokens().clear(host)
+      } catch (error) {
+        log('[live-folders] a token that no folder uses could not be removed:', error)
+      }
+    }
+    before = now
+  })
 }

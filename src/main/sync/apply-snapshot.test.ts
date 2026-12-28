@@ -10,7 +10,7 @@ import { SYNC_CATEGORIES, type SyncCategory } from '@shared/sync-ipc'
 import { mergeSnapshots, type SyncConflict } from '@shared/sync-merge'
 import { parseSnapshot, type SyncSnapshot } from '@shared/sync-snapshot'
 import { tempDir } from '../temp-dir'
-import { applyRemoteSnapshot, type ApplyDeps, type RemoteSnapshot } from './apply-snapshot'
+import { applyRemoteSnapshot, REMOVALS_WORTH_A_COPY, type ApplyDeps, type RemoteSnapshot } from './apply-snapshot'
 import { BaseStore, hashOfSnapshot } from './bases'
 import { MarkBook } from './marks'
 import { NOW, stateOf } from './session-rig.test-support'
@@ -185,5 +185,20 @@ describe('applyRemoteSnapshot: what it refuses', () => {
     expect(d.saves()).toBe(0)
     expect(log).toHaveBeenCalledWith(expect.stringContaining('could not be written'), expect.anything())
     log.mockRestore()
+  })
+})
+
+describe('many removals at once', () => {
+  const spaces = Object.fromEntries(Array.from({ length: REMOVALS_WORTH_A_COPY }, (_, i) => [`s${i}`, { fields: { name: `S${i}` }, stamps: {} }]))
+  const local = { ...read(renamed.local), entities: { space: spaces } } as unknown as SyncSnapshot
+  const emptied: typeof mergeSnapshots = () => ({ snapshot: { ...local, entities: {} }, conflicts: [] })
+
+  it.each([[true, 1], [false, 0]])('are applied only once the session is copied (copy written: %s)', async (written, applied) => {
+    const d = device()
+    const keepCopy = vi.fn(() => written)
+    const result = await applyRemoteSnapshot(inputOf(renamed, { local }), { ...d.deps, host: { ...d.deps.host, keepCopy }, merge: emptied })
+    expect(keepCopy).toHaveBeenCalledTimes(1)
+    expect(result.ok).toBe(written)
+    expect(d.patches).toHaveLength(applied)
   })
 })
