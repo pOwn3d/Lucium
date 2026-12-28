@@ -297,9 +297,9 @@ export const GUIDE_QUESTIONS: readonly GuideQuestion[] = [
     topic: 'guide.pistage-sujet',
     title: 'guide.pistage',
     answers: [
-      { id: 'rien', label: 'guide.pistage-rien', effect: 'guide.pistage-rien-effet', patch: { sendGpc: false, stripTrackingParams: false, stripCopiedLinks: false, reduceFingerprint: false } },
-      { id: 'adresses', label: 'guide.pistage-adresses', effect: 'guide.pistage-adresses-effet', patch: { sendGpc: true, stripTrackingParams: true, stripCopiedLinks: true, reduceFingerprint: false }, recommended: true },
-      { id: 'empreinte', label: 'guide.pistage-empreinte', effect: 'guide.pistage-empreinte-effet', patch: { sendGpc: true, stripTrackingParams: true, stripCopiedLinks: true, reduceFingerprint: true } }
+      { id: 'rien', label: 'guide.pistage-rien', effect: 'guide.pistage-rien-effet', patch: { sendGpc: false, stripTrackingParams: false, stripCopiedLinks: false, reduceFingerprint: false, blockPings: false, trimReferer: false } },
+      { id: 'adresses', label: 'guide.pistage-adresses', effect: 'guide.pistage-adresses-effet', patch: { sendGpc: true, stripTrackingParams: true, stripCopiedLinks: true, reduceFingerprint: false, blockPings: false, trimReferer: false }, recommended: true },
+      { id: 'empreinte', label: 'guide.pistage-empreinte', effect: 'guide.pistage-empreinte-effet', patch: { sendGpc: true, stripTrackingParams: true, stripCopiedLinks: true, reduceFingerprint: true, blockPings: true, trimReferer: true } }
     ]
   },
   {
@@ -515,6 +515,8 @@ export const GUIDE_ROWS: Readonly<Record<string, GuideRow>> = {
   stripTrackingParams: flag('privacy-settings.retirer-les-parametres-de-suivi-des-adresses', 'stripTrackingParams'),
   stripCopiedLinks: flag('privacy-extra-settings.retirer-les-parametres-de-suivi-des-liens-copies', 'stripCopiedLinks'),
   reduceFingerprint: flag('guard-settings.protection-contre-l-empreinte-numerique', 'reduceFingerprint'),
+  blockPings: flag('privacy-settings.bloquer-les-pings-de-suivi', 'blockPings'),
+  trimReferer: flag('privacy-settings.rogner-le-referer', 'trimReferer'),
   // The row says it in the affirmative (« Garder l’historique… »): the recap reads the setting the same way round.
   historyOff: { label: 'privacy-extra-settings.garder-l-historique-des-pages-visitees', keys: ['historyOff'], read: (settings) => !settings.historyOff, show: yesNo },
   passwordManager: flag('passwords-settings.gestionnaire-de-mots-de-passe', 'passwordManager'),
