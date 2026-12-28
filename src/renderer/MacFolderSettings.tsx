@@ -1,7 +1,8 @@
 // Settings › Synchronisation, the part between the devices of one person (docs/synchronisation.md §19, §33): the switch, then the way in. The first device is two steps:
 // the folder and a phrase typed once (with a gauge), then the pairing code, big and copyable. The next one pastes the code and types the phrase. Then the state, the
 // devices read in the folder, and the way out. The folder itself lives in the main process (src/main/sync/mac-folder.ts): this part draws the view it is given and asks.
-// The phrase typed here goes with one request and is wiped from the page at once; it is not logged, stored or shown again. The pairing code (§33.5) is drawn by the main
+// The phrase typed here goes with one request and is wiped from the page at once; it is not logged or shown again, and the page keeps none of it (the main process seals it
+// in the keychain only when the person turns that switch on). The pairing code (§33.5) is drawn by the main
 // process: the page shows it only on the sheet of step 2, keeps it in this component's state and nowhere else (no storage, no address, no log), and wipes the field
 // where one is pasted as soon as it is sent. The files are sealed with the code and the phrase together: neither alone opens them.
 
@@ -344,12 +345,14 @@ export function MacFolderSettings({ folder, ask, message = '' }: { folder: Folde
               </Row>
             )}
             {!folder.hasCode && (
-              <Row label={t('sync.folder-passphrase')} hint={t('sync.folder-passphrase-held')}>
+              <Row label={t('sync.folder-passphrase')} hint={t(folder.phraseKept ? 'sync.folder-passphrase-kept' : 'sync.folder-passphrase-held')}>
                 <button type="button" className="button" onClick={() => void ask({ kind: 'folder-forget' })}>
                   {t('sync.folder-passphrase-forget')}
                 </button>
               </Row>
             )}
+            <Check label={t('sync.folder-keep-phrase')} hint={t('sync.folder-keep-phrase-hint')} checked={folder.keepPhrase} onChange={(on) => void ask({ kind: 'folder-keep-phrase', on })} />
+            {folder.keepPhrase && !folder.phraseKept && <Row label={<span className="sync-problem" role="alert">{t('sync.folder-keep-phrase-failed')}</span>} />}
             {message && <Row label={<span className="sync-problem" role="alert">{message}</span>} />}
             {(status.state === 'identity-unreadable' || status.state === 'clone') && (
               <Row label={t('sync.folder-new-identity')} hint={t('sync.folder-new-identity-hint')}>

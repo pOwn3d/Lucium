@@ -492,7 +492,7 @@ export abstract class BrowserActions extends BrowserNetwork {
 
   /**
    * « Tout effacer »: the data of the profile in front, or of every profile a space uses, sparing the sites on `clearAllKeepHosts` (cookies and storage;
-   * the history goes whole). A private window has no profile data (its session is thrown away with it): refused. A profile that cannot be erased does not
+   * the history goes whole, and with it the archive of closed tabs and the tabs the copies of the session and of the state hold: nothing restores them). A private window has no profile data (its session is thrown away with it): refused. A profile that cannot be erased does not
    * stop the others; the ones that kept something are named in the error.
    */
   async clearEverything(scope: ClearAllScope, onUnreadableKept?: () => void, request?: ClearRequest, announced?: readonly string[]): Promise<number> {
@@ -514,7 +514,29 @@ export abstract class BrowserActions extends BrowserNetwork {
         console.error('[clear-all] the tokens of the live folders could not be removed:', error)
       }
     }
-    return eraseProfiles((id) => this.clearProfile(id, keep, erased, onUnreadableKept, what), erased)
+    // The unreadable copy goes with the archive just below: it is only said when the erasure stops before reaching it.
+    let unreadable = false
+    let count: number
+    try {
+      count = await eraseProfiles((id) => this.clearProfile(id, keep, erased, () => (unreadable = true), what), erased)
+    } catch (error) {
+      if (unreadable) onUnreadableKept?.()
+      throw error
+    }
+    // Only once the whole erasure went through: what was closed cannot be brought back afterwards.
+    if (what.history) this.forgetClosedTabs(erased)
+    return count
+  }
+
+  /**
+   * The archive of the spaces of whole profiles is emptied, and their tabs and archive leave the copies of the session and of the state. Throws when
+   * a copy still holds them.
+   */
+  private forgetClosedTabs(profileIds: readonly string[]): void {
+    const state = this.store.get()
+    const spaces = spacesOfProfiles(state, profileIds)
+    this.dispatch({ type: 'archive/clear', keepSpaces: state.spaces.map((space) => space.id).filter((id) => !spaces.has(id)) })
+    if (!forgetKeptProfiles(profileIds, spaces)) throw new Error(t('profile-erase.des-onglets-restent-dans-des-copies'))
   }
 
   /** What the sheet of « Tout effacer » shows for the profiles of a scope. The pages of a period are counted as `forgetHistoryRange` forgets them. */
@@ -545,14 +567,7 @@ export abstract class BrowserActions extends BrowserNetwork {
   async newIdentity(scope: ClearAllScope, onUnreadableKept?: () => void, announced?: readonly string[]): Promise<void> {
     const before = this.store.get()
     const profiles = announced ?? profilesToClear(before, activeProfileId(before), scope)
-    // The unreadable copy goes with whole profiles just below: it is only said when the erasure stops before reaching it.
-    let unreadable = false
-    try {
-      await this.clearEverything(scope, () => (unreadable = true), undefined, profiles)
-    } catch (error) {
-      if (unreadable) onUnreadableKept?.()
-      throw error
-    }
+    await this.clearEverything(scope, onUnreadableKept, undefined, profiles)
     const spaces = spacesOfProfiles(this.store.get(), profiles)
     for (const action of identityActions(this.store.get(), profiles)) this.dispatch(action)
     // The tabs just closed are still in what Lucium keeps aside: the copies of the session and of the state.

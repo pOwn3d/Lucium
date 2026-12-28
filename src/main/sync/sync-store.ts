@@ -41,7 +41,8 @@ export interface PeerRecord {
 /**
  * The folder shared by the Macs of one person (docs/etude-synchro-mac.md §5, sync/mac-folder.ts): its own switch, OFF by default; the folder the person chose (never typed:
  * the system's dialog gives it); the identifier of this Mac for the folder, sealed by the keychain (a copied profile does not bring it); the sequence of the last file this
- * Mac wrote and of the last file it took from each other Mac. Never the passphrase: it stays in memory (§5.6, decision Q2 of 15 December 2026).
+ * Mac wrote and of the last file it took from each other Mac. The passphrase is here only sealed by the keychain,
+ * and only while the person asked to keep it (§5.6; off by default, decision of 28 December 2026).
  */
 export interface MacFolderConfig {
   enabled: boolean
@@ -52,6 +53,10 @@ export interface MacFolderConfig {
   sequence: number
   /** The sequence of the last file taken from each other Mac. */
   seen: Record<string, number>
+  /** « Keep the phrase » (OFF by default). */
+  keepPhrase: boolean
+  /** The secret of the group, sealed (base64 of `SecretBox.seal`), or null; never set while `keepPhrase` is off. */
+  sealedSecret: string | null
 }
 
 /** Four Macs at most in a folder (decision Q3 of the study): this one and three others; more ids remembered than that is a file that is not one of ours. */
@@ -59,6 +64,8 @@ export const MAX_FOLDER_SEEN = 16
 /** The longest folder path kept (macOS paths stop at 1024 bytes). */
 const MAX_FOLDER_PATH_CHARS = 1024
 const SEALED_ID_MAX_CHARS = 1024
+/** A sealed code and phrase: the longest phrase, escaped and in base64 twice, stays far under it. */
+const SEALED_SECRET_MAX_CHARS = 32_768
 
 export interface SyncConfig {
   version: typeof VERSION
@@ -72,7 +79,7 @@ export interface SyncConfig {
 const DEVICE_ID = /^[A-Za-z0-9_-]{1,64}$/
 const FINGERPRINT = /^[0-9a-f]{64}$/
 
-const folderDefaults = (): MacFolderConfig => ({ enabled: false, path: null, sealedId: null, sequence: 0, seen: {} })
+const folderDefaults = (): MacFolderConfig => ({ enabled: false, path: null, sealedId: null, sequence: 0, seen: {}, keepPhrase: false, sealedSecret: null })
 const defaults = (): SyncConfig => ({ version: VERSION, enabled: false, categories: { ...DEFAULT_CATEGORIES }, port: null, peers: [], macFolder: folderDefaults() })
 
 /**
@@ -105,7 +112,10 @@ const isSequence = (value: unknown): value is number => typeof value === 'number
 function readMacFolder(value: unknown, platform: PlatformId): MacFolderConfig {
   if (value === undefined) return folderDefaults()
   if (typeof value !== 'object' || value === null || Array.isArray(value)) throw new Error('the settings of the folder are not an object')
-  const { enabled, path, sealedId, sequence, seen } = value as Record<string, unknown>
+  // A file written before « keep the phrase » has neither field.
+  const { enabled, path, sealedId, sequence, seen, keepPhrase = false, sealedSecret = null } = value as Record<string, unknown>
+  if (typeof keepPhrase !== 'boolean') throw new Error('the switch of the phrase is not a boolean')
+  if (sealedSecret !== null && (typeof sealedSecret !== 'string' || sealedSecret.length > SEALED_SECRET_MAX_CHARS || !/^[A-Za-z0-9+/]+={0,2}$/.test(sealedSecret))) throw new Error('the sealed phrase is not base64')
   if (typeof enabled !== 'boolean') throw new Error('the switch of the folder is not a boolean')
   if (path !== null && !isFolderPath(path, platform)) throw new Error('the folder is not an absolute path')
   if (sealedId !== null && (typeof sealedId !== 'string' || sealedId.length > SEALED_ID_MAX_CHARS || !/^[A-Za-z0-9+/]+={0,2}$/.test(sealedId))) throw new Error('the sealed identifier is not base64')
@@ -116,7 +126,7 @@ function readMacFolder(value: unknown, platform: PlatformId): MacFolderConfig {
     if (!DEVICE_ID.test(id) || !isSequence(one)) throw new Error('a sequence seen is not valid')
     kept[id] = one
   }
-  return { enabled, path, sealedId, sequence, seen: kept }
+  return { enabled, path, sealedId, sequence, seen: kept, keepPhrase, sealedSecret: keepPhrase ? sealedSecret : null }
 }
 
 function readPeer(value: unknown): PeerRecord | null {
@@ -255,6 +265,20 @@ export class SyncStore {
 
   setMacFolderEnabled(enabled: boolean): void {
     this.change((draft) => void (draft.macFolder.enabled = enabled))
+  }
+
+  /** Off drops the sealed secret with it. */
+  setMacFolderKeepPhrase(keep: boolean): void {
+    this.change((draft) => {
+      draft.macFolder.keepPhrase = keep
+      if (!keep) draft.macFolder.sealedSecret = null
+    })
+  }
+
+  /** The sealed secret, or null. Kept only while the switch is on; throws on a text the next launch would refuse (the whole file would be set aside). */
+  setMacFolderSecret(sealed: string | null): void {
+    if (sealed !== null && (sealed.length > SEALED_SECRET_MAX_CHARS || !/^[A-Za-z0-9+/]+={0,2}$/.test(sealed))) throw new Error('not a sealed phrase')
+    this.change((draft) => void (draft.macFolder.sealedSecret = draft.macFolder.keepPhrase ? sealed : null))
   }
 
   /** The folder the dialog of the system gave. Throws on a path that is not absolute and plain. */
