@@ -314,6 +314,10 @@ export abstract class ElectronPageNavigation extends ElectronPageBase {
   loadFailure(): LoadFailure | null {
     return this.errors.loadFailure()
   }
+  documentUrl(): string {
+    return this.gone ? '' : this.webContents.mainFrame.url
+  }
+
   showsError(): boolean {
     return this.errors.showsErrorPage()
   }

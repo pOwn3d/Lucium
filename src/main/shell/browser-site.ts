@@ -22,6 +22,7 @@ import type { Page } from '../engine/types'
 import { wrapUserScript } from '@shared/userscript'
 import { userScripts } from '../userscripts'
 import { fontScript } from './boost-fonts'
+import { guardedScript, isDocumentOf } from './document-guard'
 import { animationPageOf, clearSiteFor, clearSitesFor, clearSitesWithAnimation, runAndTell, type AnimatedPage, type RunReport, type SiteDataEnvironment } from './site-data'
 import { prefersReducedMotion } from './motion'
 import { describeClearFailure, profilesToWipeOnQuit, sitesToClearOnClose, sitesToClearOnQuit, type ClearOnCloseJob } from '@shared/site-clear'
@@ -34,6 +35,15 @@ import { BrowserCapture } from './browser-capture'
 
 /** The two system preferences that force an opaque window (§ 18.2), read from Electron's nativeTheme. */
 const systemLook = (): SystemLook => ({ reduceTransparency: nativeTheme.prefersReducedTransparency, highContrast: nativeTheme.shouldUseHighContrastColors })
+
+/** The script of a Tweak of the site of `siteUrl`, run only in a document of that site (document-guard.ts). */
+function runBoostScript(page: Page, siteUrl: string, js: string): void {
+  try {
+    page.runScript(guardedScript(siteUrl, js))
+  } catch (error) {
+    console.error(`[boost] a script was not run on page ${page.id}:`, error instanceof Error ? error.message : String(error))
+  }
+}
 
 export abstract class BrowserSite extends BrowserCapture {
   // ---- floating sidebar (sidebar hidden, pointer at the left edge) ----
@@ -102,14 +112,16 @@ export abstract class BrowserSite extends BrowserCapture {
     if (!page || !tab) return
     const boosts = this.boostsFor(tab)
     const { css, scripts } = combineBoosts(boosts)
+    // A stylesheet cannot ask where it is: the document is read here. The kept address may still name the site of a page that was left.
+    const onSite = isDocumentOf(tab.url, page.documentUrl())
     // The imposed font comes first and gives way to a Tweak of the site that chose its own. It applies to private tabs too (it is a need of the person, not of a site).
     const imposed = boosts.some((boost) => fontById(boost.fontFamily)) ? '' : pageFontCss(this.store.get().settings, tab.url)
-    page.applyCss([imposed, css].filter((part) => part !== '').join('\n'))
+    page.applyCss([imposed, onSite ? css : ''].filter((part) => part !== '').join('\n'))
     const fonts = bundledFontsOf(boosts)
-    if (fonts.length > 0) void this.giveFonts(tabId, page, fonts)
+    if (onSite && fonts.length > 0) void this.giveFonts(tabId, page, fonts)
     // The Tweak's text size sets the base; the zoom the user chose (⌘+ ⌘−) comes on top of it: the site's, or the tab's own for a page that has no host.
     page.setZoom(this.pageZoomOf(tabId))
-    if (runScript) for (const script of scripts) page.runScript(script)
+    if (runScript) for (const script of scripts) runBoostScript(page, tab.url, script)
   }
 
   /**
@@ -123,7 +135,7 @@ export abstract class BrowserSite extends BrowserCapture {
     const tab = activeTab(state)
     const page = tab ? this.pages.get(tab.id) : undefined
     const preview = scriptPreview(boost, tab && page && boost ? { matches: matchesHost(boost.host, tab.url), private: tab.private === true || this.isPrivate() } : undefined, state.settings.boostsEnabled)
-    if (preview.ok) page!.runScript(preview.js)
+    if (preview.ok) runBoostScript(page!, tab!.url, preview.js)
     else console.warn(`[boost] the preview of the script of Tweak ${boostId} was not run: ${preview.reason}`)
     return { ok: preview.ok, message: scriptPreviewMessage(preview, boost) }
   }
@@ -140,11 +152,16 @@ export abstract class BrowserSite extends BrowserCapture {
     if (!page || !tab) return
     const manager = userScripts()
     for (const script of manager.matching(tab.url, this.isPrivate() || tab.private === true)) {
-      page.evaluate(wrapUserScript(script)).catch((error: unknown) => {
+      const failed = (error: unknown): void => {
         const message = error instanceof Error ? error.message : String(error)
         console.error(`[userscripts] "${script.name}" (${script.id}) failed on tab ${tabId}:`, message)
         manager.recordFailure(script.id, message)
-      })
+      }
+      try {
+        page.evaluate(guardedScript(tab.url, script.source, wrapUserScript(script))).catch(failed)
+      } catch (error) {
+        failed(error)
+      }
     }
   }
 

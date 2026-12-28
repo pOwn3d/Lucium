@@ -18,7 +18,7 @@ const tweak = (over: Partial<Boost> = {}): Boost => ({ ...cleanBoost({ id: 'b1',
 function windowWith(boost: Boost) {
   const base = createInitialState({ now: 0, newId: () => 'x' })
   let state: SidebarState = { ...base, tabs: [{ id: 't1', url: 'https://site.example/page', title: 'T' }] as SidebarState['tabs'], boosts: [boost], settings: { ...defaultSettings(), boostsEnabled: true } }
-  const page = { applyCss: vi.fn(), setZoom: vi.fn(), runScript: vi.fn(), evaluate: vi.fn(async () => undefined), reload: vi.fn() }
+  const page = { documentUrl: () => 'https://site.example/page', applyCss: vi.fn(), setZoom: vi.fn(), runScript: vi.fn(), evaluate: vi.fn(async () => undefined), reload: vi.fn() }
   const fake: ReturnType<typeof fakeBrowser> = fakeBrowser({
     store: { get: () => state },
     pages: new Map([['t1', page]]),

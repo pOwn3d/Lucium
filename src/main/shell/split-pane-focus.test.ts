@@ -24,6 +24,7 @@ function pageOf(id: string, keyboard: { in: string | null }) {
     setZoom: vi.fn(),
     applyCss: vi.fn(),
     runScript: vi.fn(),
+    documentUrl: () => '',
     focus: vi.fn()
   }
 }
