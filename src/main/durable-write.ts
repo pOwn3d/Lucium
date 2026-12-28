@@ -67,6 +67,21 @@ export function syncFolderOf(path: string, sync: (fd: number) => void = fsyncSyn
   }
 }
 
+/** `syncFolderOf` without holding the process. */
+async function syncFolderAsync(path: string): Promise<void> {
+  if (process.platform === 'win32') return
+  try {
+    const folder = await open(dirname(path), 'r')
+    try {
+      await folder.sync()
+    } finally {
+      await folder.close()
+    }
+  } catch (error) {
+    console.warn(`[persist] the folder of ${path} could not be flushed:`, error)
+  }
+}
+
 /** `renameSync` of a file written aside onto the one it replaces; holds the process while it waits for a held file (see `HELD_RENAME_WAITS_MS`). */
 export function renameOver(from: string, to: string): void {
   for (let attempt = 0; ; attempt++) {
@@ -91,7 +106,8 @@ export async function renameOverAsync(from: string, to: string, stillWanted: () 
     if (!stillWanted()) return false
     try {
       renameSync(from, to)
-      syncFolderOf(to)
+      // Flushed without holding the process: these are the timed writes.
+      await syncFolderAsync(to)
       return true
     } catch (error) {
       const ms = HELD_RENAME_WAITS_MS[attempt]
