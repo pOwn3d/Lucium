@@ -80,7 +80,7 @@ win.queryLocalFonts = function queryLocalFonts() { return Promise.resolve([{ fam
 `
 
 interface World {
-  run(plan: { scriptlets?: ScriptletCall[]; fingerprint?: FingerprintConfig | null }): void
+  run(plan: { scriptlets?: ScriptletCall[]; fingerprint?: FingerprintConfig | null; gpc?: true }): void
   eval<T = unknown>(code: string): T
   logs: Logs
 }

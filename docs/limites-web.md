@@ -118,3 +118,7 @@ LUCIUM_SMOKE_ENGINE_FACTS {"mediaKeys":{"state":"page-side-ready","detail":"sess
 |---|---|---|
 | Une page privée ne peut pas envoyer de notification : la demande est refusée sans question. Une capture d’une page privée, sans la feuille d’annotation, est copiée et non enregistrée. | Voulu : une notification reste dans le centre de notifications, une capture dans la photothèque. | Couvert par des tests unitaires. |
 | La tuile « En lecture » du système peut montrer un instant le titre et l’adresse d’une page privée dont une vidéo démarre avant que le document soit prêt. | Du moteur : la session média est annoncée par Chromium avant que le remplacement du titre soit posé (`src/main/engine/private-media.ts`). | Lu dans le code, pas mesuré : à essayer avec une vidéo en cadre à lecture automatique. |
+
+## Identité présentée aux sites
+
+Les pages voient un `User-Agent` de Chrome (version majeure du moteur, le reste à zéro), mais les « Client Hints » ne nomment que « Chromium » et aucun indice détaillé demandé par `Accept-CH` n'est envoyé. Un site qui compare les trois voit donc une signature rare, ni Chrome, ni Edge, ni Brave. Certaines connexions peuvent être refusées pour cela : les pages de connexion de Google font déjà exception et reçoivent l'identité du moteur. La part des sites qui s'en servent n'a pas été mesurée.

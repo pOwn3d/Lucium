@@ -30,6 +30,12 @@ describe('fetchSuggestions', () => {
     expect(SUGGEST_FETCH_INIT).toEqual({ cache: 'no-store', credentials: 'omit' })
   })
 
+  it('presents itself to the engine as the pages do, not under the name of the application', async () => {
+    const fetcher = answering(['arc', ['arc browser']])
+    await fetchSuggestions(DEFAULT_SEARCH_URL, 'arc', fetcher, 'Mozilla/5.0 (test) Chrome/1.0.0.0')
+    expect(fetcher).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ headers: { 'User-Agent': 'Mozilla/5.0 (test) Chrome/1.0.0.0' } }))
+  })
+
   it('does not ask for one-letter input or for an engine without suggestions', async () => {
     const fetcher = answering(['a', ['x']])
     expect(await fetchSuggestions(DEFAULT_SEARCH_URL, 'a', fetcher)).toEqual([])
