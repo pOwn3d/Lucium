@@ -815,6 +815,10 @@ export class ExtensionShims {
         // Remembered once the session exists: an attach that was refused must not leave the tab "already attached".
         this.attached.add(key)
         this.guards.set(key, guard)
+        // Chrome shows a bar as long as the attachment lasts; until Lucium has its mark on the tab, it is said when it starts.
+        const name = this.engine.listAllExtensions().find((e) => e.id === extensionId)?.name ?? extensionId
+        console.info(`[extensions] ${extensionId} attached its debugger to a tab of profile ${call.profileId}`)
+        this.browser.showToast(t('extpage.name-pilote-cette-page', { name }))
         return undefined
       }
       case 'detach':

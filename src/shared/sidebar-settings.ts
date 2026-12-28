@@ -228,7 +228,7 @@ export function reduceSettings(state: SidebarState, action: Action, ctx: Ctx): S
       // The same for the script being typed: only the editor, which always says what its field holds, changes or ends a draft.
       const saved = listed.jsDraft === undefined && previous?.jsDraft !== undefined ? { ...listed, jsDraft: previous.jsDraft } : listed
       // Who a community Tweak came from is written once, at the import: a save keeps the mark it finds and never makes one.
-      const boost = cleanBoost({ ...saved, imported: previous?.imported }, ctx.newId)
+      const boost = cleanBoost({ ...saved, imported: previous?.imported, foreignScript: previous?.foreignScript }, ctx.newId)
       if (!boost.host) return state
       const exists = state.boosts.some((b) => b.id === boost.id)
       return { ...state, boosts: exists ? state.boosts.map((b) => (b.id === boost.id ? boost : b)) : [...state.boosts, boost] }
@@ -248,7 +248,7 @@ export function reduceSettings(state: SidebarState, action: Action, ctx: Ctx): S
       const id = typeof action.id === 'string' && BOOST_ID.test(action.id) && !taken.has(action.id) ? action.id : ctx.newId()
       // A community Tweak keeps who the file says made it and when it came in: the list says so under its name, since the name is unchecked.
       const imported = community ? { at: ctx.now, author: shared.about?.author ?? '' } : undefined
-      const boost = cleanBoost({ ...shared, js, id, enabled: false, ...(imported ? { imported } : {}), ...(js.trim() !== '' ? { jsEnabled: false } : {}) }, ctx.newId)
+      const boost = cleanBoost({ ...shared, js, id, enabled: false, ...(imported ? { imported } : {}), ...(js.trim() !== '' ? { jsEnabled: false, foreignScript: true as const } : { foreignScript: undefined }) }, ctx.newId)
       if (taken.has(boost.id)) return state
       const names = new Set(state.boosts.filter((b) => b.host === boost.host).map((b) => b.name.trim().toLowerCase()))
       return { ...state, boosts: [...state.boosts, { ...boost, name: uniqueBoostName(boost.name, names) }] }

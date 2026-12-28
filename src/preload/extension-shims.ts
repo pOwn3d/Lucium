@@ -1236,6 +1236,26 @@ function mainWorldShims(namespacePermission: Readonly<Record<string, string>>, d
     }
   }
 
+  // No extension acts in a page of the Chrome Web Store, as in Chrome: its main world holds the calls that install and remove extensions. The
+  // engine restricts no address, and only the declared content scripts of a store extension are kept out of it (content-prelude.ts).
+  if (chrome.scripting && chrome.tabs && typeof chrome.tabs.get === 'function') {
+    for (const name of ['executeScript', 'insertCSS', 'removeCSS']) {
+      const native = chrome.scripting[name]
+      if (typeof native !== 'function' || native.__luciumStoreGuard) continue
+      const guarded: any = promised(async (injection: any) => {
+        const tabId = injection && injection.target && injection.target.tabId
+        // An address the extension may not read is one it has no access to: the engine judges it.
+        const tab = typeof tabId === 'number' ? await nativeCall(chrome.tabs, chrome.tabs.get, [tabId]).catch(() => undefined) : undefined
+        if (tab && typeof tab.url === 'string' && tab.url.indexOf('https://chromewebstore.google.com/') === 0) {
+          throw new Error('Cannot access contents of the page. Extension manifest must request permission to access the respective host.')
+        }
+        return nativeCall(chrome.scripting, native, [injection])
+      })
+      guarded.__luciumStoreGuard = true
+      chrome.scripting[name] = guarded
+    }
+  }
+
   // chrome.scripting for an extension with "activeTab" and no host permission: the browser refuses the script even after the click that lends the tab
   // (it is never told about the loan). When it refuses, the main process is asked: it runs the script itself in a tab the user did lend, and answers
   // with the same refusal for any other (src/shared/active-tab-script.ts).

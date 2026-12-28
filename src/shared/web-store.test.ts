@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { setLanguage } from './i18n'
-import { STORE_ORIGIN, STORE_URL, UPDATE_INTERVAL_MS, isStoreHost, isStoreOrigin, isStorePage, updateDue, updateSummary, STORE_TRUST_THRESHOLD, STORE_VERSION_REPORTED, compareChromium, versionForStore } from './web-store'
+import { STORE_ORIGIN, STORE_URL, UPDATE_INTERVAL_MS, isStoreHost, isStoreOrigin, isStorePage, updateDue, updateSummary, readUpdateAnswer, STORE_TRUST_THRESHOLD, STORE_VERSION_REPORTED, compareChromium, versionForStore } from './web-store'
 import { frenchSpaces } from './french-typography'
 
 describe('isStoreOrigin', () => {
@@ -106,5 +106,26 @@ describe('versionForStore', () => {
     expect(versionForStore('141.0.7389.0')).toBe('141.0.7389.0')
     expect(versionForStore('120.0.6099.109')).toBe('120.0.6099.109')
     expect(versionForStore('156.0.8078.48', '140.1.2.3')).toBe('140.1.2.3')
+  })
+})
+
+describe('the answer of the update service', () => {
+  const answer = (app: unknown[]) => `)]}'\n${JSON.stringify({ response: { protocol: '3.1', app } })}`
+
+  it('is unreadable on an HTTP error, without the prefix, or without a list', () => {
+    for (const [ok, body] of [[false, answer([])], [true, '{"response":{"app":[]}}'], [true, ")]}'\nnot json"], [true, ")]}'\n{}"]] as const) expect(readUpdateAnswer(ok, body).unreadable, body).toBe(true)
+  })
+
+  it('names what the store no longer offers, and keeps the entries the library can read', () => {
+    const read = readUpdateAnswer(true, answer([{ appid: 'a', status: 'ok', updatecheck: { status: 'noupdate' } }, { appid: 'b', status: 'error-unknownApplication' }, { appid: 'c', status: 'ok', updatecheck: { status: 'error-unknownApplication' } }]))
+    expect(read.unreadable).toBe(false)
+    expect(read.unlisted).toEqual(['b', 'c'])
+    expect(JSON.parse(read.body.slice(5)).response.app.map((a: { appid: string }) => a.appid)).toEqual(['a', 'c'])
+  })
+
+  it('is said in the summary of the check, instead of « everything is up to date »', () => {
+    const summary = updateSummary({ checked: 1, updated: [], waiting: [], failed: null, unlisted: ['Gone'] })
+    expect(summary).toContain('Gone')
+    expect(summary).not.toContain('tout est à jour')
   })
 })

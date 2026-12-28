@@ -33,7 +33,7 @@ import type { StateStore } from '../store'
 import { NO_BACKUPS } from '@shared/session-backups'
 import { getSessionBackups } from './backups'
 import { asideSpace } from './space-aside'
-import { parseUserScriptRequest, type UserScriptReply } from '@shared/userscript'
+import { parseUserScriptRequest, type UserScriptReply, scriptFileName } from '@shared/userscript'
 import { readScriptFile, userScripts } from '../userscripts'
 import { handleUserScriptRequest, scriptFileTooBig } from './userscripts-service'
 import { parseSpaceImageRequest } from '@shared/space-image'
@@ -274,7 +274,7 @@ export function registerFeatureIpc(ipcMain: ScopedIpc, guard: (sender: WebConten
         if (chosen.canceled || !path) return null
         try {
           const text = readScriptFile(path)
-          return text === null ? { error: scriptFileTooBig() } : { fileName: path.split('/').pop() ?? path, text }
+          return text === null ? { error: scriptFileTooBig() } : { fileName: scriptFileName(path), text }
         } catch (error) {
           console.error(`[userscripts] cannot read ${path}:`, error)
           return { error: t('feature.lecture-du-fichier-impossible', { detail: (error as Error).message ?? String(error) }) }

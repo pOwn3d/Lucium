@@ -12,6 +12,7 @@ import {
   sameScript,
   storedForm,
   userScriptMatches,
+  scriptFileName,
   wrapUserScript,
   type UserScript
 } from './userscript'
@@ -453,5 +454,37 @@ describe('parseUserScriptRequest', () => {
     for (const bad of [null, undefined, 'list', [], {}, { kind: 'other' }, { kind: 'source', id: '../etc' }, { kind: 'remove' }, { kind: 'add', text: 3 }, { kind: 'add', text: 'x'.repeat(USER_SCRIPT_MAX_BYTES + 2) }, { kind: 'set-enabled', id, enabled: 'true' }, { kind: 'set-private', id: 'x', allow: true }, { kind: '__proto__' }]) {
       expect(parseUserScriptRequest(bad), JSON.stringify(bad)?.slice(0, 40)).toBeNull()
     }
+  })
+})
+
+describe('an exclusion that cannot be applied', () => {
+  const header = (exclude: string) => `// ==UserScript==\n// @name a\n// @match https://*/*\n// @exclude ${exclude}\n// @grant none\n// ==/UserScript==\n1`
+
+  it('is refused at the import: a regular expression, or a pattern too long to be matched', () => {
+    expect(parseUserScript(header('/^https:.*bank.*/')).ok).toBe(false)
+    expect(parseUserScript(header(`https://a.example/${'x'.repeat(600)}*`)).ok).toBe(true)
+    expect(parseUserScript(header(`*a.example*${'x'.repeat(600)}`)).ok).toBe(false)
+  })
+
+  it('excludes the page when it was kept by an earlier version', () => {
+    const kept = { enabled: true, allowPrivate: false, matches: ['https://*/*'], excludes: ['*'.repeat(600)] }
+    expect(userScriptMatches(kept, 'https://a.example/', false)).toBe(false)
+  })
+})
+
+describe('the sites of the sensitive list', () => {
+  it.each(['https://mail.google.com/', 'https://web.whatsapp.com/', 'https://www.impots.gouv.fr/', 'https://app.boursorama.com/'])('run no user script (%s)', (url) => {
+    expect(isSensitiveUrl(url)).toBe(true)
+  })
+
+  it('leave a parent of a listed host free', () => {
+    expect(isSensitiveUrl('https://www.google.com/search')).toBe(false)
+  })
+})
+
+describe('scriptFileName', () => {
+  it('drops the folders of either system', () => {
+    expect(scriptFileName('C:\\Users\\someone\\Downloads\\x.user.js')).toBe('x.user.js')
+    expect(scriptFileName('/Users/someone/x.user.js')).toBe('x.user.js')
   })
 })

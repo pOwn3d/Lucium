@@ -53,6 +53,7 @@ La feuille montre tout avant que quoi que ce soit n'arrive : le nom, l'auteur (�
 
 - **Elle arrive désactivée.** L'interrupteur « Activer » de la feuille est coupé ; ouvrir un fichier ne l'allume jamais. Vous l'allumez, ou non, après avoir lu.
 - **Ce qu'un tel fichier peut contenir** : du CSS et des réglages, pour un seul site, jusqu'à 200 Ko. Un fichier avec du JavaScript, une adresse à charger (`url()`, `@import`, une police distante) ou plusieurs sites est refusé, avec la raison dite en une phrase.
+- **Ce refus vaut pour le dépôt et le double-clic.** Un lien `lucboost1_…` collé et « Importer une Retouche… » acceptent du JavaScript : la Retouche arrive désactivée, son script aussi, et ce script ne s'exécutera sur aucune page sensible (liste des sites sensibles, adresse de connexion ou de paiement, page à champ de mot de passe ou de carte au lancement).
 - **Rien ne sort de votre Mac.** Lucium lit le fichier sur le disque ; il ne contacte aucun serveur, il n'y a pas de compte et il ne lit aucune galerie : le bouton « Ouvrir la galerie » ouvre seulement une page du site dans un onglet.
 - Une Retouche importée est marquée dans la liste : « Importée le … · par …, non vérifié ». Elle se supprime depuis son menu.
 

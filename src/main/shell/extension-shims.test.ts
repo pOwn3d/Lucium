@@ -113,6 +113,7 @@ function rig(): Rig {
     listTabTargets: () => [],
     dispatch: () => {},
     openSidePanel,
+    showToast: vi.fn(),
     browserOfWindow: () => target,
     windowId: () => 1,
     target
@@ -150,6 +151,12 @@ describe('chrome.debugger: where it may attach', () => {
     expect(allow('chrome-error://chromewebdata/')).toBe(false)
     // The page of the Chrome Web Store is the one place a debugger could press "install" with.
     expect(allow('https://chromewebstore.google.com/detail/outil/abcdefghijklmnopabcdefghijklmnop')).toBe(false)
+  })
+
+  it('says which extension drives the page, when it attaches', async () => {
+    const r = rig()
+    await call(r, 'debugger', 'attach', [{ tabId: 7 }, '1.3'])
+    expect((r.browser as unknown as { showToast: ReturnType<typeof vi.fn> }).showToast).toHaveBeenCalledWith(expect.stringContaining('débogueur'))
   })
 
   it('does not leave a tab "already attached" after an attach the page refused', async () => {

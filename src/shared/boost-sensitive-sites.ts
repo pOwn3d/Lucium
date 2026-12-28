@@ -45,6 +45,12 @@ export function isSensitiveHost(host: string, list: readonly string[] = LISTED):
   })
 }
 
+/** True when the host is a listed domain or one of its subdomains: the pages a script of someone else never runs on. */
+export function isListedHost(host: string): boolean {
+  const name = bare(normalizeHost(host))
+  return name !== '' && LISTED.some((listed) => name === bare(listed) || name.endsWith(`.${bare(listed)}`))
+}
+
 /** True when a Tweak targets every site (`*`) or more than {@link BROAD_TWEAK_SITE_LIMIT} sites. */
 export function isBroadTweakTarget(sites: readonly string[]): boolean {
   return sites.includes('*') || sites.length > BROAD_TWEAK_SITE_LIMIT

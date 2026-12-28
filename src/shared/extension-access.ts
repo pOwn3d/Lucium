@@ -32,9 +32,11 @@ export interface GlobLimits {
   maxPattern: number
   maxText: number
   maxSteps: number
+  /** What a match that was given up answers. False unless the caller is refusing something: an exclusion that cannot be judged excludes. */
+  beyond?: boolean
 }
 
-const DEFAULT_GLOB_LIMITS: GlobLimits = { maxPattern: 512, maxText: 8192, maxSteps: 200_000 }
+export const DEFAULT_GLOB_LIMITS: GlobLimits = { maxPattern: 512, maxText: 8192, maxSteps: 200_000 }
 
 /**
  * `*` matches any run of characters, everything else is literal (the way the extension platform matches a title pattern, and how the extension
@@ -43,14 +45,15 @@ const DEFAULT_GLOB_LIMITS: GlobLimits = { maxPattern: 512, maxText: 8192, maxSte
  * needs more steps than allowed, does not match.
  */
 export function globMatch(pattern: string, text: string, limits: GlobLimits = DEFAULT_GLOB_LIMITS): boolean {
-  if (pattern.length > limits.maxPattern || text.length > limits.maxText) return false
+  const beyond = limits.beyond === true
+  if (pattern.length > limits.maxPattern || text.length > limits.maxText) return beyond
   let p = 0
   let t = 0
   let star = -1
   let mark = 0
   let steps = 0
   while (t < text.length) {
-    if (++steps > limits.maxSteps) return false
+    if (++steps > limits.maxSteps) return beyond
     if (p < pattern.length && pattern[p] === '*') {
       star = p++
       mark = t

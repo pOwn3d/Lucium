@@ -8,8 +8,9 @@
 // password pages that their address gives away are not touched (a list of hosts and of words, not a proof: a page of that kind under an
 // address that says nothing is run like any other), and a private window runs nothing unless the user allowed that script there.
 
+import { isListedHost } from './boost-sensitive-sites'
 import { hiddenCharacterLine, unreadableCode, type UnreadableCode } from './boost-css'
-import { globMatch, isMatchPattern, matchPattern } from './extension-access'
+import { globMatch, isMatchPattern, matchPattern, DEFAULT_GLOB_LIMITS } from './extension-access'
 import { t, type MessageKey } from './i18n'
 import { isRecord } from './record'
 
@@ -165,6 +166,8 @@ export function parseUserScript(source: unknown): ParsedUserScript {
       case 'exclude':
       case 'exclude-match': {
         const pattern = clean(value, PATTERN_MAX)
+        // An exclusion that would never match must not be shown as « Sauf : … »: the script is refused, it is not run where it says it will not.
+        if (pattern && !isMatchPattern(pattern) && (pattern.length > DEFAULT_GLOB_LIMITS.maxPattern || /^\/.*\/[a-z]*$/.test(pattern))) return { ok: false, error: t('userscript.exclude-pattern-ne-peut-pas-etre-applique', { pattern: pattern.slice(0, 80) }) }
         if (pattern && !excludes.includes(pattern)) excludes.push(pattern)
         break
       }
@@ -261,6 +264,8 @@ export function isSensitiveUrl(url: string): boolean {
   if (host === '') return true
   if (SENSITIVE_HOSTS.some((sensitive) => host === sensitive || host.endsWith(`.${sensitive}`))) return true
   if (host.endsWith('.bank')) return true
+  // Banks, mail, health, administrations and password managers: the list the shared Tweaks are warned about, so that both features agree.
+  if (isListedHost(host)) return true
   // `www.login.example.com` is `login.example.com` with the label every site may put in front.
   const labels = host.replace(/^www\./, '').split('.')
   // Two labels count as well (login.gov): a host that is only a name and a suffix can be a sign-in site as much as a subdomain can.
@@ -270,7 +275,7 @@ export function isSensitiveUrl(url: string): boolean {
 }
 
 /** A pattern can be a match pattern or, for `@exclude`, a glob over the whole address. */
-const patternHits = (pattern: string, url: string): boolean => (isMatchPattern(pattern) ? matchPattern(pattern, url) : globMatch(pattern, url))
+const excludeHits = (pattern: string, url: string): boolean => (isMatchPattern(pattern) ? matchPattern(pattern, url) : globMatch(pattern, url, { ...DEFAULT_GLOB_LIMITS, beyond: true }))
 
 /** Whether the script runs on this page: switched on, allowed in this kind of window, a page it matches and none it excludes, not a sensitive one. */
 export function userScriptMatches(script: Pick<UserScript, 'enabled' | 'allowPrivate' | 'matches' | 'excludes'>, url: string, inPrivateWindow: boolean): boolean {
@@ -278,7 +283,7 @@ export function userScriptMatches(script: Pick<UserScript, 'enabled' | 'allowPri
   if (inPrivateWindow && !script.allowPrivate) return false
   if (isSensitiveUrl(url)) return false
   if (!script.matches.some((pattern) => matchPattern(pattern, url))) return false
-  return !script.excludes.some((pattern) => patternHits(pattern, url))
+  return !script.excludes.some((pattern) => excludeHits(pattern, url))
 }
 
 // ---------- running ----------
@@ -401,3 +406,6 @@ export function parseUserScriptRequest(raw: unknown): UserScriptRequest | null {
       return null
   }
 }
+
+/** The name of the file of an imported script, without its folders, whichever way the system writes them. */
+export const scriptFileName = (path: string): string => path.split(/[\\/]/).pop() || path
