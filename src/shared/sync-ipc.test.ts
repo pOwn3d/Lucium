@@ -95,6 +95,8 @@ describe('parseSyncRequest: the folder of the Macs', () => {
       { kind: 'folder-passphrase', passphrase: phrase, confirmation: null },
       { kind: 'folder-passphrase', passphrase: phrase, confirmation: phrase },
       { kind: 'folder-forget' },
+      { kind: 'folder-keep-phrase', on: true },
+      { kind: 'folder-keep-phrase', on: false },
       { kind: 'folder-new-identity' },
       { kind: 'folder-read' }
     ]) expect(parseSyncRequest(request)).toEqual(request)
@@ -114,6 +116,9 @@ describe('parseSyncRequest: the folder of the Macs', () => {
       { kind: 'folder-passphrase', passphrase: phrase, confirmation: `${phrase}!` },
       { kind: 'folder-passphrase', passphrase: phrase, confirmation: null, extra: 1 },
       { kind: 'folder-forget', id: 'a' },
+      { kind: 'folder-keep-phrase' },
+      { kind: 'folder-keep-phrase', on: 'yes' },
+      { kind: 'folder-keep-phrase', on: true, passphrase: phrase },
       { kind: 'folder-new-identity', id: 'a' },
       { kind: 'folder-read', path: '/tmp' }
     ]) expect(parseSyncRequest(request), JSON.stringify(request).slice(0, 80)).toBeNull()

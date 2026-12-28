@@ -19,7 +19,7 @@
 | Le moteur de fusion existe-t-il ? | **Oui**, et il ne dépend d'aucun réseau : `mergeSnapshots` est une fonction pure (`src/shared/sync-merge.ts:194`), déjà jouée contre les mêmes vecteurs en TypeScript et en Swift. La séance, elle, est liée à un canal (`src/main/sync/session.ts:328`) : c'est le seul morceau à extraire |
 | Y a-t-il un point qui touche un principe ? | **Oui, un : l'iCloud Drive.** Si la personne met le dossier dans iCloud Drive, le fichier (chiffré avant d'y entrer) passe par un service d'une entreprise. `docs/ios.md` §13 exclut « iCloud / CloudKit compris » pour la synchronisation iPhone. La question est posée au chef au §8 (Q1) ; l'étude propose une réponse, mais ne la tranche pas |
 | Qu'est-ce qui ne se synchronise jamais ? | Les mots de passe, les cookies et sessions des sites, l'historique, les extensions et leurs réglages, les Retouches et scripts, les verrous, les réglages de réseau et de mise à jour : §3 |
-| Et la phrase secrète ? | **Jamais écrite sur le disque.** Elle est demandée, ou gardée en mémoire jusqu'à la fermeture de Lucium si la personne le choisit (§8, Q2) |
+| Et la phrase secrète ? | **Jamais écrite en clair.** Gardée en mémoire jusqu'au verrouillage ou à la fermeture ; depuis la décision du 28 décembre 2026, un interrupteur éteint par défaut permet de la garder scellée par le trousseau (`synchronisation.md` §33) |
 
 ## 2. Ce qui existe déjà, et ce que cela change
 
@@ -156,6 +156,7 @@ La fusion est la même et les marques sont celles du Mac : un changement venu d'
 - **Suite (21/12) : le code d'appairage décrit dans `synchronisation.md` §33.5 est cette phrase générée.** Il remplace la phrase saisie pour un groupe neuf ; la phrase reste pour un groupe qui en a déjà une.
 - Pour la synchronisation, l'étude recommande une phrase **générée par Lucium** (groupes de caractères comme le code à saisir de l'appairage, `synchronisation.md` §4.3), à recopier sur l'autre Mac, ou une phrase de la personne d'au moins 12 caractères : le fichier restera dans un dossier qu'un tiers peut copier, et les 8 caractères de `PASSPHRASE_MIN` (`export-crypto.ts:38`) sont un minimum pour un fichier qu'on garde chez soi.
 - Elle n'est dans aucun fichier : ni `sync.json`, ni les bases, ni un journal (`export-crypto.ts:14`, `export-file.ts:157` ne journalisent que le genre d'erreur). Deux façons de s'en servir, à trancher (Q2) : la redemander à chaque lecture (pas d'automatisme) ou la garder **en mémoire seulement** jusqu'à la fermeture de Lucium, effacée au verrouillage.
+- **Suite (28/12)** : la personne peut aussi demander à la garder scellée par le trousseau (interrupteur éteint par défaut) ; `sync.json` n'en tient alors que la forme scellée (`synchronisation.md` §33).
 
 ## 6. Scénario de conflit, pas à pas : le même onglet épinglé change sur deux Mac
 

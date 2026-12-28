@@ -47,6 +47,8 @@ export type SyncRequest =
   /** `confirmation` null: this Mac joins a group. A string (the phrase typed again, equal to it): a new group starts in the folder. */
   | { kind: 'folder-passphrase'; passphrase: string; confirmation: string | null }
   | { kind: 'folder-forget' }
+  /** « Keep the phrase » in the keychain of this machine (off by default). */
+  | { kind: 'folder-keep-phrase'; on: boolean }
   | { kind: 'folder-new-identity' }
   /** Reads the folder now: « Réessayer maintenant » after a failed reading. */
   | { kind: 'folder-read' }
@@ -131,6 +133,9 @@ export interface FolderView {
   hasPassphrase: boolean
   /** The group of this Mac is sealed with a code Lucium drew (never the code itself: a yes or no). */
   hasCode: boolean
+  /** The person asked to keep the phrase in the keychain; `phraseKept`: it is sealed there now. */
+  keepPhrase: boolean
+  phraseKept: boolean
   /** The milliseconds before a code may be tried again after too many wrong ones, or null. */
   codeLockedMs: number | null
   ownFile: string | null
@@ -265,6 +270,7 @@ export function parseSyncRequest(raw: unknown): SyncRequest | null {
       const passphrase = own('passphrase')
       return hasOnly(request, ['kind', 'code', 'passphrase']) && isCodeText(code) && (passphrase === null || isFolderPhrase(passphrase)) ? { kind, code, passphrase } : null
     }
+    case 'folder-keep-phrase':
     case 'folder-enable':
       return hasOnly(request, ['kind', 'on']) && typeof own('on') === 'boolean' ? { kind, on: own('on') as boolean } : null
     case 'folder-passphrase': {

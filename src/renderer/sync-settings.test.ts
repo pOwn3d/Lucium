@@ -514,6 +514,8 @@ describe('between the Macs, through a folder', () => {
     path: null,
     hasPassphrase: false,
     hasCode: false,
+    keepPhrase: false,
+    phraseKept: false,
     codeLockedMs: null,
     ownFile: null,
     status: { state: 'off', read: 0, unreadable: 0, notDownloaded: 0, oldVersions: 0, files: [], wrote: false, at: null, ...state },
@@ -805,6 +807,26 @@ describe('between the Macs, through a folder', () => {
     await click(button(page, t('sync.folder-leave-button')))
     const kinds = b.requests.filter((request) => request.kind.startsWith('folder-')).map((request) => request.kind)
     expect(kinds.slice(-2)).toEqual(['folder-forget', 'folder-enable'])
+  })
+
+  it('running: « keep the phrase » is unticked by default and sends the switch', async () => {
+    const b = folderBridge(() => view({ enabled: true, path: '/d', hasPassphrase: true }, { state: 'ok', at: 1 }))
+    const page = await openPage('#files/sync')
+    const keep = page.querySelector<HTMLInputElement>(`main input[aria-label="${t('sync.folder-keep-phrase')}"]`)!
+    expect(keep.checked).toBe(false)
+    expect(textOf(page)).toContain(textOf({ textContent: t('sync.folder-passphrase-held') } as Element))
+    expect(textOf(page)).not.toContain(textOf({ textContent: t('sync.folder-keep-phrase-failed') } as Element))
+    await click(keep)
+    expect(b.requests).toContainEqual({ kind: 'folder-keep-phrase', on: true })
+  })
+
+  it.each([
+    [true, 'sync.folder-passphrase-kept'],
+    [false, 'sync.folder-keep-phrase-failed']
+  ] as const)('running with the switch on, says whether the phrase is kept (%s)', async (phraseKept, key) => {
+    folderBridge(() => view({ enabled: true, path: '/d', hasPassphrase: true, keepPhrase: true, phraseKept }, { state: 'ok', at: 1 }))
+    const page = await openPage('#files/sync')
+    expect(textOf(page)).toContain(textOf({ textContent: t(key) } as Element))
   })
 
   it('groups a code by four, with spaces to read it and dashes to copy it', () => {

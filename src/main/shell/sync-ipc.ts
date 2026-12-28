@@ -58,8 +58,11 @@ async function handleFolderRequest({ sync, choose }: FolderDeps, request: Folder
       // Starts the reading; the page asks where it stands every second.
       sync.setPassphrase(request.passphrase, { create: request.confirmation !== null })
       break
+    case 'folder-keep-phrase':
+      sync.setKeepPhrase(request.on)
+      break
     case 'folder-forget':
-      sync.forgetPassphrase()
+      sync.forgetSecret()
       await sync.readNow()
       break
     case 'folder-new-identity':

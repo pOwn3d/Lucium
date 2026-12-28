@@ -88,6 +88,8 @@ class Mac {
   limits: Partial<MacSyncLimits> | undefined = undefined
   /** Called while this Mac seals its file (before the key is derived): a test locks the application there. */
   duringSeal: (() => void) | null = null
+  /** The keychain refuses to seal. */
+  sealRefused = false
 
   constructor(
     public id: string,
@@ -107,7 +109,10 @@ class Mac {
       stateHeld,
       store: this.store,
       // The keychain of the machine as it is at each call: a test changes `machine` while a key is being derived.
-      box: { available: () => true, seal: (plain) => keychainOf(this.machine).seal(plain), open: (sealed) => keychainOf(this.machine).open(sealed) },
+      box: { available: () => true, seal: (plain) => {
+        if (this.sealRefused) throw new Error('refused')
+        return keychainOf(this.machine).seal(plain)
+      }, open: (sealed) => keychainOf(this.machine).open(sealed) },
       host: {
         state: () => this.state,
         apply: (patch) => {
@@ -207,7 +212,7 @@ describe('off by default: nothing is read, written or listed', () => {
     const { folder } = sharedFolder()
     const fs = spyFs()
     const mac = new Mac('mac-a', {}, folder, 'mac-a', fs)
-    expect(mac.store.macFolder()).toEqual({ enabled: false, path: null, sealedId: null, sequence: 0, seen: {} })
+    expect(mac.store.macFolder()).toEqual({ enabled: false, path: null, sealedId: null, sequence: 0, seen: {}, keepPhrase: false, sealedSecret: null })
     mac.folder.start()
     mac.folder.setPassphrase(PHRASE, { create: true })
     await mac.folder.chooseFolder(async () => folder)
@@ -1427,5 +1432,114 @@ describe('a Mac whose state could not be read (card 2231)', () => {
     expect(readdirSync(folder).sort()).toEqual(files)
     expect(a.state.tabs).toEqual([])
     takePersistenceNotices()
+  })
+})
+
+describe('the phrase kept in the keychain (off by default)', () => {
+  const sealedOf = (mac: Mac): string | null => mac.store.macFolder().sealedSecret
+  /** The same Mac after Lucium was quit and started again: the memory is gone, the disk and the keychain stay. */
+  const relaunch = async (mac: Mac): Promise<FolderStatus> => {
+    mac.folder.dispose()
+    mac.folder = mac.make()
+    mac.folder.start()
+    return mac.folder.readNow()
+  }
+
+  it('is not on the disk until the person asks: a launch asks for the phrase again', async () => {
+    const { folder } = sharedFolder()
+    const a = new Mac('mac-a', {}, folder)
+    await a.join({ create: true })
+    expect(a.folder.view()).toMatchObject({ keepPhrase: false, phraseKept: false })
+    expect(sealedOf(a)).toBeNull()
+    expect((await relaunch(a)).state).toBe('no-passphrase')
+  })
+
+  it('on, comes back after a launch and after a lock, sealed by the keychain and never in clear', async () => {
+    const { folder } = sharedFolder()
+    const a = new Mac('mac-a', {}, folder)
+    await a.join({ create: true })
+    a.folder.setKeepPhrase(true)
+    expect(a.folder.view()).toMatchObject({ keepPhrase: true, phraseKept: true })
+    const disk = readFileSync(join(a.data, 'sync.json'), 'utf8')
+    expect(disk).not.toContain(PHRASE)
+    expect(disk).not.toContain(Buffer.from(PHRASE).toString('base64').slice(0, 24))
+    a.appLocked = true
+    a.folder.lockChanged(true)
+    expect(a.folder.hasPassphrase()).toBe(false)
+    // Still locked: the keychain is not read back.
+    await a.read(NOW + 1000)
+    expect(a.folder.hasPassphrase()).toBe(false)
+    a.appLocked = false
+    a.folder.lockChanged(false)
+    expect((await a.read(NOW + 2000)).state).toBe('ok')
+    expect((await relaunch(a)).state).toBe('ok')
+    expect(logged.join('\n')).not.toContain(PHRASE)
+  })
+
+  it('brings back a code and its phrase, and a new code at once', async () => {
+    const { folder } = sharedFolder()
+    const a = new Mac('mac-a', {}, folder)
+    a.folder.start()
+    a.folder.setEnabled(true)
+    await a.folder.chooseFolder(async () => folder)
+    a.folder.setKeepPhrase(true)
+    const code = await a.folder.startGroup(PHRASE)
+    expect((await relaunch(a)).state).toBe('ok')
+    expect(a.folder.shownCode()).toBe(code)
+    const next = a.folder.rotateCode()
+    // Quit before the reading that writes with the new code.
+    a.folder.dispose()
+    a.folder = a.make()
+    a.folder.start()
+    await a.folder.readNow()
+    expect(a.folder.shownCode()).toBe(next)
+  })
+
+  it('keeps only a phrase that opened the group: a typo is not sealed over the good one', async () => {
+    const { folder } = sharedFolder()
+    const a = new Mac('mac-a', {}, folder)
+    const b = new Mac('mac-b', {}, folder)
+    await a.join({ create: true })
+    b.folder.start()
+    b.folder.setEnabled(true)
+    await b.folder.chooseFolder(async () => folder)
+    b.folder.setKeepPhrase(true)
+    b.folder.setPassphrase(OTHER_PHRASE, { create: false })
+    expect((await b.folder.readNow()).state).toBe('not-joined')
+    expect(sealedOf(b)).toBeNull()
+  })
+
+  it.each([
+    ['the switch goes off', (mac: Mac) => mac.folder.setKeepPhrase(false)],
+    ['the person forgets the phrase', (mac: Mac) => mac.folder.forgetSecret()]
+  ])('is dropped from the disk when %s', async (_case, drop) => {
+    const { folder } = sharedFolder()
+    const a = new Mac('mac-a', {}, folder)
+    await a.join({ create: true })
+    a.folder.setKeepPhrase(true)
+    drop(a)
+    expect(sealedOf(a)).toBeNull()
+    expect((await relaunch(a)).state).toBe('no-passphrase')
+  })
+
+  it('that the keychain cannot open leaves the page asking for it, with a line in the log that does not quote it', async () => {
+    const { folder } = sharedFolder()
+    const a = new Mac('mac-a', {}, folder)
+    await a.join({ create: true })
+    a.folder.setKeepPhrase(true)
+    a.store.setMacFolderSecret(keychainOf('mac-a').seal(Buffer.from(`not json ${PHRASE}`)).toString('base64'))
+    expect((await relaunch(a)).state).toBe('no-passphrase')
+    expect(logged.join('\n')).toContain('the phrase kept in the keychain cannot be read back')
+    expect(logged.join('\n')).not.toContain(PHRASE)
+  })
+
+  it('that the keychain refuses to seal is not said as kept', async () => {
+    const { folder } = sharedFolder()
+    const a = new Mac('mac-a', {}, folder)
+    await a.join({ create: true })
+    a.sealRefused = true
+    a.folder.setKeepPhrase(true)
+    expect(a.folder.view()).toMatchObject({ keepPhrase: true, phraseKept: false })
+    expect(logged.join('\n')).toContain('the keychain did not seal the phrase')
   })
 })

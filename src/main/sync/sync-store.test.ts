@@ -200,12 +200,25 @@ describe('SyncStore: a file that is not one of ours', () => {
 })
 
 describe('SyncStore: the shared folder of the Macs', () => {
+  it('seals the phrase only while its switch is on, and drops it with the switch', () => {
+    const path = join(tempDir('lucium-sync-store-'), 'sync.json')
+    const store = new SyncStore(path)
+    store.setMacFolderSecret('c2VhbGVk')
+    expect(store.macFolder()).toMatchObject({ keepPhrase: false, sealedSecret: null })
+    store.setMacFolderKeepPhrase(true)
+    store.setMacFolderSecret('c2VhbGVk')
+    expect(new SyncStore(path).macFolder()).toMatchObject({ keepPhrase: true, sealedSecret: 'c2VhbGVk' })
+    expect(() => store.setMacFolderSecret('in clear, not base64')).toThrow()
+    store.setMacFolderKeepPhrase(false)
+    expect(new SyncStore(path).macFolder()).toMatchObject({ keepPhrase: false, sealedSecret: null })
+  })
+
   it('is OFF with no folder, no identifier and no sequence by default, and keeps what is set across a restart', () => {
     const { path } = fresh()
     // A path of this system: the dialog gives a drive path on Windows, where a POSIX one is not absolute.
     const folder = process.platform === 'win32' ? 'C:\\Users\\example\\Dossier partagé' : '/Users/example/Dossier partagé'
     const store = new SyncStore(path)
-    expect(store.macFolder()).toEqual({ enabled: false, path: null, sealedId: null, sequence: 0, seen: {} })
+    expect(store.macFolder()).toEqual({ enabled: false, path: null, sealedId: null, sequence: 0, seen: {}, keepPhrase: false, sealedSecret: null })
     store.setMacFolderEnabled(true)
     store.setMacFolderPath(folder)
     store.setMacFolderIdentity('c2VhbGVk')
@@ -213,7 +226,7 @@ describe('SyncStore: the shared folder of the Macs', () => {
     store.recordMacFolderWritten(2)
     store.recordMacFolderSeen('mac-b', 7)
     store.recordMacFolderSeen('mac-b', 5)
-    expect(new SyncStore(path).macFolder()).toEqual({ enabled: true, path: folder, sealedId: 'c2VhbGVk', sequence: 3, seen: { 'mac-b': 7 } })
+    expect(new SyncStore(path).macFolder()).toEqual({ enabled: true, path: folder, sealedId: 'c2VhbGVk', sequence: 3, seen: { 'mac-b': 7 }, keepPhrase: false, sealedSecret: null })
     // A new identifier starts its own sequence.
     store.setMacFolderIdentity('YXV0cmU=')
     expect(store.macFolder().sequence).toBe(0)
@@ -270,6 +283,8 @@ describe('SyncStore: the shared folder of the Macs', () => {
     ['a Mac seen with a name that is not one', (written: Record<string, unknown>) => ({ ...written, seen: { '../x': 1 } })],
     ['a negative sequence', (written: Record<string, unknown>) => ({ ...written, sequence: -1 })],
     ['an identifier that is not base64', (written: Record<string, unknown>) => ({ ...written, sealedId: 'pas du base64 !' })],
+    ['a phrase switch that is a word', (written: Record<string, unknown>) => ({ ...written, keepPhrase: 'oui' })],
+    ['a sealed phrase that is not base64', (written: Record<string, unknown>) => ({ ...written, keepPhrase: true, sealedSecret: 'en clair !' })],
     ['settings that are a list', () => []]
   ])('moves the file aside and starts again OFF, and does not reset the settings of the folder on its own, for %s', (_name, damage) => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => undefined)
@@ -283,7 +298,7 @@ describe('SyncStore: the shared folder of the Macs', () => {
     const damaged = damage(written.macFolder)
     writeFileSync(path, JSON.stringify({ ...written, macFolder: damaged }))
     const again = new SyncStore(path)
-    expect(again.macFolder()).toEqual({ enabled: false, path: null, sealedId: null, sequence: 0, seen: {} })
+    expect(again.macFolder()).toEqual({ enabled: false, path: null, sealedId: null, sequence: 0, seen: {}, keepPhrase: false, sealedSecret: null })
     // Not silently: the file as it was (what it held of the identifier and of the Macs seen) is kept beside, and the log says why.
     expect(existsSync(path)).toBe(false)
     const aside = readdirSync(dir).filter((name) => name.startsWith('sync.json'))

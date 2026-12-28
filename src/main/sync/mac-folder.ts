@@ -10,11 +10,13 @@
 // - §7 abuse 3: a file whose sequence is below the last one taken from that Mac is « an old version » and nothing of it is taken; a file under this Mac's own name with a
 //   sequence above the last one this Mac wrote is a clone (a copied profile that kept the identity): this Mac stops writing and says so. The identifier is sealed by the
 //   keychain (secret-box.ts): a profile copied to another Mac does not bring it, and that Mac reads and writes nothing until the person asks for a new identity.
-// - §5.6: the passphrase is in memory only (decision Q2), forgotten at the lock and at the quit; never in sync.json, a status, a log line or an error message. A Mac writes
+// - §5.6: the passphrase is in memory, forgotten at the lock and at the quit; never in a status, a log line or an error message. It reaches the disk only when the person turned
+//   « keep the phrase » on (OFF by default, decision of 28 December 2026): then it is sealed by the keychain (secret-box.ts) in sync.json, only once it opened the group, read back
+//   after a launch or an unlock, and dropped when the switch goes off, the person forgets the phrase or leaves the group. A Mac writes
 //   only once its phrase has opened a file of the group (one of another Mac, or its own), or when the person creates the group in an empty folder: a typo does not make a
 //   second group that hears nobody.
 // - The pairing code (docs/synchronisation.md §33.5, folder-code.ts), drawn by Lucium, and the phrase the person typed with it seal the group together (`folderSecret`); both are
-//   held like the passphrase in memory only: never in sync.json, a status, a view, a log line or an error message. After `MAX_INVALID_PROOFS` wrong codes the Mac refuses new tries for `REFUSAL_MS` (memory only: a restart resets it, and it slows
+//   held like the passphrase: never in clear in sync.json, and never in a status, a view, a log line or an error message. After `MAX_INVALID_PROOFS` wrong codes the Mac refuses new tries for `REFUSAL_MS` (memory only: a restart resets it, and it slows
 //   down the page, not a person who holds a copy of a file: that is the 128 bits' business).
 // - The scrypt of a file (≈ 0.3 s, 128 MiB) is paid only when its bytes changed since the last reading, one file at a time.
 // - Every change of the state goes through the patch of the synchronisation (`sync/apply`, the reducer), as for a session with the iPhone.
@@ -164,8 +166,8 @@ const realTimers: FolderTimers = {
 }
 
 export interface MacFolderPorts {
-  store: Pick<SyncStore, 'macFolder' | 'setMacFolderEnabled' | 'setMacFolderPath' | 'setMacFolderIdentity' | 'recordMacFolderWritten' | 'recordMacFolderSeen'>
-  /** Seals the identifier of this Mac for the folder (safeStorage on the Mac). */
+  store: Pick<SyncStore, 'macFolder' | 'setMacFolderEnabled' | 'setMacFolderKeepPhrase' | 'setMacFolderSecret' | 'setMacFolderPath' | 'setMacFolderIdentity' | 'recordMacFolderWritten' | 'recordMacFolderSeen'>
+  /** Seals the identifier of this Mac for the folder, and the phrase when the person asks to keep it (safeStorage on the Mac). */
   box: SecretBox
   /** The state of the normal windows; `apply` writes the patch of the synchronisation. */
   host: SessionHost
@@ -186,6 +188,20 @@ export interface MacFolderPorts {
   /** The tests pass a cheap key derivation and smaller bounds. */
   seal?: SealOptions
   limits?: Partial<MacSyncLimits>
+}
+
+/** What is sealed to keep the group's secret: the code and its phrase, or the phrase of a group that has no code. */
+type HeldSecret = { code: string; phrase: string | null } | { code: null; passphrase: string }
+
+/** The secret a sealed text holds. Throws on anything else: what the keychain gives back is read like any other input. */
+function readHeldSecret(text: string): { passphrase: string; code: string | null; phrase: string | null } {
+  const held = JSON.parse(text) as Record<string, unknown>
+  const { code, phrase, passphrase } = held
+  if (typeof code === 'string' && readFolderCode(code) === code && (phrase === null || typeof phrase === 'string')) {
+    return { passphrase: folderSecret(code, phrase === null ? null : checkMacSyncPassphrase(phrase)), code, phrase }
+  }
+  if (code === null && typeof passphrase === 'string') return { passphrase: checkMacSyncPassphrase(passphrase), code: null, phrase: null }
+  throw new Error('the sealed secret is not one')
 }
 
 const sha = (bytes: Buffer | string): string => createHash('sha256').update(bytes).digest('hex')
@@ -230,6 +246,10 @@ export class MacFolderSync {
   private running: Promise<FolderStatus> | null = null
   /** The identifier that cannot be opened was said in the log (once, not at every reading). */
   private unreadableSaid = false
+  /** The secret the keychain holds sealed, as it was before sealing: an unchanged one is not sealed again at every reading. */
+  private sealedText: string | null = null
+  /** A sealed secret that cannot be opened was said in the log (once, not at every reading). */
+  private secretSaid = false
   private again = false
   /** Readings that failed in a row (card 2019); a reading that goes through, another folder or phrase, or the switch starts again from zero. */
   private failures = 0
@@ -263,6 +283,8 @@ export class MacFolderSync {
       path: config.path,
       hasPassphrase: this.hasPassphrase(),
       hasCode: this.code !== null && this.passphrase !== null,
+      keepPhrase: config.keepPhrase,
+      phraseKept: config.sealedSecret !== null,
       codeLockedMs: this.ports.now() < this.codeLockedUntil ? this.codeLockedUntil - this.ports.now() : null,
       ownFile: identity?.kind === 'ok' ? folderFileName(identity.id) : null,
       status: this.status(),
@@ -366,6 +388,8 @@ export class MacFolderSync {
     this.creating = false
     // `proven` stays: this Mac is a member, and its new file is what the others will open with the new code.
     this.forgetFiles()
+    // At once: a quit before the next reading must not bring the old code back.
+    this.keep()
     if (this.started && this.ports.store.macFolder().enabled) this.trigger()
     return code
   }
@@ -383,8 +407,25 @@ export class MacFolderSync {
     this.phrase = phrase
   }
 
-  /** Forgets the passphrase (the person asked, the application locked, Lucium quits). Nothing is read or written until it is given again. */
+  /** The switch « keep the phrase »: on, the secret that opened the group is sealed now or at the reading that proves it; off, the sealed one is dropped. */
+  setKeepPhrase(keep: boolean): void {
+    this.ports.store.setMacFolderKeepPhrase(keep)
+    this.sealedText = null
+    if (keep) this.keep()
+  }
+
+  /** The person asked to forget (or leaves the group): from memory and from the disk, and the switch goes off, so nothing is kept again without being asked. */
+  forgetSecret(): void {
+    this.setKeepPhrase(false)
+    this.forgetPassphrase()
+  }
+
+  /**
+   * Forgets the passphrase from memory (the application locked, Lucium quits, or `forgetSecret`). Nothing is read or written until it is given again, or read back from the
+   * keychain when the person asked Lucium to keep it.
+   */
   forgetPassphrase(): void {
+    this.sealedText = null
     this.passphrase = null
     this.code = null
     this.phrase = null
@@ -408,7 +449,7 @@ export class MacFolderSync {
     if (this.ports.store.macFolder().enabled) this.run()
   }
 
-  /** The lock of the application: locked, the phrase is forgotten; unlocked, the folder is read (and says it needs the phrase again). */
+  /** The lock of the application: locked, the phrase is forgotten; unlocked, the folder is read (and asks for the phrase again, unless the keychain holds it). */
   lockChanged(locked: boolean): void {
     if (locked) {
       this.forgetPassphrase()
@@ -528,6 +569,45 @@ export class MacFolderSync {
     return this.running
   }
 
+  // ---------- the secret the keychain keeps ----------
+
+  /** Seals the secret, only one that opened the group (a typo is never kept). A refusal of the keychain leaves nothing kept, which the page says. */
+  private keep(): void {
+    const config = this.ports.store.macFolder()
+    if (!config.keepPhrase || !this.proven || this.passphrase === null) return
+    const held: HeldSecret = this.code === null ? { code: null, passphrase: this.passphrase } : { code: this.code, phrase: this.phrase }
+    const text = JSON.stringify(held)
+    if (text === this.sealedText && config.sealedSecret !== null) return
+    let sealed: string | null = null
+    try {
+      if (this.ports.box.available()) sealed = this.ports.box.seal(Buffer.from(text, 'utf8')).toString('base64')
+    } catch (error) {
+      console.warn('[mac-folder] the keychain did not seal the phrase; it is not kept:', failureCode(error))
+    }
+    this.ports.store.setMacFolderSecret(sealed)
+    this.sealedText = sealed === null ? null : text
+  }
+
+  /** Reads the kept secret back into memory. One that does not open stays on disk (a keychain may refuse once) and the page asks for the phrase. */
+  private recall(): void {
+    const sealed = this.ports.store.macFolder().sealedSecret
+    if (sealed === null || !this.ports.box.available()) return
+    try {
+      const text = this.ports.box.open(Buffer.from(sealed, 'base64')).toString('utf8')
+      const held = readHeldSecret(text)
+      this.passphrase = held.passphrase
+      this.code = held.code
+      this.phrase = held.phrase
+      this.creating = false
+      this.sealedText = text
+      this.secretSaid = false
+    } catch (error) {
+      // The message of a parse would quote the secret: the kind of the error only.
+      if (!this.secretSaid) console.warn('[mac-folder] the phrase kept in the keychain cannot be read back:', failureCode(error))
+      this.secretSaid = true
+    }
+  }
+
   // ---------- the identity ----------
 
   private forgetFiles(): void {
@@ -600,6 +680,7 @@ export class MacFolderSync {
     if (!config.enabled) return stop('off')
     if (this.ports.stateHeld === true) return (this.last = { ...emptyStatus('failed', now), code: 'state-held' })
     if (config.path === null) return stop('no-folder')
+    if (this.passphrase === null && config.keepPhrase && !this.ports.host.isAppLocked()) this.recall()
     const passphrase = this.passphrase
     if (passphrase === null) return stop('no-passphrase')
     if (this.ports.host.isAppLocked()) return stop('app-locked')
@@ -646,6 +727,7 @@ export class MacFolderSync {
     // Written only by a Mac whose phrase opened a file of the group, or that the person made the first of a group in a folder where there is none.
     const groupEmpty = others.length === 0 && own === null
     const wrote = this.stillAllowed(passphrase, generation) && (this.proven || (this.creating && groupEmpty)) ? await this.writeOwn(folder, me, passphrase, own, generation) : false
+    if (this.stillAllowed(passphrase, generation)) this.keep()
     this.last = {
       state: this.proven || (this.creating && groupEmpty) ? 'ok' : 'not-joined',
       read: count('read'),

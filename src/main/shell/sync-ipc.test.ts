@@ -183,7 +183,8 @@ describe('the folder of the Macs, on the same channel', () => {
       setEnabled: record('setEnabled'),
       chooseFolder: async (choose: () => Promise<string | null>) => record('chooseFolder')(await choose()),
       setPassphrase: record('setPassphrase'),
-      forgetPassphrase: record('forgetPassphrase'),
+      forgetSecret: record('forgetSecret'),
+      setKeepPhrase: record('setKeepPhrase'),
       newIdentity: record('newIdentity'),
       readNow: async () => record('readNow')(),
       retry: async () => record('retry')(),
@@ -201,6 +202,7 @@ describe('the folder of the Macs, on the same channel', () => {
       { kind: 'folder-passphrase', passphrase: 'a phrase long enough', confirmation: null },
       { kind: 'folder-passphrase', passphrase: 'a phrase long enough', confirmation: 'a phrase long enough' },
       { kind: 'folder-forget' },
+      { kind: 'folder-keep-phrase', on: true },
       { kind: 'folder-new-identity' },
       { kind: 'folder-read' }
     ] as const) expect(await handleSyncRequest(service, request, folder)).toEqual({ ok: true, status: STATUS, folder: VIEW })
@@ -209,8 +211,9 @@ describe('the folder of the Macs, on the same channel', () => {
       ['chooseFolder', '/a/folder'],
       ['setPassphrase', 'a phrase long enough', { create: false }],
       ['setPassphrase', 'a phrase long enough', { create: true }],
-      ['forgetPassphrase'],
+      ['forgetSecret'],
       ['readNow'],
+      ['setKeepPhrase', true],
       ['newIdentity'],
       ['readNow'],
       ['retry']
