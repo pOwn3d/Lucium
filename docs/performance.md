@@ -95,7 +95,7 @@ Les seuils sont dans `perf-budget.json`, versionné. Pour chaque scénario et ch
 
 Le fichier porte aussi `reference` : la machine de référence (modèle, système, processeur, mémoire, version d'Electron). Les seuils ne valent que pour elle ; sur une autre machine, le rapport le dit.
 
-**Calibrer** : sur la machine de référence, machine au repos et sur le secteur, `pnpm perf --repeat 3 --write-budget`. Le script réécrit le fichier de seuils avec les mesures (il garde les marges déjà choisies, remplace `reference` par la machine courante, ne touche pas aux scénarios qu'il n'a pas lancés et refuse d'écrire si un scénario a échoué), puis il faut **relire le diff** avant de le versionner. Le fichier reste `"provisional": true` tant qu'aucun passage n'a mesuré les six scénarios ; les seuils d'origine sont des estimations, pas des mesures.
+**Calibrer** : sur la machine de référence, machine au repos et sur le secteur, `pnpm perf --repeat 3 --write-budget`. Le script réécrit le fichier de seuils avec les mesures (il garde les marges déjà choisies, remplace `reference` par la machine courante, ne touche pas aux scénarios qu'il n'a pas lancés et refuse d'écrire si un scénario a échoué), puis il faut **relire le diff** avant de le versionner. Le fichier reste `"provisional": true` tant qu'aucun passage n'a mesuré les sept scénarios (`startup-profile` n'a pas de seuil requis) ; les seuils d'origine sont des estimations, pas des mesures.
 
 **Relever un seuil** est une décision, pas un réflexe : on le fait quand un coût est voulu (une fonction utile qui occupe de la mémoire), jamais pour faire passer un dépassement non compris. Le message du commit dit pourquoi.
 

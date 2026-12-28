@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { FEATURES, featureDefault } from '@shared/features'
 import { plainSpaces } from '@shared/french-typography'
+import { CATALOGUE_FEATURES, FEATURE_ONLY_SWITCHES } from '@shared/settings-catalog'
 
 // docs/fonctions.md is the reference that says what each feature costs on and what switching it off really frees. A feature nobody wrote up fails here.
 describe('docs/fonctions.md', () => {
@@ -50,5 +51,23 @@ describe('docs/fonctions.md', () => {
       if ([...named].sort().join() !== [...feature.cost].sort().join()) wrong.push(`${feature.id}: ${named.join(',')} in the document, ${feature.cost.join(',')} in the registry`)
     }
     expect(wrong).toEqual([])
+  })
+})
+
+// The counts that docs/fonctions.md states in prose, read from the code so that they cannot go stale in silence.
+describe('the counts of docs/fonctions.md', () => {
+  const doc = readFileSync(fileURLToPath(new URL('../../docs/fonctions.md', import.meta.url)), 'utf8')
+
+  it('says how many features are to add, how many are preferences and how many have no row of their own', () => {
+    const added = CATALOGUE_FEATURES.length
+    expect(doc).toContain(`Les ${added} fonctions **à ajouter**`)
+    expect(doc).toContain(`Les ${FEATURES.length - added} autres sont des préférences`)
+    expect(doc).toContain(`les ${Object.keys(FEATURE_ONLY_SWITCHES).length} qui n'ont pas d'autre rangée`)
+  })
+
+  it('names every feature to add in the table of the themes', () => {
+    const table = doc.slice(doc.indexOf('| Thème | Fonctions |'))
+    const block = table.slice(0, table.indexOf('\n\n'))
+    expect(CATALOGUE_FEATURES.filter((id) => !block.includes(`\`${id}\``))).toEqual([])
   })
 })

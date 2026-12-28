@@ -37,6 +37,11 @@ Les documents de ce dossier sont en français. Pour installer, construire et uti
 - [comparatif-navigateurs.md](comparatif-navigateurs.md) : le banc de comparaison avec d'autres navigateurs (`pnpm bench:browsers`).
 - [licences-tierces.md](licences-tierces.md) : les licences des composants tiers.
 - [images/](images/README.md) : les règles des captures d'écran de la documentation.
+- [ios.md](ios.md) : l'étude de la version iPhone et iPad (en préparation, non publiée).
+- [design/extensions-en-onglet.md](design/extensions-en-onglet.md) : les extensions dans un onglet.
+- [community/homebrew.md](community/homebrew.md) : Homebrew, côté communauté.
+- [community/code-signing-policy.md](community/code-signing-policy.md) : la politique de signature du code.
+- [contraste-fonds-video.md](contraste-fonds-video.md) : le contraste des fonds vidéo.
 - [captures-du-site.md](captures-du-site.md) : les captures et le film du site public (`pnpm captures:site`, `pnpm film:site`).
 - [demo-state.md](demo-state.md) : le mode démonstration `--demo-state` (écrans impossibles à atteindre sur une machine vierge, données fictives, profil temporaire).
 

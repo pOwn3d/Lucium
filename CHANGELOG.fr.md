@@ -9,17 +9,17 @@ Aperçu avant impression, pastille « Fenêtre flottante » sur les vidéos, bar
 ### Ajouts
 
 - **Filtre de concentration** : un mode de concentration de macOS peut afficher un espace de Lucium, une fois ajouté dans les Réglages Système, avec « Commandes par adresse lucium:// » activé.
-- **Carte graphique** : un réglage (Outils et extensions) pour les machines Windows et les Mac Intel à deux cartes graphiques : Automatique (par défaut), Économe (intégrée) ou Puissante (dédiée). C’est une demande faite au moteur au lancement suivant, non essayée sur une machine à deux cartes.
+- **Carte graphique** : un réglage (Extensions et outils) pour les machines Windows et les Mac Intel à deux cartes graphiques : Automatique (par défaut), Économe (intégrée) ou Puissante (dédiée). C’est une demande faite au moteur au lancement suivant, non essayée sur une machine à deux cartes.
 - **Aperçu avant impression** : ⌘P (Ctrl+P sous Windows et Linux) montre maintenant les pages avant d’imprimer, avec la destination, les copies, les pages, l’orientation, le format, les marges et l’échelle ; la boîte d’impression du système reste à un clic.
 - **Traqueurs bloqués par site** : le panneau du site liste aussi les hôtes bloqués sur ce site depuis l’ouverture de Lucium, gardés en mémoire seulement.
 - **Langue demandée à un site** : une langue se choisit site par site depuis le panneau du site (en-tête `Accept-Language`) ; rien ne change tant que vous n’en choisissez pas.
-- **Dessiner sans la carte graphique** : un réglage (Outils et extensions), éteint par défaut et pris au lancement suivant, quand l’affichage est abîmé ; les pages et les vidéos sont alors plus lentes.
+- **Dessiner sans la carte graphique** : un réglage (Extensions et outils), éteint par défaut et pris au lancement suivant, quand l’affichage est abîmé ; les pages et les vidéos sont alors plus lentes.
 - **Fichiers JSON et Markdown bruts** : un bandeau propose de les mettre en forme ; le texte brut reste à un clic.
 - **Menu des extensions** : chaque extension dit si son manifeste l’active sur le site affiché, et un bouton « ⋯ » ouvre ses réglages.
 - **Fenêtre à taille arrondie** : un réglage (Vie privée et sécurité, éteint par défaut) affiche la page à une taille arrondie, pour que les sites lisent moins précisément la taille de la fenêtre.
 - **Fenêtre invité** : un court texte dans la barre latérale dit ce qu’elle ne montre pas et ce qu’elle efface.
 - **Menu d’une vidéo** : un clic droit sur une vidéo ou un lecteur audio propose d’abord ses commandes : lecture ou pause, son, boucle, enregistrer, copier l’adresse, et pour une vidéo la fenêtre flottante et le plein écran.
-- **Pastille « Fenêtre flottante »** : un petit bouton apparaît en haut de la vidéo que vous survolez. Un clic droit le masque sur le site ou pour de bon, et Réglages › Onglets le rétablit. Il n’apparaît pas dans les onglets privés, sur les vidéos courtes ou muettes, ni sur une vidéo intégrée venant d’un autre site.
+- **Pastille « Fenêtre flottante »** : un petit bouton apparaît en haut de la vidéo que vous survolez. Un clic droit le masque sur le site ou pour de bon, et Réglages › Onglets et fenêtres le rétablit. Il n’apparaît pas dans les onglets privés, sur les vidéos courtes ou muettes, ni sur une vidéo intégrée venant d’un autre site.
 
 ### Changements
 
