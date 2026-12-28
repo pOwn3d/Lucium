@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { aboutVersionLine, ABOUT_LICENSE, ABOUT_ROWS, ABOUT_TARGETS, COMPANY_URL, ISSUES_URL, LICENSES_DOC, REPOSITORY_URL, aboutCheckNote, aboutCopyright, aboutCredit, aboutEngine, aboutEngineLabel, aboutFootnote, aboutPanelOptions, aboutTagline, aboutReport, aboutUrl, aboutVersion, aboutVersionLabel, displayAddress, parseAboutTarget, aboutCheckedLine, aboutStatusTitle } from './about'
+import { aboutVersionLine, ABOUT_LICENSE, ABOUT_ROWS, ABOUT_TARGETS, COMPANY_URL, ISSUES_URL, LICENSES_DOC, REPOSITORY_URL, aboutCheckNote, aboutCopyright, aboutCredit, aboutEngine, aboutEngineLabel, aboutFootnote, aboutPanelOptions, aboutTagline, aboutReport, aboutUrl, aboutVersion, aboutVersionLabel, displayAddress, parseAboutTarget, aboutCheckedLine, aboutStatusTitle, aboutShowsCheckNote } from './about'
 import { isNavigableUrl } from './url'
 import { setLanguage } from './i18n'
 import { frenchSpaces } from './french-typography'
@@ -191,21 +191,39 @@ describe('what the About window says of the engine', () => {
     expect(aboutReport('0.1.0', aboutEngine({ chrome: '156.0', electron: '45.2' }, 'win32'))).toBe('Lucium 0.1.0 · Chromium 156 · Electron 45 · Windows')
   })
 
-  it('gives the note under « Rechercher les mises à jour » by system: the switch it ignores on macOS and on Windows (which has its own, off by default, under the same name), where the latest version is on Linux', () => {
+  it('keeps the note of macOS, and asks Windows and Linux to check by hand with the day of the build', () => {
     setLanguage('fr')
     const macNote = frenchSpaces('Ce bouton vérifie tout de suite, que « Rechercher les mises à jour automatiquement » soit activé ou non.')
     expect(aboutCheckNote(null)).toBe(macNote)
-    expect(aboutCheckNote(engine)).toBe(macNote)
-    const linux = aboutCheckNote(aboutEngine({}, 'linux'))
-    expect(linux).toBe(frenchSpaces('Cette version ne se met pas à jour toute seule : ce bouton indique où télécharger la dernière.'))
-    expect(linux).not.toContain('automatiquement')
-    // Windows has a switch of the same name (off by default): its note is the macOS one, and sends no one to a download page.
-    expect(aboutCheckNote(aboutEngine({}, 'win32'))).toBe(macNote)
+    const mac = aboutEngine({}, 'darwin', null, 'arm64', false, '26.2', '2026-12-28')
+    expect(mac).not.toHaveProperty('built')
+    expect(aboutCheckNote(mac)).toBe(macNote)
+    expect(aboutShowsCheckNote(mac)).toBe(false)
+    expect(aboutShowsCheckNote(null)).toBe(false)
+    for (const platform of ['win32', 'linux']) {
+      const built = aboutEngine({}, platform, 'appimage', 'x64', false, undefined, '2026-12-28')
+      expect(aboutShowsCheckNote(built), platform).toBe(true)
+      expect(aboutCheckNote(built), platform).toBe(frenchSpaces('Vérifiez à la main si une version plus récente existe : cette copie a été construite le 28 décembre 2026.'))
+    }
     setLanguage('en')
-    expect(aboutCheckNote(aboutEngine({}, 'linux'))).toBe('This version doesn’t update by itself: this button shows where to download the latest one.')
-    expect(aboutCheckNote(aboutEngine({}, 'win32'))).toBe('Checks right away, whether or not “Check for updates automatically” is on.')
-    expect(aboutCheckNote(engine)).toBe('Checks right away, whether or not “Check for updates automatically” is on.')
+    expect(aboutCheckNote(aboutEngine({}, 'win32', null, 'x64', false, undefined, '2026-12-28'))).toBe('Check by hand whether a newer version exists: this copy was built on December 28, 2026.')
     setLanguage('fr')
+  })
+
+  it('invents no date when the build wrote none, or something that is not a day', () => {
+    setLanguage('fr')
+    for (const built of [undefined, '', 'hier', '2026-13-01', '2026-02-30', '2026-12-28T10:00']) {
+      const engine = aboutEngine({}, 'linux', null, 'x64', false, undefined, built)
+      expect(engine, String(built)).not.toHaveProperty('built')
+      expect(aboutCheckNote(engine), String(built)).toBe(frenchSpaces('Vérifiez à la main si une version plus récente existe.'))
+    }
+  })
+
+  it('leaves a package of the Microsoft Store to the Store', () => {
+    setLanguage('fr')
+    const store = aboutEngine({}, 'win32', null, 'x64', true, undefined, '2026-12-28')
+    expect(aboutShowsCheckNote(store)).toBe(true)
+    expect(aboutCheckNote(store)).toContain('Microsoft Store')
   })
 
   it('leaves out a version that is not one, rather than printing it', () => {

@@ -4,7 +4,7 @@
 // Nothing is sent anywhere, no account: a link is a word the main process turns into a tab (or the folder of the licences).
 
 import { useEffect, useState } from 'react'
-import { ABOUT_COMPANY, ABOUT_NAME, ABOUT_ROWS, ABOUT_YEAR, aboutCheckedLine, aboutCheckNote, aboutEngineLabel, aboutFootnote, aboutReport, aboutStatusTitle, aboutVersion, aboutVersionLine, type AboutEngine, type AboutTarget, type AboutUpdateState } from '@shared/about'
+import { ABOUT_COMPANY, ABOUT_NAME, ABOUT_ROWS, ABOUT_YEAR, aboutCheckedLine, aboutCheckNote, aboutEngineLabel, aboutFootnote, aboutReport, aboutShowsCheckNote, aboutStatusTitle, aboutVersion, aboutVersionLine, type AboutEngine, type AboutTarget, type AboutUpdateState } from '@shared/about'
 import { t } from '@shared/i18n'
 import { api } from './api'
 // The logo, in its default version (the icon of the application): Vite gives the file of resources/app-icons its address.
@@ -120,8 +120,8 @@ export function AboutWindow() {
             </button>
           )}
         </div>
-        {/* A copy that does not look for itself (the Microsoft Store, a run from the sources) says how it is updated. */}
-        {(engine?.updatesByStore || engine?.updatesByHand) && <p className="about-note">{aboutCheckNote(engine)}</p>}
+        {/* The Microsoft Store says it updates the copy; Windows and Linux ask to check by hand. */}
+        {aboutShowsCheckNote(engine) && <p className="about-note">{aboutCheckNote(engine)}</p>}
         <div className="about-card about-links">
           {LINKS.map(({ target, icon }) => (
             <button key={target} type="button" className="about-link-row" aria-label={nameOf(target)} onClick={() => api().openAbout(target)}>
