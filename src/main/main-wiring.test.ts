@@ -26,7 +26,7 @@ vi.mock('./blocking', async () => {
   return { blockingService: () => soft }
 })
 // The folder of the Macs is made for real; what it is given is kept, to ask it what the application answers.
-const macFolder = vi.hoisted(() => ({ given: undefined as undefined | { host: { isSpaceLocked(spaceId: string): boolean; isAppLocked(): boolean } } }))
+const macFolder = vi.hoisted(() => ({ given: undefined as undefined | { host: { isSpaceLocked(spaceId: string): boolean; isAppLocked(): boolean; state(): { spaces: unknown[] }; apply(patch: unknown): void } } }))
 vi.mock('./sync/sync-wiring', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./sync/sync-wiring')>()
   return { ...actual, createMacFolderSync: (options: Parameters<typeof actual.createMacFolderSync>[0]) => ((macFolder.given = options), actual.createMacFolderSync(options)) }

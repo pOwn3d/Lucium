@@ -111,7 +111,7 @@ describe('the row on the page of the files', () => {
   })
 
   // The window reads the system in the snapshot (api.ts) and draws the sentences kept for Windows and Linux: none of this page names a Mac there.
-  it.each([['fr', fr], ['en', en], ['es', es]] as const)('names no Mac on Windows or Linux, on the row and on the page (%s)', async (language) => {
+  it.each(['fr', 'en', 'es'] as const)('names no Mac on Windows or Linux, on the row and on the page (%s)', async (language) => {
     setLanguage(language)
     for (const platform of ['win32', 'linux']) {
       for (const hash of ['#files', '#files/sync']) {
