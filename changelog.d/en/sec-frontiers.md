@@ -9,3 +9,4 @@
 - **Lucium’s own pages**: they are given no camera, microphone or position, whatever asks, and have no developer tools in the built application.
 - **Address bar and link bubble**: a local file is labelled "File:", a link bubble no longer shows a name or password written before the host, and the owner’s domain stays visible under every public suffix.
 - **Page answers**: a page can no longer claim to be in a call without the camera or microphone, and a hidden field is filled less easily by the password manager.
+- **Documents made by a page**: when a page tries to show a `blob:` document, Lucium now says so instead of doing nothing.

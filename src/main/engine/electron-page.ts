@@ -359,6 +359,7 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
       upgrades.committed(wc.id)
       this.dialogGuard.reset()
       this.popupNoticed = false
+      this.blobNoticed = false
       this.appLinkAsked = false
       this.frameAppLinkAsked = false
     })
@@ -382,6 +383,7 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
       if (!isNavigable(url) && parseErrorAction(url) === null) {
         e.preventDefault()
         // A frame of another site may send the whole tab away (`target=_top`): the frame that started the navigation is the one that asks.
+        if (url.startsWith('blob:')) return this.sayBlobRefused(events)
         const asker = this.askerOf(e.initiator)
         // Mail and telephone links of the page go to the system, on a click; a link to another application, after the same question as the redirect
         // above. Asked by a frame of another site, either is the plain question under that frame's site.
@@ -526,7 +528,9 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
       if (isDocumentPipRequest(details)) return this.documentPipAnswer(details)
       // Shift+click reports `new-window` without features; Cmd/Ctrl+click and target=_blank report a foreground or background tab. A page that
       // gives a feature list (width, height, popup) asks for a window it can talk to: it gets one (see PopupWindows).
-      if (externalLinkOf(url) || !isPageOpenUrl(url)) {
+      if (url.startsWith('blob:')) {
+        this.sayBlobRefused(events)
+      } else if (externalLinkOf(url) || !isPageOpenUrl(url)) {
         // A page opens the web, and a blank page: not the files of the user, an extension, the developer tools. A link to another
         // application that opens in a new window (`target=_blank`) is asked about like any other, and opens no window. The request does not
         // say which frame made it: see `windowLinkAsker`.
@@ -747,6 +751,14 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
     if (frame === null || frame === undefined) return linkAsker(null, pageOrigin, this.holdsOtherSiteFrames())
     const origin = originOfFrame(frame)
     return origin === null ? { kind: 'unsure' } : linkAsker(origin, pageOrigin, true)
+  }
+
+  /** A document a page made itself (`blob:`) is not shown in a tab: the person is told, once per document, rather than nothing happening. */
+  private sayBlobRefused(events: PageEvents): void {
+    console.warn('[engine] did not open a blob: address')
+    if (this.blobNoticed) return
+    this.blobNoticed = true
+    events.blobRefused?.(displaySite(this.webContents.getURL()))
   }
 
   /**

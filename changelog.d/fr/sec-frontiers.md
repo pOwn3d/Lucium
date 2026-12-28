@@ -9,3 +9,4 @@
 - **Pages de Lucium** : ni caméra, ni micro, ni position pour elles, quoi qui demande, et pas d’outils de développement dans l’application construite.
 - **Barre d’adresse et bulle de lien** : un fichier local est annoncé « Fichier : », la bulle d’un lien ne montre plus un nom ou un mot de passe écrit avant l’hôte, et le domaine du propriétaire reste visible sous tout suffixe public.
 - **Réponses des pages** : une page ne peut plus se dire en appel sans caméra ni micro, et le gestionnaire de mots de passe remplit moins facilement un champ invisible.
+- **Documents fabriqués par une page** : quand une page veut afficher un document `blob:`, Lucium le dit désormais au lieu de ne rien faire.

@@ -409,3 +409,18 @@ describe('the refusal of a client certificate, for a page', () => {
     expect(bare.page.clientCertificateRefused('intranet.example')).toBe(false)
   })
 })
+
+describe('a document a page made itself (blob:)', () => {
+  it('is not opened in the tab or in a new window, and the person is told once per document', async () => {
+    const blobRefused = vi.fn()
+    const { wc, events } = await makePage({ events: { blobRefused } })
+    wc.click()
+    expect(wc.navigateTo('blob:https://bank.example/1')).toBe(true)
+    expect(wc.open('blob:https://bank.example/2')).toEqual({ action: 'deny' })
+    expect(events.openWindow).not.toHaveBeenCalled()
+    expect(blobRefused).toHaveBeenCalledTimes(1)
+    wc.emit('did-navigate')
+    wc.open('blob:https://bank.example/3')
+    expect(blobRefused).toHaveBeenCalledTimes(2)
+  })
+})

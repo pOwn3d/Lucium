@@ -270,6 +270,9 @@ export abstract class BrowserPages extends BrowserTools {
         const privateTab = (this.store.get().tabs.find((item) => item.id === tab.id) ?? tab).private === true
         this.showToast(t('browser.fenetre-bloquee-sur-site-la-page-l-a-ouverte-sans-clic', { site }), { label: t('browser.ouvrir-quand-meme'), run: open, ...(privateTab ? {} : { second: { label: t('browser.toujours-autoriser-sur-ce-site'), run: allow } }) }, undefined, { attention: true })
       },
+      blobRefused: (site) => {
+        if (this.visible.has(tab.id)) this.showToast(t('browser.document-fabrique-par-site-non-affiche', { site }))
+      },
       openWindow: (url, disposition, byPage = false, chromium?: string, features?: string, post?: PagePost) => {
         if (disposition === 'split') return this.openLinkInSplit(tab, url)
         // A form keeps what was typed: a tab, which is the one place its load can carry it (no mini window, no Glance).
