@@ -43,6 +43,8 @@ export interface SecurityFacts {
   platform?: string
   /** A package of the Microsoft Store (`snapshot.updatesByStore`): the Store updates it, whatever the switch says. */
   updatesByStore?: boolean
+  /** Linux without a keyring (`snapshot.cookiesWithoutKeyring`): the engine seals with a key written in its own code. */
+  cookiesWithoutKeyring?: boolean
 }
 
 /** The permissions that give a site a view of the person or of the screen: a remembered « allow » for one of them is worth a second look. */
@@ -154,6 +156,8 @@ export function securityCheck(facts: SecurityFacts): CheckRow[] {
   if (facts.updatesByStore) rows.push({ id: 'upd-auto', area: 'updates', status: 'good', text: t('settings.cette-version-vient-du-microsoft-store') })
   else rows.push(!updateOn && autoUpdateKey(facts.platform) === 'windowsAutoUpdate' ? { ...updateRow, status: 'info' } : updateRow)
   if (facts.engine) rows.push({ id: 'upd-version', area: 'updates', status: 'info', text: t('security-check.upd-version', { name: facts.engine.name, version: facts.engine.version }) })
+
+  if (facts.cookiesWithoutKeyring) rows.push({ id: 'vault-keyring', area: 'vault', status: 'check', text: t('security-check.vault-no-keyring') })
 
   // The vault: said only when the password manager is on; its lock and its fingerprint at each fill.
   if (!settings.passwordManager) rows.push({ id: 'vault-off', area: 'vault', status: 'info', text: t('pwd.le-gestionnaire-de-mots-de-passe-est-desactive'), where: 'passwords' })

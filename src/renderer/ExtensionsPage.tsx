@@ -10,6 +10,7 @@ import type { Settings } from '@shared/model'
 import type { JournalEntry } from '@shared/extension-journal'
 import { JOURNAL_MAX, journalCounts, journalRuns, noiseOf } from '@shared/extension-journal'
 import { takenExtensionShortcuts } from '@shared/keybindings'
+import { formatAcceleratorFor, platformOf } from '@shared/platform'
 import {
   copyToShow,
   dataAccessLine,
@@ -889,11 +890,16 @@ export function ExtensionsPage() {
   const { settings } = snapshot.state
   const addressed = target.view === 'detail' ? copyToShow(infos, target.extensionId, target.profileId) : undefined
   const profile = profileToShow(infos, chosen, addressed?.profileId)
+  const platform = platformOf(snapshot.platform ?? 'darwin')
   // The same rule as the menu Extensions, on the extensions that are on in the profile shown: a shortcut that is already taken has no key there.
   const takenShortcuts = takenExtensionShortcuts(
     infos.filter((e) => e.profileId === (addressed?.profileId ?? profile) && e.enabled).flatMap((e) => (e.commands ?? []).map((command) => ({ extensionId: e.id, name: command.name, accelerator: command.accelerator }))),
-    settings.keyBindings
+    settings.keyBindings,
+    platform
   )
+  // Off macOS the words of the keys ("Maj", "Shift") follow the language of the moment, not the one the extension was loaded in.
+  const keysOf = (command: { accelerator: string | null; label: string }): string =>
+    platform === 'darwin' || !command.accelerator ? command.label : formatAcceleratorFor(command.accelerator, platform)
   const goBack = () => navigate({ view: 'list' })
   const noise = noiseOf(settings.profiles)
   const tell = async (request: ExtensionsRequest) => {
@@ -947,7 +953,7 @@ export function ExtensionsPage() {
           {(info.commands ?? []).length === 0 && <Line label={<span className="muted">{t('extpage.aucun-raccourci')}</span>} />}
           {(info.commands ?? []).map((command) => (
             <Line key={command.name} label={command.description || command.name} hint={takenShortcuts.has(`${info.id}:${command.name}`) ? t('extpage.raccourci-deja-pris') : command.description ? command.name : undefined}>
-              {command.label ? <kbd className="tk-kbd">{command.label}</kbd> : <span className="muted">{t('extpage.non-attribue')}</span>}
+              {command.label ? <kbd className="tk-kbd">{keysOf(command)}</kbd> : <span className="muted">{t('extpage.non-attribue')}</span>}
             </Line>
           ))}
         </Section>
@@ -974,7 +980,7 @@ export function ExtensionsPage() {
           <Section key={info.id} title={info.name}>
             {(info.commands ?? []).map((command) => (
               <Line key={command.name} label={command.description || command.name} hint={takenShortcuts.has(`${info.id}:${command.name}`) ? t('extpage.raccourci-deja-pris') : undefined}>
-                {command.label ? <kbd className="tk-kbd">{command.label}</kbd> : <span className="muted">{t('extpage.non-attribue')}</span>}
+                {command.label ? <kbd className="tk-kbd">{keysOf(command)}</kbd> : <span className="muted">{t('extpage.non-attribue')}</span>}
               </Line>
             ))}
           </Section>

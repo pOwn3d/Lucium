@@ -15,6 +15,9 @@ import {
 import { t } from '@shared/i18n'
 import type { PlatformId } from '@shared/platform'
 
+/** By its full path: an AppImage inherits a `PATH` that may name another program. */
+export const XDG_SETTINGS = '/usr/bin/xdg-settings'
+
 /** The desktop entry the .deb installs (`/usr/share/applications/lucium.desktop`): what `xdg-settings` names once Lucium is the browser. */
 const LINUX_DESKTOP_ENTRY = 'lucium.desktop'
 
@@ -22,6 +25,8 @@ export interface DefaultBrowserPorts {
   platform: PlatformId
   /** The packaged application: a development copy of Electron never takes the web links (shared/default-browser.ts). */
   built: boolean
+  /** Linux: running from an AppImage (`APPIMAGE` is set). */
+  appImage?: boolean
   /** `app.isDefaultProtocolClient`. */
   isClient(scheme: string): boolean
   /** `app.setAsDefaultProtocolClient`. */
@@ -112,14 +117,15 @@ export async function makeDefaultBrowser(ports: DefaultBrowserPorts): Promise<De
   }
   // A development copy of Electron never registers (shared/default-browser.ts): the answer is "not done", which the window says.
   const schemes = schemesToRegister(ports.built)
-  if (schemes.length === 0 || !schemes.map((scheme) => ports.setClient(scheme)).every(Boolean)) return 'failed'
+  const failed: DefaultBrowserOutcome = ports.platform === 'linux' && ports.appImage ? 'failed-appimage' : 'failed'
+  if (schemes.length === 0 || !schemes.map((scheme) => ports.setClient(scheme)).every(Boolean)) return failed
   if (ports.platform === 'linux') {
     // The schemes alone are not the choice of every desktop: Xfce keeps its preferred browser in a store of its own, which `xdg-settings` writes and reads.
     try {
       await ports.setLinuxWebBrowser(LINUX_DESKTOP_ENTRY)
     } catch (error) {
       console.warn('[default-browser] cannot set the default browser of the desktop:', error instanceof Error ? error.message : String(error))
-      return 'failed'
+      return failed
     }
   }
   return 'done'
@@ -129,5 +135,6 @@ export async function makeDefaultBrowser(ports: DefaultBrowserPorts): Promise<De
 export function defaultBrowserNotice(outcome: DefaultBrowserOutcome): { type: 'info' | 'warning'; message: string; detail: string } {
   if (outcome === 'system-settings') return { type: 'info', message: t('app.les-parametres-de-windows-sont-ouverts'), detail: t('app.choisissez-lucium-pour-http-et-https') }
   if (outcome === 'done') return { type: 'info', message: t('app.lucium-est-propose-comme-navigateur-par'), detail: t('app.macos-peut-demander-une-confirmation') }
-  return { type: 'warning', message: t('app.impossible-de-s-enregistrer-comme-navigateur'), detail: t('app.ouvrez-l-application-installee-puis-reessayez') }
+  const detail = outcome === 'failed-appimage' ? t('app.appimage-pas-navigateur-par-defaut') : t('app.ouvrez-l-application-installee-puis-reessayez')
+  return { type: 'warning', message: t('app.impossible-de-s-enregistrer-comme-navigateur'), detail }
 }

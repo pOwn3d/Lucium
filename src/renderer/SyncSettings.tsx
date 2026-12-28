@@ -134,7 +134,7 @@ function SyncRows({ snapshot }: { snapshot: UiSnapshot }) {
   return (
     <Group title={t('settings.sub-sync-section')}>
       <SubpageEntry id="sync" snapshot={snapshot} label={t('settings.sync-iphone')} summary={iphone} />
-      {snapshot.platform === 'darwin' && <SubpageEntry id="sync" snapshot={snapshot} label={t('settings.sync-folder')} summary={mac} />}
+      <SubpageEntry id="sync" snapshot={snapshot} label={t('settings.sync-folder')} summary={mac} />
     </Group>
   )
 }

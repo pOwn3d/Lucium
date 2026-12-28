@@ -7,6 +7,7 @@ import { ARC_GUIDE_REQUEST } from '@shared/arc-guide'
 import { DISCOVER_REQUEST } from '@shared/discover'
 import { PROBLEM_REPORT_REQUEST } from '@shared/problem-report'
 import { extensionMenuCommands, takenExtensionShortcuts } from '@shared/keybindings'
+import { platformOf } from '@shared/platform'
 import { windowEntryLabel } from '@shared/window-names'
 import { t } from '@shared/i18n'
 import { KEEP_WINDOWS_SHORTCUT } from '@shared/keybindings'
@@ -44,7 +45,8 @@ export function luciumMenu({ browser, actions, acc, alone, kept }: MenuBarKit): 
 export function extensionsMenu({ browser, actions, options, state, acc, alone, kept, report }: MenuBarKit): MenuItemConstructorOptions {
   const takenShortcuts = takenExtensionShortcuts(
     actions.extensions().flatMap((extension) => (extension.commands ?? []).map((command) => ({ extensionId: extension.id, name: command.name, accelerator: command.accelerator }))),
-    state().settings.keyBindings
+    state().settings.keyBindings,
+    platformOf(process.platform)
   )
   return {
     label: t('menu.extensions'),

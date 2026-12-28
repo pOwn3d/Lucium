@@ -22,7 +22,7 @@ let mounted: Mounted | null = null
 const OFF: SyncStatus = { firewall: 'none', available: true, enabled: false, categories: { structure: true, settings: false, archive: false, todayTabs: false }, listening: false, pairing: null, pairingFailure: null, confirm: null, devices: [], identityReplaced: false, justPaired: null, lastExchange: null, closedShown: null, problem: null }
 const ON: SyncStatus = { ...OFF, enabled: true }
 
-const snapshot = (): UiSnapshot => ({ state: createInitialState({ now: 1, newId: () => 'id' }), extensions: [], downloads: [], runtime: { tabs: {} }, platform: 'darwin' }) as unknown as UiSnapshot
+const snapshot = (platform = 'darwin'): UiSnapshot => ({ state: createInitialState({ now: 1, newId: () => 'id' }), extensions: [], downloads: [], runtime: { tabs: {} }, platform }) as unknown as UiSnapshot
 
 /** A bridge whose `sync` answers `status()` and keeps what it was asked. */
 function bridge(status: () => SyncStatus, reply: (request: SyncRequest) => SyncReply | null = () => null) {
@@ -38,12 +38,12 @@ function bridge(status: () => SyncStatus, reply: (request: SyncRequest) => SyncR
 /** The text of a page with the spaces of French typography (no-break, narrow) as plain spaces. */
 const textOf = (page: Element): string => (page.textContent ?? '').replace(/[\u00a0\u202f]/g, ' ')
 
-async function openPage(hash: string): Promise<HTMLElement> {
+async function openPage(hash: string, platform?: string): Promise<HTMLElement> {
   location.hash = hash
   // The window hears the change of address after a task; with the timers faked the task is run by hand.
   if (vi.isFakeTimers()) await vi.advanceTimersByTimeAsync(0)
   else await new Promise((resolve) => setTimeout(resolve, 0))
-  mounted = mount(createElement(SettingsView, { snapshot: snapshot(), initialQuery: '' }))
+  mounted = mount(createElement(SettingsView, { snapshot: snapshot(platform), initialQuery: '' }))
   await settle()
   return mounted.container
 }
@@ -99,6 +99,15 @@ describe('the row on the page of the files', () => {
     const page = await openPage('#files')
     const rows = [...page.querySelectorAll('main [data-subpage-entry="sync"]')]
     expect(rows.map((row) => row.querySelector('.pref-label')?.textContent)).toEqual(['Avec votre iPhone, sur le réseau local', 'Entre vos Mac, par un dossier'])
+  })
+
+  it('offers the folder on Windows and Linux too', async () => {
+    bridge(() => ON)
+    for (const platform of ['win32', 'linux']) {
+      mounted?.unmount()
+      const page = await openPage('#files', platform)
+      expect(page.querySelectorAll('main [data-subpage-entry="sync"]')).toHaveLength(2)
+    }
   })
 
   it('says it is off by default, in English too', async () => {

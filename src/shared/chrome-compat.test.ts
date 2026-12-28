@@ -457,3 +457,22 @@ describe('the content of a popup an extension asks for', () => {
     expect(popupContentSize({ width: 800, height: 600 }, { width: 0, height: 0 })).toEqual({ width: 800, height: 600 })
   })
 })
+
+describe('the suggested keys of an extension on Windows and Linux', () => {
+  const manifest = { commands: {
+    fill: { suggested_key: { default: 'Ctrl+Shift+L', mac: 'Command+Shift+Y', windows: 'Alt+Shift+W' } },
+    other: { suggested_key: { default: 'Ctrl+Shift+K', linux: 'Alt+K' } },
+    macOnly: { suggested_key: { default: 'MacCtrl+E' } }
+  } }
+  const keys = (platform: 'darwin' | 'win32' | 'linux') => readCommands(manifest, platform).map((command) => command.accelerator)
+
+  it('reads the key of the system, then the default with Ctrl left as Control', () => {
+    expect(keys('win32')).toEqual(['Alt+Shift+W', 'Ctrl+Shift+K', null])
+    expect(keys('linux')).toEqual(['Ctrl+Shift+L', 'Alt+K', null])
+    expect(keys('darwin')).toEqual(['Shift+Cmd+Y', 'Shift+Cmd+K', 'Ctrl+E'])
+  })
+
+  it('writes the key in words there, never in the symbols of the Mac', () => {
+    expect(readCommands(manifest, 'linux')[0]?.label).toMatch(/^Ctrl\+(Maj|Shift)\+L$/)
+  })
+})

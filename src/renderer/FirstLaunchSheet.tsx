@@ -249,6 +249,7 @@ export function FirstLaunchSheet() {
     act.setDefaultBrowser().then(
       async (outcome) => {
         if (outcome === 'failed') setDefaultNote(t('general-settings.navigateur-par-defaut-echec'))
+        else if (outcome === 'failed-appimage') setDefaultNote(t('app.appimage-pas-navigateur-par-defaut'))
         else if (outcome === 'system-settings') setDefaultNote(t('general-settings.navigateur-par-defaut-parametres'))
         try {
           setIsDefault(await act.defaultBrowser())

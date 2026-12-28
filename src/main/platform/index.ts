@@ -111,6 +111,8 @@ export interface Platform {
    * answer, and Alt shows the system's bar as before.
    */
   browserWindowMenu(): Pick<WindowFrame, 'autoHideMenuBar'>
+  /** The icon a window carries where the system takes none from the package (an AppImage has no desktop entry). `read` is called on Linux only. */
+  windowIcon<T>(read: () => T): { icon?: T }
   /** Gives the buttons laid over a window (see `windowFrame`) new colours or a new height. False when this system has none (nothing was called). */
   syncControlsOverlay(win: ControlsWindow, overlay: ControlsOverlay): boolean
   /** Puts the material behind the window ('none' removes it). False when the system has none (nothing was called). */
@@ -202,6 +204,7 @@ export function createPlatform(id: PlatformId, seams: PlatformSeams = {}): Platf
       return true
     },
     browserWindowMenu: () => (facts.drawnMenuBar ? { autoHideMenuBar: true } : {}),
+    windowIcon: (read) => (id === 'linux' ? { icon: read() } : {}),
     removeWindowMenu: (win) => {
       if (facts.globalMenuBar) return false
       win.removeMenu()

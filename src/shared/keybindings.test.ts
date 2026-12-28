@@ -327,6 +327,12 @@ describe('the shortcuts extensions suggest', () => {
     expect([...takenExtensionShortcuts(suggested, { reload: 'Shift+Alt+9' })].sort()).toEqual(['aaa:clip', 'aaa:free'])
   })
 
+  it('off macOS a key with Ctrl is the one a command holds with CmdOrCtrl', () => {
+    const suggested = [shortcut('aaa', 'tab', 'Ctrl+T')]
+    expect([...takenExtensionShortcuts(suggested, undefined, 'win32')]).toEqual(['aaa:tab'])
+    expect([...takenExtensionShortcuts(suggested, undefined)]).toEqual([])
+  })
+
   it('two extensions that suggest the same key: the first by its id, then by the name of the command, keeps it, whatever order they are listed in', () => {
     const one = shortcut('aaa', 'go', 'Alt+Shift+9')
     const two = shortcut('bbb', 'go', 'Shift+Alt+9')

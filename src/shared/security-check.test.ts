@@ -203,3 +203,10 @@ describe('where « Régler… » leads', () => {
     expect(checkTarget({})).toBeNull()
   })
 })
+
+describe('a system without a keyring', () => {
+  it('is worth a look, and nothing is said where there is one', () => {
+    expect(row(securityCheck(facts({}, { cookiesWithoutKeyring: true })), 'vault-keyring')?.status).toBe('check')
+    expect(row(securityCheck(facts()), 'vault-keyring')).toBeUndefined()
+  })
+})
