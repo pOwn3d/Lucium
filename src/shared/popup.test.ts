@@ -8,6 +8,7 @@ import { pageLoadOf,
   parseWholeNumber,
   planOpen,
   opensScriptWindow,
+  takesChromiumWindow,
   POPUP_DEFAULT_SIZE,
   POPUP_FRAME_HEIGHT,
   POPUP_MIN_SIZE,
@@ -115,6 +116,29 @@ describe('planOpen', () => {
     expect(planOpen({ disposition: 'background-tab', features: '' })).toEqual({ kind: 'tab', mode: 'background' })
     expect(planOpen({ disposition: 'background-tab', features: 'width=500' })).toEqual({ kind: 'tab', mode: 'background' })
     for (const disposition of ['default', 'other', undefined, null, 7, {}]) expect(planOpen({ disposition, features: 'width=500' }), String(disposition)).toEqual({ kind: 'tab', mode: 'foreground' })
+  })
+})
+
+describe('takesChromiumWindow', () => {
+  const form = { data: [] }
+
+  it('takes the window of a link or a script that opens a tab in front, and of a form sent behind', () => {
+    expect(takesChromiumWindow({ url: 'https://a.example/', disposition: 'foreground-tab' })).toBe(true)
+    expect(takesChromiumWindow({ url: 'HTTP://a.example/', disposition: 'background-tab', postBody: form })).toBe(true)
+  })
+
+  it('leaves a plain link opened behind to the tab, whose page is made when it is first shown', () => {
+    expect(takesChromiumWindow({ url: 'https://a.example/', disposition: 'background-tab' })).toBe(false)
+    expect(takesChromiumWindow({ url: 'https://a.example/', disposition: 'background-tab', postBody: null })).toBe(false)
+  })
+
+  it('takes nothing Electron would close (⌥⌘-click, a download) or that is not a web address', () => {
+    for (const disposition of ['other', 'save-to-disk', 'new-window', 'current-tab', undefined]) {
+      expect(takesChromiumWindow({ url: 'https://a.example/', disposition, postBody: form }), String(disposition)).toBe(false)
+    }
+    for (const url of ['about:blank', 'file:///etc/hosts', 'data:text/html,x', 'httpx://a.example/']) {
+      expect(takesChromiumWindow({ url, disposition: 'foreground-tab' }), url).toBe(false)
+    }
   })
 })
 

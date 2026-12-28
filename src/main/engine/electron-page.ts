@@ -21,8 +21,9 @@ import { FLOATING_WORLD } from './floating-video-scripts'
 import { isEncryptedProxy } from './network'
 import { LeaveGate, refusalAnswered } from './unload-guard'
 import { VisitTracker } from './visit-tracker'
+import { webAutoplayPolicy } from './autoplay'
 import { ElectronOpenedWindow, PopupWindows, type PopupOwner } from './popup-windows'
-import { opensScriptWindow, planOpen, pageLoadOf } from '@shared/popup'
+import { opensScriptWindow, planOpen, pageLoadOf, takesChromiumWindow } from '@shared/popup'
 import { documentPipVerdict, isDocumentPipRequest, type DocumentPipRefusal } from '@shared/document-pip'
 import type { DocumentPipWindows } from './document-pip-windows'
 import { UnsavedRequests } from './download-staging'
@@ -38,7 +39,7 @@ import { loginOfListeners, type AuthAnswer } from '@shared/web-request-blocking'
 import { ColorSchemeEmulation, emulationCommand } from './color-scheme'
 import { ownSessionOf, sharedDebugger } from './own-session'
 import { HttpsUpgrades } from './https-upgrade'
-import type { Page, PageEvents } from './types'
+import type { OpenedWindow, Page, PageEvents, WindowTaker } from './types'
 import { pageIconChooser } from './page-icon'
 import { t } from '@shared/i18n'
 import { isInternalPageUrl, isInternalScheme } from '@shared/internal-page'
@@ -549,8 +550,16 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
       } else {
         const plan = planOpen(details)
         // An empty window the page will write into (the address it asks for after the click): it gets the window, which is the tab.
-        if (plan.kind === 'tab' && plan.mode !== 'peek' && events.openScriptWindow && isPageOpenUrl(wc.getURL()) && opensScriptWindow(details)) return this.scriptWindowAnswer(popups, plan.mode)
-        // A form sent to a new tab: what it typed goes with the address (same site only, see `postReplayOf`).
+        if (plan.kind === 'tab' && plan.mode !== 'peek' && events.openScriptWindow && isPageOpenUrl(wc.getURL()) && opensScriptWindow(details)) {
+          const mode = plan.mode
+          return this.openedWindowAnswer(popups, url, mode, undefined, (window) => this.events.openScriptWindow?.(window, mode))
+        }
+        // A web address that becomes a tab: the shell may take the window Chromium made, which carries the form, the cookies and the opener.
+        if (plan.kind === 'tab' && plan.mode !== 'peek' && isPageOpenUrl(wc.getURL()) && takesChromiumWindow(details)) {
+          const taker = events.takeWindow?.({ url, disposition: plan.mode, chromium: details.disposition, features: details.features })
+          if (taker) return this.openedWindowAnswer(popups, url, plan.mode, taker, (window) => taker.take(window))
+        }
+        // A form sent to a new tab by its address alone: what it typed goes with it (same site only, see `postReplayOf`).
         const post = pageLoadOf(details)
         if (plan.kind === 'tab') events.openWindow(url, plan.mode, true, details.disposition, details.features, ...(post ? [post] : []))
         // Only a web page opens popups: the page of an extension (a side panel) keeps getting its links in a tab.
@@ -594,15 +603,19 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
   }
 
   /**
-   * The answer to the empty window a page opens and keeps a handle to: Electron makes the contents, connected to the page that asked, and the
-   * shell makes the tab of it. Contents no tab took are closed, said in the log.
+   * The answer to a window a page opens that a shell takes: Electron makes the contents, connected to the page that asked (and loads them
+   * itself, a form with its body), and `take` makes a page of them. Contents nothing took are closed, said in the log. `taker` gives what is
+   * known of the address the window goes to; an empty window has none.
    */
-  private scriptWindowAnswer(popups: PopupWindows, mode: 'foreground' | 'background'): WindowOpenHandlerResponse {
+  private openedWindowAnswer(popups: PopupWindows, url: string, mode: 'foreground' | 'background', taker: WindowTaker | undefined, take: (window: OpenedWindow) => void): WindowOpenHandlerResponse {
+    const preferences = popups.tabPreferences()
     return {
       action: 'allow',
       // A tab stays when the tab that opened it is closed.
       outlivesOpener: true,
-      overrideBrowserWindowOptions: { webPreferences: popups.tabPreferences() },
+      overrideBrowserWindowOptions: {
+        webPreferences: taker ? { ...preferences, autoplayPolicy: webAutoplayPolicy(taker.autoplay), disableHtmlFullscreenWindowResize: taker.ownSpace } : preferences
+      },
       createWindow: (options) => {
         const contents = (options as { webContents?: WebContents }).webContents
         // Electron gives the contents it connected to the opener, and refuses any other: without them there is nothing to adopt.
@@ -610,14 +623,14 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
           console.warn(`[engine] page ${this.id} opened a window that came without its contents: opened as a link`)
           const spare = new WebContentsView().webContents
           setImmediate(() => spare.close())
-          this.events.openWindow('about:blank', mode, true)
+          this.events.openWindow(url, mode, true)
           return spare
         }
-        const opened = new ElectronOpenedWindow(contents)
+        const opened = new ElectronOpenedWindow(contents, taker?.ownSpace === true)
         try {
-          this.events.openScriptWindow?.(opened, mode)
+          take(opened)
         } catch (error) {
-          console.error(`[engine] cannot make a tab of the window page ${this.id} opened:`, error instanceof Error ? error.message : String(error))
+          console.error(`[engine] cannot make a page of the window page ${this.id} opened:`, error instanceof Error ? error.message : String(error))
         }
         if (!opened.taken) {
           console.warn(`[engine] no tab took the window page ${this.id} opened: closed`)

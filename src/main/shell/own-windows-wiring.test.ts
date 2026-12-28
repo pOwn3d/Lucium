@@ -17,6 +17,20 @@ describe('the mini windows', () => {
   })
 })
 
+describe('a window Chromium opened for a link to another site', () => {
+  it('is handed on by the opener main() gives the browser to the mini window, which makes its page of it', async () => {
+    const setLittleOpener = vi.fn()
+    const { made } = await ownWindows({ browserOwn: { setLittleOpener } })
+    const little = made['little'] as { openLink: (...args: unknown[]) => void }
+    const openLink = vi.spyOn(little, 'openLink').mockImplementation(() => {})
+    const opener = setLittleOpener.mock.calls[0]![0] as (...args: unknown[]) => void
+    const origin = { spaceId: 'space' }
+    const window = { taken: false }
+    opener('https://absent.example/', origin, window)
+    expect(openLink).toHaveBeenCalledExactlyOnceWith('https://absent.example/', origin, window)
+  })
+})
+
 describe('the page of a crashed tab', () => {
   it('asks the browser for « Signaler un problème… » of the tab, through the opener main() gives the engine', async () => {
     const open = (): void => undefined

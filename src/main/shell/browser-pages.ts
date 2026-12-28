@@ -26,7 +26,8 @@ import { LEAVE_FULLSCREEN, fullscreenReported, type FullscreenStep } from '@shar
 import { parseCssColor } from '@shared/theme'
 import { profileOfSpace, profileRecordsHistory } from '@shared/profiles'
 import { tabHistory } from '../tab-history-store'
-import { linkWindowDestination } from '@shared/little-modifier'
+import { linkWindowDestination, type LinkDestination } from '@shared/little-modifier'
+import { containerForUrl } from '@shared/containers'
 import { isOwnSite } from '@shared/party'
 import { httpsFallbackNotice } from '@shared/privacy'
 import { SCREEN_RECORDING_SETTINGS_URL, screenSettingsLabel } from '@shared/display-media'
@@ -41,7 +42,7 @@ import { isInternalPageUrl } from '@shared/internal-page'
 import { SAVER_CSS } from '@shared/battery-saver'
 import { CERTIFICATE_NOTICE_MS, clientCertificateNotice } from './certificates'
 import { isDeveloperUrl } from '@shared/developer-mode'
-import type { Page, OpenedWindow, PageEvents, PageUpdate } from '../engine/types'
+import type { Page, OpenedWindow, PageEvents, PageUpdate, WindowTaker } from '../engine/types'
 import { autoplayModeFor, mustRebuildForAutoplay } from '@shared/autoplay'
 import { batterySaver } from './battery-saver'
 import { relayEvents } from './tab-transfer'
@@ -64,14 +65,62 @@ export abstract class BrowserPages extends BrowserTools {
 
   /** The tab of an empty window a page opened and holds: its page is made of that window at once, even behind (see PageEvents.openScriptWindow). */
   private openScriptWindow(from: TabItem, window: OpenedWindow, disposition: 'foreground' | 'background'): void {
+    this.openTabOfWindow(window, () => this.openTabFromPage(from, 'about:blank', disposition, true, true))
+  }
+
+  /** Runs the opening of a tab (`open`) and makes the page of the tab it made of `window`, at once, even behind. */
+  private openTabOfWindow(window: OpenedWindow, open: () => void): void {
     const before = new Set(this.store.get().tabs.map((item) => item.id))
     this.opening = { window, before }
     try {
-      this.openTabFromPage(from, 'about:blank', disposition, true, true)
+      open()
       const made = this.store.get().tabs.find((item) => !before.has(item.id))
       if (made) this.ensurePage(made)
     } finally {
       this.opening = null
+    }
+  }
+
+  /** Where a window the page of this tab asked for goes: a mini window, a Glance or a tab (shared/little-modifier.ts). */
+  private destinationOf(tab: TabItem, request: { url: string; disposition: 'foreground' | 'background' | 'peek' | 'little'; byPage: boolean; chromium?: string; features?: string }): LinkDestination {
+    const current = this.store.get().tabs.find((item) => item.id === tab.id)
+    // A mini window only where one can open (a private or guest window has no opener) and never from a private tab.
+    return linkWindowDestination(
+      { disposition: request.disposition, byPage: request.byPage, chromium: request.chromium, features: request.features, url: request.url, pageUrl: current?.url, privateTab: (current ?? tab).private === true, littleAvailable: this.littleOpener !== null && !this.isPrivate() },
+      this.store.get().settings,
+      isOwnSite
+    )
+  }
+
+  /**
+   * See PageEvents.takeWindow. A tab or a mini window that lives in the session of the page can be made of the window; a Glance cannot (yet). A
+   * container rule for the address, a page in a container or a space moved to another profile since the page was made keeps the load by the address
+   * (the engine would refuse the window).
+   */
+  private takeWindow(from: TabItem, request: { url: string; disposition: 'foreground' | 'background'; chromium?: string; features?: string }): WindowTaker | null {
+    const tab = this.tabNow(from)
+    const where = this.destinationOf(tab, { ...request, byPage: true })
+    if (where === 'peek') return null
+    const settings = this.store.get().settings
+    const { url } = request
+    if (where === 'little') {
+      // The mini window makes its page in the profile of the space the link comes from, outside any container.
+      const profile = this.store.get().spaces.find((space) => space.id === tab.spaceId)?.profileId ?? 'default'
+      if (this.pageSession.get(tab.id) !== `profile:${profile}`) return null
+      return {
+        autoplay: autoplayModeFor(settings, url),
+        ownSpace: false,
+        take: (window) => this.littleOpener?.(url, { spaceId: tab.spaceId, from: this.windowBounds() }, window)
+      }
+    }
+    // The container the new tab will be in, by the same choice as `openTabFromPage` and the reducer.
+    const container = tab.private === true ? undefined : (this.inheritedContainer(tab, url).container ?? containerForUrl(settings, url))
+    const { container: _opener, ...rest } = tab
+    if (this.sessionKeyOf({ ...rest, url, ...(container !== undefined ? { container } : {}) }) !== this.pageSession.get(tab.id)) return null
+    return {
+      autoplay: autoplayModeFor(settings, url),
+      ownSpace: this.preparesOwnSpace(),
+      take: (window) => this.openTabOfWindow(window, () => this.openTabFromPage(tab, url, request.disposition, true))
     }
   }
 
@@ -115,7 +164,7 @@ export abstract class BrowserPages extends BrowserTools {
     this.idleSince.set(tab.id, Date.now())
     this.runtime = {
       ...this.runtime,
-      tabs: { ...this.runtime.tabs, [tab.id]: { loading: adopt?.taken !== true, audible: false, muted: false, awake: true } }
+      tabs: { ...this.runtime.tabs, [tab.id]: { loading: adopt?.taken !== true || tab.url !== 'about:blank', audible: false, muted: false, awake: true } }
     }
     // Before anything is loaded: a tab of a muted site is never heard.
     this.applySiteMute(tab.id, tab.url)
@@ -129,7 +178,8 @@ export abstract class BrowserPages extends BrowserTools {
     // A page rebuilt for the autoplay rule goes back to where it was; a reopened tab goes back through the pages it had, and so does a tab that
     // wakes from a sleep that freed its page; otherwise the address.
     if (adopt?.taken) {
-      // The page already holds the window its opener writes into: loading anything here would take it from under the opener.
+      // The page already holds the window Chromium made: it loads it itself (a form with its body), or the opener writes into it. Loading anything
+      // here would replace that load.
     } else if (carried && page.restoreHistory(carried)) {
       // the rebuilt page keeps its own pages
     } else if (history ?? slept) this.restoreHistory(tab, page, (history ?? slept)!)
@@ -281,13 +331,8 @@ export abstract class BrowserPages extends BrowserTools {
         // A form keeps what was typed: a tab, which is the one place its load can carry it (no mini window, no Glance).
         if (post?.data) return this.openTabFromPage(tab, url, disposition === 'background' ? 'background' : 'foreground', byPage, false, post)
         const current = this.store.get().tabs.find((t) => t.id === tab.id)
-        // A mini window only where one can open (a private or guest window has no opener) and never from a private tab: ⌥⌘-clic, and a link that would open a
-        // new tab on another site. The choice is shared/little-modifier.ts `linkWindowDestination`.
-        const where = linkWindowDestination(
-          { disposition, byPage, chromium, features, url, pageUrl: current?.url, privateTab: (current ?? tab).private === true, littleAvailable: this.littleOpener !== null && !this.isPrivate() },
-          this.store.get().settings,
-          isOwnSite
-        )
+        // ⌥⌘-clic, and a link that would open a new tab on another site, go to a mini window.
+        const where = this.destinationOf(tab, { url, disposition, byPage, chromium, features })
         // The window is made with the profile of this tab's space, and archived there: not the space another window happens to show.
         if (where === 'little') this.littleOpener?.(url, { spaceId: (current ?? tab).spaceId, from: this.windowBounds() })
         else if (where === 'peek') this.openPeek(url, tab.id)
@@ -302,6 +347,7 @@ export abstract class BrowserPages extends BrowserTools {
       openScriptWindow: (window, disposition) => {
         if (current()) this.openScriptWindow(this.tabNow(tab), window, disposition)
       },
+      takeWindow: (request) => (current() ? this.takeWindow(tab, request) : null),
       // "Copier l'adresse du lien" in the page's menu: the same cleaning as the other ways to copy an address.
       copyLink: (url) => this.copyable(url),
       pressed: () => this.pressedOutsidePanel(),

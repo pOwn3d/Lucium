@@ -35,6 +35,7 @@ function windowWithPage() {
     showToast: (message: string) => void toasts.push(message),
     searchTemplateFor: shell['searchTemplateFor'],
     submitUrl: shell['submitUrl'],
+    destinationOf: shell['destinationOf'],
     pageEvents: shell['pageEvents']
   })
   return { call: (name: string, ...args: unknown[]) => shell[name]!.call(fake.self, ...args), page, toasts, littleOpener, dispatch, spaceId: state.activeSpaceId }

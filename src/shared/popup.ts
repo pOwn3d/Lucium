@@ -116,6 +116,16 @@ export function opensScriptWindow(details: { url: unknown; disposition: unknown;
   return !parseFeatures(details.features).noOpener
 }
 
+/**
+ * Whether the window Chromium made for this request is worth making the page of the tab: it then loads it itself, with the form that was sent,
+ * the cookies and the `window.opener` of a real window. Only what Electron hands over (it closes the window of any other disposition, such as the
+ * ⌥⌘-click). A link opened behind without a form stays as before: its page is made when the tab is first shown.
+ */
+export function takesChromiumWindow(details: { url: string; disposition: unknown; postBody?: unknown }): boolean {
+  if (!/^https?:\/\//i.test(details.url)) return false
+  return details.disposition === 'foreground-tab' || (details.disposition === 'background-tab' && Boolean(details.postBody))
+}
+
 /** A form sent to a new tab (`target=_blank`), as the load of that tab replays it. */
 export interface PagePost {
   /** Electron's `UploadRawData` and `UploadFile` items, passed through as they came: the typed text, never written anywhere. */

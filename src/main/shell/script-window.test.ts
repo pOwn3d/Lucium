@@ -61,6 +61,7 @@ function shopTab(takes = true, { current = () => true, onDispatch }: { current?:
     inheritedContainer: shell['inheritedContainer'],
     openTabFromPage: shell['openTabFromPage'],
     openScriptWindow: shell['openScriptWindow'],
+    openTabOfWindow: shell['openTabOfWindow'],
     ensurePage: shell['ensurePage']
   })
   const events = shell['pageEvents']!.call(fake.self, opener, current) as PageEvents

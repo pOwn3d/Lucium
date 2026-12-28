@@ -54,7 +54,7 @@ import { activeTab, splitFor } from '@shared/sidebar'
 import { forcedScheme, type ResolvedAppearance } from '@shared/theme'
 import { CaptureShelf } from './capture-shelf'
 import { SearchDiscovery } from './search-discovery'
-import type { Bounds, EphemeralEngine, Engine, ExtensionTabHooks, Page, PageEvents, PageKey, RequestBlocker } from '../engine/types'
+import type { Bounds, EphemeralEngine, Engine, ExtensionTabHooks, Page, PageEvents, PageKey, RequestBlocker, OpenedWindow } from '../engine/types'
 import { AutoReloader } from './auto-reload'
 import { TooltipWindow } from './tooltip'
 import type { AutoplayMode } from '@shared/autoplay'
@@ -540,7 +540,7 @@ export abstract class BrowserBase {
   /** The icon address each tab is measured against for its dot (shared/icon-mark.ts). Kept in memory only, and pruned with the tabs. */
   protected iconBase = new Map<string, string>()
   protected unsubscribe: (() => void) | null = null
-  protected littleOpener: ((url: string, origin?: LittleOrigin) => void) | null = null
+  protected littleOpener: ((url: string, origin?: LittleOrigin, window?: OpenedWindow) => void) | null = null
   /** The factor last given to the surfaces of the interface (null before the first time): at 100 % they are left as they are. */
   protected uiZoom: number | null = null
   /** The factor last given to the layer of panels, which is the one above times the factor of the panels while a sheet in the middle of the window is open (null before the first time). */
