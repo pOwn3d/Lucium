@@ -6,8 +6,10 @@
 //    offer what only the installer needs (an NSIS installer, an https address, a SHA-256 and a size: update-installer-file.ts).
 // 2. `download` (only after the click) fetches the installer into a folder of its own and keeps the file only if its size and its SHA-256 are the signed ones.
 //    Nothing is run by the download: the file waits.
+//    With « download and install with no click » on (Settings, off by default), the download is started by the background look, and the installer that waits is
+//    also run as Lucium ends (`atQuit`): same checks, no restart.
 // 3. `restart` (« Installer et relancer », a second click) asks the feed once more whether the version was withdrawn meanwhile, checks the file again on the
-//    disk (after the copy of the profile, update-prepare.ts: the installer stops a Lucium that stays), runs the installer silently and detached, and quits through the path of the update of the Mac (the state is written first). No installer is run
+//    disk (after the copy of the profile, update-prepare.ts: the installer stops a Lucium that stays), runs the installer silently and detached, and quits through the path of the update of the Mac (the state is written first). Without that switch no installer is run
 //    without these two clicks, and none is run at a quit: « Plus tard » leaves the file where it is, and the next quit removes it. After a run installation the file stays (the system holds it while the installer runs):
 //    the Lucium that the installer starts removes the folder at its launch (shared/installer-leftover.ts).
 //
@@ -54,6 +56,15 @@ export interface WindowsUpdateDeps {
   /** A failure no download waits for (the file did not pass its last check, the installer did not start): told to the user. */
   report: (reason: string) => void
   log?: (line: string) => void
+  /**
+   * The installation with no click, made as Lucium ends (Settings, `autoInstallOn`). Absent, only « Installer et relancer » installs. `verify` and `launch`
+   * are synchronous: the process is leaving. `launch` does not start Lucium again.
+   */
+  atQuit?: {
+    enabled: () => boolean
+    verify: (file: string, offer: UpdateOffer) => boolean
+    launch: (file: string) => void
+  }
 }
 
 /**
@@ -95,8 +106,8 @@ export function failureReason(download: Extract<InstallerDownload, { ok: false }
  * `texts` the sentences that differ, and `launch` of the deps what « start » means (run the installer; swap the AppImage and relaunch it).
  */
 export class WindowsUpdateInstaller implements Installer {
-  /** Nothing is installed at a quit: the installer runs only on the click of « Installer et relancer ». */
-  readonly installsAtQuit = false
+  /** The quit under way was prepared for the installation (`prepareInstall`): a quit the system asks for never is. */
+  private prepared = false
   private pending: Promise<DownloadOutcome> | null = null
   /** The installer that was downloaded and checked, and waits for « Installer et relancer ». */
   private ready: { offer: UpdateOffer; file: string } | null = null
@@ -109,6 +120,11 @@ export class WindowsUpdateInstaller implements Installer {
     private readonly kind: InstallerKind = 'nsis',
     private readonly texts: InstallerTexts = WINDOWS_TEXTS
   ) {}
+
+  /** Whether an installer that waits is run as Lucium ends: only while the person asks for it; else only « Installer et relancer » runs it. */
+  get installsAtQuit(): boolean {
+    return this.deps.atQuit?.enabled() === true
+  }
 
   /** What « Installer et relancer » says will happen: the box of app-update.ts shows it. */
   restartDetail(version: string): string {
@@ -135,8 +151,20 @@ export class WindowsUpdateInstaller implements Installer {
     return this.installing
   }
 
-  /** Nothing is done to the application before the installer runs (no custom icon of a bundle on Windows). */
-  async prepareInstall(): Promise<void> {}
+  /** Before the installation made at the quit (update-quit-check.ts): the copy of the profile, as before « Installer et relancer ». The installer itself runs in `leave`. */
+  async prepareInstall(): Promise<void> {
+    if (!this.installsAtQuit || !this.ready || this.installing) return
+    await this.copyProfile()
+    this.prepared = true
+  }
+
+  private async copyProfile(): Promise<void> {
+    try {
+      await this.deps.beforeInstall()
+    } catch (error) {
+      this.deps.log?.(`[update] the application could not be prepared for the installation, which goes on: ${error instanceof Error ? error.message : String(error)}`)
+    }
+  }
 
   /**
    * Downloads the installer `offer` names, and keeps it only when it is the signed one. A second call while one runs gets the same answer, never a second
@@ -196,11 +224,7 @@ export class WindowsUpdateInstaller implements Installer {
     }
     if (withdrawn === null) this.deps.log?.('[update] the feed was not read before the installation (no valid answer): the downloaded installer is run as it is')
     // Before the last check of the file, so that the copy, which can last, does not stretch the time between that check and the start.
-    try {
-      await this.deps.beforeInstall()
-    } catch (error) {
-      this.deps.log?.(`[update] the application could not be prepared for the installation, which goes on: ${error instanceof Error ? error.message : String(error)}`)
-    }
+    await this.copyProfile()
     // Quit, or withdrawn by a look, while that ran: the file is gone and nothing is started.
     if (this.ready !== ready) {
       this.installing = false
@@ -246,16 +270,42 @@ export class WindowsUpdateInstaller implements Installer {
     return (await this.drop(version)) ? { kind: 'dropped', version } : { kind: 'failed', version }
   }
 
-  /** The application ends without having run the installer: its file goes with it, at once (the quit does not wait for what is asked after it). */
+  /**
+   * The application ends. With the installation at the quit, prepared by `prepareInstall`, the installer is checked once more and run; in every other case, and
+   * when that fails (the log says why, nothing is installed), its file goes with the application, at once (the quit does not wait for what is asked after it).
+   */
   leave(): void {
     if (this.launching || !this.ready) return
+    const { file, offer } = this.ready
     this.ready = null
+    const atQuit = this.deps.atQuit
+    if (this.prepared && atQuit?.enabled() === true) {
+      try {
+        if (atQuit.verify(file, offer)) {
+          atQuit.launch(file)
+          return
+        }
+        this.deps.log?.(`[update] the installer of ${offer.version} failed its last check: nothing is installed`)
+      } catch (error) {
+        this.deps.log?.(`[update] the installer of ${offer.version} could not be run at the quit: ${error instanceof Error ? error.message : String(error)}`)
+      }
+    }
     try {
       this.deps.discardNow()
     } catch (error) {
       this.deps.log?.(`[update] the installer that waited could not be removed at the quit: ${error instanceof Error ? error.message : String(error)}`)
     }
   }
+}
+
+/**
+ * The installer at a quit: the same silent run without `--force-run`, so that a Lucium the person just closed stays closed. Throws when the system refuses at
+ * once; a refusal it gives later goes to `log`, as far as the process still runs.
+ */
+export function launchInstallerAtQuit(file: string, start: typeof spawn = spawn, log: (line: string) => void = (line) => console.error(line)): void {
+  const child = start(file, INSTALLER_ARGUMENTS.filter((argument) => argument !== '--force-run'), { detached: true, stdio: 'ignore', windowsHide: true, shell: false })
+  child.once('error', (error: Error) => log(`[update] the installer could not be run at the quit: ${error.message}`))
+  child.unref()
 }
 
 /**

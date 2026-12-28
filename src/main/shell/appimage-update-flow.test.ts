@@ -94,9 +94,11 @@ let folder: string
 let appImage: string
 let files: ReturnType<typeof appImageFiles>
 let record: { prepared: number; quit: number; reported: string[]; beforeInstall: string[] }
+/** The switch « install with no click » of the run. */
+let withoutClick = false
 const wire = () => {
   record = { prepared: 0, quit: 0, reported: [], beforeInstall: [] }
-  const installer = createAppImageUpdateInstaller(appImage, () => currentUpdateSources(settings).install, () => void (record.prepared += 1), () => false, async () => [], async () => void record.beforeInstall.push(readFileSync(appImage, 'utf8')))
+  const installer = createAppImageUpdateInstaller(appImage, () => currentUpdateSources(settings).install, () => void (record.prepared += 1), () => false, async () => [], async () => void record.beforeInstall.push(readFileSync(appImage, 'utf8')), () => withoutClick)
   setUpdateInstaller(installer)
   electron.quit.mockImplementation(() => void (record.quit += 1))
   return installer
@@ -108,6 +110,7 @@ beforeEach(() => {
   appImage = join(folder, 'Lucium.AppImage')
   files = appImageFiles(appImage)
   writeFileSync(appImage, 'the appimage that runs')
+  withoutClick = false
   electron.built = true
   feedJson = linuxFile()
   downloads = 0
@@ -250,7 +253,28 @@ describe('the update of an AppImage from the menu', () => {
     expect(readdirSync(folder)).toEqual(['Lucium.AppImage'])
   })
 
-  it('has no quit that installs: the handlers that read the feed and prepare an installation at a quit do not see the AppImage’s installer', () => {
+  it('swaps at the quit with the switch on, without starting anything; a download that changed is not swapped', async () => {
+    for (const spoiled of [false, true]) {
+      writeFileSync(appImage, 'the appimage that runs')
+      withoutClick = true
+      const installer = wire()
+      electron.showMessageBox.mockReset().mockResolvedValue({ response: 1 }).mockResolvedValueOnce({ response: 0 })
+      await menu()
+      await untilBoxes(2)
+      await later()
+      expect(installerAtQuit()).toBe(installer)
+      await installer.prepareInstall()
+      expect(readFileSync(appImage, 'utf8')).toBe('the appimage that runs')
+      if (spoiled) writeFileSync(files.staged, Buffer.alloc(NEW_BYTES.length, 1))
+      installer.leave()
+      expect(readFileSync(appImage)).toEqual(Buffer.from(spoiled ? 'the appimage that runs' : NEW_BYTES))
+      expect(existsSync(files.staged)).toBe(false)
+      expect(relaunchDetached).not.toHaveBeenCalled()
+      rmSync(files.previous, { force: true })
+    }
+  })
+
+  it('has no quit that installs while the switch is off: the handlers that read the feed and prepare an installation at a quit do not see the AppImage’s installer', () => {
     const installer = wire()
     expect(updateInstaller()).toBe(installer)
     expect(installerAtQuit()).toBeNull()

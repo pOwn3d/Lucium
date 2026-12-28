@@ -141,7 +141,7 @@ export async function checkForUpdates({ win, browser }: FocusedWindow, settings:
   if (answer && !answer.ok && answer.status === 404 && currentUnpublishedWhenMissing(settings, feed)) return offerUnpublishedUpdates(win, current, feed)
   const outcome = updateOutcome(current, feed, answer, currentFeedTarget())
   const expired = answer?.ok && outcome.kind !== 'failed' ? expiredSince(answer.json, Date.now()) : null
-  rememberUpdateLook(outcome.kind, false, expired !== null)
+  rememberUpdateLook(outcome.kind, false, expired !== null, outcome.kind === 'available' ? outcome.offer.version : undefined)
   // One notice for both sentences: a second one would take the place of the first. An offer, or a withdrawal, is still shown as it is beside it.
   const stale = expired !== null && outcome.kind !== 'up-to-date' ? expiredFeedText(expired) : ''
   if (stale) browser?.showToast([droppedText, stale].filter(Boolean).join(' '), undefined, UPDATE_NOTICE_MS, { whole: true })

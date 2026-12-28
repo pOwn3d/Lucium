@@ -10,12 +10,12 @@
 // Nothing here chooses what to download: the claim comes from the signed feed (update-installer-file.ts checks it), the path from the system (`APPIMAGE`, which
 // shared/linux-install.ts only believes when it is a plain absolute path).
 
-import { accessSync, constants, lstatSync, rmSync } from 'node:fs'
+import { accessSync, constants, lstatSync, renameSync, rmSync } from 'node:fs'
 import { chmod, lstat, rename, rm } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import { appImageFiles } from '@shared/linux-install'
 import type { UpdateOffer } from '@shared/update-check'
-import { fetchVerifiedFile, installerClaim, refused, verifyFileAgainst, words, type DownloadDeps, type InstallerDownload } from './update-installer-file'
+import { fetchVerifiedFile, installerClaim, refused, verifyFileAgainst, verifyFileAgainstNow, words, type DownloadDeps, type InstallerDownload } from './update-installer-file'
 
 /**
  * Whether the running AppImage can be replaced by this user: the file is a regular file (not a link: a link to a file elsewhere is not the person's to swap), and
@@ -86,6 +86,27 @@ export async function swapAppImage(file: string): Promise<void> {
       await rename(previous, file)
     } catch (undoError) {
       // Both failed: the running copy is at `.previous`, and the person is told where it is (the report of the caller carries this message).
+      throw new Error(`${words(error)}; and the copy that ran could not be put back from ${previous}: ${words(undoError)}`, { cause: error })
+    }
+    throw error
+  }
+}
+
+/** `verifyStagedAppImage`, at once (the installation made as Lucium ends). */
+export function verifyStagedAppImageNow(file: string, staged: string, offer: UpdateOffer): boolean {
+  return staged === appImageFiles(file).staged && verifyFileAgainstNow(staged, offer, 'appimage')
+}
+
+/** `swapAppImage`, at once, with the same way back when the second step fails. */
+export function swapAppImageNow(file: string): void {
+  const { staged, previous } = appImageFiles(file)
+  renameSync(file, previous)
+  try {
+    renameSync(staged, file)
+  } catch (error) {
+    try {
+      renameSync(previous, file)
+    } catch (undoError) {
       throw new Error(`${words(error)}; and the copy that ran could not be put back from ${previous}: ${words(undoError)}`, { cause: error })
     }
     throw error

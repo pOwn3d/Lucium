@@ -25,6 +25,7 @@ const KNOWN: readonly string[] = [
   'src/main/engine/open-questions.test.ts',
   'src/main/engine/passkey-wiring.test.ts',
   // Added after the freeze: the two calls of index.ts that no test can run without Electron (software drawing, card 2212).
+  'src/main/engine/protected-videos.test.ts',
   'src/main/engine/software-drawing-wiring.test.ts',
   'src/main/engine/web-store-transport.test.ts',
   'src/main/ipc-lock-coverage.test.ts',

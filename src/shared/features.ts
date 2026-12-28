@@ -1259,9 +1259,11 @@ export type FeatureId = RegisteredFeature['id']
 // `blockTrackers` is named beside the boolean keys: it is typed optional (a state file of an older version may not carry it), so the keys of
 // the plain booleans do not hold it.
 export const NOT_OPTIONAL_SETTINGS: Partial<Record<BooleanSettingKey | 'blockTrackers', string>> = {
+  protectedVideos: 'module des vidéos protégées de la variante DRM (activé par défaut) : désactivé, le service de composants de Google n’est plus contacté à partir du lancement suivant, et Netflix ne lit plus',
   softwareDrawing: 'recours quand l’affichage est abîmé (désactivé par défaut), pas une fonction : Lucium dessine sans la carte graphique à partir du lancement suivant ; désactivé, rien n’est écrit',
   saverStillVideo: 'option du fond vidéo d’un espace : image fixe quand l’énergie est économisée (activée par défaut) ; coupée, la vidéo continue de tourner, et sans espace à vidéo rien ne tourne ni ne lit l’énergie',
   fullscreenOwnSpace: 'option du plein écran (macOS, coupée par défaut, réglages des fenêtres) : la page en plein écran part dans son propre Space ; coupée, aucune page n’est préparée et aucune fenêtre ni minuterie n’existe',
+  autoInstallUpdates: 'option de la recherche des mises à jour (éteinte sans elle) : la version trouvée est téléchargée puis installée à la fermeture ; aucune tâche de plus, coupée, rien n’est téléchargé sans clic',
   profileCopyBeforeUpdate: 'option de l’installation d’une mise à jour par Lucium (pas le .deb) : une copie datée du profil, bornée (2 Go, les deux plus récentes gardées), est faite à l’instant de l’installation seulement ; rien ne tourne entre-temps, rien n’est envoyé, et coupée, rien n’est copié',
   autoPictureInPictureCalls: 'option de l’image dans l’image (`auto-pip`) : quitter l’onglet d’un appel en cours ouvre la fenêtre flottante ; aucun coût au repos',
   videoPill: 'option de l’image dans l’image (activée par défaut) : le bouton « Fenêtre flottante » au survol d’une vidéo ; coupée, aucun script n’est injecté dans les pages (`pageToolsFor`, `video-pill.test.ts`), activée, un écouteur de souris par page web, jamais en onglet privé ni en fenêtre privée',

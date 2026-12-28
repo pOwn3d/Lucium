@@ -34,6 +34,7 @@ const IN_CATALOGUE: Readonly<Record<string, readonly Exception[]>> = {
   'guide.moteur-brave': [{ phrase: 'Brave Search', why: 'a search engine the user can choose: the name of the service' }],
   'guide.moteur-brave-effet': [{ phrase: 'Brave Search', why: 'says which service the searches go to' }],
   'engine-status.cette-variante-contacte-le-service-de-composants-de-google': [{ phrase: 'Google', why: 'says who the DRM build contacts at start-up (Widevine): honesty about the connections' }],
+  'privacy-settings.videos-protegees-aide': [{ phrase: 'Google', why: 'the switch of the Widevine connection says who receives it: honesty about the connections' }],
   'menu-actions.sans-action-de-votre-part-partent-du-reseau': [{ phrase: 'Google', why: 'the privacy policy says who the DRM build contacts at each launch (Widevine): honesty about the connections' }],
   'menu-actions.a-votre-demande-seulement-le-chrome-web-store': [{ phrase: 'Mozilla', why: 'the privacy policy says who hosts the translation models it downloads on request: honesty about the connections' }],
   // The sheet that downloads a translation model says who hosts it, as the privacy policy does.

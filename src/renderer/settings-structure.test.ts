@@ -71,7 +71,7 @@ function elementsOfCategory(pane: SettingsPage, snapshot: UiSnapshot, update: (p
 /** A snapshot holding what the panes read; `patch` changes the settings. */
 function snapshotWith(patch: Partial<Settings> = {}, extra: Partial<UiSnapshot> = {}): UiSnapshot {
   const state = createInitialState(ctx)
-  return { state: { ...state, settings: { ...state.settings, ...patch } }, extensions: [], downloads: [], ...extra } as unknown as UiSnapshot
+  return { state: { ...state, settings: { ...state.settings, ...patch } }, extensions: [], downloads: [], protectedVideos: {}, ...extra } as unknown as UiSnapshot
 }
 
 /** Every switch on: the rows that wait for one (the list of the pages watched, the proxy, the encrypted DNS) are drawn. */
@@ -325,7 +325,7 @@ describe('what the categories draw', () => {
     // A help past 90 characters leaves its first sentence in the line, and the rest behind the « i » (SPEC § 22, answer 7): never the same text twice.
     expect(win).toContain(`<div class="pref-hint" id="`)
     expect(win).toContain('>Éteint par défaut.</div>')
-    expect(win).toContain(frenchSpaces('<p>Allumé, Lucium demande chaque jour à lucium.app s’il existe une nouvelle version ; rien n’est téléchargé sans votre clic.</p>'))
+    expect(win).toContain(frenchSpaces('<p>Allumé, Lucium demande chaque jour à lucium.app s’il existe une nouvelle version ; rien n’est téléchargé sans votre clic, sauf avec « Installer les mises à jour sans clic » (éteint par défaut).</p>'))
     expect(win).toContain('Lucium envoie une requête à lucium.app')
     expect(win).toContain(frenchSpaces('Éteint par défaut : sans cette case, Lucium n’envoie aucune requête de lui-même.'))
     // The rest of the group is where it was.
@@ -337,7 +337,7 @@ describe('what the categories draw', () => {
     expect(lin).toContain('Rechercher les mises à jour automatiquement')
     expect(lin).not.toContain(linux)
     expect(lin).toContain('>Éteint par défaut.</div>')
-    expect(lin).toContain(frenchSpaces('<p>Allumé, Lucium demande chaque jour à lucium.app s’il existe une nouvelle version ; rien n’est téléchargé sans votre clic.</p>'))
+    expect(lin).toContain(frenchSpaces('<p>Allumé, Lucium demande chaque jour à lucium.app s’il existe une nouvelle version ; rien n’est téléchargé sans votre clic, sauf avec « Installer les mises à jour sans clic » (éteint par défaut).</p>'))
     expect(lin).toContain('fichier signé des versions de Linux')
     expect(lin).not.toContain('versions de Windows')
     expect(win).not.toContain('versions de Linux')

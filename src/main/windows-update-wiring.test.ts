@@ -8,7 +8,13 @@ const index = readFileSync(join(__dirname, 'index.ts'), 'utf8')
 
 describe('main(): the installer of the system', () => {
   it('makes the one of Windows on Windows, the AppImage’s on an AppImage (a .deb or another Linux copy installs nothing) and Squirrel’s elsewhere', () => {
-    expect(index).toMatch(/process\.platform === 'win32'\s*\?\s*createWindowsUpdateInstaller\(installFeed, prepareQuit, sendsGpc, \(\) => withdrawnInFeed\(installFeed\(\)\), prepareForUpdate\)\s*:\s*process\.platform === 'linux'\s*\?\s*linuxInstall\.packaging === 'appimage'\s*\?\s*createAppImageUpdateInstaller\(linuxInstall\.file, installFeed, prepareQuit, sendsGpc, \(\) => withdrawnInFeed\(installFeed\(\)\), prepareForUpdate\)\s*:\s*null\s*:\s*createUpdateInstaller\(installFeed, prepareQuit, sendsGpc, prepareForUpdate\)/)
+    expect(index).toMatch(/process\.platform === 'win32'\s*\?\s*createWindowsUpdateInstaller\(installFeed, prepareQuit, sendsGpc, \(\) => withdrawnInFeed\(installFeed\(\)\), prepareForUpdate, installsWithoutClick\)\s*:\s*process\.platform === 'linux'\s*\?\s*linuxInstall\.packaging === 'appimage'\s*\?\s*createAppImageUpdateInstaller\(linuxInstall\.file, installFeed, prepareQuit, sendsGpc, \(\) => withdrawnInFeed\(installFeed\(\)\), prepareForUpdate, installsWithoutClick\)\s*:\s*null\s*:\s*createUpdateInstaller\(installFeed, prepareQuit, sendsGpc, prepareForUpdate, installsWithoutClick\)/)
+  })
+
+  it('reads the switch « with no click » at each use, takes back what Squirrel staged when it goes off, and reads the switch of the system before a quit', () => {
+    expect(index).toMatch(/const installsWithoutClick = \(\): boolean => autoInstallOn\(store\.get\(\)\.settings, process\.platform\)/)
+    expect(index).toMatch(/if \(installedWithoutClick && !now\) void updateInstaller\(\)\?\.dropUnasked\?\.\(\)/)
+    expect(index).toMatch(/allowed: \(\) => autoUpdateOn\(store\.get\(\)\.settings, process\.platform\),/)
   })
 
   it('gives each installer the preparation that copies the profile before the icon comes off, from the data folder to the folder beside it', () => {

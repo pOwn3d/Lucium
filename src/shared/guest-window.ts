@@ -74,6 +74,7 @@ export const GUEST_INHERITED = [
   'blockThirdPartyCookies',
   'unwrapRedirects',
   'safeBrowsing',
+  'safeBrowsingBaseline',
   'blockPings',
   'trimReferer',
   'httpsOnly'

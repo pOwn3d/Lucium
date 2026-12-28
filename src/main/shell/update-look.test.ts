@@ -20,4 +20,17 @@ describe('what the run knows of the updates', () => {
     rememberUpdateLook('up-to-date')
     expect(updateState(installer(true))).toEqual({ kind: 'ready', version: '1.1.23' })
   })
+
+  // The notice fades after 15 s and stops after three showings: the About window keeps saying that a version waits.
+  it('keeps naming the version that waits, until a look finds nothing newer', () => {
+    rememberUpdateLook('available', true, false, '1.1.31')
+    expect(updateState(installer(false))).toEqual({ kind: 'available', version: '1.1.31' })
+    rememberUpdateLook('failed', true)
+    expect(updateState(null)).toEqual({ kind: 'available', version: '1.1.31' })
+    rememberUpdateLook('up-to-date')
+    expect(updateState(null)).toMatchObject({ kind: 'current' })
+    rememberUpdateLook('available', false, false, '1.1.32')
+    forgetUpdateLooks()
+    expect(updateState(null)).toBeNull()
+  })
 })

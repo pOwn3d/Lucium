@@ -262,6 +262,8 @@ describe('a version passed over three times', () => {
     expect((await fourth.updater.check())?.kind).toBe('available')
     fourth.focus()
     expect(fourth.shown).toEqual([])
+    // The notice is given up, not the fact that a version waits: the About window says it (update-look.ts).
+    expect(updateState(null)).toEqual({ kind: 'available', version: '0.2.2' })
   })
 
   it('counts only the showings left without « Installer »', async () => {

@@ -10,6 +10,7 @@ import { ElectronEngine } from './engine/electron-engine'
 import { setInternalPagesHome } from './engine/internal-pages'
 import { appRoots } from './shell/surface-guard'
 import { componentsOf, installWidevine } from './engine/widevine'
+import { applyProtectedVideos, followProtectedVideos, protectedVideosOff } from './engine/protected-videos'
 import { installErrorLog } from './error-log'
 import { showSystemNotice } from './shell/system-notice'
 import { systemDifferentiate, systemDifferentiateSource } from './shell/system-differentiate'
@@ -53,7 +54,7 @@ import { installExternalLinks } from './shell/external-links-wiring'
 import { SpotlightClicks } from './shell/spotlight'
 import { installSpotlight } from './shell/spotlight-wiring'
 import { setKeyPlatform, t } from '@shared/i18n'
-import { platformOf } from '@shared/platform'
+import { platformOf, autoInstallOn, autoUpdateOn } from '@shared/platform'
 import { firstControlsOverlay } from '@shared/window-controls'
 import { WaitingLinks } from '@shared/waiting-links'
 import { followSpellChecking, holdSpellDictionaries } from './shell/page-commands'
@@ -179,6 +180,13 @@ try {
   applyGpuChoice({ userDataDir: app.getPath('userData'), app })
 } catch (error) {
   console.error('[gpu] the choice of the graphics card could not be applied:', error)
+}
+
+// « Vidéos protégées » (engine/protected-videos.ts): off, the component updater of the DRM build is stopped, which only a switch set now does.
+try {
+  applyProtectedVideos({ userDataDir: app.getPath('userData'), app, drm: componentsOf(electronModule) !== null })
+} catch (error) {
+  console.error('[widevine] the choice about protected videos could not be applied:', error)
 }
 
 // Big files are fetched in several requests, except when downloads may be resumed after a restart: that needs each file written from its first
@@ -337,8 +345,8 @@ async function main(): Promise<void> {
   // Before the first window is made: its page keeps the application's own name.
   ElectronEngine.keepApplicationAgentInDefaultSession()
   // On the castLabs build of Electron (docs/drm.md) the Widevine module is installed from here, without holding the start back; on the Electron of the project there is no
-  // such module and nothing happens. A test run contacts nobody.
-  if (!smoke && !demo) void installWidevine(componentsOf(electronModule), { log: (line) => console.log(line), notify: (notice) => void (showSystemNotice(notice) || console.error(`[widevine] could not tell the user: ${notice.body}`)) })
+  // such module and nothing happens. A test run contacts nobody, and neither does a person who turned protected videos off.
+  if (!smoke && !demo && !protectedVideosOff()) void installWidevine(componentsOf(electronModule), { log: (line) => console.log(line), notify: (notice) => void (showSystemNotice(notice) || console.error(`[widevine] could not tell the user: ${notice.body}`)) })
   // Quitting is confirmed once (setting "Warn before quitting"). Closing the main window outside macOS is a quit like any other (window-lifecycle.ts).
   let quitConfirmed = smoke
 
@@ -352,6 +360,7 @@ async function main(): Promise<void> {
   const sharedStore = new StateStore(loadedState.state, statePath, undefined, { appVersion: app.getVersion() })
   // The marks of « Dessiner sans la carte graphique » and « Carte graphique » follow their settings, for the next launch.
   followGraphicsSettings(app.getPath('userData'), sharedStore, (line) => console.error(line))
+  followProtectedVideos(app.getPath('userData'), sharedStore, (line) => console.error(line))
   void readGraphicsCards(app, process.platform, process.arch, (line) => console.error(line))
   // The demonstration needs a few settings of its own (the vault on, protections off for the security check): written in the temporary profile, never in another.
   if (demo) sharedStore.dispatch({ type: 'settings/update', patch: { ...demoSettingsPatch(demo), welcomeDone: true } })
@@ -754,6 +763,8 @@ async function main(): Promise<void> {
   const sendsGpc = (): boolean => store.get().settings.sendGpc === true
   // Before Lucium installs an update (every system but a .deb, which the package manager installs): a dated copy of the profile (when the setting is on), then,
   // on macOS, the custom icon comes off the bundle.
+  // Downloads and installs with no click (Settings, off by default): read at each use, so that switching it off holds at once.
+  const installsWithoutClick = (): boolean => autoInstallOn(store.get().settings, process.platform)
   const prepareForUpdate = createUpdatePreparation({
     copyOn: () => store.get().settings.profileCopyBeforeUpdate === true,
     flush: () =>
@@ -772,13 +783,20 @@ async function main(): Promise<void> {
   })
   setUpdateInstaller(
     process.platform === 'win32'
-      ? createWindowsUpdateInstaller(installFeed, prepareQuit, sendsGpc, () => withdrawnInFeed(installFeed()), prepareForUpdate)
+      ? createWindowsUpdateInstaller(installFeed, prepareQuit, sendsGpc, () => withdrawnInFeed(installFeed()), prepareForUpdate, installsWithoutClick)
       : process.platform === 'linux'
         ? linuxInstall.packaging === 'appimage'
-          ? createAppImageUpdateInstaller(linuxInstall.file, installFeed, prepareQuit, sendsGpc, () => withdrawnInFeed(installFeed()), prepareForUpdate)
+          ? createAppImageUpdateInstaller(linuxInstall.file, installFeed, prepareQuit, sendsGpc, () => withdrawnInFeed(installFeed()), prepareForUpdate, installsWithoutClick)
           : null
-        : createUpdateInstaller(installFeed, prepareQuit, sendsGpc, prepareForUpdate)
+        : createUpdateInstaller(installFeed, prepareQuit, sendsGpc, prepareForUpdate, installsWithoutClick)
   )
+  // Switched off: what Squirrel staged by itself is taken back at once (the installers of Windows and of the AppImage only run while the switch is on).
+  let installedWithoutClick = installsWithoutClick()
+  store.subscribe(() => {
+    const now = installsWithoutClick()
+    if (installedWithoutClick && !now) void updateInstaller()?.dropUnasked?.()
+    installedWithoutClick = now
+  })
   setDebAdviser(process.platform === 'linux' && (linuxInstall.packaging === 'deb' || linuxInstall.packaging === 'rpm') ? createDebAdviser(linuxInstall.packaging, sendsGpc) : null)
   // The AppImage this run replaced is kept as `.previous` until the new one runs: this is the new one, and it is running.
   if (linuxInstall.packaging === 'appimage') void removePreviousAppImage(linuxInstall.file, (line) => console.warn(line))
@@ -787,7 +805,7 @@ async function main(): Promise<void> {
   installUpdateQuitCheck({
     app,
     installer: installerAtQuit,
-    allowed: () => store.get().settings.autoUpdate,
+    allowed: () => autoUpdateOn(store.get().settings, process.platform),
     withdrawn: () => withdrawnInFeed(currentUpdateSources(store.get().settings).install),
     remember: (dropped) => store.dispatch({ type: 'settings/update', patch: { updateNotices: { ...cleanUpdateNotices(store.get().settings.updateNotices), dropped } } }),
     system: () => systemQuit.isActive(),

@@ -39,8 +39,8 @@ afterEach(() => {
 })
 
 describe('the switch of safe browsing', () => {
-  it('is off by default, and turning it on writes the setting', async () => {
-    const window = await open('#protection', {})
+  it('turning it on writes the setting', async () => {
+    const window = await open('#protection', { safeBrowsing: false })
     const row = window.querySelector('[data-setting="safeBrowsing"]')
     expect(row).not.toBeNull()
     expect(row!.textContent).toContain('Warn before opening a dangerous site')

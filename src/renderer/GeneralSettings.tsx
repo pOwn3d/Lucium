@@ -8,7 +8,7 @@ import { useEffect, useState } from 'react'
 import type { UiSnapshot } from '@shared/ipc'
 import type { Settings } from '@shared/model'
 import { uiScaleSteps } from '@shared/ui-scale'
-import { autoUpdateKey } from '@shared/platform'
+import { autoUpdateKey, autoUpdateOn } from '@shared/platform'
 import { api } from './api'
 import { FeatureSwitch } from './FeaturesSettings'
 import { MIN_FONT_SIZES } from '@shared/min-font-size'
@@ -117,6 +117,18 @@ export function UpdatesSettings({ snapshot, update }: PaneProps) {
           hint={t('settings.lucium-verifie-chaque-jour-s-il-existe-une')} more={t('settings.lucium-cherche-une-nouvelle-version-au')}
           checked={settings.autoUpdate}
           onChange={(autoUpdate) => update({ autoUpdate })}
+        />
+      )}
+      {/* Where Lucium installs the update itself: not the Store, not a package, not a copy with no update path. Off by default. */}
+      {snapshot.updatesByPackage !== true && snapshot.updatesByHand !== true && snapshot.updatesByStore !== true && (
+        <Check
+          sub
+          settingKey="autoInstallUpdates"
+          label={t('settings.installer-les-mises-a-jour-sans-clic')}
+          hint={t('settings.installer-les-mises-a-jour-sans-clic-aide')}
+          disabled={!autoUpdateOn(settings, snapshot.platform)}
+          checked={settings.autoInstallUpdates}
+          onChange={(autoInstallUpdates) => update({ autoInstallUpdates })}
         />
       )}
       {/* The choice exists only in a build that carries a test address: the setting picks between the two sealed addresses, never names one. */}

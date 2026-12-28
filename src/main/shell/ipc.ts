@@ -62,6 +62,7 @@ import { registerAnnotateIpc } from './annotate-ipc'
 import { registerFileOfferIpc } from './file-offer-ipc'
 import { processMeter } from './process-meter'
 import { graphicsRestartPending } from '../engine/software-drawing'
+import { protectedVideosRestartPending } from '../engine/protected-videos'
 import { restartLuciumFromSettings } from './software-rendering'
 import { registerResourceIpc } from './resource-ipc'
 import { registerLockIpc } from './lock-ipc'
@@ -454,7 +455,8 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
 
   // « Relancer Lucium » of the Settings: no argument, and nothing to restart for means no restart, whoever asks.
   on<[]>(Channel.restartForGraphics, () => {
-    if (graphicsRestartPending(store.get().settings)) restartLuciumFromSettings()
+    const { settings } = store.get()
+    if (graphicsRestartPending(settings) || protectedVideosRestartPending(settings)) restartLuciumFromSettings()
   })
 
   // The button of the Settings: the page is the one the main process has on screen, never one the message names. `watchPage` refuses the rest.

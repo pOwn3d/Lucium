@@ -10,6 +10,8 @@ import type { UiSnapshot } from '@shared/ipc'
 import type { Settings } from '@shared/model'
 import { Check, Group, Row, Subpage } from './settings-parts'
 import { t } from '@shared/i18n'
+import { api } from './api'
+import { Button } from './ui/controls'
 
 const SHOWN_PARAMS = 8
 
@@ -125,6 +127,27 @@ export function PrivacySettings({ snapshot, update }: { snapshot: UiSnapshot; up
         </div>
       )}
     </Group>
+
+    {/* Only the DRM build has the module: elsewhere there is nothing to switch. */}
+    {snapshot.protectedVideos && (
+      <Group keys={['protectedVideos']} title={t('privacy-settings.videos-protegees')}>
+        <Check
+          settingKey="protectedVideos"
+          label={t('privacy-settings.lire-les-videos-protegees')}
+          hint={t('privacy-settings.videos-protegees-aide')}
+          checked={settings.protectedVideos}
+          onChange={(protectedVideos) => update({ protectedVideos })}
+        />
+        {snapshot.protectedVideos.restartPending && (
+          <div className="pref-row web-tools-restart" role="status">
+            <span className="pref-label">{t('web-tools-settings.relance-necessaire')}</span>
+            <Button variant="primary" dataAction="restart" onClick={() => api().restartForGraphics()}>
+              {t('rendering.relancer-lucium')}
+            </Button>
+          </div>
+        )}
+      </Group>
+    )}
 
     <Group keys={['blockPings', 'trimReferer', 'httpsOnly', 'typoGuard', 'warnInsecureForm']} title={t('privacy-settings.protection-du-reseau')}>
       <Check

@@ -190,6 +190,11 @@ export interface Settings {
    */
   windowsAutoUpdate: boolean
   /**
+   * Download the version the look found and install it when Lucium quits, with no click (macOS, Windows, AppImage). Off by default: it downloads by itself
+   * (AGENTS.md §5). Means nothing while the look of this system is off (`autoInstallOn`).
+   */
+  autoInstallUpdates: boolean
+  /**
    * The channel the updates come from: `stable` (the default) or `test`, which gets the versions before the stable one does. It only chooses between the two
    * addresses sealed into a build, and means something only for a build that carries a test one: it can never name an address.
    */
@@ -272,8 +277,10 @@ export interface Settings {
   unwrapRedirects: boolean
   /** Sites (host and subdomains) whose links are left as they are, at either end of the link, because unwrapping them broke the site. */
   unwrapExceptions: string[]
-  /** Safe browsing (safe-browsing.ts): a page whose host is on a local list of phishing or malware hosts shows a warning first. Off by default; no connection. */
+  /** Safe browsing (safe-browsing.ts): a page whose host is on a local list of phishing or malware hosts shows a warning first. On for a new profile, off for one made before; no connection. */
   safeBrowsing: boolean
+  /** What « modified » and « Rétablir » compare `safeBrowsing` with: « off » for a profile made before it was on by default. Never written by the interface. */
+  safeBrowsingBaseline: 'on' | 'off'
   /** Sites (host and subdomains) where the warning of safe browsing is never shown. */
   safeBrowsingExceptions: string[]
   /** Pings to another site (the `ping=` of a link, `sendBeacon`) are cancelled and counted by the blocker (see ping-block.ts). Off by default. Sites left off: `blockExceptions`. */
@@ -436,6 +443,8 @@ export interface Settings {
   softwareNoticeMuted: boolean
   /** « Dessiner sans la carte graphique » (main/engine/software-drawing.ts): taken at the next launch. Off; this machine's own, never synchronized. */
   softwareDrawing: boolean
+  /** « Vidéos protégées » (main/engine/protected-videos.ts): the Widevine module of the DRM build, taken at the next launch. On; this machine's own, never synchronized. */
+  protectedVideos: boolean
   /** « Carte graphique » (shared/gpu-choice.ts): taken at the next launch. « Automatique » asks for nothing; this machine's own, never synchronized. */
   gpuChoice: GpuChoice
   /** Send `Sec-GPC: 1` with every request (Global Privacy Control). */

@@ -50,13 +50,14 @@ const INTERFACE_ACTIONS: ReadonlySet<string> = new Set(INTERFACE_ACTION_TYPES)
  * - `retiredProfileIds`: a deleted profile's id is retired by the main process once its data is erased (profile-retire.ts): the interface could free one whose folder is on disk;
  * - `protectionBaseline`: what « modified » and « Rétablir » go back to, set when the profile is made or its file first read, never by the interface;
  * - `cookieBannerBaseline`: the same for the refusal of cookie banners;
+ * - `safeBrowsingBaseline`: the same for safe browsing;
  * - `updateFeedUrl`: the address the updates are read at has no control in the interface, by design: it is written by hand in the state file, never sent;
  * - `miniWindowAsked`: the sites « Toujours pour ce site ? » was already asked about, written by the main process when it asks;
  * - `readerThemes`, `readerThemeByProfile`: the reading themes are made and chosen in the reader's own page, which the main process hears and checks (reader-pill.ts);
  * - `floatingVideoPlace`: where the floating video window was left, written by the main process from the window itself;
  * - the settings of the lock (lock.ts) change through the lock's own handler, which checks who asks.
  */
-export const MAIN_ONLY_SETTING_KEYS = ['customFilterLists', 'containers', 'containerRules', 'translateModelsDir', 'retiredProfileIds', 'protectionBaseline', 'cookieBannerBaseline', 'updateFeedUrl', 'miniWindowAsked', 'floatingVideoPlace', 'readerThemes', 'readerThemeByProfile', ...LOCK_SETTING_KEYS] as const satisfies readonly (keyof Settings)[]
+export const MAIN_ONLY_SETTING_KEYS = ['customFilterLists', 'containers', 'containerRules', 'translateModelsDir', 'retiredProfileIds', 'protectionBaseline', 'cookieBannerBaseline', 'safeBrowsingBaseline', 'updateFeedUrl', 'miniWindowAsked', 'floatingVideoPlace', 'readerThemes', 'readerThemeByProfile', ...LOCK_SETTING_KEYS] as const satisfies readonly (keyof Settings)[]
 
 /** The keys a patch of the interface may name; any other one, a setting of the main process or a key the settings do not have, is refused. */
 const INTERFACE_SETTINGS: ReadonlySet<string> = new Set([...INTERFACE_SETTING_KEYS, ...CHECKED_SETTING_KEYS])

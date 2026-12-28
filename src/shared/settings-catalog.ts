@@ -106,7 +106,7 @@ export const SETTINGS_KEYS = {
   // · Listes de filtres · DNS chiffré · Proxy
   protection: [
     'blockAds', 'blockCookieBanners', 'refuseCookieBanners', 'blockMode', 'blockCosmetic', 'blockExceptions', 'popupExceptions',
-    'httpsUpgrade', 'sendGpc', 'stripTrackingParams', 'stripCopiedLinks', 'blockThirdPartyCookies', 'thirdPartyCookieExceptions', 'unwrapRedirects', 'unwrapExceptions', 'safeBrowsing', 'safeBrowsingExceptions',
+    'httpsUpgrade', 'sendGpc', 'stripTrackingParams', 'stripCopiedLinks', 'blockThirdPartyCookies', 'thirdPartyCookieExceptions', 'unwrapRedirects', 'unwrapExceptions', 'safeBrowsing', 'safeBrowsingExceptions', 'protectedVideos',
     'blockPings', 'trimReferer', 'httpsOnly', 'httpsOnlyExceptions', 'typoGuard', 'warnInsecureForm',
     'blockScriptlets', 'reduceFingerprint', 'fingerprintStrict', 'fingerprintGenericLocale', 'fingerprintExceptions', 'roundedWindow', 'roundedWindowFullscreen',
     'historyOff', 'historyKeepDays', 'pageContentIndex', 'pageIndexExcludedHosts', 'pageIndexOffSpaces', 'siteDataConfirm', 'siteDataNotify', 'siteDataAnimation', 'siteDataClearOnCloseEnabled', 'siteDataClearOnClose', 'siteDataClearOnQuit', 'siteDataClearOnQuitAll', 'clearAllKeepHosts',
@@ -153,7 +153,7 @@ export const SETTINGS_KEYS = {
     'spotlightHistory'
   ],
   // Mises à jour · Icône du Dock · À propos · État de Lucium
-  about: ['autoUpdate', 'windowsAutoUpdate', 'updateChannel', 'whatsNewSheet', 'profileCopyBeforeUpdate']
+  about: ['autoUpdate', 'windowsAutoUpdate', 'autoInstallUpdates', 'updateChannel', 'whatsNewSheet', 'profileCopyBeforeUpdate']
 } as const satisfies Record<SettingsPage, readonly SettingKey[]>
 
 /**
@@ -258,6 +258,7 @@ export const NO_CONTROL_KEYS = {
   siteZoom: 'the zoom commands of the page (⌘+, ⌘-, ⌘0), kept per site',
   suggestionsNoticeSeen: 'a flag: the note under the command bar was read once',
   cookieRefusalNoticeSeen: 'a flag: the notice of the first refused cookie banner was shown once',
+  safeBrowsingBaseline: 'a memory: whether the profile was made before safe browsing was on by default, which « modified » and « Rétablir » compare that switch with',
   cookieBannerBaseline: 'a memory: whether the profile was made before the refusal of cookie banners, which « modified » and « Rétablir » compare that choice with',
   welcomeDone: 'a memory: the old welcome sheet was shown once, so a fresh profile is not mistaken for a new one',
   firstLaunchDone: 'flag: the first-launch guide was shown (Help › First Launch opens it again)',
@@ -345,6 +346,7 @@ export const KEPT_ON_RESET = {
   translateModelsDir: 'chosen in the system folder box by the main process',
   retiredProfileIds: 'written by the main process when a profile is deleted, emptied by the next launch',
   protectionBaseline: 'what a reset goes back to for the protection: it is not a choice of the profile, and the interface may not write it',
+  safeBrowsingBaseline: 'what a reset goes back to for safe browsing: it is not a choice of the profile, and the interface may not write it',
   cookieBannerBaseline: 'what a reset goes back to for the cookie banners: it is not a choice of the profile, and the interface may not write it',
   openWithApps: 'the interface may forget one, never name one',
   lockEnabled: 'the lock changes through its own handler, after the passphrase',

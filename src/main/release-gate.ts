@@ -324,6 +324,27 @@ export function unassembledProblem(listing: string): string | null {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------
+// The lists of safe browsing: renewed with each version
+
+/** A phishing page lives hours to days: a release does not carry a snapshot older than this. */
+export const SAFE_LISTS_MAX_AGE_DAYS = 7
+
+/** Why `resources/safe-browsing/SOURCES.json` is too old (or says no date) for a build made at `now`, or null. */
+export function safeListsProblem(sources: string, now: Date): string | null {
+  let builtAt: unknown
+  try {
+    builtAt = (JSON.parse(sources) as { builtAt?: unknown } | null)?.builtAt
+  } catch {
+    builtAt = undefined
+  }
+  const at = typeof builtAt === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(builtAt) ? Date.parse(`${builtAt}T00:00:00Z`) : Number.NaN
+  const redo = 'Renew them (node scripts/build-safe-browsing.mjs) and commit the result (step 3 of the release)'
+  if (Number.isNaN(at)) return `the lists of safe browsing give no date of their snapshot. ${redo}`
+  const days = Math.floor((now.getTime() - at) / 86_400_000)
+  return days > SAFE_LISTS_MAX_AGE_DAYS ? `the lists of safe browsing are ${days} days old (${String(builtAt)}), more than ${SAFE_LISTS_MAX_AGE_DAYS}. ${redo}` : null
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------------------------
 // The journal: one line per publication
 
 /**

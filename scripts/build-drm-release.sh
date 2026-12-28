@@ -182,6 +182,10 @@ fi
 # a file Git does not track lies in a folder the build reads: src, resources, native, build).
 BUILD_START=""
 if [ "$NOTARIZE" = 1 ]; then
+  # The lists of safe browsing are part of the build: an old snapshot warns of almost nothing (src/main/release-gate.ts). Only a build to hand out is held to it.
+  if ! node scripts/check-safe-lists.mjs; then
+    exit 1
+  fi
   if ! BUILD_START="$(node scripts/build-record.mjs start)"; then
     echo "❌ --notarize writes the archive to hand out, with the commit it was built from: Git must be able to name it"
     exit 1
