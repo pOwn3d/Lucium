@@ -161,7 +161,7 @@ describe('addressLabel', () => {
     expect(addressLabel('https://www.exemple.fr/a?b#c')).toBe('exemple.fr')
     expect(addressLabel('http://localhost:3000/')).toBe('localhost:3000')
     expect(addressLabel('about:blank')).toBe('about:blank')
-    expect(addressLabel('file:///Users/moi/Mes%20pages/page.html')).toBe('page.html')
+    expect(addressLabel('file:///Users/moi/Mes%20pages/accounts.google.com.html')).toMatch(/^Fichier\s: accounts\.google\.com\.html$/)
     expect(addressLabel('file:///')).toBe('file:')
     expect(addressLabel('data:text/html,<title>accounts.example.com</title>')).toBe('data:')
     expect(addressLabel('blob:https://exemple.fr/0a1b')).toBe('blob:')

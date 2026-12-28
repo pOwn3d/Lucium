@@ -102,3 +102,11 @@ describe('toolbarIsLight', () => {
     expect(asked('light', '#000000')).toBe(true)
   })
 })
+
+describe('the part of a host that is always drawn', () => {
+  it('follows the whole public suffix list', () => {
+    expect(hostParts('accounts.google.com.piege.eu.org').domain).toBe('piege.eu.org')
+    expect(hostParts('login.bank.example.s3.amazonaws.com:8443').domain).toBe('example.s3.amazonaws.com:8443')
+    expect(hostParts('localhost:3000')).toEqual({ sub: '', domain: 'localhost:3000' })
+  })
+})

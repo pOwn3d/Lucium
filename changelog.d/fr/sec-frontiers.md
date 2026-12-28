@@ -7,3 +7,5 @@
 - **Autorisations** : une réponse « cette fois » disparaît quand l’onglet passe à un autre site, une page refusée trois fois n’est plus interrogée, et une question système répondue trop vite ne vaut pas un oui.
 - **Sites dangereux** : « Continuer quand même » est sous « Avancé ».
 - **Pages de Lucium** : ni caméra, ni micro, ni position pour elles, quoi qui demande, et pas d’outils de développement dans l’application construite.
+- **Barre d’adresse et bulle de lien** : un fichier local est annoncé « Fichier : », la bulle d’un lien ne montre plus un nom ou un mot de passe écrit avant l’hôte, et le domaine du propriétaire reste visible sous tout suffixe public.
+- **Réponses des pages** : une page ne peut plus se dire en appel sans caméra ni micro, et le gestionnaire de mots de passe remplit moins facilement un champ invisible.

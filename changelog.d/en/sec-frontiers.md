@@ -7,3 +7,5 @@
 - **Permissions**: an answer given "this time" goes when the tab moves to another site, a page refused three times is no longer asked, and a system question answered too fast does not count as a yes.
 - **Dangerous sites**: "Continue anyway" is under "Advanced".
 - **Lucium’s own pages**: they are given no camera, microphone or position, whatever asks, and have no developer tools in the built application.
+- **Address bar and link bubble**: a local file is labelled "File:", a link bubble no longer shows a name or password written before the host, and the owner’s domain stays visible under every public suffix.
+- **Page answers**: a page can no longer claim to be in a call without the camera or microphone, and a hidden field is filled less easily by the password manager.

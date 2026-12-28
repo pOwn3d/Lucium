@@ -1,4 +1,5 @@
 import { DISPLAY_ORIGIN, isInternalPageUrl } from './internal-page'
+import { t } from './i18n'
 
 export interface ResolvedInput {
   kind: 'url' | 'search'
@@ -104,7 +105,11 @@ export function addressLabel(url: string): string {
   if (host !== '' || !URL.canParse(url)) return host
   const { protocol, pathname } = new URL(url)
   if (protocol === 'about:') return `about:${pathname}`
-  if (protocol === 'file:') return pathname.split('/').filter(Boolean).pop() ?? protocol
+  if (protocol === 'file:') {
+    // Said to be a file: « accounts.google.com.html » alone would read as a site.
+    const name = pathname.split('/').filter(Boolean).pop()
+    return name === undefined ? protocol : t('url.fichier-name', { name })
+  }
   return protocol
 }
 

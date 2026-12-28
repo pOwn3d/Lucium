@@ -49,6 +49,9 @@ import { BrowserOverlay } from './browser-overlay'
 import { windowSidebarCause } from './sidebar-trace'
 import { noteExport } from './file-library'
 
+/** The most of a selection a quotation takes: the script runs in the page's own world, which answers what it likes. */
+export const COPIED_SELECTION_MAX = 100_000
+
 export abstract class BrowserCommands extends BrowserOverlay {
   /** The question before the cache of a site is cleared is on screen: another press asks nothing more. */
   protected cacheAsking = false
@@ -514,7 +517,7 @@ export abstract class BrowserCommands extends BrowserOverlay {
     const tab = activeTab(this.store.get())
     // The address of a tab the lock hides is not given away by the menu either.
     if (!tab || this.isTabLocked(tab)) return
-    const selection = format === 'quote' ? String((await this.activePage()?.evaluate('String(getSelection())')) ?? '') : ''
+    const selection = format === 'quote' ? String((await this.activePage()?.evaluate('String(getSelection())')) ?? '').slice(0, COPIED_SELECTION_MAX) : ''
     await clipboard.writeText(formatCopiedUrl(format, { url: this.copyable(address ?? tab.url), title: tab.title, selection }))
     this.showToast(format === 'markdown' ? t('browser.lien-markdown-copie') : format === 'quote' ? t('browser.citation-copiee') : t('browser.lien-copie'), undefined, undefined, { done: true })
   }
