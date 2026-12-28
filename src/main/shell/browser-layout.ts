@@ -78,7 +78,8 @@ export abstract class BrowserLayout extends BrowserPages {
     // The preview ends with its tab: one brought back (⇧⌘T) comes back at full size.
     if (this.leader === this) for (const id of this.phoneTabs) if (!tabIds.has(id)) this.phoneTabs.delete(id)
     if (this.leader === this) for (const id of this.phoneChoices.keys()) if (!tabIds.has(id)) this.phoneChoices.delete(id)
-    if (this.leader === this) scrollMemory().forget(tabIds)
+    // A private window leads a group of its own: its tabs say nothing of which normal tabs are still open.
+    if (this.leader === this && !this.isPrivate()) scrollMemory().forget(tabIds)
     // The last private tab is gone: its session goes with it.
     this.leader.releasePrivateContext()
     this.syncCycleWatch()
