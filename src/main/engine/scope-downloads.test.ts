@@ -99,7 +99,7 @@ describe('the folder of a download started in a private context or a container',
     const resolver = vi.fn((_context: string, pageId?: string) => (pageId === 'tab-9' ? own : undefined))
     const path = downloadIn(resolver, 'ephemeral:1/tab-9')
     expect(resolver).toHaveBeenCalledWith('ephemeral:1', 'tab-9')
-    expect(path).toBe(join(own, 'rapport.pdf'))
+    expect(path).toBe(join(own, 'rapport.pdf.lcpart'))
   })
 
   it('is the folder of the system when no page started the download, when the page is of another context, and when the shell names none', () => {

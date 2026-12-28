@@ -62,6 +62,8 @@ export interface DownloadPolicy {
    * null means the warning is off. The file waits in the temporary folder meanwhile, as it does when the place is asked.
    */
   confirmExecutable?: ((request: ExecutableRequest) => Promise<boolean>) | null
+  /** Asked before a site saves several files that no click asked for; absent or null: they are saved. */
+  confirmMultiple?: ((request: { host: string; pageId: string | undefined }) => Promise<boolean>) | null
 }
 
 /** What the user is told before a file that can run is saved: the name it would have, and the host it comes from (never the full address). */

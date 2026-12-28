@@ -59,13 +59,18 @@ export function isExecutableDownload(filename: unknown, mimeType?: unknown): boo
  */
 const OFF_MAC_EXECUTABLE_TYPES: ReadonlySet<string> = new Set([
   'chm', 'hlp', 'scf', 'msc', 'wsh', 'wsc', 'sct', 'ps2', 'psc1', 'ps1xml', 'application', 'msix', 'msixbundle', 'appx', 'appxbundle', 'appinstaller',
-  'xll', 'wll', 'diagcab', 'iqy', 'website', 'theme', 'themepack', 'deb', 'rpm', 'snap', 'flatpak', 'flatpakref', 'flatpakrepo'
+  'xll', 'wll', 'diagcab', 'cab', 'msu', 'one', 'ade', 'adp', 'mde', 'accde', 'ws', 'job', 'psd1', 'xbap', 'iqy', 'website', 'theme', 'themepack', 'deb', 'rpm', 'snap', 'flatpak', 'flatpakref', 'flatpakrepo'
 ])
+
+/** Whether this system would run or install the file: the common list, plus the one of Windows and Linux there. */
+export function runsCodeOn(filename: unknown, mimeType?: unknown, platform: PlatformId = 'darwin'): boolean {
+  if (isExecutableDownload(filename, mimeType)) return true
+  return platform !== 'darwin' && OFF_MAC_EXECUTABLE_TYPES.has(fileTypeOf(filename) ?? '')
+}
 
 /** Whether a download may be handed to a chosen application on this system. */
 export function mayOpenWithApplication(filename: unknown, mimeType?: unknown, platform: PlatformId = 'darwin'): boolean {
-  if (isExecutableDownload(filename, mimeType)) return false
-  return platform === 'darwin' || !OFF_MAC_EXECUTABLE_TYPES.has(fileTypeOf(filename) ?? '')
+  return !runsCodeOn(filename, mimeType, platform)
 }
 
 /** A type worth keeping an application for: a plain extension that is not one of the executable ones. */

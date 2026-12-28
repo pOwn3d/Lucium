@@ -42,7 +42,7 @@ describe('what a private context or a container is told of downloads', () => {
     expect(on.policy.ask).toBeTypeOf('function')
     expect(on.policy.confirmExecutable).toBeTypeOf('function')
     const off = contextOf({ openUnsaved: false, downloadAskWhere: false, warnExecutableDownload: false })
-    expect(off.policy).toEqual({ ask: null, openUnsaved: false, confirmExecutable: null })
+    expect(off.policy).toEqual({ ask: null, openUnsaved: false, confirmExecutable: null, confirmMultiple: expect.any(Function) })
   })
 
   it('a download goes to the folder of the profile whose space holds the tab it started from', () => {
@@ -54,5 +54,22 @@ describe('what a private context or a container is told of downloads', () => {
     const w = contextOf({})
     expect(w.resolver('ephemeral:1', undefined)).toBeUndefined()
     expect(w.resolver('ephemeral:1', 'tab-gone')).toBeUndefined()
+  })
+})
+
+describe('the last private tab closed', () => {
+  it('takes the finished private downloads out of the list, and leaves the others', () => {
+    const scope = { dispose: async () => undefined }
+    const rows = [
+      { id: 'a', private: true, state: 'completed' },
+      { id: 'b', private: true, state: 'progressing' },
+      { id: 'c', state: 'completed' }
+    ]
+    const publish = vi.fn()
+    const fake = fakeBrowser({ store: { get: () => ({ tabs: [] }) }, privateScopes: new Map([['p', scope]]), scopeGuards: new Map(), downloads: rows, publish })
+    fake.self['group'] = new Set([{ privatePages: new Set(), peek: null }])
+    shell['eraseUnusedPrivateContext']!.call(fake.self, false)
+    expect((fake.self['downloads'] as Array<{ id: string }>).map((d) => d.id)).toEqual(['b', 'c'])
+    expect(publish).toHaveBeenCalled()
   })
 })

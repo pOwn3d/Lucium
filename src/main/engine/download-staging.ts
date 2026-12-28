@@ -12,7 +12,9 @@ import { currentPlatform } from '../platform'
 import { isInside } from './download-names'
 
 /** The folder of this installation: named after its data folder, so that two copies of the application (or a test) never sweep each other's files. */
-export function stagingRootFor(userDataDir: string, tempDir: string): string {
+export function stagingRootFor(userDataDir: string, tempDir: string, platform: PlatformId = currentPlatform().id): string {
+  // On Linux the temporary folder is shared by every account, and this name can be guessed and made by another one first: the data folder is ours alone.
+  if (platform === 'linux') return join(userDataDir, 'download-staging')
   return join(tempDir, `lucium-${createHash('sha256').update(userDataDir).digest('hex').slice(0, 12)}`)
 }
 

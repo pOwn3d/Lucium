@@ -206,7 +206,8 @@ export abstract class BrowserContexts extends BrowserDialogs {
     return {
       ask: downloadAskWhere ? (request) => downloadUi().chooseSave(windowOf(request.pageId), request) : null,
       openUnsaved,
-      confirmExecutable: warnExecutableDownload ? (request) => downloadUi().confirmExecutable(windowOf(request.pageId), request) : null
+      confirmExecutable: warnExecutableDownload ? (request) => downloadUi().confirmExecutable(windowOf(request.pageId), request) : null,
+      confirmMultiple: (request) => downloadUi().confirmMultiple(windowOf(request.pageId), request.host)
     }
   }
 
@@ -273,6 +274,9 @@ export abstract class BrowserContexts extends BrowserDialogs {
     for (const [profileId, scope] of [...this.privateScopes]) {
       this.privateScopes.delete(profileId)
       this.scopeGuards.delete(scope)
+      // What a private tab downloaded leaves the list with the context. A running one stays until it ends.
+      this.downloads = this.downloads.filter((d) => d.private !== true || d.state === 'progressing')
+      this.publish()
       scope.dispose().catch((error: unknown) => console.error('[private] cannot erase the private tabs’ session:', error))
     }
   }

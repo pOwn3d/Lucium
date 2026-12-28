@@ -72,6 +72,7 @@ export type QuarantineOutcome = { ok: true } | { ok: false; reason: string }
  */
 export async function quarantineDownload(path: string, ports: QuarantinePorts = {}): Promise<QuarantineOutcome> {
   const platform = ports.platform ?? process.platform
+  if (platform === 'linux') return markOrigin(path, ports)
   if (platform !== 'darwin' && platform !== 'win32') return { ok: true }
   if (!(platform === 'win32' ? win32 : posix).isAbsolute(path)) return { ok: false, reason: 'the path of the file is not absolute' }
   try {
@@ -81,6 +82,24 @@ export async function quarantineDownload(path: string, ports: QuarantinePorts = 
   } catch (error) {
     return { ok: false, reason: error instanceof Error ? error.message : String(error) }
   }
+}
+
+/**
+ * Linux has no mark that the system checks. The origin is written in the attribute other browsers use (`user.xdg.origin.url`), scheme and host only and
+ * never for a private download, with `setfattr` when the machine has it. A file system or a machine without it is only logged: the question
+ * before saving and before opening is what protects there.
+ */
+async function markOrigin(path: string, ports: QuarantinePorts): Promise<QuarantineOutcome> {
+  const source = ports.source
+  if (!source || source.private || !posix.isAbsolute(path) || !URL.canParse(source.url)) return { ok: true }
+  const { protocol, host } = new URL(source.url)
+  if (protocol !== 'https:' && protocol !== 'http:') return { ok: true }
+  try {
+    await (ports.run ?? runProgram)('setfattr', ['-n', 'user.xdg.origin.url', '-v', `${protocol}//${host}/`, path])
+  } catch (error) {
+    console.debug(`[downloads] the origin of a file is not written: ${error instanceof Error ? error.message : String(error)}`)
+  }
+  return { ok: true }
 }
 
 /** How many times the mark is tried while a download runs: the file may not exist yet at the first sign of progress. */

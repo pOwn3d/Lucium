@@ -2,6 +2,7 @@
 // temporary folder): the file waits in the temporary folder, goes to its place when the user says yes, and is cancelled when they say no; an ordinary
 // file, a resumption and a policy without the warning are not stopped.
 
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -14,6 +15,7 @@ const quarantine = vi.hoisted(() => vi.fn(async (_path: string, _ports?: unknown
 vi.mock('./download-quarantine', () => ({ earlyQuarantine: () => () => undefined, quarantineDownload: quarantine }))
 
 const { ElectronEngine } = await import('./electron-engine')
+const { existsSync, mkdtempSync, writeFileSync } = await import('node:fs')
 const { ReservedPaths } = await import('./download-paths')
 const methods = ElectronEngine.prototype as unknown as Record<string, (this: unknown, ...args: unknown[]) => unknown>
 
@@ -32,6 +34,11 @@ interface Options {
   resumed?: boolean
   /** A download of a private window or of a container. */
   inScope?: boolean
+  /** The folder downloads go to, when the test needs a real one. */
+  folder?: string
+  multiple?: () => Promise<boolean>
+  gesture?: boolean
+  unsaved?: boolean
   /** The answer of the « save as » box: the question of the place is asked when it is given. */
   ask?: (request: unknown) => Promise<unknown>
 }
@@ -41,12 +48,13 @@ function download(options: Options = {}) {
   const ses = { on: (name: string, given: DownloadListener) => void (name === 'will-download' && (listener = given)) }
   const staging = { allocate: vi.fn(() => waiting), moveOut: vi.fn(), release: vi.fn(), contains: () => true }
   const filename = options.filename ?? 'setup.pkg'
-  const policy = { ask: options.ask ?? null, openUnsaved: false, ...(options.confirm === undefined ? {} : { confirmExecutable: options.confirm }) }
+  const policy = { ask: options.ask ?? null, openUnsaved: options.unsaved === true, ...(options.multiple ? { confirmMultiple: options.multiple } : {}), ...(options.confirm === undefined ? {} : { confirmExecutable: options.confirm }) }
   const engine = Object.assign(Object.create(ElectronEngine.prototype) as Record<string, unknown>, {
     pages: new Map(),
     popups: { ownerKeyOf: () => undefined },
     pendingDownloads: { take: () => undefined },
-    unsaved: { take: () => false },
+    unsaved: { take: () => options.unsaved === true },
+    ...(options.folder ? { downloadFolder: () => options.folder } : {}),
     reservedPaths: new ReservedPaths(),
     downloads: new Map(),
     downloadListeners: [],
@@ -62,6 +70,7 @@ function download(options: Options = {}) {
   methods['installDownloads']!.call(engine, ses, 'profile-1', scope)
   const handlers: Record<string, (...args: unknown[]) => void> = {}
   const item = {
+    hasUserGesture: () => options.gesture !== false,
     getURL: () => 'https://files.example/get?token=secret',
     getURLChain: () => ['https://files.example/get?token=secret'],
     getMimeType: () => options.mime ?? 'application/octet-stream',
@@ -83,7 +92,7 @@ function download(options: Options = {}) {
     // The end of the download is handled after the answer; the stand-in of the temporary folder is told last (`release`).
     await vi.waitFor(() => expect(staging.release).toHaveBeenCalled())
   }
-  return { item, staging, finish }
+  return { item, staging, finish, done: (state = 'completed') => handlers['done']!({}, state), again: () => listener!({ preventDefault: () => undefined }, item, null) }
 }
 
 describe('a file that can run, with the warning on', () => {
@@ -121,14 +130,14 @@ describe('a download that is not stopped', () => {
     await later()
     expect(confirm).not.toHaveBeenCalled()
     expect(staging.allocate).not.toHaveBeenCalled()
-    expect(item.setSavePath).toHaveBeenCalledWith(join(folder, 'photo.png'))
+    expect(item.setSavePath).toHaveBeenCalledWith(join(folder, 'photo.png.lcpart'))
   })
 
   it('is a file that can run when the warning is off: no question, the folder at once', async () => {
     for (const confirm of [null, undefined]) {
       const { item, staging } = download({ confirm })
       expect(staging.allocate).not.toHaveBeenCalled()
-      expect(item.setSavePath).toHaveBeenCalledWith(join(folder, 'setup.pkg'))
+      expect(item.setSavePath).toHaveBeenCalledWith(join(folder, 'setup.pkg.lcpart'))
     }
   })
 
@@ -169,5 +178,48 @@ describe('the mark of a finished download', () => {
     const { finish } = download({ confirm: async () => true })
     await finish()
     expect(logged).toHaveBeenCalledWith(expect.stringContaining('EINVAL: the volume holds no stream'))
+  })
+})
+
+describe('a download being written', () => {
+  it('waits under another name and takes its own once whole', async () => {
+    const real = mkdtempSync(join(tmpdir(), 'lucium-part-'))
+    const { item, done } = download({ filename: 'photo.png', mime: 'image/png', folder: real })
+    const writing = join(real, 'photo.png.lcpart')
+    expect(item.setSavePath).toHaveBeenCalledWith(writing)
+    writeFileSync(writing, 'x')
+    expect(existsSync(join(real, 'photo.png'))).toBe(false)
+    done()
+    await vi.waitFor(() => expect(existsSync(join(real, 'photo.png'))).toBe(true))
+    expect(existsSync(writing)).toBe(false)
+  })
+
+  it('keeps the waiting name when it stops short', async () => {
+    const real = mkdtempSync(join(tmpdir(), 'lucium-part-'))
+    const { done } = download({ filename: 'photo.png', mime: 'image/png', folder: real })
+    writeFileSync(join(real, 'photo.png.lcpart'), 'x')
+    done('interrupted')
+    await later()
+    expect(existsSync(join(real, 'photo.png'))).toBe(false)
+  })
+})
+
+describe('downloads nobody clicked for', () => {
+  it('asks before the second one of a site, and cancels it on a no', async () => {
+    const multiple = vi.fn(async () => false)
+    const { item, again } = download({ filename: 'photo.png', mime: 'image/png', multiple, gesture: false })
+    await later()
+    expect(multiple).not.toHaveBeenCalled()
+    again()
+    await vi.waitFor(() => expect(item.cancel).toHaveBeenCalledTimes(1))
+    expect(multiple).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks nothing for a download that was clicked', async () => {
+    const multiple = vi.fn(async () => true)
+    const { again } = download({ filename: 'photo.png', mime: 'image/png', multiple })
+    again()
+    await later()
+    expect(multiple).not.toHaveBeenCalled()
   })
 })

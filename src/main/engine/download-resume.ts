@@ -16,6 +16,7 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { closeSync, constants, fstatSync, ftruncateSync, lstatSync, openSync, readFileSync, readSync, statSync, unlinkSync, type Stats } from 'node:fs'
 import { basename, join, relative, resolve, sep } from 'node:path'
+import { finalPathOf } from '@shared/download-part'
 import {
   FINGERPRINT_BYTES,
   RESUME_FILE_MAX_BYTES,
@@ -582,7 +583,7 @@ export class DownloadResume {
     } catch (error) {
       // A bug or a failure no check foresaw: the user is told, the record stays (nothing was decided about it).
       this.ports.log('error', `[downloads] the resumption of ${record.id} failed (${describeError(error)})`)
-      this.ports.notify(t('download-resume.la-reprise-de-name-a-echoue', { name: basename(record.path).slice(0, 80) }))
+      this.ports.notify(t('download-resume.la-reprise-de-name-a-echoue', { name: basename(finalPathOf(record.path)).slice(0, 80) }))
     } finally {
       this.resuming.delete(id)
     }
@@ -668,7 +669,7 @@ export class DownloadResume {
   }
 
   private refuse(record: ResumeRecord, refusal: Refusal): void {
-    this.ports.notify(refusalMessage(basename(record.path), refusal))
+    this.ports.notify(refusalMessage(basename(finalPathOf(record.path)), refusal))
     this.settle(record, refusal)
     // The row of a download that ended says so, instead of staying "interrupted" beside a whole file.
     if (refusal === 'complete') this.ports.emit({ ...this.rowOf(record, false), state: 'completed', receivedBytes: record.length }, record.profileId)
@@ -690,13 +691,13 @@ export class DownloadResume {
 
   private expired(entry: { profileId: string; record: ResumeRecord }): void {
     this.expected = this.expected.filter((e) => e !== entry)
-    this.ports.notify(t('download-resume.la-reprise-de-name-n-a-pas-demarre-reessayez', { name: basename(entry.record.path).slice(0, 80) }))
+    this.ports.notify(t('download-resume.la-reprise-de-name-n-a-pas-demarre-reessayez', { name: basename(finalPathOf(entry.record.path)).slice(0, 80) }))
   }
 
   private rowOf(record: ResumeRecord, resumable: boolean): DownloadInfo {
     return {
       id: record.id,
-      filename: basename(record.path),
+      filename: basename(finalPathOf(record.path)),
       // Host and path only: the row never holds the token that the record needs.
       url: displayAddress(record.url),
       path: record.path,

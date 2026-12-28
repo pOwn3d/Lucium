@@ -16,3 +16,11 @@ export function splitFileName(name: string): { head: string; tail: string } {
   if (chars.length <= tail * 2) return { head: name, tail: '' }
   return { head: chars.slice(0, -tail).join(''), tail: chars.slice(-tail).join('') }
 }
+
+/** At most `max` characters, cut in the middle so that the end and the extension stay: a long name cannot hide what the file is. */
+export function shortenFileName(name: string, max: number): string {
+  const chars = [...name]
+  if (chars.length <= max) return name
+  const end = Math.ceil(max / 2)
+  return `${chars.slice(0, max - end - 1).join('')}…${chars.slice(-end).join('')}`
+}
