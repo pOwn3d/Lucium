@@ -156,7 +156,7 @@ Elles se gèrent dans Réglages Système › Mots de passe. **À revérifier** :
 
 ## 6. Ce que le produit dit en attendant
 
-- `README.fr.md` et `README.md`, « Limites connues » : Touch ID ne les sert pas en 1.1.21, avec la correction écrite pour la 1.1.22, création et connexion ont réussi sur une build d'essai, deux comptes et fenêtre privée non essayés à la main ; garder une autre méthode de connexion.
+- `README.fr.md` et `README.md`, « Limites connues » : la phrase datée du 27 décembre 2026 (Touch ID sert les clés depuis les builds signées 1.1.22, elles restent sur ce Mac, ce qui n'a pas été essayé) ; garder une autre méthode de connexion.
 - Le site, FAQ : à reprendre, il décrit encore la mesure du 11 novembre ; feuille de route : les clés d'accès dans le gestionnaire de mots de passe de Lucium, « À l'étude ».
 - `docs/roadmap.md` : les clés d'accès par Touch ID sont « prévues ».
 - Les notes de la version 1.0.0 (`CHANGELOG.fr.md`, `CHANGELOG.md`) datent d'avant la mesure : elles disent que le README conseille de ne pas compter sur les clés d'accès. Cette section est figée avec la build ; le README, lui, dit ce qui est mesuré.
