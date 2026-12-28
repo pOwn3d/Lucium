@@ -9,13 +9,13 @@ import { PROBLEM_REPORT_REQUEST } from '@shared/problem-report'
 import { extensionMenuCommands, takenExtensionShortcuts } from '@shared/keybindings'
 import { windowEntryLabel } from '@shared/window-names'
 import { t } from '@shared/i18n'
-import { KEEP_WINDOWS_SHORTCUT } from '@shared/keybindings'
+import { keepWindowsShortcut } from '@shared/keybindings'
 import { menuSymbol } from './menu-icons'
 import { shareApp } from './page-commands'
 import type { MenuBarKit } from './menu-bar-kit'
 
 /** Lucium: About, Settings, the default browser, import and export, updates, and the system's entries, Quit and Quit and Keep Windows. */
-export function luciumMenu({ browser, actions, acc, alone, kept }: MenuBarKit): MenuItemConstructorOptions {
+export function luciumMenu({ browser, actions, acc, alone, kept, platform }: MenuBarKit): MenuItemConstructorOptions {
   return {
     label: t('menu.lucium'),
     submenu: [
@@ -35,7 +35,7 @@ export function luciumMenu({ browser, actions, acc, alone, kept }: MenuBarKit): 
       { ...menuSymbol('eye'), role: 'unhide', label: t('menu.tout-afficher') },
       { type: 'separator' },
       { ...menuSymbol('power'), role: 'quit', label: t('menu.quitter-lucium') },
-      { ...menuSymbol('rectangle.on.rectangle'), label: t('menu.quitter-et-garder-les-fenetres'), accelerator: KEEP_WINDOWS_SHORTCUT, click: actions.quitKeepingWindows }
+      { ...menuSymbol('rectangle.on.rectangle'), label: t('menu.quitter-et-garder-les-fenetres'), accelerator: keepWindowsShortcut(platform.id), click: actions.quitKeepingWindows }
     ]
   }
 }

@@ -27,6 +27,7 @@ import { followAppIcon, takeAppIconOffForUpdate } from './shell/app-icon'
 import { followAppearance } from './shell/appearance'
 import { currentPlatform } from './platform'
 import { createAutoUpdater, gateAutoUpdate, withdrawnInFeed } from './shell/auto-update'
+import { panelWindowBackground } from '@shared/panel-window'
 import { cleanUpdateNotices, noticeWindowAllowed } from '@shared/auto-update'
 import { FeatureGates } from './shell/feature-gate'
 import { LittleShortcut, gateLittleShortcut, reportLittleShortcutTaken } from './shell/little-shortcut'
@@ -117,6 +118,7 @@ import { settingsPath } from '@shared/settings-path'
 import { selectionOf } from '@shared/window-selection'
 import { TRAFFIC_LIGHTS } from '@shared/ipc'
 import { localFileUrl } from '@shared/local-documents'
+import { followAppCommands } from './shell/app-command'
 import { openedCommunityFile } from './shell/community-open'
 
 // The built application starts with none of the switches that hand the profile to the command line (the engine test, the DevTools protocol, the
@@ -415,7 +417,7 @@ async function main(): Promise<void> {
     minWidth: 720,
     minHeight: 480,
     show: false,
-    backgroundColor: '#17171c',
+    backgroundColor: panelWindowBackground(nativeTheme.shouldUseDarkColors),
     ...smokeWindowOptions(smoke),
     // Windows: the system's three buttons over the right end of the toolbar (the page draws the rest of the title bar); the layout follows what is behind them.
     ...platform.windowFrame(TRAFFIC_LIGHTS, firstControlsOverlay(sharedStore.get().settings, { dark: nativeTheme.shouldUseDarkColors })),
@@ -930,6 +932,10 @@ async function main(): Promise<void> {
   const links = installExternalLinks({ browser, store, sharedStore, lock, little, windowManager, focusMain, pendingExternalUrls })
   flushDeferredLinks = links.flushDeferredLinks
   openExternalUrl = links.openExternalUrl
+  // The side buttons of a mouse (Windows and Linux): the window clicked is the one in front.
+  const sideButtons = (window: BrowserWindow) => followAppCommands(window, (to) => windowManager.focused().browser.nav(to))
+  for (const open of BrowserWindow.getAllWindows()) sideButtons(open)
+  app.on('browser-window-created', (_event, created) => sideButtons(created))
   links.listen()
   openSpotlightClicks()
   // A click on the icon of the Dock brings the last window back, or the main window put away (shell/windows-wiring.ts).

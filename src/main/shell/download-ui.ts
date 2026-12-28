@@ -49,12 +49,12 @@ const realUi: DownloadUi = {
       type: 'warning' as const,
       message: t('download-ui.enregistrer-ce-fichier'),
       detail: t('download-ui.fichier-executable-message', { filename: request.filename.slice(0, 120), host: request.host || '?' }),
-      buttons: [t('confirm-box.annuler'), t('download-ui.enregistrer')],
-      defaultId: 0,
-      cancelId: 0
+      buttons: [t('download-ui.enregistrer'), t('confirm-box.annuler')],
+      defaultId: 1,
+      cancelId: 1
     }
     const answer = win ? await dialog.showMessageBox(win, options) : await dialog.showMessageBox(options)
-    return answer.response === 1
+    return answer.response === 0
   },
   async chooseApplication(win, fileName) {
     const picker = applicationPicker(currentPlatform().id)

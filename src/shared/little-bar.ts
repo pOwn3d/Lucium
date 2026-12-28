@@ -1,7 +1,7 @@
 // The mini window in its first state: a window that holds the command bar and nothing else (490 x 329), then
 // the keys that drive a mini window while its page has the focus (⌘O, ⇧⌘C, ⌘R, ⌘[ and ⌘]).
 
-import { effectiveAccelerator, samePress, type KeyBindings } from './keybindings'
+import { effectiveAccelerator, secondAccelerator, samePress, type KeyBindings } from './keybindings'
 import type { PlatformId } from './platform'
 import type { LittleCommand } from './ipc'
 import { centeredBounds } from './little-window'
@@ -64,7 +64,8 @@ export function littleKeyCommand(input: KeyInput, bindings: KeyBindings | undefi
   const is = (command: string) => {
     const accelerator = effectiveAccelerator(command, bindings, platform)
     if (platform === 'darwin') return accelerator === pressed
-    return accelerator !== undefined && samePress(accelerator, pressed, platform)
+    const second = secondAccelerator(command, bindings, platform)
+    return [accelerator, second].some((held) => held !== undefined && samePress(held, pressed, platform))
   }
   if (is('copyUrl')) return 'copy-url'
   if (is('reload')) return 'reload'

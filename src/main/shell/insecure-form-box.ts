@@ -10,10 +10,10 @@ export async function askInsecureForm(win: BrowserWindow | null, host: string): 
     type: 'warning' as const,
     message: t('insecure-form.titre'),
     detail: t('insecure-form.texte', { host: host.slice(0, 120) }),
-    buttons: [t('confirm-box.annuler'), t('insecure-form.envoyer')],
-    defaultId: 0,
-    cancelId: 0
+    buttons: [t('insecure-form.envoyer'), t('confirm-box.annuler')],
+    defaultId: 1,
+    cancelId: 1
   }
   const answer = win ? await dialog.showMessageBox(win, options) : await dialog.showMessageBox(options)
-  return answer.response === 1
+  return answer.response === 0
 }

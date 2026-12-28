@@ -41,6 +41,7 @@ export function fileMenu({ browser, options, state, acc, alone, kept, actions, d
         accelerator: acc('openLocation'),
         click: () => browser.openOverlay({ panel: 'commandbar', mode: 'current', initial: activeTab(state())?.url ?? '' })
       },
+      { label: t('menu.ouvrir-un-fichier'), accelerator: acc('openFile'), click: actions.openFile },
       { type: 'separator' },
       { label: t('menu.rouvrir-le-dernier-onglet-ferme'), accelerator: acc('restoreClosed'), enabled: state().archive.length > 0, click: dispatch({ type: 'archive/restore-last' }) },
       {

@@ -90,7 +90,7 @@ describe('the menu bar of MENUS.md § 3', () => {
     }
   })
 
-  it('has a File menu of new tabs and windows, sessions and closing only (18 entries)', () => {
+  it('has a File menu of new tabs and windows, sessions and closing only (19 entries)', () => {
     expect(entries(menu(stateWith(), 'Fichier'))).toEqual([
       'Nouvel onglet…',
       'Nouvelle fenêtre',
@@ -99,6 +99,7 @@ describe('the menu bar of MENUS.md § 3', () => {
       'Nouvelle mini-fenêtre',
       'Plus de fenêtres',
       'Ouvrir la barre de commandes',
+      'Ouvrir un fichier…',
       'Rouvrir le dernier onglet fermé',
       'Rouvrir une fenêtre fermée',
       'Sessions…',

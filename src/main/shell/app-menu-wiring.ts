@@ -26,6 +26,8 @@ import { exportForAnotherMacFromMenu, mergeFromMacFileFromMenu } from './mac-syn
 import { whatsNewRequest } from './launch-sheets'
 import { lockedMenu } from './lock-menu'
 import { KEEP_WINDOWS_MARKER, markKeepWindows } from './keep-windows-once'
+import { openFileInTab } from './open-file'
+import { noteFailure } from './failure-notice'
 import { lockedView, shownState } from './lock-state'
 import type { ElectronEngine } from '../engine/electron-engine'
 import type { LockService } from '../lock-service'
@@ -144,6 +146,12 @@ export function installAppMenus(deps: AppMenuDeps): { refreshMenu: () => void } 
       // Built from the state the interface is given: a locked space's tab on screen is not in the menu's reach either (lock-state.ts).
       buildMenu(target.browser, lockedView(target.store, () => lock.view()), {
         importDialog: () => target.browser.openOverlay({ panel: 'import' }),
+        openFile: () =>
+          void openFileInTab({
+            pick: async () => (await dialog.showOpenDialog(target.win, { properties: ['openFile'] })).filePaths[0] ?? null,
+            open: (url) => target.browser.dispatch({ type: 'tab/open', url }),
+            refuse: () => target.browser.showToast(t('menu.fichier-non-affichable'))
+          }).catch((error: unknown) => noteFailure('[menu] open a file failed:', error, (text) => target.browser.showToast(text))),
         showFirstLaunch: () => target.browser.openOverlay({ panel: 'firstlaunch' }),
         showWhatsNew: () => target.browser.openOverlay(whatsNewRequest(app.getVersion(), false)),
         exportBookmarks: () => void menuDialogs.exportBookmarksFromMenu(target, lock.lockedSpaces()),

@@ -50,11 +50,12 @@ describe('the box before the tabs are read', () => {
   const ask = (win: never | undefined, signal = new AbortController().signal) => shortcutsPorts(addon, () => win).confirm(3, signal)
 
   it('gives only on the button that is neither the default nor the way out', async () => {
-    box.show.mockResolvedValue({ response: 1 })
+    // The action is the first button, as in the other boxes; « Annuler » stays the default and the way out.
+    box.show.mockResolvedValue({ response: 0 })
     expect(await ask(window)).toBe(true)
     const signal = expect.any(AbortSignal)
-    expect(box.show).toHaveBeenCalledWith(window, expect.objectContaining({ defaultId: 0, cancelId: 0, signal }))
-    box.show.mockResolvedValue({ response: 0 })
+    expect(box.show).toHaveBeenCalledWith(window, expect.objectContaining({ defaultId: 1, cancelId: 1, signal }))
+    box.show.mockResolvedValue({ response: 1 })
     expect(await ask(window)).toBe(false)
   })
 

@@ -353,12 +353,12 @@ describe('shortcuts', () => {
     expect(effectiveAccelerator('newLittleArc', undefined, 'win32')).toBe('CmdOrCtrl+Alt+Shift+N')
     expect(effectiveAccelerator('findReplace', undefined, 'win32')).toBe('CmdOrCtrl+Alt+Shift+F')
     expect(effectiveAccelerator('viewSource', undefined, 'win32')).toBe('CmdOrCtrl+Alt+Shift+U')
-    expect(effectiveAccelerator('devTools', undefined, 'win32')).toBe('CmdOrCtrl+Alt+Shift+I')
+    expect(effectiveAccelerator('siteInfo', undefined, 'win32')).toBe('CmdOrCtrl+Alt+Shift+I')
     expect(effectiveAccelerator('jsConsole', undefined, 'win32')).toBe('CmdOrCtrl+Alt+Shift+J')
     expect(effectiveAccelerator('archive', undefined, 'win32')).toBe('CmdOrCtrl+Alt+Shift+A')
     for (const platform of ['darwin', 'linux'] as const) {
       expect(effectiveAccelerator('newLittleArc', undefined, platform), platform).toBe('CmdOrCtrl+Alt+N')
-      expect(effectiveAccelerator('devTools', undefined, platform), platform).toBe('CmdOrCtrl+Alt+I')
+      expect(effectiveAccelerator('devTools', undefined, platform), platform).toBe(platform === 'darwin' ? 'CmdOrCtrl+Alt+I' : 'CmdOrCtrl+Shift+I')
       expect(effectiveAccelerator('archive', undefined, platform), platform).toBe('CmdOrCtrl+Alt+A')
     }
   })

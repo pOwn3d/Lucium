@@ -241,7 +241,7 @@ export const CALL_COMMANDS: Readonly<Record<'close' | 'swallow' | 'pass', readon
   ],
   pass: [
     'lockNow', 'closeWindow',
-    'newTab', 'newWindow', 'reopenWindow', 'blankWindow', 'privateWindow', 'newPrivateTab', 'guestWindow', 'newLittleArc', 'restoreClosed', 'openLocation',
+    'newTab', 'newWindow', 'reopenWindow', 'blankWindow', 'privateWindow', 'newPrivateTab', 'guestWindow', 'newLittleArc', 'restoreClosed', 'openLocation', 'openFile',
     'newProfile', 'importData', 'sessions', 'saveSession',
     'savePage', 'savePdfSource', 'saveMarkdown', 'exportMarkdown', 'print', 'captureRegion', 'captureVisible', 'captureFull', 'capturePortrait', 'share',
     'qrCode', 'jsonFormatter', 'watchPage', 'translatePage', 'translateText', 'readLaterList', 'passwords', 'fillPassword', 'bookmarkAdd', 'bookmarkList', 'openAsApp', 'notes', 'newNote',
