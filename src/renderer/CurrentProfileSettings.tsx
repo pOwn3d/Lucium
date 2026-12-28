@@ -12,6 +12,7 @@ import { archiveDelayNotice, archiveDelayPatch, profileArchiveHours, profileDown
 import { isSearchTemplate } from '@shared/url'
 import { api } from './api'
 import { ArcDialog } from './ArcDialog'
+import { archiveChoices } from './archive-choices'
 import { Check, Choice, Dialog, Row, type DrawsRows } from './settings-parts'
 import { Select } from './ui/Select'
 import { t } from '@shared/i18n'
@@ -19,7 +20,6 @@ import { t } from '@shared/i18n'
 const CUSTOM_ENGINE = '__custom__'
 
 // Functions, not constants: the words are read when the pane is drawn, in the language of the moment.
-const archiveChoices = (): Array<[number, string]> => [[0, t('settings.jamais')], [6, t('settings.apres-6-heures')], [12, t('settings.apres-12-heures')], [24, t('settings.apres-1-jour')], [168, t('settings.apres-7-jours')], [720, t('settings.apres-30-jours')]]
 
 export interface ProfileRowProps {
   snapshot: UiSnapshot
@@ -198,7 +198,7 @@ export function ArchiveRow({ snapshot, update, profileId, place }: ProfileRowPro
   }
   return (
     <>
-      <Row settingKey="autoArchiveHours" label={t('settings-profiles.archiver-les-onglets-apres')} info={t('settings.un-onglet-du-jour-que-vous-n-avez-pas')} hint={inherits && own.autoArchiveHours === undefined ? t('settings-profiles.comme-le-profil-par-defaut') : undefined} {...marksOf(snapshot, profileId, place)}>
+      <Row settingKey="autoArchiveHours" label={t('settings-profiles.archiver-les-onglets-apres')} hint={inherits && own.autoArchiveHours === undefined ? `${t('settings-profiles.comme-le-profil-par-defaut')} · ${t('settings.un-onglet-du-jour-que-vous-n-avez-pas')}` : t('settings.un-onglet-du-jour-que-vous-n-avez-pas')} {...marksOf(snapshot, profileId, place)}>
         <InheritLink inherits={inherits} own={own.autoArchiveHours !== undefined} onClick={() => setProfile(profileId, { autoArchiveHours: undefined })} />
         <Choice className="pop" label={t('settings-profiles.archiver-les-onglets-apres')} value={profileArchiveHours(settings, profileId)} choices={archiveChoices()} onChange={change} />
       </Row>

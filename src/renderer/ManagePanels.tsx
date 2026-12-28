@@ -41,7 +41,7 @@ const SEARCH_DELAY_MS = 120
  * The history search of the panel: only the answer to the last request reaches the panel, so a slow answer to an older query does not
  * overwrite the one for the query on screen. A failed request gives no answer (`undefined`).
  */
-export function latestHistorySearch(search: (query: string) => Promise<HistoryEntry[]>): (query: string) => Promise<HistoryEntry[] | undefined> {
+export function latestHistorySearch(search: (query: string) => Promise<HistoryEntry[]>, onFailure?: () => void): (query: string) => Promise<HistoryEntry[] | undefined> {
   let last = 0
   return async (query) => {
     const ticket = ++last
@@ -51,6 +51,7 @@ export function latestHistorySearch(search: (query: string) => Promise<HistoryEn
     } catch (error) {
       // The list on screen stays as it is; the cause goes to the console.
       console.warn('[history] the search failed:', error)
+      if (ticket === last) onFailure?.()
       return undefined
     }
   }
@@ -162,9 +163,11 @@ function HistoryList({ profileId, clearRange, find }: { profileId: string; clear
   const [entries, setEntries] = useState<HistoryEntry[] | null>(null)
   const [chosen, setChosen] = useState<HistoryFilter | null>(null)
   const [rangeFailed, setRangeFailed] = useState(false)
+  const [readFailed, setReadFailed] = useState(false)
+  const [forgetFailed, setForgetFailed] = useState(false)
   const refocus = useRef<number | null>(null)
   const act = api()
-  const [latest] = useState(() => latestHistorySearch((text) => (spaceRef.current ? api().searchHistory(text, HISTORY_ROWS, profileId, spaceRef.current) : api().searchHistory(text, HISTORY_ROWS, profileId))))
+  const [latest] = useState(() => latestHistorySearch((text) => (spaceRef.current ? api().searchHistory(text, HISTORY_ROWS, profileId, spaceRef.current) : api().searchHistory(text, HISTORY_ROWS, profileId)), () => setReadFailed(true)))
   const snapshot = useSnapshot()
   const undo = useUndoQueue()
   // The panel lists the history of the profile of the space shown; with several profiles it says whose.
@@ -172,7 +175,7 @@ function HistoryList({ profileId, clearRange, find }: { profileId: string; clear
 
   useEffect(() => {
     // An answer that is no longer the last one, or a failed search, leaves the list as it is.
-    const timer = setTimeout(() => void latest(query).then((found) => { if (found) setEntries(found) }), SEARCH_DELAY_MS)
+    const timer = setTimeout(() => void latest(query).then((found) => { if (found) { setReadFailed(false); setEntries(found) } }), SEARCH_DELAY_MS)
     return () => clearTimeout(timer)
   }, [query, latest, spaceId])
 
@@ -199,11 +202,20 @@ function HistoryList({ profileId, clearRange, find }: { profileId: string; clear
   }
   // What the main process still holds, asked again after a deletion that failed or went further than the rows on screen: the list never shows a
   // page that is gone, nor hides one that stayed.
-  const reload = () => void latest(query).then((found) => { if (found) setEntries(found) })
+  const show = (found: HistoryEntry[]) => {
+    setReadFailed(false)
+    setEntries(found)
+  }
+  const reload = () => void latest(query).then((found) => { if (found) show(found) })
   const forgetPage = (entry: HistoryEntry, index: number) => {
     refocus.current = index
+    setForgetFailed(false)
     undo.remove(entry.url, t('history-days.page-oubliee', { name: entry.title || hostOf(entry.url) }), () =>
-      void act.forgetHistory(entry.url, profileId).then(() => setEntries((current) => current && current.filter((other) => other.url !== entry.url)), (error: unknown) => console.warn('[history] the page could not be forgotten:', error))
+      void act.forgetHistory(entry.url, profileId).then(() => setEntries((current) => current && current.filter((other) => other.url !== entry.url)), (error: unknown) => {
+        console.warn('[history] the page could not be forgotten:', error)
+        setForgetFailed(true)
+        reload()
+      })
     )
   }
   // « Effacer une période… »: every page of the span goes at once (the main process works the span out and forgets it over the whole history of the
@@ -273,7 +285,12 @@ function HistoryList({ profileId, clearRange, find }: { profileId: string; clear
           />
         )
       }
-      state={entries === null ? 'loading' : 'ready'}
+      state={entries !== null ? 'ready' : readFailed ? 'error' : 'loading'}
+      statusText={entries === null && readFailed ? t('history-days.lecture-echec') : undefined}
+      onRetry={() => {
+        setReadFailed(false)
+        reload()
+      }}
       // The space filter serves both searches; under « Titres et adresses » one day filter at a time (SPEC § 9), under « Texte des pages » a period.
       filtersLabel={t('page-text.filtres')}
       filters={
@@ -311,6 +328,7 @@ function HistoryList({ profileId, clearRange, find }: { profileId: string; clear
       <div onKeyDown={onKeyDown}>
         {owner && <p className="tk-status">{owner}</p>}
         {rangeFailed && <p className="tk-status" role="alert">{t('history-days.periode-echec')}</p>}
+        {forgetFailed && <p className="tk-status error" role="alert">{t('history-days.oubli-echec')}</p>}
         {/* The list is cut at its limit (always far more than one page): said, so that an old day does not pass for complete. */}
         {!searchesText && query === '' && entries !== null && entries.length >= HISTORY_ROWS && <p className="tk-status">{t('history-days.liste-coupee', { count: HISTORY_ROWS })}</p>}
         {!searchesText && <HistoryView list={list} query={query} onOpen={(entry) => open(entry.url)} onForget={forgetPage} />}
@@ -508,11 +526,11 @@ export function SpacesPanel() {
                 { id: 'color', label: t('space-manage.menu-couleur-et-theme') },
                 { id: 'profiles', label: t('space-manage.menu-profil') },
                 { id: 'duplicate', label: t('space-manage.menu-dupliquer') },
-                { id: 'up', label: t('space-manage.menu-monter'), shortcut: '⌥↑', disabled: index === 0 },
-                { id: 'down', label: t('space-manage.menu-descendre'), shortcut: '⌥↓', disabled: index === spaces.length - 1 },
+                { id: 'up', label: t('space-manage.menu-monter'), shortcut: formatAccelerator('Alt+Up', platform), disabled: index === 0 },
+                { id: 'down', label: t('space-manage.menu-descendre'), shortcut: formatAccelerator('Alt+Down', platform), disabled: index === spaces.length - 1 },
                 { id: 'aside', label: t('space-manage.menu-mettre-de-cote'), disabled: archiveRefusal(state, hidden, space.id) !== null },
                 { id: 'separator', type: 'separator' },
-                { id: 'delete', label: t('space-manage.menu-supprimer'), danger: true, shortcut: '⌫', disabled: !canDeleteSpace(state, hidden, space.id) }
+                { id: 'delete', label: t('space-manage.menu-supprimer'), danger: true, shortcut: formatAccelerator('Backspace', platform), disabled: !canDeleteSpace(state, hidden, space.id) }
               ]}
               onChoose={(entry) => {
                 if (entry === 'personalize') personalize(space.id)

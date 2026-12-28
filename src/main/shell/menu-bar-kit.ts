@@ -17,6 +17,8 @@ import { sharablePage } from './page-commands'
 export interface MenuActions {
   /** Lucium › Import from Another Browser… */
   importDialog: () => void
+  /** Fichier › Ouvrir un fichier…: the system's open box, then the file in a tab. */
+  openFile: () => void
   /** Aide › Premier lancement…: the first-launch guide sheet. */
   showFirstLaunch: () => void
   /** Aide › Nouveautés: what the version changed, from the changelog shipped with the application. */

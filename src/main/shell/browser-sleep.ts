@@ -10,7 +10,8 @@ import { saverSleepMinutes } from '@shared/battery-saver'
 import { staleTabIds } from '@shared/sidebar-library'
 import type { Page } from '../engine/types'
 import { batterySaver } from './battery-saver'
-import { t } from '@shared/i18n'
+import { t, tp } from '@shared/i18n'
+import { newlyArchived } from '@shared/archive'
 import { hostOf } from '@shared/url'
 import { SLEEP_KEPT_MS } from './browser-base'
 import { BrowserContexts } from './browser-contexts'
@@ -307,7 +308,19 @@ export abstract class BrowserSleep extends BrowserContexts {
     const stale = staleTabIds(this.store.root().get(), Date.now(), this.tabsShownInGroup())
     const only: string[] = []
     for (const id of stale) if (await this.freeForArchive(id)) only.push(id)
-    if (only.length > 0) this.dispatch({ type: 'archive/sweep', only })
+    if (only.length === 0) return
+    const before = this.store.root().get().archive
+    this.dispatch({ type: 'archive/sweep', only })
+    this.tellFirstArchive(before)
+  }
+
+  /** The first time tabs leave by themselves, say where they went: the list is otherwise just emptier. Once. */
+  private tellFirstArchive(before: SidebarState['archive']): void {
+    const state = this.store.root().get()
+    const count = newlyArchived(before, state.archive)
+    if (count === 0 || state.settings.archiveNoticeSeen) return
+    this.dispatch({ type: 'settings/update', patch: { archiveNoticeSeen: true } })
+    this.showToast(tp('browser.premier-archivage', count), { label: t('browser.premier-archivage-voir'), run: () => this.openOverlay({ panel: 'archive' }) })
   }
 
   /** Whether the archive may take this tab: its page, if it has one, holds nothing and lets itself be closed (and is then closed). */

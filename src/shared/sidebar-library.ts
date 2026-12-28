@@ -380,6 +380,11 @@ export function reduceLibrary(state: SidebarState, action: Action, ctx: Ctx, aga
     }
     case 'favorite/remove':
       return { ...state, favorites: state.favorites.filter((f) => f.id !== action.id) }
+    case 'favorite/restore':
+      // Nothing to give back when it is there already, or when it could not stand as a tile any more (its profile gone, the address not loadable).
+      if (state.favorites.some((f) => f.id === action.favorite.id || (f.profileId === action.favorite.profileId && f.url === action.favorite.url))) return state
+      if (!isLoadableUrl(action.favorite.url) || !state.spaces.some((s) => s.profileId === action.favorite.profileId)) return state
+      return { ...state, favorites: state.favorites.toSpliced(action.index, 0, action.favorite) }
     case 'favorite/open': {
       const favorite = state.favorites.find((f) => f.id === action.id)
       const spaceId = action.spaceId ?? state.activeSpaceId

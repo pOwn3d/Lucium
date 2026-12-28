@@ -45,9 +45,9 @@ export function applicationPicker(platform: PlatformId, programFiles = process.e
 
 /** A question with « cancel » as its default answer. */
 async function askToGoOn(win: BrowserWindow | null, message: string, detail: string, go: string): Promise<boolean> {
-  const options = { type: 'warning' as const, message, detail, buttons: [t('confirm-box.annuler'), go], defaultId: 0, cancelId: 0 }
+  const options = { type: 'warning' as const, message, detail, buttons: [go, t('confirm-box.annuler')], defaultId: 1, cancelId: 1 }
   const answer = win ? await dialog.showMessageBox(win, options) : await dialog.showMessageBox(options)
-  return answer.response === 1
+  return answer.response === 0
 }
 
 const realUi: DownloadUi = {
@@ -61,12 +61,12 @@ const realUi: DownloadUi = {
       type: 'warning' as const,
       message: t('download-ui.enregistrer-ce-fichier'),
       detail: t('download-ui.fichier-executable-message', { filename: shortenFileName(request.filename, 120), host: request.host || '?' }),
-      buttons: [t('confirm-box.annuler'), t('download-ui.enregistrer')],
-      defaultId: 0,
-      cancelId: 0
+      buttons: [t('download-ui.enregistrer'), t('confirm-box.annuler')],
+      defaultId: 1,
+      cancelId: 1
     }
     const answer = win ? await dialog.showMessageBox(win, options) : await dialog.showMessageBox(options)
-    return answer.response === 1
+    return answer.response === 0
   },
   async confirmOpen(win, filename) {
     return askToGoOn(win, t('download-ui.ouvrir-ce-fichier'), t('download-ui.ouvrir-executable-message', { filename: shortenFileName(filename, 120) }), t('download-ui.ouvrir'))

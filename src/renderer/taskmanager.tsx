@@ -246,6 +246,7 @@ export function TaskManager({ platform = 'darwin' }: { platform?: string } = {})
             {open && own.map((row) => <Fragment key={row.pid}>{rowOf(row)}</Fragment>)}
           </tbody>
         </table>
+        {rows.length === 0 && failure === null && <p className="task-empty" role="status">{t('taskmanager.lecture')}</p>}
         {shown.length === 0 && own.length === 0 && rows.length > 0 && <p className="task-empty">{t('taskmanager.aucun-processus-ne-correspond-query', { query })}</p>}
       </div>
       <div className="task-total">

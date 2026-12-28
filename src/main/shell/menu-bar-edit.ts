@@ -27,7 +27,6 @@ export function editMenu({ browser, actions, state, acc, onTab, facts, tabNow, r
     else if (undoArchive) browser.dispatch({ type: 'archive/restore-last' })
   }
 
-  const disabled = (label: string): MenuItemConstructorOptions => ({ label, enabled: false })
   return {
     label: t('menu.edition'),
     submenu: [
@@ -57,28 +56,12 @@ export function editMenu({ browser, actions, state, acc, onTab, facts, tabNow, r
       },
       { ...menuSymbol('textformat.abc.dottedunderline'),
         label: t('menu.orthographe-et-grammaire'),
-        submenu: [
-          // The system's panel and its document check work on a native text view, which a web page is not.
-          disabled(t('menu.afficher-l-orthographe-et-la-grammaire')),
-          disabled(t('menu.verifier-le-document-maintenant')),
-          { type: 'separator' },
-          { label: t('menu.verifier-l-orthographe-lors-de-la-saisie'), type: 'checkbox', checked: isSpellChecking(), click: (item) => setSpellChecking(item.checked) },
-          disabled(t('menu.verifier-la-grammaire-avec-l-orthographe')),
-          disabled(t('menu.corriger-l-orthographe-automatiquement'))
-        ]
+        // The system's spelling panel, its document check and its smart substitutions work on a native text view, which a web page is not: they are not listed.
+        submenu: [{ label: t('menu.verifier-l-orthographe-lors-de-la-saisie'), type: 'checkbox', checked: isSpellChecking(), click: (item) => setSpellChecking(item.checked) }]
       },
       { ...menuSymbol('arrow.2.squarepath'),
         label: t('menu.substitutions'),
-        submenu: [
-          { role: 'showSubstitutions', label: t('menu.afficher-les-substitutions') },
-          { type: 'separator' },
-          disabled(t('menu.copier-coller-intelligent')),
-          disabled(t('menu.guillemets-intelligents')),
-          disabled(t('menu.tirets-intelligents')),
-          disabled(t('menu.liens-intelligents')),
-          disabled(t('menu.detecteurs-de-donnees')),
-          disabled(t('menu.remplacement-du-texte'))
-        ]
+        submenu: [{ role: 'showSubstitutions', label: t('menu.afficher-les-substitutions') }]
       },
       { ...menuSymbol('textformat'),
         label: t('menu.transformations'),

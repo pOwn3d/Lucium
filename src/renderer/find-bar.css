@@ -48,6 +48,6 @@
 .fb-word { font-family: inherit; }
 .fb-toggle:hover { background: var(--survol); }
 .fb-toggle:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: -2px; }
-.fb-toggle[aria-pressed='true'] { background: var(--accent-doux); color: var(--accent); }
+.fb-toggle[aria-pressed='true'] { background: var(--accent-doux); color: var(--texte); }
 /* Why the regular expression gave no count ("Motif invalide", "Trop lent"…): shorter and softer than the count. */
 .fb-error { color: var(--danger); font-weight: 500; }

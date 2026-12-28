@@ -58,7 +58,7 @@ export const SETTINGS_PLACES = {
   clearOnClose: { key: 'siteDataClearOnClose' },
   autoUpdate: { key: 'autoUpdate' },
   sitePermissions: { key: 'siteAutoplay' },
-  forgetUnusedPermissions: { key: 'forgetUnusedPermissionsDays', group: 'settings.autorisations-memorisees' },
+  forgetUnusedPermissions: { key: 'forgetUnusedPermissionsDays', group: 'settings.autorisations-inutilisees' },
   webHardware: { key: 'webHardware', group: 'hardware-settings.api-materielles-du-web' },
   passwords: { key: 'passwordManager', group: 'passwords-panel.mots-de-passe' },
   lock: { key: 'lockEnabled', group: 'lock-settings.verrouillage' },

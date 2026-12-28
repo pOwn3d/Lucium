@@ -362,7 +362,7 @@ Nouvel onglet ⌘T · Nouvelle fenêtre ⌘N · Nouvelle fenêtre privée ⇧⌘
 Total : 18 entrées (l'actuel en a 51).
 
 ### Édition
-Inchangé (menu standard du système), avec deux retraits : « Navigation au curseur » passe dans Affichage ; « Remplir › » garde sa place.
+Inchangé (menu standard du système), avec deux retraits : « Navigation au curseur » passe dans Affichage ; « Remplir › » garde sa place. Les entrées toujours grisées des sous-menus Orthographe et Substitutions (sans effet dans une page web) ne sont plus listées (règle commune 3).
 
 ### Affichage
 Apparence › · ── · Masquer la barre latérale ⌘S · Barre latérale › (Icônes seules ⌃⌘S, À gauche, À droite, Pour les nouvelles fenêtres ›) · Masquer la barre d'outils ⇧⌘D · Mode compact · Replier les dossiers épinglés · ── · Actualiser la page ⌘R · Actualisation forcée ⇧⌘R · Actualiser les onglets de cet espace · Actualiser tous les onglets de tous les espaces · Actualiser automatiquement › · Plus d'actualisation › (Effacer les cookies et actualiser, Effacer le cache et actualiser, Arrêter le chargement) · ── · Vue scindée › (Ajouter ⌃⇧=, Fermer ce volet ⌃⇧-, Séparer la page, Agrandir, Défilement synchronisé) · ── · Taille réelle ⌘0 · Zoom avant ⌘+ · Zoom arrière ⌘- · Mode lecture · Aperçu mobile · Navigation au curseur F7 · ── · Développeur › · ── · Plein écran ⌃⌘F · Toujours au premier plan

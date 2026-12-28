@@ -618,6 +618,8 @@ export function SettingsView({ snapshot, initialQuery = '', initialGuide = null,
                           {t('settings.tout-retablir')}
                         </button>
                       </div>
+                      {/* What « Tout rétablir » leaves alone, on screen: a tooltip is not read by someone who does not hover. */}
+                      {changedKeys.length > 0 && <p className="muted reset-limits">{t('settings.reset-kept')}</p>}
                     </div>
                   ) : guide !== null ? (
                     <GuideFlow scope={guide} settings={settings} onApply={applyGuide} onClose={closeGuide} />

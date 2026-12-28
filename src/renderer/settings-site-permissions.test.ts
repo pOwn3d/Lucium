@@ -60,4 +60,19 @@ describe('the answers kept for the sites, in the settings', () => {
     expect(dispatched).toEqual(['allow', 'deny', 'ask'].map((value) => ({ type: 'permission/set', origin: ALL_SITES, permission: 'notifications', decision: decisionOfChoice(value) })))
     expect(dispatched.map((action) => (action as { decision: unknown }).decision)).toEqual(['allow', 'deny', null])
   })
+
+  it('lets an answer of a site be changed where it is listed, without forgetting it first', async () => {
+    const { elements, dispatched } = await protection({ 'https://a.example': { geolocation: 'allow' } })
+    const menu = elements.find((element) => element.type === Select && element.props['label'] === t('site-panel.reponse-pour-ce-site-name', { name: `a.example, ${permissionName('geolocation')}` }))
+    expect(menu?.props['value']).toBe('allow')
+    for (const value of ['deny', 'ask']) (menu!.props['onChange'] as (value: string) => void)(value)
+    expect(dispatched).toEqual(['deny', 'ask'].map((value) => ({ type: 'permission/set', origin: 'https://a.example', permission: 'geolocation', decision: decisionOfChoice(value) })))
+  })
+
+  it('draws no two groups under the same title on the page (their ids would be the same)', async () => {
+    const { markup } = await protection({ 'https://a.example': { geolocation: 'allow' } })
+    const ids = [...markup.matchAll(/ id="(g-[^"]*)"/g)].map((found) => found[1])
+    expect(ids.length).toBeGreaterThan(0)
+    expect(new Set(ids).size).toBe(ids.length)
+  })
 })

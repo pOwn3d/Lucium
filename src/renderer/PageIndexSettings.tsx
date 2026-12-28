@@ -30,7 +30,7 @@ export function PageIndexSettings({ snapshot, update }: { snapshot: UiSnapshot; 
     <Group id="pageindex" title={t('page-text.recherche-dans-les-pages')} footnote={t('page-text.effacer-l-historique-efface-aussi')}>
       <FeatureSwitch id="page-content-index" snapshot={snapshot} update={update} />
       <Row settingKey="pageIndexExcludedHosts" label={t('page-text.ne-jamais-garder')} hint={t('page-text.ne-jamais-garder-aide')}>
-        <button type="button" className="btn" aria-expanded={sites} onClick={() => setSites(!sites)}>
+        <button type="button" className="button" aria-expanded={sites} onClick={() => setSites(!sites)}>
           {t('page-text.sites-exclus')}
         </button>
       </Row>
@@ -52,7 +52,7 @@ export function PageIndexSettings({ snapshot, update }: { snapshot: UiSnapshot; 
         </>
       )}
       <Row settingKey="pageIndexOffSpaces" label={t('page-text.espaces')} hint={t('page-text.espaces-aide')}>
-        <button type="button" className="btn" aria-expanded={choosing} onClick={() => setChoosing(!choosing)}>
+        <button type="button" className="button" aria-expanded={choosing} onClick={() => setChoosing(!choosing)}>
           {t('page-text.choisir')}
         </button>
       </Row>
@@ -97,7 +97,7 @@ function IndexRow({ enabled }: { enabled: boolean }) {
   return (
     <>
       <Row label={t('page-text.index', { index: stats ? indexSummary(stats) : '' })} hint={t('page-text.index-aide')}>
-        <button type="button" className="btn" disabled={pages === 0} onClick={() => setAsking(true)}>
+        <button type="button" className="button" disabled={pages === 0} onClick={() => setAsking(true)}>
           {t('page-text.effacer-l-index')}
         </button>
         <span role="status" className="tk-status">{outcome === 'ok' ? t('privacy-extra-settings.index-efface') : outcome === 'failed' ? t('privacy-extra-settings.index-non-efface') : ''}</span>

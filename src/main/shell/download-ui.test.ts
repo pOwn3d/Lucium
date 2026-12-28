@@ -12,15 +12,15 @@ const request = { filename: 'setup.pkg', host: 'files.example.net' } as Paramete
 beforeEach(() => showMessageBox.mockReset())
 
 describe('the box before a file that can run is saved', () => {
-  it('saves only when the second button is clicked, and « Annuler » is the default and the one Escape presses', async () => {
-    showMessageBox.mockResolvedValue({ response: 1 })
+  it('saves only when the first button, the action, is clicked, and « Annuler » is the default and the one Escape presses', async () => {
+    showMessageBox.mockResolvedValue({ response: 0 })
     expect(await downloadUi().confirmExecutable(null, request)).toBe(true)
     const options = showMessageBox.mock.calls[0]![0] as { buttons: string[]; defaultId: number; cancelId: number; detail: string }
-    expect([options.defaultId, options.cancelId]).toEqual([0, 0])
+    expect([options.defaultId, options.cancelId]).toEqual([1, 1])
     expect(options.buttons).toHaveLength(2)
     expect(options.detail).toContain('setup.pkg')
     expect(options.detail).toContain('files.example.net')
-    showMessageBox.mockResolvedValue({ response: 0 })
+    showMessageBox.mockResolvedValue({ response: 1 })
     expect(await downloadUi().confirmExecutable(null, request)).toBe(false)
   })
 })

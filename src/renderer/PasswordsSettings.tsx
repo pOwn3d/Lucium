@@ -1,6 +1,7 @@
 // Settings › Vie privée et sécurité › Mots de passe: the switch of the password manager, and the way into its panel. Off, the group asks nothing of the main
 // process: no script is loaded in the pages, no file is read. The vault itself is kept in a file of its own, never in the state.
 
+import { api } from './api'
 import { systemOffers } from '@shared/settings-platform'
 import type { UiSnapshot } from '@shared/ipc'
 import type { Settings } from '@shared/model'
@@ -52,7 +53,13 @@ export function PasswordsSettings({ snapshot, update }: { snapshot: UiSnapshot; 
           onChange={(value) => update({ passwordContactFill: value })}
         />
       )}
-      {on && <Row label={<span className="muted">{t('passwords-settings.le-coffre-l-import-et-l-export-sont-dans')}</span>} />}
+      {on && (
+        <Row label={<span className="muted">{t('passwords-settings.le-coffre-l-import-et-l-export-sont-dans')}</span>}>
+          <button type="button" className="button" onClick={() => api().openOverlay({ panel: 'passwords' })}>
+            {t('passwords-settings.ouvrir-le-coffre')}
+          </button>
+        </Row>
+      )}
     </Group>
     {on && (
       <SiteList

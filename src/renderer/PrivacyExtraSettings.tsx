@@ -2,6 +2,7 @@
 // history, cookies and private tabs; encrypted DNS and the proxy. Each switch is real: off, the feature does nothing
 // at all. The copied links are with the other protections (PrivacySettings.tsx).
 
+import { ArcDialog } from './ArcDialog'
 import { DOH_CUSTOM, DOH_MODES, DOH_MODE_HINTS, DOH_MODE_LABELS, DOH_PROVIDERS, DOH_SYSTEM, parseDohTemplate, planHostResolver, type DohMode } from '@shared/dns'
 import type { UiSnapshot } from '@shared/ipc'
 import type { Settings } from '@shared/model'
@@ -95,13 +96,15 @@ export function HistorySettings({ snapshot, update, leading, trailing }: { snaps
 }
 
 /**
- * « Effacer une période de l’historique »: the span is chosen, then cleared by the button (nothing happens on the choice alone). The Settings have no
- * undo queue, so this one is final; the history panel's menu, which has one, is the way back. A failure is said, never swallowed.
+ * « Effacer une période de l’historique »: the span is chosen, then the button asks before clearing it (nothing happens on the choice alone). The
+ * Settings have no undo queue, so this one is final and is confirmed; the history panel's menu has one. A failure is said, never swallowed.
  */
 function ClearRangeRow({ profileId }: { profileId: string }) {
   const [range, setRange] = useState<HistoryRange>('hour')
   const [outcome, setOutcome] = useState<{ gone: number } | 'failed' | null>(null)
+  const [asking, setAsking] = useState(false)
   const clear = () => {
+    setAsking(false)
     setOutcome(null)
     api()
       .forgetHistoryRange(range, profileId)
@@ -114,7 +117,7 @@ function ClearRangeRow({ profileId }: { profileId: string }) {
       )
   }
   return (
-    <Row label={t('history-days.effacer-periode-reglages')} hint={t('history-days.effacer-periode-aide')}>
+    <Row label={t('history-days.effacer-periode-reglages')} hint={t('history-days.effacer-periode-aide')} searchKey="clearHistoryRange">
       <Select<HistoryRange>
         className="pop"
         label={t('history-days.effacer-periode-reglages')}
@@ -122,9 +125,18 @@ function ClearRangeRow({ profileId }: { profileId: string }) {
         options={HISTORY_RANGES.map((one) => ({ value: one, label: t(HISTORY_RANGE_TEXTS[one].label) }))}
         onChange={setRange}
       />
-      <button type="button" className="btn" onClick={clear}>
+      <button type="button" className="button" onClick={() => setAsking(true)}>
         {t('history-days.effacer-periode-bouton')}
       </button>
+      {asking && (
+        <ArcDialog
+          title={t('history-days.effacer-periode-question', { period: t(HISTORY_RANGE_TEXTS[range].label) })}
+          message={t('history-days.effacer-periode-definitif')}
+          confirmLabel={t('settings.confirmer-l-effacement')}
+          onCancel={() => setAsking(false)}
+          onConfirm={clear}
+        />
+      )}
       <span role="status" className="tk-status">
         {outcome === 'failed' ? t('history-days.periode-echec') : outcome ? tp('history-days.periode-oubliee-comptee', outcome.gone) : ''}
       </span>
@@ -197,7 +209,7 @@ export function NetworkSettings({ snapshot, update }: { snapshot: UiSnapshot; up
         {pilotRoutes(settings).map(({ profileId, pilot, route }) => (
           <div key={profileId} className="pref-row pref-message">
             {t('privacy-extra-settings.profil-profile-pilote-par-name', { profile: profileLabel(settings, profileId), name: pilot.name, server: route.server })}{' '}
-            <button type="button" className="btn" onClick={() => void api().dispatch({ type: 'extension/set-proxy-control', profileId, extensionId: pilot.id, allowed: false })}>
+            <button type="button" className="button" onClick={() => void api().dispatch({ type: 'extension/set-proxy-control', profileId, extensionId: pilot.id, allowed: false })}>
               {t('sidebar.arreter-le-proxy')}
             </button>
           </div>

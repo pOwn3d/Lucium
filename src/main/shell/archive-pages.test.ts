@@ -4,6 +4,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createInitialState, reduce, type Action, type Ctx } from '@shared/sidebar'
 import type { SidebarState } from '@shared/model'
+import { tp } from '@shared/i18n'
 import { fakeBrowser, methodsOf } from './browser-fake.test-support'
 
 vi.mock('electron', () => {
@@ -42,6 +43,8 @@ function rig(says: PageSays) {
   }
   const pages = new Map([[id, page]])
   const group = new Set<unknown>()
+  const toasts: Array<{ message: string; action?: { run(): void } }> = []
+  const overlays: unknown[] = []
   const fake = fakeBrowser({
     store: { get: () => state, root: () => ({ get: () => state }) },
     group,
@@ -69,6 +72,9 @@ function rig(says: PageSays) {
     },
     archiveSweep: shell['archiveSweep'],
     archiveOnce: shell['archiveOnce'],
+    tellFirstArchive: shell['tellFirstArchive'],
+    showToast: (message: string, action?: { run(): void }) => void toasts.push({ message, action }),
+    openOverlay: (request: unknown) => void overlays.push(request),
     freeForArchive: shell['freeForArchive'],
     releaseAsk: shell['releaseAsk'],
     releaseClose: shell['releaseClose'],
@@ -82,7 +88,7 @@ function rig(says: PageSays) {
   group.add(fake.self)
   vi.spyOn(Date, 'now').mockReturnValue(1_000 + 24 * HOUR)
   const sweep = () => shell['archiveSweep']!.call(fake.self) as Promise<void>
-  return { id, page, pages, sweep, has: () => state.tabs.some((tab) => tab.id === id), archived: () => state.archive.map((entry) => entry.url) }
+  return { id, page, pages, sweep, toasts, overlays, seen: () => state.settings.archiveNoticeSeen, has: () => state.tabs.some((tab) => tab.id === id), archived: () => state.archive.map((entry) => entry.url) }
 }
 
 describe('the automatic archive and the page of a tab', () => {
@@ -125,5 +131,23 @@ describe('the pages of a tab the pass closed', () => {
     const ctx = shell['closedHistoryCtx']!.call(fake.self, { settings: { reopenHistory: true }, tabs: [tab] }) as { closedHistory: (id: string) => unknown }
     expect(ctx.closedHistory('x')).toBe(history)
     expect(take).toHaveBeenCalledWith(tab, 'profile:default')
+  })
+})
+
+describe('the first time the automatic archive takes a tab', () => {
+  it('says where the tabs went, once, with a way to the archive', async () => {
+    const r = rig({})
+    await r.sweep()
+    expect(r.toasts.map((toast) => toast.message)).toEqual([tp('browser.premier-archivage', 1)])
+    expect(r.seen()).toBe(true)
+    r.toasts[0]!.action!.run()
+    expect(r.overlays).toEqual([{ panel: 'archive' }])
+  })
+
+  it('stays silent when nothing left', async () => {
+    const r = rig({ audible: true })
+    await r.sweep()
+    expect(r.toasts).toEqual([])
+    expect(r.seen()).toBe(false)
   })
 })

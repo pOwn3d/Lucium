@@ -34,15 +34,15 @@ const waitFor = waiterOf(8000, 80)
 /** The entries each menu must have, in this order, in French. Lucium may add entries of its own, never reorder these. */
 const MENU_ENTRIES: Record<string, string[]> = {
   Lucium: ['À propos de Lucium', 'Réglages…', 'Définir comme navigateur par défaut', 'Importer depuis un autre navigateur…', 'Exporter les signets (HTML)…', 'Rechercher les mises à jour…', 'Services', 'Masquer Lucium', 'Masquer les autres', 'Tout afficher', 'Quitter Lucium', 'Quitter et garder les fenêtres'],
-  Fichier: ['Nouvel onglet…', 'Nouvelle fenêtre', 'Nouvelle fenêtre privée', `Nouvelle ${littleForms('fr').s}`, 'Plus de fenêtres', 'Ouvrir la barre de commandes', 'Rouvrir le dernier onglet fermé', 'Nouveau profil…', 'Archiver l’onglet', 'Fermer la fenêtre'],
+  Fichier: ['Nouvel onglet…', 'Nouvelle fenêtre', 'Nouvelle fenêtre privée', `Nouvelle ${littleForms('fr').s}`, 'Plus de fenêtres', 'Ouvrir la barre de commandes', 'Ouvrir un fichier…', 'Rouvrir le dernier onglet fermé', 'Nouveau profil…', 'Archiver l’onglet', 'Fermer la fenêtre'],
   'Fichier › Plus de fenêtres': ['Fenêtre vierge'],
   Page: ['Partager…', 'Capturer', 'Enregistrer sous', 'Exporter la page en Markdown…', 'Imprimer…', 'Ajouter aux signets'],
   'Page › Capturer': ['Capturer…', 'Capturer la page entière', 'Capturer en mode portrait'],
   'Page › Enregistrer sous': ['Enregistrer la page sous…'],
   Édition: ['Annuler', 'Rétablir', 'Couper', 'Copier', 'Copier l’adresse', 'Copier l’adresse en Markdown', 'Copier l’adresse en citation', 'Coller', 'Coller et adapter le style', 'Supprimer', 'Tout sélectionner', 'Rechercher', 'Orthographe et grammaire', 'Substitutions', 'Transformations', 'Parole', 'Format'],
   'Édition › Rechercher': ['Rechercher…', 'Trouver et remplacer', 'Occurrence suivante', 'Occurrence précédente', 'Utiliser la sélection pour rechercher', 'Aller à la sélection'],
-  'Édition › Orthographe et grammaire': ['Afficher l’orthographe et la grammaire', 'Vérifier le document maintenant', 'Vérifier l’orthographe lors de la saisie', 'Vérifier la grammaire avec l’orthographe', 'Corriger l’orthographe automatiquement'],
-  'Édition › Substitutions': ['Afficher les substitutions', 'Copier/coller intelligent', 'Guillemets intelligents', 'Tirets intelligents', 'Liens intelligents', 'Détecteurs de données', 'Remplacement du texte'],
+  'Édition › Orthographe et grammaire': ['Vérifier l’orthographe lors de la saisie'],
+  'Édition › Substitutions': ['Afficher les substitutions'],
   'Édition › Transformations': ['Mettre en majuscules', 'Mettre en minuscules', 'Mettre une majuscule à chaque mot'],
   'Édition › Parole': ['Commencer la lecture à voix haute', 'Arrêter la lecture à voix haute'],
   'Édition › Format › Police': ['Gras', 'Italique', 'Souligné'],
@@ -594,7 +594,7 @@ export async function smokeIsoMenus({ browser, store, engine, history, win, over
     // ======================= Spell checking =======================
     const check_spell = itemByPath('Édition', 'Orthographe et grammaire', 'Vérifier l’orthographe lors de la saisie')
     check('Check Spelling While Typing is a ticked box', check_spell?.type === 'checkbox' && check_spell.checked === FACTS.systemSpellChecker)
-    check('the entries that do nothing in a web page (spelling panel, smart quotes) are greyed out', !enabled('Édition', 'Orthographe et grammaire', 'Afficher l’orthographe et la grammaire') && !enabled('Édition', 'Substitutions', 'Guillemets intelligents'))
+    check('the entries that do nothing in a web page (spelling panel, smart quotes) are not listed', !itemByPath('Édition', 'Orthographe et grammaire', 'Afficher l’orthographe et la grammaire') && !itemByPath('Édition', 'Substitutions', 'Guillemets intelligents'))
 
     // ======================= Where a profile keeps its data =======================
     // "Missing Profile" needs to tell a profile whose data was removed from one never used: the storage must exist once a page ran.

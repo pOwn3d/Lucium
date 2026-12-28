@@ -1,6 +1,6 @@
 // Remappable keyboard shortcuts. Accelerators use Electron's syntax ("CmdOrCtrl+Shift+J").
 
-import { canonicalAccelerator as platformAccelerator, defaultAcceleratorFor, formatAcceleratorFor, type PlatformId } from './platform'
+import { canonicalAccelerator as platformAccelerator, defaultAcceleratorFor, formatAcceleratorFor, NON_MAC_SECONDS, type PlatformId } from './platform'
 import { PAGE_SHORTCUT, PAGE_TOGGLE_SHORTCUT } from './page-annotate'
 import { t } from './i18n'
 import { TOOLTIP_KEY_MAX } from './tooltip'
@@ -35,6 +35,7 @@ export const COMMANDS: readonly CommandDef[] = [
   { id: 'newLittleArc', get label() { return t('menu.nouvelle-mini-fenetre') }, get group() { return t('menu.fichier') }, accelerator: 'CmdOrCtrl+Alt+N' },
   { id: 'restoreClosed', get label() { return t('menu.rouvrir-le-dernier-onglet-ferme') }, get group() { return t('menu.fichier') }, accelerator: 'CmdOrCtrl+Shift+T' },
   { id: 'openLocation', get label() { return t('menu.ouvrir-la-barre-de-commandes') }, get group() { return t('menu.fichier') }, accelerator: 'CmdOrCtrl+L' },
+  { id: 'openFile', get label() { return t('menu.ouvrir-un-fichier') }, get group() { return t('menu.fichier') }, accelerator: 'CmdOrCtrl+O' },
   { id: 'newProfile', get label() { return t('menu.nouveau-profil') }, get group() { return t('menu.fichier') }, accelerator: '' },
   // Entries of the menu bar that show no shortcut: they can still be given one.
   { id: 'importData', get label() { return t('menu.importer-depuis-un-autre-navigateur') }, get group() { return t('menu.fichier') }, accelerator: '' },
@@ -231,15 +232,15 @@ export function effectiveAccelerator(id: string, bindings: KeyBindings | undefin
 
 /**
  * The second press of a command (`CommandDef.second`), or undefined when it has none in force: the user switched the command off, another
- * command holds that press (a shortcut the user gives always wins, and a press never runs two commands), or the system is not macOS, whose
- * defaults the second presses were chosen against.
+ * command holds that press (a shortcut the user gives always wins, and a press never runs two commands). Away from macOS the second presses are
+ * the ones of the browsers there (`NON_MAC_SECONDS`).
  */
 export function secondAccelerator(id: string, bindings: KeyBindings | undefined, platform: PlatformId = 'darwin'): string | undefined {
-  const second = COMMANDS.find((c) => c.id === id)?.second
-  if (!second || platform !== 'darwin' || bindings?.[id] === '') return undefined
+  const second = platform === 'darwin' ? COMMANDS.find((c) => c.id === id)?.second : NON_MAC_SECONDS[id]
+  if (!second || bindings?.[id] === '') return undefined
   const held = COMMANDS.some((c) => {
-    const accelerator = effectiveAccelerator(c.id, bindings)
-    return accelerator !== undefined && samePress(accelerator, second)
+    const accelerator = effectiveAccelerator(c.id, bindings, platform)
+    return accelerator !== undefined && samePress(accelerator, second, platform)
   })
   return held ? undefined : second
 }
@@ -463,10 +464,17 @@ export interface TakenShortcut {
 export interface FixedShortcut extends TakenShortcut {
   /** The role of the menu entry that carries it (the system gives the role its key); absent for an entry that names its own accelerator. */
   role?: string
+  /** The systems whose menus hold it; absent: all. */
+  platforms?: readonly PlatformId[]
 }
 
 /** Lucium › Quitter et garder les fenêtres: fixed like Quit, it is no command of the Settings. */
 export const KEEP_WINDOWS_SHORTCUT = 'CmdOrCtrl+Alt+Q'
+
+/** On Windows Ctrl+Alt+Q is AltGr+Q (« @ » on a German keyboard), which must not quit while an address is typed: Shift is added there. */
+export function keepWindowsShortcut(platform: PlatformId): string {
+  return platform === 'win32' ? 'CmdOrCtrl+Alt+Shift+Q' : KEEP_WINDOWS_SHORTCUT
+}
 
 /**
  * The shortcuts of the menus that the Settings do not move: the roles the system gives a key to, « Annuler », and the two keys of the
@@ -475,12 +483,15 @@ export const KEEP_WINDOWS_SHORTCUT = 'CmdOrCtrl+Alt+Q'
  */
 export const FIXED_SHORTCUTS: readonly FixedShortcut[] = [
   { role: 'quit', accelerator: 'CmdOrCtrl+Q', get label() { return t('menu.quitter-lucium') } },
-  { accelerator: KEEP_WINDOWS_SHORTCUT, get label() { return t('menu.quitter-et-garder-les-fenetres') } },
-  { role: 'hide', accelerator: 'CmdOrCtrl+H', get label() { return t('menu.masquer-lucium') } },
-  { role: 'hideOthers', accelerator: 'CmdOrCtrl+Alt+H', get label() { return t('menu.masquer-les-autres') } },
+  { accelerator: KEEP_WINDOWS_SHORTCUT, platforms: ['darwin', 'linux'], get label() { return t('menu.quitter-et-garder-les-fenetres') } },
+  { accelerator: keepWindowsShortcut('win32'), platforms: ['win32'], get label() { return t('menu.quitter-et-garder-les-fenetres') } },
+  { role: 'hide', accelerator: 'CmdOrCtrl+H', platforms: ['darwin'], get label() { return t('menu.masquer-lucium') } },
+  { role: 'hideOthers', accelerator: 'CmdOrCtrl+Alt+H', platforms: ['darwin'], get label() { return t('menu.masquer-les-autres') } },
   { role: 'minimize', accelerator: 'CmdOrCtrl+M', get label() { return t('menu.reduire') } },
   { accelerator: 'CmdOrCtrl+Z', get label() { return t('menu.annuler') } },
   { role: 'redo', accelerator: 'CmdOrCtrl+Shift+Z', get label() { return t('menu.retablir') } },
+  // The role « redo » has a key of its own on Windows.
+  { accelerator: 'Ctrl+Y', platforms: ['win32'], get label() { return t('menu.retablir') } },
   { role: 'cut', accelerator: 'CmdOrCtrl+X', get label() { return t('menu.couper') } },
   { role: 'copy', accelerator: 'CmdOrCtrl+C', get label() { return t('menu.copier') } },
   { role: 'paste', accelerator: 'CmdOrCtrl+V', get label() { return t('menu.coller') } },
@@ -512,7 +523,7 @@ export function samePress(a: string, b: string, platform: PlatformId = 'darwin')
 /** Who else holds this press, among `taken`; undefined when no one does. */
 export function takenBy(accelerator: string | undefined, taken: readonly TakenShortcut[], platform: PlatformId = 'darwin'): TakenShortcut | undefined {
   if (!accelerator) return undefined
-  return taken.find((other) => samePress(other.accelerator, accelerator, platform))
+  return taken.find((other) => ((other as FixedShortcut).platforms?.includes(platform) ?? true) && samePress(other.accelerator, accelerator, platform))
 }
 
 /** The keys that open the menu of ☰ where the window has no menu bar of the system (Windows and Linux). Alt alone is left to the system and the pages. */

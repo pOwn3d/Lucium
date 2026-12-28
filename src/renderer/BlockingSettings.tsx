@@ -1,6 +1,7 @@
 // The settings of the ad and tracker blocker, beyond its two switches: the mode, hiding elements and the sites where nothing is blocked
 // (`BlockingSettings`, under "Bloqueur"), and the filter lists and how fresh they are (`FilterListsSettings`, under "Listes et réseau").
 
+import { ipcErrorText } from '@shared/ipc-error'
 import { useId, useState } from 'react'
 import { fieldError } from './field-error'
 import { checkBlockException } from '@shared/blocker'
@@ -211,7 +212,7 @@ export function FilterListsSettings({ snapshot, update }: Props) {
     void api()
       .addFilterListFile()
       .then(told)
-      .catch((error: unknown) => setOutcome({ text: error instanceof Error ? error.message : t('blocking-settings.la-liste-n-a-pas-pu-etre-ajoutee'), failed: true }))
+      .catch((error: unknown) => setOutcome({ text: error instanceof Error ? ipcErrorText(error) : t('blocking-settings.la-liste-n-a-pas-pu-etre-ajoutee'), failed: true }))
       .finally(() => setAdding(false))
   }
   const addPasted = () => {
@@ -225,7 +226,7 @@ export function FilterListsSettings({ snapshot, update }: Props) {
           setPasting(false)
         }
       })
-      .catch((error: unknown) => setOutcome({ text: error instanceof Error ? error.message : t('blocking-settings.la-liste-n-a-pas-pu-etre-ajoutee'), failed: true }))
+      .catch((error: unknown) => setOutcome({ text: error instanceof Error ? ipcErrorText(error) : t('blocking-settings.la-liste-n-a-pas-pu-etre-ajoutee'), failed: true }))
       .finally(() => setAdding(false))
   }
 

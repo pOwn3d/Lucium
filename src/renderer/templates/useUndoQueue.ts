@@ -1,4 +1,4 @@
-// The deletion that can be taken back for eight seconds, waiting while the pointer or the focus is on its notice, as a panel uses it (src/shared/undo-queue.ts is the rule, this is the binding):
+// The deletion that can be taken back for ten seconds, waiting while the pointer or the focus is on its notice, as a panel uses it (src/shared/undo-queue.ts is the rule, this is the binding):
 //
 //   const undo = useUndoQueue()
 //   const rows = items.filter((item) => !undo.hidden.has(item.id))

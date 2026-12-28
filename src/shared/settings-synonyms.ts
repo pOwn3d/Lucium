@@ -10,7 +10,7 @@ import type { SettingKey } from './settings-catalog'
  * The rows that are not a setting (a button, a callout, a group of remembered things, the level of protection, which writes several) and that a
  * synonym may name: each is marked `data-search` by the pane that draws it (settings-parts.tsx, `searchKey`).
  */
-export const SEARCH_IDS = ['clearProfileData', 'defaultBrowser', 'downloadFolder', 'exportBookmarks', 'exportData', 'extensionList', 'guidedSetup', 'protectionLevel', 'purgeProfiles', 'sitePermissions', 'version'] as const
+export const SEARCH_IDS = ['clearHistoryRange', 'clearProfileData', 'defaultBrowser', 'downloadFolder', 'exportBookmarks', 'exportData', 'extensionList', 'guidedSetup', 'protectionLevel', 'purgeProfiles', 'sitePermissions', 'version'] as const
 export type SearchId = (typeof SEARCH_IDS)[number]
 
 export type SearchTarget = SettingKey | SearchId
@@ -96,8 +96,8 @@ export const SETTINGS_SYNONYMS: Readonly<Record<string, readonly SearchTarget[]>
   google: ['searchUrlTemplate'],
   guide: ['guidedSetup'],
   guided: ['guidedSetup'],
-  historique: ['clearProfileData', 'historyOff', 'suggestHistory', 'reopenHistory'],
-  history: ['clearProfileData', 'historyOff', 'suggestHistory', 'reopenHistory'],
+  historique: ['clearHistoryRange', 'clearProfileData', 'historyOff', 'suggestHistory', 'reopenHistory'],
+  history: ['clearHistoryRange', 'clearProfileData', 'historyOff', 'suggestHistory', 'reopenHistory'],
   icone: ['appIcon', 'resolveFavicons', 'favoriteNames'],
   importer: ['userScripts', 'boostSharing'],
   incognito: ['privateTabs', 'guestProfile', 'historyOff'],
@@ -188,7 +188,7 @@ export const SETTINGS_SYNONYMS: Readonly<Record<string, readonly SearchTarget[]>
   verrouiller: ['lockEnabled', 'lockApp', 'lockedSpaces'],
   version: ['version'],
   video: ['autoPictureInPicture', 'autoplayPolicy', 'sleepSkipAudible'],
-  vider: ['clearProfileData'],
+  vider: ['clearHistoryRange', 'clearProfileData'],
   vim: ['vimKeys'],
   voix: ['readAloud'],
   vpn: ['proxyEnabled'],

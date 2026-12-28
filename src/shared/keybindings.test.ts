@@ -430,10 +430,11 @@ describe('the second shortcut of a command', () => {
     expect(findConflicts({ history: 'Ctrl+CmdOrCtrl+Left' })).toEqual({})
   })
 
-  it('is for macOS: the defaults of the other systems were not looked at', () => {
+  it('is one per system: macOS keeps ⌃⌘←, Windows and Linux the former « [ »', () => {
     expect(secondAccelerator('back', {}, 'darwin')).toBe('Ctrl+CmdOrCtrl+Left')
-    expect(secondAccelerator('back', {}, 'win32')).toBeUndefined()
-    expect(secondAccelerator('back', {}, 'linux')).toBeUndefined()
+    expect(secondAccelerator('back', {}, 'win32')).toBe('CmdOrCtrl+[')
+    expect(secondAccelerator('back', {}, 'linux')).toBe('CmdOrCtrl+[')
+    expect(secondAccelerator('clearSiteData', {}, 'win32')).toBeUndefined()
   })
 
   it('is held against the shortcut an extension suggests, like the first', () => {

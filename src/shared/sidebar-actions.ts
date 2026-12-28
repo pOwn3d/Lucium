@@ -474,6 +474,8 @@ export type Action =
   /** Puts a favourite at `toIndex` of its profile's favourites counted without it (drag and drop). */
   | { type: 'favorite/place'; id: string; toIndex: number }
   | { type: 'favorite/remove'; id: string }
+  /** « Annuler » of the notice of a removal: the tile comes back where it was. Main process only. */
+  | { type: 'favorite/restore'; favorite: Favorite; index: number }
   /**
    * Opens a favourite: its page is the tab of the space that no list shows (the tile stands for it), selected; a second click on the tile shows that
    * page again instead of making another. One page per favourite and space (a space may be another profile, with other cookies). A favourite is only

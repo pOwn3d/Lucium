@@ -81,8 +81,6 @@ import { EMPTY_CARD_RING, type CardRing } from '@shared/notice-cards'
 import type { MessagesSize } from '@shared/message-view'
 import type { Browser } from './browser'
 
-/** The colour behind an opaque window (the one the windows are created with, in index.ts). */
-export const WINDOW_BACKGROUND = '#17171c'
 
 /** The two panels that search the page: Find, and Find and Replace. */
 export const isFindPanel = (panel: OverlayRequest['panel'] | undefined): boolean => panel === 'find' || panel === 'findreplace'

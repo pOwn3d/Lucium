@@ -71,7 +71,9 @@ export function ReadLater() {
   const saved = snapshot?.state.readLater
   // What is waiting to be deleted is already out of the list the person sees.
   const list = useMemo(() => (saved === undefined ? undefined : undo.hidden.has(CLEARED) ? [] : saved.filter((item) => !undo.hidden.has(item.id))), [saved, undo.hidden])
-  const folders = snapshot?.state.readLaterFolders
+  // A folder waiting to be deleted is out of the list too (its pages show as loose ones).
+  const savedFolders = snapshot?.state.readLaterFolders
+  const folders = useMemo(() => savedFolders?.filter((folder) => !undo.hidden.has(folder.id)), [savedFolders, undo.hidden])
   const useFolders = snapshot?.state.settings.useReadLaterFolders === true
   const shown = useMemo(() => filterReadLater(list ?? [], filter), [list, filter])
   const groups = useMemo(() => readLaterGroups(shown, useFolders ? (folders ?? []) : []), [shown, folders, useFolders])
@@ -284,7 +286,7 @@ export function ReadLater() {
           <Button variant="text" dataAction="rename-folder" ariaLabel={t('read-later.renommer-le-dossier', { name: folder.name })} onClick={beginRename}>
             {t('read-later.renommer')}
           </Button>
-          <Button variant="text-danger" dataAction="delete-folder" ariaLabel={t('read-later.supprimer-le-dossier-name', { name: folder.name })} onClick={() => void act.dispatch({ type: 'readlater-folder/delete', id: folder.id })}>
+          <Button variant="text-danger" dataAction="delete-folder" ariaLabel={t('read-later.supprimer-le-dossier-name', { name: folder.name })} onClick={() => undo.remove(folder.id, t('read-later.dossier-supprime', { name: folder.name }), () => void act.dispatch({ type: 'readlater-folder/delete', id: folder.id }))}>
             {t('read-later.supprimer')}
           </Button>
         </div>

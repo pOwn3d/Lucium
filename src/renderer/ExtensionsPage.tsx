@@ -1084,6 +1084,12 @@ export function ExtensionsPage() {
         <div className="tk-empty" role="status">
           <b>{infos.length === 0 ? t('extension-settings.aucune-extension-installee') : t('extpage.aucune-extension-ne-correspond')}</b>
           {infos.length > 0 && <p>{t('extpage.cherchez-par-nom-ou-effacez-la-recherche-avec-echap')}</p>}
+          {/* Nothing installed yet: the way to get one, from here. */}
+          {infos.length === 0 && settings.webStoreInstall && (
+            <button className="tk-btn" onClick={() => api().openWebStore()}>
+              {t('extpage.ouvrir-la-boutique-dans-un-onglet')}
+            </button>
+          )}
         </div>
       )}
       <div className="xp-grid">

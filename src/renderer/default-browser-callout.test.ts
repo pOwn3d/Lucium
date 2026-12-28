@@ -132,6 +132,7 @@ describe('the question « is Lucium the default browser » that gets no answer',
     asked.defaultBrowser = () => Promise.reject(failure)
     const container = await pane()
     expect(container.textContent).not.toContain(t('settings.lucium-n-est-pas-votre-navigateur-par'))
+    expect(container.textContent).toContain(t('settings.navigateur-par-defaut-inconnu'))
     expect(warned).toHaveBeenCalledWith(expect.stringContaining('[settings]'), failure)
   })
 })

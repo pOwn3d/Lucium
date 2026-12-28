@@ -117,7 +117,7 @@
 .sidebar .rp-levels { display: grid; gap: var(--e-1); }
 .sidebar .rp-level {
   display: flex; align-items: center; justify-content: space-between; gap: var(--e-2); min-height: var(--cible); padding: 4px var(--e-2); border-radius: var(--r-petit);
-  background: var(--accent-doux); color: var(--accent); text-align: left;
+  background: var(--accent-doux); color: var(--texte); text-align: left;
 }
 .sidebar .rp-level:hover:not(:disabled):not([aria-disabled='true']) { background: color-mix(in srgb, var(--accent) 24%, transparent); }
 /* Nothing to free: the card stays readable (a fainter text was 2.2:1). It reads as off by having no hover and the plain cursor, not by losing its contrast.

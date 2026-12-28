@@ -111,3 +111,13 @@ describe('the sheet of the lock screen', () => {
     expect(lockCss).toMatch(/data-transparency='reduce'\] \.lock-card \{ background: var\(--surface\)/)
   })
 })
+
+describe('a forgotten phrase', () => {
+  it('has a way out named on the screen, with the file to delete, with and without Touch ID', () => {
+    for (const touchId of [true, false]) {
+      const markup = screen({ touchId, spaces: 1 })
+      expect(markup).toContain(t('lock-screen.phrase-oubliee'))
+      expect(markup).toContain('~/Library/Application Support/Lucium/lock.json')
+    }
+  })
+})

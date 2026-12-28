@@ -179,7 +179,7 @@ describe('« Fonctions en option »', () => {
     // Seven are on in a new profile (the work views and the tab reminders among them); the tree of tabs makes eight.
     expect(featuresOn(snapshotWith({ tabTree: true }).state.settings)).toBe(8)
     // The counts are said in the filter itself (planche Q12), with no line above it.
-    expect([...window.querySelectorAll('main .features-filter [role="radio"]')].map((choice) => choice.textContent)).toEqual(['Toutes 38', 'Allumées 8', 'Coupées 30'])
+    expect([...window.querySelectorAll('main .features-filter [role="radio"]')].map((choice) => choice.textContent)).toEqual(['Toutes 38', 'Activées 8', 'Désactivées 30'])
     expect(window.querySelector('main .pref-intro')).toBeNull()
     expect(window.querySelector('main .more-settings')?.hasAttribute('data-empty')).toBe(true)
   })
