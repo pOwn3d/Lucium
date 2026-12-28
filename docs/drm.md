@@ -317,6 +317,8 @@ Le suivi des versions castLabs et la procédure de mise à jour sont dans `docs/
 
 **Règle** : la variante suit l'Electron épinglé dans `package.json`, et celui-ci ne monte que vers une version que castLabs a publiée en stable `+wvcus`. État au 4 décembre 2026 : `package.json` épingle 45.5.0 et `v45.5.0+wvcus` (stable, publiée le 3 décembre 2026, Chromium 156.0.8078.109) est la dernière stable castLabs de la ligne 45. Electron 45.6.1 (Chromium 156.0.8078.129) existe, sans build castLabs : la ligne principale reste donc en 45.5.0, et elle montera avec la variante quand castLabs publiera la suite. `pnpm electron:watch` le signale.
 
+**Décision du chef de projet, 28 décembre 2026** : Electron reste figé à 45.5.0 (variante castLabs) sur les trois systèmes, Mac, Windows et Linux, tant que castLabs n'a pas publié la variante suivante. Aucune montée vers l'Electron officiel sans cette variante, et le retard de sécurité que cela laisse est accepté pour les trois systèmes. L'audit du 27 décembre 2026 chiffre ce retard à 203 correctifs de sécurité et cite Electron 45.8.2 côté officiel, sans build castLabs : ces deux points sont rapportés par l'audit, non revérifiés. `src/shared/electron-pin.test.ts` échoue si la version épinglée n'a pas sa référence de moteur dans `compat/`.
+
 ## 11. Limites
 
 - **Binaire non reconstructible** : le moteur castLabs est un binaire seul ; le CDM est propriétaire et téléchargé chez son éditeur. C'est pourquoi la variante reste séparée de la ligne principale.
