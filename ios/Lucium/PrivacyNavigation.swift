@@ -122,6 +122,11 @@ final class PrivacyNavigation: NSObject, WKNavigationDelegate {
 
     private func tabId(of view: WKWebView) -> String? { model?.tabId(of: view) }
 
+    /// An address or a host as the log may name it: a tab that cannot be found counts as private.
+    private func logged(_ value: String, tab: String) -> String {
+        PrivateLog.named(value, isPrivate: model?.state.tabs.first { $0.id == tab }?.isPrivate ?? true)
+    }
+
     // MARK: Deciding
 
     /// Every navigation also says which version of the site is asked for: the desktop one when the person chose it for this tab (iPhone only: the
@@ -190,7 +195,7 @@ final class PrivacyNavigation: NSObject, WKNavigationDelegate {
 
         let chained = rewrites[tab, default: 0]
         guard chained < Self.maxRewrites else {
-            print("[privacy] \(chained) rewrites in a row for tab \(tab), the next navigation goes through as it is: \(address)")
+            print("[privacy] \(chained) rewrites in a row for tab \(tab), the next navigation goes through as it is: \(logged(address, tab: tab))")
             upgrades.forget(page: tab)
             return .allow
         }
@@ -231,7 +236,7 @@ final class PrivacyNavigation: NSObject, WKNavigationDelegate {
             // Not an upgrade that failed: the tab shows the error screen (`LoadFailureView`), unless the failure is one that gets none (a cancelled
             // load, an app link, a refused certificate: `LoadFailure.classify`). The host and the code are kept in the log for whoever looks for the cause.
             if let page = LoadFailure.classify(failure) { model?.loadFailures[tab] = page }
-            if !cancelled { print("[privacy] a load of \(AddressResolver.host(of: failed)) failed (\(failure.domain) \(failure.code)), no upgrade was under way for it") }
+            if !cancelled { print("[privacy] a load of \(logged(AddressResolver.host(of: failed), tab: tab)) failed (\(failure.domain) \(failure.code)), no upgrade was under way for it") }
         case .fellBack(let http):
             timers[tab]?.cancel()
             fallBack(to: http, in: webView)
@@ -239,7 +244,7 @@ final class PrivacyNavigation: NSObject, WKNavigationDelegate {
             timers[tab]?.cancel()
             let host = AddressResolver.host(of: http)
             model?.privacyPrompts.refusal = PrivacyPrompts.Refusal(tabId: tab, host: host, http: http)
-            print("[privacy] certificate of \(host) refused after an upgrade to HTTPS (\(failure.domain) \(failure.code)); the http address is offered on a click")
+            print("[privacy] certificate of \(logged(host, tab: tab)) refused after an upgrade to HTTPS (\(failure.domain) \(failure.code)); the http address is offered on a click")
         }
     }
 

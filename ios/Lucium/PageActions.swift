@@ -1,5 +1,6 @@
 import LuciumKit
 import SwiftUI
+import UniformTypeIdentifiers
 import WebKit
 
 /// What the person does with the page in front of them: share its address, save it as a PDF, open the downloads.
@@ -8,6 +9,14 @@ extension BrowserModel {
     var shareURL: URL? { PageShare.shareableURL(webView?.url?.absoluteString) }
 
     var pageTitle: String { webView?.title ?? "" }
+
+    /// The address of the page as it is given away (copy, share, QR code): without its tracking parameters while the setting asks for it.
+    var sharedURL: URL? { shareURL.map { URL(string: privacySettings.copiedAddress($0.absoluteString)) ?? $0 } }
+
+    /// Puts a text on the pasteboard. What comes from a private tab stays on this device: the universal clipboard would carry it to the others.
+    func copyToPasteboard(_ text: String) {
+        UIPasteboard.general.setItems([[UTType.utf8PlainText.identifier: text]], options: activeTab?.isPrivate == true ? [.localOnly: true] : [:])
+    }
 
     var canSavePDF: Bool { shareURL != nil }
 
@@ -82,7 +91,7 @@ struct PageActionsMenu: View {
     }
 
     @ViewBuilder private var pageItems: some View {
-        if let url = model.shareURL {
+        if let url = model.sharedURL {
             ShareLink(item: url, subject: Text(verbatim: model.pageTitle)) { Text("page.share") }
         } else {
             Button("page.share") {}.disabled(true)

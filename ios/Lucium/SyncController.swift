@@ -347,6 +347,9 @@ final class SyncController {
     func leftScreen() {
         onScreen = false
         stopIntervalLoop()
+        // A session waiting or running ends with the screen: nothing is exchanged in the background. A pairing is left to its own end, the person
+        // goes from one device to the other while it runs.
+        sessionTask?.cancel()
     }
 
     private func runSession() async {

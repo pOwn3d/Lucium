@@ -38,6 +38,8 @@ extension BrowserModel {
         attachedBlockers[ObjectIdentifier(view)] = attached
         navigationPolicy.attach(to: view)
         view.uiDelegate = pageUI
+        // WebKit's preview of a held link loads it in a view of its own, without our lists, our signal or our rules.
+        view.allowsLinkPreview = false
         // The left edge is the sidebar's on an iPhone: going back is the button of the bottom bar (the iPad keeps WebKit's swipe).
         view.allowsBackForwardNavigationGestures = EdgeDrawer.allowsWebKitBackGesture(isPhone: isPhone)
         #if DEBUG
