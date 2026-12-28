@@ -18,7 +18,7 @@ vi.mock('electron', () => ({ autoUpdater: {}, BrowserWindow: {}, dialog: {}, she
 
 type Handler = (event: { preventDefault(): void; defaultPrevented: boolean }) => void
 
-function setup(options: { warn?: boolean; clearOnQuit?: boolean; clearAll?: boolean; smoke?: boolean; answer?: { response: number; checkboxChecked?: boolean }; clear?: () => Promise<string[]>; privateTabs?: number; restart?: boolean; noAnswer?: boolean; pageIndex?: PageIndexBook; copyFails?: boolean; askSheet?: QuitFlowDeps['askSheet']; unsentPages?: QuitFlowDeps['unsentPages']; platform?: NodeJS.Platform; downloads?: number } = {}) {
+function setup(options: { warn?: boolean; clearOnQuit?: boolean; clearAll?: boolean; smoke?: boolean; answer?: { response: number; checkboxChecked?: boolean }; clear?: () => Promise<string[]>; privateTabs?: number; sharedPrivateTabs?: number; restart?: boolean; noAnswer?: boolean; pageIndex?: PageIndexBook; copyFails?: boolean; askSheet?: QuitFlowDeps['askSheet']; unsentPages?: QuitFlowDeps['unsentPages']; platform?: NodeJS.Platform; downloads?: number } = {}) {
   const calls: string[] = []
   const handlers: Record<string, Handler[]> = { 'before-quit': [], 'will-quit': [] }
   const windowsMade: Array<(event: unknown, window: EventEmitter) => void> = []
@@ -40,6 +40,7 @@ function setup(options: { warn?: boolean; clearOnQuit?: boolean; clearAll?: bool
   const power = { on: vi.fn(), off: vi.fn() }
   let state: SidebarState = createInitialState({ now: 1, newId: () => 'x' })
   state = { ...state, settings: { ...state.settings, warnBeforeQuitting: options.warn ?? true, siteDataClearOnCloseEnabled: true, siteDataClearOnClose: options.clearOnQuit ? ['shop.example'] : [], siteDataClearOnQuit: (options.clearOnQuit ?? false) || (options.clearAll ?? false), siteDataClearOnQuitAll: options.clearAll ?? false } }
+  if (options.sharedPrivateTabs) state = { ...state, tabs: Array.from({ length: options.sharedPrivateTabs }, (_, i) => ({ id: `s${i}`, spaceId: 'elsewhere', url: 'https://example.org/', title: '', pinned: false, private: true as const, createdAt: 1, lastActiveAt: 1 })) as SidebarState['tabs'] }
   const store = { get: () => state, flush: () => calls.push('store.flush'), dispatch: vi.fn() }
   const win = { isDestroyed: () => false, isVisible: () => true, isMinimized: () => false }
   const windowManager = {
@@ -428,6 +429,13 @@ describe('the restart asked from the notice of software rendering', () => {
     expect(warned(t).detail).toContain('privé')
     expect(warned(t).checkboxLabel).toBeUndefined()
     expect(t.calls).not.toContain('app.quit')
+  })
+
+  it('counts the private tabs of the normal windows too, in any space: a restart does not close them without asking', async () => {
+    const t = setup({ warn: false, sharedPrivateTabs: 2, restart: true })
+    expect(t.emit('before-quit')).toBe(true)
+    await vi.waitFor(() => expect(t.restart.question.mock.calls).toEqual([['shown'], ['cancelled']]))
+    expect(warned(t).detail).toContain('privé')
   })
 
   it('without a restart, the setting switched off still asks nothing about private tabs (⌘Q is unchanged)', () => {

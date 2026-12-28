@@ -2,6 +2,7 @@
 // they lead to: the system boxes, the share of a screen, the choice of a device, the web hardware.
 
 import type { CertificateVerdict, OfferedCertificate } from '@shared/client-certificate'
+import { logPage } from '@shared/url'
 import { BrowserWindow, desktopCapturer, dialog, Menu, screen, systemPreferences, type IpcMainEvent, type MenuItemConstructorOptions, type Session, type WebContents, webContents as allWebContents, type WebFrameMain } from 'electron'
 import { isAuthContents } from './web-auth'
 import { appLinkPermission, externalSchemeOf, fileSystemDetail, mayRemember, permissionSheet, questionPlace, routePermission } from '@shared/permissions'
@@ -119,7 +120,7 @@ export abstract class ElectronEnginePermissions extends ElectronEngineProfile {
       const question = this.putQuestion(policy, wc, origin, permission, scheme || undefined)
       if (!question) return callback(false)
       question.answer.then(answered, (error: unknown) => {
-        console.error(`[engine] permission ${question.place === 'sheet' ? 'sheet' : 'prompt'} failed for ${origin}/${permission}:`, error)
+        console.error(`[engine] permission ${question.place === 'sheet' ? 'sheet' : 'prompt'} failed for ${logPage(origin, ses.getStoragePath?.() === null)}/${permission}:`, error)
         callback(false)
       })
     })
@@ -358,7 +359,7 @@ export abstract class ElectronEnginePermissions extends ElectronEngineProfile {
       if (ended === 0 && !wc.isDestroyed()) throw new Error('no frame of that origin was found')
       if (ended > 0) this.pageOfContents(wc)?.screenShareBlocked(t('display-media.page-arretee'))
     } catch (error) {
-      console.error(`[display-media] a capture of ${origin} did not go through the list and its frames could not be ended, so its page is crashed:`, error)
+      console.error(`[display-media] a capture of ${logPage(origin, wc?.session.getStoragePath?.() === null)} did not go through the list and its frames could not be ended, so its page is crashed:`, error)
       if (wc && !wc.isDestroyed()) {
         wc.forcefullyCrashRenderer()
         this.pageOfContents(wc)?.screenShareBlocked(t('display-media.page-arretee'))

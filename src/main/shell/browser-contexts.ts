@@ -3,7 +3,7 @@
 
 import type { BrowserWindow } from 'electron'
 import { containerSessionOf } from '@shared/container-id'
-import { containerSessionKey } from '@shared/private-route'
+import { containerSessionKey, privateStanding } from '@shared/private-route'
 import type { TabItem } from '@shared/model'
 import { tidyFilename } from '@shared/tidy'
 import { activeProfileId, profileDownloadDir, profileOfSpace } from '@shared/profiles'
@@ -86,7 +86,7 @@ export abstract class BrowserContexts extends BrowserDialogs {
     const scope = leader.engine.openEphemeral('main', profileId)
     leader.privateScopes.set(profileId, scope)
     // Nothing is remembered: every question is asked, and the answer is not kept (see `askPermission`). The page ids come without the context's prefix (`scopedPermissionPolicy`).
-    scope.setPermissionPolicy({ lookup: () => undefined, ask: (origin, permission, pageId, detail) => leader.askPermission(origin, permission, pageId, detail, true), hasPanel: (pageId) => leader.hasPermissionPanel(pageId), screenShareAllowed: () => leader.store.get().settings.allowScreenShare })
+    scope.setPermissionPolicy({ lookup: (_origin, permission) => privateStanding(permission), ask: (origin, permission, pageId, detail) => leader.askPermission(origin, permission, pageId, detail, true), hasPanel: (pageId) => leader.hasPermissionPanel(pageId), screenShareAllowed: () => leader.store.get().settings.allowScreenShare })
     scope.onDownload((download, sourcePageId) => leader.noteDownload({ ...download, private: true }, sourcePageId))
     leader.configurePrivateContext(scope)
     return scope

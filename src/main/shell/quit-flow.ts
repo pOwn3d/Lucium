@@ -186,7 +186,9 @@ export function installQuitFlow(deps: QuitFlowDeps): SystemQuit {
     }
     const downloadsInProgress = (): number => windowManager.list().flatMap((w) => w.browser.snapshot().downloads).filter((d) => d.state === 'progressing').length
     // Downloads in progress are always worth a question; the generic one can be switched off. Once the quit goes ahead, the windows close without the question about closing a window.
-    const privateTabsOpen = (): number => windowManager.privateWindows().reduce((sum, w) => sum + windowTabCount(w.store.get(), 'private'), 0)
+    // The private tabs of the normal windows too: they are in the shared state, and are never saved.
+    const privateTabsOpen = (): number =>
+      windowManager.privateWindows().reduce((sum, w) => sum + windowTabCount(w.store.get(), 'private'), store.get().tabs.filter((tab) => tab.private === true).length)
     // A restart is one click on a notice: it never closes private tabs without asking, even with the question of ⌘Q switched off.
     const restartLoses = (): boolean => deps.restart?.pending() === true && privateTabsOpen() > 0
     const warnSetting = store.get().settings.warnBeforeQuitting

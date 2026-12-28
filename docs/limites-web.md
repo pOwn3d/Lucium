@@ -111,3 +111,10 @@ Ligne rendue par le second passage (commit `52659ff7`, machine virtuelle, GPU vi
 ```
 LUCIUM_SMOKE_ENGINE_FACTS {"mediaKeys":{"state":"page-side-ready","detail":"session true, title kept true, handlers accepted [play, pause, previoustrack, nexttrack], playing playing, playbackState none, features switched off []"},"webgpu":{"state":"hardware-device","detail":"adapter apple; fallback false; 22 feature(s); a device was made"},"deviceMode":{"state":"size-not-followed","detail":"before 1027x770@2, emulated 980x2121@3 (no-touch, pointer fine, hover none false, mobile identity false), after 1027x770@2"},"pdfForm":{"state":"value-not-found","detail":"the saved file (840 bytes) does not hold \"Lucium\" as the value of a field"},"ech":{"state":"not-run","detail":"LUCIUM_SMOKE_ECH is not 1"},"parallelDownloads":{"state":"single-stream","detail":"1 request(s), 1 different start(s) [whole], most streams open at once 1"}}
 ```
+
+## Navigation privée
+
+| Écart | Raison | État |
+|---|---|---|
+| Une page privée ne peut pas envoyer de notification : la demande est refusée sans question. Une capture d’une page privée, sans la feuille d’annotation, est copiée et non enregistrée. | Voulu : une notification reste dans le centre de notifications, une capture dans la photothèque. | Couvert par des tests unitaires. |
+| La tuile « En lecture » du système peut montrer un instant le titre et l’adresse d’une page privée dont une vidéo démarre avant que le document soit prêt. | Du moteur : la session média est annoncée par Chromium avant que le remplacement du titre soit posé (`src/main/engine/private-media.ts`). | Lu dans le code, pas mesuré : à essayer avec une vidéo en cadre à lecture automatique. |

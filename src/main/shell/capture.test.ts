@@ -188,6 +188,20 @@ describe('deliverCapture', () => {
     expect(b.t.calls).toEqual([])
   })
 
+  it('copies a capture of a private page and writes no file, with the sheet off, too big for it, or with its place taken', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const off = browser(false)
+    expect(await deliverCapture(off.host, pngOf(800, 600), '', true)).toBeNull()
+    const big = browser()
+    expect(await deliverCapture(big.host, pngOf(20_000, 20_000), '', true)).toBeNull()
+    const taken = browser()
+    taken.t.refuseOverlay = true
+    expect(await deliverCapture(taken.host, pngOf(800, 600), '', true)).toBeNull()
+    expect(() => files()).toThrow()
+    expect(clipboardWrite).toHaveBeenCalledTimes(3)
+    warn.mockRestore()
+  })
+
   it('holds the capture and opens the sheet when it is on, and writes nothing yet', async () => {
     const b = browser()
     expect(await deliverCapture(b.host, pngOf(800, 600), '-zone', false)).toBeNull()
@@ -426,10 +440,10 @@ describe('a capture taken on a private tab', () => {
     ['the portrait', (b) => captureActivePagePortrait(b)]
   ]
 
-  it.each(ways)('is never listed, though an ordinary tab is on screen when %s is saved', async (_name, take) => {
+  it.each(ways)('is never written nor listed, though an ordinary tab is on screen when %s is ready', async (_name, take) => {
     vi.mocked(renderPortrait).mockResolvedValue(pngOf(800, 600))
     await take(leaving(false).browser)
-    expect(files()).toHaveLength(1)
+    expect(() => files()).toThrow()
     expect(await listed()).toEqual([])
   })
 
@@ -455,12 +469,12 @@ describe('a capture taken on a private tab', () => {
     expect(await listed()).toEqual([])
   })
 
-  it('stays private when another panel keeps the place of the sheet and it is saved at once', async () => {
+  it('stays private when another panel keeps the place of the sheet: nothing is written', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     const b = leaving(true)
     b.t.refuseOverlay = true
     await captureActivePage(b.browser, false)
-    expect(files()).toHaveLength(1)
+    expect(() => files()).toThrow()
     expect(await listed()).toEqual([])
   })
 })

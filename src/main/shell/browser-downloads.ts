@@ -8,7 +8,7 @@ import { visibleTabIds } from '@shared/window-selection'
 import { FileOffers } from './file-offer'
 import { activeProfileId, profileDownloadDir } from '@shared/profiles'
 import { activeTab } from '@shared/sidebar'
-import { logOrigin } from '@shared/url'
+import { logPage } from '@shared/url'
 import { downloadUi } from './download-ui'
 import { missingFileNotice, partialRemovalNotice, resumeAllowed } from '@shared/downloads-view'
 import { discardPartialFile } from './download-partial'
@@ -303,7 +303,7 @@ export abstract class BrowserDownloads extends BrowserPanels {
       await writeFile(chosen, await pdf())
       noteExport(chosen, { private: this.isPrivate() || tab.private === true })
     } catch (error) {
-      console.error(`[pdf] cannot save a page of ${logOrigin(tab.url)} to ${chosen}:`, error)
+      console.error(`[pdf] cannot save a page of ${logPage(tab.url, this.isPrivate() || tab.private === true)} to ${chosen}:`, error)
       dialog.showErrorBox(t('browser.enregistrement-impossible'), `${chosen}\n\n${String((error as Error).message ?? error)}`)
       return
     }

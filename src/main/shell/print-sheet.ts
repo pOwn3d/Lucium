@@ -5,7 +5,7 @@ import type { OverlayRequest } from '@shared/ipc'
 import { t } from '@shared/i18n'
 import { cleanPrintSettings, pdfPageCount, printJobOptions, printPdfOptions, printProblem, type PrinterChoice, type PrintPreviewReply, type PrintRect, type PrintSheetRequest } from '@shared/print-preview'
 import type { PdfMargins } from '@shared/pdf-source'
-import { logOrigin } from '@shared/url'
+import { logPage } from '@shared/url'
 import type { Bounds, Page } from '../engine/types'
 import type { PdfPreview } from './pdf-preview'
 
@@ -107,7 +107,7 @@ export class PrintSheet {
       this.deps.layout()
       return { ok: true, pages: pdfPageCount(pdf) }
     } catch (error) {
-      console.error(`[print] no preview of a page of ${logOrigin(job.target.url)}:`, error)
+      console.error(`[print] no preview of a page of ${logPage(job.target.url, job.target.private)}:`, error)
       return { ok: false }
     }
   }
@@ -153,7 +153,7 @@ export class PrintSheet {
     if (settings.destination === '') return this.deps.savePdf(target, () => target.page.printToPdf(printPdfOptions(settings, target, new Date())))
     const failure = await target.page.printTo(printJobOptions(settings, target))
     if (failure === null) return
-    console.error(`[print] printing a page of ${logOrigin(target.url)} failed: ${failure}`)
+    console.error(`[print] printing a page of ${logPage(target.url, target.private)} failed: ${failure}`)
     this.deps.toast(t('print-sheet.echec'))
   }
 

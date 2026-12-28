@@ -27,6 +27,7 @@ import { MAIN_WINDOW_KEY, tabsOfEverySpace } from '@shared/window-tabs'
 import { redactForLock, redactSnapshotForLock, runtimeOfTabs } from '@shared/lock'
 import { lockedWindowView } from '@shared/private-lock'
 import { isBlockingExempt } from '@shared/blocker'
+import { privateStanding } from '@shared/private-route'
 import { mailHandlerTemplate } from '@shared/mail-handler'
 import { extensionTabPage } from '@shared/chrome-pages'
 import { rememberedDecision } from '@shared/permissions'
@@ -183,7 +184,8 @@ export class Browser extends BrowserLayout {
       // The web mail service the user chose for `mailto:` links, if any; one choice for every window (the pages of a private context follow it).
       this.engine.setMailHandler(() => mailHandlerTemplate(this.store.get().settings))
       this.engine.setPermissionPolicy({
-        lookup: (origin, permission) => rememberedDecision(this.store.get().sitePermissions, origin, permission),
+        // A private window refuses what a private context refuses (private-route.ts), and remembers nothing else.
+        lookup: (origin, permission) => (this.isPrivate() ? privateStanding(permission) : rememberedDecision(this.store.get().sitePermissions, origin, permission)),
         ask: (origin, permission, pageId, detail) => this.askPermission(origin, permission, pageId, detail),
         hasPanel: (pageId) => this.hasPermissionPanel(pageId),
         screenShareAllowed: () => this.store.get().settings.allowScreenShare

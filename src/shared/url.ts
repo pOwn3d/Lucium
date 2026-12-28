@@ -115,6 +115,11 @@ export function logOrigin(url: string): string {
   return host === '' ? protocol : `${protocol}//${host}`
 }
 
+/** `logOrigin` for a page that may be private: a private page is never named, the lines of errors end up in the report a person shares. */
+export function logPage(url: string, isPrivate: boolean): string {
+  return isPrivate ? '(a private page)' : logOrigin(url)
+}
+
 /** A search address as the settings keep it: http(s), no blank or unprintable character, and the `%s` the query goes in. */
 export function isSearchTemplate(value: unknown): value is string {
   return typeof value === 'string' && value.length <= 2048 && /^https?:\/\/\S+$/i.test(value) && value.includes('%s') && !/\p{Cc}/u.test(value)
