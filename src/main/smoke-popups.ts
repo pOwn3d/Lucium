@@ -766,17 +766,19 @@ export async function smokePopups(ctx: SmokeContext, check: Check): Promise<void
         await waitFor(() => newMinis().length === 0 && popupWindows().length === 0, 4000)
         await settleTab(poster.id)
       }
+      // The witness of « one request only »: asked of the same server once the window has arrived, so that a second load of it would be there first.
+      const witness = () => evaluate(poster.wc, "fetch('/witness').then(() => true)")
       await settleTab(poster.id)
       posted.length = 0
       await clickOn(poster.wc, '#send')
       const sent = await waitFor(() => arrived() && posted.length >= 1)
-      await sleep(500)
+      await witness()
       check(`a form sent to another site reaches it once in the ${place}, with what was typed and without the cookie kept from other sites`, sent && posted.length === 1 && posted[0]!.method === 'POST' && posted[0]!.body === 'mois=12' && !posted[0]!.cookie.includes('kept=1'), JSON.stringify(posted))
       await close()
       posted.length = 0
       await clickOn(poster.wc, '#ask')
-      const opened = await waitFor(() => arrived() && posted.length >= 1)
-      await sleep(500)
+      const opened = await waitFor(async () => arrived() && posted.length >= 1 && ((await answers()) ?? []).includes('received'))
+      await witness()
       check(`window.open to another site answers with a window and the page of the ${place} can answer its opener, with one request`, opened && posted.length === 1 && (await evaluate<string>(poster.wc, 'window.__handle')) === 'window' && (await answers()).includes('received'), `${JSON.stringify(posted)} ${JSON.stringify(await answers())}`)
       await evaluate(poster.wc, 'window.__answers = []')
       await close()

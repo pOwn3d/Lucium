@@ -32,7 +32,7 @@ export function syncHost(addresses: string[], ensurePage: (tab: TabItem, pages: 
   const pages = new Map<string, object>()
   const shown = activeTab(state)
   const fake = fakeBrowser({
-    store: { get: () => state },
+    store: { get: () => state, root: () => ({ get: () => state }) },
     pages,
     runtime: { tabs: {} },
     visible: new Set(shown ? [shown.id] : []),
