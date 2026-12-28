@@ -1,4 +1,4 @@
-### Corrigé
+### Corrections
 
 - Un téléchargement s'écrit sous un nom d'attente (`.lcpart`) et prend le sien une fois entier.
 - Le deuxième téléchargement qu'un site lance sans clic pose d'abord la question.
