@@ -131,6 +131,8 @@ export interface ImportDeps {
   windowsApps?: (ids: readonly string[]) => Promise<Map<string, AppName>>
   /** How many of these pages the history would add or change, without touching it: the preview's count. Without it the preview counts the pages it read. */
   countHistory?: (entries: HistoryEntry[]) => number
+  /** How many more addresses the history holds before the oldest leave. */
+  historyRoom?: () => number
   /** Like `mergeHistory`, and gives the way back: what lets the import be taken back. Without it the pages stay when the rest is undone. */
   mergeHistoryTracked?: (entries: HistoryEntry[]) => { touched: number; undo: () => number }
 }
@@ -508,6 +510,12 @@ export class ImportService {
     return tracked.touched
   }
 
+  /** What the preview says when the oldest pages would leave the history to make room. */
+  private evicted(gain: number): string[] {
+    const room = this.deps.historyRoom?.()
+    return room !== undefined && gain > room ? [counted('import.historique-evinces', gain - room)] : []
+  }
+
   /** How many pages the history would gain or change. */
   private historyGain(entries: HistoryEntry[]): number {
     return this.deps.countHistory ? this.deps.countHistory(entries) : entries.length
@@ -643,6 +651,7 @@ export class ImportService {
     if (links > 0) details.push(spaceKnown ? t('import.les-nouveaux-signets-rejoignent-l-espace-name', { name: spaceName }) : t('import.nouvel-espace-signets', { name: spaceName }))
     if (present > 0) details.push(tp('import.deja-importes', present))
     if (entries.length > 0) details.push(t('import.historique-phrase', { entries: counted('import.historique-adresses', entries.length), gain: counted('import.historique-nouveautes', gain) }))
+    details.push(...this.evicted(gain))
     if (already > 0) details.push(counted('import.deja-epingles', already))
     if (skipped.duplicates > 0) details.push(counted('import.doublons', skipped.duplicates))
     details.push(...problems)

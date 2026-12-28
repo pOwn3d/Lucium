@@ -3016,6 +3016,8 @@ export const es: Record<MessageKey, string> = {
   'import.historique-adresses.other': '{count} direcciones web leídas',
   'import.historique-nouveautes.one': '{count} nueva o actualizada',
   'import.historique-nouveautes.other': '{count} nuevas o actualizadas',
+  'import.historique-evinces.one': '{count} página antigua saldrá del historial: guarda 20 000.',
+  'import.historique-evinces.other': '{count} páginas antiguas saldrán del historial: guarda 20 000.',
   'import.historique-phrase': 'Historial: {entries}, {gain} (las demás ya estaban).',
   'import.import-annule-retires': 'Importación deshecha: se han quitado {parts}.',
   'import.import-annule-rien': 'Importación deshecha: ya no quedaba nada que quitar.',

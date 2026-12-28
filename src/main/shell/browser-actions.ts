@@ -502,7 +502,13 @@ export abstract class BrowserActions extends BrowserNetwork {
     }
     const what = request ? { history: request.history, siteData: request.siteData, cache: request.cache } : CLEAR_EVERYTHING
     // « Tout effacer » takes the tokens of the live folders with the data of the sites.
-    if (what.siteData) liveTokenStore().keepOnly(new Set())
+    if (what.siteData) {
+      try {
+        liveTokenStore().keepOnly(new Set())
+      } catch (error) {
+        console.error('[clear-all] the tokens of the live folders could not be removed:', error)
+      }
+    }
     return eraseProfiles((id) => this.clearProfile(id, keep, erased, onUnreadableKept, what), erased)
   }
 

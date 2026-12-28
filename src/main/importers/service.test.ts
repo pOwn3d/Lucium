@@ -779,3 +779,10 @@ describe('importing from Zen', () => {
     expect((await svc.run({ ...request(), pick: true })).message).toContain('n’est pas un fichier que cet import sait lire')
   })
 })
+
+describe('the preview of an import that fills the history', () => {
+  it('says how many old pages will leave it', async () => {
+    const preview = await service({ historyRoom: () => 0 }).preview({ source: 'chrome', categories: ['history'] })
+    expect(preview.details?.join(' ')).toMatch(/sortir/)
+  })
+})

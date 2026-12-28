@@ -3020,6 +3020,8 @@ export const fr = {
   'import.historique-adresses.other': '{count} adresses web lues',
   'import.historique-nouveautes.one': '{count} nouvelle ou mise à jour',
   'import.historique-nouveautes.other': '{count} nouvelles ou mises à jour',
+  'import.historique-evinces.one': '{count} page ancienne de l’historique sortira : il en garde 20 000.',
+  'import.historique-evinces.other': '{count} pages anciennes de l’historique sortiront : il en garde 20 000.',
   'import.historique-phrase': 'Historique : {entries}, {gain} (les autres y étaient déjà).',
   'import.import-annule-retires': 'Import annulé : {parts} retirés.',
   'import.import-annule-rien': 'Import annulé : il n’y avait plus rien à retirer.',

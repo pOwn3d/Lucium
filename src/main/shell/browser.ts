@@ -2,6 +2,7 @@
 // browser-base.ts, each browser-*.ts adds the methods of one domain on top of the layer below, and this file is the top of the chain (the order:
 // docs/architecture.md).
 
+import { onlyProgressMoved } from '@shared/downloads-view'
 import { rememberDownload } from './recent-files'
 import { TabCardHost } from './tab-card-host'
 import { folderCardCommands, tabCardCommands } from './tab-card-actions'
@@ -402,7 +403,8 @@ export class Browser extends BrowserLayout {
 
   /** A download changed (any context): kept in the list the downloads panel shows. */
   protected noteDownload(download: DownloadInfo, sourcePageId: string | undefined): void {
-    const isNew = !this.downloads.some((d) => d.id === download.id)
+    const before = this.downloads.find((d) => d.id === download.id)
+    const isNew = before === undefined
     // A download started by a tab that never showed a page is just a link: the tab goes, in the window it lives in.
     const owner = (sourcePageId ? this.ownerOf(sourcePageId) : undefined) ?? this
     if (isNew && sourcePageId && !owner.committed.has(sourcePageId)) owner.dispatch({ type: 'tab/close', id: sourcePageId })
@@ -415,7 +417,9 @@ export class Browser extends BrowserLayout {
     if (download.unmarked === true && download.state === 'completed') this.showToast(unmarkedNotice(download.filename))
     // One bar on the Dock or taskbar icon, driven by the main window alone.
     if (!this.isPrivate() && !this.isSecondary() && !this.win.isDestroyed()) this.win.setProgressBar(progressBarValue(downloadProgress(this.downloads)))
-    this.publish()
+    // The bytes of a download in progress move four times a second: the whole state is not sent that often for them.
+    if (before && onlyProgressMoved(before, row)) for (const browser of this.group) browser.publishQueue.soon()
+    else this.publish()
   }
 
   /** Opens a tab for an extension in this window (a blank page without an address) and gives it a page at once. */
