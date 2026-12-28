@@ -109,13 +109,13 @@ describe('the texts of the interface', () => {
    */
   const WRITTEN_KEYS = new Set([
     // Keys that are not commands of the table: the editors of the annotation and of the notes, the find panel, the fixed entries of the menus.
-    'annotate-sheet.annuler-la-derniere-annotation-z', 'annotate-sheet.retablir-z', 'annotate-sheet.retablir-l-annotation-z', 'find-replace.remplacer-toutes-les-occurrences', 'panels.occurrence-precedente',
+    'annotate-sheet.annuler-la-derniere-annotation-z', 'annotate-sheet.retablir-l-annotation-z', 'find-replace.remplacer-toutes-les-occurrences', 'panels.occurrence-precedente',
     // The line under the find field: Return and its reverse are fixed; the keys of « next » and « previous » are variables, as the user set them.
     'panels.aide-recherche',
     'annotate-sheet.au-clavier', 'boost-editor.tab-indente-sortie',
     'notes.gras', 'notes.italique', 'notes.liste-de-taches', 'notes.lien', 'notes.cmd-clic-pour-ouvrir-url', 'notes.cmd-clic-pour-ecrire-a', 'notes.le-markdown-se-met-en-forme',
-    'space-manage.descendre-aide', 'space-manage.monter-aide', 'space-manage.glissez-une-ligne', 'settings.rechercher-un-reglage-f-ou', 'settings.raccourci-recherche',
-    'toolbar.contraste-de-la-page-description', 'window-share.raccourcis', 'page-annotate.note-raccourci', 'page-annotate.note-raccourci-partage', 'page-annotate.aide-maintien', 'window-share.raccourci-passage', 'window-share.raccourci-pris', 'window-share.raccourci-pris-annotation',
+    'space-manage.glissez-une-ligne', 'settings.rechercher-un-reglage-f-ou', 'settings.raccourci-recherche',
+    'window-share.raccourcis', 'page-annotate.note-raccourci', 'page-annotate.note-raccourci-partage', 'page-annotate.aide-maintien', 'window-share.raccourci-passage', 'window-share.raccourci-pris', 'window-share.raccourci-pris-annotation',
     'settings.annoter-depuis-toute-application-aide', 'settings.touches-d-une-lettre-pour-annoter-aide', 'littlearc.ouvrir-dans-la-fenetre-principale-o', 'littlearc.ouvrir-dans-name-o',
     // The keys of a list of the Settings, not commands of the table.
     'tab-card.clavier',

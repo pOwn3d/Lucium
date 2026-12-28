@@ -351,10 +351,10 @@ describe('the name and the tooltip of an icon button', () => {
   })
 
   it('reads a tooltip built apart from its name as one, wherever the name comes from', () => {
-    expect(writtenApart('A.tsx', `<button aria-label={t('notes.supprimer-la-note-title', { title })} title={t('notes.supprimer')}><TrashGlyph /></button>`)).toEqual([
-      "A.tsx:1 title={t('notes.supprimer')} aria-label={t('notes.supprimer-la-note-title', { title })}"
+    expect(writtenApart('A.tsx', `<button aria-label={t('notes.supprimer-la-note-title', { title })} title={t('notes.nouvelle-note')}><TrashGlyph /></button>`)).toEqual([
+      "A.tsx:1 title={t('notes.nouvelle-note')} aria-label={t('notes.supprimer-la-note-title', { title })}"
     ])
-    expect(writtenApart('B.tsx', `<button title={c} aria-label={t('theme-panel.couleur-n', { n })} />`)).toHaveLength(1)
+    expect(writtenApart('B.tsx', `<button title={c} aria-label={t('theme-styles.renommer-name', { name })} />`)).toHaveLength(1)
     expect(writtenApart('C.tsx', `<button aria-label={t('a.b', { name })} title={\`\${t('a.b', { name })} (⌥↑)\`}><i /></button>`)).toEqual([])
     expect(writtenApart('D.tsx', `<button aria-label={t('a.b', { name })} title={refusal ?? t('a.b', { name })}><i /></button>`)).toEqual([])
     expect(writtenApart('E.tsx', `<button aria-label={label} title={label}><i /></button>`)).toEqual([])
@@ -390,11 +390,11 @@ describe('the name and the tooltip of an icon button', () => {
     expect(mismatches('A.tsx', button('cmd.fermer-echap', 'translate.close'))).toEqual([])
     expect(mismatches('B.tsx', button('floating-video.reculer-de-10-s-fleche', 'floating-video.reculer-de-10-s'))).toEqual([])
     expect(mismatches('C.tsx', button('annotate-sheet.annuler-la-derniere-annotation-z', 'annotate-sheet.annuler-la-derniere-annotation'))).toEqual([])
-    expect(mismatches('D.tsx', button('boost-editor.pipette-inserer-une-couleur-de-l-ecran', 'boost-editor.pipette'))).toEqual([
-      'D.tsx:1 title « Pipette : insérer une couleur de l’écran » is not the aria-label « Pipette »'
+    expect(mismatches('D.tsx', button('boost-editor.pipette-inserer-une-couleur-de-l-ecran', 'theme-panel.couleur'))).toEqual([
+      'D.tsx:1 title « Pipette : insérer une couleur de l’écran » is not the aria-label « Couleur »'
     ])
     // A button with a visible text, or a name that carries the item, is not judged here.
-    expect(mismatches('E.tsx', `<button title={t('cmd.fermer-echap')} aria-label={t('boost-editor.pipette')}>Fermer</button>`)).toEqual([])
+    expect(mismatches('E.tsx', `<button title={t('cmd.fermer-echap')} aria-label={t('theme-panel.couleur')}>Fermer</button>`)).toEqual([])
   })
 })
 

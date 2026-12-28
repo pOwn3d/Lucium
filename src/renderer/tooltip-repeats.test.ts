@@ -316,7 +316,7 @@ describe('the reading of a control', () => {
 
   it('leaves a tooltip that names an icon, says more than the label, or sits on what is no control', () => {
     expect(repeatsIn(`<button className="icon" title={t('sidebar.recharger')} aria-label={t('sidebar.recharger')}><span aria-hidden="true">↻</span></button>`, 'Icon.tsx')).toEqual([])
-    expect(repeatsIn(`<button title={t('settings-profiles.ajouter-un-profil')}>{PLUS}<span className="sr-only">{t('settings-profiles.ajouter-un-profil')}</span></button>`, 'Hidden.tsx')).toEqual([])
+    expect(repeatsIn(`<button title={t('settings-profiles.adresse')}>{PLUS}<span className="sr-only">{t('settings-profiles.adresse')}</span></button>`, 'Hidden.tsx')).toEqual([])
     expect(repeatsIn(`<button className="fr-text" title={t('find-replace.remplacer-la-prochaine-occurrence')}>{t('find-replace.remplacer')}</button>`, 'More.tsx')).toEqual([])
     expect(repeatsIn(`<span className="dt-name" title={row.name}>{row.name}</span>`, 'Cut.tsx')).toEqual([])
     expect(repeatsIn(`<button title={tool === 'blur' ? t('annotate-sheet.flou-mosaique-le-texte-dessous-ne-peut-pas-etre-relu') : undefined}>{LABELS[tool]}</button>`, 'Tool.tsx')).toEqual([])

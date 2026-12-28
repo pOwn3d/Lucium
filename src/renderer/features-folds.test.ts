@@ -97,7 +97,7 @@ describe('the sections of « Fonctions en option »', () => {
     const drawn = await open()
     // The sentence is under the title of the page, once (SPEC § 19.12): no second note, no repeat in a line.
     expect(drawn.querySelector('main .features-off-note')).toBeNull()
-    expect(drawn.textContent!.split(t('settings.fonctions-coupee-ne-coute-rien')).length - 1).toBe(1)
+    expect(drawn.textContent!.split(t('settings.cat-features-blurb')).length - 1).toBe(1)
     expect(drawn.querySelectorAll('main .pref-cost').length).toBe(CATALOGUE_FEATURES.length)
     const row = drawn.querySelector(`main .pref-row[data-setting~="${laterFeature.key}"]`)!
     expect([...row.querySelectorAll('.pref-cost li')].map((tag) => tag.textContent)).toEqual(costTagsOf(laterFeature).map((tag) => t(`settings.fonctions-cout-${tag}`)))
