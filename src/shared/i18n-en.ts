@@ -6781,6 +6781,7 @@ export const en: Record<MessageKey, string> = {
   'whats-new.rubrique-securite': 'Security',
   'whats-new.rubrique-limites': 'Known limitations',
   'whats-new.rubrique-autres': 'Other',
+  'widevine.cette-version-ne-lit-pas': 'This version does not play protected content (Netflix, Spotify, Prime Video…).',
   'widevine.contenus-proteges-indisponibles': 'Protected content unavailable',
   'widevine.contenus-proteges-disponibles': 'Protected content available',
   'widevine.module-installe-apres-l-attente': 'The Widevine module has finished installing: protected videos such as Netflix now play. Reload the page if a video refused to play.',

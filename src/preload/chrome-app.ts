@@ -6,7 +6,8 @@
 // This defines `chrome.app` as those browsers do for a page that is not an installed web app, before the scripts of the page run. Nothing else of `window.chrome` changes.
 // The same preload gives the page what it reads of a permission nobody answered yet (permission-state.ts, installed at the end of this file).
 
-import { contextBridge } from 'electron'
+import { contextBridge, ipcRenderer } from 'electron'
+import { PROTECTED_PLAYBACK_CHANNEL } from '@shared/protected-playback'
 import { canReachMainWorld } from './main-world'
 import { mainWorldPermissionState, undecided } from './permission-state'
 
@@ -44,6 +45,28 @@ function mainWorldChromeApp(): void {
   }
 }
 
+/**
+ * Self-contained, run in the main world. Calls `report` when a request for Widevine is refused; the page gets the answer it would have had. A Proxy keeps the
+ * method reading as native code.
+ */
+function mainWorldProtectedPlayback(report: () => void): void {
+  try {
+    const proto = (globalThis as { Navigator?: { prototype: { requestMediaKeySystemAccess?: (...args: unknown[]) => Promise<unknown> } } }).Navigator?.prototype
+    // Absent outside a secure context.
+    if (typeof proto?.requestMediaKeySystemAccess !== 'function') return
+    proto.requestMediaKeySystemAccess = new Proxy(proto.requestMediaKeySystemAccess, {
+      apply(target, self, args: unknown[]) {
+        const answer = Reflect.apply(target, self, args) as Promise<unknown>
+        const system = args[0]
+        if (typeof system === 'string' && system.startsWith('com.widevine.')) void answer.then(undefined, () => report())
+        return answer
+      }
+    })
+  } catch (error) {
+    console.warn('[lucium] a refused protected playback cannot be noticed:', error instanceof Error ? error.message : String(error))
+  }
+}
+
 // A document without context isolation (an offscreen document of an extension) is no web page, and both functions leave a page that is not http(s) alone anyway:
 // `contextBridge` would only refuse there (main-world.ts).
 if (canReachMainWorld()) {
@@ -59,5 +82,20 @@ if (canReachMainWorld()) {
     contextBridge.executeInMainWorld({ func: mainWorldPermissionState, args: [undecided] })
   } catch (error) {
     console.warn('[lucium] the state of the permissions could not be reached in the page:', error instanceof Error ? error.message : String(error))
+  }
+
+  // Windows and Linux carry no Widevine module: the refusal is said by Lucium, once (main/shell/protected-playback.ts). Nothing is patched on macOS.
+  if (process.platform !== 'darwin') {
+    let told = false
+    const report = (): void => {
+      if (told) return
+      told = true
+      ipcRenderer.send(PROTECTED_PLAYBACK_CHANNEL)
+    }
+    try {
+      contextBridge.executeInMainWorld({ func: mainWorldProtectedPlayback, args: [report] })
+    } catch (error) {
+      console.warn('[lucium] the refusal of a protected playback could not be watched in the page:', error instanceof Error ? error.message : String(error))
+    }
   }
 }

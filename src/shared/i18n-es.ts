@@ -6781,6 +6781,7 @@ export const es: Record<MessageKey, string> = {
   'whats-new.rubrique-securite': 'Seguridad',
   'whats-new.rubrique-limites': 'Limitaciones conocidas',
   'whats-new.rubrique-autres': 'Otros',
+  'widevine.cette-version-ne-lit-pas': 'Esta versión no reproduce contenido protegido (Netflix, Spotify, Prime Video…).',
   'widevine.contenus-proteges-indisponibles': 'Contenido protegido no disponible',
   'widevine.contenus-proteges-disponibles': 'Contenido protegido disponible',
   'widevine.module-installe-apres-l-attente': 'El módulo Widevine ha terminado de instalarse: ya se reproducen los videos protegidos, como los de Netflix. Recarga la página si algún video no se reprodujo.',

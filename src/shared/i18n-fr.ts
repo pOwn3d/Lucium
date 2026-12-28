@@ -6791,6 +6791,7 @@ export const fr = {
   'whats-new.rubrique-securite': 'Sécurité',
   'whats-new.rubrique-limites': 'Limites connues',
   'whats-new.rubrique-autres': 'Autres',
+  'widevine.cette-version-ne-lit-pas': 'Cette version ne lit pas les contenus protégés (Netflix, Spotify, Prime Video…).',
   'widevine.contenus-proteges-indisponibles': 'Contenus protégés indisponibles',
   'widevine.contenus-proteges-disponibles': 'Contenus protégés disponibles',
   'widevine.module-installe-apres-l-attente': 'Le module Widevine a fini de s’installer : les vidéos protégées comme Netflix se lisent maintenant. Actualisez la page si une vidéo a refusé de se lire.',

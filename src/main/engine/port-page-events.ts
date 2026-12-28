@@ -260,6 +260,8 @@ export interface PageEvents {
    * answer with `Page.giveFiles`, `Page.openFileField` or `Page.cancelFileField`. False or absent: the system's chooser opens.
    */
   fileWanted?(accept: string, multiple: boolean, fresh: boolean): boolean
+  /** The page asked for Widevine and was refused (Windows and Linux: preload/chrome-app.ts). Told once per document. */
+  protectedPlaybackRefused?(): void
   /** Which web tools the page carries, asked when a new document is ready (the site of the page may be one the gestures are left out of). */
   pageTools?(): PageTools
   /** « Fenêtre flottante » in the menu of a video; `framed` floats the clicked one where only its own frame reaches it. */

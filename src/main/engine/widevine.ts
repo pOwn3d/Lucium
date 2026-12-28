@@ -89,3 +89,18 @@ export async function installWidevine(components: Components | null, options: { 
     if (timer !== undefined) clearTimeout(timer)
   }
 }
+
+/** Whether this copy lacks the module for good: Windows and Linux builds on the Electron of the project. macOS is left as it was (its DRM variant plays). */
+export const widevineMissing = (platform: string, components: Components | null): boolean => platform !== 'darwin' && components === null
+
+/**
+ * Says once per run that protected content does not play, when a page asks for Widevine on a copy that lacks it. `show` answers false when it had
+ * nowhere to say it: the next request tries again.
+ */
+export function protectedPlaybackAlert(): (missing: boolean, show: (message: string) => boolean) => void {
+  let said = false
+  return (missing, show) => {
+    if (!missing || said) return
+    said = show(t('widevine.cette-version-ne-lit-pas'))
+  }
+}

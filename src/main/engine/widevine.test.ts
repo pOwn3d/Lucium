@@ -1,7 +1,7 @@
 // The start of Widevine on the castLabs build of Electron, and nothing on the Electron of the project.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { WIDEVINE_TIMEOUT_MS, componentsOf, installWidevine, widevineLateNotice, widevineNotice, type Components } from './widevine'
+import { WIDEVINE_TIMEOUT_MS, componentsOf, installWidevine, protectedPlaybackAlert, widevineMissing, widevineLateNotice, widevineNotice, type Components } from './widevine'
 
 const READY = { oimompecagnajdejgnnjijobebaeigek: { status: 'updated', title: 'Widevine Content Decryption Module', version: '4.10.3112.0' } }
 const components = (over: Partial<Components> = {}): Components => ({ whenReady: async () => undefined, status: () => READY, ...over })
@@ -140,5 +140,32 @@ describe('telling the user that protected videos will not play', () => {
     await installWidevine(components(), { notify })
     await installWidevine(null, { notify })
     expect(notify).not.toHaveBeenCalled()
+  })
+})
+
+describe('a page that asks for Widevine on a copy without it', () => {
+  it('is told once per run that this version does not play protected content', () => {
+    const alert = protectedPlaybackAlert()
+    const show = vi.fn((_message: string) => true)
+    alert(widevineMissing('win32', null), show)
+    alert(widevineMissing('linux', null), show)
+    expect(show.mock.calls).toEqual([['Cette version ne lit pas les contenus protégés (Netflix, Spotify, Prime Video…).']])
+  })
+
+  it('tries again when there was nowhere to say it', () => {
+    const alert = protectedPlaybackAlert()
+    const show = vi.fn((_message: string) => false)
+    alert(true, show)
+    alert(true, show)
+    expect(show).toHaveBeenCalledTimes(2)
+  })
+
+  it('says nothing on macOS, nor where the module is (the DRM variant)', () => {
+    const alert = protectedPlaybackAlert()
+    const show = vi.fn((_message: string) => true)
+    alert(widevineMissing('darwin', null), show)
+    alert(widevineMissing('darwin', components()), show)
+    alert(widevineMissing('win32', components()), show)
+    expect(show).not.toHaveBeenCalled()
   })
 })

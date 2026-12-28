@@ -603,6 +603,8 @@ export abstract class ElectronEngineBase {
 
   /** The sessions that already load `window.chrome.app` into their pages. */
   protected readonly chromeAppSessions = new WeakSet<Session>()
+  /** The channel of a refused protected playback has its listener. */
+  protected protectedPlaybackHeard = false
 
   /** The sessions that load the password bridge into their pages now (the bridge is registered only while the password manager is on). */
   protected readonly passwordSessions = new Set<Session>()
