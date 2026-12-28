@@ -175,6 +175,14 @@ export class StrictTransportHosts {
     return taken
   }
 
+  /** A site is erased: these names are no longer held. */
+  forgetNames(session: object, names: readonly string[]): void {
+    const hosts = this.bySession.get(session)
+    let gone = false
+    for (const name of names) if (hosts?.delete(keyOf(hostOfPolicy(name)))) gone = true
+    if (gone) this.changed(session)
+  }
+
   /** The data of the session is erased: the hosts it held as strict go with it. */
   forget(session: object): void {
     this.bySession.delete(session)

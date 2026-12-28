@@ -56,6 +56,7 @@ import { authChallenge, ExtensionNet, listenerLogins, NET_LIMITS, ruleGivenUpNot
 import { answerLocalFile, LOCAL_FILE_PATTERN, localPageRead, REFUSED_READ, REFUSED_WRITE, sharedWithLocalPage } from './local-file-guard'
 import { certificateExceptions, sessionDecisions } from './error-pages'
 import { noteStrictTransportAnswer, strictTransportHosts } from './strict-transport'
+import { listStorageHosts } from './storage-hosts'
 import { strictTransportStore } from './strict-transport-store'
 import { profileDirectory, STORE_DIR } from './web-store-files'
 import { isProfileId } from '@shared/profiles'
@@ -110,6 +111,12 @@ function containerKeysOf(open: Iterable<string>, profileId: string, shared: bool
   // One session per folder, under the name it is open with when it is (a folder's name is in lower case).
   const keys = new Map([...stored, ...open].filter(mine).map((key) => [key.toLowerCase(), key] as const))
   return [...keys.values()]
+}
+
+/** The sites on disk of a session, for the licences of protected video of the erasures that name their data types (see clear-profile.ts). */
+async function licenceHosts(ses: { getStoragePath(): string | null }, keepHosts: readonly string[], only: 'cache' | 'siteData' | undefined): Promise<string[]> {
+  const folder = only !== 'cache' && (keepHosts.length > 0 || only === 'siteData') ? ses.getStoragePath() : null
+  return folder === null ? [] : (await listStorageHosts(folder)).hosts
 }
 
 export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
@@ -367,7 +374,8 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
     const ses = session.fromPartition(profilePartition(profileId, 'clearing a profile'))
     const only = what.siteData && what.cache ? undefined : what.siteData ? ('siteData' as const) : ('cache' as const)
     // Extensions keep their storage and service workers in the same session: wiping them would break every extension of the profile.
-    await clearProfileSession(ses, { extensionOrigins: profileExtensionOrigins(this.loaded, profileId), keepHosts, only })
+    const storageHosts = await licenceHosts(ses, keepHosts, only)
+    await clearProfileSession(ses, { extensionOrigins: profileExtensionOrigins(this.loaded, profileId), keepHosts, only, storageHosts })
     // The cache alone signs nobody out: the connections, the decisions of the session and its sign-ins stay.
     if (only === 'cache') {
       this.siteIcons.clear()
@@ -377,6 +385,8 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
     }
     // HTTP authentication (the box a 401 opens) is cached outside the data `clearData` covers: a cleared profile must not stay signed in.
     await ses.clearAuthCache()
+    // The names resolved for the sites visited stay in memory otherwise, until Lucium quits.
+    await ses.clearHostResolverCache()
     // The hosts held to strict transport security tell which sites were visited (by a digest of their name), and the invalid certificates let
     // through are decisions of the session: they go with the rest, once the connections that carried them are closed.
     await ses.closeAllConnections()
@@ -406,7 +416,7 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
     const results = await Promise.allSettled(
       containerKeysOf(this.containerScopes.keys(), profileId, shared).map(async (key) => {
         const ses = session.fromPartition(containerPartition(key))
-        await clearProfileSession(ses, { extensionOrigins: [], keepHosts, only })
+        await clearProfileSession(ses, { extensionOrigins: [], keepHosts, only, storageHosts: await licenceHosts(ses, keepHosts, only) })
         if (only === 'cache') return
         await ses.clearAuthCache()
         await ses.closeAllConnections()
@@ -1309,6 +1319,12 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
   /** The quit: the hosts held to strict transport security whose write waited are written now, for every session that keeps a file. */
   flushStrictTransport(): void {
     strictTransportStore.flushPending()
+  }
+
+  async forgetStrictHosts(profileId: string, names?: readonly string[]): Promise<void> {
+    const ses = session.fromPartition(profilePartition(profileId, 'forgetting the strict hosts'))
+    if (names) strictTransportStore.forgetNames(ses, names)
+    else strictTransportStore.forget(ses)
   }
 
   clearSiteData(profileId: string, request: SiteDataEngineRequest): Promise<SiteDataResult[]> {

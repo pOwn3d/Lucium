@@ -6,6 +6,7 @@
 import { MEDIA_LICENSES, SUBDOMAINS, cookieBelongsToSite, erasesMediaLicenses, parseSiteHost, siteOrigins, type EngineSiteDataType, type SiteDataResult } from '@shared/site-data'
 import { t } from '@shared/i18n'
 import { listStorageHosts, type StorageHosts } from './storage-hosts'
+import { strictTransportStore } from './strict-transport-store'
 import type { SiteDataEngineRequest } from './types'
 
 /** The part of an Electron `Session` this module uses. */
@@ -166,6 +167,8 @@ export async function eraseSiteData(ses: SessionLike, request: SiteDataEngineReq
       results.push({ type, ok: false, error: errorText(error) })
     }
   }
+  // The record of hosts held to strict transport security lists the sites visited: the erased one leaves it, with its « www. » and known subdomains.
+  if (request.types.includes('cookies')) strictTransportStore.forgetNames(ses, [site.hostname, `www.${site.hostname}`, ...origins.map((origin) => new URL(origin).hostname)])
   if (erasesMediaLicenses(request.types)) results.push(await eraseMediaLicenses(ses, origins))
   if (subdomains) results.push(subdomains)
   return results

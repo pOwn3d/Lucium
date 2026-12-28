@@ -464,6 +464,9 @@ export class EphemeralScope implements EphemeralEngine {
     return countSiteCookies(this.scope.session, host, subdomains)
   }
 
+  /** A private session writes no record of hosts: it goes with the window. */
+  async forgetStrictHosts(): Promise<void> {}
+
   async clearCache(): Promise<void> {
     await this.scope.session.clearCache()
   }

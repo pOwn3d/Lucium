@@ -18,6 +18,8 @@ export interface EngineStorage {
   listCookies(profileId: string): Promise<CookieEntry[]>
   /** Removes these cookies, one by one; a failure is counted, not thrown. */
   removeCookies(profileId: string, cookies: readonly CookieEntry[]): Promise<CookieRemoval>
+  /** Forgets the hosts held to strict transport security (a record of sites visited): these names, or all of the profile's. */
+  forgetStrictHosts(profileId: string, names?: readonly string[]): Promise<void>
   /** Empties the HTTP cache of a profile. */
   clearCache(profileId: string): Promise<void>
   /** Erases cookies, storage and cache of a profile, sparing the sites in `keepHosts` (their cookies and storage; « Tout effacer »). */

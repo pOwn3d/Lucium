@@ -65,6 +65,15 @@ describe('forgetClosedPages', () => {
     expect(slept.forgetPages).toHaveBeenCalledWith({ profileId: 'work', site: { host: 'bank.example', subdomains: false } })
   })
 
+  it('forgets the hosts held to strict transport security, which record the visits too: all of the profile, or the site and its « www. »', () => {
+    const engine = { forgetStrictHosts: vi.fn(async () => undefined) }
+    const self = shell({ isPrivate: () => false, dispatch: vi.fn(), engine })
+    method('forgetClosedPages').call(self, 'work')
+    expect(engine.forgetStrictHosts).toHaveBeenLastCalledWith('work', undefined)
+    method('forgetClosedPages').call(self, 'work', { host: 'bank.example:8443', subdomains: false })
+    expect(engine.forgetStrictHosts).toHaveBeenLastCalledWith('work', ['bank.example', 'www.bank.example'])
+  })
+
   it('touches nothing from a private window, which keeps neither an archive nor copies', () => {
     const { self, dispatch } = window(true)
     method('forgetClosedPages').call(self, 'default')

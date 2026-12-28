@@ -377,6 +377,11 @@ export abstract class BrowserCapture extends BrowserReload {
     // The lists kept in memory for the sleeping tabs of the profile are history too.
     this.leader.slept.forgetPages(scope)
     this.dispatch({ type: 'archive/forget-pages', ...scope })
+    // The hosts held to strict transport security are a record of visits too.
+    const name = site?.host.replace(/:\d+$/, '')
+    void (async () => this.engine.forgetStrictHosts(profileId, name === undefined ? undefined : [name, `www.${name}`]))().catch((error: unknown) => {
+      console.error('[history] the hosts held to strict transport security could not be forgotten:', error)
+    })
     try {
       if ((getSessionBackups()?.forgetPages(scope)?.left ?? 0) === 0) return true
     } catch (error) {
