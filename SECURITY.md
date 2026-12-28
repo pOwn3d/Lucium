@@ -64,7 +64,11 @@ Please include:
 - the steps to reproduce, ideally with a small proof of concept (a test page, an extension manifest, a crafted file);
 - whether you have shared the problem with anyone else, and any deadline you work under.
 
-If you need to send sensitive material and want it encrypted, say so in a first short message and a way will be arranged. The project publishes no PGP key at the moment.
+To send sensitive material encrypted, use GitHub's private reporting (route 2): it travels over HTTPS and is visible to the maintainer only, although GitHub can read it. The project publishes no PGP key at the moment.
+
+## Known limitations of the published build
+
+- The Mac application that is published (the DRM variant) is signed with the hardened runtime, but its main process has **library validation disabled** (`com.apple.security.cs.disable-library-validation`), so that the Widevine module can be loaded: it can load a library that our team did not sign. A trial that would limit this to the one helper that needs it has not been made.
 
 ## What to expect
 

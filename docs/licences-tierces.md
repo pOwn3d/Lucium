@@ -96,6 +96,10 @@ Listes examinées et écartées : URLhaus en direct (une clé, donc un compte, e
 
 **Limite** : une liste livrée avec l'application a l'âge de sa dernière version. Elle protège de ce qui est listé à cette date, pas des sites apparus depuis ; l'application le dit dans le réglage et sur la page d'avertissement.
 
+## Entretien de deux paquets de production
+
+Relevé du 27 décembre 2026 (registre npm) : `@mozilla/readability` 0.6.0 date du 3 mars 2025 et `electron-chrome-web-store` 0.13.0 du 2 juillet 2025. Aucun des deux n'a publié depuis plus d'un an ou presque. Le second est modifié par `patches/` : ses correctifs sont tenus par le mainteneur de Lucium, et une nouvelle version ou un remplacement se juge à la main.
+
 ## Mode lecture : `@mozilla/readability` 0.6.0
 
 | Paquet | Licence | Rôle |
