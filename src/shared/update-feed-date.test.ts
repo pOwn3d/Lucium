@@ -1,7 +1,7 @@
 // The anti-replay rule of the update feed (update-feed-date.ts): what a copy does with the date of publication of a feed, with no clock, no disk and no network.
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { t } from './i18n'
-import { FEED_MEMORY_MAX, cleanFeedDates, expiredSince, feedMemoryKey, judgeFeedDate, parsePubDate, readFeedDate, type FeedDates } from './update-feed-date'
+import { FEED_MEMORY_MAX, crossChannel, cleanFeedDates, expiredSince, feedMemoryKey, judgeFeedDate, parsePubDate, readFeedDate, type FeedDates } from './update-feed-date'
 import { updateOutcome, withdrawnVersions, type FeedAnswer } from './update-check'
 import type { FeedTarget } from './update-target'
 
@@ -143,7 +143,9 @@ describe('the feed of a system that names itself (Windows)', () => {
   it('the test channel and the stable one are remembered apart', () => {
     const memory: FeedDates = { [STABLE]: at('2026-11-30T09:00:00Z') }
     // The test channel is published earlier than the stable one: its feed is older than the stable date, and is not judged against it.
-    const judged = judgeFeedDate(answer(windowsFile('1.2.1', '2026-11-25T09:00:00Z')), TEST, WINDOWS, memory)
+    // A test feed names its download on the test site: one that named the stable site would be refused.
+    const onTest = JSON.parse(JSON.stringify(windowsFile('1.2.1', '2026-11-25T09:00:00Z')).replaceAll('https://lucium.app/', 'https://test.lucium.app/')) as Record<string, unknown>
+    const judged = judgeFeedDate(answer(onTest), TEST, WINDOWS, memory)
     expect(judged.answer.ok).toBe(true)
     expect(judged.memory).toEqual({ [STABLE]: at('2026-11-30T09:00:00Z'), [TEST]: at('2026-11-25T09:00:00Z') })
     // And the other way: an old stable feed is still refused whatever the test channel has seen.
@@ -307,5 +309,28 @@ describe('a feed that is out of date (`expires`)', () => {
 
   it('says nothing of what is not a feed', () => {
     for (const feed of [null, 'text', 3, [], undefined]) expect(expiredSince(feed, at('2099-01-01T00:00:00Z'))).toBeNull()
+  })
+})
+
+describe('a feed of the other channel', () => {
+  const feed = (host: string) => ({ releases: [{ updateTo: { url: `https://${host}/updates/darwin-arm64/a.zip` } }] })
+
+  it('is told apart by the site its download is on', () => {
+    expect(crossChannel(feed('test.lucium.app'), 'https://lucium.app/updates/darwin-arm64/releases.json')).toBe(true)
+    expect(crossChannel(feed('lucium.app'), 'https://test.lucium.app/updates/darwin-arm64/releases.json')).toBe(true)
+    expect(crossChannel(feed('lucium.app'), 'https://lucium.app/updates/darwin-arm64/releases.json')).toBe(false)
+  })
+
+  it('says nothing of a feed address given by hand', () => {
+    expect(crossChannel(feed('test.lucium.app'), 'https://my.server.example/releases.json')).toBe(false)
+  })
+})
+
+describe('a test feed served at the stable address', () => {
+  it('is refused whole, and nothing of it is remembered', () => {
+    const json = { currentRelease: '1.2.0', platform: 'win32', arch: 'x64', kind: 'nsis', releases: [{ version: '1.2.0', updateTo: { url: 'https://test.lucium.app/updates/win32-x64/a.exe', pub_date: '2026-11-23T09:00:00Z' } }] }
+    const judged = judgeFeedDate({ ok: true, json }, 'https://lucium.app/updates/win32-x64/releases.json', { platform: 'win32', arch: 'x64' }, {})
+    expect(judged.answer.ok).toBe(false)
+    expect(judged.memory).toEqual({})
   })
 })

@@ -13,7 +13,7 @@
 //    without these two clicks, and none is run at a quit: « Plus tard » leaves the file where it is, and the next quit removes it. After a run installation the file stays (the system holds it while the installer runs):
 //    the Lucium that the installer starts removes the folder at its launch (shared/installer-leftover.ts).
 //
-// The installer is the NSIS one of electron-builder (oneClick: false, perMachine: false: an installation for the user, no elevation). Its silent arguments, read in
+// The installer is the NSIS one of electron-builder (oneClick: false, perMachine: false, allowElevation: false: an installation for the user, and the installer never asks for administrator rights). Its silent arguments, read in
 // the templates of app-builder-lib 26.18 (nsis/installSection.nsh, common.nsh, include/allowOnlyOneInstallerInstance.nsh): `/S` is NSIS's own silent mode;
 // `--updated` makes it wait for the running Lucium to leave (a second, then it stops it) instead of asking, and keeps the shortcuts as they are;
 // `--force-run` starts Lucium again once it is done (an assisted installer does so only when silent and forced).
@@ -55,6 +55,8 @@ export interface WindowsUpdateDeps {
   quit: () => void
   /** A failure no download waits for (the file did not pass its last check, the installer did not start): told to the user. */
   report: (reason: string) => void
+  /** Asked when the feed could not be read just before the installation: the version may have been withdrawn. Absent: it is installed. */
+  confirmUnverified?: (version: string) => Promise<boolean>
   log?: (line: string) => void
   /**
    * The installation with no click, made as Lucium ends (Settings, `autoInstallOn`). Absent, only « Installer et relancer » installs. `verify` and `launch`
@@ -222,7 +224,13 @@ export class WindowsUpdateInstaller implements Installer {
       this.deps.report(droppedUpdateText({ version: ready.offer.version, failed: !removed }))
       return
     }
-    if (withdrawn === null) this.deps.log?.('[update] the feed was not read before the installation (no valid answer): the downloaded installer is run as it is')
+    if (withdrawn === null) {
+      this.deps.log?.('[update] the feed was not read before the installation (no valid answer): the person is asked')
+      if (this.deps.confirmUnverified && !(await this.deps.confirmUnverified(ready.offer.version))) {
+        this.installing = false
+        return
+      }
+    }
     // Before the last check of the file, so that the copy, which can last, does not stretch the time between that check and the start.
     await this.copyProfile()
     // Quit, or withdrawn by a look, while that ran: the file is gone and nothing is started.

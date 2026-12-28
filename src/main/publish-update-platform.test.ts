@@ -428,7 +428,7 @@ interface World {
   engineRun?: string
 }
 
-type Kind = 'git-later-tag' | 'git-tag' | 'git-ancestor' | 'git-tag-verify' | 'git-notes' | 'make-feed' | 'make-staging' | 'scp' | 'remote-hash' | 'install-archive' | 'download-archive' | 'read-feed' | 'keep-feed' | 'install-feed' | 'fetch-feed' | 'cleanup' | 'other'
+type Kind = 'git-later-tag' | 'git-tag' | 'git-ancestor' | 'git-tag-verify' | 'attestation' | 'git-notes' | 'make-feed' | 'make-staging' | 'scp' | 'remote-hash' | 'install-archive' | 'download-archive' | 'read-feed' | 'keep-feed' | 'install-feed' | 'fetch-feed' | 'cleanup' | 'other'
 
 function kindOf(command: Command): Kind {
   const script = command.args.at(-1) ?? ''
@@ -438,6 +438,7 @@ function kindOf(command: Command): Kind {
     if (!command.args.includes('rev-parse')) return 'git-tag-verify'
     return script.startsWith('refs/tags/winlinux-') ? 'git-later-tag' : 'git-tag'
   }
+  if (command.program === 'gh') return 'attestation'
   if (command.program === 'node') return 'make-feed'
   if (command.program === 'scp') return 'scp'
   if (script.includes('mktemp -d')) return 'make-staging'
@@ -520,6 +521,7 @@ function world(change: World = {}, target: string = WIN, file: string = EXE, kin
     'git-later-tag': done('', 1),
     'git-tag': done(`${COMMIT}\n`),
     'git-ancestor': done(),
+    attestation: done(),
     'git-notes': done(),
     'git-tag-verify': done('', 1, 'error: no signature found'),
     'make-feed': done(feed),
@@ -569,7 +571,7 @@ function world(change: World = {}, target: string = WIN, file: string = EXE, kin
 }
 
 const NETWORK = ['ssh', 'scp', 'curl']
-const FULL_RUN: Kind[] = ['git-later-tag', 'git-tag', 'git-tag-verify', 'git-notes', 'make-feed', 'read-feed', 'make-staging', 'scp', 'remote-hash', 'install-archive', 'download-archive', 'read-feed', 'install-feed', 'fetch-feed', 'cleanup']
+const FULL_RUN: Kind[] = ['git-later-tag', 'git-tag', 'git-tag-verify', 'attestation', 'git-notes', 'make-feed', 'read-feed', 'make-staging', 'scp', 'remote-hash', 'install-archive', 'download-archive', 'read-feed', 'install-feed', 'fetch-feed', 'cleanup']
 
 describe('the publication of an installer', () => {
   it('runs the steps of the Mac’s publication without what is the Mac’s: no ticket, no fuses, no executable, no disk image', async () => {
@@ -646,6 +648,7 @@ describe('the publication of an installer', () => {
       ['the version has no tag', { results: { 'git-tag': done('', 1) } }, {}, /no tag v1\.0\.2/],
       ['Git cannot be asked for the tag', { results: { 'git-tag': done('', 128, 'fatal: not a repository') } }, {}, /cannot ask Git for the tag/],
       ['Git names no commit', { results: { 'git-tag': done('not-a-commit\n') } }, {}, /not a commit/],
+      ['the attestation is not verified', { results: { attestation: done('', 1, 'no attestation found') } }, {}, /attestation of .* is not verified for v1\.0\.2 \(windows\.yml\)/],
       ['a release note was not assembled', { results: { 'git-notes': done('changelog.d/en/x.md\0') } }, {}, /not in the changelogs: changelog\.d\/en\/x\.md/],
       ['the changelog has no date', { changelog: CHANGELOG.replace(' - 2026-11-10', ' - Unreleased') }, {}, /Unreleased/]
     ]

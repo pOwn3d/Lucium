@@ -15,8 +15,7 @@ import {
   type ExpiredNotice,
   type InstallerState,
   type UpdateNotice,
-  type UpdateNoticeMemory
-} from '@shared/auto-update'
+  type UpdateNoticeMemory, UPDATE_STALE_AFTER_MS } from '@shared/auto-update'
 import type { Settings } from '@shared/model'
 import { autoInstallOn, autoUpdateKey, autoUpdateOn } from '@shared/platform'
 import type { FeatureGates } from './feature-gate'
@@ -101,6 +100,7 @@ export class AutoUpdater {
     const outcome = updateOutcome(this.deps.version, feed, answer, this.deps.target ?? currentFeedTarget())
     // A feed that could not be read says nothing about the age of the one before.
     if (answer.ok && outcome.kind !== 'failed') this.expiredAt = expiredSince(answer.json, this.deps.now?.() ?? Date.now())
+    this.noteRead(answer.ok && outcome.kind !== 'failed')
     rememberUpdateLook(outcome.kind, true, this.expiredAt !== null, outcome.kind === 'available' ? outcome.offer.version : undefined)
     // Before anything is shown: the notice then offers the restart. A download that fails leaves the notice to offer « Installer ».
     const newer = outcome.kind === 'available' || (outcome.kind === 'withdrawn' && outcome.newer)
@@ -126,6 +126,25 @@ export class AutoUpdater {
     }
     // A failed look shows nothing: an offer found before still waits, and the next look tries again.
     return outcome
+  }
+
+  /** Keeps the day of the last good read, and calls a feed unreadable for long old information (the same notice as a feed past its date). */
+  private noteRead(read: boolean): void {
+    const memory = cleanUpdateNotices(this.deps.settings().updateNotices)
+    const now = this.deps.now?.() ?? Date.now()
+    // A clock at zero is no date: nothing is remembered from it.
+    if (now <= 0) return
+    if (read) {
+      // Once a day is enough, and spares a write of the profile at each look.
+      if (memory.read === undefined || now - memory.read >= AUTO_UPDATE_PERIOD_MS) this.deps.remember({ ...memory, read: now })
+      return
+    }
+    // A copy that never read a feed starts counting now: a first launch without a network says nothing.
+    if (memory.read === undefined) return this.deps.remember({ ...memory, read: now })
+    if (now - memory.read > UPDATE_STALE_AFTER_MS) {
+      this.expiredAt = memory.read
+      this.tellExpired()
+    }
   }
 
   /**

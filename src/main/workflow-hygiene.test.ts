@@ -636,6 +636,14 @@ describe('the scheduled watch on the dependencies', () => {
     expect(workflow).not.toMatch(/warn-only: true|continue-on-error/)
   })
 
+  it('sbom.yml names the castLabs engine of the pinned version, with its recorded sums', () => {
+    const workflow = code(read('.github/workflows/sbom.yml'))
+    expect(workflow).toContain('--slurpfile sums scripts/ecs-checksums.json')
+    const pinned = (JSON.parse(read('package.json')) as { devDependencies: { electron: string } }).devDependencies.electron
+    const sums = JSON.parse(read('scripts/ecs-checksums.json')) as Record<string, Record<string, string>>
+    expect(Object.keys(sums[`v${pinned}+wvcus`] ?? {}).length).toBeGreaterThan(0)
+  })
+
   it('sbom.yml writes CycloneDX from the lockfile and checks the files before keeping them', () => {
     const workflow = code(read('.github/workflows/sbom.yml'))
     expect(workflow.match(/pnpm sbom --sbom-format cyclonedx --sbom-type application --lockfile-only /g)).toHaveLength(2)

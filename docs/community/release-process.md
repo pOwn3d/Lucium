@@ -234,7 +234,7 @@ gh attestation verify <file> --repo pOwn3d/Lucium --source-ref refs/tags/vX.Y.Z 
   --signer-workflow pOwn3d/Lucium/.github/workflows/linux.yml      # windows.yml for the .exe
 ```
 
-Such a file that does not pass is not attached to the Release. If only the attestation job failed, run it again (`gh run rerun <run> --failed`) while the artifacts are still there (7 days). Each attestation is also written in the public log of Sigstore and cannot be erased from it, including that of a build that is never published.
+Such a file that does not pass is not attached to the Release. `publish-update.mjs --platform …` asks the same question itself (with `gh`) and refuses to publish a file that does not pass; a dry run does not ask it. If only the attestation job failed, run it again (`gh run rerun <run> --failed`) while the artifacts are still there (7 days). Each attestation is also written in the public log of Sigstore and cannot be erased from it, including that of a build that is never published.
 
 ### Checks before anything is offered
 

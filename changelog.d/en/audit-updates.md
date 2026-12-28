@@ -1,0 +1,4 @@
+### Fixed
+
+- **Updates**: the guided setup now switches on the automatic look on Windows and Linux too; a feed unreadable for two weeks is told; a test feed served at the stable address is refused.
+- **Windows and Linux**: an installation asks first when the feed cannot be read, the installer never asks for administrator rights, and Linux downloads updates into the data folder.

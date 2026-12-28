@@ -41,6 +41,10 @@ export function createWindowsUpdateInstaller(feed: () => string | null, prepareQ
     quit: () => app.quit(),
     report: (reason) =>
       void dialog.showMessageBox({ type: 'warning', message: t('app-update.la-mise-a-jour-n-a-pas-pu-etre-installee'), detail: reason }).catch((error: unknown) => console.error('[update] the failure could not be shown:', error)),
+    confirmUnverified: (version) =>
+      dialog
+        .showMessageBox({ type: 'warning', message: t('windows-update.version-non-verifiee'), detail: t('windows-update.version-non-verifiee-detail', { version }), buttons: [t('confirm-box.annuler'), t('windows-update.installer-quand-meme')], defaultId: 0, cancelId: 0 })
+        .then((answer) => answer.response === 1),
     log: (line) => console.warn(line)
   })
 }

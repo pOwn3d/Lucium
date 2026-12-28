@@ -158,6 +158,10 @@ Un installeur ou une AppImage remplacés à la main ne font pas de copie.
 | Publication sur un canal, passage au stable | `node scripts/publish-update.mjs` (`--channel test`, puis `--channel stable`) |
 | Tag signé, Release (notes, sommes, lien) | `git tag -s`, puis `release.yml` crée le brouillon sans fichier ; le mainteneur y ajoute les sommes et le publie |
 
+**Plan de repli si castLabs tarde** (proposé, à décider par le mainteneur) : au-delà d'un seuil (14 jours après un correctif amont marqué Critical), publier une build Mac sur l'Electron officiel à jour, annoncée « sans vidéos protégées », que l'utilisateur choisit ou non. Tant que le seuil n'est pas décidé, aucune règle ne déclenche rien et le retard est seulement dit (notes de version, contrôle de sécurité).
+
+À chaque montée d'Electron, mettre à jour `src/shared/engine-date.ts` (un test échoue sinon).
+
 ## 8. Limites
 
 - `--user-data-dir` sur une application empaquetée est à vérifier au premier essai (la fenêtre « À propos » ou `chrome://version` doit montrer le dossier `lucium-next`).

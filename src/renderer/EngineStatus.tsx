@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import type { SettingsAnchor, UiSnapshot } from '@shared/ipc'
-import { buildReport, formatWhen, graphicsText, listsText, number, platformName, summarizeLists, variantName, widevineText, type EngineHost } from '@shared/engine-status'
+import { buildReport, formatWhen, graphicsText, listsText, noProtectedVideoKey, number, platformName, summarizeLists, variantName, widevineText, type EngineHost } from '@shared/engine-status'
 import { defaultSettings } from '@shared/model'
 import type { GraphicsState } from '@shared/rendering'
 import { isModified, type SettingKey } from '@shared/settings-catalog'
@@ -109,7 +109,7 @@ export function EngineStatus({ snapshot }: { snapshot: UiSnapshot }) {
         <Row label="Chromium">
           <span className="insight-num">{snapshot.engine.chromium}</span>
         </Row>
-        <Row label={t('engine-status.variante')} hint={host.variant === 'ecs' ? t('engine-status.cette-variante-contacte-le-service-de-composants-de-google') : t('engine-status.les-videos-protegees-ne-se-lisent-pas')}>
+        <Row label={t('engine-status.variante')} hint={host.variant === 'ecs' ? t('engine-status.cette-variante-contacte-le-service-de-composants-de-google') : t(noProtectedVideoKey(snapshot.platform))}>
           <span className={`insight-chip ${host.variant === 'ecs' ? 'on' : ''}`}>{variantName(host.variant)}</span>
         </Row>
         <Row label="Widevine">

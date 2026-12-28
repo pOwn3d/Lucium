@@ -71,7 +71,8 @@ export abstract class ElectronPageNavigation extends ElectronPageBase {
     // The shell's own load of the Extensions page carries the secret that gets its document served (engine/internal-pages.ts). It is added here and nowhere
     // else: a page of the web cannot make a load that has it.
     const extraHeaders = isInternalPageUrl(url) ? internalLoadHeaders(this.webContents.session) : null
-    const options = post ? { postData: post.data as Electron.UploadRawData[], extraHeaders: post.headers, httpReferrer: post.referrer as Electron.Referrer } : extraHeaders === null ? undefined : { extraHeaders }
+    const referrer = post ? (post.referrer as Electron.Referrer) : undefined
+    const options = post?.data ? { postData: post.data as Electron.UploadRawData[], extraHeaders: post.headers!, httpReferrer: referrer! } : post ? { httpReferrer: referrer!, ...(extraHeaders === null ? {} : { extraHeaders }) } : extraHeaders === null ? undefined : { extraHeaders }
     void (options === undefined ? this.webContents.loadURL(url) : this.webContents.loadURL(url, options)).catch((error: unknown) => {
       const code = (error as { code?: string }).code
       // A page closed or superseded mid-load fails with ERR_ABORTED/ERR_FAILED: not worth a log line. A network failure is shown to

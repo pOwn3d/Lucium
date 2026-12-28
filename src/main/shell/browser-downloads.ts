@@ -14,7 +14,7 @@ import { missingFileNotice, partialRemovalNotice, resumeAllowed } from '@shared/
 import { discardPartialFile } from './download-partial'
 import { draggableDownload } from './drag-out'
 import { describeLoadError } from '@shared/extension-page'
-import { applicationName, fileTypeOf, isExecutableDownload, mayOpenWithApplication, openPlan, rememberApplication } from '@shared/open-with'
+import { applicationName, fileTypeOf, mayOpenWithApplication, openPlan, runsCodeOn, rememberApplication } from '@shared/open-with'
 import { pdfFileName, pdfPrintOptions } from '@shared/pdf-source'
 import { existsSync } from 'node:fs'
 import { writeFile } from 'node:fs/promises'
@@ -210,6 +210,8 @@ export abstract class BrowserDownloads extends BrowserPanels {
     const download = this.leader.downloads.find((d) => d.id === id)
     if (!download || download.state !== 'completed') return
     if (!existsSync(download.path)) return this.showToast(missingFileNotice(download.filename))
+    // Linux has no system warning at the opening of a downloaded file: a file that can run is asked about once more, here.
+    if (currentPlatform().id === 'linux' && runsCodeOn(download.filename, download.mimeType, 'linux') && !(await downloadUi().confirmOpen(this.win, download.filename))) return
     const plan = openPlan(this.store.get().settings, download.filename, download.mimeType, currentPlatform().id)
     if (plan.kind === 'application') {
       const outcome = await downloadUi().openWith(plan.app, download.path, download.mimeType)
@@ -269,7 +271,7 @@ export abstract class BrowserDownloads extends BrowserPanels {
   protected async openTemporary(download: DownloadInfo): Promise<void> {
     const settings = this.store.get().settings
     // Never a type that can run: the engine already kept such a file as a normal download, this is the second look.
-    if (isExecutableDownload(download.filename, download.mimeType)) return
+    if (!mayOpenWithApplication(download.filename, download.mimeType, currentPlatform().id)) return
     const plan = openPlan(settings, download.filename, download.mimeType, currentPlatform().id)
     if (plan.kind === 'application') {
       const outcome = await downloadUi().openWith(plan.app, download.path, download.mimeType)

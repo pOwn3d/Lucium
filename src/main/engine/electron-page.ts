@@ -22,7 +22,7 @@ import { isEncryptedProxy } from './network'
 import { LeaveGate, refusalAnswered } from './unload-guard'
 import { VisitTracker } from './visit-tracker'
 import { ElectronOpenedWindow, PopupWindows, type PopupOwner } from './popup-windows'
-import { opensScriptWindow, planOpen, postReplayOf } from '@shared/popup'
+import { opensScriptWindow, planOpen, pageLoadOf } from '@shared/popup'
 import { documentPipVerdict, isDocumentPipRequest, type DocumentPipRefusal } from '@shared/document-pip'
 import type { DocumentPipWindows } from './document-pip-windows'
 import { UnsavedRequests } from './download-staging'
@@ -550,7 +550,7 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
         // An empty window the page will write into (the address it asks for after the click): it gets the window, which is the tab.
         if (plan.kind === 'tab' && plan.mode !== 'peek' && events.openScriptWindow && isPageOpenUrl(wc.getURL()) && opensScriptWindow(details)) return this.scriptWindowAnswer(popups, plan.mode)
         // A form sent to a new tab: what it typed goes with the address (same site only, see `postReplayOf`).
-        const post = postReplayOf(details)
+        const post = pageLoadOf(details)
         if (plan.kind === 'tab') events.openWindow(url, plan.mode, true, details.disposition, details.features, ...(post ? [post] : []))
         // Only a web page opens popups: the page of an extension (a side panel) keeps getting its links in a tab.
         else if (!isPageOpenUrl(wc.getURL())) events.openWindow(url, 'peek', true)
@@ -571,6 +571,7 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
    */
   /** Whether the shell already tried again to load the Extensions page since a document of it was served. */
   private internalRetried = false
+  private pipNoticed = false
 
   /**
    * The Extensions page is served to the load of the shell (engine/internal-pages.ts). A document of it that was refused (403) is a load that did not carry the secret
@@ -635,6 +636,11 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
     const verdict = documentPipVerdict({ on: this.documentPip?.enabled() === true, opener: wc.getURL(), gesture: () => this.windowOpenGesture(details.referrer.url, Date.now()) })
     if (verdict.kind === 'refuse') {
       console.warn(`[pip] refused the document Picture-in-Picture window of page ${this.id}: ${DOCUMENT_PIP_REFUSALS[verdict.reason]}`)
+      // The feature is off by default: the page fails without a word, so the person is told once per page where the switch is.
+      if (verdict.reason === 'switched-off' && !this.pipNoticed) {
+        this.pipNoticed = true
+        this.events.screenShareBlocked?.(t('engine.image-dans-l-image-des-appels-coupee'))
+      }
       return { action: 'deny' }
     }
     return this.documentPip?.request(wc, this.id) ?? { action: 'deny' }

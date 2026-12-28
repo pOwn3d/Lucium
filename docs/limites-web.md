@@ -71,7 +71,7 @@ Dans un onglet, les trois boîtes passent par la boîte de Lucium : elle nomme l
 
 | Écart | Raison | État |
 |---|---|---|
-| Le bouton qui ouvre la petite fenêtre d'appel d'un site de visioconférence (Google Meet : `documentPictureInPicture.requestWindow()`) ne fait rien tant que la fonction « Image dans l’image des appels vidéo » est coupée, ce qui est le réglage par défaut : la demande échoue, sans ouvrir d'onglet. Sans ce bouton, « Mettre l'appel en mini-fenêtre » (menu de l'onglet) met la page entière de l'appel au-dessus des autres fenêtres ([fonctions.md](fonctions.md)). | Du moteur : Electron 45 ne montre pas cette fenêtre (electron/electron#39633). La fonction, dans Réglages › Fonctions en option, la reprend par un événement interne d'Electron ([fonctions.md](fonctions.md), `document-pip`). | Lu dans le code. Le contrôle moteur `LUCIUM_SMOKE_ONLY=docpip` est écrit, pas encore lancé. |
+| Le bouton qui ouvre la petite fenêtre d'appel d'un site de visioconférence (Google Meet : `documentPictureInPicture.requestWindow()`) ne fait rien tant que la fonction « Image dans l’image des appels vidéo » est coupée, ce qui est le réglage par défaut : la demande échoue, sans ouvrir d'onglet. Sans ce bouton, « Mettre l'appel en mini-fenêtre » (menu de l'onglet) met la page entière de l'appel au-dessus des autres fenêtres ([fonctions.md](fonctions.md)). | Du moteur : Electron 45 ne montre pas cette fenêtre (electron/electron#39633). La fonction, dans Réglages › Fonctions en option, la reprend par un événement interne d'Electron ([fonctions.md](fonctions.md), `document-pip`). | Lu dans le code. Une notice le dit une fois par page. Contrôle moteur : `LUCIUM_SMOKE_ONLY=docpip`. |
 | Fonction activée, la fenêtre est celle de Lucium, pas celle de Chrome : une barre de titre qui nomme le site, au-dessus des autres fenêtres, sans bouton « Revenir à l'onglet ». Elle n'ouvre aucune fenêtre ni aucun lien, ne navigue pas (elle se ferme si on l'envoie ailleurs) et ne se recharge pas. Une autorisation que la page n'a pas encore (caméra, micro) se demande depuis l'onglet. | Voulu : une fenêtre qui reste au-dessus des autres montre le seul document que sa page y écrit. | Lu dans le code ; le comportement avec un vrai appel n'est pas mesuré. |
 | Fonction activée, une mise à jour d'Electron qui change son événement interne coupe la fenêtre sans bruit pour la page : la demande échoue comme avant, et le journal le dit (`[pip] Electron has no listener …`). | Du moteur : l'événement `-add-new-contents` n'est pas documenté. | Gardé par un test ; à relire à chaque montée d'Electron (`docs/mise-a-jour-chromium.md`). |
 
@@ -82,6 +82,21 @@ Une vidéo avec le son démarre après un geste sur la page. Lucium ne tient pas
 ## Vidéos protégées
 
 Le module Widevine est installé au lancement, dans la variante DRM seulement ([drm.md](drm.md)). Sur une connexion lente, Lucium annonce au bout de deux minutes que les contenus protégés sont indisponibles ; si le module arrive ensuite, une seconde notice dit que les vidéos se lisent. Seul Netflix a été vérifié.
+
+## Ce qu'un navigateur fait et que Lucium ne fait pas, ou n'a pas mesuré
+
+| Écart | Raison | État |
+|---|---|---|
+| Pas de saisie automatique des adresses postales ni des cartes bancaires. | Aucun code ne le fait ; Electron ne fournit pas celle de Chrome. | Lu dans le code. |
+| Reconnaissance vocale (dictée de Google Docs, micro de Google Traduction) : non mesurée, probablement sans résultat. | Elle passe par un service en ligne que Chromium seul ne fournit pas. | Non mesuré. |
+| Payment Request, connexion FedCM (One Tap), installation d'une application web (PWA), Web Share : rien n'est ajouté par Lucium. L'installation d'une application web est refusée sans question. | Du moteur et de Lucium (`src/shared/permissions.ts`). | Non mesuré. |
+| Un site ne peut pas s'enregistrer comme gestionnaire de liens (`registerProtocolHandler`). Un webmail se saisit à la main dans les Réglages. | Du moteur : Electron 45 n'en dit rien à l'application. | Lu dans le code. |
+| Authentification intégrée d'entreprise (NTLM, Kerberos sans saisie) et politiques d'entreprise : non fournies ; `chrome.storage.managed` est toujours vide. | Aucun réglage. | Lu dans le code. |
+| `window.open(adresse)` sans caractéristiques, ou vers une fenêtre nommée, ouvre un onglet mais répond `null` à la page : une connexion qui répond par `window.opener` n'aboutit pas, et une fenêtre nommée n'est pas réutilisée. | Garder la fenêtre que Chromium ouvre changerait le traitement de tous les liens : à faire avec un essai sur l'application. | Lu dans le code. |
+| Position géographique : non mesurée. Sous Linux elle ne viendra probablement pas, Electron demandant une clé d'un service de Google que Lucium n'a pas. | Du moteur. | Non mesuré. |
+| Dans un cadre (`iframe`), une autorisation jamais demandée se lit « refusée » (`Notification.permission`, `permissions.query`). | La correction n'est chargée que dans le cadre principal : Electron ne charge un préchargement dans aucun autre. | Lu dans le code. |
+| Un site voit que le navigateur s'annonce « Chromium » et non « Google Chrome », et ne reçoit jamais les indices détaillés demandés par `Accept-CH`. Un service peut alors servir une version réduite. | Du moteur ([architecture.md](architecture.md)). | Aucun cas relevé. |
+| La connexion à Google tient à une identité « Electron » sur ses pages de connexion, essayée avec un seul compte. Google peut refuser (« ce navigateur n'est peut-être pas sécurisé ») : ouvrez alors la page dans un autre navigateur. | Choix de Google. | Essayé avec un compte le 16 novembre 2026. |
 
 ## Fichiers téléchargés
 

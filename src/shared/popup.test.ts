@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { setLanguage } from './i18n'
-import {
+import { pageLoadOf,
   FEATURES_MAX_CHARS,
   FEATURES_MAX_ENTRIES,
   MAX_POPUPS_PER_TAB,
@@ -398,5 +398,13 @@ describe('an empty window the page opens to write into it', () => {
     expect(opensScriptWindow({ ...asked, disposition: 'other' })).toBe(false)
     expect(opensScriptWindow({ ...asked, features: 'noopener' })).toBe(false)
     expect(opensScriptWindow({ ...asked, features: 'noreferrer' })).toBe(false)
+  })
+})
+
+describe('what the load of a new tab carries', () => {
+  it('is where it comes from, and nothing with noreferrer', () => {
+    const referrer = { url: 'https://a.example/', policy: 'strict-origin-when-cross-origin' }
+    expect(pageLoadOf({ url: 'https://b.example/', referrer })).toEqual({ referrer })
+    expect(pageLoadOf({ url: 'https://b.example/', referrer: { url: '', policy: 'default' } })).toBeUndefined()
   })
 })

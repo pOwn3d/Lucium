@@ -209,3 +209,10 @@ describe('stagedOutcome', () => {
     expect(stagedOutcome('cancelled', false)).toBe('cancelled')
   })
 })
+
+describe('where files wait on each system', () => {
+  it('is under the data folder on Linux, whose temporary folder is shared', () => {
+    expect(stagingRootFor('/home/a/.config/Lucium', '/tmp', 'linux')).toBe(join('/home/a/.config/Lucium', 'download-staging'))
+    expect(stagingRootFor('/data', '/tmp', 'darwin').startsWith(join('/tmp', 'lucium-'))).toBe(true)
+  })
+})

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { buildReport, summarizeLists, type StatusInput } from './engine-status'
+import { noProtectedVideoKey, buildReport, summarizeLists, type StatusInput } from './engine-status'
 import { setLanguage } from './i18n'
 import { frenchSpaces } from './french-typography'
 
@@ -74,5 +74,13 @@ describe('the graphics acceleration in the report', () => {
     expect(buildReport({ ...base, host: { ...base.host, graphics: 'accelerated' } })).toContain(frenchSpaces('Accélération graphique : Active'))
     expect(buildReport({ ...base, host: { ...base.host, graphics: 'unknown' } })).toContain(frenchSpaces('Accélération graphique : Pas encore connue'))
     expect(buildReport(base)).not.toContain('Accélération graphique')
+  })
+})
+
+describe('the reason given for a protected video that does not play', () => {
+  it('names the DRM variant on macOS only', () => {
+    expect(noProtectedVideoKey('darwin')).toBe('engine-status.les-videos-protegees-ne-se-lisent-pas')
+    expect(noProtectedVideoKey('win32')).toBe('engine-status.les-videos-protegees-hors-mac')
+    expect(noProtectedVideoKey('linux')).toBe('engine-status.les-videos-protegees-hors-mac')
   })
 })

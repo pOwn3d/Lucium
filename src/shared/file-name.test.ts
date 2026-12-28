@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { splitFileName } from './file-name'
+import { shortenFileName, splitFileName } from './file-name'
 
 describe('splitFileName', () => {
   it('keeps the end of the name and the extension of a long file', () => {
@@ -21,5 +21,15 @@ describe('splitFileName', () => {
     const { head, tail } = splitFileName(name)
     expect(head + tail).toBe(name)
     expect(tail).toBe(`${'🌊'.repeat(5)}.jpg`)
+  })
+})
+
+describe('a name shortened for a box', () => {
+  it('keeps its extension at the end', () => {
+    const out = shortenFileName(`facture.pdf${' '.repeat(200)}.exe`, 120)
+    expect([...out]).toHaveLength(120)
+    expect(out.startsWith('facture.pdf')).toBe(true)
+    expect(out.endsWith('.exe')).toBe(true)
+    expect(shortenFileName('a.txt', 120)).toBe('a.txt')
   })
 })

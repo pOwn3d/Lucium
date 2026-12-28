@@ -1578,6 +1578,20 @@ export async function publish(input: PublishInput, deps: PublishDeps): Promise<P
       if (!tag.signatureVerified) say(`  --  Git could not verify the signature of ${tagName} (git tag -v): unsigned, or no key to check it with on this Mac. Kept in the journal`)
     }
 
+    // 2b'. A Windows or Linux file is not signed: its attestation, which GitHub writes in the CI run of the tag, is what says that run built it. Asked of GitHub
+    // (`gh`, a network call), so not in a dry run.
+    if (target && tag) {
+      const workflow = target.id.startsWith('win32') ? 'windows.yml' : 'linux.yml'
+      const attested: Command = { program: 'gh', args: ['attestation', 'verify', input.archive, '--repo', 'pOwn3d/Lucium', '--source-ref', `refs/tags/${tag.name}`, '--signer-workflow', `pOwn3d/Lucium/.github/workflows/${workflow}`], timeoutMs: 5 * MINUTE }
+      begin('Check the attestation of the installer', [attested], false)
+      if (input.dryRun) say('  (dry run: not run)')
+      else {
+        const verified = deps.run(attested)
+        if (verified.status !== 0) fail(`the attestation of ${input.archive} is not verified for ${tag.name} (${workflow}): ${failureOf(verified)}. A file that does not pass is not published`)
+        ok(`attested by ${workflow} on ${tag.name}`)
+      }
+    }
+
     // 2c. The changelogs say when: a version published under « Unreleased » keeps that heading for good. And they say all of it: no note of the
     // commit that is published still waits in changelog.d/.
     const notesLeft: Command = { program: 'git', args: ['-C', input.root, 'ls-tree', '-r', '-z', '--name-only', commit, '--', 'changelog.d'], timeoutMs: MINUTE }
