@@ -4,9 +4,11 @@ import { app } from 'electron'
  * Whether this is the built application (the .app that electron-builder makes), as opposed to a run from the sources.
  * `app.isPackaged` alone is not enough: Electron reports "packaged" for any executable that is not called `electron`, such as the copy named
  * Lucium that `pnpm start` and `pnpm dev` run (scripts/dev-electron.mjs). That one still starts from the sources, which `defaultApp` tells.
+ * Nor is it enough the other way: a copy of the shipped executable renamed `electron` reads as "not packaged". The code then still runs from the
+ * archive of the package (`app.asar`), which no run from the sources does.
  */
-export function isBuiltApp(): boolean {
-  return app.isPackaged && !process.defaultApp
+export function isBuiltApp(codeDir: string = __dirname): boolean {
+  return (app.isPackaged && !process.defaultApp) || /[\\/]app\.asar([\\/]|$)/.test(codeDir)
 }
 
 /** The switch of the engine test (`pnpm test:engine`, `pnpm perf`): it runs the suites of src/main/smoke*.ts in the application. */
@@ -37,11 +39,14 @@ export function smokeWindowOptions(smoke: boolean): { enableLargerThanScreen?: t
  * - `remote-debugging-*`, `remote-allow-origins`: the DevTools protocol, which drives every page and reads the cookies of every site;
  * - `ignore-certificate-errors*`, `host-resolver-rules`, `host-rules`: any server may then answer for any site;
  * - `use-mock-keychain`: the cookies are encrypted with a key that is not the keychain's;
- * - `disable-web-security`, `allow-running-insecure-content`, `disable-site-isolation-trials`, `no-sandbox` and the other `disable-*-sandbox`: the
- *   separation between sites, and between a page and the system;
- * - `proxy-server`, `proxy-pac-url`: every request goes where the command line says (a proxy is chosen in Settings);
+ * - `disable-web-security`, `allow-running-insecure-content`, `disable-site-isolation-trials`, `no-sandbox`, `single-process` and the other
+ *   `disable-*-sandbox`: the separation between sites, and between a page and the system;
+ * - `allow-file-access-from-files`, `unsafely-treat-insecure-origin-as-secure`, `use-fake-ui-for-media-stream`, `enable-blink-features`,
+ *   `blink-settings`: what a page is allowed to do;
+ * - `auth-server-allowlist`, `auth-negotiate-delegate-allowlist`: which servers get the user's system sign-in without a question;
+ * - `proxy-server`, `proxy-pac-url`, `no-proxy-server`, `proxy-bypass-list`: every request goes where the command line says (a proxy is chosen in Settings);
  * - `log-net-log`, `ssl-key-log-file`: what the pages exchange, or the keys that open it, written to a file (`SSLKEYLOGFILE` is dropped too);
- * - `js-flags`, `renderer-cmd-prefix`, `gpu-launcher`, `utility-cmd-prefix`: what runs inside, or around, the processes of the engine;
+ * - `js-flags`, `renderer-cmd-prefix`, `gpu-launcher`, `utility-cmd-prefix`, `browser-subprocess-path`: what runs inside, or around, the processes of the engine;
  * - `password-store`: on Linux, `basic` seals with a key anyone knows.
  * A run from the sources accepts them all: the end-to-end tests, the engine test and the screenshots of the site are driven by them.
  */
@@ -59,6 +64,17 @@ export const REFUSED_SWITCHES: readonly string[] = [
   'host-rules',
   'use-mock-keychain',
   'disable-web-security',
+  'allow-file-access-from-files',
+  'unsafely-treat-insecure-origin-as-secure',
+  'use-fake-ui-for-media-stream',
+  'auth-server-allowlist',
+  'auth-negotiate-delegate-allowlist',
+  'enable-blink-features',
+  'blink-settings',
+  'single-process',
+  'browser-subprocess-path',
+  'no-proxy-server',
+  'proxy-bypass-list',
   'no-sandbox',
   'disable-setuid-sandbox',
   'disable-gpu-sandbox',
@@ -92,10 +108,12 @@ function switchName(arg: string, windows: boolean): string | undefined {
  * The switches of `REFUSED_SWITCHES` found in the command line of the built application, in the order they were written; none for a run from the
  * sources. What follows a bare `--` is not a switch for Chromium either. The caller (main/index.ts) says why and ends the launch.
  */
-export function refusedSwitches(argv: readonly string[], built: boolean = isBuiltApp(), windows: boolean = process.platform === 'win32'): string[] {
+export function refusedSwitches(argv: readonly string[], built: boolean = isBuiltApp(), windows: boolean = process.platform === 'win32', env: NodeJS.ProcessEnv = process.env): string[] {
   if (!built) return []
   const end = argv.indexOf('--')
   const found = (end === -1 ? argv : argv.slice(0, end)).map((arg) => switchName(arg, windows)).filter((name): name is string => name !== undefined && REFUSED_SWITCHES.includes(name))
+  // Electron adds `--no-sandbox` to Chromium's command line by itself when this variable exists, whatever its value: argv never shows it.
+  if (env['ELECTRON_DISABLE_SANDBOX'] !== undefined) found.push('no-sandbox')
   return [...new Set(found)]
 }
 
@@ -123,6 +141,11 @@ export function refusalMessage(refused: readonly string[], platform: string = pr
  */
 export function mayReadDevelopmentEnv(): boolean {
   return !isBuiltApp()
+}
+
+/** Whether every call of every extension is written to the output (LUCIUM_EXT_LOG=1): a diagnostic of a run from the sources only. */
+export function extensionLogWanted(env: NodeJS.ProcessEnv = process.env): boolean {
+  return mayReadDevelopmentEnv() && env['LUCIUM_EXT_LOG'] === '1'
 }
 
 /**

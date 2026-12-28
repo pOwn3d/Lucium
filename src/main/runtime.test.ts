@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 const electron = vi.hoisted(() => ({ app: { isPackaged: false } }))
 vi.mock('electron', () => electron)
 
-const { dropDevelopmentEnv, isBuiltApp, isSmokeRun, isTestEnv, mayReadDevelopmentEnv, readDevelopmentEnv, refusalMessage, refusedSwitches, REFUSED_SWITCHES, smokeWindowOptions } = await import('./runtime')
+const { dropDevelopmentEnv, isBuiltApp, isSmokeRun, isTestEnv, mayReadDevelopmentEnv, readDevelopmentEnv, refusalMessage, refusedSwitches, REFUSED_SWITCHES, smokeWindowOptions, extensionLogWanted } = await import('./runtime')
 const { annotateShareEnabled } = await import('@shared/window-share')
 const { readdirSync, readFileSync } = await import('node:fs')
 const { join } = await import('node:path')
@@ -280,5 +280,34 @@ describe('the switches that give away what the pages exchange or loosen the engi
   it('are matched by SSLKEYLOGFILE being dropped from the list of variables', async () => {
     const { DROPPED_DEVELOPMENT_ENV } = await import('./runtime')
     expect(DROPPED_DEVELOPMENT_ENV).toContain('SSLKEYLOGFILE')
+  })
+})
+
+describe('guards a renamed copy or a variable does not lift', () => {
+  it('knows the built application by the archive its code runs from, whatever its executable is called', () => {
+    electron.app.isPackaged = false
+    expect(isBuiltApp('/Applications/Lucium.app/Contents/Resources/app.asar/out/main')).toBe(true)
+    expect(isBuiltApp('C:\\Lucium\\resources\\app.asar\\out\\main')).toBe(true)
+    expect(isBuiltApp('/Users/me/lucium/out/main')).toBe(false)
+  })
+
+  it('refuses the sandbox being turned off by the environment, which argv never shows', () => {
+    expect(refusedSwitches(['Lucium'], true, false, { ELECTRON_DISABLE_SANDBOX: '1' })).toEqual(['no-sandbox'])
+    expect(refusedSwitches(['Lucium'], true, false, { ELECTRON_DISABLE_SANDBOX: '' })).toEqual(['no-sandbox'])
+    expect(refusedSwitches(['Lucium'], true, false, {})).toEqual([])
+    expect(refusedSwitches(['Lucium'], false, false, { ELECTRON_DISABLE_SANDBOX: '1' })).toEqual([])
+  })
+
+  it('refuses the switches of the same effect as the listed ones', () => {
+    for (const name of ['allow-file-access-from-files', 'unsafely-treat-insecure-origin-as-secure', 'use-fake-ui-for-media-stream', 'single-process', 'browser-subprocess-path', 'no-proxy-server', 'proxy-bypass-list', 'enable-blink-features', 'blink-settings', 'auth-server-allowlist', 'auth-negotiate-delegate-allowlist']) {
+      expect(refusedSwitches(['Lucium', `--${name}=x`], true, false, {}), name).toEqual([name])
+    }
+  })
+
+  it('does not write what extensions exchange in the built application', () => {
+    electron.app.isPackaged = true
+    expect(extensionLogWanted({ LUCIUM_EXT_LOG: '1' })).toBe(false)
+    electron.app.isPackaged = false
+    expect(extensionLogWanted({ LUCIUM_EXT_LOG: '1' })).toBe(true)
   })
 })
