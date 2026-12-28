@@ -6,7 +6,7 @@ const IDENTITY = 'Apple Development: Someone Example (ABCDE12345)'
 const APP = '/build/essai/Lucium Essai.app'
 const REQUIREMENT = 'designated => identifier "app.lucium.essai" and anchor apple generic'
 
-type Fake = { plutilStatus?: number; detailsStatus?: number; bundleId?: string; team?: string; requirement?: string; signStatus?: number; verifyStatus?: number; real?: string; asar?: Buffer }
+type Fake = { plutilStatus?: number; detailsStatus?: number; shownStatus?: number; bundleId?: string; team?: string; requirement?: string; signStatus?: number; verifyStatus?: number; real?: string; asar?: Buffer }
 
 /** An asar archive that holds one package.json, laid out as @electron/asar writes it; `entry` replaces what the header says of it. */
 function asarWith(pkg: unknown, entry: object = {}): Buffer {
@@ -30,7 +30,8 @@ function fake(options: Fake = {}) {
   const deps: TrialSignDeps = {
     realpath: (path) => options.real ?? path,
     read: (path) => {
-      if (path !== `${APP}/Contents/Resources/app.asar`) throw new Error(`ENOENT ${path}`)
+      // Where the links lead: the name is read there, so that only the guard under test refuses.
+      if (path !== `${options.real ?? APP}/Contents/Resources/app.asar`) throw new Error(`ENOENT ${path}`)
       return options.asar ?? asarWith({ name: 'lucium', productName: 'Lucium Essai' })
     },
     run: (command, args) => {
@@ -38,7 +39,7 @@ function fake(options: Fake = {}) {
       if (command === 'plutil') return { ...ok(`${options.bundleId ?? 'app.lucium.essai'}\n`), status: options.plutilStatus ?? 0 }
       if (args.includes('--sign')) return { status: options.signStatus ?? 0, stdout: '', stderr: 'errSecInternalComponent' }
       if (args.includes('--verify')) return { status: options.verifyStatus ?? 0, stdout: '', stderr: 'invalid signature' }
-      if (args.includes('-r-')) return ok(`${options.requirement ?? REQUIREMENT}\n`, `Executable=${APP}\n`)
+      if (args.includes('-r-')) return { ...ok(`${options.requirement ?? REQUIREMENT}\n`, `Executable=${APP}\n`), status: options.shownStatus ?? 0 }
       return { ...ok('', `Identifier=app.lucium.essai\nTeamIdentifier=${options.team ?? 'TEAM012345'}\n`), status: options.detailsStatus ?? 0 }
     }
   }
@@ -61,14 +62,17 @@ describe('the signature of a trial copy', () => {
     // A part of a name: codesign would take it, and could match the identity of the distribution.
     'Someone Example',
     'ABCDE12345',
-    'Apple Development: Someone Example'
+    'Apple Development: Someone Example',
+    // Something before or after a whole name.
+    'x Apple Development: Someone Example (ABCDE12345)',
+    'Apple Development: Someone Example (ABCDE12345) x'
   ])('signs nothing with the identity %j', (identity) => {
     const { deps, calls } = fake()
     expect(signTrialCopy(deps, APP, identity).ok).toBe(false)
     expect(calls).toEqual([])
   })
 
-  it.each(['app.lucium.browser', 'app.lucium.browser.drm', 'app.lucium.essai.other', 'com.example.app'])('signs nothing over %s', (bundleId) => {
+  it.each(['app.lucium.browser', 'app.lucium.browser.drm', 'app.lucium.essai.other', 'com.app.lucium.essai', 'com.example.app'])('signs nothing over %s', (bundleId) => {
     const { deps, signatures } = fake({ bundleId })
     expect(signTrialCopy(deps, APP, IDENTITY).ok).toBe(false)
     expect(signatures()).toEqual([])
@@ -76,7 +80,7 @@ describe('the signature of a trial copy', () => {
 
   it.each(['/Applications/Lucium Essai.app', '/Users/someone/Applications/Lucium Essai.app'])('signs nothing that a link leads to %s', (real) => {
     const { deps, signatures } = fake({ real })
-    expect(signTrialCopy(deps, APP, IDENTITY).ok).toBe(false)
+    expect(signTrialCopy(deps, APP, IDENTITY)).toMatchObject({ ok: false, message: expect.stringContaining('is installed') })
     expect(signatures()).toEqual([])
   })
 
@@ -117,6 +121,8 @@ describe('the signature of a trial copy', () => {
     { productName: 'lucium' },
     { productName: 'Lucium Essai ' },
     { productName: 'Lucium Essaim' },
+    { productName: 'Not Lucium Essai' },
+    { productName: 'lucium-essai-a b' },
     { productName: 'Something else' },
     { productName: ['Lucium Essai'] },
     // Without a productName Electron takes `name`.
@@ -159,6 +165,7 @@ describe('the signature of a trial copy', () => {
   it.each<[string, Fake]>([
     ['codesign fails', { signStatus: 1 }],
     ['the signature cannot be read back', { detailsStatus: 1 }],
+    ['the requirement cannot be read back, whatever codesign printed', { shownStatus: 1 }],
     ['the signature does not verify', { verifyStatus: 1 }],
     ['there is no team identifier', { team: 'not set' }],
     ['the requirement is still a hash of the code', { requirement: '# designated => cdhash H"00"' }],
