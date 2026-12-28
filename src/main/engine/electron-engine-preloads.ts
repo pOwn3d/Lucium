@@ -8,6 +8,7 @@ import { Channel } from '@shared/ipc-channels'
 import { replyOnce, withoutBoxReplyOf, type DialogReply, type PageDialogKind } from '@shared/page-dialog'
 import { PASSWORD_BRIDGE } from '@shared/passwords'
 import { FILE_OFFER } from '@shared/file-offer'
+import { PROTECTED_PLAYBACK_CHANNEL } from '@shared/protected-playback'
 import { FORM_GUARD } from '@shared/form-guard-wire'
 import { USER_SCRIPTS_CHANNEL } from '@shared/user-scripts-wire'
 import { isMainFrameSender } from '@shared/surface-guard'
@@ -34,6 +35,13 @@ export abstract class ElectronEnginePreloads extends ElectronEngineBridge {
    * same page accepts the address it is given.
    */
   protected installChromeApp(ses: Session): void {
+    // One listener for every session; only the preload of Windows and Linux sends.
+    if (!this.protectedPlaybackHeard) {
+      this.protectedPlaybackHeard = true
+      ipcMain.on(PROTECTED_PLAYBACK_CHANNEL, (event: IpcMainEvent) => {
+        if (isMainFrameSender(event)) this.pageOfContents(event.sender)?.protectedPlaybackRefused()
+      })
+    }
     if (this.chromeAppSessions.has(ses)) return
     this.chromeAppSessions.add(ses)
     ses.registerPreloadScript({ id: 'lucium-chrome-app', type: 'frame', filePath: chromeAppPath(), excludeMatches: [...SIGN_IN_PRELOAD_EXCLUDES] })

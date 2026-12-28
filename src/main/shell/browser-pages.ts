@@ -4,6 +4,7 @@
 
 import type { PagePost } from '@shared/popup'
 import { createPdfOcr } from './pdf-ocr-actions'
+import { tellProtectedPlayback } from './protected-playback'
 import type { PdfOcr } from '../ocr/pdf-ocr'
 import type { PdfOcrState } from '@shared/pdf-ocr'
 import { getLockService } from '../lock-service'
@@ -416,6 +417,10 @@ export abstract class BrowserPages extends BrowserTools {
       readerThemes: () => this.readerThemesFor(tab.id),
       readerThemeChanged: (change) => this.changeReaderTheme(tab.id, change),
       notificationClicked: () => this.showNotificationTab(tab.id),
+      protectedPlaybackRefused: () => {
+        const owner = this.ownerOf(tab.id) ?? this
+        tellProtectedPlayback(owner, owner.win, () => owner.store.get().tabs.find((item) => item.id === tab.id))
+      },
       fileWanted: (accept, multiple, fresh) => (this.ownerOf(tab.id) ?? this).fileOffers().open(tab.id, accept, multiple, fresh),
       sitePictureInPicture: () => void this.takeSitePictureInPicture(tab.id).catch((error: unknown) => console.error('[pip] the site\'s Picture in Picture could not be taken into Lucium\'s window:', error instanceof Error ? error.message : String(error))),
       pageTools: () => this.toolsFor(tab.id),

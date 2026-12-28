@@ -59,7 +59,7 @@ Rien n'est signé : Windows affiche un avertissement SmartScreen à chaque inst
 
 **Code signing policy** (politique de signature). Les builds Windows ne sont pas signées et aucune candidature n’est en cours ; d’autres voies gratuites sont à l’étude. Voir la [politique de signature](docs/community/code-signing-policy.md) (en anglais).
 
-La bêta est construite par GitHub Actions. Aucune machine réelle n'a servi : l'installeur n'a pas été essayé sur un vrai PC Windows x64, et les paquets Linux ont été construits et testés en CI et en machines virtuelles. La lecture des vidéos protégées n'est pas attendue (pas de module Widevine), et certaines fonctions sont réservées au Mac ; la page de téléchargement les liste, avec les commandes d'installation ([docs/plateformes.md](docs/plateformes.md)).
+La bêta est construite par GitHub Actions. Aucune machine réelle n'a servi : l'installeur n'a pas été essayé sur un vrai PC Windows x64, et les paquets Linux ont été construits et testés en CI et en machines virtuelles. La lecture des vidéos et de la musique protégées n'est pas attendue (pas de module Widevine ; Lucium le dit quand une page le demande et propose de l'ouvrir dans un autre navigateur), et certaines fonctions sont réservées au Mac ; la page de téléchargement les liste, avec les commandes d'installation ([docs/plateformes.md](docs/plateformes.md)).
 
 ### Vérifier le téléchargement
 

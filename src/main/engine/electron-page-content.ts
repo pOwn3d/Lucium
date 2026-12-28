@@ -361,6 +361,11 @@ export abstract class ElectronPageContent extends ElectronPageNavigation {
     })
     this.debugAllowUrl = allowUrl
   }
+
+  protectedPlaybackRefused(): void {
+    this.events.protectedPlaybackRefused?.()
+  }
+
   /** A file field of this page asks: the window's sheet of recent files when it takes it, else the system's chooser. */
   fileWanted(accept: unknown, multiple: boolean): void {
     if (this.gone) return

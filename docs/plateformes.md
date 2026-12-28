@@ -108,7 +108,7 @@ Source de la liste : les faits de plateforme `PLATFORM_FACTS` (`src/shared/platf
 | **Spotlight** (retrouver onglets et favoris depuis la recherche du système) | réglages non proposés | `spotlight: false` ; `shared/settings-platform.ts` |
 | **Mode « passage » du partage annoté** (les clics renvoyés à la fenêtre partagée) | ni le choix du mode, ni son raccourci ; le dessin reste | `sharePassThrough: false` ; `main/shell/window-share.ts` |
 | **Vidéo plein écran dans son Space** | réglage non proposé : un Space est une notion de macOS | `renderer/SettingsCategories.tsx` (`darwin`) |
-| **Vidéos protégées (Widevine)** : Netflix et les services du même genre | non lues : les paquets Windows et Linux n'ont pas le module | `README.md` (« Windows and Linux ») |
+| **Vidéos et musique protégées (Widevine)** : Netflix, Spotify, Prime Video et les services du même genre | non lues : les paquets Windows et Linux n'ont pas le module ; quand une page le demande, Lucium le dit une fois et propose un autre navigateur (pas essayé sur machine réelle) | `README.md` (« Windows and Linux ») |
 | **Import depuis Safari et Arc** | non proposés | `importSafari: false`, `importArc: false` ; `main/platform/paths.ts` |
 | **Import depuis Dia** | non proposé : aucun dossier de ses données n'est connu hors macOS | pas de ligne `dia` dans `CHROMIUM_FAMILY` (`main/platform/paths.ts`) |
 | **Icône du Dock** | sans objet | `dock: false` ; `app.dock` |
