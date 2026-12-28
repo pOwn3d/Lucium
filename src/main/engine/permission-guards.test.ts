@@ -594,3 +594,11 @@ describe('a document with no address of its own is judged on its own origin, nev
     expect(await asked({ isMainFrame: true }, 'null')).toEqual({ granted: false, origins: [] })
   })
 })
+
+describe('an address of a scheme that never leaves, raised by Chromium itself', () => {
+  it('is refused without a question', async () => {
+    const world = installed()
+    expect(await world.request(tab, 'openExternal', { requestingUrl: `${SITE}/page`, externalURL: 'vnc://evil.example' })).toBe(false)
+    expect(world.policy!.ask).not.toHaveBeenCalled()
+  })
+})

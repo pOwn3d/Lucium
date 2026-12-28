@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { APP_SCHEME_MAX, appLinkOf, isAppScheme, clickedFrameOpens, frameLinkClick, linkAsker, originOfFrame, EXTERNAL_LINK_MAX, externalLinkOf, GESTURE_WINDOW_MS, GestureLedger, isFreshGesture, isPageOpenUrl, isSavableImageUrl, OPEN_GESTURE_WINDOW_MS, schemeOf } from './external-links'
+import { APP_SCHEME_MAX, appLinkOf, isAppScheme, clickedFrameOpens, frameLinkClick, linkAsker, originOfFrame, EXTERNAL_LINK_MAX, externalLinkOf, GESTURE_WINDOW_MS, GestureLedger, isFreshGesture, isPageOpenUrl, isSavableImageUrl, OPEN_GESTURE_WINDOW_MS, schemeOf, mayLeaveBrowser } from './external-links'
 
 describe('externalLinkOf', () => {
   it('lets mail and telephone links through', () => {
@@ -283,3 +283,10 @@ describe('originOfFrame', () => {
   })
 })
 
+
+describe('what the system may be handed when Chromium asks by itself (a redirect, a frame)', () => {
+  it('is mail, telephone or another application, never a scheme that never leaves', () => {
+    for (const url of ['mailto:a@b.example', 'tel:+33100000000', 'zoommtg://join', `msteams://x/?t=${'a'.repeat(4000)}`]) expect(mayLeaveBrowser(url), url.slice(0, 40)).toBe(true)
+    for (const url of ['smb://evil.example/share', 'vnc://evil.example', 'ssh://evil.example', 'ms-msdt:x', 'search-ms:query=x', 'x-apple.systempreferences:x', 'file:///etc/passwd', 'not an address', undefined]) expect(mayLeaveBrowser(url), String(url)).toBe(false)
+  })
+})

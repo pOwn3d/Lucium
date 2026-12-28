@@ -6,7 +6,7 @@ import { BrowserWindow, desktopCapturer, dialog, Menu, screen, systemPreferences
 import { isAuthContents } from './web-auth'
 import { appLinkPermission, externalSchemeOf, fileSystemDetail, mayRemember, permissionSheet, questionPlace, routePermission } from '@shared/permissions'
 import { queriedPermission } from '@shared/permission-state'
-import type { LinkAsker } from '@shared/external-links'
+import { mayLeaveBrowser, schemeOf, type LinkAsker } from '@shared/external-links'
 import { isMainFrameSender } from '@shared/surface-guard'
 import { closeOnPageClick, type ClosablePopup } from './action-popup'
 import { OpenQuestions, questionKey } from './open-questions'
@@ -65,6 +65,11 @@ export abstract class ElectronEnginePermissions extends ElectronEngineProfile {
       }
       // The page of a sign-in flow has no address bar to say who is asking: it may ask for nothing.
       if (isAuthContents(wc)) return callback(false)
+      // Chromium asks this one by itself for a redirect or a frame: a scheme that never leaves gets no question (shared/external-links.ts).
+      if (permission === 'openExternal' && !mayLeaveBrowser('externalURL' in details ? details.externalURL : undefined)) {
+        console.warn(`[engine] refused to hand a ${'externalURL' in details && typeof details.externalURL === 'string' ? schemeOf(details.externalURL) : 'unknown:'} address to the system: that scheme never leaves the browser`)
+        return callback(false)
+      }
       // A page of an extension is never given the screen (routePermission refuses it): the one page that holds this permission is the helper page of a capture of the
       // sound of a tab, while the claim it was made for has not begun (tab-capture.ts). The stream is answered by the display handler below, with the sound of that tab.
       if (permission === 'display-capture' && this.helperMayShare(ses, wc)) return callback(true)

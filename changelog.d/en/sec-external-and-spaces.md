@@ -1,0 +1,1 @@
+- A page can no longer make Lucium offer to open a remote session or mount a disk (`ssh:`, `vnc:`, `smb:`…) through a redirect or a frame. An imported space file opens web pages only.

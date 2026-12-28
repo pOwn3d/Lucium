@@ -373,7 +373,7 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
         console.warn(`[engine] kept the Extensions page from going to ${schemeOf(url)}`)
         return
       }
-      if (leavesWebForMachine(wc.getURL(), url)) {
+      if (leavesWebForMachine(wc.getURL(), url, e.initiator?.origin)) {
         e.preventDefault()
         console.warn(`[engine] kept a page of the web from going to ${schemeOf(url)}`)
         return
