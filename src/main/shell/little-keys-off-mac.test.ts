@@ -36,7 +36,7 @@ describe.each(['mini', 'web app'] as const)('the keys of a %s window', (kind) =>
     system.id = id
     expect(run(kind, input('o', { control: true }))).toEqual(['open-in-main'])
     expect(run(kind, input('r', { control: true }))).toEqual(['reload'])
-    expect(run(kind, input('I', { control: true, alt: true, shift: id === 'win32', code: 'KeyI' }))).toEqual(['tools'])
+    expect(run(kind, input('I', { control: true, shift: true, code: 'KeyI' }))).toEqual(['tools'])
   })
 
   it('answer to Command on macOS', () => {

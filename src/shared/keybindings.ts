@@ -714,3 +714,6 @@ export function shortcutSuffix(id: string, bindings: KeyBindings | undefined, pl
 export function labelWithShortcut(label: string, id: string, bindings: KeyBindings | undefined, platform: PlatformId): string {
   return `${label}${shortcutSuffix(id, bindings, platform)}`
 }
+
+/** The keys of a row in the list of the spaces (renderer/ManagePanels.tsx): fixed, not in the table above. */
+export const SPACE_ROW_KEYS = { up: 'Alt+Up', down: 'Alt+Down', delete: 'Backspace' } as const

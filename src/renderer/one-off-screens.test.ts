@@ -44,6 +44,6 @@ describe('the popover of the downloads', () => {
 
   it('draws no icon of its own: the icons are those of the family (and play and pause the media player’s, which a test demands)', () => {
     expect(panelsSource).not.toContain('ICON_PROPS')
-    expect(panelsSource).toContain("<UiIcon name={action === 'reveal' ? 'folder-open' : 'close'} />")
+    expect(panelsSource).toContain("<UiIcon name={action === 'reveal' ? 'folder-open' : action === 'clear' ? 'clean' : 'close'} />")
   })
 })

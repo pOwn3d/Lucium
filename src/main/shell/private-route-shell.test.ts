@@ -25,7 +25,7 @@ function leaderWith(settings: Partial<Settings> = {}) {
   // A context that takes whatever the window configures it with.
   const scope = (name: string) => new Proxy({ name, dispose: vi.fn(async () => undefined) } as Record<string, unknown>, { get: (target, prop) => (prop in target ? target[prop as string] : prop === 'then' ? undefined : () => undefined) })
   const engine = { openEphemeral: vi.fn((_window: string, profile: string) => scope(profile)) }
-  const own: Record<string, unknown> = { store: { get: () => state }, engine, privateScopes: new Map(), scopeGuards: new Map(), group: new Set() }
+  const own: Record<string, unknown> = { store: { get: () => state }, engine, privateScopes: new Map(), scopeGuards: new Map(), group: new Set(), downloads: [] }
   const fake = fakeBrowser(own)
   own['leader'] = fake.self
   return { fake, own, engine, state }

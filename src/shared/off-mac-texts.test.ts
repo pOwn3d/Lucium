@@ -17,6 +17,10 @@ const NEVER_OFF_MAC = new Set([
   'display-media.autorisez-lucium-a-enregistrer-l-ecran', 'window-share.passage-autorisation', 'window-share.permission',
   // The browser of macOS and the button of Full Disk Access: the import offers neither elsewhere.
   'import-sources.navigateur-de-macos', 'import-sources.nous-pouvons-importer-vos-signets-et-votre-2',
+  // What macOS refuses after Lucium said yes: told on darwin only (engine/electron-engine-permissions.ts, `tellSystemRefusal`).
+  'engine.macos-refuse-la-camera', 'engine.macos-refuse-le-micro',
+  // The move into the Applications folder is offered on macOS only (main/shell/applications-folder.ts).
+  'move-app.remplacer-detail',
   'import-sheet.ouvrir-reglages-systeme', 'import.liste-de-proprietes-illisible',
   // « À propos »: the processor of a Mac after the version, only on darwin (shared/about.ts, `aboutEngine`; about.test.ts).
   'about.mac-a-puce-apple', 'about.mac-intel',

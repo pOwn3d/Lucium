@@ -526,11 +526,11 @@ export function SpacesPanel() {
                 { id: 'color', label: t('space-manage.menu-couleur-et-theme') },
                 { id: 'profiles', label: t('space-manage.menu-profil') },
                 { id: 'duplicate', label: t('space-manage.menu-dupliquer') },
-                { id: 'up', label: t('space-manage.menu-monter'), shortcut: formatAccelerator('Alt+Up', platform), disabled: index === 0 },
-                { id: 'down', label: t('space-manage.menu-descendre'), shortcut: formatAccelerator('Alt+Down', platform), disabled: index === spaces.length - 1 },
+                { id: 'up', label: t('space-manage.menu-monter'), shortcut: formatAccelerator(SPACE_ROW_KEYS.up, platform), disabled: index === 0 },
+                { id: 'down', label: t('space-manage.menu-descendre'), shortcut: formatAccelerator(SPACE_ROW_KEYS.down, platform), disabled: index === spaces.length - 1 },
                 { id: 'aside', label: t('space-manage.menu-mettre-de-cote'), disabled: archiveRefusal(state, hidden, space.id) !== null },
                 { id: 'separator', type: 'separator' },
-                { id: 'delete', label: t('space-manage.menu-supprimer'), danger: true, shortcut: formatAccelerator('Backspace', platform), disabled: !canDeleteSpace(state, hidden, space.id) }
+                { id: 'delete', label: t('space-manage.menu-supprimer'), danger: true, shortcut: formatAccelerator(SPACE_ROW_KEYS.delete, platform), disabled: !canDeleteSpace(state, hidden, space.id) }
               ]}
               onChoose={(entry) => {
                 if (entry === 'personalize') personalize(space.id)
@@ -709,3 +709,4 @@ export function TabEditor({ tabId, focus = 'name', anchor }: { tabId: string; fo
 }
 
 import { t, tp } from '@shared/i18n'
+import { SPACE_ROW_KEYS } from '@shared/keybindings'

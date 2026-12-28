@@ -727,6 +727,7 @@
       "edge": "top"
     },
     "annotateBarHintSeen": false,
+    "archiveNoticeSeen": false,
     "floatingVideoPlace": null,
     "discoverTip": true,
     "discoverTipDay": "",

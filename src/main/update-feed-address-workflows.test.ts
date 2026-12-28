@@ -38,7 +38,7 @@ describe('the Build step of the packaging job of windows.yml', () => {
 
   it('runs for the architectures that have a folder of feed, each on a runner of its own processor', () => {
     const legs = [...job(windows, 'installer').matchAll(/^ {10}- arch: (\S+)\n {12}runner: (\S+)$/gm)].map((match) => [match[1], match[2]])
-    expect(legs).toEqual([['x64', 'windows-latest'], ['arm64', 'windows-11-arm']])
+    expect(legs).toEqual([['x64', 'windows-2025'], ['arm64', 'windows-11-arm']])
     for (const [arch] of legs) expect(Object.keys(INSTALLER_KINDS)).toContain(`win32-${arch}`)
   })
 })

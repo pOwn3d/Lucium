@@ -13,7 +13,7 @@ import { t } from '@shared/i18n'
 import { itemLabelled, makePage } from './electron-page.test-support'
 
 // The system's box: 1 is « Remplir », 0 is « Annuler ».
-const box = vi.hoisted(() => ({ showMessageBox: vi.fn(async (_win: unknown, _options: Record<string, unknown>) => ({ response: 1 })) }))
+const box = vi.hoisted(() => ({ showMessageBox: vi.fn(async (_win: unknown, _options: Record<string, unknown>) => ({ response: 0 })) }))
 vi.mock('electron', async () => ({ ...(await import('./electron-page.test-support')).electronStub(), dialog: box }))
 vi.mock('electron-chrome-extensions', () => ({ ElectronChromeExtensions: { fromSession: () => undefined } }))
 
@@ -77,7 +77,7 @@ describe('the wiring of « Remplir avec mes coordonnées »', () => {
   let dir: string | null = null
   afterEach(() => {
     box.showMessageBox.mockReset()
-    box.showMessageBox.mockImplementation(async () => ({ response: 1 }))
+    box.showMessageBox.mockImplementation(async () => ({ response: 0 }))
     setPasswordService(null)
     if (dir) rmSync(dir, { recursive: true, force: true })
     dir = null
@@ -204,17 +204,17 @@ describe('the wiring of « Remplir avec mes coordonnées »', () => {
     const s = await shellWith()
     box.showMessageBox.mockImplementationOnce(async () => {
       expect(s.fillContactFields).not.toHaveBeenCalled()
-      return { response: 1 }
+      return { response: 0 }
     })
     await s.run()
-    expect(box.showMessageBox).toHaveBeenCalledWith('the window', expect.objectContaining({ message: t('contact.confirmer-titre', { host: 'boutique.example' }), detail: t('contact.confirmer-texte', { fields: t('contact.courriel') }), buttons: [t('confirm-box.annuler'), t('contact.confirmer-remplir')], defaultId: 0, cancelId: 0, noLink: true }))
+    expect(box.showMessageBox).toHaveBeenCalledWith('the window', expect.objectContaining({ message: t('contact.confirmer-titre', { host: 'boutique.example' }), detail: t('contact.confirmer-texte', { fields: t('contact.courriel') }), buttons: [t('contact.confirmer-remplir'), t('confirm-box.annuler')], defaultId: 1, cancelId: 1, noLink: true }))
     expect(JSON.stringify(box.showMessageBox.mock.calls)).not.toContain('jeanne-zyx')
     expect(s.fillContactFields).toHaveBeenCalledTimes(1)
   })
 
   it('writes nothing when the person cancels, or when the box cannot be shown', async () => {
     const s = await shellWith()
-    box.showMessageBox.mockImplementationOnce(async () => ({ response: 0 }))
+    box.showMessageBox.mockImplementationOnce(async () => ({ response: 1 }))
     await s.run()
     expect(s.fillContactFields).not.toHaveBeenCalled()
     expect(s.toasts).toEqual([])
@@ -237,7 +237,7 @@ describe('the wiring of « Remplir avec mes coordonnées »', () => {
         else if (change === 'erase') await s.vault.clearContact()
         else if (change === 'edit') await s.vault.setContact({ ...ME, email: 'autre@example.org' })
         else s.tab.url = 'https://elsewhere.example/'
-        return { response: 1 }
+        return { response: 0 }
       })
       await s.run()
       expect(s.fillContactFields, change).not.toHaveBeenCalled()
@@ -250,7 +250,7 @@ describe('the wiring of « Remplir avec mes coordonnées »', () => {
     const s = await shellWith()
     box.showMessageBox.mockImplementationOnce(async () => {
       s.certificate.untrustedCertificate = true
-      return { response: 1 }
+      return { response: 0 }
     })
     await s.run()
     expect(s.fillContactFields).not.toHaveBeenCalled()

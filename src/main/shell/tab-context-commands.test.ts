@@ -107,7 +107,7 @@ describe('« Effacer le cache et actualiser »', () => {
   })
 })
 
-describe('the toolbar button « Vider le cache et recharger »', () => {
+describe('the toolbar button « Vider le cache et actualiser »', () => {
   /** The real erasure of the engine over a session that records every call: what is not named here stays on disk. */
   async function purged(url: string, options: { fail?: boolean; clearing?: boolean } = {}) {
     const opened = run(createInitialState(ctx), { type: 'tab/open', url: 'https://ouvert.example/' })
@@ -162,7 +162,7 @@ describe('the toolbar button « Vider le cache et recharger »', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
     const { reload, toast, marks } = await purged('https://site.example/', { fail: true })
     expect(reload).not.toHaveBeenCalled()
-    expect(toast).toHaveBeenCalledWith('Le cache de site.example n’a pas pu être vidé. La page n’a pas été rechargée.', undefined, undefined, { attention: true })
+    expect(toast).toHaveBeenCalledWith('Le cache de site.example n’a pas pu être vidé. La page n’a pas été actualisée.', undefined, undefined, { attention: true })
     expect(marks.at(-1)).toEqual({})
     expect(error).toHaveBeenCalled()
     error.mockRestore()

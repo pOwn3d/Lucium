@@ -124,7 +124,8 @@ describe('on the disk before it takes the place of the file', { timeout: 30_000 
     vi.mocked(nodeFs.closeSync).mockImplementation((fd) => (order.push('close'), real.closeSync(fd)))
     vi.mocked(nodeFs.renameSync).mockImplementation((from, to) => (order.push('rename'), real.renameSync(from, to)))
     replaceFileDurably(join(dir, 'state.json'), 'text')
-    expect(order).toEqual(['write', 'fsync', 'close', 'rename'])
+    // The folder is flushed after the rename (not on Windows, where a folder cannot be opened).
+    expect(order).toEqual(['write', 'fsync', 'close', 'rename', ...(process.platform === 'win32' ? [] : ['fsync', 'close'])])
   })
 
   it('the asynchronous writer too', async () => {

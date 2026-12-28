@@ -63,7 +63,7 @@ describe('.github/workflows/windows.yml', () => {
 
   it('checks on each leg that the installed application is of the processor of the leg, and carries the address of its own feed', () => {
     const installer = job('installer')
-    expect(installer).toMatch(/- arch: x64\n {12}runner: windows-latest\n {12}machine: '0x8664'/)
+    expect(installer).toMatch(/- arch: x64\n {12}runner: windows-2025\n {12}machine: '0x8664'/)
     expect(installer).toMatch(/- arch: arm64\n {12}runner: windows-11-arm\n {12}machine: '0xAA64'/)
     // The machine word of the PE header of the installed executable, and the address inside its archive: a difference throws.
     expect(installer).toMatch(/\[BitConverter\]::ToUInt16\(\$bytes, \[BitConverter\]::ToInt32\(\$bytes, 0x3C\) \+ 4\)/)

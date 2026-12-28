@@ -5,6 +5,7 @@
 // src/main/engine/ece-router.ts applies these rules to the library's handlers and events.
 
 import { MANIFEST_LIST_MAX, hostPatternsOf, isHostEntry, normalizeTabUrl } from './chrome-compat'
+import { NAMESPACE_PERMISSION } from './extension-namespaces'
 import { chromeAddressOf, isInternalScheme } from './internal-page'
 import { isRecord } from './record'
 
@@ -305,17 +306,7 @@ const PERMISSION_OF_HANDLER: Record<string, string> = {
   'notifications.update': 'notifications'
 }
 
-/** The top-level `chrome.*` namespaces the library defines for everyone and the extension platform only for an extension that declared the permission. */
-export const NAMESPACE_PERMISSION: Readonly<Record<string, string>> = {
-  cookies: 'cookies',
-  webNavigation: 'webNavigation',
-  contextMenus: 'contextMenus',
-  notifications: 'notifications',
-  topSites: 'topSites',
-  privacy: 'privacy',
-  webRequest: 'webRequest',
-  downloads: 'downloads'
-}
+export { NAMESPACE_PERMISSION }
 
 /** What the library's handlers are told about the world: the address of a tab. */
 export interface CallEnv {

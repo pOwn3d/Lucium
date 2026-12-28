@@ -12,7 +12,7 @@ type CheckHandler = (contents: unknown, permission: string, requestingOrigin: st
 type DownloadListener = (event: { preventDefault(): void }, item: unknown, source: unknown) => void
 
 const showMessageBox = vi.hoisted(() => vi.fn(async () => ({ response: 1 })))
-vi.mock('electron', async () => (await import('./electron-page.test-support')).electronStub({ dialog: { showMessageBox }, app: { getPath: (name: string) => `/tmp/lucium-test-${name}` }, session: { defaultSession: {} } }))
+vi.mock('electron', async () => (await import('./electron-page.test-support')).electronStub({ dialog: { showMessageBox }, app: { getPath: (name: string) => `/tmp/lucium-test-${name}` }, session: { defaultSession: {} }, systemPreferences: { getMediaAccessStatus: () => 'granted' } }))
 vi.mock('electron-chrome-extensions', () => ({ ElectronChromeExtensions: { fromSession: () => undefined } }))
 vi.mock('electron-chrome-web-store', () => ({}))
 

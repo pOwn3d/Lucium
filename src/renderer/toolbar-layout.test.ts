@@ -89,7 +89,7 @@ describe('the bar', () => {
   })
 })
 
-describe('« Vider le cache et recharger » in the bar', () => {
+describe('« Vider le cache et actualiser » in the bar', () => {
   const purge = (root: HTMLElement) => root.querySelector<HTMLButtonElement>('.tb-purge')
   // Hidden as the bar comes (it is in « ⋯ »): these tests are about the button the person added.
   const PINNED: ToolbarLayout = { ...defaultToolbarLayout(), hidden: defaultToolbarLayout().hidden.filter((button) => button !== 'purge') }
@@ -98,9 +98,9 @@ describe('« Vider le cache et recharger » in the bar', () => {
     const root = bar(PINNED)
     const button = purge(root)!
     expect(button.previousElementSibling?.getAttribute('aria-label')).toBe('Actualiser')
-    expect(button.getAttribute('aria-label')).toBe('Vider le cache et recharger')
+    expect(button.getAttribute('aria-label')).toBe('Vider le cache et actualiser')
     expect(root.querySelector(`#${button.getAttribute('aria-describedby')}`)!.textContent).toBe('Garde vos cookies et vos identifiants')
-    expect(button.dataset['tip']).toBe('Vider le cache et recharger|Garde vos cookies et vos identifiants')
+    expect(button.dataset['tip']).toBe('Vider le cache et actualiser|Garde vos cookies et vos identifiants')
     const paths = [...button.querySelectorAll('path')].map((path) => path.getAttribute('d'))
     expect(paths).toEqual(iconShapes('cache-clear').map(({ props }) => props.d))
     act(() => void button.click())
@@ -125,7 +125,7 @@ describe('« Vider le cache et recharger » in the bar', () => {
     act(() => void button.click())
     expect(holder.sent).toEqual([])
     mounted.rerender(draw({ cacheCleared: 5 }))
-    expect(mounted.container.querySelector('[role="status"]')!.textContent).toBe('Cache de a.example vidé, rechargement.')
+    expect(mounted.container.querySelector('[role="status"]')!.textContent).toBe('Cache de a.example vidé, actualisation.')
   })
 
   it('says nothing of an erasure found done when the bar is drawn', () => {

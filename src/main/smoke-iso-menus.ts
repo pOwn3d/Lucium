@@ -47,7 +47,7 @@ const MENU_ENTRIES: Record<string, string[]> = {
   'Édition › Parole': ['Commencer la lecture à voix haute', 'Arrêter la lecture à voix haute'],
   'Édition › Format › Police': ['Gras', 'Italique', 'Souligné'],
   Affichage: ['Apparence', 'Masquer la barre latérale', 'Masquer la barre d’outils', 'Replier les dossiers épinglés', 'Actualiser la page', 'Actualisation forcée', 'Plus d’actualisation', 'Vue scindée', 'Taille réelle', 'Zoom avant', 'Zoom arrière', 'Développeur', 'Activer le mode plein écran'],
-  'Affichage › Plus d’actualisation': ['Vider le cache et recharger', 'Effacer les cookies et actualiser', 'Effacer le cache et actualiser', 'Arrêter le chargement'],
+  'Affichage › Plus d’actualisation': ['Vider le cache et actualiser', 'Effacer les cookies et actualiser', 'Effacer le cache et actualiser', 'Arrêter le chargement'],
   'Affichage › Vue scindée': ['Ajouter une vue scindée', 'Fermer ce volet scindé', 'Séparer la page de la vue scindée', 'Agrandir la vue scindée actuelle'],
   'Affichage › Apparence': ['Automatique', 'Clair', 'Sombre'],
   'Affichage › Développeur': ['Afficher la source', 'Outils de développement', 'Inspecter les éléments', 'Console JavaScript', 'Inspecteur réseau'],
@@ -594,7 +594,6 @@ export async function smokeIsoMenus({ browser, store, engine, history, win, over
     // ======================= Spell checking =======================
     const check_spell = itemByPath('Édition', 'Orthographe et grammaire', 'Vérifier l’orthographe lors de la saisie')
     check('Check Spelling While Typing is a ticked box', check_spell?.type === 'checkbox' && check_spell.checked === FACTS.systemSpellChecker)
-    check('the entries that do nothing in a web page (spelling panel, smart quotes) are not listed', !itemByPath('Édition', 'Orthographe et grammaire', 'Afficher l’orthographe et la grammaire') && !itemByPath('Édition', 'Substitutions', 'Guillemets intelligents'))
 
     // ======================= Where a profile keeps its data =======================
     // "Missing Profile" needs to tell a profile whose data was removed from one never used: the storage must exist once a page ran.

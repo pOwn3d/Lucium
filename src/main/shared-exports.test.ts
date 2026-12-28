@@ -121,7 +121,6 @@ const KNOWN_MAIN: readonly string[] = [
   'mac-build-plan.ts macTargetOf',
   'mac-sign-order.ts ENTITLEMENTS_APP',
   'persist.ts allowWrites',
-  'persist.ts writesRefused',
   'persistence-notices.ts takePersistenceNotices',
   'platform/update-feed-env.ts envFilesSettingFeed',
   'public-export.ts staleInternalPaths',

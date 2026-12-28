@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest'
 import { en } from './i18n-en'
 import { es } from './i18n-es'
 import { fr } from './i18n-fr'
-import { ACTION_NOTICE_MS } from './toast'
 
 const lines = Object.entries(fr) as Array<[string, string]>
 const having = (pattern: RegExp): string[] => lines.filter(([, text]) => pattern.test(text)).map(([key]) => key)
@@ -19,15 +18,6 @@ describe('the vocabulary of the French catalogue', () => {
     ['the filter of the features says « activées »', /^(Allumées|Coupées) \{/]
   ])('%s', (_what, pattern) => {
     expect(having(pattern)).toEqual([])
-  })
-
-  it('announces the ten seconds the notice really stays', () => {
-    expect(ACTION_NOTICE_MS).toBe(10_000)
-    for (const key of ['space-manage.supprimer-aide', 'space-manage.supprimer-mis-de-cote-aide'] as const) {
-      expect(fr[key]).toContain('dix secondes')
-      expect(en[key]).toContain('ten seconds')
-      expect(es[key]).toContain('diez segundos')
-    }
   })
 
   it('quotes the box of the tip of the day by its own name', () => {

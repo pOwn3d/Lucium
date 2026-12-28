@@ -37,7 +37,7 @@ describe('the card of the security', () => {
   const card = async (blockAds: boolean): Promise<string> => {
     installBridge({ sessionBlockedByKind: async () => ({ ads: 1284, banners: 312 }) })
     const state = createInitialState({ now: 1, newId: () => 'id' })
-    const snapshot = { state: { ...state, settings: { ...state.settings, blockAds, blockTrackers: blockAds, blockCookieBanners: blockAds } }, extensions: [], engine: {}, platform: 'darwin', updatesByStore: false } as unknown as UiSnapshot
+    const snapshot = { state: { ...state, settings: { ...state.settings, blockAds, blockTrackers: blockAds, blockCookieBanners: blockAds } }, extensions: [], engine: { name: 'Electron', version: '1.0.0' }, platform: 'darwin', updatesByStore: false } as unknown as UiSnapshot
     mounted = mount(createElement(FoldPassContext.Provider, { value: 'page' }, createElement(SecurityCard, { snapshot })))
     await act(async () => {})
     return mounted.container.textContent!

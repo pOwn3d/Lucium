@@ -128,7 +128,7 @@ export async function mainElectron(): Promise<Record<string, unknown>> {
     clipboard: engine['clipboard'],
     shell: engine['shell'],
     // Nothing of the run reaches the network: the lists the blocker would update are refused here.
-    net: { fetch: async () => Promise.reject(new Error('no network in the tests')) },
+    net: { fetch: async () => Promise.reject(new Error('no network in the tests')), isOnline: () => false },
     Menu: display['Menu'],
     MenuItem: engine['MenuItem']
   }

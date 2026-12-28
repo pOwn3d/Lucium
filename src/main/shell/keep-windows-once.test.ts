@@ -61,7 +61,7 @@ describe('the entries that moved between the menus (nothing lost)', () => {
   it('Lucium holds the export of the bookmarks and the two quits, and no longer the share and the privacy policy', () => {
     expect(lucium).toContain("t('menu.exporter-les-signets-html')")
     expect(lucium).toContain("t('menu.quitter-lucium')")
-    expect(lucium).toContain("t('menu.quitter-et-garder-les-fenetres'), accelerator: KEEP_WINDOWS_SHORTCUT, click: actions.quitKeepingWindows")
+    expect(lucium).toContain("t('menu.quitter-et-garder-les-fenetres'), accelerator: keepWindowsShortcut(platform.id), click: actions.quitKeepingWindows")
     expect(lucium).not.toContain('menu.partager-lucium')
     expect(lucium).not.toContain('menu.politique-de-confidentialite')
   })

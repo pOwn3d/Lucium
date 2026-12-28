@@ -41,7 +41,7 @@ describe('the Glance of a link', () => {
       return { peeks: openPeek.mock.calls.length, tabs: openTabFromPage.mock.calls.map((call) => call.slice(1)) }
     }
     // "Coup d’œil avec Maj" off: the menu still opens the preview, the Shift+click of the page opens a tab.
-    expect(destinations(false)).toEqual({ peeks: 1, tabs: [[LINK, 'peek', true]] })
+    expect(destinations(false)).toEqual({ peeks: 1, tabs: [[LINK, 'peek', true, false, undefined]] })
     // On: both preview.
     expect(destinations(true)).toEqual({ peeks: 2, tabs: [] })
   })

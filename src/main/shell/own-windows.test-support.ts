@@ -66,6 +66,9 @@ interface WindowsWorld {
 
 /** A window of their own as Electron makes it: what the scaling reads (its size, its zoom), and anything else is inert. */
 export class MadeWindow extends EventEmitter {
+  static getAllWindows(): MadeWindow[] {
+    return [...windowsWorld.made]
+  }
   readonly webContents: EventEmitter & { zoom: number; id: number; session: unknown; isDestroyed(): boolean; getZoomFactor(): number; setZoomFactor(factor: number): void; loaded: Array<{ how: 'loadFile' | 'loadURL'; target: string }>; sent: unknown[][] }
   constructor(readonly options: Record<string, unknown>) {
     super()

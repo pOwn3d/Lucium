@@ -9,7 +9,7 @@
 // told apart): replaces what the library got wrong. An API exists only for an extension that declared its permission, as the extension platform documents.
 
 import { contextBridge, ipcRenderer } from 'electron'
-import { NAMESPACE_PERMISSION } from '@shared/extension-access'
+import { NAMESPACE_PERMISSION } from '@shared/extension-namespaces'
 import { Channel } from '@shared/ipc-channels'
 import { DATA_API_EVENTS, DATA_API_METHODS } from '@shared/extension-data-api'
 import { LENT_PAYLOAD_MAX, NO_RECEIVER, PORT_CLOSED, TOO_LONG } from '@shared/lent-tab-runtime'
