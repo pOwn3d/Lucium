@@ -410,10 +410,21 @@ export async function setSettings(page: Page, patch: Record<string, unknown>): P
 }
 
 /**
+ * A new profile is first asked two questions (LaunchChoicesSheet): answers them with both switches off, which opens the guide. A profile that was
+ * already answered shows none, and nothing is done.
+ */
+export async function answerLaunchChoices(app: ElectronApplication, page: Page): Promise<void> {
+  if ((await snapshotOf(page)).state.settings['firstRunStep'] !== 'choices') return
+  const overlay = await overlayPage(app)
+  await overlay.locator('[data-sheet="launch-choices"] .lu-sheet-foot button').click({ timeout: 15_000 })
+}
+
+/**
  * A first launch greets the user with a sheet in the layer of the panels (FirstLaunchSheet). It comes a moment after the window: wait for it and
  * close it, so that what the test opens in that layer (the command bar, a panel) is not replaced by it.
  */
 export async function dismissWelcome(app: ElectronApplication, page: Page): Promise<void> {
+  await answerLaunchChoices(app, page)
   const overlay = await overlayPage(app)
   const sheet = (): Promise<boolean> => overlay.evaluate(() => document.querySelector('.card.first-launch, .card.news, [data-sheet="first-launch"], [data-sheet="whats-new"]') !== null)
   try {

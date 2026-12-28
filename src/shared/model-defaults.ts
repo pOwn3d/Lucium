@@ -160,6 +160,7 @@ export function defaultSettings(): Settings {
     suggestionsNoticeSeen: false,
     welcomeDone: false,
     firstLaunchDone: false,
+    firstRunStep: 'done',
     arcGuideSeen: false,
     whatsNewSheet: true,
     profileCopyBeforeUpdate: true,

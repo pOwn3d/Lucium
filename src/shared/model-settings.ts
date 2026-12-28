@@ -49,6 +49,7 @@ export type UpdateChannel = 'stable' | 'test'
 export type BlockMode = 'standard' | 'strict'
 
 /** When the extensions installed from the Chrome Web Store look for a newer version: only when asked, once a day, or once a week. */
+export type FirstRunStep = 'choices' | 'guide' | 'done'
 export type WebStoreUpdates = 'manual' | 'daily' | 'weekly'
 export const WEB_STORE_UPDATES: readonly WebStoreUpdates[] = ['manual', 'daily', 'weekly']
 
@@ -123,6 +124,11 @@ export interface Settings {
    * exist at the launch (store.ts `fresh`): a file that lacks this flag is an existing profile and never sees the guide by itself.
    */
   firstLaunchDone: boolean
+  /**
+   * What a new profile still has to be asked or shown (main/shell/launch-sheets.ts): 'choices', the two questions that come before any connection they
+   * command (protected videos, updates of the extensions); 'guide', the first-launch guide, after a restart the answer asked for. 'done' everywhere else.
+   */
+  firstRunStep: FirstRunStep
   /**
    * The guide « Vous venez d’Arc ? » (shared/arc-guide.ts) was shown once: it opens by itself when the sheet of an import from Arc is left, until it has been
    * seen (by itself or from Aide › Vous venez d’Arc ?). A memory, not a function: it gates nothing.

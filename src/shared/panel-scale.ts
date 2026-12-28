@@ -248,6 +248,7 @@ export const PANEL_PLACEMENT: Record<OverlayRequest['panel'], 'centred' | 'place
   findreplace: 'placed',
   import: 'centred',
   firstlaunch: 'centred',
+  launchchoices: 'centred',
   downloads: 'placed',
   fileoffer: 'centred',
   filelibrary: 'centred',

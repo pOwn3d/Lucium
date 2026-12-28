@@ -512,10 +512,10 @@ export function reduceSpaces(state: SidebarState, action: Action, ctx: Ctx, agai
       // Nor does it open the developer tools' own pages: an entry that points at one is not restored.
       const restored = normalize(withoutDevtoolsEntries(read))
       // A file that comes from elsewhere decides neither which extensions are loaded at launch, nor which programs Lucium starts,
-      // nor where it fetches updates from (nor from which channel), nor whether the Chrome Web Store may install or update anything: those stay what they are
+      // nor where it fetches updates from (nor from which channel), nor whether the Chrome Web Store may install or update anything, nor whether Google is asked for the module of protected videos: those stay what they are
       // on this installation.
       // The applications a downloaded file is opened with are this installation's too: a file from elsewhere cannot name a program.
-      const { extensionPaths, chromeNativeHosts, updateFeedUrl, updateChannel, webStoreInstall, webStoreUpdates, openWithApps } = state.settings
+      const { extensionPaths, chromeNativeHosts, updateFeedUrl, updateChannel, webStoreInstall, webStoreUpdates, openWithApps, protectedVideos, firstRunStep } = state.settings
       // Nor does it say where files are written without a question (the download folder of each profile, the folder of the translation models), nor
       // which server the traffic or the names of the sites go through (the proxy, of the browser and of each profile; the DNS): the interface itself
       // may only name a folder the person picked in the system's dialog, and a file gets no more than the interface.
@@ -550,7 +550,7 @@ export function reduceSpaces(state: SidebarState, action: Action, ctx: Ctx, agai
       const { pageWatch, urlAutomation, autoUpdate, windowsAutoUpdate, autoInstallUpdates, spotlightIndex, spotlightHistory } = state.settings
       const pageWatches = pageWatch ? state.settings.pageWatches : restored.settings.pageWatches
       const unattended = { pageWatch, pageWatches, urlAutomation, autoUpdate, windowsAutoUpdate, autoInstallUpdates, spotlightIndex, spotlightHistory }
-      const kept = { ...restored.settings, ...unattended, extensionPaths, chromeNativeHosts, updateFeedUrl, updateChannel, webStoreInstall, webStoreUpdates, openWithApps, retiredProfileIds, ...network, ...lock }
+      const kept = { ...restored.settings, ...unattended, extensionPaths, chromeNativeHosts, updateFeedUrl, updateChannel, webStoreInstall, webStoreUpdates, openWithApps, protectedVideos, firstRunStep, retiredProfileIds, ...network, ...lock }
       // Nor does it run its scripts: as with boost/import, a Tweak that carries JavaScript comes back with the script waiting for the person to turn it on.
       // Nor does it fetch anything through its styles: a Tweak whose CSS would be refused to a shared Tweak (an address to load, a selector that
       // reads what is typed) comes back switched off, its text kept, for the person to read and turn on.

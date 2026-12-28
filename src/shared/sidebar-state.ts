@@ -505,6 +505,7 @@ export function clampSettings(input: Settings): Settings {
     retiredProfileIds: cleanRetiredProfiles(settings.retiredProfileIds),
     restoreWindows: settings.restoreWindows !== false,
     boostScriptImport: settings.boostScriptImport === 'never' ? 'never' : 'ask',
+    firstRunStep: settings.firstRunStep === 'choices' || settings.firstRunStep === 'guide' ? settings.firstRunStep : 'done',
     chromeNativeHosts: settings.chromeNativeHosts === true,
     extensionPaths: cleanExtensionPaths(settings.extensionPaths),
     // A value that is not one of the three keeps the updates manual: a damaged file never makes the browser ask Google by itself.

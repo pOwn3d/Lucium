@@ -118,6 +118,8 @@ const MIGRATED: Record<string, { exempt?: RegExp[]; why?: string }> = {
   'notices.css': {},
   // « Lucium {version} est disponible » (§ 14): the points of the news.
   'update-offer.css': {},
+  // The two questions of a new profile.
+  'launch-choices.css': {},
   'first-launch.css': { exempt: [/\.color-chip/], why: 'the palette of the first-launch guide is intentionally fixed to a few brand colours' },
   // The Tweak editor: once a light panel with fixed colours, now on the tokens like the other editors.
   'boosts-editor.css': {},

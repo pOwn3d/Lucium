@@ -34,6 +34,8 @@ const IN_CATALOGUE: Readonly<Record<string, readonly Exception[]>> = {
   'guide.moteur-brave': [{ phrase: 'Brave Search', why: 'a search engine the user can choose: the name of the service' }],
   'guide.moteur-brave-effet': [{ phrase: 'Brave Search', why: 'says which service the searches go to' }],
   'engine-status.cette-variante-contacte-le-service-de-composants-de-google': [{ phrase: 'Google', why: 'says who the DRM build contacts at start-up (Widevine): honesty about the connections' }],
+  'launch-choices.videos-texte': [{ phrase: 'Google', why: 'the question of the first launch says whose module it is: honesty about the connections' }],
+  'launch-choices.videos-note': [{ phrase: 'Google', why: 'the same question says who is asked and who receives counting data' }],
   'privacy-settings.videos-protegees-aide': [{ phrase: 'Google', why: 'the switch of the Widevine connection says who receives it: honesty about the connections' }],
   'menu-actions.sans-action-de-votre-part-partent-du-reseau': [{ phrase: 'Google', why: 'the privacy policy says who the DRM build contacts at each launch (Widevine): honesty about the connections' }],
   'menu-actions.sans-action-de-votre-part-partent-du-reseau.hors-mac': [{ phrase: 'Google', why: 'the same sentence away from macOS' }],

@@ -1,4 +1,4 @@
-// « Vidéos protégées » (Settings.protectedVideos, on by default): the DRM build asks Google's component updater for Widevine at each launch
+// « Vidéos protégées » (Settings.protectedVideos: asked at the first launch of a new profile, on for one made before): the DRM build asks Google's component updater for Widevine at each launch
 // (engine/widevine.ts), and only `--disable-component-update` before the application is ready stops that. A mark in the data folder, there while
 // the setting is off, is therefore what the launch looks at (as for software-drawing.ts). Turning the setting takes effect at the next launch.
 
@@ -10,10 +10,13 @@ export const PROTECTED_VIDEOS_OFF_MARK = 'protected-videos-off'
 let off = false
 let available = false
 
-/** Before the application is ready: stops the component updater when the mark is there. Returns whether this launch does. `drm`: this build has the module. */
+/**
+ * Before the application is ready: stops the component updater when the mark is there, and on a new profile (no state file yet, store.ts), where
+ * nobody was asked: the mark follows the setting a moment later. Returns whether this launch does. `drm`: this build has the module.
+ */
 export function applyProtectedVideos(options: { userDataDir: string; app: { commandLine: { appendSwitch(name: string): void } }; drm?: boolean }): boolean {
   available = options.drm === true
-  off = existsSync(join(options.userDataDir, PROTECTED_VIDEOS_OFF_MARK))
+  off = existsSync(join(options.userDataDir, PROTECTED_VIDEOS_OFF_MARK)) || !existsSync(join(options.userDataDir, 'state.json'))
   if (off) options.app.commandLine.appendSwitch('disable-component-update')
   return off
 }

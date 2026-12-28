@@ -151,6 +151,8 @@ export function validOverlay(request: unknown, store: Pick<StateStore, 'get'>): 
     case 'find':
     case 'findreplace':
     case 'import':
+    // The first-launch guide, opened by the answer to the two questions that come before it (LaunchChoicesSheet); nothing in the request.
+    case 'firstlaunch':
     case 'downloads':
     case 'archive':
     case 'spaces':
