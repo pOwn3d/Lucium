@@ -157,7 +157,7 @@ describe('the notice of a choice', () => {
     answer()
     await click(radio(root, 'stricte'))
     answer()
-    expect(notice(root)).toContain('7 réglages ont changé.')
+    expect(notice(root)).toContain('9 réglages ont changé.')
     await click(button(root, 'Annuler'))
     answer()
     expect(settings).toEqual(start)

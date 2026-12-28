@@ -391,7 +391,7 @@ describe('runAndTell', () => {
   it('tells the sites that were cleared in a system notice', async () => {
     const { value, notices, toasts } = report()
     await runAndTell(value, request)
-    expect(notices).toEqual([{ title: 'Données effacées', body: frenchSpaces('2 sites : a.example, b.example') }])
+    expect(notices).toEqual([{ title: 'Données effacées', body: frenchSpaces('2 sites') }])
     expect(toasts).toEqual([])
   })
 
@@ -472,7 +472,7 @@ describe('runAndTell', () => {
   it('falls back to the toast of the window with the same words when the system takes no notice', async () => {
     const { value, toasts } = report({ notice: () => false })
     await runAndTell(value, request)
-    expect(toasts).toEqual([frenchSpaces('Données effacées : 2 sites : a.example, b.example')])
+    expect(toasts).toEqual([frenchSpaces('Données effacées : 2 sites')])
   })
 
   it('does not name the sites of a private window, in the notice or in the toast', async () => {
@@ -504,7 +504,7 @@ describe('the shortcut, and the notice it gives', () => {
     const { value, notices, asked } = report(true)
     await runAndTell(value, quickClearRequest('http://localhost:3000/admin', prefs(), { private: false })!)
     expect(asked).toEqual([{ hosts: ['localhost:3000'], types: ['cookies', 'localStorage'], subdomains: false, http: true, reload: true, detached: false }])
-    expect(notices).toEqual([{ title: 'Données effacées', body: 'localhost:3000' }])
+    expect(notices).toEqual([{ title: 'Données effacées', body: '1 site' }])
   })
 
   it('says nothing of a run that went well when « Notifier au raccourci » is off', async () => {

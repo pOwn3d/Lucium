@@ -46,7 +46,7 @@ afterEach(() => vi.unstubAllGlobals())
 
 describe('the place of the address', () => {
   it('never shows the title of a page that has no host: it shows what the address says', () => {
-    for (const [url, shown] of [['about:blank', 'about:blank'], ['file:///Users/moi/page.html', 'page.html'], ['data:text/html,x', 'data:']] as const) {
+    for (const [url, shown] of [['about:blank', 'about:blank'], ['file:///Users/moi/page.html', t('url.fichier-name', { name: 'page.html' })], ['data:text/html,x', 'data:']] as const) {
       const address = addressOf(bar(tabOn(url, FORGED)))
       expect(address, url).not.toContain(FORGED)
       expect(address, url).toContain(`<span class="tb-host">${shown}</span>`)

@@ -127,8 +127,8 @@ describe('the notice of a choice', () => {
     const window = await open('#protection')
     const row = presetRow(window, 'protectionLevel')
     await click(row.querySelector('[role="radio"][data-option="stricte"]')!)
-    expect(written()).toEqual([{ blockMode: 'strict', blockScriptlets: true, reduceFingerprint: true }])
-    expect(notice(row)).toBe(frenchSpaces('3 réglages ont changé, dont 2 dans « Plus de réglages ».Annuler'))
+    expect(written()).toEqual([{ blockMode: 'strict', blockScriptlets: true, reduceFingerprint: true, blockPings: true, trimReferer: true }])
+    expect(notice(row)).toBe(frenchSpaces('5 réglages ont changé, dont 4 dans « Plus de réglages ».Annuler'))
   })
 
   it('counts the one switch that waits in the fold, and not the row the preset stands for, which it shows itself', async () => {

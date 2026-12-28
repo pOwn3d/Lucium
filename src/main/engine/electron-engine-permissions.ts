@@ -382,7 +382,7 @@ export abstract class ElectronEnginePermissions extends ElectronEngineProfile {
       if (ended === 0 && !wc.isDestroyed()) throw new Error('no frame of that origin was found')
       if (ended > 0) this.pageOfContents(wc)?.screenShareBlocked(t('display-media.page-arretee'))
     } catch (error) {
-      console.error(`[display-media] a capture of ${logPage(origin, wc?.session.getStoragePath?.() === null)} did not go through the list and its frames could not be ended, so its page is crashed:`, error)
+      console.error(`[display-media] a capture of ${logPage(origin, wc?.session?.getStoragePath?.() === null)} did not go through the list and its frames could not be ended, so its page is crashed:`, error)
       if (wc && !wc.isDestroyed()) {
         wc.forcefullyCrashRenderer()
         this.pageOfContents(wc)?.screenShareBlocked(t('display-media.page-arretee'))
