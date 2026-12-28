@@ -1,6 +1,7 @@
 // A layer of the class Browser (browser.ts; the order of the layers: docs/architecture.md). Cookies and web hardware grants, the private
 // context of a window group and the containers.
 
+import { rememberedDecision } from '@shared/permissions'
 import type { BrowserWindow } from 'electron'
 import { containerSessionOf } from '@shared/container-id'
 import { containerSessionKey, privateStanding } from '@shared/private-route'
@@ -117,7 +118,7 @@ export abstract class BrowserContexts extends BrowserDialogs {
     // The answers of this container only: neither the profile's nor another container's are looked at, and a question is asked in the window of its page
     // (whose id comes without the context's prefix: `scopedPermissionPolicy`).
     scope.setPermissionPolicy({
-      lookup: (origin, permission) => containerById(leader.store.get().settings, id)?.permissions?.[origin]?.[permission],
+      lookup: (origin, permission) => rememberedDecision(containerById(leader.store.get().settings, id)?.permissions ?? {}, origin, permission),
       ask: (origin, permission, pageId, detail) => leader.askPermission(origin, permission, pageId, detail, false, id),
       hasPanel: (pageId) => leader.hasPermissionPanel(pageId),
       screenShareAllowed: () => leader.store.get().settings.allowScreenShare

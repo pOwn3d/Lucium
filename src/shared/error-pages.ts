@@ -547,8 +547,10 @@ export function renderErrorPage(model: ErrorPageModel): ErrorPage {
         title: model.category === 'phishing' ? t('errpage.unsafe-phishing-title') : t('errpage.unsafe-malware-title'),
         address: model.url,
         content: `<p>${text}</p><p>${escapeHtml(t('errpage.unsafe-local'))}</p>`,
-        // « Retour en lieu sûr » is the main button; « Continuer quand même… » is text in the colour of danger; the lasting exception is the lesser option.
-        actions: `${model.canGoBack ? button('back', model.nonce, t('errpage.cert-back')) : ''}${button('unsafe-continue', model.nonce, t('errpage.unsafe-continue'), 'proceed')}`,
+        // « Retour en lieu sûr » is the main button; « Continuer quand même… » is under « Avancé », as for a refused certificate, so that going on
+        // takes two clicks; the lasting exception is the lesser option.
+        actions: model.canGoBack ? button('back', model.nonce, t('errpage.cert-back')) : '',
+        below: errorAdvanced(t('errpage.cert-avance'), button('unsafe-continue', model.nonce, t('errpage.unsafe-continue'), 'proceed')),
         after: more(button('unsafe-except', model.nonce, t('errpage.unsafe-except'), 'link'))
       })
     )

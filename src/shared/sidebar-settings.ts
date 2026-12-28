@@ -1,5 +1,6 @@
 // A family of the reducer of the sidebar (sidebar.ts composes them in `reduceCore`): the settings, the Tweaks, the sites and the containers.
 
+import { CAMERA_PERMISSION, MEDIA_PERMISSION, MICROPHONE_PERMISSION } from './permissions'
 import { withRememberedCertificate, withoutRememberedCertificate } from './client-certificate'
 import { BOOST_JS_MAX, type ArchivedTab, type SidebarState } from './model'
 import { checkSharedBoost } from './boost-share'
@@ -302,6 +303,11 @@ export function reduceSettings(state: SidebarState, action: Action, ctx: Ctx): S
       const { [action.origin]: known, ...others } = state.sitePermissions
       const forOrigin = { ...(known ?? {}) }
       delete forOrigin[action.permission]
+      // « Caméra et micro » answers for both: what either was told apart goes with it.
+      if (action.permission === MEDIA_PERMISSION) {
+        delete forOrigin[CAMERA_PERMISSION]
+        delete forOrigin[MICROPHONE_PERMISSION]
+      }
       if (action.decision !== null) forOrigin[action.permission] = action.decision
       // An origin that is left with no answer is no entry (a file would not hold it either): `null` forgets, it does not leave an empty record behind.
       // A site left with no answer has no day of visit to keep either.

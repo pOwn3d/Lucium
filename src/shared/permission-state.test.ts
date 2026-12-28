@@ -7,8 +7,8 @@ describe('the permission a page asks the state of', () => {
   it('is one of the four the user is asked for, under the name Electron gives it', () => {
     expect(queriedPermission('notifications')).toBe('notifications')
     expect(queriedPermission('geolocation')).toBe('geolocation')
-    expect(queriedPermission('camera')).toBe('media')
-    expect(queriedPermission('microphone')).toBe('media')
+    expect(queriedPermission('camera')).toBe('camera')
+    expect(queriedPermission('microphone')).toBe('microphone')
     expect([...QUERIED_NAMES].sort()).toEqual(['camera', 'geolocation', 'microphone', 'notifications'])
   })
 

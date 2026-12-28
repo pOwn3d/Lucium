@@ -42,3 +42,13 @@ describe('the warning page of safe browsing', () => {
     expect(parseErrorAction('lucium-error:unsafe-except?n=abc')).toEqual({ action: 'unsafe-except', nonce: 'abc' })
   })
 })
+
+describe('going on to a dangerous site', () => {
+  it('takes two clicks: « Continuer » is under « Avancé »', () => {
+    setLanguage('en')
+    const { body } = renderErrorPage({ kind: 'unsafe', url: 'https://phish.example/', nonce: 'abc-1', canGoBack: true, category: 'phishing' })
+    const fold = body.slice(body.indexOf('<details class="advanced">'))
+    expect(fold).toContain('lucium-error:unsafe-continue')
+    expect(body.slice(0, body.indexOf('<details'))).not.toContain('lucium-error:unsafe-continue')
+  })
+})

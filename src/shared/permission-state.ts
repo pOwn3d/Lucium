@@ -6,7 +6,7 @@
 export const PERMISSION_STATE = { undecided: 'lucium-permission-undecided' } as const
 
 /** The names a page may ask about (those of the Permissions API), and the permission each one is for Electron. */
-const QUERIED: Readonly<Record<string, string>> = { notifications: 'notifications', geolocation: 'geolocation', camera: 'media', microphone: 'media' }
+const QUERIED: Readonly<Record<string, string>> = { notifications: 'notifications', geolocation: 'geolocation', camera: 'camera', microphone: 'microphone' }
 
 /** The names above, for the script of the page: it asks about no other. */
 export const QUERIED_NAMES: readonly string[] = Object.keys(QUERIED)

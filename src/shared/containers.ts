@@ -2,7 +2,7 @@
 // permissions apart from the profile of its space and from the other containers. Pure rules shared by the reducer (sidebar.ts), the loader
 // (normalize) and the interface; the main process gives each container a persistent session of its own (engine `openContainer`).
 
-import { mayRemember } from './permissions'
+import { CAMERA_PERMISSION, MEDIA_PERMISSION, MICROPHONE_PERMISSION, mayRemember } from './permissions'
 import { isContainerId } from './container-id'
 import type { ArchivedTab, AsideSpace, PermissionDecision, Session, SessionTab, Settings, SidebarState, TabItem } from './model'
 import { cleanSitePermissions, isRecord, printable } from './state-clean'
@@ -190,11 +190,14 @@ export function withContainerPermission(container: Container, origin: string, pe
   if (!mayRemember(origin, permission) || permission === '__proto__' || origin === '__proto__') return container
   const current = container.permissions ?? {}
   const forOrigin = { ...(current[origin] ?? {}) }
+  // « Caméra et micro » answers for both: what either was told apart goes with it.
+  const apart = permission === MEDIA_PERMISSION ? [CAMERA_PERMISSION, MICROPHONE_PERMISSION].filter((name) => name in forOrigin) : []
+  for (const name of apart) delete forOrigin[name]
   if (decision === null) {
-    if (!(permission in forOrigin)) return container
+    if (!(permission in forOrigin) && apart.length === 0) return container
     delete forOrigin[permission]
   } else {
-    if (forOrigin[permission] === decision) return container
+    if (forOrigin[permission] === decision && apart.length === 0) return container
     if (!(origin in current) && Object.keys(current).length >= CONTAINER_PERMISSION_ORIGINS_MAX) return container
     forOrigin[permission] = decision
   }
