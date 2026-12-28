@@ -6,6 +6,7 @@ import { tempDir } from '../temp-dir'
 import type { Folder } from '@shared/model'
 import { createInitialState } from '@shared/sidebar'
 import { SYNC_CATEGORIES } from '@shared/sync-ipc'
+import { MAC_SYNC_FORMAT, MAC_SYNC_VERSION, openMacSyncText } from '../mac-sync-file'
 import { cleanSnapshot } from './inbound-filter'
 import { MarkBook } from './marks'
 import { snapshotOf, trackedViewOf } from './state-view'
@@ -54,5 +55,12 @@ describe('the token of a live folder', () => {
     expect(existsSync(path)).toBe(true)
     tokens.keepOnly(new Set())
     expect(existsSync(path)).toBe(false)
+  })
+})
+
+describe('a file written by a later version', () => {
+  it('is told apart from a damaged one', async () => {
+    const written = JSON.stringify({ format: MAC_SYNC_FORMAT, version: MAC_SYNC_VERSION + 1 })
+    await expect(openMacSyncText(written, 'une phrase de passe assez longue pour passer', {} as never)).rejects.toMatchObject({ kind: 'unsupported', newer: true })
   })
 })
