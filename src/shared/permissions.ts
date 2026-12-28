@@ -358,6 +358,13 @@ export function fileSystemDetail(details: unknown): string {
   return read ? t('permissions.lire-le-fichier-path', { path }) : t('permissions.modifier-le-fichier-path', { path })
 }
 
+/** What a media request asks for, as a question detail: 'audio', 'video' or '' (both, or not said). */
+export function mediaDetail(mediaTypes: unknown): string {
+  if (!Array.isArray(mediaTypes)) return ''
+  const audio = mediaTypes.includes('audio')
+  return audio === mediaTypes.includes('video') ? '' : audio ? 'audio' : 'video'
+}
+
 /**
  * What the prompt says the site wants to do. For `openExternal`, `detail` is the scheme asked for: the user must see what would open. For
  * `fileSystem`, it is the whole phrase (`fileSystemDetail`): the file or the folder, and whether it is read or modified.
@@ -365,6 +372,9 @@ export function fileSystemDetail(details: unknown): string {
 export function permissionPhrase(permission: string, detail?: string): string {
   // The last resort names the permission as the engine does: only for a name that came after this list was written.
   if (permission === 'fileSystem' && detail) return detail
+  // One answer is kept for both devices: a question about one of them says it, or « Toujours autoriser » would give more than it says.
+  if (permission === 'media' && detail === 'audio') return t('permissions.utiliser-votre-micro')
+  if (permission === 'media' && detail === 'video') return t('permissions.utiliser-votre-camera')
   // The question that offers « Toujours ouvrir… » is the question of `openExternal`, in the same words, with the scheme.
   const scheme = appLinkSchemeOf(permission)
   if (scheme !== null) return `${t('permissions.ouvrir-une-application-externe')} (${detail ?? scheme})`

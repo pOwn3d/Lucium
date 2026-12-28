@@ -99,3 +99,20 @@ describe('« Effacer une période… »', () => {
     warn.mockRestore()
   })
 })
+
+describe('a history that cannot be read', () => {
+  it('says so instead of loading without end, and reads again on « Réessayer »', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const searchHistory = vi.fn().mockRejectedValueOnce(new Error('disk')).mockResolvedValue([])
+    ;(window as unknown as { lucium: Partial<LuciumApi> }).lucium = { getSnapshot: async () => ({ state }) as unknown as UiSnapshot, onSnapshot: () => () => undefined, searchHistory, closeOverlay: () => undefined }
+    mounted = mount(createElement(HistoryPanel))
+    await settle()
+    await settle(() => wait(200))
+    expect(mounted.container.querySelector('[role="alert"]')?.textContent).toContain(t('history-days.lecture-echec'))
+    await click([...mounted.container.querySelectorAll('button')].find((button) => button.textContent === t('templates.reessayer'))!)
+    await settle()
+    expect(mounted.container.querySelector('[role="alert"]')).toBeNull()
+    expect(searchHistory).toHaveBeenCalledTimes(2)
+    warn.mockRestore()
+  })
+})

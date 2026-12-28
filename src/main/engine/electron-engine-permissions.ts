@@ -4,7 +4,7 @@
 import type { CertificateVerdict, OfferedCertificate } from '@shared/client-certificate'
 import { BrowserWindow, desktopCapturer, dialog, Menu, screen, systemPreferences, type IpcMainEvent, type MenuItemConstructorOptions, type Session, type WebContents, webContents as allWebContents, type WebFrameMain } from 'electron'
 import { isAuthContents } from './web-auth'
-import { appLinkPermission, externalSchemeOf, fileSystemDetail, mayRemember, permissionSheet, questionPlace, routePermission } from '@shared/permissions'
+import { appLinkPermission, externalSchemeOf, fileSystemDetail, mediaDetail, mayRemember, permissionSheet, questionPlace, routePermission } from '@shared/permissions'
 import { queriedPermission } from '@shared/permission-state'
 import type { LinkAsker } from '@shared/external-links'
 import { isMainFrameSender } from '@shared/surface-guard'
@@ -107,7 +107,7 @@ export abstract class ElectronEnginePermissions extends ElectronEngineProfile {
         callback(granted)
       }
       // What the question must name besides the site: the scheme another application would be opened with, the file or the folder a page wants to read or modify.
-      const scheme = permission === 'openExternal' && 'externalURL' in details ? externalSchemeOf(details.externalURL) : permission === 'fileSystem' ? fileSystemDetail(details) : ''
+      const scheme = permission === 'openExternal' && 'externalURL' in details ? externalSchemeOf(details.externalURL) : permission === 'fileSystem' ? fileSystemDetail(details) : permission === 'media' && 'mediaTypes' in details ? mediaDetail(details.mediaTypes) : ''
       // A popup, and the page of a window that is not a tab (a mini window, a web app), have no panel to put the question in: the panel of a tab is in the window of the
       // tab, behind. The question is put on the window of the page itself, as a sheet of the system, and what is answered is not remembered. (A popup used to be
       // refused without a word, which is how Meet in a window of its own could not be given the camera.)

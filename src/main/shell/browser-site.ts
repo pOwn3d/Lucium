@@ -2,6 +2,7 @@
 // user scripts and fonts, the Eraser layer, the erasure of site data, the readable mode and the look of the window.
 
 import { randomBytes } from 'node:crypto'
+import { panelWindowBackground } from '@shared/panel-window'
 import { FLOAT_LEAVE_MS } from '@shared/ipc'
 import type { Boost, SidebarState, TabItem } from '@shared/model'
 import { boostRunsScript, scriptPreview, scriptPreviewMessage, scriptSwitchedOff, type ScriptPreviewReply, bundledFaceName, bundledFontsOf, fontById, combineBoosts, missingFacesScript, zapScript, zapSelectors, zapStopName, zapStopScript, type BoostFont } from '@shared/boost'
@@ -30,7 +31,7 @@ import { showSystemNotice } from './system-notice'
 import { currentPlatform } from '../platform'
 import { getPageIndex } from '../page-index'
 import { t } from '@shared/i18n'
-import { FLOAT_HIDE_DELAY_MS, NO_HISTORY, WINDOW_BACKGROUND } from './browser-base'
+import { FLOAT_HIDE_DELAY_MS, NO_HISTORY } from './browser-base'
 import { BrowserCapture } from './browser-capture'
 
 /** The two system preferences that force an opaque window (§ 18.2), read from Electron's nativeTheme. */
@@ -549,7 +550,7 @@ export abstract class BrowserSite extends BrowserCapture {
       // The material sits behind the web contents: the contents must be transparent for it to show, and opaque again without it.
       const clear = key.endsWith('|clear')
       currentPlatform().applyVibrancy(this.win, settings.windowVibrancy)
-      this.win.setBackgroundColor(clear ? '#00000000' : this.options.private && this.options.guest !== true ? PRIVATE_BACKGROUND : WINDOW_BACKGROUND)
+      this.win.setBackgroundColor(clear ? '#00000000' : this.options.private && this.options.guest !== true ? PRIVATE_BACKGROUND : panelWindowBackground(nativeTheme.shouldUseDarkColors))
     } catch (error) {
       console.error(`[window] cannot apply the window look ${key}:`, error instanceof Error ? error.message : String(error))
     }

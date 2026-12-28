@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { reduce, createInitialState } from './sidebar'
 import { SITE_PERMISSIONS_MAX } from './state-clean'
-import { ALL_SITES, allowLabel, GRANTED_PERMISSIONS, MEDIA_PERMISSION, REFUSED_PERMISSIONS, appLinkPermission, appLinkSchemeOf, externalSchemeOf, fileSystemDetail, hasQuestionPanel, decisionOfChoice, mayRemember, permissionName, permissionPhrase, permissionSheet, questionPlace, rememberedDecision, routePermission, sitePermissionRows, sitesWithAnswers } from './permissions'
+import { ALL_SITES, allowLabel, GRANTED_PERMISSIONS, MEDIA_PERMISSION, REFUSED_PERMISSIONS, appLinkPermission, appLinkSchemeOf, externalSchemeOf, fileSystemDetail, mediaDetail, hasQuestionPanel, decisionOfChoice, mayRemember, permissionName, permissionPhrase, permissionSheet, questionPlace, rememberedDecision, routePermission, sitePermissionRows, sitesWithAnswers } from './permissions'
 import { frenchSpaces } from './french-typography'
 import { setLanguage } from './i18n'
 
@@ -503,5 +503,14 @@ describe('allowLabel', () => {
     expect(allowLabel(true, false)).toBe('Autoriser')
     expect(allowLabel(false, false)).toBe('Autoriser')
     expect(allowLabel(false, true)).toBe('Autoriser')
+  })
+})
+
+describe('a media question names what is asked', () => {
+  it('tells the microphone from the camera, and says that the kept answer covers both', () => {
+    expect(permissionPhrase('media', mediaDetail(['audio']))).toContain('micro (')
+    expect(permissionPhrase('media', mediaDetail(['video']))).toContain('caméra (')
+    expect(permissionPhrase('media', mediaDetail(['audio', 'video']))).toBe('utiliser votre caméra ou votre micro')
+    expect(mediaDetail(undefined)).toBe('')
   })
 })

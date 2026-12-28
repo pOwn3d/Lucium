@@ -3,6 +3,7 @@
 // comes in the same order as before.
 
 import { app, BrowserWindow, nativeTheme, WebContentsView, type WebContents, type WebPreferences } from 'electron'
+import { panelWindowBackground } from '@shared/panel-window'
 import { t } from '@shared/i18n'
 import { popupContentSize } from '@shared/chrome-compat'
 import { PRIVATE_BACKGROUND } from '@shared/private-window'
@@ -59,7 +60,7 @@ export function createWindowManager({ engine, sharedStore, views, history, windo
         show: false,
         title: guest ? guestLabel() : privateWindow ? t('menu.private-window-name') : 'Lucium',
         // A guest window is private underneath but wears nothing of the private look.
-        backgroundColor: privateWindow && !guest ? PRIVATE_BACKGROUND : '#17171c',
+        backgroundColor: privateWindow && !guest ? PRIVATE_BACKGROUND : panelWindowBackground(nativeTheme.shouldUseDarkColors),
         ...platform.windowFrame(TRAFFIC_LIGHTS, firstControlsOverlay(sharedStore.get().settings, { dark: nativeTheme.shouldUseDarkColors, privateBar: privateWindow && !guest })),
         ...platform.browserWindowMenu(),
         webPreferences

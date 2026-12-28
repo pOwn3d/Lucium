@@ -808,6 +808,8 @@ export interface Settings {
    * opens, once. A memory, not a function: it gates nothing.
    */
   annotateBarHintSeen: boolean
+  /** The first pass of the automatic archive said where the tabs went (shell/browser-sleep.ts): shown once. */
+  archiveNoticeSeen: boolean
   /**
    * The place and the size the floating video window had last, written at the end of a move or of a resize and read after a restart; null before the
    * first one. A memory, not a function. Cleaned on load (shared/floating-video-place.ts).

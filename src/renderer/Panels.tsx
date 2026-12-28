@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type HTMLAttributes, type ReactNode } from 'react'
 import type { PlatformId } from '@shared/platform'
 import { archiveBuckets } from '@shared/archive'
+import { ARCHIVE_LIMIT } from '@shared/state-clean'
 import { PEEK_HEADER_HEIGHT, type FindOptions } from '@shared/ipc'
 import { commandPress, platformOf, revealLabel, ariaKeyShortcut } from '@shared/platform'
 import { isPeekOpenKey, peekAccent, peekAddress, peekAddressParts, peekOnAccent, PEEK_OPEN_KEYS } from '@shared/peek'
@@ -299,7 +300,7 @@ export function DownloadsPanel() {
                   </button>
                 )}
                 <button className="dlpop-button" data-action={action} title={actionLabel} aria-label={actionLabel} onClick={() => act.downloadAction(d.id, action)}>
-                  {action === 'resume' ? <PlayGlyph height={DOWNLOAD_GLYPH_HEIGHT} /> : <UiIcon name={action === 'reveal' ? 'folder-open' : 'close'} />}
+                  {action === 'resume' ? <PlayGlyph height={DOWNLOAD_GLYPH_HEIGHT} /> : <UiIcon name={action === 'reveal' ? 'folder-open' : action === 'clear' ? 'clean' : 'close'} />}
                 </button>
               </div>
             </li>
@@ -759,6 +760,7 @@ export function ArchivePanel() {
       onDone={() => act.closeOverlay()}
     >
       {confirmClear && <p className="tk-status" role="alert">{tp('app.onglets-archives-seront-oublies', archive.length)}</p>}
+      {archive.length >= ARCHIVE_LIMIT && <p className="tk-status">{t('panels.archive-pleine', { count: ARCHIVE_LIMIT })}</p>}
       {archive.length === 0 && (
         <ListEmpty
           icon={<UiIcon name="archive" size={20} />}

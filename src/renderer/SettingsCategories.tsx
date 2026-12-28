@@ -277,7 +277,7 @@ function SitesCategory({ snapshot, update }: PaneProps) {
       </Group>
       <HardwareSettings snapshot={snapshot} update={update} />
       <CertificateChoicesSettings snapshot={snapshot} />
-      <Group title={t('settings.autorisations-memorisees')}>
+      <Group title={t('settings.autorisations-inutilisees')}>
         <Row settingKey="forgetUnusedPermissionsDays" label={t('settings.oublier-les-autorisations-apres')} hint={t('settings.oublier-les-autorisations-apres-hint')} className="popup-row">
           <Choice className="pop" label={t('settings.oublier-les-autorisations-apres')} value={settings.forgetUnusedPermissionsDays} choices={unusedPermissionChoices()} onChange={(forgetUnusedPermissionsDays) => update({ forgetUnusedPermissionsDays })} />
         </Row>
@@ -299,6 +299,17 @@ function SitesCategory({ snapshot, update }: PaneProps) {
           {remembered.flatMap(([origin, perms]) =>
             Object.entries(perms).map(([permission, decision]) => (
               <Row key={`${origin}/${permission}`} label={t('settings.permission-entry', { origin: origin.replace(/^https?:\/\//, ''), permission: permissionName(permission), decision: decision === 'allow' ? t('settings.autorise') : t('settings.refuse') })}>
+                <Select<'allow' | 'deny' | 'ask'>
+                  className="pop"
+                  label={t('site-panel.reponse-pour-ce-site-name', { name: `${origin.replace(/^https?:\/\//, '')}, ${permissionName(permission)}` })}
+                  value={decision}
+                  options={[
+                    { value: 'ask', label: t('site-panel.demander') },
+                    { value: 'allow', label: t('site-panel.autoriser') },
+                    { value: 'deny', label: t('site-panel.bloquer') }
+                  ]}
+                  onChange={(choice) => void api().dispatch({ type: 'permission/set', origin, permission, decision: decisionOfChoice(choice) })}
+                />
                 <button className="link-button" aria-label={actionName(t('settings.oublier'), `${origin.replace(/^https?:\/\//, '')}, ${permissionName(permission)}`)} onClick={() => void api().dispatch({ type: 'permission/set', origin, permission, decision: null })}>
                   {t('settings.oublier')}
                 </button>

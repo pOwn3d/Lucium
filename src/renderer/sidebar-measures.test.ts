@@ -170,7 +170,7 @@ describe('the header of Today', () => {
   it('keeps the header on one line, its commands as named icons: « Tout archiver », then « Archives »', () => {
     const markup = head(sidebar(run(createInitialState(ctx), ...open('https://a.example/'))))
     expect(markup).toMatch(/<button class="today-all" title="Tout archiver · ⇧⌘K" aria-label="Tout archiver">/)
-    expect(markup).toMatch(/<button class="today-archives" title="Archives · ⌥⌘A" aria-label="Archives">/)
+    expect(markup).toMatch(/<button class="today-archives" title="Archive · ⌥⌘A" aria-label="Archive">/)
     expect(markup.indexOf('today-all')).toBeLessThan(markup.indexOf('today-archives'))
     expect(rule(sidebarCss, '.sidebar .today-head')).toContain('white-space: nowrap')
     expect(rule(sidebarCss, '.sidebar .today-title')).toContain('text-overflow: ellipsis')
@@ -238,8 +238,8 @@ describe('a row of the list', () => {
   it('wears a moon and a bubble when it sleeps, and none when it is awake or on screen', () => {
     const asleep = row({ awake: false, loading: false })
     expect(asleep).toContain('<span class="tab-moon" aria-hidden="true">')
-    expect(asleep).toContain(`title="${frenchSpaces('En veille : se recharge à l’ouverture')}"`)
-    expect(asleep).toContain(`aria-description="${frenchSpaces('En veille : se recharge à l’ouverture')}"`)
+    expect(asleep).toContain(`title="${frenchSpaces('En veille : s’actualise à l’ouverture')}"`)
+    expect(asleep).toContain(`aria-description="${frenchSpaces('En veille : s’actualise à l’ouverture')}"`)
     expect(asleep).toMatch(/class="tab asleep/)
     expect(row({ awake: true, loading: false })).not.toContain('tab-moon')
     expect(row({ awake: false, loading: false }, true)).not.toContain('tab-moon')

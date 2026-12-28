@@ -67,7 +67,7 @@ export const INTERFACE_SETTING_KEYS = [
   'showAdvancedSettings', 'suggestHistory', 'suggestTabs', 'suggestArchive', 'suggestReadLater', 'goToOpenTab', 'searchBangs', 'searchDiscovery',
   'searchDiscoverySeen', 'commandBarCalc', 'commandBarSize', 'commandBarShape', 'commandBarWidthPercent', 'tabSearch', 'tabGrid', 'shortcutHelp', 'findRegex', 'littleArcModifier',
   'littleArcNewTabLinks', 'littleDownloadBubble', 'guestProfile', 'webHardware', 'annotateCapture', 'annotateGlobalShortcut', 'annotateBar',
-  'annotateBarHintSeen', 'discoverTip', 'discoverTipDay', 'discoverPath', 'discoverMarks', 'discoverSeen', 'annotateAutoClear', 'annotateAutoClearSeconds',
+  'annotateBarHintSeen', 'archiveNoticeSeen', 'discoverTip', 'discoverTipDay', 'discoverPath', 'discoverMarks', 'discoverSeen', 'annotateAutoClear', 'annotateAutoClearSeconds',
   'annotateLetterKeys', 'urlAutomation', 'forgetUnusedPermissionsDays', 'tabReminders', 'bookmarkManager', 'liveFolders', 'webAppWindows',
   'documentPictureInPicture', 'notes', 'notesListButton', 'notesSiteReminder', 'ollamaConfig', 'aiSummary', 'spotlightIndex', 'spotlightHistory'
 ] as const satisfies readonly (keyof Settings)[]

@@ -31,6 +31,7 @@ import { changesSession } from '@shared/tab-transfer'
 import { windowsAreIndependent } from '@shared/window-tabs'
 import { bookmarkNotice, bookmarkOutcome } from '@shared/bookmarks'
 import { opensInNewWindow, workViewRemovedUndo, workViewSaved, workViewShown } from '@shared/work-views'
+import { favoriteRemovedUndo } from '@shared/favorite-undo'
 import { liveCtx } from '../store'
 import { getOfflineCopies } from '../offline-copies'
 import { getKeptCopies } from '../kept-copies'
@@ -255,6 +256,8 @@ export abstract class BrowserActions extends BrowserNetwork {
     if (saved) this.showToast(t('work-view.vue-enregistree', { name: saved.name }))
     const removedView = workViewRemovedUndo(state, this.store.get(), action)
     if (removedView) this.showToast(removedView.notice, { label: t('menu.annuler'), run: () => this.dispatch(removedView.undo) })
+    const removedFavorite = favoriteRemovedUndo(state, this.store.get(), action)
+    if (removedFavorite) this.showToast(removedFavorite.notice, { label: t('menu.annuler'), run: () => this.dispatch(removedFavorite.undo) })
     // « Revenir aux adresses enregistrées »: the panes whose address the state put back load it (a pane with no page yet loads it when it is shown).
     if (action.type === 'view/reset') {
       for (const tab of this.store.get().tabs) {

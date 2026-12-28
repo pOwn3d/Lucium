@@ -36,7 +36,7 @@ export function CookieBannerSettings({ snapshot, update }: { snapshot: UiSnapsho
       </Row>
       <Row label={t('cookie-banner.sites')} hint={sites.length === 0 ? t('cookie-banner.sites-none') : tp('cookie-banner.sites-count', sites.length)}>
         {sites.length > 0 && (
-          <button type="button" className="btn-ghost" aria-expanded={editing} onClick={() => setEditing(!editing)}>
+          <button type="button" className="link-button" aria-expanded={editing} onClick={() => setEditing(!editing)}>
             {editing ? t('cookie-banner.done') : t('cookie-banner.edit')}
           </button>
         )}
@@ -53,7 +53,7 @@ export function CookieBannerSettings({ snapshot, update }: { snapshot: UiSnapsho
                 options={COOKIE_CHOICES.map((value) => ({ value, label: cookieChoiceName(value) }))}
                 onChange={(next) => void api().dispatch({ type: 'cookies/site', site, choice: next })}
               />
-              <button type="button" className="btn-ghost" aria-label={t('cookie-banner.remove-site', { site })} onClick={() => void api().dispatch({ type: 'cookies/site', site, choice: null })}>
+              <button type="button" className="link-button" aria-label={t('cookie-banner.remove-site', { site })} onClick={() => void api().dispatch({ type: 'cookies/site', site, choice: null })}>
                 {t('cookie-banner.remove')}
               </button>
             </div>

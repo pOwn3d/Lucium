@@ -318,7 +318,7 @@ function TabRowView({ tab, active, holdsActive, inSplit, runtime, tabbable = act
   const icon = (
     <>
       <TabIcon tab={tab} developer={isDeveloperUrl(tab.url, ui.developerHosts)} container={containerOf(ui, tab)} proxy={ui.proxyMarks?.get(tab.id)} failed={states.includes('error')} asleep={moon} frozen={states.includes('frozen')} reloadAt={info?.reloadAt} />
-      {inSplit && <span className="split-mark" title={t('sidebar.dans-une-vue-scindee')}>⫼</span>}
+      {inSplit && <span className="split-mark" title={t('sidebar.dans-une-vue-scindee')}><Icon name="split" /></span>}
     </>
   )
   return (
@@ -504,6 +504,8 @@ function TabRowView({ tab, active, holdsActive, inSplit, runtime, tabbable = act
         aria-label={dismissLabel}
         onClick={(e) => {
           e.stopPropagation()
+          // On a pinned tab the second click of a double click would unpin what the first only closed.
+          if (tab.pinned && e.detail > 1) return
           dismiss()
         }}
       >

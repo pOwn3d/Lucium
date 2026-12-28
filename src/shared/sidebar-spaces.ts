@@ -339,7 +339,10 @@ export function reduceSpaces(state: SidebarState, action: Action, ctx: Ctx, agai
       return {
         ...state,
         spaces: state.spaces.map((space) => (space.profileId === id ? { ...space, profileId: into } : space)),
-        favorites: state.favorites.map((favorite) => (favoriteProfile(favorite) === id ? { ...favorite, profileId: into } : favorite)),
+        // An address the receiving profile already keeps as a favourite stays once: two tiles for one page would break the rule of one per profile.
+        favorites: state.favorites
+          .filter((favorite) => favoriteProfile(favorite) !== id || !state.favorites.some((other) => favoriteProfile(other) === into && other.url === favorite.url))
+          .map((favorite) => (favoriteProfile(favorite) === id ? { ...favorite, profileId: into } : favorite)),
         workViews: state.workViews.map((view) => (view.profileId === id ? { ...view, profileId: into } : view))
       }
     }

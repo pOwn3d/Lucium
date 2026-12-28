@@ -7,7 +7,7 @@ import { setLanguage, t } from '@shared/i18n'
 import type { ImportReport, ImportRequest, ImportSourceInfo } from '@shared/import-sources'
 import { createInitialState } from '@shared/sidebar'
 import { DISCOVER_REQUEST } from '@shared/discover'
-import { button, click, mount, settle, type Mounted } from './dom.test-support'
+import { button, choose, click, mount, settle, type Mounted } from './dom.test-support'
 
 const holder = vi.hoisted(() => ({ snapshot: null as unknown, bridge: {} as Record<string, (...args: never[]) => unknown> }))
 vi.mock('./root', () => ({ mountRoot: () => undefined }))
@@ -136,12 +136,20 @@ describe('steps 2 and 3', () => {
     const root = await open()
     await toEnd(root)
     expect(root.querySelector('.fl-step')!.textContent).toBe(t('first-launch.etape-3-titre'))
-    expect([...root.querySelectorAll('.fl-line .fl-line-name')].map((line) => line.textContent)).toEqual([t('first-launch.donnees-reprises'), t('first-launch.apparence'), t('first-launch.protection'), t('settings.home-navigateur-par-defaut')])
+    expect([...root.querySelectorAll('.fl-line .fl-line-name')].map((line) => line.textContent)).toEqual([t('first-launch.donnees-reprises'), t('first-launch.apparence'), t('first-launch.protection'), t('first-launch.onglets-inactifs'), t('settings.home-navigateur-par-defaut')])
     expect(root.querySelector('.fl-line')!.textContent).toContain(DONE.message)
     expect(button(root, t('import-sheet.annuler-l-import'))).toBeTruthy()
     expect(root.querySelectorAll('.lu-sheet-foot .lu-btn.primary')).toHaveLength(1)
     await press(root, 'first-launch.c-est-pret')
     expect(closed).toBe(1)
+  })
+
+  it('says the idle tabs are archived, and lets the delay be changed there', async () => {
+    const root = await open()
+    await toEnd(root)
+    expect(root.querySelector('[data-line="archive"]')!.textContent).toContain(t('first-launch.onglets-inactifs-archives'))
+    await choose(root.querySelector('[data-line="archive"]')!, t('settings-profiles.archiver-les-onglets-apres'), 168)
+    expect(sent).toContainEqual({ type: 'settings/update', patch: { autoArchiveHours: 168 } })
   })
 
   const dataLine = (root: HTMLElement) => root.querySelector('[data-line="data"] .lu-help')!.textContent

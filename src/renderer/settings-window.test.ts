@@ -5,7 +5,7 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { setLanguage } from '@shared/i18n'
+import { setLanguage, t } from '@shared/i18n'
 import { SETTINGS_PAGES, type UiSnapshot } from '@shared/ipc'
 import type { Settings } from '@shared/model'
 import { createInitialState } from '@shared/sidebar'
@@ -446,5 +446,16 @@ describe('the searches of a site, in Navigation', () => {
     const markup = draw('#navigation/sitesearches')
     expect(restoreButton(markup)).toContain('disabled')
     expect(markup).toContain('Toutes les recherches par défaut sont dans la liste.')
+  })
+})
+
+describe('the view of the changed settings', () => {
+  it('says on screen what « Tout rétablir » leaves alone', () => {
+    const state = createInitialState({ now: 1, newId: () => 'id' })
+    const snapshot = { state: { ...state, settings: { ...state.settings, sidebarRight: !state.settings.sidebarRight } }, extensions: [], downloads: [] } as unknown as UiSnapshot
+    vi.stubGlobal('location', { hash: '#general' })
+    const markup = renderToStaticMarkup(createElement(SettingsView, { snapshot, initialView: 'modified' }))
+    expect(markup).toContain(`<p class="muted reset-limits">${t('settings.reset-kept')}</p>`)
+    vi.unstubAllGlobals()
   })
 })

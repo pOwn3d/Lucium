@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// The filter « Toutes / Allumées / Coupées » of « Fonctions en option », in the window mounted in a document: each choice keeps the lines of the features in
+// The filter « Toutes / Activées / Désactivées » of « Fonctions en option », in the window mounted in a document: each choice keeps the lines of the features in
 // one state, in the order of the themes, and says how many it shows; the arrows choose; a search, « Réglages modifiés » and a result that leads to a line
 // it hides are never filtered.
 
@@ -74,7 +74,7 @@ describe('the filter of « Fonctions en option »', () => {
     const group = window.querySelector('main .features-filter [role="radiogroup"]')!
     expect(group.getAttribute('role')).toBe('radiogroup')
     expect(group.getAttribute('aria-label')).toBe('Afficher les fonctions')
-    expect(radios(window).map((one) => one.textContent)).toEqual(['Toutes 38', 'Allumées 9', 'Coupées 29'])
+    expect(radios(window).map((one) => one.textContent)).toEqual(['Toutes 38', 'Activées 9', 'Désactivées 29'])
     expect(checked(window)).toBe('all')
     expect(radios(window).map((one) => one.tabIndex)).toEqual([0, -1, -1])
     // Above the catalogue: before the first group of a theme.
@@ -82,7 +82,7 @@ describe('the filter of « Fonctions en option »', () => {
     expect(linesShown(window)).toEqual([...CATALOGUE_FEATURES])
   })
 
-  it('« Allumées » keeps the lines of the features on, in the order of the themes, and says how many', async () => {
+  it('« Activées » keeps the lines of the features on, in the order of the themes, and says how many', async () => {
     expect(onIds.length).toBeGreaterThan(1)
     const window = await open('#features')
     await click(radio(window, 'on'))
@@ -91,7 +91,7 @@ describe('the filter of « Fonctions en option »', () => {
     expect(told(window)).toBe(`${onIds.length} fonctions affichées sur ${CATALOGUE_FEATURES.length}.`)
   })
 
-  it('« Coupées » keeps the lines of the features off, and a theme with none left is not drawn', async () => {
+  it('« Désactivées » keeps the lines of the features off, and a theme with none left is not drawn', async () => {
     const window = await open('#features')
     await click(radio(window, 'off'))
     expect(linesShown(window)).toEqual(offIds)
@@ -152,7 +152,7 @@ describe('the filter of « Fonctions en option »', () => {
     expect(checked(window)).toBe('all')
   })
 
-  it('keeps the line of a feature turned off under « Allumées », with the focus on its switch, until the filter changes', async () => {
+  it('keeps the line of a feature turned off under « Activées », with the focus on its switch, until the filter changes', async () => {
     const window = await open('#features')
     await click(radio(window, 'on'))
     const key = featureById('notes').key
@@ -169,7 +169,7 @@ describe('the filter of « Fonctions en option »', () => {
     expect(linesShown(window)).not.toContain('notes')
   })
 
-  it('keeps under « Coupées » the line of a feature turned on, and under « Allumées » the summary turned off', async () => {
+  it('keeps under « Désactivées » the line of a feature turned on, and under « Activées » the summary turned off', async () => {
     const window = await open('#features', { ...ON, aiSummary: true })
     await click(radio(window, 'off'))
     const off = offIds.find((id) => featureById(id).key !== 'aiSummary')!

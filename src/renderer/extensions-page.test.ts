@@ -57,6 +57,11 @@ beforeEach(() => setLanguage('fr'))
 afterEach(() => vi.unstubAllGlobals())
 
 describe('the list', () => {
+  it('offers the Web Store from the empty page, only while it is allowed', () => {
+    expect(show([])).toContain('Ouvrir la boutique dans un onglet')
+    expect(show([], { webStore: false })).not.toContain('Ouvrir la boutique dans un onglet')
+  })
+
   it('has ☰ with its entries (folded), the search, a grid of named cards with "Détails", "Supprimer" and a named switch', () => {
     const markup = show(infos)
     expect(markup.match(/<article/g)).toHaveLength(3)

@@ -137,12 +137,12 @@ describe('the foot of the sidebar (§ 5.5)', () => {
     expect(footer({ ...state, settings: { ...state.settings, resourceGauge: false } })).not.toContain('rg-ring')
   })
 
-  it('has the tools in the order of the spec (§ 19.12: Archives, Historique, Lire plus tard, Bibliothèque, Téléchargements), a free room, then « Nouvel espace » (the square in dotted lines)', () => {
+  it('has the tools in the order of the spec (§ 19.12: Archive, Historique, Lire plus tard, Bibliothèque, Téléchargements), a free room, then « Créer » (the square in dotted lines)', () => {
     const markup = footer(createInitialState(ctx))
     const order = ['footer-archive', 'footer-history', 'footer-readlater', 'footer-library', 'footer-downloads', 'footer-new-space'].map((name) => markup.indexOf(name))
     expect(order.every((at) => at > 0)).toBe(true)
     expect([...order].sort((a, b) => a - b)).toEqual(order)
-    expect(markup).toContain('data-tip="Nouvel espace"')
+    expect(markup).toContain('data-tip="Créer"')
     // The dotted square is the icon of the family `space-new`; the + of a tab stays the row « Nouvel onglet ».
     expect(markup).toContain('stroke-dasharray')
     expect(rule(sidebarCss, '.sidebar .footer-tools .footer-tail')).toBe('margin-left: auto;')

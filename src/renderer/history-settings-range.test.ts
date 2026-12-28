@@ -31,6 +31,8 @@ function draw(forgetHistoryRange: (...args: unknown[]) => Promise<number>) {
   return { container, update, named, choose, status }
 }
 
+const confirm = (container: HTMLElement) => click([...container.querySelectorAll('button')].find((b) => b.textContent === t('settings.confirmer-l-effacement'))!)
+
 describe('the history rows of the Settings', () => {
   it('writes the delay « Garder l’historique » is given, and shows « Toujours » by default', async () => {
     const { update, named, choose } = draw(async () => 0)
@@ -47,6 +49,9 @@ describe('the history rows of the Settings', () => {
     await choose(t('history-days.effacer-periode-reglages'), 'week')
     expect(forget).not.toHaveBeenCalled()
     await click([...container.querySelectorAll('button')].find((b) => b.textContent === t('history-days.effacer-periode-bouton'))!)
+    // The button only asks: this is final, so nothing goes before the confirmation.
+    expect(forget).not.toHaveBeenCalled()
+    await confirm(container)
     expect(forget).toHaveBeenCalledWith('week', activeProfileId(state))
     expect(status()).toBe(tp('history-days.periode-oubliee-comptee', 12))
   })
@@ -55,6 +60,7 @@ describe('the history rows of the Settings', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     const { container, status } = draw(async () => Promise.reject(new Error('disk')))
     await click([...container.querySelectorAll('button')].find((b) => b.textContent === t('history-days.effacer-periode-bouton'))!)
+    await confirm(container)
     expect(status()).toBe(t('history-days.periode-echec'))
     expect(warn).toHaveBeenCalledWith('[history] the period could not be forgotten:', expect.any(Error))
     warn.mockRestore()

@@ -717,13 +717,13 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
               <browser-action-list key={actionListKey(`persist:profile-${space.profileId}`, space.profileId, snapshot.extensions)} partition={`persist:profile-${space.profileId}`} alignment="bottom right" />
               <div className="nav-buttons">
                 <button className="icon" title={t('sidebar.precedent')} aria-label={t('sidebar.precedent')} disabled={!runtime.canGoBack && !runtime.backCloses} onClick={() => act.nav('back')}>
-                  <span aria-hidden="true">‹</span>
+                  <Icon name="back" />
                 </button>
                 <button className="icon" title={t('sidebar.suivant')} aria-label={t('sidebar.suivant')} disabled={!runtime.canGoForward} onClick={() => act.nav('forward')}>
-                  <span aria-hidden="true">›</span>
+                  <Icon name="forward" />
                 </button>
                 <button className="icon" title={t('sidebar.recharger')} aria-label={t('sidebar.recharger')} onClick={() => act.nav('reload')}>
-                  <span aria-hidden="true">↻</span>
+                  <Icon name="reload" />
                 </button>
               </div>
             </>
@@ -761,7 +761,7 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
                   void act.dispatch(existing ? { type: 'favorite/remove', id: existing.id } : { type: 'favorite/add', url: current.url, title: current.title, faviconUrl: current.faviconUrl, spaceId: space.id })
                 }}
               >
-                {isFavorite ? '★' : '☆'}
+                <Icon name={isFavorite ? 'star-filled' : 'star'} />
               </button>
             )}
           </div>
@@ -873,7 +873,7 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
                   <span className="space-header-emoji">
                     <SpaceMark space={space} className="header" />
                   </span>
-                  <span className="space-header-name">{space.name}</span>
+                  <span className="space-header-name" title={space.name}>{space.name}</span>
                   <ChevronDownGlyph />
                 </button>
             ))}
@@ -1144,8 +1144,8 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
                 a private tab or window, a split view), which have no other button. A private window has no popover: the plus opens the command bar. */}
             <button
               className={`footer-side footer-plus footer-new-space ${foldedPlayers || snapshot.private ? '' : 'footer-tail'} ${snapshot.plusOpen ? 'open' : ''}`}
-              data-tip={snapshot.private ? tip(t('sidebar.nouvel-onglet'), newTabKeys) : t('sidebar.bottom.new-space')}
-              aria-label={snapshot.private ? t('sidebar.nouveau-2') : t('sidebar.bottom.new-space')}
+              data-tip={snapshot.private ? tip(t('sidebar.nouvel-onglet'), newTabKeys) : t('sidebar.bottom.create')}
+              aria-label={snapshot.private ? t('sidebar.nouveau-2') : t('sidebar.bottom.create')}
               aria-expanded={snapshot.plusOpen === true}
               onClick={(e) => {
                 if (snapshot.private) return act.openOverlay({ panel: 'commandbar', mode: 'new', initial: '' })

@@ -36,8 +36,11 @@ export function DefaultBrowserRow() {
       void api()
         .defaultBrowser()
         .then((value) => live && setIsDefault(value))
-        // The answer stays unknown and the button is not drawn: the log says why.
-        .catch((error: unknown) => console.warn('[settings] whether Lucium is the default browser could not be read:', error))
+        // The answer stays unknown: the row says so and offers the button anyway, and the log says why.
+        .catch((error: unknown) => {
+          console.warn('[settings] whether Lucium is the default browser could not be read:', error)
+          if (live) setIsDefault(null)
+        })
     ask()
     // Windows leaves the choice to its own Settings: ask again when the user comes back from there.
     window.addEventListener('focus', ask)

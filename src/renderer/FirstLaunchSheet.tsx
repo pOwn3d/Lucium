@@ -3,6 +3,7 @@ import { canUndoImport, categoryLabel, defaultCategories, importSource, type Imp
 import { adsBlockingOn } from '@shared/privacy-dashboard'
 import type { Settings } from '@shared/model'
 import { api, useSnapshot } from './api'
+import { archiveChoices } from './archive-choices'
 import { FIRST_LAUNCH_COLORS, NO_CHOICES, firstLaunchActions, firstLaunchRequest, runFirstLaunchImport, type FirstLaunchChoices, type FirstLaunchColor } from './first-launch'
 import { t } from '@shared/i18n'
 import { DISCOVER_REQUEST } from '@shared/discover'
@@ -477,6 +478,19 @@ export function FirstLaunchSheet() {
                 </div>
               )}
             </Line>
+            <Line
+              id="archive"
+              name={t('first-launch.onglets-inactifs')}
+              value={t('first-launch.onglets-inactifs-archives')}
+              action={
+                <Select
+                  label={t('settings-profiles.archiver-les-onglets-apres')}
+                  value={String(settings?.autoArchiveHours ?? 12)}
+                  options={archiveChoices().map(([hours, label]) => ({ value: String(hours), label }))}
+                  onChange={(hours) => void act.dispatch({ type: 'settings/update', patch: { autoArchiveHours: Number(hours) } }).catch((error: unknown) => console.warn('[first-launch] the archive delay could not be set:', error))}
+                />
+              }
+            />
             <Line
               id="default"
               name={t('settings.home-navigateur-par-defaut')}
