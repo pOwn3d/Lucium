@@ -1,15 +1,20 @@
 import Foundation
 
-/// A text in the two languages of the application, as `scripts/ios-filter-lists.mjs` writes it (the same mentions the Mac's settings print).
+/// A text in the languages of the application, as `scripts/ios-filter-lists.mjs` writes it (the same mentions the Mac's settings print).
 public struct LocalizedText: Codable, Equatable, Sendable {
     public let en: String
     public let fr: String
+    /// Absent from a registry written before the Spanish mentions.
+    public let es: String?
 
-    public init(en: String, fr: String) { self.en = en; self.fr = fr }
+    public init(en: String, fr: String, es: String? = nil) { self.en = en; self.fr = fr; self.es = es }
 
     /// The text for a language code (`"fr"`, `"fr-CA"`…); English for any other.
     public func text(forLanguageCode code: String?) -> String {
-        (code ?? "").lowercased().hasPrefix("fr") ? fr : en
+        let language = (code ?? "").lowercased()
+        if language.hasPrefix("fr") { return fr }
+        if language.hasPrefix("es") { return es ?? en }
+        return en
     }
 }
 

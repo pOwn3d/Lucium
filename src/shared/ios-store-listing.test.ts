@@ -9,7 +9,7 @@ import { browserNamesIn } from '../../scripts/site-captures/names'
 
 const ROOT = join(__dirname, '../..')
 const METADATA = join(ROOT, 'ios/AppStore/metadata')
-const LOCALES = ['en-US', 'fr-FR'] as const
+const LOCALES = ['en-US', 'fr-FR', 'es-ES'] as const
 
 /**
  * The limits of App Store Connect (its page "Platform version information", read on 18 November 2026: promotional text 170 characters, description and
@@ -52,9 +52,10 @@ function swiftSources(): { path: string; code: string }[] {
 }
 
 describe('the texts of the listing', () => {
-  it('are the same files in English and in French', () => {
+  it('are the same files in English, in French and in Spanish', () => {
     const files = LOCALES.map((locale) => readdirSync(join(METADATA, locale)).sort())
     expect(files[0]).toEqual(files[1])
+    expect(files[0]).toEqual(files[2])
     expect(files[0]).toEqual(expect.arrayContaining(Object.keys(LIMITS).map((name) => `${name}.txt`)))
   })
 
@@ -99,7 +100,10 @@ describe('the texts of the listing', () => {
   it('give English and French of their own: the French is not the English left as it is, and it is French', () => {
     for (const name of ['subtitle', 'promotional_text', 'keywords', 'description', 'release_notes', 'support_url', 'marketing_url', 'privacy_url']) {
       expect(field('fr-FR', name), name).not.toBe(field('en-US', name))
+      // The site has no Spanish pages: the listing in Spanish points to the English ones.
+      if (!name.endsWith('_url')) expect(field('es-ES', name), name).not.toBe(field('en-US', name))
     }
+    expect(field('es-ES', 'description')).toMatch(/[áéíóúñ]/)
     expect(field('fr-FR', 'description')).toMatch(/[éèàç]/)
     expect(field('en-US', 'description')).not.toMatch(/[éèàç]/)
   })
@@ -113,6 +117,8 @@ describe('the texts of the listing', () => {
     }
     expect(new URL(field('en-US', 'privacy_url')).pathname).toBe('/en/privacy-ios/')
     expect(new URL(field('fr-FR', 'privacy_url')).pathname).toBe('/vie-privee-ios/')
+    // The site has no Spanish pages: the listing in Spanish points to the English ones.
+    expect(new URL(field('es-ES', 'privacy_url')).pathname).toBe('/en/privacy-ios/')
   })
 })
 
@@ -167,7 +173,9 @@ describe('the notes for the review', () => {
     // paired, on the local network, and only after the person turned the synchronisation on. The notes say so from the day the page that turns it on exists.
     const connector = 'ios/Lucium/SyncNetwork.swift'
     for (const { path, code } of swiftSources()) {
-      if (path !== connector) expect(own.test(code) || /^import Network$/m.test(code), `${path} opens a connection of its own, which the notes for the review deny`).toBe(false)
+      // The answer to a server that asks for a password is typed by a name of URLSession (the signature WebKit's delegate asks for): it opens nothing.
+      const opening = code.replaceAll('URLSession.AuthChallengeDisposition', '')
+      if (path !== connector) expect(own.test(opening) || /^import Network$/m.test(code), `${path} opens a connection of its own, which the notes for the review deny`).toBe(false)
       expect(bridge.test(code), `${path} exposes a native function to pages, which the notes for the review deny`).toBe(false)
     }
   })

@@ -222,3 +222,19 @@ struct DownloadsKeptTests {
         #expect(DownloadQuestion(name: "a.zip", host: "files.example", expectedLength: 42).bytes == 42)
     }
 }
+
+@Suite("When the list of downloads is written again")
+struct DownloadsWriteTests {
+    @Test func onAChangeOfTheLinesAndNotOfTheBytes() {
+        var list = DownloadList()
+        list.begin(id: "a", source: "files.example")
+        var next = list
+        next.progress(id: "a", received: 10, total: 100)
+        #expect(!next.differsOnDisk(from: list))
+        next.finish(id: "a")
+        #expect(next.differsOnDisk(from: list))
+        var secret = list
+        secret.begin(id: "p", source: "files.example", isPrivate: true)
+        #expect(!secret.differsOnDisk(from: list))
+    }
+}

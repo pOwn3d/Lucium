@@ -1,0 +1,1 @@
+Separa trabajo, casa y proyectos en espacios. Bloqueador de anuncios y rastreadores, bloqueo con Face ID, sin cuenta y sin telemetría.

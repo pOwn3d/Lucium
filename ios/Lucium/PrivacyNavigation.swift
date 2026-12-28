@@ -172,12 +172,9 @@ final class PrivacyNavigation: NSObject, WKNavigationDelegate {
         if UniversalLinkRule.staysInBrowser(target: url, current: webView.url, linkActivated: action.navigationType == .linkActivated,
                                             method: action.request.httpMethod ?? "GET", isPrivate: model?.isPrivate(tab: tab) ?? true,
                                             openLinksInApps: model?.deviceSwitches.openLinksInApps ?? false) {
+            // Loaded as the person's own load: it comes back here, where the rules of the navigation (tracking, HTTPS first) apply to it.
             var kept = action.request
             prepare(&kept, for: webView)
-            let target = PrivacyRules.rewriteNavigation(RewriteRequest(url: url.absoluteString, method: "GET"), options: currentOptions) { http in
-                upgrades.upgrade(page: tab, http: http)?.https
-            }
-            if let target, let rewritten = URL(string: target) { kept.url = rewritten }
             Task { @MainActor [weak webView] in webView?.load(kept) }
             return .cancel
         }

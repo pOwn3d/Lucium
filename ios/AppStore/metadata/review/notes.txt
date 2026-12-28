@@ -31,3 +31,4 @@ OTHER POINTS
 - Default browser: the entitlement was requested on 19 November 2026; this build does not carry it. http and https are declared (CFBundleURLTypes).
 - The app's own rules against YouTube ads block only in part. DRM-protected videos may not play.
 - Lucium is free software (GPL-3.0-or-later, with an additional permission for distribution through the App Store); the source is public.
+Background audio (UIBackgroundModes) plays the sound of web pages. Location and photo library (add only) are for web pages and pictures the user saves; location is off by default.

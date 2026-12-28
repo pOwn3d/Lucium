@@ -25,7 +25,7 @@ final class DownloadsModel: NSObject, WKDownloadDelegate {
     }
 
     private(set) var list = DownloadList() {
-        didSet { if list != oldValue { write() } }
+        didSet { if list.differsOnDisk(from: oldValue) { write() } }
     }
     /// The file the person is asked about; nil when nothing waits for an answer.
     private(set) var question: DownloadQuestion?
@@ -91,7 +91,7 @@ final class DownloadsModel: NSObject, WKDownloadDelegate {
 
     // MARK: What is kept
 
-    private var listFile: URL? { storage?.appending(path: "downloads.json") }
+    private var listFile: URL? { storage?.appending(path: DownloadList.fileName) }
     private func resumeFile(_ id: String) -> URL? { storage?.appending(path: "\(id).resume") }
 
     private func restore() {
@@ -237,7 +237,10 @@ final class DownloadsModel: NSObject, WKDownloadDelegate {
         if let destination = entry.destination { return destination }
         let name = FileNames.suggested(suggestedFilename, fallback: String(localized: "download.fallback-name"))
         let wanted = DownloadQuestion(name: name, host: AddressResolver.host(of: response.url?.absoluteString ?? ""), expectedLength: response.expectedContentLength)
-        guard await confirmed(wanted) else {
+        let accepted = await confirmed(wanted)
+        // Cancelled or removed while the question was on screen: nothing is written.
+        guard live[ObjectIdentifier(download)] != nil, list.item(entry.id)?.phase == .running else { return nil }
+        guard accepted else {
             discard(ObjectIdentifier(download))
             list.remove(id: entry.id)
             return nil

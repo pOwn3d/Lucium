@@ -38,6 +38,8 @@ public struct DownloadItem: Equatable, Identifiable, Codable, Sendable {
 /// turn a finished line into a running one or a cancelled one into a failed one.
 public struct DownloadList: Equatable, Sendable {
     public private(set) var items: [DownloadItem] = []
+    /// The file the list is kept in from one launch to the next.
+    public static let fileName = "downloads.json"
 
     public init() {}
 
@@ -112,6 +114,12 @@ public struct DownloadList: Equatable, Sendable {
 
     /// What is written to disk: nothing of a private tab.
     public var kept: [DownloadItem] { items.filter { !$0.isPrivate } }
+
+    /// Whether what is on disk no longer says the list as it is. The bytes received do not count: they change many times a second.
+    public func differsOnDisk(from earlier: DownloadList) -> Bool {
+        func written(_ list: DownloadList) -> [String] { list.kept.map { "\($0.id)\u{0}\($0.phase.rawValue)\u{0}\($0.fileName)\u{0}\($0.canResume)" } }
+        return written(self) != written(earlier)
+    }
 
     /// The list of a previous run. A line that was running then did not survive it: it failed, and can be taken up again only when `resumable` holds
     /// what a resumption needs.

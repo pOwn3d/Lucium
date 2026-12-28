@@ -155,6 +155,9 @@ extension View {
 private struct PrivacyPromptsModifier: ViewModifier {
     @Bindable var model: BrowserModel
 
+    /// The scheme of a link no other sentence names, as the person reads it.
+    private var otherScheme: String { (model.privacyPrompts.appRequest?.url.scheme?.lowercased() ?? "") + ":" }
+
     private var appTitle: LocalizedStringKey {
         switch model.privacyPrompts.appRequest?.kind {
         case .mail: "applink.mail"
@@ -162,7 +165,7 @@ private struct PrivacyPromptsModifier: ViewModifier {
         case .message: "applink.message"
         case .faceTime: "applink.facetime"
         case .appStore: "applink.app-store"
-        case .other: "applink.other \((model.privacyPrompts.appRequest?.url.scheme?.lowercased() ?? "") + ":")"
+        case .other: "applink.other \(otherScheme)"
         case nil: ""
         }
     }

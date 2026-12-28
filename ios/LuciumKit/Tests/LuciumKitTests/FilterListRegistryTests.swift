@@ -109,3 +109,11 @@ struct FilterListCopyDateTests {
         #expect(both.copyDate == other.fetchedDate)
     }
 }
+
+@Suite("The mentions of a list in Spanish")
+struct FilterListSpanishTests {
+    @Test func spanishWhenTheRegistryHasIt() {
+        #expect(LocalizedText(en: "en", fr: "fr", es: "es").text(forLanguageCode: "es-ES") == "es")
+        #expect(LocalizedText(en: "en", fr: "fr").text(forLanguageCode: "es") == "en")
+    }
+}

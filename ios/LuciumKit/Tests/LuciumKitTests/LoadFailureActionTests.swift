@@ -7,7 +7,7 @@ final class LoadFailureActionTests: XCTestCase {
         LoadFailure(kind: kind, address: address)
     }
 
-    func testEachOfTheTenKindsHasItsOneAction() {
+    func testEachKindHasItsOneAction() {
         let expected: [LoadFailure.Kind: LoadFailure.Action] = [
             .offline: .retry, .hostNotFound: .retry, .timedOut: .retry, .cannotConnect: .retry, .connectionLost: .retry, .secureConnection: .goBack,
             .other: .retry, .processEnded: .retry, .badAddress: .editAddress, .certificate: .goBack, .tooManyRedirects: .eraseSiteData,
