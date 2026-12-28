@@ -30,11 +30,17 @@ export const refuseCheck = (): boolean => false
 /** No local file is read on a session whose window is gone; what goes to the network is left to end by itself. */
 export const refuseLocalFiles = (details: { url: string }, callback: (response: { cancel: boolean }) => void): void => callback({ cancel: /^file:/i.test(details.url) })
 
+/** The two handlers of an Electron `Session` that decide what a page gets. */
+export interface GuardedSession {
+  setPermissionRequestHandler(handler: typeof refuseRequest): void
+  setPermissionCheckHandler(handler: (contents: unknown, permission: string) => boolean): void
+}
+
 /**
  * The sessions of Lucium's own pages (the interface, the view of a shared window): a page that needs nothing is given nothing, whatever a script
  * injected in it asks for. `allowed` is what the page does need, on top of the permissions no page is ever asked about.
  */
-export function guardOwnSession(ses: Pick<HookedSession, 'setPermissionRequestHandler' | 'setPermissionCheckHandler'>, allowed: readonly string[] = []): void {
+export function guardOwnSession(ses: GuardedSession, allowed: readonly string[] = []): void {
   const granted = (permission: string): boolean => GRANTED_PERMISSIONS.has(permission) || allowed.includes(permission)
   ses.setPermissionRequestHandler((_contents, permission, callback) => callback(granted(permission)))
   ses.setPermissionCheckHandler((_contents, permission) => granted(permission))
