@@ -41,6 +41,7 @@ export async function smokeSurface({ browser, store, engine, little, win }: Smok
   const results = new Map<string, ProbeResult>()
   const guard = new Map<string, ProbeResult>()
   const warnings: string[] = []
+  const guardStarts: unknown[] = []
   const commandsSeen: string[] = []
   engine.onExtensionConsole((entry) => {
     if (entry.message.startsWith('SURFACE_RESULT ')) {
@@ -49,6 +50,7 @@ export async function smokeSurface({ browser, store, engine, little, win }: Smok
     } else if (entry.message.startsWith('SHIM_GUARD ')) {
       const result = JSON.parse(entry.message.slice('SHIM_GUARD '.length)) as ProbeResult
       guard.set(result.name, result)
+      if (result.name === 'started') guardStarts.push(result.value)
     } else if (entry.message.startsWith('SURFACE_COMMAND ')) commandsSeen.push(entry.message.slice('SURFACE_COMMAND '.length))
     else warnings.push(`${entry.level}: ${entry.message.slice(0, 300)}`)
   })
@@ -297,7 +299,10 @@ export async function smokeSurface({ browser, store, engine, little, win }: Smok
   // (The extension library defines chrome.downloads for everyone, inert: Lucium's preload keeps it from existing without the permission, and the bridge below refuses the real one.)
   check('an extension without permissions does not even see the APIs Lucium defines', JSON.stringify(guard.get('namespaces')?.value) === JSON.stringify({ sidePanel: 'undefined', tabGroups: 'undefined', debugger: 'undefined', identity: 'undefined', tabsGroup: 'undefined', tabsCapture: 'function', connectNative: 'undefined', downloadsDownload: 'undefined' }), JSON.stringify(guard.get('namespaces')))
   for (const name of ['debugger', 'tabGroups', 'tabs.group', 'tabs.captureVisibleTab', 'sidePanel', 'identity', 'nativeMessaging', 'downloads', 'unknown api']) {
-    check(`and the bridge refuses it ${name} when it calls it directly`, guard.get(name)?.ok === true, JSON.stringify(guard.get(name)))
+    // With no answer, the detail says how far the walk of the probe went, and why it may have stopped: `waiting` names a call a live worker
+    // never got an answer to, `starts` the workers started during the suite, `workers` those still running.
+    const answer = guard.get(name) ?? { answered: false, lastTried: guard.get('trying')?.value, waiting: guard.get('waiting')?.value, starts: guardStarts, done: guard.has('done'), fatal: guard.get('fatal')?.value, workers: engine.runningExtensionWorkers() }
+    check(`and the bridge refuses it ${name} when it calls it directly`, guard.get(name)?.ok === true, JSON.stringify(answer))
   }
 
   // A second profile: the tab and the group of the first are out of reach of its extension.
