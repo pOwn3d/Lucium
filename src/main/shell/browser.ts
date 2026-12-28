@@ -24,7 +24,7 @@ import { followWindowFocus } from './window-focus'
 import { parseDropTarget } from '@shared/dnd'
 import { DRAG_TTL_MS, tabsToDrag } from '@shared/tab-drag'
 import { MAIN_WINDOW_KEY, tabsOfEverySpace } from '@shared/window-tabs'
-import { redactForLock, redactSnapshotForLock, runtimeOfTabs } from '@shared/lock'
+import { redactForLock, redactSnapshotForLock, reminderNotificationBody, runtimeOfTabs } from '@shared/lock'
 import { lockedWindowView } from '@shared/private-lock'
 import { isBlockingExempt } from '@shared/blocker'
 import { privateStanding } from '@shared/private-route'
@@ -379,7 +379,9 @@ export class Browser extends BrowserLayout {
         clearTimer: (timer) => clearTimeout(timer as NodeJS.Timeout),
         notify: (reminder) => {
           if (!Notification.isSupported()) return
-          new Notification({ title: t('reminder.onglet-rappele'), body: reminder.title, silent: false }).show()
+          const lock = getLockService()
+          const body = reminderNotificationBody(reminder, { appLocked: lock?.isAppLocked() === true, lockedSpaces: lock?.lockedSpaces() ?? [] })
+          new Notification({ title: t('reminder.onglet-rappele'), body, silent: false }).show()
         },
         fire: () => this.dispatch({ type: 'reminder/fire' })
       })

@@ -13,6 +13,7 @@
 // - A file is hostile input: the cost it asks for is bounded before any key is derived (SCRYPT_LIMITS), the sizes too, every field is checked.
 // The passphrase is never logged, stored or put in an error message.
 
+import { isTrivialPhrase } from '../shared/weak-phrase'
 import { createCipheriv, createDecipheriv, createHmac, randomBytes, scrypt, timingSafeEqual } from 'node:crypto'
 import { t } from '@shared/i18n'
 import { isRecord } from '@shared/record'
@@ -35,7 +36,7 @@ export const SCRYPT_DEFAULT: ScryptParams = { N: 2 ** 17, r: 8, p: 1 }
  */
 export const SCRYPT_LIMITS = { minN: 2 ** 14, maxN: 2 ** 18, maxR: 16, maxP: 4, maxMemory: 256 * 1024 * 1024, maxWork: 2 ** 22 } as const
 
-export const PASSPHRASE_MIN = 8
+export const PASSPHRASE_MIN = 12
 export const PASSPHRASE_MAX = 1024
 /** A file larger than this is not an export of this application (the state is a few megabytes at most). */
 export const EXPORT_FILE_MAX = 64 * 1024 * 1024
@@ -47,7 +48,7 @@ const KEY_BYTES = 32
 const PAD_FLOOR = 4096
 const LENGTH_BYTES = 4
 
-export type ExportCryptoErrorKind = 'weak-passphrase' | 'not-an-export' | 'unsupported' | 'too-costly' | 'wrong-passphrase' | 'tampered' | 'too-large'
+export type ExportCryptoErrorKind = 'weak-passphrase' | 'common-passphrase' | 'not-an-export' | 'unsupported' | 'too-costly' | 'wrong-passphrase' | 'tampered' | 'too-large'
 
 /** An error with a kind the interface turns into a sentence (`exportErrorMessage`); its `message` never holds the passphrase. */
 export class ExportCryptoError extends Error {
@@ -63,6 +64,8 @@ export function exportErrorMessage(error: unknown): string {
   switch (error.kind) {
     case 'weak-passphrase':
       return t('export-crypto.la-phrase-secrete-doit-faire-au-moins', { PASSPHRASE_MIN })
+    case 'common-passphrase':
+      return t('passwords.la-phrase-est-trop-courante')
     case 'not-an-export':
       return t('export-crypto.ce-fichier-n-est-pas-une-exportation-chiffree-d')
     case 'unsupported':
@@ -204,6 +207,7 @@ export interface EncryptOptions {
 /** The text of the encrypted file for `plain`. Throws `ExportCryptoError('weak-passphrase')` for a passphrase that is too short. */
 export async function encryptExport(plain: string, passphrase: string, options: EncryptOptions = {}): Promise<string> {
   checkPassphrase(passphrase)
+  if (isTrivialPhrase(passphrase)) throw new ExportCryptoError('common-passphrase', 'passphrase too common')
   const params = options.params ?? SCRYPT_DEFAULT
   if (!paramsAllowed(params)) throw new ExportCryptoError('too-costly', 'key derivation parameters out of bounds')
   const random = options.random ?? randomBytes

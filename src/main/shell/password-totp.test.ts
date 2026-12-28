@@ -44,6 +44,11 @@ class FakeClipboard implements ClipboardPort {
     this.writes++
     this.text = text
   })
+  concealed: string[] = []
+  writeSecret = async (text: string): Promise<void> => {
+    await this.writeText(text)
+    this.concealed.push(text)
+  }
   clear = vi.fn(() => {
     this.text = ''
   })
@@ -235,6 +240,7 @@ describe('copying the code', () => {
     const reply = await ask({ kind: 'totp-copy', id: id() })
     expect(reply).toMatchObject({ ok: true, message: t('pwd.totp-copie', { seconds: PASSWORD_LIMITS.clipboardClearMs / 1000 }) })
     expect(clipboard.text).toBe('94287082')
+    expect(clipboard.concealed).toEqual(['94287082'])
     expect(everything(reply)).not.toContain('94287082')
     await vi.advanceTimersByTimeAsync(PASSWORD_LIMITS.clipboardClearMs - 1)
     expect(clipboard.text).toBe('94287082')

@@ -9,7 +9,7 @@ import { Check, MoreText, Row } from './settings-parts'
 import { t } from '@shared/i18n'
 import { passphraseProblem } from '@shared/ui-logic'
 
-const MIN = 8
+const MIN = 12
 
 /** `leading`: the button that shares the row with "Exporter les données" (the two stand side by side). */
 export function ExportData({ leading }: { leading?: ReactNode } = {}) {

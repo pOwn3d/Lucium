@@ -104,6 +104,7 @@ class FakeFiles implements PasswordFiles {
     this.written.push({ path, text })
     writePrivateFile(path, text)
   }
+  offerToTrash = vi.fn(async (_path: string) => false)
 }
 
 function setup(patch: Partial<ReturnType<typeof defaultSettings>> = { passwordManager: true }, file = 'passwords.vault'): Setup {
@@ -966,6 +967,14 @@ describe('files', () => {
     expect(s.vault.secret(idOf(s, SITE))?.password).toBe('ALREADY-THERE')
     expect(s.files.readText).toHaveBeenCalledWith('/chosen/file.csv', 4 * 1024 * 1024)
     expect(everything(reply)).not.toContain(SECRET)
+    expect(s.files.offerToTrash).toHaveBeenCalledWith('/chosen/file.csv')
+    s.files.offerToTrash.mockResolvedValueOnce(true)
+    expect((await ask(s, new FakeWindow(), { kind: 'import-csv' })).message).toContain('à la corbeille')
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+    s.files.offerToTrash.mockRejectedValueOnce(new Error('/chosen/file.csv'))
+    expect((await ask(s, new FakeWindow(), { kind: 'import-csv' })).message).toMatch(/Supprimez maintenant le fichier CSV/)
+    expect(logged.mock.calls.flat().join(' ')).not.toContain('/chosen')
+    logged.mockRestore()
   })
 
   it('does nothing when the dialog is cancelled, refuses a file that cannot be read, and a CSV that is not one', async () => {

@@ -88,7 +88,7 @@ describe('exporting a space', () => {
     third.askPassphrase.mockResolvedValue('courte')
     await exportSpace(third.browser, third.store, {} as never, work)
     expect(dialog.showSaveDialog).not.toHaveBeenCalled()
-    expect(dialog.showErrorBox).toHaveBeenCalledWith(t('space-transfer.exportation-impossible'), expect.stringContaining('8'))
+    expect(dialog.showErrorBox).toHaveBeenCalledWith(t('space-transfer.exportation-impossible'), expect.stringContaining('12'))
   })
 
   it('refuses a locked space before any box is shown, and says why', async () => {
