@@ -470,3 +470,22 @@ describe('software rendering in main()', () => {
     expect(source).toContain('restart: quitRestart,')
   })
 })
+
+// Contract: what the guard forgets is tested in sync/state-guard.test.ts; here, that the entry point (which needs Electron, so its source is read) calls it
+// on the state just read, before anything that exchanges it, and that both ways out, the iPhone session and the folder of the Macs, obey its answer.
+describe('the guard of the sync memory at launch', () => {
+  it('is called after the state is read and before the sync services, which follow its answer', () => {
+    const source = readFileSync(new URL('./index.ts', import.meta.url), 'utf8')
+    const at = (text: string): number => {
+      expect(source).toContain(text)
+      return source.indexOf(text)
+    }
+    const read = at('const loadedState = readState(statePath, ')
+    const guard = at("const syncGuard = guardSyncMemory({ userData: app.getPath('userData'), store: syncStore, statePath, loaded: loadedState })")
+    expect(guard).toBeGreaterThan(read)
+    expect(at('createSyncService({')).toBeGreaterThan(guard)
+    expect(at('createMacFolderSync({')).toBeGreaterThan(guard)
+    expect(source).toMatch(/createSyncService\(\{(?:(?!\}\)\n)[\s\S])*?\.\.\.\(syncGuard\.run \? \{ session: /)
+    expect(source).toMatch(/createMacFolderSync\(\{[^\n]*stateHeld: !syncGuard\.run \}\)/)
+  })
+})
