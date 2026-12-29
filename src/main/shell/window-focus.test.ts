@@ -19,7 +19,13 @@ class FakeSidebar extends EventEmitter {
 
 class FakeWindow extends EventEmitter {
   focused = true
+  destroyed = false
+  isDestroyed(): boolean {
+    return this.destroyed
+  }
+  // As Electron: a destroyed window throws.
   isFocused(): boolean {
+    if (this.destroyed) throw new TypeError('Object has been destroyed')
     return this.focused
   }
 }
@@ -57,5 +63,14 @@ describe('the focus of a window, told to its sidebars', () => {
     sidebar.destroyed = true
     win.emit('focus')
     expect(sidebar.sent).toHaveLength(2)
+  })
+
+  it('tells nothing, and does not throw, when a sidebar finishes loading after its window is destroyed', () => {
+    const win = new FakeWindow()
+    const sidebar = new FakeSidebar()
+    followWindowFocus(win, () => [sidebar])(sidebar)
+    win.destroyed = true
+    expect(() => sidebar.emit('did-finish-load')).not.toThrow()
+    expect(sidebar.sent).toEqual([])
   })
 })

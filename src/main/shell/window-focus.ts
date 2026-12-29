@@ -13,6 +13,7 @@ export interface FocusSidebar {
 
 /** What is used of the window. */
 export interface FocusWindow {
+  isDestroyed(): boolean
   isFocused(): boolean
   on(event: 'focus' | 'blur', listener: () => void): unknown
 }
@@ -31,5 +32,9 @@ export function followWindowFocus(win: FocusWindow, sidebars: () => readonly (Fo
   win.on('blur', () => {
     for (const sidebar of sidebars()) tell(sidebar, false)
   })
-  return (sidebar) => void sidebar.on('did-finish-load', () => tell(sidebar, win.isFocused()))
+  // A sidebar can finish loading after its window is gone, and a destroyed window throws on any read.
+  return (sidebar) =>
+    void sidebar.on('did-finish-load', () => {
+      if (!win.isDestroyed()) tell(sidebar, win.isFocused())
+    })
 }
