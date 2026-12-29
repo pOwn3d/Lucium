@@ -30,8 +30,11 @@ struct SpacePastille: View {
     let colors: [Color]
     var size: CGFloat = 36
     var selected = false
+    /// The pastille grows with the text, as far as the other icons of the bars do (`IconView`: 1.5 times).
+    @ScaledMetric(relativeTo: .body) private var factor: CGFloat = 1
 
     var body: some View {
+        let size = size * min(factor, 1.5)
         Text(space.emoji)
             .font(.system(size: size * 0.5))
             .frame(width: size, height: size)

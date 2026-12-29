@@ -63,11 +63,12 @@ struct StartView: View {
         Button { model.commandBarShown = true } label: {
             HStack(spacing: 10) {
                 IconView(.search, size: 18).foregroundStyle(.tintedSecondaryText)
-                Text("bar.address.placeholder")
+                // As many lines as it takes: the hint is never cut, whatever the size of the text.
+                WholeWords("bar.address.placeholder")
                     .font(.body)
                     .foregroundStyle(.tintedSecondaryText)
                     .multilineTextAlignment(.leading)
-                    .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
+                    .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 14)

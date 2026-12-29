@@ -102,7 +102,9 @@ struct BottomBar: View {
             .foregroundStyle(.fieldHint)
             .accessibilityLabel(Text(model.isLoading ? "bar.stop" : "bar.reload"))
         }
-        .frame(height: 44)
+        // 44 points at least, and as tall as its line at the largest sizes.
+        .frame(minHeight: 44)
+        .fixedSize(horizontal: false, vertical: true)
         .background(.fill.tertiary, in: RoundedRectangle(cornerRadius: Radius.l, style: .continuous))
         .contextMenu {
             CopyAddressButton(model: model)
@@ -174,7 +176,13 @@ struct AddressLabel: View {
                 if words { Text("bar.insecure").foregroundStyle(Color.danger).fixedSize() }
             }
             if model.host.isEmpty {
-                Text("bar.address.placeholder").foregroundStyle(.fieldHint)
+                // The whole hint when the pill has the room for it, one word otherwise: never cut in the middle. VoiceOver reads the whole one
+                // (the label of the button).
+                ViewThatFits(in: .horizontal) {
+                    Text("bar.address.placeholder").fixedSize()
+                    Text("bar.address.short").minimumScaleFactor(0.5)
+                }
+                .foregroundStyle(.fieldHint)
             } else {
                 // At the largest sizes the name shrinks to stay whole before it is cut.
                 Text(verbatim: model.host).truncationMode(.head).minimumScaleFactor(typeSize.isAccessibilitySize ? 0.5 : 1)
