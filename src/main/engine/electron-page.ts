@@ -480,6 +480,8 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
     })
     wc.on('login', (e, details, info, callback) => {
       e.preventDefault()
+      // HTTPS first: a site that asks for a login has answered, so its upgrade never goes back to http from here (see HttpsUpgrades.loginAsked).
+      if (!info.isProxy) upgrades.loginAsked(wc.id, details.url, mainNavigation.current())
       const ask = events.authenticate
       if (!ask) return callback()
       const request = { url: details.url, isRequestForNavigation: details.isRequestForNavigation, isProxy: info.isProxy }

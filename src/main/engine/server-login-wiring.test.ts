@@ -4,6 +4,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { constructEngine, world } from './engine-constructed.test-support'
 import { listenerLogins } from './extension-net'
+import type { HttpsUpgrades } from './https-upgrade'
 
 vi.mock('electron', async () => (await import('./engine-constructed.test-support')).engineElectron())
 vi.mock('electron-chrome-extensions', () => ({ ElectronChromeExtensions: { fromSession: () => undefined, handleCRXProtocol: () => undefined } }))
@@ -45,6 +46,21 @@ describe('a server login with no tab', () => {
     expect(await ask(popup(mine, undefined, 1))).toEqual(nothing)
     // Still held: none of the above took it.
     expect(listenerLogins.take(mine, URL_OF_SERVER, Date.now())).toEqual(given)
+  })
+})
+
+// A popup has no `login` listener of its own, and is upgraded to https like a tab: the listener of the application tells HTTPS first.
+describe('a server login of a popup HTTPS first is upgrading', () => {
+  const HTTP = 'http://vault.example/api'
+
+  it('ends the wait of the upgrade, so the popup is not sent back to http; the login of a proxy does not', async () => {
+    const engine = (await constructEngine()) as unknown as { upgrades: HttpsUpgrades }
+    for (const [id, isProxy, kind] of [[11, false, 'none'], [12, true, 'fell-back']] as const) {
+      engine.upgrades.attach(id, { navigate: vi.fn(), isLoading: () => true, stop: vi.fn(), fellBack: vi.fn() })
+      expect(engine.upgrades.upgrade(id, HTTP)).toBe(URL_OF_SERVER)
+      await ask({ ...popup({}, URL_OF_SERVER), id }, { isProxy })
+      expect(engine.upgrades.failed(id, URL_OF_SERVER, -379)).toEqual({ kind })
+    }
   })
 })
 

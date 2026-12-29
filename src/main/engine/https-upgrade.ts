@@ -115,6 +115,19 @@ export class HttpsUpgrades {
   }
 
   /**
+   * A server asked page `id` for a login at `url`: over https, it has answered, and the person may take longer than the delay to type. The wait ends
+   * and nothing goes back to http by itself from there, where the password would travel in clear. It counts for the host of the upgraded address, and
+   * for `navigation`, where the main frame's own navigation was redirected. Never for the login of a proxy (not the site's answer): the caller keeps it out.
+   */
+  loginAsked(id: number, url: string, navigation: string | null = null): void {
+    const pending = this.pending.get(id)
+    if (!pending || pending.only === true || !url.startsWith('https:')) return
+    const host = urlHostname(url)
+    if (host !== urlHostname(pending.https) && (navigation === null || host !== urlHostname(navigation))) return
+    this.clearPending(id)
+  }
+
+  /**
    * A main-frame load failed. When it is the upgraded one that did, the page goes back to the http address (`fell-back`): the failure is not
    * shown. A certificate the upgraded load was refused (`certificate`) is shown instead (`refused`, with the http address the page may offer).
    * Anything else (another address, a cancelled load) is `none`.
