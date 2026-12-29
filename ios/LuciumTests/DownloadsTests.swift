@@ -319,6 +319,7 @@ final class DownloadsTests: BrowserCoreTestCase {
         let lock = LockController(authenticator: Owner(), file: file)
         let model = BrowserModel.launch(directory: directory.appending(path: "files"), lock: lock, embeddedLists: { nil }, downloadsDirectory: downloadsDirectory)
         await model.prepare()
+        model.downloads.ask = { _ in true }  // as in `makeDownloadsModel`: with nobody to answer, no byte ever comes in
         return (model, lock)
     }
 
