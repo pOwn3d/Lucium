@@ -90,16 +90,21 @@ describe('the place of the address', () => {
     expect(source).not.toMatch(/hostOf\(state\.url\) \|\| state\.title/)
   })
 
-  it('starts the field with the button of the site (the shield, or the warning of a page that is not secure), and ends it with the zoom and the copy button', () => {
+  // The chef's request (LUC-1133): the shield is the last thing of the field. The warning of a page that is not secure stays before the address.
+  it('ends the field with the shield, after the zoom and the copy button, and starts it with the warning of a page that is not secure', () => {
+    const SITE = 'class="tb-button tb-control"'
     const https = bar(tabOn('https://exemple.fr/'), false, '125 %')
     expect(https).not.toContain('tb-conn')
-    expect(https.indexOf('class="tb-button tb-control"')).toBeGreaterThan(https.indexOf('tb-address-inner'))
-    expect(https.indexOf('class="tb-button tb-control"')).toBeLessThan(https.indexOf('class="tb-url"'))
+    expect(https.split(SITE)).toHaveLength(2)
     // The zoom is in the field, before the copy button, and no more in the group of the buttons after the field.
     expect(https.indexOf('class="tb-zoom"')).toBeGreaterThan(https.indexOf('class="tb-url"'))
     expect(https.indexOf('class="tb-zoom"')).toBeLessThan(https.indexOf('class="tb-link"'))
-    expect(https.indexOf('class="tb-link"')).toBeLessThan(https.indexOf('class="tb-right"'))
-    expect(bar(tabOn('http://nas.local/'))).toContain('<span class="tb-conn warning" aria-hidden="true">')
+    expect(https.indexOf(SITE)).toBeGreaterThan(https.indexOf('class="tb-link"'))
+    expect(https.indexOf(SITE)).toBeLessThan(https.indexOf('class="tb-right"'))
+    const http = bar(tabOn('http://nas.local/'))
+    expect(http).toContain('<span class="tb-conn warning" aria-hidden="true">')
+    expect(http.split(SITE)).toHaveLength(2)
+    expect(http.indexOf(SITE)).toBeLessThan(http.indexOf('class="tb-url"'))
     for (const url of ['about:blank', 'file:///Users/moi/page.html', 'http://localhost:3000/']) expect(bar(tabOn(url)), url).not.toContain('tb-conn')
   })
 

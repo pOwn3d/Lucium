@@ -9,7 +9,7 @@ import type { DownloadInfo, RuntimeState, TabItem } from '@shared/model'
 import { createInitialState } from '@shared/sidebar'
 import { defaultTheme } from '@shared/theme'
 import { defaultToolbarLayout, showButton, type ToolbarLayout } from '@shared/toolbar-layout'
-import { button, click, mount, type Mounted } from './dom.test-support'
+import { click, mount, type Mounted } from './dom.test-support'
 
 const holder = vi.hoisted(() => ({ snapshot: null as unknown, opened: [] as unknown[], dispatched: [] as unknown[] }))
 vi.mock('./api', () => ({ api: () => ({ openOverlay: (request: unknown) => void holder.opened.push(request), dispatch: (action: unknown) => void holder.dispatched.push(action), nav: () => undefined, showMenu: () => undefined }), useSnapshot: () => holder.snapshot }))
@@ -50,12 +50,12 @@ afterEach(() => {
 describe('the bar as it comes', () => {
   it('has navigation, the address with the button of the site, extensions and « ⋯ », and nothing else', () => {
     const container = bar()
-    expect(names(container)).toEqual([t('toolbar.precedent'), t('toolbar.suivant'), t('toolbar.actualiser'), t('toolbar.infos-et-reglages-du-site'), t('toolbar.modify-address', { host: 'a.example' }), t('sidebar.ajouter-aux-favoris'), t('toolbar.copier-l-adresse'), t('toolbar.extensions'), t('toolbar.plus-d-actions')])
+    expect(names(container)).toEqual([t('toolbar.precedent'), t('toolbar.suivant'), t('toolbar.actualiser'), t('toolbar.modify-address', { host: 'a.example' }), t('sidebar.ajouter-aux-favoris'), t('toolbar.copier-l-adresse'), t('toolbar.infos-et-reglages-du-site'), t('toolbar.extensions'), t('toolbar.plus-d-actions')])
   })
 
   it('puts the button of the site inside the field of the address, where it opens the panel of the site', async () => {
     const container = bar()
-    const site = button(container.querySelector('.tb-address-inner')!, '')
+    const site = container.querySelector<HTMLElement>('.tb-address-inner > .tb-control:last-child')!
     expect(site.getAttribute('aria-label')).toBe(t('toolbar.infos-et-reglages-du-site'))
     await click(site)
     expect(holder.opened).toEqual([{ panel: 'site' }])
