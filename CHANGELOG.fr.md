@@ -2,6 +2,193 @@
 
 Les changements visibles de Lucium, en français. C'est ce texte que la feuille « Nouveautés » de l'application montre quand l'interface est en français ; la référence est [CHANGELOG.md](CHANGELOG.md), en anglais, publié avec chaque version. Chaque ligne a son équivalent anglais, avec un titre en gras suivi de deux-points. Une pull request n’écrit pas ici : elle ajoute ses lignes dans [changelog.d/](changelog.d/README.md), un fichier par changement, assemblés à la sortie.
 
+## [1.1.31] - 2026-12-29
+
+Les corrections d’un audit complet : la barre d’adresse, les autorisations des sites, les scripts, les espaces importés et les extensions sont mieux protégés. Un nouveau profil commence avec l’avertissement des sites dangereux et le blocage des cookies tiers. Un onglet qui garde un texte non envoyé ne se ferme plus sans demander, et les menus, les Réglages et le champ d’adresse sont plus simples. Le moteur reste Electron 45.5.0 : les correctifs de sécurité de Chromium parus depuis le 24 novembre 2026 n’y sont pas.
+
+### Ajouts
+
+- **Ouvrir un fichier** : Fichier › Ouvrir un fichier… (⌘O, Ctrl+O) ouvre dans un onglet une page ou un document du disque.
+- **Favori depuis le menu** : Page › Ajouter aux favoris fait ce que faisait le clic droit d’un onglet.
+- **Copie quotidienne** : Lucium garde les cinq dernières copies entières de vos données (favoris, signets, Retouches et réglages compris).
+- **Journal des erreurs gardé sur la machine** : après un plantage, « Signaler un problème… » peut dire à quel endroit du code les erreurs des lancements précédents sont arrivées. Ni message, ni adresse, rien pendant une fenêtre privée ; rien n'est envoyé, et « Tout effacer » le supprime.
+- **Lucium pour iPhone et iPad** : connexion aux pages protégées par mot de passe, menu sur les liens, impression, tirer pour recharger, effacement des données de navigation, et de nouveaux interrupteurs : l’avertissement contre les sites frauduleux (allumé au départ), la position et les liens dans les applications (éteints).
+- **Aide quand Lucium ne démarre pas** : après deux lancements de suite qui n'ont pas atteint une fenêtre, Lucium demande avant de rien charger et propose de démarrer sans extensions.
+- **Ouvert depuis l'image disque** : Lucium le dit et propose de se déplacer dans le dossier Applications, au lieu d'échouer à sa première mise à jour.
+- **Retenir les sites effacés** (Réglages › Vie privée et sécurité) : la liste « Récents » de la feuille « Effacer les données du site » a son interrupteur. Il est éteint dans un profil neuf et reste allumé dans un profil existant ; l’éteindre vide la liste, et « Rétablir » ne touche donc pas à cet interrupteur.
+- **Les vidéos protégées se désactivent** (Vie privée et sécurité, version DRM) : à partir du lancement suivant, le service de composants du moteur, nommé dans les réglages, n’est plus contacté ; Netflix et les services du même genre ne lisent alors plus. Éteint sur un profil neuf, qui est interrogé au premier lancement ; un profil existant ne change pas.
+- **Synchronisation par un dossier** : un interrupteur, désactivé par défaut, garde la phrase secrète et le code scellés par le trousseau, pour ne plus les ressaisir après un lancement ou un verrouillage.
+- **Précédent et Suivant après une relance** : chaque onglet retrouve les pages situées derrière et devant lui. Elles sont écrites sur votre ordinateur seulement, jamais depuis une fenêtre ou un onglet privé, et effacer l'historique les efface aussi.
+- **Mises à jour sans clic** : un nouvel interrupteur, éteint par défaut, sous la recherche automatique (macOS, Windows, AppImage) : la version trouvée est téléchargée, vérifiée, puis installée à la fermeture de Lucium.
+- **Téléchargements** : La liste reste d’un lancement à l’autre. Rien des fenêtres privées n’y est gardé.
+- **Favoris** : Une étoile dans le champ d’adresse garde la page, en un clic. Aussi dans la barre de commandes.
+- **Raccourcis** : Réglages › Clavier et souris propose ceux des autres navigateurs : ⌘S enregistre la page, ⌘D l’ajoute aux favoris.
+- **Icône de Lucium** : Son clic droit propose une nouvelle fenêtre, privée ou non, sous Windows et Linux.
+- **Onglets récents** : ⌃Tab et ⌃⇧Tab figurent dans le menu Onglets.
+- **Gestionnaire de tâches** : Vous pouvez recharger ou désactiver une extension trop gourmande.
+- **Premier lancement** : « La fenêtre en 4 repères » présente la barre latérale et la barre de commandes. Aussi dans Aide.
+- **Import** : Le navigateur du Mac est proposé à l’accueil, avec l’accès qu’il demande. Un CSV de mots de passe s’y importe aussi.
+- **Autorisations** : Une page les range par site : cherchez, changez une réponse, ou oubliez tout un site.
+
+### Changements
+
+- **Mises à jour sous Windows et Linux** : Sous Windows et Linux, À propos de Lucium invite désormais à vérifier à la main si une version plus récente existe, et indique le jour où votre copie a été construite.
+- **Touches de Windows et Linux** : Alt+Gauche et Alt+Droite, F5, Ctrl+H, Ctrl+J, Ctrl+Maj+Suppr, Alt+D, Ctrl+Page préc. et suiv. et les boutons latéraux de la souris répondent, Ctrl+Maj+I ouvre les outils de développement, et « Quitter et garder les fenêtres » est Ctrl+Alt+Maj+Q sous Windows.
+- **Menus et boîtes** : les entrées d’orthographe et de substitutions jamais disponibles ont disparu, et les boîtes du système placent « Annuler » du même côté.
+- **Sans garantie** : la fenêtre À propos dit que Lucium est fourni sans garantie, comme le prévoit la GPL.
+- **Réglages et accueil** : « Effacer une période de l’historique » demande confirmation ; le premier archivage automatique dit où sont allés les onglets et l’accueil en montre le délai.
+- **Mots de passe, sites et verrou** : un bouton ouvre le coffre de mots de passe ; une autorisation de site se change sur sa ligne ; l’écran de verrouillage dit quoi faire si la phrase est oubliée ; la demande d’accès distingue la caméra du micro.
+- **Import CSV** : Lucium propose de mettre le fichier importé à la corbeille.
+- **Tout effacer** : l’archive des onglets fermés est désormais effacée aussi, et les copies de sauvegarde perdent leurs onglets et leur archive : elles ne peuvent plus les restaurer. Les sessions enregistrées et les espaces mis de côté restent.
+- **Sites dangereux** : l’avertissement est désormais activé pour un nouveau profil ; il compare les adresses sur votre ordinateur, sans aucune connexion. Un profil existant garde son réglage.
+- **Premier lancement** : un profil neuf choisit, interrupteurs éteints, de lire les vidéos protégées (ce qui demande un module à son éditeur) et de mettre à jour ses extensions sans clic ; rien ne part avant la réponse.
+- **Champ d’adresse** : il prend désormais toute la largeur de la barre d’outils en permanence, même pour une adresse sans chemin.
+- **Aide › Premiers pas** : ouvre maintenant une page d’aide lisible dans un onglet, avec son sommaire à gauche, au lieu du fichier README brut dans une autre application.
+- **Téléchargements sur iPhone et iPad** : Lucium demande avant de télécharger un fichier, et garde sa liste d’un lancement à l’autre.
+- **Résumé de page sur cet ordinateur seulement** : le texte d’une page ne part plus vers l’Ollama d’un autre ordinateur de votre réseau. Si vous en aviez réglé un, Ollama est éteint et l’adresse redevient celle de cet ordinateur : rallumez-le dans les Réglages.
+- **Les icônes des sites ne sont plus redemandées à chaque lancement.** Lucium les garde dans le profil : un site dont l’onglet dort n’apprend plus que Lucium démarre. La copie part avec les données du site, et avec l’historique si rien ne l’affiche. Sans copie, l’onglet montre une lettre.
+- **Effacer un site peut aussi oublier vos choix pour lui** : la feuille « Effacer les données du site » a une case « Réglages du site » (zoom, autorisations, celles des conteneurs comprises, langue, blocage…), cochée dans un profil neuf seulement. « Tout effacer » l’a aussi, quand tous les profils sont effacés. Sans la feuille, ces réglages restent.
+- **Cookies tiers** : la protection « Renforcée » les bloque désormais, donc un nouveau profil aussi. Ajoutez une exception si une connexion ou un lecteur en a besoin. Un profil existant garde son réglage ; s’il était à « Renforcée » ou « Stricte », son niveau s’affiche « Personnalisé » jusqu’à un nouveau choix.
+- **Vidéos et musique protégées sous Windows et Linux** : Sous Windows et Linux, quand une page demande une lecture protégée (Netflix, Spotify, Prime Video…), Lucium dit désormais une fois que cette version ne la lit pas, et propose d’ouvrir la page dans un autre navigateur.
+- **Bouclier** : il se trouve désormais tout à droite du champ d’adresse, après les autres icônes ; sur une page non sécurisée, l’avertissement reste avant l’adresse.
+- **Champ d’adresse** : le bouclier reste entier à toute largeur du champ, en navigation privée, page zoomée ou extensions épinglées comprises ; les autres icônes lui cèdent la place. En densité compacte ou aérée, « Non sécurisé » ne déborde plus sur l’adresse.
+- **Synchronisation** : au premier lancement, dans les réglages et dans le README, Lucium dit ce qu’elle ne porte pas (historique, mots de passe, cookies et sessions, signets de la bibliothèque, « Lire plus tard »).
+- **Mots de passe** : L’avis enregistre en un clic, ou « Jamais pour ce site ». Une clé reste 3 minutes dans l’adresse.
+- **Barre latérale** : Le premier ⌘S dit comment la faire revenir. Sans favori, une bande explique où ils iront.
+- **Liste de lecture** : La liste a un seul nom ; « Lire plus tard » y range une page.
+- **Import** : À la fin, Lucium dit où retrouver vos signets et les quatre façons de garder une page.
+- **Boutons** : Ils ont le même aspect dans les panneaux, les Réglages et À propos.
+- **Mini-fenêtre** : Elle suit le thème clair ou sombre, avec son choix d’espace et ses téléchargements.
+- **Fermer un onglet** : Un geste, un mot : « Fermer » range l'onglet dans l'archive, d'où il se rouvre. La paire « Archiver » et « Fermer » disparaît.
+- **Avis d'un onglet fermé** : Il s'affiche une fois par session au lieu de chaque ⌘W.
+- **Noms** : Le code de verrouillage, le mot de passe principal du coffre et le mot de passe d'un fichier chiffré ont chacun leur nom, partout.
+- **Menus** : Dix menus au lieu de douze, sans action en double. Les espaces sont dans Onglets, les outils dans Page.
+- **Importer et exporter** : Tout ce qui entre ou sort des données est réuni dans Fichier.
+- **Raccourcis sous Windows** : « Annoter » passe à Ctrl+Alt+Maj+M, car AltGr+M écrit un caractère sur certains claviers.
+- **Pied de la barre latérale** : Un bouton « Bibliothèque » réunit l’archive, l’historique, la liste de lecture et les fichiers.
+- **Info-bulles** : La même partout, immédiate au clavier. Elle montre aussi les titres coupés.
+- **Supprimer un espace** : D’où que vous le fassiez, vous avez huit secondes pour annuler.
+- **Téléchargements** : Un clic sur le nom d’un fichier terminé l’ouvre.
+- **Petites fenêtres** : La fenêtre descend à 480 pixels de large. « Déplier la barre » fait alors glisser la barre par-dessus la page.
+- **Vie privée** : La page s’ouvre sur un sommaire et « Effacer les données… ». Les mots de passe ont leur page.
+- **Aides des Réglages** : Quelques phrases courtes, sans jargon. Le détail est dans la documentation.
+- **Barre des menus sous Windows** : les menus sont désormais dans une barre centrée en haut de la fenêtre, à côté des boutons du système ; un réglage ramène le bouton Menu.
+
+### Corrections
+
+- **Archivage automatique** : un onglet qui retient quelque chose (texte saisi et non envoyé, son, appel, téléchargement, page qui demande confirmation au départ, onglet gardé éveillé) n’est plus fermé, et le délai court depuis que vous avez quitté l’onglet, non depuis que vous l’avez sélectionné.
+- **Nom d’attente** : un téléchargement s’écrit sous un nom d’attente (`.lcpart`) et prend le sien une fois entier.
+- **Téléchargements non demandés** : le deuxième téléchargement qu’un site lance sans clic pose d’abord la question.
+- **Windows et Linux** : davantage de types qui s’exécutent ou s’installent font l’objet d’une question avant enregistrement, et ne sont jamais ouverts d’eux-mêmes ; Linux redemande avant d’en ouvrir un depuis la liste.
+- **Téléchargements privés** : ils quittent la liste avec le dernier onglet privé ; un nom long garde son extension dans l’avertissement.
+- **Mises à jour des extensions** : une réponse illisible du Store n’est plus annoncée « tout est à jour », et les extensions qu’il ne propose plus sont nommées.
+- **Exclusions des scripts** : un `@exclude` qui ne peut pas être appliqué fait refuser l’import ; un script déjà importé avec une telle ligne reste dans la liste, éteint, avec la raison.
+- **Raccourcis des extensions sous Windows et Linux** : une extension reçoit les touches qu'elle déclare pour votre système, écrites Ctrl et Maj.
+- **Fenêtre vidéo flottante sous Windows et Linux** : Ctrl+W la ferme, au lieu de l'onglet derrière.
+- **Synchronisation par dossier sous Windows et Linux** : sa rangée est dans les Réglages (jamais essayée sur un vrai PC).
+- **AppImage et navigateur par défaut** : Lucium dit qu'une AppImage ne peut pas être choisie, et sa fenêtre porte l'icône.
+- **Linux sans trousseau** : la vérification de sécurité dit que les cookies sont chiffrés avec une clé connue.
+- **Données** : un fichier que le système refuse de lire reste à sa place, et un incident ancien ne bloque plus le ménage pour toujours.
+- **Démarrage et mises à jour** : une panne au démarrage est annoncée, et une copie de profil sautée est dite au lancement suivant.
+- **Réseau lent ou coupé** : les listes de blocage sont redemandées vite, et une page qui n’est pas arrivée n’est plus annoncée chargée.
+- **Synchronisation** : un onglet épinglé qui affiche une page locale n’est plus supprimé sur les autres Mac, et la session est copiée avant un retrait massif.
+- **Jeton GitLab** : il part avec son dernier dossier ou « Tout effacer » de son profil.
+- **Mémoire et vitesse** : une lecture de pression mémoire ratée n’endort plus tous les onglets, et les téléchargements chargent moins l’application.
+- **Annulation** : un favori retiré et un dossier de « Lire plus tard » supprimé peuvent être récupérés depuis l’avis.
+- **Panneaux** : Le panneau Historique dit quand il ne peut ni lire ni effacer, au lieu de charger sans fin. L’archive dit qu’elle garde les 500 dernières pages, le gestionnaire de tâches dit qu’il lit les processus, et la page Extensions vide mène à la boutique.
+- **Panneaux** : Un double-clic sur la croix d’un onglet épinglé ne le désépingle plus.
+- **Les mêmes mots partout** : les avis annoncent les dix secondes qu’ils durent vraiment, et une même chose porte le même nom (« Archive », « barre de commandes », « actualiser »).
+- **Politique de confidentialité de l’application** : elle nomme désormais la synchronisation entre vos appareils et toutes les connexions du README, et ne range plus les suggestions de recherche parmi ce qui part sans action de votre part.
+- **Verrouillage de l’écran** : les textes disent que Linux ne le signale pas.
+- **`chrome://settings/syncSetup`** : elle mène aux réglages de synchronisation.
+- **Mises à jour** : « Régler en quelques questions » allume aussi la recherche automatique sous Windows et Linux ; un flux illisible depuis deux semaines est signalé ; un flux de test servi à l'adresse stable est refusé.
+- **Windows et Linux** : l'installation demande d'abord quand le flux ne répond pas, l'installeur ne demande jamais les droits d'administrateur, et Linux télécharge les mises à jour dans le dossier de données.
+- **Mises à jour** : une version téléchargée sans clic n'est pas installée à la fermeture tant que le flux ne répond pas.
+- **Mises à jour** : un point sur le bouton de la barre latérale dit qu'une version attend, et le dit encore après un redémarrage.
+- **Mises à jour** : une version qui apporte des correctifs de sécurité continue d'être proposée après le troisième avis.
+- **Mises à jour** : « Régler en quelques questions » propose aussi l'installation sans clic.
+- **Fenêtres des pages** : une fenêtre ouverte par une page peut partager l’écran, et demande avant d’ouvrir une autre application.
+- **Caméra et appels** : une caméra ou un micro refusé par macOS est maintenant signalé, avec l’endroit où le changer ; un appel qui demande sa fenêtre flottante indique où est l’interrupteur.
+- **Liens et impression** : un lien ouvert dans un nouvel onglet garde sa provenance ; l’impression propose A3, Legal, 50 % et 150 %.
+- **Formulaires et connexions dans un nouvel onglet ou une mini-fenêtre** : un formulaire envoyé vers l’un ou l’autre garde sa saisie, et une page ouverte par un site peut lui répondre (connexion par un autre service). Les liens cliqués dans une mini-fenêtre, le Coup d’œil et les conteneurs d’une autre session ne sont pas concernés.
+- **Date de l’ordinateur avancée** : Lucium demande si la date est juste avant d’archiver des onglets, d’effacer l’historique ancien ou de retirer des autorisations inutilisées.
+- **Saisie en cours** : fermer un onglet avec ⌘W, le menu ou un geste demande d’abord votre accord quand sa page demande une confirmation, comme les formulaires qui protègent un brouillon. Fermer une fenêtre le demande dès qu’une de ses pages contient une saisie non envoyée, même dans un onglet gelé.
+- Une page effacée de l’historique ne revient plus dans Précédent et Suivant.
+- La synchro par dossier dit les changements refusés : horloge en avance.
+- **Contrastes et fenêtres claires** : le texte gris reste lisible sur une ligne survolée, le contour des champs et la couleur d’information passent les seuils, et les fenêtres de navigation ne s’ouvrent plus sombres en thème clair.
+- **Recharger après un formulaire** : Lucium dit qu’il ne l’envoie pas une seconde fois et propose d’y revenir. Avant, rien ne se passait, sans un mot.
+- **Identifiants d’un proxy et HTTPS d’abord** : un site passé en https ne revient plus en http pendant que les identifiants d’un proxy sont demandés.
+- **Favoris importés de nouveau** : un favori déplacé dans l’autre navigateur n’arrive plus en double.
+- **Import d’un autre navigateur** : l’interface reste réactive pendant la lecture d’un gros historique.
+- **Adresse sur iPhone et iPad, pas encore publiés**: un hôte long est désormais coupé par le début, le nom du site reste donc visible ; une page arrivée sans chiffrement porte la mention « Non sécurisé » ; la barre de commandes s’ouvre avec l’adresse courante sélectionnée, et un appui long sur la pastille d’adresse la copie.
+- **Liens vers d’autres applications sur iPhone et iPad**: les liens de courriel, de téléphone, de message, FaceTime, App Store et des autres applications demandent désormais avant d’ouvrir l’autre application ; quelques schémas sensibles (installation d’application, accès à distance, réglages du système) ne sont jamais ouverts.
+- **Adresse d’une page qui échoue sur iPhone et iPad** : la barre d’adresse nomme désormais l’adresse qui n’a pas pu être chargée, et non le site où vous étiez.
+- **Écran d’échec sur iPhone et iPad** : « Recharger » réessaie l’adresse qui a échoué au lieu de recharger la page précédente, qui reste cachée dessous et ne peut plus demander la caméra ou le micro, ouvrir une fenêtre ou un dialogue, ni être partagée, imprimée ou enregistrée.
+- Les **copies de sauvegarde** gardent les favoris : restaurer remet les absents.
+- Un espace mis de côté garde le jeton GitLab de ses dossiers en direct.
+- **Tout effacer** sur un profil laisse les jetons GitLab des autres profils.
+- **Supprimer un profil et ses données** retire aussi ses favoris et ses onglets épinglés des copies de la session : en restaurer une ne les remet pas.
+- **Signalement et journal d'erreurs sous Windows et Linux** : le nom de votre compte ne reste plus dans les chemins qu'ils gardent.
+- **Tout supprimer avec Homebrew** : `brew uninstall --zap` retire aussi les copies datées de votre profil.
+- **Après un arrêt inattendu** : la page à l’écran attend votre clic pour se charger : une page qui fait tomber Lucium ne le fait plus à chaque lancement. `--tabs-asleep` demande la même chose à n’importe quel lancement.
+- **Suppression d’un profil** : quand ses espaces passent à un autre profil, les adresses que la barre de commandes y avait apprises sont oubliées aussitôt, et non au lancement suivant.
+- **Positions de défilement et fenêtres privées** : ouvrir ou utiliser une fenêtre privée n’efface plus les positions de défilement retenues pour les onglets de vos fenêtres normales.
+- **Fraîcheur des listes de Navigation sûre** : une version ne peut plus être publiée avec des listes de sites dangereux vieilles de plus de trois jours ; chaque version les renouvelle donc vraiment.
+- **Sites dangereux** : les deux listes sont refaites (copie du 29 décembre 2026, elles dataient du 22 novembre), et une version ne peut plus être construite avec des listes de plus de sept jours.
+- **Fermer une vue scindée d’onglets épinglés** : la croix au bout de sa ligne ferme bien ses onglets. Quand vous veniez d’utiliser les deux, ils se rechargeaient et restaient à l’écran. ⌘W sur l’un de ces onglets ne le recharge plus non plus : la vue scindée quitte l’écran, et sa ligne reste parmi les onglets épinglés.
+- **Très grandes sessions** : une session trop grosse pour être enregistrée ne fige plus Lucium toutes les quelques secondes.
+- **Synchronisation par un dossier** : quand le même élément a changé sur deux ordinateurs, vous pouvez comparer les deux versions et rétablir celle qui a été écartée, jusqu’à la fermeture de Lucium.
+- **Synchronisation** : un onglet épinglé retiré depuis un autre appareil va aux archives, d’où il se rouvre ; Lucium copie la session avant de retirer un espace supprimé ailleurs.
+- **Restaurer les données** : quand la synchronisation est allumée, la question dit que ce qui manque à la copie sera aussi retiré des autres appareils.
+- **Synchronisation après un état illisible** : un appareil dont les espaces n’ont pas pu être relus ne fait plus supprimer ceux de vos autres appareils ; il ne fait que reprendre ce qu’ils ont, et vous le dit.
+- **Une mise à jour en attente reste visible** : dès qu’une recherche a trouvé une version plus récente, la fenêtre À propos la nomme, même quand l’avis s’est effacé ou ne revient plus.
+- **À propos** : Les libellés des liens ne se coupent plus.
+- **Boutons éteints** : Ils restent lisibles sur l’écran de verrouillage et dans les signets.
+- **Menu Fenêtre** : Il garde les commandes de macOS quand les fenêtres ont un nom.
+- **Alt sous Linux** : La touche ne fait plus apparaître un second menu.
+- **Chargement** : La ligne sous la barre d’outils s’affiche toujours, même barre latérale masquée.
+- **Messages d’erreur** : Ils disent où trouver le détail.
+- **Réglages** : Dans une petite fenêtre, un contrôle large passe sous son libellé.
+- **Mini-fenêtre** : « Actualiser » reste visible.
+- **Coffre qui ne s’ouvre pas** : vous pouvez essayer sa copie précédente, ou le mettre de côté et repartir d’un coffre vide. L’ancien fichier est gardé.
+- **Fenêtres indépendantes** : chaque fenêtre retrouve ses propres onglets après un relancement.
+
+### Sécurité
+
+- **Barre d’adresse** : une page pouvait envoyer une fenêtre qu’elle avait ouverte vers une page vide écrite par elle, sous l’adresse du site affiché juste avant.
+- **Autorisations des sites** : une fenêtre vide pouvait recevoir ce que vous aviez accordé au site sur lequel la page qui l’avait ouverte était passée, par exemple votre position.
+- **Âge du moteur** : le contrôle de sécurité dit quand le moteur du navigateur a été publié. Cette version est construite sur Electron 45.5.0 (24 novembre 2026) : les correctifs de sécurité de Chromium parus depuis n’y sont pas.
+- **Scripts et pages sensibles** : les scripts utilisateur, et le JavaScript d’une Retouche importée, ne démarrent plus sur les banques, messageries, sites de santé ou d’administration, ni sur une page à champ de mot de passe ou de carte.
+- **Retouches déjà importées** : celle importée avec son script avant cette version ne se reconnaît pas et tourne encore sur les pages sensibles. Supprimez-la puis importez-la à nouveau.
+- **Extensions** : dans le Chrome Web Store, `chrome.scripting` n’injecte plus de script ni de style, et les scripts de contenu déclarés des extensions installées depuis le Store en sont écartés (pas ceux d’un dossier chargé à la main ni ceux enregistrés à l’exécution).
+- **Ce que font les extensions** : le chargement d’un dossier dit d’abord ce qu’il demande, et un avis signale qu’une extension active son débogueur.
+- **Effacer un site ou tout effacer** : les licences de vidéo protégée partent pour chaque site effacé, les noms résolus et le relevé des sites qui exigent une connexion sécurisée sont oubliés aussi.
+- **Exports** : les fichiers d’historique, de signets et Markdown ne sont lisibles que par vous.
+- **Notifications** : la notification du système après l’effacement des données d’un site ne nomme plus les sites.
+- **Global Privacy Control** : les pages lisent aussi le signal dans `navigator.globalPrivacyControl`, en plus de l’en-tête `Sec-GPC`.
+- **Suggestions de recherche** : demandées sous le même nom que les pages web, sans nommer Lucium. L’aide du mode Standard dit ce qu’il laisse passer.
+- iPhone et iPad : un lien maintenu n’ouvre plus d’aperçu de page ; les adresses copiées et partagées perdent leurs paramètres de suivi ; les adresses privées restent sur l’appareil, hors des journaux et du sélecteur d’applications ; un nom `.local` doit mener au réseau local, et une synchronisation s’arrête quand vous quittez l’écran.
+- **Niveau de protection « Stricte »** : il coupe aussi les pings de suivi et n’envoie plus le chemin de la page aux autres sites.
+- **Réglages de vie privée** : le blocage des cookies tiers n’atteint pas les service workers.
+- **Navigation privée** : une page privée ne peut plus envoyer de notification, sa capture est copiée et non enregistrée, la fermeture prévient aussi pour les onglets privés des fenêtres normales, et le rapport d’erreurs ne nomme jamais un site privé.
+- **Espaces importés** : un fichier d’espace écrit par quelqu’un d’autre pouvait exécuter du code dans l’interface de Lucium au moment de renommer un de ses dossiers.
+- **Installeurs Windows et Linux** : l’un d’eux n’est publié que si GitHub atteste que le passage de CI de son étiquette l’a construit. La liste des composants nomme le moteur du téléchargement Mac.
+- **Mots de passe** : les rappels d’onglets suivent le verrou, les mots de passe et codes copiés sont marqués pour rester hors des historiques de presse-papiers sur chaque système, et une nouvelle phrase secrète demande 12 caractères et ne doit pas être courante.
+- **Fenêtres vides et protections** : la fenêtre vide qu’une page ouvre pour s’y écrire reçoit les protections du site qui l’a ouverte, même si cette page part ensuite sur un autre site.
+- **Certificat non valide** : « Continuer quand même » n'est plus proposé pour les noms de la liste de préchargement de Chromium (dont des messageries et des banques), même avant une première visite, comme dans les autres navigateurs. Lucium porte une copie datée de la liste et ne télécharge rien.
+- **HTTPS d’abord et demandes de mot de passe** : un site qui demande un identifiant en HTTPS n’est plus rechargé en `http://` quand la saisie dure plus de 5 secondes.
+- **Retouches et scripts utilisateur** : ils ne s’exécutent plus que dans une page web du site pour lequel ils ont été choisis, jamais dans la page d’une extension ni dans une page d’erreur où un onglet serait passé.
+- **Autres applications** : une redirection ou un cadre ne peut plus faire proposer par Lucium l’ouverture d’une session à distance ou le montage d’un disque (`ssh:`, `vnc:`, `smb:`…).
+- **Espace importé** : un fichier d’espace n’ouvre que des pages web, ni fichier local ni DevTools.
+- **Gardes au lancement** : une copie renommée de l’application, `ELECTRON_DISABLE_SANDBOX` ou un commutateur de même effet qu’un commutateur refusé ne lèvent plus les protections de l’application construite.
+- **Caméra et micro** : ils sont désormais demandés et retenus séparément ; un oui au micro ne donne plus la caméra.
+- **Autorisations** : une réponse « cette fois » disparaît quand l’onglet passe à un autre site, une page refusée trois fois n’est plus interrogée, et une question système répondue trop vite ne vaut pas un oui.
+- **Sites dangereux** : « Continuer quand même » est sous « Avancé ».
+- **Pages de Lucium** : ni caméra, ni micro, ni position pour elles, quoi qui demande, et pas d’outils de développement dans l’application construite.
+- **Barre d’adresse et bulle de lien** : un fichier local est annoncé « Fichier : », la bulle d’un lien ne montre plus un nom ou un mot de passe écrit avant l’hôte, et le domaine du propriétaire reste visible sous tout suffixe public.
+- **Réponses des pages** : une page ne peut plus se dire en appel sans caméra ni micro, et le gestionnaire de mots de passe remplit moins facilement un champ invisible.
+- **Documents fabriqués par une page** : quand une page veut afficher un document `blob:`, Lucium le dit désormais au lieu de ne rien faire.
+
 ## [1.1.30] - 2026-12-27
 
 Aperçu avant impression, pastille « Fenêtre flottante » sur les vidéos, barre de commandes, feuilles, menus et pages des Réglages redessinés, et la langue ou une taille de fenêtre arrondie demandées à un site. La suppression d’un profil ne reste plus bloquée quand le système ne répond jamais, et les fichiers de mise à jour expirent désormais.

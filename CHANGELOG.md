@@ -8,6 +8,193 @@ How to keep it: every pull request that a user would notice adds its lines in [c
 
 The “Nouveautés” sheet of the application shows the section of its version, from [CHANGELOG.fr.md](CHANGELOG.fr.md) when the interface is in French: every line has its French counterpart, with a bold title then a colon.
 
+## [1.1.31] - 2026-12-29
+
+The fixes of a full audit: the address bar, site permissions, scripts, imported spaces and extensions are better protected. A new profile now starts with the dangerous-site warning and third-party cookie blocking. Tabs with unsent text are no longer closed without asking, and menus, Settings and the address field are simpler. The browser engine is still Electron 45.5.0: Chromium security fixes released since 24 November 2026 are not included.
+
+### Added
+
+- **Open File**: File › Open File… (⌘O, Ctrl+O) opens a page or a document of the disk in a tab.
+- **Favorite from the menu**: Page › Add to Favorites does what the right click of a tab did.
+- **Daily copy**: Lucium keeps the last five whole copies of your data (favourites, bookmarks, Tweaks and settings included).
+- **An error log kept on your machine**: after a crash, "Report a Problem…" can say where in the code the errors of earlier launches happened. No message, no address, nothing while a private window is open; nothing is sent, and "Erase everything" deletes it.
+- **Lucium for iPhone and iPad**: sign-in to password-protected pages, a menu on links, printing, pull to reload, clearing the browsing data, and new switches: the warning about fraudulent sites (on by default), location and links in apps (off).
+- **Help when Lucium cannot start**: after two starts in a row that did not reach a window, Lucium asks before loading anything and offers to start without extensions.
+- **Opened from the disk image**: Lucium says so and offers to move itself to the Applications folder, instead of failing at its first update.
+- **Remember cleared sites** (Settings › Privacy and Security): the list “Recent” of the “Clear Site Data” sheet has its switch, in “Clearing site data”. It is off in a new profile and stays on in an existing one; turning it off empties the list, so “Reset” leaves this switch alone.
+- **Protected videos can be switched off** (Privacy and security, DRM version): from the next launch on, the engine’s component service, named in the settings, is no longer contacted; Netflix and the like then no longer play. Off on a new profile, which is asked at first launch; an existing profile does not change.
+- **Synchronization through a folder**: a switch, off by default, keeps the passphrase and the code sealed by the keychain, so they are not typed again after a launch or a lock.
+- **Back and Forward after a relaunch**: each tab gets back the pages behind and ahead of it. They are written on your computer only, never from a private window or tab, and clearing the history takes them too.
+- **Updates with no click**: a new switch, off by default, under the automatic check (macOS, Windows, AppImage): the version found is downloaded, checked and installed when Lucium quits.
+- **Downloads**: The list stays from one launch to the next. Nothing from private windows is kept.
+- **Favorites**: A star in the address field keeps the page in one click. It is in the command bar too.
+- **Shortcuts**: Settings › Keyboard and mouse offers those of other browsers: ⌘S saves the page, ⌘D adds it to your favorites.
+- **Lucium icon**: Its right click offers a new window, private or not, on Windows and Linux.
+- **Recent tabs**: ⌃Tab and ⌃⇧Tab are listed in the Tabs menu.
+- **Task manager**: You can reload an extension that uses too much, or turn it off.
+- **First launch**: “The window in 4 landmarks” presents the sidebar and the command bar. It is in Help too.
+- **Import**: The welcome offers the browser of the Mac, with the access it asks for. A CSV file of passwords can be imported too.
+- **Permissions**: A page lists them by site: search, change an answer, or forget a whole site.
+
+### Changed
+
+- **Updates on Windows and Linux**: On Windows and Linux, About Lucium now asks you to check by hand whether a newer version exists, and gives the day your copy was built.
+- **Keys of Windows and Linux**: Alt+Left and Alt+Right, F5, Ctrl+H, Ctrl+J, Ctrl+Shift+Delete, Alt+D, Ctrl+Page Up and Down and the side buttons of the mouse now answer, Ctrl+Shift+I opens the developer tools, and “Quit and Keep Windows” is Ctrl+Alt+Shift+Q on Windows.
+- **Menus and boxes**: the spelling and substitution entries that could never be chosen are gone, and the boxes of the system put “Cancel” on the same side.
+- **No warranty**: the About window says that Lucium comes with no warranty, as the GPL does.
+- **Settings and welcome**: « Clear a period of history » asks first; the first automatic archive says where the tabs went and the welcome shows its delay.
+- **Passwords, sites and lock**: a button opens the password vault; a site permission is changed on its own row; the lock screen says what to do when the phrase is forgotten; the access question tells the camera from the microphone.
+- **CSV import**: Lucium offers to move the imported file to the trash.
+- **Clear all**: the archive of closed tabs is now erased too, and the backup copies lose their tabs and archive: they can no longer restore them. Saved sessions and spaces put aside stay.
+- **Dangerous sites**: the warning is now on for a new profile; it compares addresses on your computer, with no connection. An existing profile keeps its setting.
+- **First launch**: a new profile is asked, with both switches off, whether to play protected videos (which asks its publisher for a module) and whether to update extensions by itself; nothing of either is sent before the answer.
+- **Address field**: it now takes the whole width of the toolbar at all times, even for an address with no path.
+- **Help › Getting Started**: it now opens a readable help page in a tab, with its sections listed at the left, instead of the raw README file in another application.
+- **Downloads on iPhone and iPad**: Lucium asks before downloading a file, and keeps its list from one launch to the next.
+- **Page summary on this computer only**: the text of a page no longer goes to an Ollama of another computer of your network. If you had set one, Ollama is switched off and the address goes back to this computer: turn it on again in Settings.
+- **Site icons are no longer asked again at each launch.** Lucium keeps them in the profile: a site whose tab sleeps no longer learns that Lucium started. The copy goes with the site’s data, and with history if nothing shows it. With no copy, the tab shows a letter.
+- **Clearing a site can also forget what you chose for it**: the “Clear Site Data” sheet has a new box, “Site settings” (zoom, permissions, containers’ included, language, blocking…), ticked in a new profile only. “Clear Everything” has it too, when every profile is cleared. Without the sheet (shortcut, tab closing, quitting), these settings stay.
+- **Third-party cookies**: the “Enhanced” protection level now blocks them, so they are blocked for a new profile. Add an exception for a site whose sign-in or player needs them. An existing profile keeps its setting; if it was at “Enhanced” or “Strict”, its level reads “Custom” until you choose one again.
+- **Protected video and music on Windows and Linux**: On Windows and Linux, when a page asks for protected playback (Netflix, Spotify, Prime Video…), Lucium now says once that this version cannot play it, and offers to open the page in another browser.
+- **Shield**: it now sits at the far right of the address field, after the other icons; on a page that is not secure, the warning stays before the address.
+- **Address field**: the shield stays whole at every width of the field, with a private page, a zoomed page or pinned extensions too; the other icons give way to it. In the compact and airy densities, “Not secure” no longer runs over the address.
+- **Synchronization**: at first launch, in the settings and in the README, Lucium says what it does not carry (history, passwords, cookies and sessions, library bookmarks, Read later).
+- **Passwords**: The notice saves in one click, or “Never for this site”. A key stays 3 minutes in the address.
+- **Sidebar**: The first ⌘S says how to bring it back. With no favorite yet, a strip shows where they will go.
+- **Reading list**: The list has one name; “Read Later” puts a page in it.
+- **Import**: At the end, Lucium says where your bookmarks are and names the four ways to keep a page.
+- **Buttons**: They look the same in the panels, in Settings and in About.
+- **Mini window**: It follows the light or dark theme, with its space picker and its downloads.
+- **Closing a tab**: One gesture, one word: "Close" puts the tab in the archive, from which it reopens. The "Archive" and "Close" pair is gone.
+- **Notice of a closed tab**: It now appears once per session instead of at each ⌘W.
+- **Names**: The lock code, the primary password of the vault and the password of an encrypted file each have their own name, everywhere.
+- **Menus**: Ten menus instead of twelve, with no action listed twice. Spaces are in Tabs, the tools in Page.
+- **Import and Export**: Everything that brings data in or out is gathered in File.
+- **Shortcuts on Windows**: “Annotate” is now Ctrl+Alt+Shift+M, since AltGr+M types a character on some keyboards.
+- **Foot of the sidebar**: One “Library” button holds the archive, the history, the reading list and the files.
+- **Tooltips**: The same everywhere, and immediate from the keyboard. They also show titles that are cut.
+- **Deleting a Space**: Wherever you do it from, you have eight seconds to undo.
+- **Downloads**: One click on the name of a finished file opens it.
+- **Small windows**: The window goes down to 480 pixels wide. “Expand the sidebar” then slides the sidebar over the page.
+- **Privacy**: The page opens on a summary and “Clear data…”. Passwords have a page of their own.
+- **Help in Settings**: A few short sentences, without jargon. The detail is in the documentation.
+- **Menu bar on Windows**: the menus are now in a bar centred at the top of the window, beside the system buttons; a switch in the settings brings back the Menu button.
+
+### Fixed
+
+- **Automatic archive**: a tab that holds something (text typed and not sent, sound, a call, a download, a page that asks to confirm leaving, a tab kept awake) is no longer closed, and the delay runs from the moment you left the tab, not from the moment you selected it.
+- **Waiting name**: a download is written under a waiting name (`.lcpart`) and takes its own once whole.
+- **Unasked downloads**: a second download that a site starts without a click asks first.
+- **Windows and Linux**: more file types that run or install are asked about before saving, and are never opened by themselves; Linux also asks before opening one from the list.
+- **Private downloads**: they leave the list with the last private tab; a long name keeps its extension in the warning box.
+- **Extension updates**: an answer of the store that cannot be read is no longer announced as "everything is up to date", and extensions the store no longer offers are named.
+- **Script exclusions**: an `@exclude` that cannot be applied now refuses the import; a script already imported with such a line stays in the list, switched off, with the reason.
+- **Extension shortcuts on Windows and Linux**: an extension now gets the keys it declares for your system, shown as Ctrl and Shift.
+- **Floating video window on Windows and Linux**: Ctrl+W closes it instead of the tab behind.
+- **Folder synchronization on Windows and Linux**: its row is in Settings (never tried on a real PC).
+- **AppImage and the default browser**: Lucium now says that an AppImage cannot be chosen, and its window carries the icon.
+- **Linux without a keyring**: the security check now says that cookies are encrypted with a known key.
+- **Data**: a file the system refuses to read stays where it is, and an old incident no longer blocks the clean-ups for ever.
+- **Start-up and updates**: a failure at start-up is said, and a skipped copy of the profile is told at the next launch.
+- **Slow or lost network**: the blocking lists are asked for again soon, and a page that has not arrived is no longer announced as loaded.
+- **Synchronization**: a pinned tab showing a local page is no longer deleted on the other Macs, and the session is copied before a mass removal.
+- **GitLab token**: it goes with its last folder, or “Clear all” on its profile.
+- **Memory and speed**: a failed reading of the memory pressure no longer puts every tab to sleep, and downloads weigh less on the application.
+- **Panels**: A removed favorite and a deleted « Read later » folder can be taken back from the notice.
+- **Panels**: The history panel says when it cannot read or forget, instead of loading without end. The archive says it keeps the last 500 pages, the task manager says it is reading the processes, and the empty Extensions page leads to the Web Store.
+- **Panels**: A double click on the cross of a pinned tab no longer unpins it.
+- **Same words everywhere**: the notices announce the ten seconds they really stay, and the same thing is named the same way (« Archive », « barre de commandes », actualiser).
+- **Privacy policy of the application**: it now names synchronization between your devices and every connection of the README, and no longer lists search suggestions among what leaves without your action.
+- **Screen lock**: the texts say that Linux does not signal it.
+- **`chrome://settings/syncSetup`**: it leads to the synchronization settings.
+- **Updates**: the guided setup now switches on the automatic look on Windows and Linux too; a feed unreadable for two weeks is told; a test feed served at the stable address is refused.
+- **Windows and Linux**: an installation asks first when the feed cannot be read, the installer never asks for administrator rights, and Linux downloads updates into the data folder.
+- **Updates**: a version downloaded with no click is not installed at quit while the feed cannot be read.
+- **Updates**: a dot on the sidebar's button says that a version waits, and still says it after a restart.
+- **Updates**: a version that brings security fixes keeps being offered after the third notice.
+- **Updates**: the guided setup also offers installing without a click.
+- **Popups**: a popup can share the screen, and asks before opening another application.
+- **Camera and calls**: a camera or microphone refused by macOS is now said, with where to change it; a call asking for its floating window tells where the switch is.
+- **Links and printing**: a link opened in a new tab keeps where it comes from; printing offers A3, Legal, 50 % and 150 %.
+- **Forms and sign-ins in a new tab or a mini window**: a form sent to either keeps what was typed, and a page a site opens can answer it (signing in through another service). Links clicked inside a mini window, the Glance and containers of another session are not covered.
+- **Date of the computer set ahead**: Lucium asks whether the date is right before it archives tabs, clears old history or takes back unused permissions.
+- **Text being typed**: closing a tab with ⌘W, the menu or a gesture asks first when its page asks to confirm leaving, as forms that protect a draft do. Closing a window asks as soon as one of its pages has text you have not sent, even in a frozen tab.
+- A page erased from the history no longer returns in Back and Forward.
+- Folder sync says how many changes an early clock keeps from being taken.
+- **Contrast and light windows**: grey text stays readable on a row under the pointer, field outlines and the info colour meet the contrast thresholds, and browsing windows no longer open dark in the light appearance.
+- **Reload after a form**: Lucium says that it does not send the form a second time and offers to go back to it. Nothing happened before, without a word.
+- **Proxy login and HTTPS first**: a site upgraded to https no longer goes back to http while the sign-in of a proxy is being asked.
+- **Bookmarks imported again**: a bookmark you moved in the other browser no longer comes in twice.
+- **Import from another browser**: the interface stays responsive while a large history is read.
+- **iPhone and iPad address, not published yet**: a long host is now cut by its start, so the name of the site stays visible; a page that did not come over an encrypted connection says "Not secure"; the command bar opens with the current address selected, and a long press on the address pill copies it.
+- **iPhone and iPad links to other apps**: mail, telephone, message, FaceTime, App Store and other app links now ask before opening the other app; a few sensitive schemes (app installation, remote access, system settings) are never opened.
+- **Address of a page that fails on iPhone and iPad**: the address bar now names the address that could not be loaded, not the site you were on before.
+- **Failure screen on iPhone and iPad**: “Reload” tries the address that failed instead of reloading the page before, which stays hidden underneath and can no longer ask for the camera or microphone, open a window or a dialog, or be shared, printed or saved.
+- **Backup copies** now hold the favourites: restoring one adds back those missing.
+- A space put aside keeps the GitLab token of its live folders.
+- **Clear all** on one profile keeps the GitLab tokens of the other profiles.
+- **Delete the profile and its data** also takes its favourites and pinned tabs out of the session copies: restoring one does not bring them back.
+- **Problem report and error log on Windows and Linux**: the name of your account no longer stays in the paths they keep.
+- **Removing everything with Homebrew**: `brew uninstall --zap` now also removes the dated copies of your profile.
+- **After an unexpected exit**: the page on screen waits for your click before it loads, so that a page that brings Lucium down no longer does it at every launch. `--tabs-asleep` asks for the same at any launch.
+- **Deleting a profile**: when its spaces are handed over to another profile, the addresses the command bar had learnt in it are forgotten at once, not at the next launch.
+- **Scroll positions and private windows**: opening or using a private window no longer erases the scroll positions kept for the tabs of your normal windows.
+- **Dates of the Safe browsing lists**: a version can no longer be published with lists of dangerous sites older than three days, so each version really renews them.
+- **Dangerous sites**: the two lists are renewed (snapshot of 29 December 2026, they dated from 22 November), and a release can no longer be built with lists more than seven days old.
+- **Closing a split view of pinned tabs**: the cross at the end of its row now closes its tabs. When you had just used both, they reloaded and stayed on screen instead. ⌘W on one of these tabs no longer loads it again either: the split view leaves the screen, and its row stays among the pinned tabs.
+- **Very large sessions**: a session too large to be saved no longer freezes Lucium every few seconds.
+- **Synchronization through a folder**: when the same item changed on two computers, you can compare both versions and restore the one set aside, until Lucium closes.
+- **Synchronization**: a pinned tab removed from another device goes to the archive, where it can be reopened; Lucium copies the session before it removes a Space deleted elsewhere.
+- **Restore Data**: while synchronization is on, the question says that what the copy lacks will also be removed from your other devices.
+- **Synchronization after an unreadable state**: a device whose spaces could not be read no longer makes your other devices delete theirs; it now only takes back what they have, and tells you.
+- **A waiting update stays visible**: once a look has found a newer version, the About window names it, even after the notice has faded or stopped showing.
+- **About**: The labels of the links no longer wrap.
+- **Buttons that are off**: They stay readable on the lock screen and in the bookmarks.
+- **Window menu**: It keeps the macOS commands when windows have a name.
+- **Alt on Linux**: The key no longer brings up a second menu.
+- **Loading**: The line under the toolbar always shows, even with the sidebar hidden.
+- **Error messages**: They say where to find the details.
+- **Settings**: In a small window, a wide control goes under its label.
+- **Mini window**: “Reload” stays visible.
+- **Vault that does not open**: you can try its previous copy, or set the vault aside and start an empty one. The old file is kept.
+- **Independent windows**: each window finds its own tabs again after a relaunch.
+
+### Security
+
+- **Address bar**: a page could send a window it had opened to a blank page it wrote itself, under the address of the site it showed before.
+- **Site permissions**: a blank window could be given what you had allowed to the site its opener had moved to, such as your location.
+- **Age of the engine**: the security check says when the browser engine was published. This version is built on Electron 45.5.0 (24 November 2026): Chromium security fixes released since are not included.
+- **Scripts and sensitive pages**: user scripts, and the JavaScript of an imported Tweak, no longer start on banks, mail, health or administration sites, nor on a page with a password or card field.
+- **Tweaks imported earlier**: one imported with its script before this version cannot be told apart and still runs on sensitive pages. Remove it and import it again.
+- **Extensions**: in the Chrome Web Store, `chrome.scripting` no longer injects a script or a style sheet, and the declared content scripts of extensions installed from the store are kept out of it (not those of a folder loaded by hand, nor those registered at run time).
+- **What extensions do**: loading a folder first says what it asks for, and a notice tells when one starts its debugger.
+- **Erasing a site or everything**: protected video licences now go for every erased site, the resolved names and the record of sites that require a secure connection are forgotten too.
+- **Exports**: history, bookmarks and Markdown files are written readable by you alone.
+- **Notices**: the system notice after erasing site data no longer names the sites.
+- **Global Privacy Control**: pages now also read the signal as `navigator.globalPrivacyControl`, beside the `Sec-GPC` header.
+- Search suggestions are now asked under the same name as web pages, without naming Lucium. The help of the Standard blocking mode says what it lets through.
+- iPhone and iPad: held links show no page preview; copied and shared addresses lose their tracking parameters; private addresses stay on the device and out of the log and the app switcher; a `.local` name must lead into the local network, and a synchronization ends when you leave the screen.
+- **Strict protection level** now also blocks tracking pings and no longer sends a page’s path to other sites.
+- **Privacy settings**: third-party cookie blocking does not reach service workers.
+- **Private browsing**: a private page can no longer send web notifications, a capture of it is copied and not saved, quitting warns about the private tabs of normal windows too, and the error report never names a private site.
+- **Imported spaces**: a space file written by somebody else could run code in Lucium's interface when you renamed one of its folders.
+- **Windows and Linux installers**: one is published only if GitHub attests that the CI run of its tag built it. The list of components names the engine of the Mac download.
+- **Passwords**: tab reminders follow the lock, copied passwords and codes are marked to stay out of clipboard histories on each system, and a new passphrase needs 12 characters and must not be a common one.
+- **Blank windows and protections**: the empty window a page opens to write into gets the protections of the site that opened it, even if that page then goes to another site.
+- **Invalid certificate**: "Continue Anyway" is no longer offered for the names of Chromium's preload list (some mail services and banks among them), even before a first visit, as in other browsers. Lucium carries a dated copy of the list and downloads nothing.
+- **HTTPS first and password requests**: a site that asks for a login over HTTPS is no longer reloaded over `http://` when the person takes more than 5 seconds to type.
+- **Tweaks and user scripts**: they now run only in a web page of the site they were chosen for, never in the page of an extension or an error page a tab moved to.
+- **Other applications**: a redirect or a frame can no longer make Lucium offer to open a remote session or mount a disk (`ssh:`, `vnc:`, `smb:`…).
+- **Imported space**: a space file opens web pages only, no local file or DevTools.
+- **Launch guards**: a renamed copy of the application, `ELECTRON_DISABLE_SANDBOX`, or a switch of the same effect as a refused one no longer lifts the protections of the built application.
+- **Camera and microphone**: they are now asked and kept apart; a yes to the microphone no longer gives the camera.
+- **Permissions**: an answer given "this time" goes when the tab moves to another site, a page refused three times is no longer asked, and a system question answered too fast does not count as a yes.
+- **Dangerous sites**: "Continue anyway" is under "Advanced".
+- **Lucium’s own pages**: they are given no camera, microphone or position, whatever asks, and have no developer tools in the built application.
+- **Address bar and link bubble**: a local file is labelled "File:", a link bubble no longer shows a name or password written before the host, and the owner’s domain stays visible under every public suffix.
+- **Page answers**: a page can no longer claim to be in a call without the camera or microphone, and a hidden field is filled less easily by the password manager.
+- **Documents made by a page**: when a page tries to show a `blob:` document, Lucium now says so instead of doing nothing.
+
 ## [1.1.30] - 2026-12-27
 
 Print preview, a floating-window button on videos, a redrawn command bar, sheets, menus and settings pages, and the language or a rounded window size asked of a site. Deleting a profile no longer hangs when the system never answers, and update files now expire.

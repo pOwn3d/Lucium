@@ -1,25 +1,25 @@
 {
-  "builtAt": "2026-12-27",
+  "builtAt": "2026-12-29",
   "lists": {
     "phishing": {
       "url": "https://phish.co.za/latest/phishing-domains-ACTIVE.txt",
       "name": "Phishing.Database, phishing-domains-ACTIVE",
       "licence": "MIT",
-      "hosts": 393261,
+      "hosts": 393262,
       "skipped": 100,
       "removedShared": 11,
-      "sourceSha256": "289639b2e9ed4a35ded59d26bae5837f780966dcb0e73a176d41e18285d0c159",
-      "sha256": "1b87db5fa6c3c1a91348dc1d085558e3ff5bd12d4b265afcda54dab64db6f9a1"
+      "sourceSha256": "bc0a6a7115dd08f051737f7b4b3d8e83a87ae0d78a3a48b1e3f2c2db92ca28d6",
+      "sha256": "6070d20af4b7d75c5f0f8d517281f3651f5e5268942f55c802acfe6fd3ddf4e8"
     },
     "malware": {
       "url": "https://malware-filter.gitlab.io/malware-filter/urlhaus-filter-domains-online.txt",
       "name": "urlhaus-filter, domains online (data of abuse.ch URLhaus)",
       "licence": "CC0-1.0 and MIT",
-      "hosts": 2588,
+      "hosts": 2548,
       "skipped": 0,
       "removedShared": 0,
-      "sourceSha256": "dfc42823f7d5d9563625a22bcbb8bdbe891307560e8966e5d09639abe9dc60e0",
-      "sha256": "bccb30162e2273b5bc54556111b1e44d5e73b12f483df117f2543b42d786ffa3"
+      "sourceSha256": "9080cbfd46fbd47f5d3d83bb6049ddf23c109ec8b511c1b16c5d2c5a00deca5a",
+      "sha256": "739a932d814d23c4906f727e0402fa8c152a53687baec604c8eafe4941474c00"
     }
   }
 }
