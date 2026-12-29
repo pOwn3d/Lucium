@@ -96,6 +96,14 @@ Listes examinées et écartées : URLhaus en direct (une clé, donc un compte, e
 
 **Limite** : une liste livrée avec l'application a l'âge de sa dernière version. Elle protège de ce qui est listé à cette date, pas des sites apparus depuis ; l'application le dit dans le réglage et sur la page d'avertissement.
 
+## Liste de préchargement HSTS de Chromium (`resources/hsts-preload/`)
+
+Les noms qui exigent https avant toute visite, pris dans `net/http/transport_security_state_static.json` du dépôt officiel de Chromium (<https://chromium.googlesource.com/chromium/src>), pour refuser « Continuer quand même » sur eux. **Licence BSD à trois clauses** (fichier `LICENSE` de Chromium ; le fichier source porte « Copyright 2012 The Chromium Authors »), compatible avec la GPL-3.0-or-later. Son texte, avec la mention, est livré avec l'application : `resources/hsts-preload/LICENSE.txt`.
+
+La liste est **embarquée** sous forme d'empreintes de 8 octets (le format des listes de la navigation sûre, `src/shared/safe-set.ts`), en deux ensembles : les noms tenus avec leurs sous-domaines (`subdomains.bin`) et les noms seuls (`exact.bin`). `resources/hsts-preload/SOURCES.json` dit l'adresse, le commit, la date de la copie, le nombre de noms et les empreintes sha-256. Copie du 29 décembre 2026 : commit `18f7c7127c0e`, 98 069 noms, 784 568 octets (bornés à 2 000 000 par `HSTS_PRELOAD_MAX_BYTES`).
+
+Elle est refaite par `node scripts/build-hsts-preload.mjs` (Node seul, aucun paquet), à la préparation d'une version ; ce qui est téléchargé est lu comme une donnée, jamais exécuté. **L'application ne télécharge rien** et n'envoie rien pour cette fonction. Contrairement aux listes de la navigation sûre, aucune publication ne refuse encore une copie ancienne.
+
 ## Entretien de deux paquets de production
 
 Relevé du 27 décembre 2026 (registre npm) : `@mozilla/readability` 0.6.0 date du 3 mars 2025 et `electron-chrome-web-store` 0.13.0 du 2 juillet 2025. Aucun des deux n'a publié depuis plus d'un an ou presque. Le second est modifié par `patches/` : ses correctifs sont tenus par le mainteneur de Lucium, et une nouvelle version ou un remplacement se juge à la main.

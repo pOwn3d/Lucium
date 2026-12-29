@@ -4,9 +4,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ERROR_SCHEME } from '@shared/error-pages'
 import { FakeContents, FakeCover, fakeHost } from './page-errors.test-support'
-import { STRICT_HOSTS_MAX, StrictTransportHosts, isPreloadedStrictHost, noteStrictTransportAnswer, parseStrictTransport, strictTransportHeader, strictTransportHosts } from './strict-transport'
+import { isPreloadedStrictHost } from '../hsts-preload'
+import { STRICT_HOSTS_MAX, StrictTransportHosts, noteStrictTransportAnswer, parseStrictTransport, strictTransportHeader, strictTransportHosts } from './strict-transport'
 
-vi.mock('electron', () => ({ clipboard: { writeText: vi.fn() }, shell: { openExternal: vi.fn(async () => undefined) } }))
+vi.mock('electron', () => ({ app: { getAppPath: () => process.cwd(), isPackaged: false }, clipboard: { writeText: vi.fn() }, shell: { openExternal: vi.fn(async () => undefined) } }))
 vi.mock('./page-cover', async () => ({ PageCover: (await import('./page-errors.test-support')).FakeCover }))
 
 const { PageErrors, certificateExceptions } = await import('./error-pages')
@@ -81,12 +82,14 @@ describe('an answer that asks for strict transport security', () => {
 describe('the hosts held as strict', () => {
   const session = {}
 
-  it.each(['mon-app.dev', 'a.b.exemple.app', 'docs.page', 'ma.bank', 'EXEMPLE.DEV.'])('knows a name of a top-level domain preloaded as a whole (%s)', (host) => {
-    expect(isPreloadedStrictHost(host)).toBe(true)
+  it.each(['mon-app.dev', 'a.b.exemple.app', 'docs.page', 'ma.bank', 'EXEMPLE.DEV.', 'www.paypal.com'])('knows a name of the preload list before any visit (%s)', (host) => {
+    // The list is asked with the name as the policy reads it: lower case, no final dot.
+    expect(isPreloadedStrictHost(host.toLowerCase().replace(/\.$/, ''))).toBe(true)
     expect(new StrictTransportHosts().isStrict(session, host)).toBe(true)
   })
 
   it.each(['exemple.fr', 'dev.exemple.com', 'localhost', 'app.local', '192.168.1.20', '[::1]', ''])('holds nothing against a name that never asked (%s)', (host) => {
+    expect(isPreloadedStrictHost(host)).toBe(false)
     expect(new StrictTransportHosts().isStrict(session, host)).toBe(false)
   })
 
@@ -240,6 +243,14 @@ describe('the page of a certificate error', () => {
     expect(written).toContain('Ce site n’a pas pu prouver son identité')
     expect(written).toContain('exige une connexion sécurisée')
     expect(written).not.toContain(`${ERROR_SCHEME}proceed?n=`)
+  })
+
+  it.each(['https://paypal.com/', 'https://x.accounts.google.com/', 'https://proton.me/'])('offers no way through for a name of the preload list of Chromium never visited (%s)', (url) => {
+    const { wc, host, written } = page(url)
+    expect(written).toContain('exige une connexion sécurisée')
+    expect(written).not.toContain(`${ERROR_SCHEME}proceed?n=`)
+    wc.click('proceed')
+    expect(host.reload).not.toHaveBeenCalled()
   })
 
   it('keeps no exception on a click forged for the missing button', () => {
