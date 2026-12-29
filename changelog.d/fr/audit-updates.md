@@ -5,3 +5,4 @@
 - **Mises à jour** : une version téléchargée sans clic n'est pas installée à la fermeture tant que le flux ne répond pas.
 - **Mises à jour** : un point sur le bouton de la barre latérale dit qu'une version attend, et le dit encore après un redémarrage.
 - **Mises à jour** : une version qui apporte des correctifs de sécurité continue d'être proposée après le troisième avis.
+- **Mises à jour** : « Régler en quelques questions » propose aussi l'installation sans clic.
