@@ -20,6 +20,7 @@ vi.mock('electron', () => ({
   }
 }))
 
+import { errorJournal } from '../error-journal'
 import { errorLog } from '../error-log'
 import { problemReportEnv, problemReportOf, registerProblemReportIpc, saveProblemReport, type ProblemReportEnv, type ProblemReportSources } from './problem-report'
 import { frenchSpaces } from '@shared/french-typography'
@@ -53,6 +54,7 @@ const sources = (over: Partial<ProblemReportSources> = {}): ProblemReportSources
   extensions: [{ name: 'uBlock Origin', version: '1.60.0', enabled: true }],
   settings: defaultSettings(),
   log: ['2026-11-07T10:00:00.000Z [state] cannot read state.json'],
+  kept: [],
   ...over
 })
 
@@ -248,6 +250,13 @@ describe('the environment of a window group', () => {
     expect(read.versions).toBe(process.versions)
     expect(read.log).toHaveLength(1)
     expect(read.log[0]).toMatch(/\[state\] cannot read state\.json$/)
+  })
+
+  it('hands the report the journal the earlier launches left', () => {
+    const previous = vi.spyOn(errorJournal, 'previous').mockReturnValue(['2026-11-06T10:00:00.000Z [state] TypeError'])
+    const read = problemReportEnv({ extensionEngine: { listAllExtensions: () => [] } } as never, store, windowOf() as never).sources()
+    expect(problemReportOf(read)).toContain('2026-11-06T10:00:00.000Z [state] TypeError')
+    previous.mockRestore()
   })
 
   it('knows the castLabs build by the components module of Electron', () => {

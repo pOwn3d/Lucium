@@ -1,10 +1,8 @@
-import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fitToDisplays } from '@shared/window-session'
 import { ExtensionLedger } from './engine/extension-ledger'
 import { profileExtensionOrigins } from './engine/site-data'
-import { appendFatal, FATAL_LOG_MAX, FATAL_LOG_NAME } from './fatal-log'
 import { takePersistenceNotices } from './persistence-notices'
 import { noteSkippedCopy, tellSkippedCopy } from './profile-copy-skipped'
 import { createUpdatePreparation } from './shell/update-prepare'
@@ -14,26 +12,6 @@ const dir = () => tempDir('lucium-traces-')
 afterEach(() => {
   vi.restoreAllMocks()
   takePersistenceNotices()
-})
-
-describe('the journal of the failures', () => {
-  it('keeps the failure without any address, and only its end', () => {
-    const folder = dir()
-    appendFatal(folder, 'fatal Error: cannot load https://secret.example/page?q=1\n    at main')
-    const written = readFileSync(join(folder, FATAL_LOG_NAME), 'utf8')
-    expect(written).toContain('fatal Error')
-    expect(written).not.toContain('secret.example')
-    appendFatal(folder, 'x'.repeat(FATAL_LOG_MAX))
-    expect(readFileSync(join(folder, FATAL_LOG_NAME), 'utf8')).toHaveLength(FATAL_LOG_MAX)
-  })
-
-  it('says it when it cannot be written', () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
-    const folder = dir()
-    writeFileSync(join(folder, 'file'), '')
-    appendFatal(join(folder, 'file'), 'x')
-    expect(warn).toHaveBeenCalled()
-  })
 })
 
 describe('a copy of the profile skipped before an update', () => {

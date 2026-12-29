@@ -1,5 +1,6 @@
 // The last lines the main process wrote to its error log, kept in memory for Settings › Général › État de Lucium: the lines a person would otherwise find
-// only by starting the application from a terminal. Nothing is written to disk and nothing leaves the machine; the pane shows them apart from the report.
+// only by starting the application from a terminal. These lines stay in memory and nothing leaves the machine; what is kept on the disk for after a
+// crash is another thing, without any message (error-journal.ts).
 // A line is redacted as it enters (shared/log-redaction.ts: a path keeps its file name, an address its host), so that the name of the account and the full
 // addresses are in no line the pane, the report or a copy can show. The host of a site that failed stays (a private page is not named, shared/url.ts
 // `logPage`); the console itself still writes the line in full.
@@ -59,13 +60,22 @@ export class ErrorLog {
 /** The log of this process. */
 export const errorLog = new ErrorLog()
 
-/** Makes `console.error` also feed the log; the console still writes as before. Returns the function that puts the console back (the tests use it). */
-export function installErrorLog(log: ErrorLog = errorLog, target: Pick<Console, 'error'> = console): () => void {
+/**
+ * Makes `console.error` also feed the log, and `keep` when given, with the stack of the line that called it; the console still writes as before.
+ * Returns the function that puts the console back (the tests use it).
+ */
+export function installErrorLog(log: ErrorLog = errorLog, target: Pick<Console, 'error'> = console, keep?: (args: unknown[], caller: string) => void): () => void {
   const original = target.error
-  target.error = (...args: unknown[]) => {
+  const wrapper = (...args: unknown[]): void => {
     log.add(args)
+    if (keep) {
+      const at: { stack?: string } = {}
+      Error.captureStackTrace(at, wrapper)
+      keep(args, at.stack ?? '')
+    }
     original.apply(target, args)
   }
+  target.error = wrapper
   return () => {
     target.error = original
   }

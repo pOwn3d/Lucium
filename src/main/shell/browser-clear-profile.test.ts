@@ -3,6 +3,9 @@
 
 import { describe, expect, it, vi } from 'vitest'
 import { createInitialState } from '@shared/sidebar'
+import { t } from '@shared/i18n'
+import { errorJournal } from '../error-journal'
+import { errorLog } from '../error-log'
 import { setOfflineCopies } from '../offline-copies'
 import { fakeBrowser, methodsOf } from './browser-fake.test-support'
 
@@ -42,6 +45,52 @@ describe('Browser.clearEverything with the choice of the sheet', () => {
   it('hands the ticked boxes to the erasure when the whole of it is asked', async () => {
     const [call] = await run({ scope: 'profile', period: 'all', history: false, siteData: false, cache: true, now: 5000 })
     expect(call!.args[4]).toEqual({ history: false, siteData: false, cache: true })
+  })
+})
+
+describe('« Tout effacer » and the error journal', () => {
+  const erasure = (choice?: Record<string, unknown>) => {
+    const fake = fakeBrowser({
+      isPrivate: () => false,
+      store: { get: () => createInitialState({ now: 1, newId: () => 'x' }) },
+      clearProfile: async () => undefined,
+      forgetClosedTabs: () => {},
+      forgetHistoryRange: () => {}
+    })
+    return (shell.clearEverything as (...args: unknown[]) => Promise<number>).call(fake.self, 'profile', undefined, choice)
+  }
+  const spies = () => {
+    errorLog.clear()
+    errorLog.add(['[site] shop.example'])
+    return vi.spyOn(errorJournal, 'erase').mockImplementation(() => {})
+  }
+
+  it('removes the journal and the lines in memory with the history', async () => {
+    const erase = spies()
+    await erasure()
+    expect(erase).toHaveBeenCalledOnce()
+    expect(errorLog.lines()).toEqual([])
+    erase.mockRestore()
+  })
+
+  it('leaves them when the history is not asked, or for a period of it', async () => {
+    const erase = spies()
+    await erasure({ scope: 'profile', period: 'all', history: false, siteData: false, cache: true, now: 5 })
+    await erasure({ scope: 'profile', period: 'hour', history: true, siteData: false, cache: false, now: 5 })
+    expect(erase).not.toHaveBeenCalled()
+    expect(errorLog.lines()).toHaveLength(1)
+    erase.mockRestore()
+  })
+
+  it('says it when the file could not be removed, after the rest is erased', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const erase = vi.spyOn(errorJournal, 'erase').mockImplementation(() => {
+      throw new Error('EPERM')
+    })
+    await expect(erasure()).rejects.toThrow(t('clear-all.journal-non-efface'))
+    expect(error).toHaveBeenCalled()
+    erase.mockRestore()
+    error.mockRestore()
   })
 })
 
