@@ -113,7 +113,8 @@ extension BrowserModel {
     /// The page on screen asks for a new window (a link with `target`, `window.open`): a new tab, private when the one that asks is. The view is made
     /// with WebKit's own configuration, so that the new page can answer the one that opened it (sign-in windows do), and WebKit loads the address.
     func openWindow(of opener: WKWebView, configuration: WKWebViewConfiguration, address: URL?) -> WKWebView? {
-        guard opener === webView, let parent = activeTab else { return nil }
+        // The page under the screen of a failed load is alive but not the one the person looks at: it opens nothing.
+        guard opener === webView, let parent = activeTab, loadFailures[parent.id] == nil else { return nil }
         // Another scheme (mail, telephone) is no page: it makes no tab.
         if let scheme = address?.scheme?.lowercased(), !["http", "https", "about", "blob", "data"].contains(scheme) { return nil }
         let id = UUID().uuidString.lowercased()
@@ -152,9 +153,10 @@ extension BrowserModel {
         pagePanels.removeValue(forKey: tab)?.answer(value)
     }
 
-    /// A page that is not on screen gets neither the camera nor the microphone.
+    /// A page that is not on screen gets neither the camera nor the microphone: a tab behind, or the page under the screen of a failed load.
     func capturePermission(for view: WKWebView) -> WKPermissionDecision {
-        view === webView ? .prompt : .deny
+        guard view === webView, let tab = tabId(of: view), loadFailures[tab] == nil else { return .deny }
+        return .prompt
     }
 }
 

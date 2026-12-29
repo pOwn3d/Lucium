@@ -321,9 +321,16 @@ final class BrowserModel {
 
     func goBack() { webView?.goBack() }
     func goForward() { webView?.goForward() }
+    /// Over the screen of a failed load, « Reload » does what « Try again » does: the web view is still on the page before, which is not reloaded.
     func reloadOrStop() {
         guard let view = webView else { return }
-        if isLoading { view.stopLoading() } else { view.reload() }
+        if isLoading {
+            view.stopLoading()
+        } else if let tab = activeTab?.id, loadFailures[tab] != nil {
+            navigationPolicy.retry(tab: tab)
+        } else {
+            view.reload()
+        }
     }
 
     // MARK: The sidebar of the iPhone
