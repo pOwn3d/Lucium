@@ -256,6 +256,7 @@ export function defaultSettings(): Settings {
     siteDataAutoClose: true,
     siteDataNotify: true,
     siteDataAnimation: DEFAULT_SITE_DATA_ANIMATION,
+    siteDataKeepRecents: false,
     siteDataRecents: [],
     developerHosts: [],
     localSiteStrip: false,

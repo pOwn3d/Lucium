@@ -8278,6 +8278,8 @@ export const es: Record<MessageKey, string> = {
   'site-data-settings.notifier-au-raccourci': 'Notificar con el atajo',
   'site-data-settings.notifier-au-raccourci-aide': 'Notificación del sistema tras un borrado hecho con el teclado o desde un menú, o cuando la hoja se cerró al instante. Un fallo siempre se avisa.',
   'site-data-settings.une-notification-du-systeme-confirme-un': 'Una notificación del sistema confirma un borrado hecho con el teclado o desde un menú.',
+  'site-data-settings.retenir-les-sites-effaces': 'Recordar los sitios borrados',
+  'site-data-settings.retenir-les-sites-effaces-aide': 'La hoja los ofrece en «Recientes». La lista se queda en este dispositivo; al desactivar este ajuste, se vacía.',
   'site-data-settings.animation-sur-la-page': 'Animación en la página',
   'site-data-settings.animation-sur-la-page-aide': 'La dibuja Lucium sobre la página mientras se borra y después desaparece. Ninguna si el movimiento está reducido.',
   'settings.autoriser-les-extensions-a-capter-le-son-d-un-onglet': 'Permitir que las extensiones capturen el sonido de una pestaña',

@@ -270,7 +270,7 @@ export abstract class BrowserSite extends BrowserCapture {
     })
     // The sites of a private tab are not written to the settings.
     const asked = tabId ? this.store.get().tabs.find((t) => t.id === tabId) : activeTab(this.store.get())
-    if (asked?.private === true) return sites
+    if (asked?.private === true || !this.store.get().settings.siteDataKeepRecents) return sites
     const recents = this.store.get().settings.siteDataRecents
     const next = rememberSiteHosts(recents, request.hosts)
     if (next.join(' ') !== recents.join(' ')) this.dispatch({ type: 'settings/update', patch: { siteDataRecents: next } })

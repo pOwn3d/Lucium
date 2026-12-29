@@ -287,7 +287,7 @@ describe('a search', () => {
     const markup = draw(`#${hash}`)
     expect(markup).toContain('data-cat="protection" aria-current="page"')
     const group = /<section[^>]*id="sitedata"[^>]*>[\s\S]*?<\/section>/.exec(markup)?.[0] ?? ''
-    expect(group).toContain('data-setting="siteDataConfirm siteDataNotify siteDataAnimation"')
+    expect(group).toContain('data-setting="siteDataConfirm siteDataNotify siteDataKeepRecents siteDataAnimation"')
     expect(group).toContain('Effacement des données du site')
     for (const label of ['Demander confirmation', 'Notifier au raccourci', 'Animation sur la page']) expect(group, label).toContain(label)
     // The group waits in « Plus de réglages », closed: the window opens the fold when the link lands (settings-more.test.ts).

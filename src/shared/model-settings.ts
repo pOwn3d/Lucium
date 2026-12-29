@@ -391,6 +391,8 @@ export interface Settings {
   siteDataNotify: boolean
   /** Réglages › Vie privée et sécurité: the animation drawn on the page while its data is erased (site-data-overlay.ts); none while motion is reduced. */
   siteDataAnimation: SiteDataAnimation
+  /** …whether the panel remembers the sites erased last. Off in a new profile: a list of the sites one erased says where one went. Switched off, it empties the list. */
+  siteDataKeepRecents: boolean
   /** The sites erased last, newest first, offered for one-click reuse. Never written from a private window (see site-data.ts). */
   siteDataRecents: string[]
   /** Sites (host and subdomains) in Developer Mode (⌃D): their pages reload without the HTTP cache (see developer-mode.ts). */

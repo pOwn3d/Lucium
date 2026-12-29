@@ -29,6 +29,7 @@ const request = (over: Partial<SiteDataBatchRequest> = {}): SiteDataBatchRequest
 function window(settings: Partial<Settings> = {}) {
   const drawn: string[] = []
   const aside: string[] = []
+  const dispatched: unknown[] = []
   const state = { ...createInitialState({ now: 0, newId: () => 'x' }), settings: { ...defaultSettings(), ...settings } }
   const env: SiteDataEnvironment = {
     clear: async (r) => r.types.map((type) => ({ type, ok: true })),
@@ -41,6 +42,7 @@ function window(settings: Partial<Settings> = {}) {
   }
   const fake = fakeBrowser({
     store: { get: () => state },
+    dispatch: (action: unknown) => dispatched.push(action),
     siteDataEnvironment: () => env,
     animatedPage: () => ({ runClearOverlay: async (code: string) => (drawn.push(code), true) }),
     stepSheetAside: () => (aside.push('aside'), () => void aside.push('back'))
@@ -50,7 +52,7 @@ function window(settings: Partial<Settings> = {}) {
     await vi.advanceTimersByTimeAsync(10_000)
     return done
   }
-  return { run, drawn, aside, fake }
+  return { run, drawn, aside, dispatched, fake }
 }
 
 describe('the animation of a run', () => {
@@ -128,5 +130,15 @@ describe('the sheet stepping aside', () => {
     replaced.self['overlayRequest'] = { panel: 'sitedata' }
     backReplaced()
     expect(shown(replaced.calls)).toEqual(['setVisible(false)'])
+  })
+})
+
+describe('the sites a run erased', () => {
+  it('are remembered for the sheet only while the setting asks for it', async () => {
+    for (const [siteDataKeepRecents, expected] of [[true, [{ type: 'settings/update', patch: { siteDataRecents: ['a.example'] } }]], [false, []]] as const) {
+      const w = window({ siteDataKeepRecents, siteDataAnimation: 'none' })
+      await w.run(request())
+      expect(w.dispatched, String(siteDataKeepRecents)).toEqual(expected)
+    }
   })
 })

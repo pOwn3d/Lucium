@@ -8281,6 +8281,8 @@ export const en: Record<MessageKey, string> = {
   'site-data-settings.notifier-au-raccourci': 'Notify on shortcut',
   'site-data-settings.notifier-au-raccourci-aide': 'System notification after a clear from the keyboard or a menu, or when the sheet closed at once. A failure is always reported.',
   'site-data-settings.une-notification-du-systeme-confirme-un': 'A system notification confirms a clear made from the keyboard or a menu.',
+  'site-data-settings.retenir-les-sites-effaces': 'Remember cleared sites',
+  'site-data-settings.retenir-les-sites-effaces-aide': 'The sheet offers them under “Recent”. The list stays on this device; turning this off empties it.',
   'site-data-settings.animation-sur-la-page': 'Page animation',
   'site-data-settings.animation-sur-la-page-aide': 'Drawn by Lucium over the page while it is cleared, then taken away. None while motion is reduced.',
   'settings.autoriser-les-extensions-a-capter-le-son-d-un-onglet': 'Let extensions capture a tab’s sound',

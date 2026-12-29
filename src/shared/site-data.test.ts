@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createInitialState, normalize, reduce } from './sidebar'
+import type { Settings } from './model'
 import {
   DEFAULT_SITE_DATA_TYPES,
   ENGINE_SITE_DATA_TYPES,
@@ -276,6 +277,18 @@ describe('saved selection, as the app reads it', () => {
     expect(settingsOf({ siteDataTypes: 'cookies', siteDataSubdomains: 'yes', siteDataReload: null, siteDataHttp: 1, siteDataAnimation: 'disco' })).toMatchObject({ siteDataTypes: [...DEFAULT_SITE_DATA_TYPES], siteDataSubdomains: false, siteDataReload: true, siteDataHttp: false, siteDataAnimation: 'spinner' })
     expect(settingsOf({ siteDataHttp: true, siteDataAnimation: 'none' })).toMatchObject({ siteDataHttp: true, siteDataAnimation: 'none' })
     expect(settingsOf({ siteDataTypes: ['history', 'bogus', 'cookies'], siteDataSubdomains: true, siteDataReload: false })).toMatchObject({ siteDataTypes: ['cookies', 'history'], siteDataSubdomains: true, siteDataReload: false })
+  })
+
+  it('remembers the sites erased only when asked: off in a new profile, on in one whose file does not say, and the list goes when it is switched off', () => {
+    const created = createInitialState(ctx)
+    expect(created.settings.siteDataKeepRecents).toBe(false)
+    const { siteDataKeepRecents: _absent, ...earlier } = { ...created.settings, siteDataRecents: ['a.example'] }
+    const existing = normalize({ ...created, settings: earlier as Settings })
+    expect(existing.settings).toMatchObject({ siteDataKeepRecents: true, siteDataRecents: ['a.example'] })
+    const off = reduce(existing, { type: 'settings/update', patch: { siteDataKeepRecents: false } }, ctx)
+    expect(off.settings).toMatchObject({ siteDataKeepRecents: false, siteDataRecents: [] })
+    // Nothing writes it back while it is off.
+    expect(reduce(off, { type: 'settings/update', patch: { siteDataRecents: ['b.example'] } }, ctx).settings.siteDataRecents).toEqual([])
   })
 
   it('repairs a selection the panel sends through settings/update', () => {

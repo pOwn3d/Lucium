@@ -526,7 +526,8 @@
       "indexedDB",
       "serviceWorkers",
       "cacheStorage",
-      "sessionStorage"
+      "sessionStorage",
+      "siteSettings"
     ],
     "siteDataSubdomains": false,
     "siteDataReload": true,
@@ -535,6 +536,7 @@
     "siteDataAutoClose": true,
     "siteDataNotify": true,
     "siteDataAnimation": "spinner",
+    "siteDataKeepRecents": false,
     "siteDataRecents": [],
     "developerHosts": [],
     "localSiteStrip": false,

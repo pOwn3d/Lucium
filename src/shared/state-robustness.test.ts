@@ -303,6 +303,7 @@ function rich(): SidebarState {
     siteDataAutoClose: false,
     siteDataNotify: false,
     siteDataAnimation: 'matrix',
+    siteDataKeepRecents: true,
     siteDataRecents: ['example.org', 'localhost:3000', '192.168.1.20:8080'],
     developerHosts: ['dev.example.org'],
     restoreWindows: false,
@@ -692,6 +693,7 @@ const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
   siteDataConfirm: bool,
   siteDataAutoClose: bool,
   siteDataNotify: bool,
+  siteDataKeepRecents: bool,
   siteDataAnimation: (v) => (SITE_DATA_ANIMATIONS as readonly unknown[]).includes(v),
   siteDataRecents: (v) => Array.isArray(v) && v.length <= SITE_DATA_RECENTS_MAX && unique(v) && v.every((host) => typeof host === 'string' && parseSiteHost(host)?.host === host),
   developerHosts: hostList(100),
@@ -1611,7 +1613,7 @@ describe('every setting, given a value that does not fit', () => {
     const many = Array.from({ length: SITE_DATA_RECENTS_MAX + 5 }, (_, i) => `site${i}.example.org`)
     const out = norm({
       ...clone(base),
-      settings: { ...defaults, siteDataRecents: ['Exemple.ORG', 'https://pas-un-hote.example/chemin', 42, null, 'exemple.org', 'localhost:3000', 'a b', 'example.com:99999', '__proto__', ...many] }
+      settings: { ...defaults, siteDataKeepRecents: true, siteDataRecents: ['Exemple.ORG', 'https://pas-un-hote.example/chemin', 42, null, 'exemple.org', 'localhost:3000', 'a b', 'example.com:99999', '__proto__', ...many] }
     }).settings.siteDataRecents
     expect(out.slice(0, 2)).toEqual(['exemple.org', 'localhost:3000'])
     expect(out).toHaveLength(SITE_DATA_RECENTS_MAX)

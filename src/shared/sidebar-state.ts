@@ -346,7 +346,7 @@ function mergeSettings(savedOrNot: unknown): Settings {
   // profile like `settings: {}` does. Only a first launch, which reads no file (`freshState`), starts at « Renforcée ».
   const saved = isRecord(savedOrNot) ? savedOrNot : {}
   // The same goes for the baseline the Settings compare the protection with: a file that does not name it is an existing profile's, whose own default was Standard.
-  const merged = { ...defaultSettings(), ...PROTECTION_OF_EARLIER_PROFILES, refuseCookieBanners: false, cookieBannerBaseline: 'hide', thirdPartyCookieBaseline: 'accept', safeBrowsing: false, safeBrowsingBaseline: 'off', protectionBaseline: PROTECTION_BASELINE_OF_EARLIER_PROFILES, ...saved }
+  const merged = { ...defaultSettings(), ...PROTECTION_OF_EARLIER_PROFILES, refuseCookieBanners: false, cookieBannerBaseline: 'hide', thirdPartyCookieBaseline: 'accept', safeBrowsing: false, safeBrowsingBaseline: 'off', siteDataKeepRecents: true, protectionBaseline: PROTECTION_BASELINE_OF_EARLIER_PROFILES, ...saved }
   // The configuration of Ollama, field by field: wrong kinds and numbers out of bounds get their default, an address that is not one of this Mac is dropped.
   merged.ollamaConfig = cleanOllamaConfig(merged.ollamaConfig)
   // The summary once could be made by an online provider. A file that named one gets the summary switched off: the local model is never
@@ -431,7 +431,8 @@ export function clampSettings(input: Settings): Settings {
     toolbarLayout: cleanToolbarLayout(settings.toolbarLayout),
     ...normalizeSiteDataPrefs(settings),
     siteDataAnimation: cleanSiteDataAnimation(settings.siteDataAnimation),
-    siteDataRecents: cleanSiteDataRecents(settings.siteDataRecents),
+    // Switched off, the list is let go of, whoever writes it.
+    siteDataRecents: settings.siteDataKeepRecents ? cleanSiteDataRecents(settings.siteDataRecents) : [],
     searchDiscoverySeen: cleanSearchDiscoverySeen(settings.searchDiscoverySeen),
     discoverTipDay: cleanDiscoverDay(settings.discoverTipDay),
     discoverPath: cleanDiscoverPath(settings.discoverPath),

@@ -8285,6 +8285,8 @@ export const fr = {
   'site-data-settings.notifier-au-raccourci': 'Notifier au raccourci',
   'site-data-settings.notifier-au-raccourci-aide': 'Notification du système après un effacement au clavier ou par un menu, ou quand la feuille s’est fermée aussitôt. Un échec est toujours signalé.',
   'site-data-settings.une-notification-du-systeme-confirme-un': 'Une notification du système confirme un effacement fait au clavier ou par un menu.',
+  'site-data-settings.retenir-les-sites-effaces': 'Retenir les sites effacés',
+  'site-data-settings.retenir-les-sites-effaces-aide': 'La feuille les propose sous « Récents ». La liste reste sur cet appareil ; désactiver ce réglage la vide.',
   'site-data-settings.animation-sur-la-page': 'Animation sur la page',
   'site-data-settings.animation-sur-la-page-aide': 'Dessinée par Lucium sur la page pendant l’effacement, puis retirée. Aucune tant que les animations sont réduites.',
   'settings.autoriser-les-extensions-a-capter-le-son-d-un-onglet': 'Autoriser les extensions à capter le son d’un onglet',
