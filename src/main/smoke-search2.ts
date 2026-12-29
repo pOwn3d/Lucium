@@ -430,7 +430,7 @@ export async function smokeSearch2(ctx: SmokeContext, check: Check): Promise<voi
       ['suggestTabs', 'zzsrc open', (r) => r.label === 'zzsrc open' && !r.detail.includes('·')],
       ['suggestHistory', 'zzsrc history', (r) => r.label === 'zzsrc history' && r.detail.startsWith('Historique')],
       ['suggestArchive', 'zzsrc archived', (r) => r.label === 'zzsrc archived' && r.detail.startsWith('Archivé')],
-      ['suggestReadLater', 'zzsrc later', (r) => r.label === 'zzsrc later' && r.detail.startsWith('Lire plus tard')]
+      ['suggestReadLater', 'zzsrc later', (r) => r.label === 'zzsrc later' && r.detail.startsWith('Liste de lecture')]
     ]
     // the pages of the history are asked of the main process, which this counts
     const realHistory = browser.searchHistory.bind(browser)

@@ -18,3 +18,14 @@ Un mot par chose, dans les trois catalogues. `src/shared/i18n-glossary.test.ts` 
 | fonction activée / désactivée | allumée / coupée (filtre des fonctions) |
 | vous | tu |
 | Lucium peut… | Nous pouvons… |
+
+## Garder une page : quatre façons, quatre noms
+
+| Nom | Ce que c'est |
+|---|---|
+| Favoris | Les tuiles en haut de la barre, les mêmes dans tous les espaces d'un profil. |
+| Onglets épinglés | En haut d'un espace ; les signets importés arrivent là. |
+| Liste de lecture | Les pages à lire une fois (« Lire plus tard »). |
+| Signets | Une bibliothèque avec étiquettes, en option (`bookmarkManager`, éteinte par défaut). |
+
+La feuille d'import les nomme une fois, à la fin d'un import (`KeptWhere`, `src/renderer/ImportSheet.tsx`).

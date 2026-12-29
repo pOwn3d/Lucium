@@ -28,7 +28,7 @@ Vos espaces, onglets, dossiers, favoris, Retouches et réglages actuels sont rem
 
 ## Ce que contient l’export
 
-L’export contient vos espaces, onglets, dossiers, favoris, sessions enregistrées, archive, signets, « Lire plus tard », notes (si la fonction est activée), Retouches, autorisations des sites et réglages. Il ne contient pas l’historique, les cookies, les mots de passe, le verrouillage, les scripts utilisateur, vos listes de filtres, ni les images et les fonds de vos espaces. Les réglages y mettent aussi des chemins de votre dossier personnel (extensions, modèles de traduction), les adresses que vous avez saisies (Ollama, proxy, DNS chiffré, flux de mises à jour) et les noms des sites que vous avez réglés (zoom, exceptions du bloqueur, traduction, recherche dans un site) : chiffrez le fichier avant de le partager.
+L’export contient vos espaces, onglets, dossiers, favoris, sessions enregistrées, archive, signets, liste de lecture, notes (si la fonction est activée), Retouches, autorisations des sites et réglages. Il ne contient pas l’historique, les cookies, les mots de passe, le verrouillage, les scripts utilisateur, vos listes de filtres, ni les images et les fonds de vos espaces. Les réglages y mettent aussi des chemins de votre dossier personnel (extensions, modèles de traduction), les adresses que vous avez saisies (Ollama, proxy, DNS chiffré, flux de mises à jour) et les noms des sites que vous avez réglés (zoom, exceptions du bloqueur, traduction, recherche dans un site) : chiffrez le fichier avant de le partager.
 
 ## Recherche des mises à jour sous Windows
 

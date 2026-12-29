@@ -761,7 +761,7 @@ describe('where the groups that the engine suites look for sit', () => {
   it('Téléchargements et fichiers: the switches of the downloads are in « Téléchargements et lecture » and « Ouverture des fichiers »; the pause, « Ouvrir sans l’enregistrer » and the PDF with the address in « Fonctions en option » › Fichiers', () => {
     const downloads = switchesOf('files', 'Téléchargements')
     const opening = switchesOf('files', 'Ouverture des fichiers')
-    for (const label of ['Demander où enregistrer chaque fichier', frenchSpaces('Classer « Lire plus tard » dans des dossiers')]) expect(downloads, label).toContain(label)
+    for (const label of ['Demander où enregistrer chaque fichier', 'Classer la liste de lecture dans des dossiers']) expect(downloads, label).toContain(label)
     expect(opening).toContain('Mémoriser l’application d’ouverture par type de fichier')
     const files = switchesOf('features', 'Fichiers')
     expect(files).toEqual(['Pause et reprise des téléchargements', 'Ouvrir sans l’enregistrer', 'Enregistrer en PDF avec l’adresse'])

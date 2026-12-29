@@ -288,8 +288,8 @@ export const FEATURE_SCENARIOS: readonly FeatureScenario[] = [
     'Reader mode on the article “The pull of old maps”: the text alone, laid out by Lucium, with its reading controls'
   )),
   direct('fn-lire-plus-tard', undefined, t('Lire plus tard', 'Read later'), t(
-    'La liste Lire plus tard, avec trois pages mises de côté : un compte rendu de réunion, le guide de style et le glossaire du projet',
-    'The Read later list, with three pages put aside: meeting notes, the style guide and the project glossary'
+    'La liste de lecture, avec trois pages mises de côté : un compte rendu de réunion, le guide de style et le glossaire du projet',
+    'The reading list, with three pages put aside: meeting notes, the style guide and the project glossary'
   ), { space: 'work', tab: 'notes', readLater: ['meeting', 'style-guide', 'glossary'], overlay: { request: { panel: 'readlater' }, wait: '.card.readlater' } }, overlayCrop('.card.readlater')),
   {
     card: 'fn-videos-protegees',
@@ -603,8 +603,8 @@ export const FEATURE_SCENARIOS: readonly FeatureScenario[] = [
   ), { space: 'work', tab: 'board', resourcePanel: 'open' }, { page: 'shell', selectors: ['.rp-panel'], minWidth: 760 }),
   setting('fn-video-load-pause', 'video-load-pause', t('Pause automatique du fond des espaces', 'Automatic pause of Space backgrounds'), 'appearance', 'pauseVideoOnLoad', { fold: true, why: 'la pause se déclenche pendant un appel ou sous forte charge, que la démonstration ne provoque pas : l’image montre la ligne' }),
   setting('fn-extension-overflow', 'extension-overflow', t('Menu des icônes d’extensions en trop', 'Extension icons overflow menu'), 'tools', 'extensionOverflow', { fold: true, why: needsExtension }),
-  setting('fn-read-later-folders', 'read-later-folders', t('Dossiers dans Lire plus tard', 'Folders in Read Later'), 'files', 'useReadLaterFolders', { fold: true, label: t('Classer « Lire plus tard » dans des dossiers', 'Sort “Read Later” into folders'), patch: { useReadLaterFolders: true }, on: true, why: 'les dossiers se créent à la main dans la liste' }),
-  setting('fn-read-later-offline', 'read-later-offline', t('Copie hors ligne de « Lire plus tard »', 'Offline copy of “Read Later”'), 'files', 'readLaterOfflineCopy', { fold: true, label: t('Garder une copie hors ligne dans « Lire plus tard »', 'Keep an offline copy in “Read later”'), patch: { readLaterOfflineCopy: true }, on: true, why: 'la copie vient d’une vraie page enregistrée' }),
+  setting('fn-read-later-folders', 'read-later-folders', t('Dossiers dans la liste de lecture', 'Folders in the reading list'), 'files', 'useReadLaterFolders', { fold: true, label: t('Classer la liste de lecture dans des dossiers', 'Sort the reading list into folders'), patch: { useReadLaterFolders: true }, on: true, why: 'les dossiers se créent à la main dans la liste' }),
+  setting('fn-read-later-offline', 'read-later-offline', t('Copie hors ligne de la liste de lecture', 'Offline copy of the reading list'), 'files', 'readLaterOfflineCopy', { fold: true, label: t('Garder une copie hors ligne dans la liste de lecture', 'Keep an offline copy in the reading list'), patch: { readLaterOfflineCopy: true }, on: true, why: 'la copie vient d’une vraie page enregistrée' }),
   command('fn-mode-lisible', undefined, t('Contraste de la page, site par site', 'Page Contrast, site by site'), t(
     'La barre de commandes propose le contraste de la page pour le site à l’écran : sombre, clair ou original',
     'The command bar offers the page contrast for the site on screen: dark, light or original'

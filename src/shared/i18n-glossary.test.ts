@@ -18,6 +18,7 @@ describe('the vocabulary of the French catalogue', () => {
     ['the list is « Aujourd’hui », its tabs « les onglets d’Aujourd’hui »', /onglets? du jour/],
     ['« vider » the cache', /[Ee]ffacer le cache/],
     ['the list of files is « Fichiers »', /[Bb]ibliothèque de fichiers/],
+    ['the place is « Liste de lecture », « Lire plus tard » is the action', /([Ll]iste|[Dd]ans|[Cc]lasser|copie hors ligne de) («\s)?Lire plus tard/],
     ['the filter of the features says « activées »', /^(Allumées|Coupées) \{/]
   ])('%s', (_what, pattern) => {
     expect(having(pattern)).toEqual([])

@@ -53,6 +53,8 @@ describe('the import sheet while the import is being written', () => {
 
     await sheet.finish(DONE)
     expect(overlayHeld()).toBe(false)
+    // The bookmarks are not under « Signets »: the four ways to keep a page are named here, once.
+    expect([...sheet.container.querySelectorAll('.import-kept dt')].map((term) => term.textContent)).toEqual(['Favoris', 'Onglets épinglés', 'Liste de lecture', 'Signets'])
     const done = button(sheet.container, t('settings.termine'))
     expect(done.getAttribute('aria-disabled')).toBeNull()
     await click(done)

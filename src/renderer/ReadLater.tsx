@@ -41,7 +41,7 @@ const CLEARED = '\u0000every-page'
  * "Liste de lecture…": the pages kept with "Lire plus tard", newest first. A page is opened in a new tab (it stays in the list, as
  * in the Toolkit's list until the user deletes it); "Tout effacer" asks a second click before it empties the list. A page deleted, or the
  * list emptied, can be taken back for a few seconds as in the other lists: nothing else keeps a copy of this list. With the setting
- * "Classer « Lire plus tard » dans des dossiers" the pages can be put in named folders, by dragging them or with the menu of a row.
+ * "Classer la liste de lecture dans des dossiers" the pages can be put in named folders, by dragging them or with the menu of a row.
  */
 export function ReadLater() {
   const snapshot = useSnapshot()
@@ -347,7 +347,7 @@ export function ReadLater() {
     <Sheet
       width={640}
       icon="book"
-      title={t('menu.lire-plus-tard')}
+      title={t('sidebar.bottom.reading-list')}
       count={filtering ? `${shown.length} / ${list.length}` : String(list.length)}
       tools={list.length > 0 ? <SearchField label={t('read-later.filtrer-la-liste')} value={filter} onChange={setFilter} autoFocus onEnter={() => shown[0] && open(shown[0].id)} /> : undefined}
       footStart={footStart}
