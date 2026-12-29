@@ -12,6 +12,7 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync,
 import { tmpdir } from 'node:os'
 import { join, sep } from 'node:path'
 import { app, type WebContents } from 'electron'
+import { finalPathOf } from '@shared/download-part'
 import { FINGERPRINT_BYTES, RESUME_FILE, RESUME_MAX_AGE_MS, type ResumeRecord } from '@shared/download-resume'
 import type { DownloadInfo, Settings } from '@shared/model'
 import { persistableState } from '@shared/sidebar'
@@ -316,7 +317,10 @@ export async function smokeDownloadResume(ctx: SmokeContext, report: Check): Pro
     check('downloadresume: a real click on “Reprendre”', await clickOn(ui, '.dlpop-button[data-action="resume"]'))
     const completed = await waitFor(() => dlById(recordId)?.state === 'completed', 60_000)
     check('downloadresume: the same row completes (the download goes on in place)', completed, JSON.stringify(dlById(recordId)))
-    const finalFile = existsSync(partialPath) ? readFileSync(partialPath) : Buffer.alloc(0)
+    // Written under a waiting name (download-part.ts), it takes its own once whole.
+    const finalPath = finalPathOf(partialPath)
+    const finalFile = existsSync(finalPath) ? readFileSync(finalPath) : Buffer.alloc(0)
+    check('downloadresume: nothing is left under the waiting name', partialPath !== finalPath && !existsSync(partialPath), partialPath)
     check('downloadresume: the file is the server’s file, byte for byte', finalFile.length === BIG_SIZE && sha(finalFile) === sha(big), `${finalFile.length} bytes`)
     const sent = requests.slice(before).filter((r) => r.path === '/big.bin')
     check('downloadresume: the server was asked first for the one byte at the offset, on the condition of the ETag', sent[0]?.range === `bytes=${offset}-${offset}` && sent[0].ifRange === '"big-1"', JSON.stringify(sent.slice(0, 3)))

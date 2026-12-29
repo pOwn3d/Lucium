@@ -23,7 +23,6 @@ import { setDownloadUi } from './shell/download-ui'
 import { getWindowManager } from './shell/windows'
 import type { SmokeContext } from './smoke'
 import { chooseInDropDown, downloadAsClicked, noteCheck, OPEN_MORE_SETTINGS, skippedBecause, sleep, waiterOf, applicationOf, onMac } from './smoke-kit'
-import { frenchSpaces } from '@shared/french-typography'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
 interface Rect {
@@ -800,8 +799,10 @@ export async function smokeDownloads2(ctx: SmokeContext, check: Check): Promise<
     patch({ useReadLaterFolders: true })
     await waitFor(async () => (await countOf(ui, '.readlater-folder')) === 1, 4000)
     check('folders: back on, the folder and its page are back as they were', (await countOf(ui, `.readlater-folder[data-folder="${folderId}"] .readlater-row`)) === 1)
-    check('folders: deleting a folder (real click) keeps its pages in the list, loose', (await clickOn(ui, '[data-action="delete-folder"]')) && (await waitFor(() => state().readLaterFolders.length === 0, 3000)) && state().readLater.length === baseline + 3 && state().readLater.every((i) => i.folderId === undefined) && (await waitFor(async () => (await countOf(ui, '.readlater-row')) === baseline + 3, 3000)))
+    check('folders: deleting a folder (real click) takes it out of the panel at once, and waits for « Annuler » before it goes', (await clickOn(ui, '[data-action="delete-folder"]')) && (await waitFor(async () => (await countOf(ui, '.readlater-folder')) === 0, 3000)) && state().readLaterFolders.length === 1)
+    // Leaving the panel makes the deletion that was waiting.
     browser.closeOverlay()
+    check('folders: ...and once the panel is left its pages are in the list, loose', (await waitFor(() => state().readLaterFolders.length === 0, 3000)) && state().readLater.length === baseline + 3 && state().readLater.every((i) => i.folderId === undefined))
     for (const n of [1, 2, 3]) browser.dispatch({ type: 'readlater/remove', id: idOf(n) })
 
     // ====================================================================================================================
@@ -829,7 +830,7 @@ export async function smokeDownloads2(ctx: SmokeContext, check: Check): Promise<
     // The rows that wait in « Plus de réglages » are reached once it is open.
     await waitFor(() => evaluate<boolean>(settingsWc, OPEN_MORE_SETTINGS), 3000)
     await sleep(300)
-    const labels = ['Demander où enregistrer chaque fichier', frenchSpaces('Classer « Lire plus tard » dans des dossiers'), 'Mémoriser l’application d’ouverture par type de fichier']
+    const labels = ['Demander où enregistrer chaque fichier', 'Classer la liste de lecture dans des dossiers', 'Mémoriser l’application d’ouverture par type de fichier']
     // Réglages › Téléchargements et fichiers (DownloadSettings.tsx): the downloads and the read-later folders in « Téléchargements » (id "downloads"), the
     // opening of files in « Ouverture des fichiers », the group right after it. The title of a group is its .pref-title.
     const placed = await sectionOf(labels)

@@ -35,6 +35,14 @@ final class EdgeDrawerUITests: XCTestCase {
         }
     }
 
+    /// The sidebar out, for the tests that are about what comes next. The simulator of a busy machine sometimes loses the first touch after a launch: the drag
+    /// is made a second time then. The tests of the drag itself make it once.
+    private func openTheSidebar(_ app: XCUIApplication, _ message: String = "the sidebar is out") {
+        dragFromTheEdge(app, to: 300)
+        if !element(app, "edge-drawer").waitForExistence(timeout: 5) { dragFromTheEdge(app, to: 300) }
+        XCTAssertTrue(element(app, "edge-drawer").waitForExistence(timeout: 5), message)
+    }
+
     private func attach(_ app: XCUIApplication, _ name: String) {
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = name
@@ -79,8 +87,7 @@ final class EdgeDrawerUITests: XCTestCase {
     /// The row of a tab keeps its own swipe (pin, archive, close): a drag to the left that starts on it does not put the sidebar away.
     func testASwipeToTheLeftThatStartsOnARowKeepsTheRowsSwipeAndTheSidebarOut() {
         let app = launch()
-        dragFromTheEdge(app, to: 300)
-        XCTAssertTrue(element(app, "edge-drawer").waitForExistence(timeout: 3))
+        openTheSidebar(app)
         let row = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Start page'")).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 3), "the blank tab is a row of the list")
         let frame = row.frame
@@ -93,13 +100,11 @@ final class EdgeDrawerUITests: XCTestCase {
 
     func testHidingTheSidebarAndOpeningANewTabPutItAway() {
         let app = launch()
-        dragFromTheEdge(app, to: 300)
-        XCTAssertTrue(element(app, "edge-drawer").waitForExistence(timeout: 3))
+        openTheSidebar(app)
         app.buttons["Hide the sidebar"].firstMatch.tap()
         XCTAssertTrue(waitForGone(element(app, "edge-drawer")), "the button of the sidebar that hides it")
 
-        dragFromTheEdge(app, to: 300)
-        XCTAssertTrue(element(app, "edge-drawer").waitForExistence(timeout: 3))
+        openTheSidebar(app)
         app.buttons["New tab"].firstMatch.tap()
         XCTAssertTrue(waitForGone(element(app, "edge-drawer")), "opening a page (a new tab) puts the sidebar away")
     }
@@ -108,18 +113,16 @@ final class EdgeDrawerUITests: XCTestCase {
         let app = launch()
         let opener = app.buttons["Show the sidebar"].firstMatch
         XCTAssertTrue(opener.waitForExistence(timeout: 3), "a person who cannot drag from the edge finds a button")
-        dragFromTheEdge(app, to: 300)
+        openTheSidebar(app)
         let drawer = element(app, "edge-drawer")
-        XCTAssertTrue(drawer.waitForExistence(timeout: 3))
         XCTAssertEqual(drawer.label, "Sidebar")
-        XCTAssertFalse(opener.exists, "the button is for the closed sidebar: with it out, the page is not read")
+        XCTAssertTrue(waitForGone(opener), "the button is for the closed sidebar: with it out, the page is not read")
     }
 
     func testTheSidebarIsInFrenchToo() {
         let app = launch(language: "fr")
-        dragFromTheEdge(app, to: 300)
+        openTheSidebar(app)
         let drawer = element(app, "edge-drawer")
-        XCTAssertTrue(drawer.waitForExistence(timeout: 3))
         XCTAssertEqual(drawer.label, "Barre latérale")
         XCTAssertTrue(app.buttons["Masquer la barre latérale"].firstMatch.exists)
     }
@@ -135,8 +138,7 @@ final class EdgeDrawerUITests: XCTestCase {
         let scheme = ProcessInfo.processInfo.environment["LUCIUM_UI_SCHEME"] ?? "light"
         for language in ["en", "fr"] {
             let app = launch(language: language)
-            dragFromTheEdge(app, to: 300)
-            XCTAssertTrue(element(app, "edge-drawer").waitForExistence(timeout: 3), "\(language), \(scheme)")
+            openTheSidebar(app, "\(language), \(scheme)")
             sleep(1)
             attach(app, "sidebar-\(language)-\(scheme)")
             app.terminate()

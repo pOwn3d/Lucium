@@ -198,7 +198,8 @@ export async function smokeClearData2(ctx: SmokeContext, check: Check): Promise<
     }
     return find(Menu.getApplicationMenu()?.items ?? [])
   }
-  const noticeFor = (body: string) => notices.find((n) => n.body === body)
+  // The notice counts the sites and never names one: the notification centre keeps what it is given.
+  const noticeOfOne = () => notices.find((n) => n.body === frenchSpaces('1 site'))
 
   try {
     resetSettings()
@@ -334,8 +335,8 @@ export async function smokeClearData2(ctx: SmokeContext, check: Check): Promise<
     await click('.sd-cta')
     check('with “Fermeture auto”, Effacer closes the panel', await waitFor(() => browser.currentPanel() === null, 3000), String(browser.currentPanel()))
     check('and the choice is remembered', settings().siteDataAutoClose === true)
-    check('the run ends on its own and a system notice names the site', await waitFor(() => noticeFor(A) !== undefined, 8000), JSON.stringify(notices))
-    check('the notice says the data was cleared', noticeFor(A)?.title === 'Données effacées', JSON.stringify(notices))
+    check('the run ends on its own and a system notice counts the site, without naming it', await waitFor(() => noticeOfOne() !== undefined, 8000), JSON.stringify(notices))
+    check('the notice says the data was cleared', noticeOfOne()?.title === 'Données effacées', JSON.stringify(notices))
     const a4 = await probe(tabA, A)
     check('and the site is empty', empty(a4), show(a4))
     check('the site was remembered', settings().siteDataRecents[0] === A, JSON.stringify(settings().siteDataRecents))
@@ -345,7 +346,7 @@ export async function smokeClearData2(ctx: SmokeContext, check: Check): Promise<
     notices.length = 0
     const detached = await evaluate<unknown[]>(ui, `window.lucium.clearSites({ hosts: [${JSON.stringify(A)}], types: ['cookies', 'localStorage'], subdomains: false, http: true, reload: false, detached: true })`)
     check('a detached run answers at once with nothing to show', Array.isArray(detached) && detached.length === 0, JSON.stringify(detached))
-    check('and still ends with its notice', await waitFor(() => noticeFor(A) !== undefined, 8000), JSON.stringify(notices))
+    check('and still ends with its notice', await waitFor(() => noticeOfOne() !== undefined, 8000), JSON.stringify(notices))
 
     browser.dispatch({ type: 'settings/update', patch: { siteDataNotify: false } })
     await reseed(tabA, A)
@@ -368,7 +369,7 @@ export async function smokeClearData2(ctx: SmokeContext, check: Check): Promise<
     browser.dispatch({ type: 'tab/select', id: tabA })
     notices.length = 0
     quick?.click()
-    check('choosing it clears the site of the page and shows a notice naming it', await waitFor(() => noticeFor(A)?.title === 'Données effacées', 8000), JSON.stringify(notices))
+    check('choosing it clears the site of the page and shows a notice that counts it', await waitFor(() => noticeOfOne()?.title === 'Données effacées', 8000), JSON.stringify(notices))
     check('and sends the tab back to the root of the site (the remembered reload)', await waitFor(() => urlOfTab(tabA) === urlOf(A, '/'), 8000), urlOfTab(tabA))
     const a5 = await probe(tabA, A)
     check('only the remembered types went: cookies, localStorage and sessionStorage, not IndexedDB, the service worker or Cache Storage', a5 !== null && a5.cookie === '' && a5.ls === null && a5.ss === null && a5.idb && a5.sw === 1 && a5.caches === 'smokecache', show(a5))
@@ -403,7 +404,7 @@ export async function smokeClearData2(ctx: SmokeContext, check: Check): Promise<
     }
     ui.sendInputEvent({ type: 'keyDown', keyCode: 'Return' })
     ui.sendInputEvent({ type: 'keyUp', keyCode: 'Return' })
-    check('and Enter on it clears the site and shows the notice, without opening the panel', (await waitFor(() => noticeFor(B)?.title === 'Données effacées', 8000)) && browser.currentPanel() !== 'sitedata', `${JSON.stringify(notices)} ${browser.currentPanel()}`)
+    check('and Enter on it clears the site and shows the notice, without opening the panel', (await waitFor(() => noticeOfOne()?.title === 'Données effacées', 8000)) && browser.currentPanel() !== 'sitedata', `${JSON.stringify(notices)} ${browser.currentPanel()}`)
     browser.closeOverlay()
 
     // A page that has no site is filtered out, as the extension filters chrome:// pages.
@@ -423,7 +424,7 @@ export async function smokeClearData2(ctx: SmokeContext, check: Check): Promise<
     systemAccepts = false
     notices.length = 0
     quick?.click()
-    check('when the system takes no notice, the window’s toast says the same', await waitFor(() => browser.snapshot().toast?.message === frenchSpaces(`Données effacées : ${B}`), 8000), `${JSON.stringify(browser.snapshot().toast)} ${JSON.stringify(notices)}`)
+    check('when the system takes no notice, the window’s toast says the same', await waitFor(() => browser.snapshot().toast?.message === frenchSpaces('Données effacées : 1 site'), 8000), `${JSON.stringify(browser.snapshot().toast)} ${JSON.stringify(notices)}`)
     systemAccepts = true
 
     // ---------- the private window: its own session, no list, no name in a notice ----------
