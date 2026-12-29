@@ -1,5 +1,5 @@
-// Passing ONE space with its tabs to another Mac, with no server: the space is written to a file (Espaces › Exporter cet espace…, sealed with a
-// passphrase when the user wants) and read back on the other side (Espaces › Importer un espace…). It reuses the shape of a space put aside
+// Passing ONE space with its tabs to another Mac, with no server: the space is written to a file (Fichier › Importer et exporter › Exporter cet espace…, sealed with a
+// passphrase when the user wants) and read back on the other side (Fichier › Importer et exporter › Importer un espace…). It reuses the shape of a space put aside
 // (`AsideSpace`, sessions.ts): the space, its folders, tabs, split views, the tab on screen and its archive.
 //
 // What does not travel, on purpose: cookies, storage and passwords (they are not in the state at all), the profile (the space lands on the default

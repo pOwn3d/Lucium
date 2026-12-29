@@ -1,5 +1,5 @@
 // Engine checks for the two additions to the sessions, run inside a real Electron:
-//  - Espaces › Mettre l’espace de côté… (menu bar, space menu, command bar) and « Rouvrir » (panel, menu bar, command bar): a space becomes a
+//  - Onglets › Espaces › Mettre l’espace de côté… (menu bar, space menu, command bar) and « Rouvrir » (panel, menu bar, command bar): a space becomes a
 //    session and leaves the sidebar with its pages, keeps its theme, profile and link rules, comes back as it was, and survives a restart in between;
 //  - the automatic copies of the session: made by hand and from the panel in the data folder, listed with their date and tabs, rotated, restored
 //    after a copy of what they replace (and undone), a damaged copy left out with a line in the log, a private window that has none, and the
@@ -84,9 +84,9 @@ export async function smokeSessionsPlus(ctx: SmokeContext, check: Check): Promis
 
   // ---- menus ----
   const menu = () => Menu.getApplicationMenu()!
-  const itemsOf = (label: string): MenuItem[] => menu().items.find((m) => m.label === label)?.submenu?.items ?? []
-  const choose = (...path: [string, string]) => {
-    const item = itemsOf(path[0]).find((i) => i.label === path[1])
+  const itemsOf = (label: string): MenuItem[] => label.split(' › ').reduce<MenuItem[]>((items, part) => items.find((m) => m.label === part)?.submenu?.items ?? [], menu().items)
+  const choose = (...path: string[]) => {
+    const item = path.slice(1).reduce<MenuItem | undefined>((found, label) => found?.submenu?.items.find((i) => i.label === label), Menu.getApplicationMenu()?.items.find((i) => i.label === path[0]))
     if (!item || !item.enabled) throw new Error(`menu entry missing or greyed out: ${path.join(' › ')}`)
     item.click()
   }
@@ -195,11 +195,11 @@ export async function smokeSessionsPlus(ctx: SmokeContext, check: Check): Promis
   check('Plus A holds four tabs, a folder and its own colours before it is put aside', beforeA.tabs.length === 4 && beforeA.folders.length === 1 && beforeA.space.theme.intensity === 0.8 && beforeA.space.hideHeader === true && beforeA.shown === aTwo)
 
   // ======================= the entries =======================
-  const spacesMenu = itemsOf('Espaces').map((i) => i.label || '——')
+  const spacesMenu = itemsOf('Onglets › Espaces').map((i) => i.label || '——')
   const at = spacesMenu.indexOf('Gérer les espaces…')
-  check('the Espaces menu keeps Arc’s entries in order and ends with "Mettre l’espace de côté…" and "Rouvrir un espace mis de côté", after "Gérer les espaces…"', at > 0 && spacesMenu.slice(at, at + 4).join('|') === 'Gérer les espaces…|——|Mettre l’espace de côté…|Rouvrir un espace mis de côté', spacesMenu.join(' | '))
-  const aside = itemsOf('Espaces').find((i) => i.label === 'Mettre l’espace de côté…')!
-  const reopenMenu = () => itemsOf('Espaces').find((i) => i.label === 'Rouvrir un espace mis de côté')!
+  check('Onglets › Espaces keeps Arc’s entries in order and ends with "Mettre l’espace de côté…" and "Rouvrir un espace mis de côté", after "Gérer les espaces…"', at > 0 && spacesMenu.slice(at, at + 4).join('|') === 'Gérer les espaces…|——|Mettre l’espace de côté…|Rouvrir un espace mis de côté', spacesMenu.join(' | '))
+  const aside = itemsOf('Onglets › Espaces').find((i) => i.label === 'Mettre l’espace de côté…')!
+  const reopenMenu = () => itemsOf('Onglets › Espaces').find((i) => i.label === 'Rouvrir un espace mis de côté')!
   check('with no space put aside, the reopening entry is greyed out and says so', aside.enabled && reopenMenu().enabled === false && reopenMenu().submenu?.items.map((i) => i.label).join() === 'Aucun espace mis de côté')
   check('neither has a shortcut by default (Arc has none)', !aside.accelerator && !reopenMenu().accelerator)
   const spaceEntries = menuItems({ kind: 'space', id: spaceA }, browser, store, ctx.win, { headers: true })
@@ -207,21 +207,21 @@ export async function smokeSessionsPlus(ctx: SmokeContext, check: Check): Promis
   const morePlus = submenuLabels(spaceEntries, 'Plus')
   const spaceAside = findMenuEntry(spaceEntries, 'Mettre l’espace de côté…')
   // MENUS.md § 1.8: "Gérer les espaces…" stays in the menu, putting a space aside and deleting it are in « Plus », which closes the menu.
-  check('the menu of a space offers it too, enabled, in "Plus", and "Supprimer l’espace…" is alone in the last block of "Plus"', spaceAside?.enabled === true && morePlus.includes('Mettre l’espace de côté…') && !spaceMenu.includes('Mettre l’espace de côté…') && spaceMenu.slice(-4).join('|') === 'Gérer les espaces…|Archiver et fermer|Tout archiver|Plus' && morePlus.slice(-2).join('|') === '——|Supprimer l’espace…', `${spaceMenu.join(' | ')} :: ${morePlus.join(' | ')}`)
+  check('the menu of a space offers it too, enabled, in "Plus", and "Supprimer l’espace…" is alone in the last block of "Plus"', spaceAside?.enabled === true && morePlus.includes('Mettre l’espace de côté…') && !spaceMenu.includes('Mettre l’espace de côté…') && spaceMenu.slice(-4).join('|') === 'Gérer les espaces…|Fermer|Fermer les onglets d’Aujourd’hui|Plus' && morePlus.slice(-2).join('|') === '——|Supprimer l’espace…', `${spaceMenu.join(' | ')} :: ${morePlus.join(' | ')}`)
 
   // ======================= putting a space aside =======================
   const favoritesBefore = JSON.stringify(state().favorites)
   const spacesBefore = state().spaces.map((s) => s.id)
   answer = 1
   // No wait: the entry asks (a box of the system, answered here at once) and acts on the answer before it returns (space-aside.ts).
-  choose('Espaces', 'Mettre l’espace de côté…')
+  choose('Onglets', 'Espaces', 'Mettre l’espace de côté…')
   check('the question names the space, its four tabs, and says what is lost if nothing was sent', asked.length === 1 && asked[0]!.message === frenchSpaces('Mettre l’espace « Plus A » de côté ?') && /Ses 4 onglets sont fermés/.test(asked[0]!.detail) && /saisi sans l’envoyer/.test(asked[0]!.detail) && asked[0]!.buttons[0] === 'Mettre de côté', JSON.stringify(asked[0]))
   check('"Annuler" changes nothing', state().spaces.some((s) => s.id === spaceA) && state().sessions.length === originalSessions.length && state().tabs.filter((t) => t.spaceId === spaceA).length === 4)
 
   const livePages = browser.livePageIds().filter((id) => beforeA.tabs.some((t) => t.id === id))
   check('some pages of the space are alive in memory before it is put aside', livePages.length >= 1, String(livePages.length))
   answer = 0
-  choose('Espaces', 'Mettre l’espace de côté…')
+  choose('Onglets', 'Espaces', 'Mettre l’espace de côté…')
   check('"Mettre de côté" takes the space out of the sidebar at once', await waitFor(() => !state().spaces.some((s) => s.id === spaceA)))
   const session = state().sessions.find((s) => s.space?.space.id === spaceA)!
   check('it is a session named after the space, newest first, that remembers the space', !!session && session.name === 'Plus A' && state().sessions[0]!.id === session.id && session.space!.tabs.length === 4)
@@ -313,7 +313,7 @@ export async function smokeSessionsPlus(ctx: SmokeContext, check: Check): Promis
   // ======================= the menu bar: Rouvrir =======================
   answer = 0
   browser.dispatch({ type: 'space/select', id: spaceA })
-  choose('Espaces', 'Mettre l’espace de côté…')
+  choose('Onglets', 'Espaces', 'Mettre l’espace de côté…')
   check('the menu puts Plus A aside again', await waitFor(() => !state().spaces.some((s) => s.id === spaceA)))
   const entry = await (async () => {
     await waitFor(() => reopenMenu().submenu?.items.some((i) => i.label === '🅰️ Plus A') === true)
@@ -330,7 +330,7 @@ export async function smokeSessionsPlus(ctx: SmokeContext, check: Check): Promis
   await run(ui, `window.lucium.asideSpace()`)
   await waitFor(() => (toast()?.message ?? '').startsWith('Limite de 100 sessions'), 3000)
   check('past 100 sessions nothing is put aside, nothing is asked, and a notice says why', state().spaces.some((s) => s.id === state().activeSpaceId) && state().tabs.length === tabsBefore && state().sessions.length === 100 && /^Limite de 100 sessions/.test(toast()?.message ?? ''), JSON.stringify(toast()))
-  check('the menu entry is greyed out then', itemsOf('Espaces').find((i) => i.label === 'Mettre l’espace de côté…')?.enabled === false)
+  check('the menu entry is greyed out then', itemsOf('Onglets › Espaces').find((i) => i.label === 'Mettre l’espace de côté…')?.enabled === false)
   shared.replace({ ...state(), sessions: state().sessions.filter((s) => !s.id.startsWith('plus-fill-')) })
 
   // The renderer cannot forge a copy.

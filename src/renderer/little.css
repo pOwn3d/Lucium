@@ -1,19 +1,17 @@
-@import './palette.css';
 /*
  * The header of the mini window: 32 px tall (SPEC § 18.6), with the page's icon, title and
  * address, and a 28 px banner for the archiving delay at the foot (shared/ipc.ts: LITTLE_HEADER_HEIGHT, LITTLE_STRIP_HEIGHT).
  * Loaded after styles.css, which still holds the older `.little-*` rules: the la- prefix keeps them out of the way.
  */
-body.little { background: var(--fixed-17171c); }
+body.little { background: var(--fenetre); }
 .la {
-  position: fixed; inset: 0; background: var(--espace, linear-gradient(155deg, var(--fixed-282150), var(--fixed-28112d)));
-  /* Before a space is known: the address (12 px) at 4.5:1 and the glyphs at 3:1 in the field, on both ends of the gradient (split-little-contrast.test.ts). */
-  --la-fg: var(--fixed-d9d8dc); --la-glyph: var(--fixed-8b8c9a); --la-host: var(--fixed-a8a6b2); --la-field: var(--fixed-ffffff-08); --la-hover: var(--fixed-ffffff-08);
+  position: fixed; inset: 0; background: var(--espace, var(--fenetre));
+  /* Before a space is known: the window follows the scheme of the system, with the inks of any other one (split-little-contrast.test.ts). */
+  --la-fg: var(--texte); --la-glyph: var(--texte-2); --la-host: var(--texte-2); --la-field: var(--survol); --la-hover: var(--survol);
   color: var(--la-fg); font: 500 13px/1 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; -webkit-font-smoothing: antialiased; user-select: none;
 }
-.la.light { --la-fg: var(--fixed-2a2a31); --la-glyph: var(--fixed-6a6a74); --la-host: var(--fixed-6a6a74); --la-field: var(--fixed-000000-07); --la-hover: var(--fixed-000000-08); }
 /* Over the gradient of the space the page will open in, the header is written with the inks of that space, measured on its colours (shared/theme.ts,
-   spaceInks): the fixed greys above are for the ground of the window before a space is known, and are under 4.5:1 on most colours of a space. */
+   spaceInks): the greys above are under 4.5:1 on some colours of a space. */
 .la.themed { --la-fg: var(--text-on-space); --la-glyph: var(--glyph-on-space); --la-host: var(--text-on-tile-2); }
 @media (prefers-contrast: more) {
   .la.themed { --la-glyph: var(--text-on-space); --la-host: var(--text-on-space); }
@@ -29,13 +27,11 @@ body.little { background: var(--fixed-17171c); }
 .la-field { position: relative; flex: 1; min-width: 96px; height: 28px; box-sizing: border-box; display: flex; align-items: center; gap: 6px; padding: 0 2px 0 8px; border-radius: 8px; background: var(--la-field); }
 .la-field .wa-icon { width: 16px; height: 16px; border-radius: 4px; }
 .la-field .wa-icon.fallback { font-size: 9px; }
-/* Back, forward and reload close the field, before the copy button; reload only shows while the pointer is on the field (its place is kept, so that nothing moves). */
+/* Back, forward and reload close the field, before the copy button, all three always in view. */
 .la-nav { display: flex; gap: 2px; flex: none; margin-left: auto; }
 .la-sq { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 6px; color: var(--la-glyph); flex: none; }
 .la-sq:hover { background: var(--la-hover); color: var(--la-fg); }
 .la-sq:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.la-reload { opacity: 0; }
-.la-field:hover .la-reload, .la-reload:focus-visible { opacity: 1; }
 /* The title leads and gives way first; the address (when the page has a title of its own) is a quieter word after it. A long host gives way by its
    subdomains, never by its domain (host-text.css). */
 .la-title { min-width: 24px; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
@@ -69,11 +65,9 @@ body.little { background: var(--fixed-17171c); }
 .la-pin:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 
 /* The banner at the foot of the window: what becomes of a window that is forgotten, the link to the delay and its ×. The page ends above it (28 px). */
-.la-strip { position: absolute; left: 0; right: 0; bottom: 0; box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 0 4px 0 12px; font-size: 12px; font-weight: 500; color: var(--la-fg); background: var(--fixed-000000-14); border-top: 1px solid var(--fixed-ffffff-08); border-bottom: 1px solid var(--fixed-000000-20); }
-.la.light .la-strip { background: var(--fixed-ffffff-40); border-top-color: var(--fixed-ffffff-50); border-bottom-color: var(--fixed-000000-10); }
+.la-strip { position: absolute; left: 0; right: 0; bottom: 0; box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 0 4px 0 12px; font-size: 12px; font-weight: 500; color: var(--la-fg); background: color-mix(in srgb, var(--surface) 40%, transparent); border-top: 1px solid var(--ligne); }
 .la-strip-icon { flex: none; color: var(--la-glyph); }
-.la-strip.kept .la-strip-icon { color: var(--fixed-4fc47f); }
-.la.light .la-strip.kept .la-strip-icon { color: var(--fixed-166e3c); }
+.la-strip.kept .la-strip-icon { color: var(--succes); }
 .la-strip-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .la-strip-link { flex: none; margin-left: auto; min-height: 22px; padding: 0 8px; border-radius: 6px; font: inherit; font-weight: 700; color: var(--la-fg); text-decoration: underline; text-underline-offset: 2px; }
 .la-strip-link:hover { background: var(--la-hover); }
@@ -82,19 +76,19 @@ body.little { background: var(--fixed-17171c); }
 /* ---- Space picker: a 244 x 230 popover in the top right corner of a transparent layer ---- */
 body.little-picker { background: transparent; }
 .lp-layer { position: fixed; inset: 0; background: transparent; user-select: none; -webkit-font-smoothing: antialiased; font: 600 14px/1 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; }
-.lp { position: absolute; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; border-radius: 12px; background: var(--fixed-060627); border: 1px solid var(--fixed-111330); color: var(--fixed-e0e0f0); box-shadow: 0 12px 40px var(--fixed-000000-50); }
+.lp { position: absolute; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; border-radius: var(--r-grand); background: var(--surface); border: 1px solid var(--ligne); color: var(--texte); box-shadow: var(--ombre); }
 .lp-search { position: relative; flex: none; display: flex; align-items: center; box-sizing: border-box; padding-left: 15px; }
-.lp-lens { flex: none; color: var(--fixed-8b8c9a); }
-.lp-input { width: 160px; height: 24px; margin-left: 16px; padding: 0; border: 0; outline: 0; background: transparent; color: var(--fixed-e0e0f0); font: 500 13px/16px -apple-system, BlinkMacSystemFont, system-ui, sans-serif; caret-color: var(--fixed-5d78ff); user-select: text; }
-.lp-input::placeholder { color: var(--fixed-7f8095); }
-.lp-fold { position: absolute; right: 7px; top: 7px; width: 28px; height: 30px; display: grid; place-items: center; border-radius: 8px; background: var(--fixed-171635); color: var(--fixed-9a9bb0); }
-.lp-fold:hover { color: var(--fixed-e8f2e4); }
+.lp-lens { flex: none; color: var(--texte-3); }
+.lp-input { width: 160px; height: 24px; margin-left: 16px; padding: 0; border: 0; outline: 0; background: transparent; color: var(--texte); font: 500 13px/16px -apple-system, BlinkMacSystemFont, system-ui, sans-serif; caret-color: var(--accent); user-select: text; }
+.lp-input::placeholder { color: var(--texte-3); opacity: 1; }
+.lp-fold { position: absolute; right: 7px; top: 7px; width: 28px; height: 30px; display: grid; place-items: center; border-radius: 8px; background: var(--surface-2); color: var(--texte-2); }
+.lp-fold:hover { color: var(--texte); }
 .lp-list { flex: 1; min-height: 0; margin: 0; padding: 0; list-style: none; overflow-y: auto; }
 .lp-list li { display: flex; align-items: center; gap: 10px; box-sizing: border-box; padding: 0 10px; cursor: default; }
-.lp-list li.on { background: var(--fixed-161736); }
+.lp-list li.on { background: var(--accent-doux); }
 .lp-icon { flex: none; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 7px; font-size: 15px; }
 .lp-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
-.lp-list li.lp-empty { display: block; padding: 14px 16px; color: var(--fixed-7f8095); font-weight: 400; font-size: 13px; }
+.lp-list li.lp-empty { display: block; padding: 14px 16px; color: var(--texte-3); font-weight: 400; font-size: 13px; }
 
 /* The rows of the popover of the extensions (the puzzle button): the box itself is the shared Popover (ui/ui.css). */
 .lu-popover.xp { width: 280px; }
@@ -108,35 +102,33 @@ body.little-picker { background: transparent; }
 
 /* ---- Downloads tray: a card of the window's own colours at the bottom of the window, over the page ---- */
 body.little-tray { background: transparent; }
-.lt { position: fixed; inset: 0; box-sizing: border-box; padding: 6px; border-radius: 12px; background: var(--fixed-18171b); border: 1px solid var(--fixed-ffffff-16); box-shadow: 0 8px 28px var(--fixed-000000-40); color: var(--fixed-d9d8dc); font: 500 13px/1.25 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; -webkit-font-smoothing: antialiased; user-select: none; overflow: hidden; }
+.lt { position: fixed; inset: 0; box-sizing: border-box; padding: 6px; border-radius: var(--r-grand); background: var(--surface); border: 1px solid var(--ligne); box-shadow: var(--ombre); color: var(--texte); font: 500 13px/1.25 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; -webkit-font-smoothing: antialiased; user-select: none; overflow: hidden; }
 .lt-row { display: flex; align-items: center; gap: 10px; height: 54px; padding: 0 6px 0 10px; border-radius: 8px; }
-.lt-row + .lt-row { border-top: 1px solid var(--fixed-2e2e32); border-radius: 0; }
-.lt-icon { position: relative; flex: none; width: 24px; height: 30px; color: var(--fixed-8b8c9a); }
-.lt-ext { position: absolute; left: 2px; right: 2px; bottom: 6px; font-size: 7px; font-weight: 700; text-align: center; color: var(--fixed-d9d8dc); }
+.lt-row + .lt-row { border-top: 1px solid var(--ligne); border-radius: 0; }
+.lt-icon { position: relative; flex: none; width: 24px; height: 30px; color: var(--texte-3); }
+.lt-ext { position: absolute; left: 2px; right: 2px; bottom: 6px; font-size: 7px; font-weight: 700; text-align: center; color: var(--texte); }
 .lt-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.lt-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; color: var(--fixed-e8e8ee); }
-.lt-status { color: var(--fixed-969698); font-size: 12px; }
-.lt-row.cancelled .lt-name, .lt-row.interrupted .lt-name { color: var(--fixed-969698); text-decoration: line-through; }
-.lt progress { display: block; width: 100%; height: 4px; border: 0; border-radius: 2px; overflow: hidden; background: var(--fixed-ffffff-14); }
-.lt progress::-webkit-progress-bar { background: var(--fixed-ffffff-14); }
-.lt progress::-webkit-progress-value { background: var(--fixed-ecedff); border-radius: 2px; }
-.lt-btn { flex: none; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 6px; color: var(--fixed-9f9ea0); }
-.lt-btn:hover { background: var(--fixed-2c292d); color: var(--fixed-e8e8ee); }
-.lt-btn:focus-visible { outline: 2px solid var(--fixed-ffffff-60); outline-offset: -2px; }
+.lt-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; color: var(--texte); }
+.lt-status { color: var(--texte-3); font-size: 12px; }
+.lt-row.cancelled .lt-name, .lt-row.interrupted .lt-name { color: var(--texte-3); text-decoration: line-through; }
+.lt progress { display: block; width: 100%; height: 4px; border: 0; border-radius: 2px; overflow: hidden; background: var(--surface-2); }
+.lt progress::-webkit-progress-bar { background: var(--surface-2); }
+.lt progress::-webkit-progress-value { background: var(--accent); border-radius: 2px; }
+.lt-btn { flex: none; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 6px; color: var(--texte-2); }
+.lt-btn:hover { background: var(--survol); color: var(--texte); }
+.lt-btn:focus-visible { outline: var(--focus-largeur) solid var(--focus); outline-offset: -2px; }
 
-/* The action bubble above the rows of the tray (Settings › Navigation › Plus de réglages): the navy of the window's "Open in" pill, the blue of its command bar. 44 px + 6 px of gap, as in shared/little-bubble.ts. */
-.lt-bubble { display: flex; align-items: center; gap: 6px; height: 44px; margin-bottom: 6px; box-sizing: border-box; padding: 0 6px 0 12px; border-radius: 8px; background: var(--fixed-060627); color: var(--fixed-e8f2e4); }
-.lt-bubble-done { flex: none; width: 18px; height: 18px; display: grid; place-items: center; border-radius: 50%; background: var(--fixed-4049d7); color: var(--fixed-ffffff); }
+/* The action bubble above the rows of the tray (Settings › Navigation › Plus de réglages), in the soft accent. 44 px + 6 px of gap, as in shared/little-bubble.ts. */
+.lt-bubble { display: flex; align-items: center; gap: 6px; height: 44px; margin-bottom: 6px; box-sizing: border-box; padding: 0 6px 0 12px; border-radius: 8px; background: var(--accent-doux); color: var(--texte); }
+.lt-bubble-done { flex: none; width: 18px; height: 18px; display: grid; place-items: center; border-radius: 50%; background: var(--accent); color: var(--sur-accent); }
 .lt-bubble-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
-.lt-bubble-btn { flex: none; height: 28px; padding: 0 8px; border-radius: 6px; background: var(--fixed-1d1d3b); color: var(--fixed-e8f2e4); font: 600 12px/1 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; }
-.lt-bubble-btn:hover { background: var(--fixed-2a2a52); }
-.lt-bubble-btn.primary { background: var(--fixed-4049d7); color: var(--fixed-ffffff); }
-.lt-bubble-btn.primary:hover { background: var(--fixed-4d57e6); }
-.lt-bubble button:focus-visible { outline: 2px solid var(--fixed-ffffff-60); outline-offset: -2px; }
+.lt-bubble-btn { flex: none; height: 28px; padding: 0 8px; border-radius: 6px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--ligne); color: var(--texte); font: 600 12px/1 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; }
+.lt-bubble-btn:hover { background-image: linear-gradient(var(--survol), var(--survol)); }
+.lt-bubble-btn.primary { background-color: var(--accent); box-shadow: none; color: var(--sur-accent); }
+.lt-bubble button:focus-visible { outline: var(--focus-largeur) solid var(--focus); outline-offset: -2px; }
 
 /* ---- Application window (setting webAppWindows): a thin header with the icon and the name of the site, above its page ---- */
-.wa { position: fixed; inset: 0; background: var(--fixed-17171c); color: var(--fixed-d9d8dc); --la-glyph: var(--fixed-787681); --la-hover: var(--fixed-ffffff-08); --la-fg: var(--fixed-d9d8dc); font: 500 13px/1 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; -webkit-font-smoothing: antialiased; user-select: none; }
-@media (prefers-color-scheme: light) { .wa { background: var(--fixed-f1f1f4); color: var(--fixed-2a2a31); --la-glyph: var(--fixed-6a6a74); --la-hover: var(--fixed-000000-08); --la-fg: var(--fixed-2a2a31); } }
+.wa { position: fixed; inset: 0; background: var(--fenetre); color: var(--texte); --la-glyph: var(--texte-2); --la-hover: var(--survol); --la-fg: var(--texte); font: 500 13px/1 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; -webkit-font-smoothing: antialiased; user-select: none; }
 /* The room on the left is the traffic lights'. The header drags the window; what can be clicked does not. */
 .wa-header { box-sizing: border-box; display: flex; align-items: center; gap: 10px; padding: 0 10px 0 calc(10px + var(--lights-room, 68px)); -webkit-app-region: drag; }
 .wa-header button { -webkit-app-region: no-drag; color: inherit; }
@@ -147,7 +139,7 @@ body.little-tray { background: transparent; }
 .header-notice.shown { opacity: 1; pointer-events: auto; -webkit-app-region: no-drag; }
 .wa-id { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; }
 .wa-icon { flex: none; width: 18px; height: 18px; border-radius: 4px; object-fit: contain; }
-.wa-icon.fallback { display: grid; place-items: center; background: var(--fixed-80808c-30); font-size: 11px; font-weight: 700; }
+.wa-icon.fallback { display: grid; place-items: center; background: var(--surface-2); font-size: 11px; font-weight: 700; }
 .wa-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
 /* Off the application's site: the host, in amber, so that a page does not pass for the application. */
 .wa-outside { flex: 0 1 auto; min-width: 0; display: flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 9px; background: var(--attention-doux); color: var(--texte); font-size: 12px; white-space: nowrap; overflow: hidden; }

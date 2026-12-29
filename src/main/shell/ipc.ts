@@ -37,7 +37,7 @@ import { runLocalSiteAction } from './local-site-actions'
 import { runQrImage } from './qr-image'
 import { pdfOcrText, runPdfOcrAction } from './pdf-ocr-actions'
 import { setKeyboardLayout } from './keyboard-layout'
-import { activeSearch, isProfileId } from '@shared/profiles'
+import { activeSearch, isProfileId, knownProfiles } from '@shared/profiles'
 import { typedStaysPrivate } from '@shared/command-bar'
 import { parsePurgeRequest } from '@shared/profile-purge'
 import { isExtensionId } from '@shared/extension-review'
@@ -97,7 +97,7 @@ import { sharePage } from './page-commands'
 import { FeatureGates } from './feature-gate'
 import { noteFailure } from './failure-notice'
 import { Thumbnails, gateThumbnails } from './thumbnails'
-import { rendererHosts } from './renderer-hosts'
+import { profileReader, rendererHosts } from './renderer-hosts'
 import { memoryPressure } from './sleep-pressure'
 import { t, tp } from '@shared/i18n'
 import { LOCAL_FILES_MAX, localFileUrls } from '@shared/local-documents'
@@ -148,14 +148,17 @@ export function validOverlay(request: unknown, store: Pick<StateStore, 'get'>): 
     // The history panel may open with the menu of « Effacer une période… » open: `clearRange` is true or absent.
     case 'history':
       return (r.clearRange === undefined || r.clearRange === true) && (r.find === undefined || (typeof r.find === 'string' && r.find.length <= HISTORY_QUERY_MAX))
+    // « Gérer les espaces… », or the same panel with a space just taken away (« Supprimer l'espace… »).
+    case 'spaces':
+      return r.remove === undefined || store.get().spaces.some((space) => space.id === r.remove)
     case 'find':
     case 'findreplace':
     case 'import':
     // The first-launch guide, opened by the answer to the two questions that come before it (LaunchChoicesSheet); nothing in the request.
     case 'firstlaunch':
+    case 'landmarks':
     case 'downloads':
     case 'archive':
-    case 'spaces':
     case 'capture':
     case 'sitedata':
     case 'readlater':
@@ -239,6 +242,9 @@ export function validOverlay(request: unknown, store: Pick<StateStore, 'get'>): 
     // Its popover, hung from the toolbar button: the same rule, and the place of the button.
     case 'translatepop':
       return store.get().settings.translateLocal && isPlusAnchor(r.anchor)
+    // The key of the address field, hung from it: like the vault's panel, never in a private window.
+    case 'passwordoffer':
+      return store.get().settings.passwordManager && isPlusAnchor(r.anchor)
     case 'qr':
       return typeof r.text === 'string' && r.text.length > 0 && r.text.length <= QR_TEXT_MAX && store.get().settings.qrCode
     // Nothing to choose: the sheet asks for the certificate of the page on screen (`pageCertificate`), so a request that carries something is no more than ignored.
@@ -677,6 +683,7 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
       group,
       pages,
       renderers: raw.filter((p) => p.type === 'Tab').map((p) => p.pid),
+      profileOf: profileReader(knownProfiles(state)),
       tabOnOrigin: (origin) => {
         const tab = state.tabs.find((t) => t.private !== true && !locked.has(t.id) && URL.canParse(t.url) && new URL(t.url).origin === origin)
         return tab ? tabName(tab) : undefined

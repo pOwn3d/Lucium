@@ -2,6 +2,7 @@
 // (chrome.windows.create), and a click on the icon of the Dock. Each function is called once, where its lines were, so that what it registers
 // comes in the same order as before.
 
+import { WINDOW_MIN_HEIGHT, WINDOW_MIN_WIDTH } from '@shared/frame-layout'
 import { app, BrowserWindow, nativeTheme, WebContentsView, type WebContents, type WebPreferences } from 'electron'
 import { panelWindowBackground } from '@shared/panel-window'
 import { t } from '@shared/i18n'
@@ -55,8 +56,8 @@ export function createWindowManager({ engine, sharedStore, views, history, windo
     createChrome: (_id, bounds, privateWindow, guest = false) => {
       const extra = new BrowserWindow({
         ...bounds,
-        minWidth: 720,
-        minHeight: 480,
+        minWidth: WINDOW_MIN_WIDTH,
+        minHeight: WINDOW_MIN_HEIGHT,
         show: false,
         title: guest ? guestLabel() : privateWindow ? t('menu.private-window-name') : 'Lucium',
         // A guest window is private underneath but wears nothing of the private look.

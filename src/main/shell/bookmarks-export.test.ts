@@ -55,7 +55,7 @@ describe('exportBookmarks', () => {
     dialogs.showSaveDialog.mockResolvedValue({ canceled: false, filePath: chosen })
     const outcome = await exportBookmarks({ win, state: withPins(), isPrivate: false }, { includeToday: true })
     expect(readFileSync(chosen, 'utf8')).toContain('https://aujourdhui.example/')
-    expect(outcome.message).toContain('1 onglet du jour')
+    expect(outcome.message).toContain('1 onglet d’Aujourd’hui')
   })
 
   it('refuses in a private window: no dialog, no file, a sentence that says why', async () => {

@@ -526,14 +526,14 @@ export type Action =
   | { type: 'session/rename'; id: string; name: string }
   | { type: 'session/delete'; id: string }
   /**
-   * Espaces › Mettre l’espace de côté… : the space and everything in it become a session named after it, and the space leaves the sidebar
+   * Onglets › Espaces › Mettre l’espace de côté… : the space and everything in it become a session named after it, and the space leaves the sidebar
    * (its pages are closed). Refused for the only space, past 100 sessions, and for a space of more than 1000 tabs: nothing is ever dropped.
    */
   | { type: 'space/aside'; id: string }
   /** Rouvrir: the space of the session `id` (a space put aside) comes back as it was and is shown; the session is spent. */
   | { type: 'space/reopen'; id: string }
   /**
-   * Espaces › Importer un espace… : the space a transfer file holds (space-transfer.ts) is added after the others, with its folders, tabs, split views and
+   * Fichier › Importer et exporter › Importer un espace… : the space a transfer file holds (space-transfer.ts) is added after the others, with its folders, tabs, split views and
    * archive, and shown. Every id the state already has is made anew. Main process only: the file is read and cleaned there.
    */
   | { type: 'space/import'; aside: AsideSpace }

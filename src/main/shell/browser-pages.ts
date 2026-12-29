@@ -301,7 +301,7 @@ export abstract class BrowserPages extends BrowserTools {
       shareableTabs: () => this.shareableTabsFor(tab.id),
       tabShared: (tabId, site) => this.tabShared(tabId, { site, tabId: tab.id }),
       // A form with a password was submitted (the page bridge exists only while the password manager is on, and never in a private context).
-      passwordSubmitted: (frameUrl, submission) => getPasswordService()?.submitted(this.passwordWindow(), { privateTab: tab.private === true, frameUrl, untrustedCertificate: this.runtime.tabs[tab.id]?.untrustedCertificate === true }, submission),
+      passwordSubmitted: (frameUrl, submission) => getPasswordService()?.submitted(this.passwordWindow(), { tabId: tab.id, privateTab: tab.private === true, frameUrl, untrustedCertificate: this.runtime.tabs[tab.id]?.untrustedCertificate === true }, submission),
       externalLinkFailed: (scheme) => this.showToast(t('browser.aucune-application-n-a-pu-ouvrir-ce-lien-scheme', { scheme })),
       // Said in the window of the tab, with the site: the page may show nothing but a failure, and the reason is not the site's to give.
       askClientCertificate: (site, certificates, withdrawn) => this.askClientCertificate(tab.id, site, certificates, withdrawn),

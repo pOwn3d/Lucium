@@ -10,6 +10,7 @@ import { api } from './api'
 // The logo, in its default version (the icon of the application): Vite gives the file of resources/app-icons its address.
 import ICON_PICTURE from '../../resources/app-icons/clair.png'
 import './about.css'
+import { Button } from './ui/controls'
 import { SizedIcon } from './ui/SizedIcon'
 
 const NO_ENGINE: AboutEngine = { chromium: '', electron: '', platform: '' }
@@ -111,13 +112,13 @@ export function AboutWindow() {
             <span>{aboutCheckedLine(update, Date.now())}</span>
           </div>
           {update?.kind === 'ready' ? (
-            <button type="button" className="about-btn primary about-restart" onClick={() => api().aboutRestartUpdate()}>
+            <Button variant="primary" dataAction="restart" onClick={() => api().aboutRestartUpdate()}>
               {t('about.redemarrer')}
-            </button>
+            </Button>
           ) : (
-            <button type="button" className="about-btn about-check" aria-label={t('about-window.rechercher-les-mises-a-jour')} aria-busy={checking} disabled={checking} onClick={check}>
+            <Button dataAction="check" ariaLabel={t('about-window.rechercher-les-mises-a-jour')} busy={checking} onClick={check}>
               {checking ? t('about-window.recherche') : t('about.verifier')}
-            </button>
+            </Button>
           )}
         </div>
         {/* The Microsoft Store says it updates the copy; Windows and Linux ask to check by hand. */}
@@ -132,10 +133,9 @@ export function AboutWindow() {
             </button>
           ))}
         </div>
-        <button type="button" className="about-btn about-copy" disabled={!ready} onClick={copyReport}>
-          <SizedIcon name="copy" size={12} />
+        <Button dataAction="copy" icon="copy" disabled={!ready} onClick={copyReport}>
           {copy === 'done' ? t('about-window.copie') : t('about.copier-les-informations')}
-        </button>
+        </Button>
         <div className="about-engine">{engine === null ? ' ' : aboutEngineLabel(engine)}</div>
         <p className="about-status" role="status">
           {copy === 'failed' ? t('about-window.copie-impossible') : ''}

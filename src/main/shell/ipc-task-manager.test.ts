@@ -1,6 +1,6 @@
 // What the task manager is told of the tabs (`listProcesses` of a window, run for real over a fake Electron): the lock of a space hides its tabs from
 // the interface, and the task manager is a window of the interface. A locked space destroys its pages, so every one of its tabs is a « sleeping » tab:
-// listed by name, they gave the titles the lock promises to hide to whoever opens Outils › Gestionnaire de tâches. A private tab is not named either.
+// listed by name, they gave the titles the lock promises to hide to whoever opens Page › Outils › Gestionnaire de tâches. A private tab is not named either.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Channel, type ProcessRow } from '@shared/ipc'
@@ -23,6 +23,7 @@ vi.mock('./process-meter', () => ({
   processMeter: () => () => [11, 12, 13, 20, 21, 30].map((pid) => ({ pid, type: 'Tab', cpu: 0, memoryKb: pid * 1024 }))
 }))
 vi.mock('./renderer-hosts', () => ({
+  profileReader: () => () => undefined,
   rendererHosts: (input: { group: ReadonlyMap<number, readonly RendererHost[]>; tabOnOrigin: (origin: string) => string | undefined }) => {
     asked.tabOnOrigin = input.tabOnOrigin
     return Promise.resolve(new Map(input.group))

@@ -47,7 +47,7 @@ describe('the foot of the extension review', () => {
     expect(markup).toContain('Cette extension demande, en plus de ce qu’elle a déjà :')
     expect(markup).toContain('<p class="ext-sub">Version 1.0</p>')
     expect(markup).toMatch(/<button[^>]*data-action="allow"[^>]*>Autoriser<\/button>/)
-    expect(markup).toMatch(/<button[^>]*data-action="refuse"[^>]*>Refuser<\/button>/)
+    expect(markup).toMatch(/<button[^>]*data-action="refuse"[^>]*>Bloquer<\/button>/)
     expect(markup).not.toContain('Chrome Web Store')
     expect(markup).not.toContain('Ajouter')
     setLanguage('en')

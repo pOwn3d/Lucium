@@ -137,14 +137,14 @@ describe('openExportFile', () => {
     const ask = vi.fn().mockResolvedValueOnce('phrase fausse mais assez longue').mockResolvedValueOnce(PHRASE)
     const opened = await openExportFile(path, ask)
     expect(opened.ok).toBe(true)
-    expect(ask).toHaveBeenNthCalledWith(2, expect.stringMatching(/incorrecte/))
+    expect(ask).toHaveBeenNthCalledWith(2, expect.stringMatching(/incorrect/))
   })
 
   it('gives up after a few wrong passphrases, and says so', async () => {
     const path = write('sealed.json', (await exportText(state(), PHRASE, { params: CHEAP })).text)
     const ask = vi.fn().mockResolvedValue('toujours la mauvaise phrase')
     const opened = await openExportFile(path, ask)
-    expect(opened).toMatchObject({ ok: false, message: expect.stringMatching(/incorrecte[^]*5 essais/) })
+    expect(opened).toMatchObject({ ok: false, message: expect.stringMatching(/incorrect[^]*5 essais/) })
     expect(ask).toHaveBeenCalledTimes(PASSPHRASE_TRIES)
   })
 

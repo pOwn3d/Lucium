@@ -97,7 +97,7 @@ interface Cell {
 const TABLE: Record<string, Cell> = {
   Historique: { anchor: 'icon="history"', source: managePanelsSource, icon: 'history', width: 640, has: ['count', 'search', 'filters'], lacks: ['primary'], footStart: ['history-days.effacer-une-periode'] },
   Archive: { anchor: "title={t('menu.archive')}", source: archiveSource, icon: 'archive', width: 640, has: ['count', 'search', 'filters'], lacks: ['primary'], footStart: ['panels.vider-l-archive', 'text-danger'] },
-  'Lire plus tard': { anchor: "title={t('menu.lire-plus-tard')}", source: readLaterSource, icon: 'book', width: 640, has: ['count', 'tools'], lacks: ['filters'], footStart: ['read-later.tout-effacer', 'text-danger'] },
+  'Liste de lecture': { anchor: "title={t('sidebar.bottom.reading-list')}", source: readLaterSource, icon: 'book', width: 640, has: ['count', 'tools'], lacks: ['filters'], footStart: ['read-later.tout-effacer', 'text-danger'] },
   Signets: { anchor: 'icon="bookmark"', source: bookmarksSource, icon: 'bookmark', width: 880, has: ['count', 'search', 'footOption', 'filters'], lacks: ['action'], footStart: ['import', 'export'] },
   Notes: { anchor: 'icon="document"', source: notesSource, icon: 'document', width: 640, has: ['count', 'search', 'primary'], lacks: ['footStart'] },
   Sessions: { anchor: 'icon="window"', source: sessionsSource, icon: 'window', width: 640, has: ['count', 'search'], lacks: ['filters', 'action'], footStart: ['sessions.reglages-des-copies'] },
@@ -133,7 +133,7 @@ describe('the frames of the panels of SPEC § 9', () => {
   })
 
   it('every destructive action of the foot is a red text button, never the main one', () => {
-    for (const name of ['Archive', 'Lire plus tard', 'Cookies']) {
+    for (const name of ['Archive', 'Liste de lecture', 'Cookies']) {
       const cell = TABLE[name]!
       const foot = frameProps(cell.source, cell.anchor).get('footStart') ?? ''
       const source = /^\s*[A-Za-z]+\s*$/.test(foot) ? cell.source : foot

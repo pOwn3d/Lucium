@@ -1,4 +1,4 @@
-// « Vider le cache et actualiser » asks before it clears anything, whichever way in: the button of the toolbar, the entry of View, ⌥⌘R. The real
+// « Vider le cache du site et actualiser » asks before it clears anything, whichever way in: the button of the toolbar, the entry of View, ⌥⌘R. The real
 // menu and the real methods of the shell run on a stand-in for the window (browser-fake.test-support.ts).
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -72,7 +72,7 @@ function open(answer: number | null | Promise<number>, measure: () => Promise<{ 
   const entries = {
     // The button sends the command « purge » (toolbar-layout.test.ts), which the main process hands to `nav`.
     'the button of the toolbar': nav,
-    'the entry of View': () => menu().find((item) => item.label === 'Vider le cache et actualiser')!.click!(),
+    'the entry of View': () => menu().find((item) => item.label === 'Vider le cache du site et actualiser')!.click!(),
     '⌥⌘R': () => menu().find((item) => item.accelerator === 'CmdOrCtrl+Alt+R')!.click!()
   }
   const goTo = (url: string): void => void (state = { ...state, tabs: state.tabs.map((tab) => (tab.id === id ? { ...tab, url } : tab)) })

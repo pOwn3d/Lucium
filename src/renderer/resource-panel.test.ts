@@ -296,14 +296,14 @@ describe('a row', () => {
     expect(markup).toContain('<span class="rp-address" title="twitch.example">twitch.example</span>')
     expect(row(tab('Page', 10, 0, { url: 'https://www.example.com/a/b?token=1' }))).toContain('<span class="rp-address" title="example.com/a/b">example.com</span>')
     expect(markup).toContain(frenchSpaces('aria-label="Mettre en veille « Twitch »"'))
-    expect(markup).toContain(frenchSpaces('aria-label="Archiver « Twitch »"'))
+    expect(markup).toContain(frenchSpaces('aria-label="Fermer « Twitch »"'))
     expect(markup).toContain('<span class="rp-where">Fenêtre 2</span>')
     expect(markup).toContain('data-col="0"')
     expect(markup).toContain('data-col="2"')
   })
 
-  it('says what ✕ does: a Today tab is archived, an awake pinned one is closed and stays pinned (the sidebar’s cross), in its name and its tooltip alike', () => {
-    expect(row(tab('Today', 100, 0))).toContain(frenchSpaces('aria-label="Archiver « Today »" title="Archiver « Today »"'))
+  it('says what ✕ does: a Today tab is closed, an awake pinned one is closed and stays pinned (the sidebar’s cross), in its name and its tooltip alike', () => {
+    expect(row(tab('Today', 100, 0))).toContain(frenchSpaces('aria-label="Fermer « Today »" title="Fermer « Today »"'))
     expect(row(tab('Pin', 100, 0, { pinned: true }))).toContain(frenchSpaces('aria-label="Fermer « Pin » et le garder épinglé" title="Fermer « Pin » et le garder épinglé"'))
   })
 

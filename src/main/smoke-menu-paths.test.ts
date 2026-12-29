@@ -36,8 +36,8 @@ const barPaths = (snapshot: string): Set<string> => {
 /** The entries whose label depends on a state (Hide / Show, Pin / Unpin, Undo) and is recorded under its other wording. */
 const STATE_VARIANTS = new Set(['Affichage › Afficher la barre latérale', 'Onglets › Désépingler l’onglet', 'Édition › Annuler'])
 
-/** The menus the paths of these checks may start from: the twelve of the bar, and the names the bar no longer has. */
-const RETIRED_MENUS = ['Archive']
+/** The menus the paths of these checks may start from: the ten of the bar, and the names the bar no longer has. */
+const RETIRED_MENUS = ['Archive', 'Espaces', 'Outils']
 
 const CALL = /\b(?:itemByPath|choose|enabled|menuItem|clipboardAfter)\(((?:\s*'[^'`]*'\s*,?)+)\)/g
 
@@ -78,7 +78,7 @@ const unresolved = (files: Array<{ name: string; source: string }>, paths: Set<s
 describe('the menu paths of the engine checks', () => {
   const paths = barPaths(SNAPSHOT)
 
-  it('resolve against the menu bar as recorded (twelve menus, submenus included)', () => {
+  it('resolve against the menu bar as recorded (ten menus, submenus included)', () => {
     expect(paths.has('Page › Capturer › Capturer…')).toBe(true)
     expect(unresolved(smokeSources(), paths)).toEqual([])
   })

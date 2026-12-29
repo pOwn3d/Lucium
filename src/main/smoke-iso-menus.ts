@@ -34,38 +34,41 @@ const waitFor = waiterOf(8000, 80)
 
 /** The entries each menu must have, in this order, in French. Lucium may add entries of its own, never reorder these. */
 const MENU_ENTRIES: Record<string, string[]> = {
-  Lucium: ['À propos de Lucium', 'Réglages…', 'Définir comme navigateur par défaut', 'Importer depuis un autre navigateur…', 'Exporter les signets (HTML)…', 'Rechercher les mises à jour…', 'Services', 'Masquer Lucium', 'Masquer les autres', 'Tout afficher', 'Quitter Lucium', 'Quitter et garder les fenêtres'],
-  Fichier: ['Nouvel onglet…', 'Nouvelle fenêtre', 'Nouvelle fenêtre privée', `Nouvelle ${littleForms('fr').s}`, 'Plus de fenêtres', 'Ouvrir la barre de commandes', 'Ouvrir un fichier…', 'Rouvrir le dernier onglet fermé', 'Nouveau profil…', 'Archiver l’onglet', 'Fermer la fenêtre'],
+  Lucium: ['À propos de Lucium', 'Politique de confidentialité', 'Réglages…', 'Définir comme navigateur par défaut', 'Rechercher les mises à jour…', 'Services', 'Masquer Lucium', 'Masquer les autres', 'Tout afficher', 'Quitter Lucium', 'Quitter et garder les fenêtres'],
+  Fichier: ['Nouvel onglet…', 'Nouvelle fenêtre', 'Nouvelle fenêtre privée', `Nouvelle ${littleForms('fr').s}`, 'Plus de fenêtres', 'Ouvrir la barre de commandes', 'Ouvrir un fichier…', 'Rouvrir le dernier onglet fermé', 'Nouveau profil…', 'Importer et exporter', 'Fermer l’onglet', 'Fermer la fenêtre'],
+  'Fichier › Importer et exporter': ['Importer depuis un autre navigateur…', 'Importer un espace…', 'Exporter les signets (HTML)…', 'Exporter cet espace…', 'Exporter l’historique…', 'Restaurer les données…'],
   'Fichier › Plus de fenêtres': ['Fenêtre vierge'],
-  Page: ['Partager…', 'Capturer', 'Enregistrer sous', 'Exporter la page en Markdown…', 'Imprimer…', 'Ajouter aux signets'],
+  Page: ['Partager…', 'Capturer', 'Enregistrer sous', 'Imprimer…', 'Lire plus tard', 'Ajouter aux signets', 'Infos et réglages du site', 'Retoucher ce site…', 'Données du site', 'Outils'],
+  'Page › Données du site': ['Effacer les données du site…', 'Effacer les données du site maintenant'],
+  'Page › Outils': ['Notes…', 'Signets…', 'Gestionnaire de tâches'],
   'Page › Capturer': ['Capturer…', 'Capturer la page entière', 'Capturer en mode portrait'],
-  'Page › Enregistrer sous': ['Enregistrer la page sous…'],
-  Édition: ['Annuler', 'Rétablir', 'Couper', 'Copier', 'Copier l’adresse', 'Copier l’adresse en Markdown', 'Copier l’adresse en citation', 'Coller', 'Coller et adapter le style', 'Supprimer', 'Tout sélectionner', 'Rechercher', 'Orthographe et grammaire', 'Substitutions', 'Transformations', 'Parole', 'Format'],
-  'Édition › Rechercher': ['Rechercher…', 'Trouver et remplacer', 'Occurrence suivante', 'Occurrence précédente', 'Utiliser la sélection pour rechercher', 'Aller à la sélection'],
+  'Page › Enregistrer sous': ['Enregistrer la page sous…', 'Exporter la page en Markdown…'],
+  Édition: ['Annuler', 'Rétablir', 'Couper', 'Copier', 'Copier l’adresse', 'Copier l’adresse en Markdown', 'Copier l’adresse en citation', 'Coller', 'Coller et adapter le style', 'Supprimer', 'Tout sélectionner', 'Rechercher…', 'Trouver et remplacer', 'Plus de recherche', 'Orthographe et grammaire', 'Substitutions', 'Transformations', 'Parole', 'Format'],
+  'Édition › Plus de recherche': ['Occurrence suivante', 'Occurrence précédente', 'Utiliser la sélection pour rechercher', 'Aller à la sélection'],
   'Édition › Orthographe et grammaire': ['Vérifier l’orthographe lors de la saisie'],
   'Édition › Substitutions': ['Afficher les substitutions'],
   'Édition › Transformations': ['Mettre en majuscules', 'Mettre en minuscules', 'Mettre une majuscule à chaque mot'],
   'Édition › Parole': ['Commencer la lecture à voix haute', 'Arrêter la lecture à voix haute'],
   'Édition › Format › Police': ['Gras', 'Italique', 'Souligné'],
   Affichage: ['Apparence', 'Masquer la barre latérale', 'Masquer la barre d’outils', 'Replier les dossiers épinglés', 'Actualiser la page', 'Actualisation forcée', 'Plus d’actualisation', 'Vue scindée', 'Taille réelle', 'Zoom avant', 'Zoom arrière', 'Développeur', 'Activer le mode plein écran'],
-  'Affichage › Plus d’actualisation': ['Vider le cache et actualiser', 'Effacer les cookies et actualiser', 'Effacer le cache et actualiser', 'Arrêter le chargement'],
+  'Affichage › Plus d’actualisation': ['Vider le cache du site et actualiser', 'Effacer les cookies et actualiser', 'Vider tout le cache et actualiser', 'Arrêter le chargement'],
   'Affichage › Vue scindée': ['Ajouter une vue scindée', 'Fermer ce volet scindé', 'Séparer la page de la vue scindée', 'Agrandir la vue scindée actuelle'],
   'Affichage › Apparence': ['Automatique', 'Clair', 'Sombre'],
   'Affichage › Développeur': ['Afficher la source', 'Outils de développement', 'Inspecter les éléments', 'Console JavaScript', 'Inspecteur réseau'],
-  Espaces: ['Nouvel espace…', 'Modifier le thème…', 'Personnaliser l’espace…', 'Changer de profil', 'Espace suivant', 'Espace précédent', 'Gérer les espaces…'],
-  Onglets: ['Nouvel onglet…', 'Nouveau dossier…', 'Onglet suivant', 'Onglet précédent', 'Révéler l’onglet dans la barre latérale', 'Aller à un élément', 'Tout archiver', 'Réinitialiser tous les onglets épinglés de cet espace'],
+  'Onglets › Espaces': ['Nouvel espace…', 'Modifier le thème…', 'Personnaliser l’espace…', 'Changer de profil', 'Espace suivant', 'Espace précédent', 'Gérer les espaces…'],
+  Onglets: ['Nouvel onglet…', 'Nouveau dossier…', 'Onglet suivant', 'Onglet précédent', 'Onglet suivant (utilisation récente)', 'Onglet précédent (utilisation récente)', 'Révéler l’onglet dans la barre latérale', 'Aller à un élément', 'Espaces', 'Fermer les onglets d’Aujourd’hui', 'Réinitialiser tous les onglets épinglés de cet espace'],
   'Onglets › Aller à un élément': ['Aller à l’élément 1 de la barre latérale', 'Aller à l’élément 9 de la barre latérale'],
-  Historique: ['Page précédente', 'Page suivante', 'Afficher l’historique', 'Afficher l’archive…', 'Vider l’archive'],
-  Outils: ['Notes…', 'Signets…', 'Infos et réglages du site', 'Tout effacer…', 'Gestionnaire de tâches'],
+  Historique: ['Page précédente', 'Page suivante', 'Afficher l’historique', 'Afficher l’archive…', 'Vider l’archive', 'Tout effacer…', 'Nouvelle identité…'],
   Extensions: ['Ajouter une extension…', 'Gérer les extensions…'],
-  Aide: ['Premiers pas', 'Raccourcis clavier essentiels', 'Documentation de Lucium', 'Restaurer les données…', 'Dépannage', 'Politique de confidentialité'],
-  'Aide › Dépannage': ['Enregistrer une trace', 'Ouvrir le gestionnaire de tâches', 'Afficher les données de Lucium', 'Copier les infos de Lucium']
+  Aide: ['Découvrir Lucium', 'Prise en main', 'Documentation de Lucium', 'Nouveautés', 'Signaler un problème…', 'Dépannage'],
+  'Aide › Prise en main': ['Premiers pas', 'Raccourcis clavier essentiels', 'Premier lancement…'],
+  'Aide › Dépannage': ['Enregistrer une trace', 'Afficher les données de Lucium', 'Copier les infos de Lucium']
 }
 
 /** Where a menu draws a separator: after which entry (the labels, in French). */
 const SEPARATORS_AFTER: Record<string, string[]> = {
-  Lucium: ['À propos de Lucium', 'Définir comme navigateur par défaut', 'Rechercher les mises à jour…', 'Services', 'Tout afficher'],
-  Fichier: ['Plus de fenêtres', 'Ouvrir la barre de commandes', 'Nouveau profil…']
+  Lucium: ['Rechercher les mises à jour…', 'Services', 'Tout afficher'],
+  Fichier: ['Plus de fenêtres', 'Importer et exporter']
 }
 
 export async function smokeIsoMenus({ browser, store, engine, history, win, overlayView }: SmokeContext, check: Check): Promise<void> {
@@ -251,7 +254,7 @@ export async function smokeIsoMenus({ browser, store, engine, history, win, over
         Array.from({ length: 9 }, (_, i) => copyOf(`Ctrl+CmdOrCtrl+${i + 1}`)).every((copies) => copies.length === 1 && copies[0]!.visible === false),
       JSON.stringify(walk(menu().items).filter((i) => i.visible === false && i.accelerator).map((i) => `${i.label} ${String(i.accelerator)}`)))
     check('the shortcuts shown are the expected ones (⌥⌘F Find and Replace, ⌃D Developer Mode, ⌃⇧- Close this Split Pane, ⌥⌘U View Source, ⇧⌘W Close Window)',
-      itemByPath('Édition', 'Rechercher', 'Trouver et remplacer')?.accelerator === (SYSTEM === 'win32' ? 'CmdOrCtrl+Alt+Shift+F' : 'CmdOrCtrl+Alt+F') &&
+      itemByPath('Édition', 'Trouver et remplacer')?.accelerator === (SYSTEM === 'win32' ? 'CmdOrCtrl+Alt+Shift+F' : 'CmdOrCtrl+Alt+F') &&
         // ⌃D and ⌃⇧- have no default elsewhere (NON_MAC_DEFAULTS): the entry is there, without a key.
         onMac(itemByPath('Affichage', 'Développeur', 'Activer le mode développeur pour ce site')?.accelerator === 'Ctrl+D', !itemByPath('Affichage', 'Développeur', 'Activer le mode développeur pour ce site')?.accelerator) &&
         onMac(itemByPath('Affichage', 'Vue scindée', 'Fermer ce volet scindé')?.accelerator === 'Ctrl+Shift+-', !itemByPath('Affichage', 'Vue scindée', 'Fermer ce volet scindé')?.accelerator) &&
@@ -270,9 +273,9 @@ export async function smokeIsoMenus({ browser, store, engine, history, win, over
     browser.nav('back')
     check('and Forward turns on after going back', await waitFor(() => enabled('Historique', 'Page suivante')))
     check('the split-view entries are greyed out outside a split view', !enabled('Affichage', 'Vue scindée', 'Fermer ce volet scindé') && !enabled('Affichage', 'Vue scindée', 'Séparer la page de la vue scindée') && !enabled('Affichage', 'Vue scindée', 'Agrandir la vue scindée actuelle'))
-    check('Find Next and Previous are greyed out until a search is under way', !enabled('Édition', 'Rechercher', 'Occurrence suivante') && !enabled('Édition', 'Rechercher', 'Occurrence précédente'))
+    check('Find Next and Previous are greyed out until a search is under way', !enabled('Édition', 'Plus de recherche', 'Occurrence suivante') && !enabled('Édition', 'Plus de recherche', 'Occurrence précédente'))
     browser.findInPage('iso', {})
-    check('and turn on with a search', await waitFor(() => enabled('Édition', 'Rechercher', 'Occurrence suivante') && enabled('Édition', 'Rechercher', 'Occurrence précédente')))
+    check('and turn on with a search', await waitFor(() => enabled('Édition', 'Plus de recherche', 'Occurrence suivante') && enabled('Édition', 'Plus de recherche', 'Occurrence précédente')))
     browser.endFind()
     check('Stop Loading is greyed out when nothing is loading', await waitFor(() => !enabled('Affichage', 'Plus d’actualisation', 'Arrêter le chargement')))
     check('the sidebar entry says what it will do (Hide / Show)', itemByPath('Affichage', 'Masquer la barre latérale') !== undefined)
@@ -296,7 +299,7 @@ export async function smokeIsoMenus({ browser, store, engine, history, win, over
 
     // ======================= Find and Replace =======================
     const editId = await openTab('/iso-edit', 'iso edit')
-    choose('Édition', 'Rechercher', 'Trouver et remplacer')
+    choose('Édition', 'Trouver et remplacer')
     check('Edit › Find › Find and Replace opens its panel', browser.currentPanel() === 'findreplace')
     check('the panel has the field, the replacement field and the two buttons', await openPanel({ panel: 'findreplace' }, '.fr-input') && (await count('.fr-input')) === 2 && (await count('.fr-text')) === 2)
     // The matches are counted by the page's search; the replacement works on what can be typed in.
@@ -322,12 +325,12 @@ export async function smokeIsoMenus({ browser, store, engine, history, win, over
 
     // ======================= Use Selection to Find, Jump to Selection =======================
     await pageEval(`(() => { getSelection().selectAllChildren(document.getElementById('sel')); return true })()`)
-    choose('Édition', 'Rechercher', 'Utiliser la sélection pour rechercher')
+    choose('Édition', 'Plus de recherche', 'Utiliser la sélection pour rechercher')
     check('Use Selection to Find searches for the selected text', await waitFor(() => browser.snapshot().find?.text === 'phrase choisie'), String(browser.snapshot().find?.text))
     check('…in the find panel, whose field shows it', browser.currentPanel() === 'find' && (await waitFor(async () => String(await run(`document.querySelector('.fb-input')?.value ?? ''`)) === 'phrase choisie')))
     browser.closeOverlay()
     await pageEval(`(() => { window.scrollTo(0, 0); getSelection().selectAllChildren(document.getElementById('bottom')); return true })()`)
-    choose('Édition', 'Rechercher', 'Aller à la sélection')
+    choose('Édition', 'Plus de recherche', 'Aller à la sélection')
     check('Jump to Selection scrolls the page to the selected text', await waitFor(async () => (await pageEval<number>('window.scrollY')) > 1500), String(await pageEval<number>('window.scrollY')))
 
     // ======================= Transformations and Format =======================
@@ -378,9 +381,9 @@ export async function smokeIsoMenus({ browser, store, engine, history, win, over
     browser.dispatch({ type: 'tab/open', url: `${base}/iso-undo` })
     await waitFor(() => state().tabs.find((t) => t.id === activeId())?.title === 'iso /iso-undo')
     check('Undo is plain "Annuler" while nothing was archived in this session', itemByPath('Édition', 'Annuler') !== undefined)
-    choose('Fichier', 'Archiver l’onglet')
-    check('after archiving a tab the entry offers to undo that', await waitFor(() => itemByPath('Édition', 'Annuler l’archivage de l’onglet') !== undefined))
-    choose('Édition', 'Annuler l’archivage de l’onglet')
+    choose('Fichier', 'Fermer l’onglet')
+    check('after archiving a tab the entry offers to undo that', await waitFor(() => itemByPath('Édition', 'Annuler la fermeture de l’onglet') !== undefined))
+    choose('Édition', 'Annuler la fermeture de l’onglet')
     check('choosing it brings the tab back', await waitFor(() => state().tabs.some((t) => t.url.endsWith('/iso-undo'))) && ours() === first + 1, JSON.stringify({ first, tabs: state().tabs.map((t) => t.url) }))
     check('…and the entry goes back to "Annuler"', await waitFor(() => itemByPath('Édition', 'Annuler') !== undefined))
     closeTabs((url) => url.endsWith('/iso-undo'))
@@ -456,7 +459,7 @@ export async function smokeIsoMenus({ browser, store, engine, history, win, over
     called.length = 0
     check('View has no entry that would send the page to another screen: Electron has no Cast router, and macOS mirrors the screen itself', menu().items.find((m) => m.label === 'Affichage')?.submenu?.items.every((item) => !/autre écran|caster/i.test(item.label)) === true)
     called.length = 0
-    choose('Aide', 'Politique de confidentialité')
+    choose('Lucium', 'Politique de confidentialité')
     check('Privacy Policy says what leaves the computer', await waitFor(() => /confidentialité/i.test(lastCall()?.message ?? '') && /télémétrie/.test(lastCall()?.detail ?? '')))
     called.length = 0
     delete process.env['LUCIUM_UPDATE_FEED']
@@ -470,12 +473,12 @@ export async function smokeIsoMenus({ browser, store, engine, history, win, over
     check('…and refuses a feed that is not https', /a échoué/.test(lastCall()?.message ?? '') && /https/.test(lastCall()?.detail ?? ''), JSON.stringify(lastCall()))
     delete process.env['LUCIUM_UPDATE_FEED']
     opened.length = 0
-    choose('Aide', 'Premiers pas')
+    choose('Aide', 'Prise en main', 'Premiers pas')
     const helpTab = () => state().tabs.find((tab) => isHelpPageUrl(tab.url))
     check('Help › Getting Started opens the help page in a tab, and hands no file to the system', await waitFor(() => helpTab() !== undefined) && opened.length === 0, `${helpTab()?.url} ${opened.join(', ')}`)
     choose('Aide', 'Documentation de Lucium')
     check('Help › Documentation opens the folder of the guides', await waitFor(() => opened.some((p) => p.endsWith('docs') && existsSync(p))), opened.join(', '))
-    choose('Aide', 'Raccourcis clavier essentiels')
+    choose('Aide', 'Prise en main', 'Raccourcis clavier essentiels')
     check('Help › Essential Keyboard Shortcuts opens the sheet of the six', await waitFor(() => browser.currentOverlay()?.panel === 'shortcuts', 10_000))
     browser.closeOverlay()
 
@@ -513,7 +516,7 @@ export async function smokeIsoMenus({ browser, store, engine, history, win, over
     called.length = 0
     openChoice = exportPath
     answer = 0
-    choose('Aide', 'Restaurer les données…')
+    choose('Fichier', 'Importer et exporter', 'Restaurer les données…')
     check('Restore Data replaces the state with the saved one, after asking', await waitFor(() => state().spaces.length === spaceCount + 1 && state().spaces.some((s) => s.name === 'Restauré')) && called.some((c) => /Restaurer/.test(c.message)))
     check('…and keeps a copy of the state it replaced next to the state file', readdirSync(app.getPath('userData')).some((f) => f.startsWith('state.json.avant-restauration-')), readdirSync(app.getPath('userData')).join(', '))
     writeFileSync(exportPath, '{"version": 999}')
@@ -560,7 +563,7 @@ export async function smokeIsoMenus({ browser, store, engine, history, win, over
     })
     setImportService(fake)
     const spacesBefore = state().spaces.length
-    choose('Lucium', 'Importer depuis un autre navigateur…')
+    choose('Fichier', 'Importer et exporter', 'Importer depuis un autre navigateur…')
     check('Lucium › Import from Another Browser… opens the import sheet', browser.currentPanel() === 'import')
     check('the sheet lists the browsers found, with what each can give', await openPanel({ panel: 'import' }, '.import-row') && (await count('.import-row')) >= 2)
     await click('.import-row', 'Google Chrome')

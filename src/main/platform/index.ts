@@ -47,6 +47,10 @@ export interface MenuWindow {
 export interface HiddenMenuWindow {
   setMenuBarVisibility(visible: boolean): void
 }
+/** A window whose menu bar is taken away for good. */
+export interface SealedMenuWindow extends HiddenMenuWindow {
+  setAutoHideMenuBar(hide: boolean): void
+}
 export interface ControlsWindow {
   setTitleBarOverlay(options: Partial<ControlsOverlay>): void
 }
@@ -128,6 +132,11 @@ export interface Platform {
    * shortcuts answer. False on macOS, where there is nothing to hide.
    */
   hideWindowMenu(win: HiddenMenuWindow): boolean
+  /**
+   * Linux: takes the system's menu bar of a browser window away for good once the menu is installed. `browserWindowMenu` only hides it, and a bar that hides
+   * itself comes back above the one Lucium draws when Alt is pressed alone. Not before the menu is there: a window whose bar does not hide itself shows it as it gets its menu.
+   */
+  sealWindowMenu(win: SealedMenuWindow): boolean
   /**
    * Gives the process the identifier of the installer's shortcuts, by which Windows ties a notification to Lucium. To call before `ready`.
    * False on the other systems, which have no such thing (nothing was called).
@@ -213,6 +222,12 @@ export function createPlatform(id: PlatformId, seams: PlatformSeams = {}): Platf
     },
     hideWindowMenu: (win) => {
       if (facts.globalMenuBar) return false
+      win.setMenuBarVisibility(false)
+      return true
+    },
+    sealWindowMenu: (win) => {
+      if (!facts.drawnMenuBar || facts.controlsOverlay) return false
+      win.setAutoHideMenuBar(false)
       win.setMenuBarVisibility(false)
       return true
     },

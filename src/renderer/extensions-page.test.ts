@@ -78,8 +78,7 @@ describe('the list', () => {
     // The count is on the tab alone, not said again over the cards.
     expect(markup.match(/>Installées</g)).toHaveLength(1)
     expect(markup).toMatch(/<span class="xp-label">Développeur<\/span>/)
-    expect(markup.match(/tk-btn quiet xp-remove/g)).toHaveLength(3)
-    expect(css).toContain('.settings-window .xp-acts .xp-remove { color: var(--danger-ink); }')
+    expect(markup.match(/tk-btn quiet danger xp-remove/g)).toHaveLength(3)
     expect(css).toMatch(/\.xp-title \{[^}]*font-size: var\(--t-2xl\)/)
     expect(unnamedButtons(markup)).toEqual([])
   })

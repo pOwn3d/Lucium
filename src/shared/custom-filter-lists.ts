@@ -7,7 +7,7 @@
 //
 // The extended rules (`##+js(...)`, `$removeparam`, `$csp`) are kept only in the shapes shared/extended-rules.ts accepts: a scriptlet that names
 // one of Lucium's own with arguments of the right form, a parameter named by a plain word, a policy made of restricting directives. They do
-// nothing unless the user also switches on "Scriptlets et règles étendues du bloqueur".
+// nothing unless the user also switches on "Règles étendues du bloqueur".
 
 /** Lists the user can have at once: a bound for a hand-edited file as much as for the interface. */
 export const CUSTOM_LISTS_MAX = 20

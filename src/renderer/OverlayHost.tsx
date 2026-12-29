@@ -20,6 +20,7 @@ import { TabSearch } from './TabSearch'
 import { FindReplace } from './FindReplace'
 import { ImportSheet } from './ImportSheet'
 import { FirstLaunchSheet } from './FirstLaunchSheet'
+import { WindowLandmarks } from './WindowLandmarks'
 import { LaunchChoicesSheet } from './LaunchChoicesSheet'
 import { LeaveSheet } from './LeaveSheet'
 import { AskSheet } from './AskSheet'
@@ -70,6 +71,7 @@ import { TranslatePanel } from './TranslatePanel'
 import { TranslateSelection } from './TranslateSelection'
 import { TranslateImagePanel } from './TranslateImagePanel'
 import { TranslatePopover } from './TranslatePopover'
+import { PasswordOffer } from './PasswordOffer'
 import { PasswordsPanel } from './PasswordsPanel'
 import { NotesPanel } from './NotesPanel'
 import { ThemeEditor } from './ThemeEditor'
@@ -87,13 +89,13 @@ import './popovers.css'
  * Panels that dim the window; a click outside closes them. The others are small and leave the page usable.
  * The Tweak editor and Glance are not in the set: they cover the window like modal panels, but draw (or do not draw) their own dimming.
  */
-const MODAL = new Set<OverlayRequest['panel']>(['syncconflict', 'commandbar', 'shortcuts', 'downloads', 'shortcut', 'space', 'spacecreate', 'plus', 'spacemenu', 'spacelist', 'mediaplayer', 'proxy', 'extmenu', 'tidy', 'deadtabs', 'archive', 'site', 'sitedata', 'cookies', 'sessions', 'readlater', 'filelibrary', 'history', 'spaces', 'tab', 'autoreload', 'import', 'firstlaunch', 'launchchoices', 'qr', 'windowname', 'translate', 'translatepop', 'translateselection', 'translateimage', 'passwords', 'bookmarks', 'livefolder', 'foldericon', 'whatsnew', 'arcguide', 'discover', 'restore', 'problemreport', 'notices', 'newerdata', 'updateoffer', 'notes', 'workview', 'workviews', 'tabgrid', 'share', 'json', 'certificate', 'toolbarlayout'])
+const MODAL = new Set<OverlayRequest['panel']>(['syncconflict', 'commandbar', 'shortcuts', 'downloads', 'shortcut', 'space', 'spacecreate', 'plus', 'spacemenu', 'spacelist', 'mediaplayer', 'proxy', 'extmenu', 'tidy', 'deadtabs', 'archive', 'site', 'sitedata', 'cookies', 'sessions', 'readlater', 'filelibrary', 'history', 'spaces', 'tab', 'autoreload', 'import', 'firstlaunch', 'landmarks', 'launchchoices', 'qr', 'windowname', 'translate', 'translatepop', 'passwordoffer', 'translateselection', 'translateimage', 'passwords', 'bookmarks', 'livefolder', 'foldericon', 'whatsnew', 'arcguide', 'discover', 'restore', 'problemreport', 'notices', 'newerdata', 'updateoffer', 'notes', 'workview', 'workviews', 'tabgrid', 'share', 'json', 'certificate', 'toolbarlayout'])
 
 /** Modal panels drawn as a popover next to what opened them (or, for the command bar, over the page): no dimming, and where they sit decides the variant. */
 const POPOVER_CLASS: Partial<Record<OverlayRequest['panel'], string>> = { site: 'popover', downloads: 'popover popover-left', commandbar: 'cb-backdrop', plus: 'plus-host', spacemenu: 'plus-host', spacelist: 'plus-host', mediaplayer: 'plus-host', proxy: 'plus-host' }
 
 /** Small editors that hang from the element that opened them when the request carries it: their layer is not dimmed, and a click on it closes them. */
-const BUBBLE_PANELS = new Set<OverlayRequest['panel']>(['tab', 'favorite', 'autoreload', 'windowname', 'extmenu', 'translatepop', 'translateselection', 'workview'])
+const BUBBLE_PANELS = new Set<OverlayRequest['panel']>(['tab', 'favorite', 'autoreload', 'windowname', 'extmenu', 'translatepop', 'passwordoffer', 'translateselection', 'workview'])
 
 const onResize = (changed: () => void): (() => void) => {
   window.addEventListener('resize', changed)
@@ -274,6 +276,8 @@ export function OverlayHost() {
         return <FindReplace key={version} />
       case 'import':
         return <ImportSheet key={version} />
+      case 'landmarks':
+        return <WindowLandmarks key={version} />
       case 'firstlaunch':
         return <FirstLaunchSheet key={version} />
       case 'launchchoices':
@@ -324,7 +328,7 @@ export function OverlayHost() {
       case 'history':
         return <HistoryPanel key={version} clearRange={request.clearRange === true} find={request.find} />
       case 'spaces':
-        return <SpacesPanel key={version} />
+        return <SpacesPanel key={version} remove={request.remove} />
       case 'capture':
         return <RegionCapture key={version} translate={request.translate === true} />
       case 'fileoffer':
@@ -410,6 +414,8 @@ export function OverlayHost() {
         return <TranslatePanel key={version} />
       case 'translatepop':
         return <TranslatePopover key={version} anchor={request.anchor} />
+      case 'passwordoffer':
+        return <PasswordOffer key={version} anchor={request.anchor} />
       case 'translateimage':
         return <TranslateImagePanel key={request.step} />
       case 'translateselection':

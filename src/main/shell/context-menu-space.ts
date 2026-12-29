@@ -1,14 +1,14 @@
 // The context menu of a space (context-menus.ts, kind `space`): « Barre de cette fenêtre » first when the click was on the sidebar itself, then
 // customizing the space, its theme, organizing it, its lock, and deleting it.
 
-import { dialog, type BrowserWindow, type MenuItemConstructorOptions } from 'electron'
+import type { BrowserWindow, MenuItemConstructorOptions } from 'electron'
 import type { MenuTarget } from '@shared/ipc'
 import { isSpaceHeaderShown, type SidebarState } from '@shared/model'
 import { asideRefusal } from '@shared/sessions'
 import { parseThemeCode, type ThemeFileRequest } from '@shared/theme-code'
 import { sidebarPlacement } from '@shared/window-sidebar'
 import type { LockConfig } from '@shared/lock'
-import { t, tp } from '@shared/i18n'
+import { t } from '@shared/i18n'
 import type { StateStore } from '../store'
 import type { Browser } from './browser'
 import { asideSpace, withEveryWindowsTabs } from './space-aside'
@@ -181,19 +181,8 @@ export function spaceMenuItems(target: Extract<MenuTarget, { kind: 'space' }>, b
         {
           label: t('ctx.supprimer-l-espace'),
           enabled: state.spaces.length > 1,
-          click: () => {
-            // The tabs the other windows have in the space are closed too (windows with tabs of their own): the question counts them all.
-            const tabCount = withEveryWindowsTabs(store).tabs.filter((t) => t.spaceId === space.id).length
-            const answer = dialog.showMessageBoxSync(win, {
-              type: 'warning',
-              buttons: [t('translate.remove'), t('confirm-box.annuler')],
-              defaultId: 1,
-              cancelId: 1,
-              message: t('ctx.supprimer-l-espace-name', { name: space.name }),
-              detail: tp('ctx.onglets-seront-fermes', tabCount)
-            })
-            if (answer === 0) browser.dispatch({ type: 'space/delete', id: space.id })
-          }
+          // One rule for every way to delete a space: it goes at once, and « Gérer les espaces » says so for eight seconds with « Annuler ».
+          click: () => browser.openOverlay({ panel: 'spaces', remove: space.id })
         },
         true
       )

@@ -123,13 +123,13 @@ La référence est [docs/fonctions.md](docs/fonctions.md) : chaque fonction opt
 
 **La fenêtre**
 
-- Une fenêtre sans cadre avec une **barre latérale verticale** : une grille de favoris, des onglets épinglés, des dossiers imbriqués et les onglets du jour, archivés d'eux-mêmes après 12 heures sans usage (c'est un réglage) et retrouvés dans l'Archive.
+- Une fenêtre sans cadre avec une **barre latérale verticale** : une grille de favoris, des onglets épinglés, des dossiers imbriqués et les onglets d'Aujourd'hui, archivés d'eux-mêmes après 12 heures sans usage (c'est un réglage) et retrouvés dans l'Archive.
 - Des **espaces** ; un espace peut avoir son propre profil (cookies, stockage et historique séparés), et partage le profil commun tant que vous ne le choisissez pas et son thème, composé dans un éditeur de thème ou choisi parmi des thèmes tout prêts.
 - Une **barre de commandes** (⌘T, ⌘L) : adresses, recherche, onglets ouverts et archivés, actions, recherche dans un site par mot-clé, et une calculatrice.
 - La **vue scindée**, de 2 à 4 pages côte à côte, aussi en glissant un onglet sur la page.
 - Le **Coup d'œil** : Maj + clic sur un lien pour l'apercevoir sans quitter la page. Des **mini-fenêtres** pour les liens qui viennent d'autres applications.
 - L'**image dans l'image**, les contrôles multimédias dans la barre latérale, et la capture d'une zone, de la partie visible ou de la page entière.
-- Une **bibliothèque de fichiers** : les téléchargements, les captures et les exports dans une seule liste, à ouvrir ou à afficher dans leur dossier. Elle ne renomme, ne déplace et ne supprime rien. Les captures sont lues dans le dossier Images/Lucium ; les téléchargements et les exports sont ceux faits depuis le lancement ; ce qui vient d'une fenêtre ou d'un onglet privé n'y est pas ajouté depuis ce lancement.
+- Une **bibliothèque de fichiers** : les téléchargements, les captures et les exports dans une seule liste, à ouvrir ou à afficher dans leur dossier. Elle ne renomme, ne déplace et ne supprime rien. Les captures sont lues dans le dossier Images/Lucium ; les téléchargements sont ceux de la liste des téléchargements, qui garde les 50 derniers terminés d'un lancement à l'autre (nom, emplacement, date et adresse sans ce qui suit « ? », dans un fichier du dossier de profil ; jamais depuis une fenêtre privée, ni pour un profil qui ne garde pas d'historique ; « Effacer la liste » et l'effacement de l'historique les retirent) ; les exports sont ceux faits depuis le lancement ; ce qui vient d'une fenêtre ou d'un onglet privé n'y est pas ajouté depuis ce lancement.
 - Une fenêtre Réglages (⌘,) avec une recherche qui comprend vos mots et des préréglages ([guide des Réglages](docs/reglages.md)), des raccourcis clavier modifiables, des règles qui envoient un site vers un espace, plusieurs fenêtres.
 
 **Les pages**
@@ -242,7 +242,7 @@ L'interface est en **français**, en **anglais** ou en **espagnol** : elle suit
 | Raccourci | Action |
 |---|---|
 | ⌘T · ⌘L | Barre de commandes (nouvel onglet · adresse courante) |
-| ⌘W · ⇧⌘T | Archiver l'onglet · rouvrir le dernier onglet fermé |
+| ⌘W · ⇧⌘T | Fermer l'onglet (il est rangé dans l'archive) · rouvrir le dernier onglet fermé |
 | ⌘D · ⌘S | Épingler ou désépingler l'onglet · masquer ou afficher la barre latérale |
 | ⌥⌘↓ / ⌥⌘↑ · ⌥⌘→ / ⌥⌘← | Onglet suivant ou précédent · espace suivant ou précédent |
 | ⌃Tab · ⇧⌃Tab | Onglets dans l'ordre d'utilisation |
@@ -259,7 +259,7 @@ Cinq de ces commandes ont un second raccourci, pour les claviers où le premier 
 
 Chaque raccourci se change dans *Réglages › Clavier et souris › Raccourcis clavier*. Un clic droit sur un onglet, un espace ou un dossier montre ses options. **Ligne de commande** : une ou plusieurs adresses web données au programme s’ouvrent chacune comme un lien venu d’une autre application, que Lucium soit lancé ou non (sur Mac : `open -a Lucium https://example.org https://example.com`, ou `/Applications/Lucium.app/Contents/MacOS/Lucium` suivi des adresses). Avec *Commandes par adresse lucium://* allumé (éteint par défaut), `--new-window` ouvre une fenêtre et `--private-window` une fenêtre privée.
 
-Pour recevoir les liens des autres applications, choisissez *Lucium › Définir comme navigateur par défaut* (depuis l'application installée seulement). *Lucium › Importer depuis un autre navigateur…* reprend vos données à tout moment.
+Pour recevoir les liens des autres applications, choisissez *Lucium › Définir comme navigateur par défaut* (depuis l'application installée seulement). *Fichier › Importer et exporter › Importer depuis un autre navigateur…* reprend vos données à tout moment.
 
 ## Compiler depuis les sources
 
@@ -268,7 +268,7 @@ Tout le monde peut compiler Lucium, sans aucun compte. Ce que vous compilez est 
 - **Les vidéos protégées ne se lisent pas.** Netflix et les autres services qui exigent le DRM Widevine refusent d'y lire. La version officielle est la **variante DRM** : construite sur l'Electron de castLabs, signée par le service de castLabs avec le compte du mainteneur, puis avec son Developer ID Apple. Personne d'autre ne peut produire cette build ; [docs/drm.md](docs/drm.md) décrit comment elle est faite.
 - **Elle n'est ni signée avec un Developer ID ni notarisée.** Compilée sur votre Mac, elle s'ouvre normalement. Copiée sur un autre Mac, macOS bloque son premier lancement, parce que la signature manque et non parce qu'un problème a été détecté : ouvrez *Réglages Système › Confidentialité et sécurité* et cliquez sur **Ouvrir quand même** (macOS 15 et plus récent), ou faites Contrôle + clic sur l'application puis **Ouvrir** (macOS 14 et plus ancien).
 - **Elle ne se met pas à jour toute seule.** Elle ne porte aucune adresse de mise à jour : pour la mettre à jour, récupérez les sources et compilez de nouveau.
-- **Touch ID n'est pas disponible pour le coffre de mots de passe** : l'auxiliaire du trousseau a besoin d'un profil d'approvisionnement de l'équipe de développement du mainteneur. Le coffre s'ouvre avec sa phrase secrète.
+- **Touch ID n'est pas disponible pour le coffre de mots de passe** : l'auxiliaire du trousseau a besoin d'un profil d'approvisionnement de l'équipe de développement du mainteneur. Le coffre s'ouvre avec son mot de passe principal.
 
 **Prérequis**
 
@@ -361,7 +361,7 @@ Dans la version officielle, oui pour Netflix, vérifié avant chaque version. Le
 
 ### Puis-je synchroniser mes onglets entre deux Mac ?
 
-Oui, sans serveur ni compte. Dans *Réglages › Téléchargements et fichiers › Synchronisation*, « Synchroniser mes Mac par un dossier » (désactivé par défaut) : chaque Mac écrit un fichier chiffré dans le dossier que vous choisissez et lit ceux des autres. À la main aussi : *Aide › Exporter pour un autre Mac…* puis *Fusionner depuis un fichier…*. Les deux portent les espaces, dossiers, favoris et onglets épinglés, rien d'autre : ni l'historique, ni les mots de passe, ni les cookies et sessions, ni les signets de la bibliothèque, ni « Lire plus tard ». Le dossier relie quatre Mac au plus. Il n'existe pas de copie complète d'un profil : l'export chiffré de vos données, relu par *Aide › Restaurer les données…* sur l'autre Mac, ne contient ni l'historique, ni les cookies, ni les mots de passe, ni le verrou, ni les scripts utilisateur, ni vos listes de filtres, ni vos images et arrière-plans (la feuille d'export le dit). Sur le nouveau Mac, comptez vous reconnecter aux sites ; les mots de passe passent par leur propre export depuis le coffre.
+Oui, sans serveur ni compte. Dans *Réglages › Téléchargements et fichiers › Synchronisation*, « Synchroniser mes Mac par un dossier » (désactivé par défaut) : chaque Mac écrit un fichier chiffré dans le dossier que vous choisissez et lit ceux des autres. À la main aussi : *Fichier › Importer et exporter › Exporter pour un autre Mac…* puis *Fusionner depuis un fichier…*. Les deux portent les espaces, dossiers, favoris et onglets épinglés, rien d'autre : ni l'historique, ni les mots de passe, ni les cookies et sessions, ni les signets de la bibliothèque, ni « Lire plus tard ». Le dossier relie quatre Mac au plus. Il n'existe pas de copie complète d'un profil : l'export chiffré de vos données, relu par *Fichier › Importer et exporter › Restaurer les données…* sur l'autre Mac, ne contient ni l'historique, ni les cookies, ni les mots de passe, ni le verrou, ni les scripts utilisateur, ni vos listes de filtres, ni vos images et arrière-plans (la feuille d'export le dit). Sur le nouveau Mac, comptez vous reconnecter aux sites ; les mots de passe passent par leur propre export depuis le coffre.
 
 ## Limites connues
 

@@ -108,7 +108,7 @@ export async function smokeTranslate(ctx: SmokeContext, check: Check): Promise<v
     // ===================================================== the interface language =====================================================
     patch({ interfaceTranslated: false, language: 'auto', translateLocal: false })
     // The menu bar and the window follow the setting (an earlier suite may have left them in another language): waited for, not a fixed time.
-    check('i18n: by default the menu bar is the French one, to the character', await waitFor(() => JSON.stringify(topMenu().slice(0, 6)) === JSON.stringify(['Lucium', 'Fichier', 'Édition', 'Affichage', 'Espaces', 'Onglets'])), topMenu().join('|'))
+    check('i18n: by default the menu bar is the French one, to the character', await waitFor(() => JSON.stringify(topMenu().slice(0, 6)) === JSON.stringify(['Lucium', 'Fichier', 'Édition', 'Affichage', 'Onglets', 'Page'])), topMenu().join('|'))
     check('i18n: the sidebar and the toolbar are French too', await waitFor(async () => (await chromeText(`document.querySelector('.footer-downloads')?.getAttribute('aria-label') ?? ''`)) === 'Téléchargements' && (await chromeText(`document.querySelector('.tb-link')?.getAttribute('aria-label') ?? ''`)) === 'Copier l’adresse'))
     patch({ interfaceTranslated: true, language: 'en' })
     check('i18n: English on request: the menu bar is rebuilt in English', await waitFor(() => topMenu().includes('File') && topMenu().includes('Edit') && topMenu().includes('View')), topMenu().join('|'))

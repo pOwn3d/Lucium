@@ -115,7 +115,7 @@ function IndexRow({ enabled }: { enabled: boolean }) {
           }}
         >
           <span>{tp('page-text.confirmer-effacement', pages)}</span>
-          <ConfirmActions cancelLabel={t('cmd.annuler')} confirmLabel={t('page-text.effacer')} confirmClass="page-index-erase" onCancel={() => setAsking(false)} onConfirm={clear} />
+          <ConfirmActions cancelLabel={t('cmd.annuler')} confirmLabel={t('page-text.effacer')} confirmClass="danger" onCancel={() => setAsking(false)} onConfirm={clear} />
         </div>
       )}
     </>

@@ -37,13 +37,21 @@ vi.mock('../platform', async (original) => {
 const { installAppMenus } = await import('./app-menu-wiring')
 const { StateStore, WindowView } = await import('../store')
 
+/** The window of the menu, as `sealWindowMenu` sees it: what is asked of its bar is recorded after the install it follows. */
+const barOf = (name: string) => ({
+  isDestroyed: () => false,
+  isAlwaysOnTop: () => false,
+  setAutoHideMenuBar: (hide: boolean) => void fake.calls.push(`autoHide:${name}:${hide}`),
+  setMenuBarVisibility: (visible: boolean) => void fake.calls.push(`bar:${name}:${visible}`)
+})
+
 function application() {
   let counter = 0
   const view = new WindowView(new StateStore(createInitialState({ now: 0, newId: () => `id${++counter}` }), null), selectionOf(createInitialState({ now: 0, newId: () => 'x' })), new Set(), true)
   const facts = { canGoBack: false, canGoForward: false, loading: false, finding: false, sound: 'silent' as const }
   const browser = new Proxy({ menuFacts: () => ({ ...facts }) } as Record<string, unknown>, { get: (target, prop: string) => (prop in target ? target[prop] : () => false) })
-  const target = { id: 'main', kind: 'main', win: { isDestroyed: () => false, isAlwaysOnTop: () => false }, store: view, browser }
-  const windowManager = { focused: () => target, isMainAway: () => false, namesKey: () => '', closedRevision: () => 0, reopenableClosed: () => [], canReopenClosed: () => false, reopenClosed: () => null, entries: () => [], onChange: () => () => {} }
+  const target = { id: 'main', kind: 'main', win: barOf('main'), store: view, browser }
+  const windowManager = { list: () => [target], focused: () => target, isMainAway: () => false, namesKey: () => '', closedRevision: () => 0, reopenableClosed: () => [], canReopenClosed: () => false, reopenClosed: () => null, entries: () => [], onChange: () => () => {} }
   const lock = { isAppLocked: () => false, isActive: () => false, lockedSpaces: () => [] as string[], view: () => ({ active: false, appLocked: false, lockedSpaces: [], guardedSpaces: [], touchId: false, retryInMs: 0 }), lockNow: () => {} }
   const little = { count: () => 0, onCountChange: () => {}, showAll: () => {}, closeAll: () => {} }
   const engine = { listExtensions: () => [], onExtensionsChanged: () => {}, info: () => ({ name: 'Electron', version: '45', chromium: '150' }) }
@@ -65,6 +73,16 @@ describe('the menu bar when the language changes while Lucium runs', () => {
   it.each(['linux', 'darwin', 'win32'])('is never taken off a window on %s: only the new menu goes in', (platform) => {
     fake.platform = platform
     application().toFrench()
-    expect(fake.calls).toEqual(['install'])
+    expect(fake.calls[0]).toBe('install')
+    expect(fake.calls.filter((call) => call.startsWith('remove') || call === 'install')).toEqual(['install'])
+  })
+
+  // An auto-hidden bar comes back under Alt, above the one Lucium draws: two menus at once.
+  it('is sealed under Linux once the new menu is in, and left alone on the systems that draw no second bar', () => {
+    for (const [platform, sealed] of [['linux', ['install', 'autoHide:main:false', 'bar:main:false']], ['darwin', ['install']], ['win32', ['install']]] as const) {
+      fake.platform = platform
+      application().toFrench()
+      expect(fake.calls, platform).toEqual(sealed)
+    }
   })
 })

@@ -49,7 +49,7 @@ describe('the tooltips of the sidebar', () => {
     const markup = sidebar({})
     expect(markup).toContain('title="Masquer la barre latérale · ⌘S"')
     expect(markup).toContain('title="Infos et protection du site · ⇧⌘I"')
-    expect(markup).toContain('title="Tout archiver · ⇧⌘K"')
+    expect(markup).toContain('title="Tout fermer · ⇧⌘K"')
     expect(markup).toContain('data-tip="Téléchargements · ⇧⌘J"')
     expect(sidebar({}, { private: true })).toContain('data-tip="Nouvel onglet · ⌘T"')
   })
@@ -58,7 +58,7 @@ describe('the tooltips of the sidebar', () => {
     const markup = sidebar({ toggleSidebar: 'CmdOrCtrl+Shift+L', siteInfo: 'CmdOrCtrl+Alt+Y', clearToday: 'CmdOrCtrl+Alt+K', downloads: 'CmdOrCtrl+Alt+L' })
     expect(markup).toContain('title="Masquer la barre latérale · ⇧⌘L"')
     expect(markup).toContain('title="Infos et protection du site · ⌥⌘Y"')
-    expect(markup).toContain('title="Tout archiver · ⌥⌘K"')
+    expect(markup).toContain('title="Tout fermer · ⌥⌘K"')
     expect(markup).toContain('data-tip="Téléchargements · ⌥⌘L"')
     expect(sidebar({ newTab: 'CmdOrCtrl+Alt+T' }, { private: true })).toContain('data-tip="Nouvel onglet · ⌥⌘T"')
   })
@@ -67,7 +67,7 @@ describe('the tooltips of the sidebar', () => {
     const markup = sidebar({ toggleSidebar: '', siteInfo: '', clearToday: '', downloads: '' })
     expect(markup).toContain('title="Masquer la barre latérale"')
     expect(markup).toContain('title="Infos et protection du site"')
-    expect(markup).toContain('title="Tout archiver"')
+    expect(markup).toContain('title="Tout fermer"')
     expect(markup).toContain('data-tip="Téléchargements"')
     expect(sidebar({ newTab: '' }, { private: true })).toContain('data-tip="Nouvel onglet"')
   })
@@ -87,8 +87,8 @@ describe('a name followed by the shortcut of its command', () => {
     expect(t('site-panel.mode-developpeur-pour-ce-site-d', { shortcut: shortcutSuffix('developerMode', { developerMode: 'Ctrl+Alt+D' }, 'darwin') })).toMatch(/^Mode développeur pour ce site \(⌃⌥D\) : /)
     expect(t('site-panel.mode-developpeur-pour-ce-site-d', { shortcut: '' })).toMatch(/^Mode développeur pour ce site : /)
     // The notes entry moved from File to Tools with the twelve menus of the menu bar (MENUS.md § 3).
-    expect(t('notes.bouton-toutes-les-notes-hint', { shortcut: shortcutSuffix('notes', {}, 'darwin') })).toContain('Outils › Notes (⇧⌘E) l’ouvre sur celles de la page')
-    expect(t('notes.bouton-toutes-les-notes-hint', { shortcut: '' })).toContain('Outils › Notes l’ouvre sur celles de la page')
+    expect(t('notes.bouton-toutes-les-notes-hint', { shortcut: shortcutSuffix('notes', {}, 'darwin') })).toContain('Page › Outils › Notes (⇧⌘E) l’ouvre sur celles de la page')
+    expect(t('notes.bouton-toutes-les-notes-hint', { shortcut: '' })).toContain('Page › Outils › Notes l’ouvre sur celles de la page')
   })
 
   it('is what the mini window, the site panel, the setting of the notes and the empty window hand their texts', () => {

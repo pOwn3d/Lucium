@@ -1,5 +1,5 @@
 // The sheet « Sites qui ne répondent plus » (DeadTabsSheet.tsx), drawn with no window on a snapshot (as tidy-panel.test.ts does): a row for each tab
-// with its icon, its name, its address, its reason and its space, ticked at first; what « Archiver {n} onglets », « Plus tard » and a click on a row
+// with its icon, its name, its address, its reason and its space, ticked at first; what « Fermer {n} onglets », « Plus tard » and a click on a row
 // ask of the main process. Which tabs are offered: shared/dead-tabs.test.ts.
 
 import { createElement } from 'react'
@@ -79,8 +79,8 @@ describe('the sheet of the tabs whose site no longer answers', () => {
     expect(markup).toContain(frenchSpaces('aria-label="Réessayer « Refus »"'))
     expect(markup).not.toContain('lu-more')
     expect(markup).not.toContain('>Afficher</button>')
-    // « Archiver {n} onglets » is the main button, « Plus tard » beside it; « Tout réessayer » on the left.
-    expect(markup).toMatch(/<button type="submit" class="lu lu-btn primary"[^>]*>Archiver 3 onglets<\/button>/)
+    // « Fermer {n} onglets » is the main button, « Plus tard » beside it; « Tout réessayer » on the left.
+    expect(markup).toMatch(/<button type="submit" class="lu lu-btn primary"[^>]*>Fermer 3 onglets<\/button>/)
     expect(markup).toMatch(/>Plus tard<\/button>/)
     expect(markup).toMatch(/lu-foot-start[^>]*><button[^>]*>Tout réessayer<\/button><\/span>/)
     expect(markup).not.toContain('Tout garder')
@@ -96,8 +96,8 @@ describe('the sheet of the tabs whose site no longer answers', () => {
 
   it('makes the number of the main button follow the boxes', () => {
     const { state, ids } = fixture()
-    expect(sheet(state, ENTRIES(ids), new Set([ids[0]!])).markup).toContain('>Archiver 2 onglets</button>')
-    expect(sheet(state, ENTRIES(ids), new Set([ids[0]!, ids[1]!])).markup).toContain('>Archiver 1 onglet</button>')
+    expect(sheet(state, ENTRIES(ids), new Set([ids[0]!])).markup).toContain('>Fermer 2 onglets</button>')
+    expect(sheet(state, ENTRIES(ids), new Set([ids[0]!, ids[1]!])).markup).toContain('>Fermer 1 onglet</button>')
   })
 
   it('does not name the space when the window has only one', () => {
@@ -136,7 +136,7 @@ describe('the sheet of the tabs whose site no longer answers', () => {
     const { state, ids } = fixture()
     const { markup } = sheet(state, ENTRIES(ids), new Set(ids))
     // Off, the button stays reachable (a tooltip can say why) and does nothing.
-    expect(markup).toMatch(/<button type="submit" class="lu lu-btn primary" aria-disabled="true" data-autofocus="true">Archiver 0 onglet<\/button>/)
+    expect(markup).toMatch(/<button type="submit" class="lu lu-btn primary" aria-disabled="true" data-autofocus="true">Fermer 0 onglet<\/button>/)
     expect(markup).toContain('0 onglet coché')
   })
 
@@ -205,6 +205,6 @@ describe('the sheet of the tabs whose site no longer answers', () => {
     setLanguage('en')
     const { state, ids } = fixture()
     const { markup } = sheet(state, ENTRIES(ids))
-    for (const words of ['>3 tabs did not load</h2>', 'Address not found', '>Archive 3 tabs</button>', '>Later</button>', '3 tabs checked']) expect(markup, words).toContain(words)
+    for (const words of ['>3 tabs did not load</h2>', 'Address not found', '>Close 3 tabs</button>', '>Later</button>', '3 tabs checked']) expect(markup, words).toContain(words)
   })
 })

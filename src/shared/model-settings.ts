@@ -587,7 +587,7 @@ export interface Settings {
   // ---- Web tools (see web-tools.ts): every one is off by default and costs nothing while off ----
   /** Page › Code QR de cette page, and "Code QR de ce lien" in the menu of a link. The code is drawn here, never by a service. */
   qrCode: boolean
-  /** Outils › Formateur JSON… : a panel that validates, indents or minifies a pasted JSON text on this computer (see json-format.ts). Nothing is kept or sent. Off by default. */
+  /** Page › Outils › Formateur JSON… : a panel that validates, indents or minifies a pasted JSON text on this computer (see json-format.ts). Nothing is kept or sent. Off by default. */
   jsonFormatter: boolean
   /** A page that is a JSON document (an answer of an API, a `.json` file) is shown as a tree that can be folded, searched and copied (see json-view-engine.ts), laid in the page itself: the address, the history and the raw text stay. Off by default. */
   jsonViewer: boolean
@@ -820,6 +820,10 @@ export interface Settings {
    * opens, once. A memory, not a function: it gates nothing.
    */
   annotateBarHintSeen: boolean
+  /** The first hiding of the sidebar from its key said how to bring it back (⌘S saves the page everywhere else). */
+  sidebarKeyNoticeSeen: boolean
+  /** The empty strip that says what a favourite is was closed: it does not come back. */
+  favoritesHintSeen: boolean
   /** The first pass of the automatic archive said where the tabs went (shell/browser-sleep.ts): shown once. */
   archiveNoticeSeen: boolean
   /**
@@ -877,7 +881,7 @@ export interface Settings {
   documentPictureInPicture: boolean
   /** Quick notes: short texts kept on this Mac in notes.json (main/notes-store.ts), tied to a space or a page, never in a private window. On by default; off, the file is not read. */
   notes: boolean
-  /** The toolbar's button « Toutes les notes », the one button of the notes there (a new note is made from the panel, Outils › Nouvelle note, ⌥⌘E): the panel on « Toutes », in one click (Outils › Notes, ⇧⌘E, opens it on the page's notes when it has some). An option of `notes` (no button while they are off, nor in a private window). On by default. */
+  /** The toolbar's button « Toutes les notes », the one button of the notes there (a new note is made from the panel, Page › Outils › Nouvelle note, ⌥⌘E): the panel on « Toutes », in one click (Page › Outils › Notes, ⇧⌘E, opens it on the page's notes when it has some). An option of `notes` (no button while they are off, nor in a private window). On by default. */
   notesListButton: boolean
   /** A notice when a page of a site that has notes opens (notes tied to the site, never in a private window). An option of `notes`. On by default. */
   notesSiteReminder: boolean

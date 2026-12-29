@@ -25,7 +25,7 @@ function columnsOf(list: HTMLElement | null): number {
 /**
  * The overview of the open tabs (setting `tabGrid`): a grid of cards, one per tab, with the picture of the page when the main process has one (it hands them over in
  * `pictures`: none for a private or a locked tab), its title and its site. A search narrows the cards, the chips choose the Space (the one on screen first, or all of them),
- * a card goes to its tab, its button (or ⌫) archives the tab (a pinned one is put to sleep) and the panel stays for the next one, and the menu of the tab (a right click, the menu key) moves it to another Space.
+ * a card goes to its tab, its cross (⌫, ⌘W) closes the tab (a pinned one is put to sleep) and the panel stays for the next one, and the menu of the tab (a right click, the menu key) moves it to another Space.
  * The side column is not touched. The keys are in `shared/tab-grid.ts`.
  */
 export function TabGrid({ pictures }: { pictures: Record<string, string> }) {
@@ -87,13 +87,6 @@ export function TabGrid({ pictures }: { pictures: Record<string, string> }) {
     setFocusCard(rows.length > 1 ? next : null)
     if (rows.length <= 1) input.current?.focus()
   }
-  // « Fermer » drops the tab without keeping it in the archive; a pinned one is only put to sleep, as « Archiver » does.
-  const discard = (row: TabSearchRow, index: number): void => {
-    if (pinned(row.id)) return close(row, index)
-    void act.dispatch({ type: 'tab/close', id: row.id })
-    setSaid(t('tabgrid.onglet-ferme', { title: row.title }))
-    after(index)
-  }
   const move = (to: number): void => {
     setSelected(to)
     setFocusCard(to)
@@ -127,7 +120,7 @@ export function TabGrid({ pictures }: { pictures: Record<string, string> }) {
     } else if (e.key.toLowerCase() === 'w' && commandHeld(e, platform) && !e.shiftKey && !e.altKey) {
       e.preventDefault()
       e.stopPropagation()
-      discard(row, index)
+      close(row, index)
     } else if (opensMenu(e)) {
       // The menu of the card, as a right click on it (anchored on the card, whose sheets hang from it).
       e.preventDefault()
@@ -226,12 +219,7 @@ export function TabGrid({ pictures }: { pictures: Record<string, string> }) {
                     </span>
                   </button>
                   <span className="tg-actions">
-                    {!pinned(row.id) && (
-                      <button type="button" className="tg-act" tabIndex={i === current ? 0 : -1} aria-label={closeLabel(row)} title={closeLabel(row)} onClick={() => close(row, i)}>
-                        <Icon name="archive" />
-                      </button>
-                    )}
-                    <button type="button" className="tg-act tg-close" tabIndex={i === current ? 0 : -1} aria-label={pinned(row.id) ? closeLabel(row) : t('tabgrid.fermer-l-onglet', { title: row.title })} title={pinned(row.id) ? closeLabel(row) : t('tabgrid.fermer-l-onglet', { title: row.title })} onClick={() => discard(row, i)}>
+                    <button type="button" className="tg-act tg-close" tabIndex={i === current ? 0 : -1} aria-label={closeLabel(row)} title={closeLabel(row)} onClick={() => close(row, i)}>
                       <SizedIcon name="close" size={10} />
                     </button>
                   </span>
@@ -260,7 +248,6 @@ export function TabGrid({ pictures }: { pictures: Record<string, string> }) {
         <span className="tg-keys">
           <kbd>{formatAcceleratorFor('Return', platform)}</kbd> {t('tabgrid.touche-ouvrir')}
           <kbd>{formatAcceleratorFor('Backspace', platform)}</kbd> {t('tabgrid.touche-archiver')}
-          <kbd>{formatAcceleratorFor('CmdOrCtrl+W', platform)}</kbd> {t('tabgrid.touche-fermer')}
         </span>
         <span className="tg-privacy">
           <SizedIcon name="lock" size={12} />

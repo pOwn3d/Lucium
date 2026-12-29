@@ -62,6 +62,11 @@ export function narrowWindowSidebar(own: WindowSidebar, windowWidth: number): Wi
   return windowWidth > 0 && windowWidth < ICON_SIDEBAR_BELOW && own.docked !== true ? { ...own, docked: true } : own
 }
 
+/** Whether the column of icons of a shown sidebar comes from the width of the window alone: « Déplier » then slides the full sidebar over the page, which has no room beside it. */
+export function columnFromWidth(settings: Pick<Settings, 'sidebarVisible'>, own: WindowSidebar, windowWidth: number): boolean {
+  return settings.sidebarVisible && narrowWindowSidebar(own, windowWidth) !== own
+}
+
 /**
  * Whether the touch of the window's edge opens the floating copy of the sidebar: only while no sidebar is on screen, in either shape. The column of a docked
  * sidebar is a shown sidebar, not a hidden one: the pointer over it (or at the edge of its window) opens nothing, and the full sidebar comes back only by

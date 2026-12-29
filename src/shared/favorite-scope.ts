@@ -5,7 +5,9 @@
 // The page a favourite opens stays a tab of one space (`TabItem.favoriteId`): a space is of one profile, so a page never uses the cookies of
 // another profile's favourite (`pruneFavoriteTabs` cuts the link when the two disagree).
 
+import { isBookmarkUrl } from './bookmarks'
 import type { Favorite, SidebarState, Space, TabItem } from './model'
+import type { Action } from './sidebar-actions'
 import { isProfileId, knownProfiles, profileOfSpace } from './profiles'
 
 /** The profile of a space that names none, and of a favourite that has not been through `normalize` yet. */
@@ -20,6 +22,19 @@ export const favoritesOf = (state: Pick<SidebarState, 'favorites'>, profileId: s
 /** The favourites a space shows: those of its profile. */
 export const favoritesOfSpace = (state: Pick<SidebarState, 'favorites' | 'spaces'>, spaceId: string): Favorite[] =>
   favoritesOf(state, state.spaces.find((s) => s.id === spaceId)?.profileId ?? DEFAULT_PROFILE)
+
+/** Whether the page of a tab can be kept as a favourite: a web page, and not a private tab, whose address is written nowhere. */
+export const canBeFavorite = (tab: Pick<TabItem, 'url' | 'private'> | undefined): tab is Pick<TabItem, 'url' | 'private'> => tab !== undefined && tab.private !== true && isBookmarkUrl(tab.url)
+
+/** The favourite of the page of a tab, among those its space shows. */
+export const favoriteOfTab = (state: Pick<SidebarState, 'favorites' | 'spaces'>, tab: Pick<TabItem, 'url' | 'spaceId'>): Favorite | undefined =>
+  favoritesOfSpace(state, tab.spaceId).find((f) => f.url === tab.url)
+
+/** « Ajouter aux favoris » or « Retirer des favoris », whichever applies: one rule for the star, the menus, the shortcut and the command bar. */
+export function favoriteToggle(state: Pick<SidebarState, 'favorites' | 'spaces'>, tab: Pick<TabItem, 'url' | 'title' | 'faviconUrl' | 'spaceId'>): Extract<Action, { type: 'favorite/add' | 'favorite/remove' }> {
+  const found = favoriteOfTab(state, tab)
+  return found ? { type: 'favorite/remove', id: found.id } : { type: 'favorite/add', url: tab.url, title: tab.title, ...(tab.faviconUrl ? { faviconUrl: tab.faviconUrl } : {}), spaceId: tab.spaceId }
+}
 
 /**
  * The list with `favorite` put at `index` of its profile's favourites (counted without it; clamped), whether it was in the list or is new. The other

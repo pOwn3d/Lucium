@@ -42,7 +42,7 @@ export function folderMenuItems(target: Extract<MenuTarget, { kind: 'folder' }>,
     browser.dispatch({ type: 'folder/delete', id: folder.id })
   }
   // The menu of a folder (MENUS.md § 1.5 and § 1.6), without what is excluded (sharing a folder) or not modelled (moving a folder to another space): « Ouvrir »,
-  // « Copier et partager », « Organiser », « Personnaliser », « Archiver et fermer » with « Plus » at its end. A live folder's own entries come first.
+  // « Copier et partager », « Organiser », « Personnaliser », « Fermer » with « Plus » at its end. A live folder's own entries come first.
   const first: Block[] = [
       // A live folder (setting `liveFolders`): looked at again at once, and its source changed in the sheet.
       block(

@@ -13,7 +13,7 @@ describe('the icon of each command of the bar', () => {
   })
 
   // Design choice 3: every « Vider le cache » shows the broom, the bin is for erasing data.
-  it('is the broom for « Vider le cache et recharger »', () => {
+  it('is the broom for « Vider le cache du site et actualiser »', () => {
     expect(ACTION_ICON_NAMES['clear-site-cache']).toBe('cache-clear')
   })
 

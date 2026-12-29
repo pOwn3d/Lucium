@@ -96,9 +96,9 @@ describe('sectionSummary', () => {
 
   it('counts the permissions answered, in the singular and the plural', () => {
     expect(sectionSummary('permissions', none)).toBeNull()
-    expect(sectionSummary('permissions', { ...none, allowed: 1, denied: 1 })).toEqual({ text: '1 autorisée · 1 refusée' })
+    expect(sectionSummary('permissions', { ...none, allowed: 1, denied: 1 })).toEqual({ text: '1 autorisée · 1 bloquée' })
     expect(sectionSummary('permissions', { ...none, allowed: 2 })).toEqual({ text: '2 autorisées' })
-    expect(sectionSummary('permissions', { ...none, denied: 3 })).toEqual({ text: '3 refusées' })
+    expect(sectionSummary('permissions', { ...none, denied: 3 })).toEqual({ text: '3 bloquées' })
   })
 
   it('says what is on in Display, in the Tweaks and in the data, and counts the extensions', () => {

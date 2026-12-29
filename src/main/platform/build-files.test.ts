@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { REPOSITORY_URL } from '@shared/about'
 import { isOpenedCommunityPath } from '@shared/boost-share'
+import { launcherWindowFromArgv } from '@shared/launch-flags'
 import { localFileUrl } from '@shared/local-documents'
 import { WINDOWS_DEFAULT_APPS_URL, WINDOWS_URL_PROGID } from '@shared/default-browser'
 import { posix } from '../windows.test-support'
@@ -255,6 +256,18 @@ describe('electron-builder.yml', () => {
   it('gives the Linux package a synopsis: the .deb description starts with it, and an empty one is shown as nothing', () => {
     const linux = config.slice(config.indexOf('\nlinux:'))
     expect(linux).toMatch(/^ {2}synopsis: \S.*\S$/m)
+  })
+
+  // electron-builder writes a section for each action but not the key `Actions`, without which a desktop shows none of them.
+  it('gives the Linux launcher the two windows of the menu of the Dock, listed and with a switch Lucium reads', () => {
+    const linux = config.slice(config.indexOf('\nlinux:'))
+    const listed = /^ {6}Actions: (.*)$/m.exec(linux)![1]!.split(';').filter(Boolean)
+    expect(listed).toEqual(['new-window', 'new-private-window'])
+    const windows = listed.map((id) => {
+      const section = linux.slice(linux.indexOf(`\n      ${id}:\n`))
+      return launcherWindowFromArgv(/^ {8}Exec: (.*)$/m.exec(section)![1]!.split(' '))
+    })
+    expect(windows).toEqual(['new', 'private'])
   })
 
   // Beta 1.1.7: the legacy toolset (the default) gives the arm64 AppImage a runtime that needs `libz.so`, so it did not start on an Ubuntu 24.04 without

@@ -180,7 +180,5 @@
 .sitedata .sitedata-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px; }
 .sitedata .sitedata-chip { max-width: 220px; padding: 2px 9px; border-radius: 10px; background: var(--hover); color: var(--text); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* Confirmation, in place of the form, and the red button that erases. */
+/* Confirmation, in place of the form. */
 .sitedata .sitedata-confirm p { margin: 0 0 10px; font-size: 13px; }
-.sitedata .button.primary.sitedata-clear { background: var(--danger); }
-.sitedata .button.primary.sitedata-clear:disabled { background: var(--active); }

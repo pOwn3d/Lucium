@@ -662,9 +662,16 @@ export class WindowManager {
     if (record.win.getTitle() !== wanted) record.win.setTitle(wanted)
   }
 
+  /** macOS adds the open windows to the menu Fenêtre by itself. While Lucium lists them there by name (menu-bar-app.ts `windowMenu`), its windows are kept out of the system's list: each is there once. */
+  private syncWindowsMenu(named: boolean): void {
+    if (process.platform !== 'darwin') return
+    for (const { win } of this.records.values()) if (!win.isDestroyed() && win.excludedFromShownWindowsMenu !== named) win.excludedFromShownWindowsMenu = named
+  }
+
   /** The title of a named window is its space and its name (the system's own list of windows shows them); a window that lost its name, or all of them when the setting goes off, get the usual title back. */
   private syncTitles(): void {
     const enabled = this.namesEnabled()
+    this.syncWindowsMenu(enabled)
     if (!enabled && this.titled.size === 0) return
     for (const record of this.records.values()) {
       if (record.win.isDestroyed()) continue

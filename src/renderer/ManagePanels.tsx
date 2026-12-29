@@ -356,11 +356,12 @@ function HistoryList({ profileId, clearRange, find }: { profileId: string; clear
   )
 }
 
-// ---------- Manage Spaces (Espaces › Gérer les espaces…) ----------
+// ---------- Manage Spaces (Onglets › Espaces › Gérer les espaces…) ----------
 // A list panel (templates): one row per space with its icon, profile and tabs; drag a row (or ⌥↑↓) to change the order of the sidebar; ↩ personalizes, ⌫ deletes.
 // Deleting waits eight seconds with an "Annuler" (and ⌘Z), archiving is the space put aside and "Restaurer" gives it back at its place: nothing is lost by a click.
 
-export function SpacesPanel() {
+/** `remove`: the space « Supprimer l'espace… » was chosen for, elsewhere: taken away as the panel opens, with the same « Annuler ». */
+export function SpacesPanel({ remove: asked }: { remove?: string | undefined } = {}) {
   const snapshot = useSnapshot()
   const undo = useUndoQueue(SPACE_UNDO_MS)
   const [dragging, setDragging] = useState<string | null>(null)
@@ -377,6 +378,19 @@ export function SpacesPanel() {
     document.querySelector<HTMLElement>(`.sm-row[data-id="${CSS.escape(refocus.current)}"] .lp-main`)?.focus()
     refocus.current = null
   })
+
+  // Once, when the state is there: the panel is made again for each request. On the next tick, not at once: a panel that React unmounts and mounts
+  // again (its strict mode, in development) commits what it had pending, and the space would be deleted with no « Annuler ».
+  const taken = useRef(false)
+  useEffect(() => {
+    if (asked === undefined || taken.current || !snapshot) return
+    const timer = setTimeout(() => {
+      taken.current = true
+      const space = managedSpaces(snapshot.state, snapshot.spaceTabs).find(({ id }) => id === asked)
+      if (space && canDeleteSpace(snapshot.state, undo.hidden, space.id)) undo.remove(space.id, tp('space-manage.espace-supprime', space.tabs, { name: space.name }), () => void act.dispatch({ type: 'space/delete', id: space.id }))
+    })
+    return () => clearTimeout(timer)
+  }, [asked, snapshot, undo, act])
 
   // The notice of an archive ends after the same eight seconds as the deletion's, and waits as it does while the pointer or the focus is on it.
   const reopening = useActionNotice(reopen, () => setReopen(null))

@@ -64,7 +64,7 @@ export function resetFirstSessionForTest(): void {
  * next launch. A sheet the layer did not take is noted as seen by nothing: a flag written for a sheet nobody saw would lose it for good (the next
  * launch of that profile is no first launch). There is no setting for it: a
  * new profile has only the defaults, so a switch could never be turned off before the one launch it would decide. It is the one welcome of the
- * application. An existing profile does not see it by itself (Aide › Premier lancement opens the guide), whatever its file says: a file written
+ * application. An existing profile does not see it by itself (Aide › Prise en main › Premier lancement opens the guide), whatever its file says: a file written
  * before the flags existed has `welcomeDone` false (the default) and no `lastSeenVersion`, and it is still a profile that was used (decision of 3 November 2026).
  */
 export function showLaunchSheet(host: LaunchHost, version: string): 'launchchoices' | 'firstlaunch' | 'whatsnew' | 'restore' | null {

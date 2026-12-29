@@ -15,7 +15,7 @@ describe('isTrivialPhrase', () => {
 
   it('is applied to the phrase of the vault and to the phrase of the lock', () => {
     expect(phraseProblem('aaaaaaaaaaaa')).toBe(t('passwords.la-phrase-est-trop-courante'))
-    expect(lockPhraseProblem('123456789012')).toBe(t('passwords.la-phrase-est-trop-courante'))
+    expect(lockPhraseProblem('123456789012')).toBe(t('lock-settings.code-trop-courant'))
     expect(LOCK_PHRASE_MIN).toBe(12)
   })
 })

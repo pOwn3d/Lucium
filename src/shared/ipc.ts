@@ -68,7 +68,7 @@ export type SettingsPane = (typeof SETTINGS_PANES)[number]
  * The places inside a category that a link can scroll to (a group of its rows, `<section id="…">`): "#privacy/permissions". One per old category
  * that became a group of a larger one (the icon, "À propos", the search engine, the mini window, the shortcuts, the lock, the extensions), and the
  * two groups the panels have always linked to (the permissions, the downloads). `status` is « État de Lucium », in the fold of « À propos et mises à
- * jour » (Aide › État de Lucium…, the notice of an internal error). `guide` is no group: it opens the complete configuration
+ * jour » (Aide › Dépannage › État de Lucium…, the notice of an internal error). `guide` is no group: it opens the complete configuration
  * (« Régler en quelques questions » for every category, shared/settings-guide.ts), so that the menu and the sheets reach it the way they reach a group.
  */
 export const SETTINGS_ANCHORS = ['icon', 'about', 'status', 'engine', 'links', 'shortcuts', 'permissions', 'sitedata', 'lock', 'downloads', 'extensions', 'guide', 'panelsize', 'autoarchive', 'backups', 'pageindex', 'tabcard', 'luciumappearance', 'siteappearance'] as const
@@ -79,7 +79,7 @@ export const SETTINGS_ANCHORS = ['icon', 'about', 'status', 'engine', 'links', '
  * open the subpage that holds the group.
  */
 export const SETTINGS_SUBPAGES = [
-  'contrast', 'awake', 'containers', 'sitesearches', 'linkroutes', 'exceptions', 'clearonclose', 'permissions', 'lockoptions', 'filterlists', 'network',
+  'contrast', 'awake', 'containers', 'sitesearches', 'linkroutes', 'exceptions', 'clearonclose', 'permissions', 'passwords', 'lockoptions', 'filterlists', 'network',
   'extensionfolders', 'translatelists', 'userscripts', 'pagewatches', 'focus', 'shortcuts', 'gestureshapes', 'siteexclusions', 'sync', 'securitycheck'
 ] as const
 export type SettingsSubpage = (typeof SETTINGS_SUBPAGES)[number]
@@ -186,9 +186,10 @@ export interface TooltipRequest {
   variant?: 'media'
   /**
    * Where it opens from the point. `under`: centred under it (the point is the middle of the bottom edge of the control). `left` and `right`: beside it,
-   * centred on its height (a tile of the collapsed sidebar: the point is the middle of the edge that faces the page). None: beside the pointer.
+   * centred on its height (a tile of the collapsed sidebar: the point is the middle of the edge that faces the page). `above`: centred over it (the foot of the sidebar: the point
+   * is the middle of its top edge). None: beside the pointer.
    */
-  side?: 'left' | 'right' | 'under'
+  side?: 'left' | 'right' | 'under' | 'above'
   /** `under` only: the top edge of the control, above which the capsule opens when there is no room for it under the window. */
   top?: number
 }
@@ -228,7 +229,8 @@ type OverlayPanelRequest =
   | { panel: 'archive' }
   /** `clearRange`: the panel opens with the menu of « Effacer une période… » already open (the right click on the history button). */
   | { panel: 'history'; clearRange?: true; /** Opens on « Texte des pages » with these words (« Tout l’historique » of the command bar). */ find?: string }
-  | { panel: 'spaces' }
+  /** `remove`: the panel opens with this space already taken away, as its own « Supprimer » does: eight seconds to undo, then it is deleted. */
+  | { panel: 'spaces'; remove?: string }
   /** « Conflit réglé » in the demonstration of the captures (`--demo-state=sync-conflict:settled`): made-up lines of the journal. Main-only: a surface of ours cannot ask for it. */
   | { panel: 'syncconflict'; entries: SettledConflict[]; now: number }
   | { panel: 'capture'; translate?: true }
@@ -284,7 +286,7 @@ type OverlayPanelRequest =
   | { panel: 'readlater' }
   /** The file library: the downloads, captures and exports, read-only (shared/file-library.ts). Never in a private window. */
   | { panel: 'filelibrary'; kind?: 'capture' }
-  /** The bookmark library (Outils › Signets…, setting `bookmarkManager`): the list, search, tags, editing, import and export. */
+  /** The bookmark library (Page › Outils › Signets…, setting `bookmarkManager`): the list, search, tags, editing, import and export. */
   | { panel: 'bookmarks' }
   /** The sheet of a live folder (setting `liveFolders`): the source of a new one, or, with `folderId`, the source and name of one that exists. */
   | { panel: 'livefolder'; folderId?: string }
@@ -323,11 +325,13 @@ type OverlayPanelRequest =
   | { panel: 'share'; request: SharePickerRequest }
   /** The sheet of the first launch guide: three-step flow (data detection, appearance, protection summary). Opened on fresh profile or via Aide › Premier lancement…. */
   | { panel: 'firstlaunch' }
+  /** « La fenêtre en 4 repères »: what the parts of the window are, from the end of the first launch guide or Aide › Prise en main. */
+  | { panel: 'landmarks' }
   /** The two questions of a new profile, asked before any connection they command. Main-only (the launch, main/shell/launch-sheets.ts). */
   | { panel: 'launchchoices' }
   /** What changed in this version, read from the changelog shipped with the application. Main-only (an update, Aide › Nouveautés). */
   | { panel: 'whatsnew'; sheet: WhatsNewSheet }
-  /** « Vous venez d’Arc ? »: where the things known from Arc are in Lucium. Main-only (the end of an import from Arc, Aide › Vous venez d’Arc ?); `imported` is what that import brought. */
+  /** « Vous venez d’Arc ? »: where the things known from Arc are in Lucium. Main-only (the end of an import from Arc, Aide › Prise en main › Vous venez d’Arc ?); `imported` is what that import brought. */
   | { panel: 'arcguide'; imported?: ArcImported }
   /** « Découvrir Lucium » (Aide, the command bar, the welcome sheets): what Lucium can do by task, with where to find it, its shortcut and a button that tries it (shared/discover.ts). The interface may ask for it. */
   | { panel: 'discover' }
@@ -353,7 +357,7 @@ type OverlayPanelRequest =
   | { panel: 'passphrase'; request: PassphraseRequest }
   /** The QR code of an address (Page › Code QR de cette page, a link's menu); `text` is what the code holds. */
   | { panel: 'qr'; text: string }
-  /** Outils › Formateur JSON… (only while the function is on): validates, indents or minifies a pasted text on this computer. The text never crosses a channel. */
+  /** Page › Outils › Formateur JSON… (only while the function is on): validates, indents or minifies a pasted text on this computer. The text never crosses a channel. */
   | { panel: 'json' }
   /** « Certificat » of the site panel: the certificate of the page on screen, read by the main process (`pageCertificate`). Carries nothing: the interface names no address. */
   | { panel: 'certificate' }
@@ -368,7 +372,9 @@ type OverlayPanelRequest =
    * the page on screen or show its original, « Toujours traduire… », « Ne jamais traduire ce site », another language, the full panel.
    */
   | { panel: 'translatepop'; anchor: PlusAnchor }
-  /** Outils › Mots de passe… (only while the password manager is on, never in a private window): the vault, the logins, the import and the export. No password is ever in it. */
+  /** The key of the address field: the login on offer, to save or never to save (PasswordOffer.tsx). */
+  | { panel: 'passwordoffer'; anchor: PlusAnchor }
+  /** Page › Outils › Mots de passe… (only while the password manager is on, never in a private window): the vault, the logins, the import and the export. No password is ever in it. */
   | { panel: 'passwords' }
   /**
    * A tab dragged from the sidebar is over the page (main only): the veil that shows where a split view would put it. It covers the page card
@@ -385,8 +391,8 @@ type OverlayPanelRequest =
   /** ⌃Tab (main only): the panel of pictures, kept while ⌃ is held. `index` is the entry the selection is on; it then moves through `Channel.cycleIndex`. */
   | { panel: 'tabcycle'; cards: CycleCard[]; index: number }
   /**
-   * Outils › Notes… (setting `notes`, never in a private window): the notes of the page on screen, of the space, then all the others. Opened by the main
-   * process (the menu, its shortcut, the command bar's `notes({ kind: 'open' })`). `compose` (Outils › Nouvelle note, its shortcut, the command bar): the
+   * Page › Outils › Notes… (setting `notes`, never in a private window): the notes of the page on screen, of the space, then all the others. Opened by the main
+   * process (the menu, its shortcut, the command bar's `notes({ kind: 'open' })`). `compose` (Page › Outils › Nouvelle note, its shortcut, the command bar): the
    * panel opens on a new note tied to the page on screen, the cursor in it. `scope` (the toolbar's « Toutes les notes »): the list opens on « Toutes »
    * even when the page on screen has notes; absent, the panel picks its own choice (`defaultNotesScope`).
    */
@@ -429,7 +435,7 @@ export interface ExportRequest {
 export type ExportReply = { ok: true; path: string; encrypted: boolean } | { ok: false; message: string; reason?: PhraseConfirmationProblem } | null
 
 /** The parts of the sidebar with a menu of their own: the header of Today, the row of the new tab, and the five buttons of the foot. */
-export const SIDEBAR_PARTS = ['today', 'newtab', 'archive', 'history', 'library', 'downloads', 'newspace'] as const
+export const SIDEBAR_PARTS = ['today', 'newtab', 'places', 'library', 'downloads', 'newspace'] as const
 export type SidebarPart = (typeof SIDEBAR_PARTS)[number]
 
 export type MenuTarget =
@@ -546,6 +552,8 @@ export interface ProcessRow {
   tabId?: string
   /** A tab with no process: put to sleep, its memory is free. Its row has no pid of its own. */
   asleep?: boolean
+  /** The one extension this process runs: the task manager reloads it or switches it off. */
+  extension?: { id: string; profileId: string }
   /** What "Fermer l’onglet" does to this tab, the rule of the sidebar's cross (shared/tab-close.ts): a pinned tab is not archived. */
   closeAction?: TabCloseAction
 }
@@ -636,6 +644,8 @@ export interface UiSnapshot {
   annotating?: true
   /** The page on screen is drawn by the PDF viewer (its address does not always say so): the toolbar greys what does nothing there. */
   onPdf?: true
+  /** The tab whose login is on offer to the password vault: its address field shows a key while the login is held in memory. Absent when none is. */
+  passwordOffer?: string
   /** The battery saver is on (shared/battery-saver.ts): the video behind a space pauses meanwhile. Absent when it is off. */
   batterySaverOn?: true
   /** macOS saves energy (its low power mode, or a low battery: shared/energy.ts): the video behind a space is a still picture. Absent otherwise. */

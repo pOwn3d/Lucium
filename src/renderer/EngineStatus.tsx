@@ -13,7 +13,7 @@ import { Group, Row } from './settings-parts'
 import { t, tp } from '@shared/i18n'
 import './insight.css'
 
-/** The anchor of the group (shared/ipc.ts `SETTINGS_ANCHORS`): Aide › État de Lucium… and the notice of an internal error lead here. */
+/** The anchor of the group (shared/ipc.ts `SETTINGS_ANCHORS`): Aide › Dépannage › État de Lucium… and the notice of an internal error lead here. */
 const STATUS_ANCHOR = 'status' satisfies SettingsAnchor
 
 type Reading = { state: 'loading' } | { state: 'failed' } | { state: 'ready'; host: EngineHost; appVersion: string; at: number }

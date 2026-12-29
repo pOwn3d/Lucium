@@ -21,7 +21,7 @@ import { matchesWords, queryWords } from './settings-search'
 import { categoryOfKey, settingsPaneLabel } from './settings-catalog'
 import { settingsPath, settingsPathSteps } from './settings-path'
 import { t, type MessageKey, type Vars } from './i18n'
-import { PAGE_TOGGLE_SHORTCUT } from './page-annotate'
+import { pageToggleShortcut } from './page-annotate'
 import type { OverlayRequest, SettingsPage } from './ipc'
 import type { Settings } from './model'
 import type { PlatformId } from './platform'
@@ -92,7 +92,7 @@ export interface DiscoverEntry {
   /** The command whose shortcut the card shows (shared/keybindings.ts `COMMANDS`): the keys in force, so a key the person changed shows. */
   shortcut?: string
   /** The keys of a function whose shortcut is not a command of the list and cannot be changed there (the annotation of the page): shown as they are. */
-  fixedKey?: string
+  fixedKey?: (platform: PlatformId) => string
   try: DiscoverTry
   /** The setting that must be on for the function to work: the card says it is switched off, and the button that needs it is not offered. */
   needs?: BooleanSettingKey
@@ -197,7 +197,7 @@ export const DISCOVER_ENTRIES: readonly DiscoverEntry[] = [
     name: 'menu.espaces',
     summary: 'discover.espaces-resume',
     where: 'discover.menu-ou',
-    menus: { menu: ['menu.espaces', 'manage-panels.gerer-les-espaces'] },
+    menus: { menu: ['menu.onglets', 'menu.espaces', 'manage-panels.gerer-les-espaces'] },
     keywords: 'profils groupes couleur travail perso projets separer spaces profiles work personal colour',
     shortcut: 'manageSpaces',
     try: open({ panel: 'spaces' })
@@ -245,7 +245,7 @@ export const DISCOVER_ENTRIES: readonly DiscoverEntry[] = [
     name: 'discover.transfert-nom',
     summary: 'discover.transfert-resume',
     where: 'discover.transfert-ou',
-    menus: { export: ['menu.espaces', 'space-transfer.exporter-cet-espace'], import: ['menu.espaces', 'space-transfer.importer-un-espace'] },
+    menus: { export: ['menu.fichier', 'menu.importer-et-exporter', 'space-transfer.exporter-cet-espace'], import: ['menu.fichier', 'menu.importer-et-exporter', 'space-transfer.importer-un-espace'] },
     keywords: 'exporter importer espace autre mac fichier sauvegarde export import space another mac file backup move',
     try: { kind: 'hint' },
     setting: { panel: 'settings', pane: 'tabs' },
@@ -301,7 +301,7 @@ export const DISCOVER_ENTRIES: readonly DiscoverEntry[] = [
     summary: 'discover.chercher-resume',
     where: 'discover.recherche-ou',
     whereVars: () => ({ item: t('menu.rechercher-2') }),
-    menus: { menu: ['menu.edition', 'menu.rechercher'] },
+    menus: { menu: ['menu.edition', 'menu.rechercher-2'] },
     keywords: 'chercher mot texte page occurrence trouver remplacer find word text occurrence replace',
     shortcut: 'find',
     try: open({ panel: 'find' }),
@@ -313,7 +313,7 @@ export const DISCOVER_ENTRIES: readonly DiscoverEntry[] = [
     level: 'beginner',
     feature: 'notes',
     where: 'discover.menu-ou',
-    menus: { menu: ['menu.outils', 'menu.notes'] },
+    menus: { menu: ['menu.page', 'menu.outils', 'menu.notes'] },
     keywords: 'memo ecrire bloc-notes prendre note noter jotter memo write notepad',
     shortcut: 'notes',
     try: open({ panel: 'notes' }),
@@ -392,7 +392,7 @@ export const DISCOVER_ENTRIES: readonly DiscoverEntry[] = [
     level: 'beginner',
     feature: 'bookmarks',
     where: 'discover.menu-ou',
-    menus: { menu: ['menu.outils', 'menu.signets'] },
+    menus: { menu: ['menu.page', 'menu.outils', 'menu.signets'] },
     keywords: 'signets marque-pages favoris etiquettes tags bookmarks favourites favorites save pages',
     shortcut: 'bookmarkList',
     try: open({ panel: 'bookmarks' }),
@@ -597,7 +597,7 @@ export const DISCOVER_ENTRIES: readonly DiscoverEntry[] = [
     name: 'discover.totp-nom',
     summary: 'discover.totp-resume',
     where: 'discover.menu-ou',
-    menus: { menu: ['menu.outils', 'menu.mots-de-passe'] },
+    menus: { menu: ['menu.page', 'menu.outils', 'menu.mots-de-passe'] },
     keywords: 'totp 2fa double authentification code usage unique mot de passe coffre authenticator two factor one time password vault',
     shortcut: 'passwords',
     try: open({ panel: 'passwords' }),
@@ -611,7 +611,7 @@ export const DISCOVER_ENTRIES: readonly DiscoverEntry[] = [
     name: 'discover.mdp-soin-nom',
     summary: 'discover.mdp-soin-resume',
     where: 'discover.menu-ou',
-    menus: { menu: ['menu.outils', 'menu.mots-de-passe'] },
+    menus: { menu: ['menu.page', 'menu.outils', 'menu.mots-de-passe'] },
     keywords: 'mot de passe faible reutilise copier presse-papiers touch id empreinte ne jamais enregistrer site weak reused copy clipboard fingerprint never save vault',
     shortcut: 'passwords',
     try: open({ panel: 'passwords' }),
@@ -638,7 +638,7 @@ export const DISCOVER_ENTRIES: readonly DiscoverEntry[] = [
     feature: 'cookie-manager',
     summary: 'discover.cookies-resume',
     where: 'discover.menu-ou',
-    menus: { menu: ['menu.outils', 'menu.cookies-par-site'] },
+    menus: { menu: ['menu.page', 'menu.donnees-du-site', 'menu.cookies-par-site'] },
     keywords: 'cookies par site effacer nettoyer garder sites clear clean keep per site',
     shortcut: 'cookieManager',
     try: open({ panel: 'cookies' }),
@@ -724,7 +724,7 @@ export const DISCOVER_EXTRAS: readonly DiscoverEntry[] = [
     name: 'discover.guide-nom',
     summary: 'discover.guide-resume',
     where: 'discover.menu-ou',
-    menus: { menu: ['menu.aide', 'menu.configuration-rapide'] },
+    menus: { menu: ['menu.aide', 'menu.prise-en-main', 'menu.configuration-rapide'] },
     keywords: 'regler questions configuration rapide guide assistant demarrer premier lancement setup questions guided quick configure',
     try: open({ panel: 'settings', pane: 'general', anchor: 'guide' }),
     setting: { panel: 'settings', pane: 'general', anchor: 'guide' }
@@ -797,7 +797,7 @@ export const DISCOVER_EXTRAS: readonly DiscoverEntry[] = [
     name: 'discover.themes-nom',
     summary: 'discover.themes-resume',
     where: 'discover.menu-ou',
-    menus: { menu: ['menu.espaces', 'menu.modifier-le-theme'] },
+    menus: { menu: ['menu.onglets', 'menu.espaces', 'menu.modifier-le-theme'] },
     keywords: 'theme couleur fond image gif video arriere plan personnaliser espace background colour color wallpaper customise customize',
     shortcut: 'editTheme',
     try: { kind: 'hint' },
@@ -905,7 +905,7 @@ export const DISCOVER_EXTRAS: readonly DiscoverEntry[] = [
     name: 'discover.taches-nom',
     summary: 'discover.taches-resume',
     where: 'discover.menu-ou',
-    menus: { menu: ['menu.aide', 'menu.depannage', 'menu.ouvrir-le-gestionnaire-de-taches'] },
+    menus: { menu: ['menu.page', 'menu.outils', 'menu.gestionnaire-de-taches'] },
     keywords: 'gestionnaire taches memoire processeur onglet lourd fermer ralentit task manager memory cpu heavy tab slow',
     shortcut: 'taskManager',
     try: { kind: 'hint' }
@@ -979,7 +979,7 @@ export const DISCOVER_EXTRAS: readonly DiscoverEntry[] = [
     name: 'menu.trouver-et-remplacer',
     summary: 'discover.remplacer-resume',
     where: 'discover.menu-ou',
-    menus: { menu: ['menu.edition', 'menu.rechercher', 'menu.trouver-et-remplacer'] },
+    menus: { menu: ['menu.edition', 'menu.trouver-et-remplacer'] },
     keywords: 'remplacer chercher mot champ texte formulaire changer replace find word field text form change',
     shortcut: 'findReplace',
     try: open({ panel: 'findreplace' }),
@@ -1070,7 +1070,7 @@ export const DISCOVER_EXTRAS: readonly DiscoverEntry[] = [
     name: 'discover.import-nom',
     summary: 'discover.import-resume',
     where: 'discover.menu-ou',
-    menus: { menu: ['menu.lucium', 'menu.importer-depuis-un-autre-navigateur'] },
+    menus: { menu: ['menu.fichier', 'menu.importer-et-exporter', 'menu.importer-depuis-un-autre-navigateur'] },
     keywords: 'importer signets mots de passe historique chrome safari firefox arc autre navigateur import bookmarks passwords history other browser',
     shortcut: 'importData',
     try: open({ panel: 'import' })
@@ -1082,7 +1082,7 @@ export const DISCOVER_EXTRAS: readonly DiscoverEntry[] = [
     name: 'discover.export-signets-nom',
     summary: 'discover.export-signets-resume',
     where: 'discover.menu-ou',
-    menus: { menu: ['menu.lucium', 'menu.exporter-les-signets-html'] },
+    menus: { menu: ['menu.fichier', 'menu.importer-et-exporter', 'menu.exporter-les-signets-html'] },
     keywords: 'exporter signets favoris fichier html sauvegarder autre navigateur export bookmarks favourites favorites file html backup',
     try: { kind: 'hint' }
   },
@@ -1095,7 +1095,7 @@ export const DISCOVER_EXTRAS: readonly DiscoverEntry[] = [
     where: 'discover.menu-ou',
     menus: { menu: ['menu.page', 'menu.annoter-cette-page'] },
     keywords: 'annoter dessiner surligner flecher page ecran partager presenter annotate draw highlight arrow page screen share present',
-    fixedKey: PAGE_TOGGLE_SHORTCUT,
+    fixedKey: pageToggleShortcut,
     try: { kind: 'hint' }
   },
 
@@ -1119,7 +1119,7 @@ export const DISCOVER_EXTRAS: readonly DiscoverEntry[] = [
     name: 'discover.efface-site-nom',
     summary: 'discover.efface-site-resume',
     where: 'discover.menu-ou',
-    menus: { menu: ['menu.outils', 'menu.effacer-les-donnees-du-site'] },
+    menus: { menu: ['menu.page', 'menu.donnees-du-site', 'menu.effacer-les-donnees-du-site'] },
     keywords: 'effacer donnees site cookies stockage cache oublier nettoyer clear site data cookies storage cache forget clean',
     shortcut: 'clearSiteData',
     try: open({ panel: 'sitedata' }),
@@ -1133,7 +1133,7 @@ export const DISCOVER_EXTRAS: readonly DiscoverEntry[] = [
     name: 'discover.tout-effacer-nom',
     summary: 'discover.tout-effacer-resume',
     where: 'discover.menu-ou',
-    menus: { menu: ['menu.outils', 'menu.tout-effacer'] },
+    menus: { menu: ['menu.historique', 'menu.tout-effacer'] },
     keywords: 'tout effacer bouton feu cookies stockage cache historique sites exclus clear all fire button cookies storage cache history excluded sites',
     shortcut: 'clearEverything',
     try: { kind: 'hint' },
@@ -1147,7 +1147,7 @@ export const DISCOVER_EXTRAS: readonly DiscoverEntry[] = [
     name: 'discover.nouvelle-identite-nom',
     summary: 'discover.nouvelle-identite-resume',
     where: 'discover.menu-ou',
-    menus: { menu: ['menu.outils', 'menu.nouvelle-identite'] },
+    menus: { menu: ['menu.historique', 'menu.nouvelle-identite'] },
     keywords: 'nouvelle identite repartir de zero fermer onglets effacer tout nouvelle fenetre new identity start fresh close tabs clear everything new window',
     shortcut: 'newIdentity',
     try: { kind: 'hint' },
@@ -1231,7 +1231,7 @@ export const DISCOVER_EXTRAS: readonly DiscoverEntry[] = [
     name: 'discover.videos-lucium-nom',
     summary: 'discover.videos-lucium-resume',
     where: 'discover.menu-ou',
-    menus: { menu: ['menu.espaces', 'menu.modifier-le-theme'] },
+    menus: { menu: ['menu.onglets', 'menu.espaces', 'menu.modifier-le-theme'] },
     keywords: 'video fond espace fournies lucium pause arriere plan animee background space bundled paused animated wallpaper',
     shortcut: 'editTheme',
     try: { kind: 'hint' },
@@ -1295,7 +1295,7 @@ export const DISCOVER_EXTRAS: readonly DiscoverEntry[] = [
     name: 'discover.espace-cote-nom',
     summary: 'discover.espace-cote-resume',
     where: 'discover.menu-ou',
-    menus: { menu: ['menu.espaces', 'menu.mettre-l-espace-de-cote'] },
+    menus: { menu: ['menu.onglets', 'menu.espaces', 'menu.mettre-l-espace-de-cote'] },
     keywords: 'mettre espace de cote ranger fermer session plus tard liberer barre laterale set space aside put away close session later free sidebar',
     shortcut: 'asideSpace',
     try: { kind: 'hint' }
@@ -1640,7 +1640,7 @@ export function discoverWhere(entry: DiscoverEntry): string {
 /** The keys of the shortcut in force for the card, as capsules (`keys`) and as a text (`text`: « ⇧⌘2 », « Ctrl+Maj+2 »); null when the card has no command or the command has no key. */
 export function discoverKeys(entry: DiscoverEntry, bindings: KeyBindings | undefined, platform: PlatformId): { keys: string[]; text: string } | null {
   if (entry.shortcut === undefined && entry.fixedKey === undefined) return null
-  const accelerator = entry.shortcut !== undefined ? effectiveAccelerator(entry.shortcut, bindings, platform) : entry.fixedKey
+  const accelerator = entry.shortcut !== undefined ? effectiveAccelerator(entry.shortcut, bindings, platform) : entry.fixedKey?.(platform)
   if (accelerator === undefined) return null
   const text = formatAccelerator(accelerator, platform)
   const keys = acceleratorKeys(accelerator, platform)

@@ -63,6 +63,31 @@ export function importOutcomes(report: ImportReport, pinned = false, preview = f
   return lines
 }
 
+/**
+ * The four ways to keep a page, named once: a person who has just imported bookmarks looks for them under « Signets », and they are pinned tabs.
+ */
+function KeptWhere(): React.JSX.Element {
+  const ways: [name: string, text: string][] = [
+    [t('import-sheet.gardees-favoris'), t('import-sheet.gardees-favoris-texte')],
+    [t('import-sheet.onglets-epingles'), t('import-sheet.gardees-epingles-texte')],
+    [t('sidebar.bottom.reading-list'), t('import-sheet.gardees-lecture-texte')],
+    [t('import-sheet.gardees-signets'), t('import-sheet.gardees-signets-texte')]
+  ]
+  return (
+    <section className="import-kept" aria-labelledby="import-kept-title">
+      <h3 id="import-kept-title">{t('import-sheet.gardees-titre')}</h3>
+      <dl>
+        {ways.map(([name, text]) => (
+          <div key={name}>
+            <dt>{name}</dt>
+            <dd>{text}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  )
+}
+
 export function ImportSheet() {
   const act = api()
   const [sources, setSources] = useState<ImportSourceInfo[] | null>(null)
@@ -291,6 +316,7 @@ export function ImportSheet() {
             {t('import-sheet.depuis-en-secondes', { name: done.from, seconds: done.seconds })}
           </p>
           {report && <Outcomes report={report} pinned={done.pinned} />}
+          {(report?.bookmarks ?? 0) > 0 && <KeptWhere />}
           <p className="import-again">
             <Button variant="text" dataAction="again" disabled={busy} onClick={again}>
               {t('import-sheet.autre-import')}

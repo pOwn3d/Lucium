@@ -7,7 +7,6 @@
 .lu-sheet[data-sheet='first-launch'] .lu-sheet-head { min-height: 56px; padding: var(--e-2) var(--e-4) var(--e-2) var(--e-5); }
 .lu-sheet[data-sheet='first-launch'] .lu-sheet-form { padding: var(--e-1) var(--e-5) var(--e-4); }
 .lu-sheet[data-sheet='first-launch'] .lu-sheet-foot { padding-left: var(--e-3); }
-.lu-sheet[data-sheet='first-launch'] .lu-foot-start .lu-btn.text { height: 28px; padding: 0 var(--e-2); color: var(--texte); font-weight: 500; }
 
 .fl-head { display: flex; flex-direction: column; gap: var(--e-1); }
 .fl-step { font-size: var(--t-section); font-weight: var(--g-fort); color: var(--texte); }
@@ -42,6 +41,26 @@
 /* The profile drop-down fills the column, as the native field did. */
 .fl-field .lu-select-btn { width: 100%; }
 .fl-missing { margin-left: var(--e-1); font-style: normal; color: var(--texte-3); font-size: var(--t-aide); }
+
+/* « La fenêtre en 4 repères » (WindowLandmarks.tsx): a drawing of the window with the four numbers, then a line for each. The drawing says nothing the lines do not. */
+.wl-window { position: relative; flex: none; height: 180px; border-radius: var(--r-moyen); border: 1px solid var(--ligne); background: var(--fenetre); overflow: hidden; }
+.wl-window[data-right] { transform: scaleX(-1); }
+.wl-window > * { position: absolute; }
+.wl-bar { inset: 0 auto 0 0; width: 120px; border-right: 1px solid var(--ligne); background: var(--surface); }
+.wl-tile, .wl-row, .wl-space { left: 8px; border-radius: var(--r-petit); background: var(--surface-2); }
+.wl-tile { width: 104px; height: 20px; box-shadow: inset 0 0 0 1px var(--ligne); }
+.wl-rule { left: 8px; top: 66px; width: 104px; height: 1px; background: var(--ligne); }
+.wl-row { width: 104px; height: 14px; }
+.wl-space { top: 150px; width: 20px; height: 20px; background: var(--accent-doux); }
+.wl-page { inset: 12px 12px 12px 128px; border-radius: var(--r-moyen); background: var(--surface); box-shadow: inset 0 0 0 1px var(--ligne); }
+.wl-command { top: 24px; left: calc(128px + (100% - 140px - 220px) / 2); width: 220px; height: 24px; border-radius: var(--r-petit); background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--ligne); }
+.wl-number { display: inline-grid; flex: none; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: var(--sur-accent); font-size: var(--t-etiquette); font-weight: var(--g-fort); }
+.wl-window[data-right] .wl-number { transform: scaleX(-1); }
+.wl-lines { list-style: none; margin: var(--e-2) 0 0; padding: 0; display: flex; flex-direction: column; gap: var(--e-3); }
+.wl-lines li { display: flex; align-items: flex-start; gap: var(--e-3); }
+.wl-name { font-weight: var(--g-fort); color: var(--texte); }
+.wl-name kbd { margin-left: var(--e-1); font: inherit; font-weight: 400; color: var(--texte-2); }
+.wl-lines p { margin: 0; color: var(--texte-2); }
 
 /* The answer of the import */
 .lu-sheet-form .fl-report { font-weight: var(--g-fort); user-select: text; overflow-wrap: anywhere; }

@@ -18,8 +18,6 @@
   -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3.5px), currentcolor calc(100% - 3px));
   mask: radial-gradient(farthest-side, transparent calc(100% - 3.5px), currentcolor calc(100% - 3px));
 }
-/* Its tooltip holds figures and, under pressure, a sentence: it spans the foot instead of hanging from a 32 px button. */
-.sidebar .footer .rg-gauge.footer-side[data-tip]::after { left: var(--e-2); right: var(--e-2); transform: none; white-space: normal; text-align: left; }
 
 /* ---- the panel ---- */
 .sidebar .rp-panel {

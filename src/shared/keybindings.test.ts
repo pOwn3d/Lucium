@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { COMMANDS, acceleratorFromKeyEvent, acceleratorMatches, canonicalAccelerator, cleanBindings, keyLayoutOf, parseKeyLayout, heldModifiers, physicalKey, sameAccelerator, effectiveAccelerator, findConflicts, formatAccelerator, isValidAccelerator, macPress, takenExtensionShortcuts, FIXED_SHORTCUTS, otherUseOf, samePress, secondAccelerator, acceleratorKeys, toolbarKeys } from './keybindings'
 import { DEVTOOLS_EXTRA_ACCELERATOR } from './devtools-request'
-import { PASS_SHORTCUT } from './window-share-pass'
+import { PAGE_SHORTCUT } from './page-annotate'
 
 const press = (code: string, mods: Partial<Record<'metaKey' | 'ctrlKey' | 'altKey' | 'shiftKey', boolean>> = {}) => ({ code, metaKey: false, ctrlKey: false, altKey: false, shiftKey: false, ...mods })
 
@@ -398,7 +398,7 @@ describe('the second shortcut of a command', () => {
 
   it('is a press Electron accepts that no command, no fixed entry of the menus and no other second shortcut holds', () => {
     const seconds = COMMANDS.flatMap((c) => (c.second ? [c.second] : []))
-    const held = [...COMMANDS.flatMap((c) => (c.accelerator ? [c.accelerator] : [])), ...FIXED_SHORTCUTS.map((fixed) => fixed.accelerator), DEVTOOLS_EXTRA_ACCELERATOR, PASS_SHORTCUT]
+    const held = [...COMMANDS.flatMap((c) => (c.accelerator ? [c.accelerator] : [])), ...FIXED_SHORTCUTS.map((fixed) => fixed.accelerator), DEVTOOLS_EXTRA_ACCELERATOR, PAGE_SHORTCUT]
     for (const second of seconds) {
       expect(isValidAccelerator(second), second).toBe(true)
       expect(held.filter((other) => samePress(other, second)), second).toEqual([])

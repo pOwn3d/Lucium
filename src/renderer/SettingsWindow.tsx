@@ -30,6 +30,8 @@ import { GUIDED_SETUP_REQUEST, undoPatch, type GuidePlan, type GuideRecord } fro
 import { GuideCard, GuideFlow, GuideSearchResult, type GuideScope } from './GuideSettings'
 import { FLASH_MS, focusLanding, inClosedFold, landOnGroup, landingRow, typingIn } from './settings-anchor'
 import { MoreSettings } from './SettingsMore'
+import { SettingsSummary } from './SettingsSummary'
+import { ClearDataHeadButton } from './CurrentProfileSettings'
 import { showModifiedOnly } from './settings-modified-view'
 import { useWindowTitle } from './window-title'
 
@@ -642,7 +644,9 @@ export function SettingsView({ snapshot, initialQuery = '', initialGuide = null,
                           </h2>
                           <p className="settings-blurb">{t(category.blurb)}</p>
                         </div>
+                        {pane === 'protection' && <ClearDataHeadButton key={profileId} snapshot={snapshot} profileId={profileId} />}
                       </div>
+                      {pane === 'protection' && <SettingsSummary pages={['passwords', 'permissions']} />}
                       {/* The one entry of the guide, on « Pour commencer » (the cards at the head of each category are gone). */}
                       {pane === HOME && <GuideCard pane="all" settings={settings} last={guideRecord} onStart={() => startGuide('all')} onUndo={() => guideRecord && undoGuide(guideRecord)} />}
                       <FoldPassContext.Provider value="page">

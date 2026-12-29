@@ -3,7 +3,7 @@
 // clearing in Vie privée), for the profile of the space on screen, with a mark that says so; and drawn again in Profils for the profile picked in its
 // list (the four cross-references to Profils are gone). `place` says which of the two a row is.
 
-import { useId, useState } from 'react'
+import { useContext, useId, useState } from 'react'
 import { fieldError } from './field-error'
 import { clearDataMessage, eraseFailureText } from '@shared/history-scope'
 import type { UiSnapshot } from '@shared/ipc'
@@ -13,6 +13,7 @@ import { isSearchTemplate } from '@shared/url'
 import { api } from './api'
 import { ArcDialog } from './ArcDialog'
 import { archiveChoices } from './archive-choices'
+import { NoticeContext } from './settings-context'
 import { Check, Choice, Dialog, Row, type DrawsRows } from './settings-parts'
 import { Select } from './ui/Select'
 import { t } from '@shared/i18n'
@@ -288,6 +289,36 @@ export function clearProfileData(clear: (profileId: string) => Promise<unknown>,
   )
 }
 
+/** The question asked before the data of a profile is cleared, then the clearing; `say` tells how it went. */
+function ClearDataDialog({ profileId, label, say, onClose }: { profileId: string; label: string; say: (text: string) => void; onClose: () => void }) {
+  return (
+    <ArcDialog
+      title={t('settings-profiles.effacer-les-donnees-de-navigation-2')}
+      message={clearDataMessage(label)}
+      confirmLabel={t('settings.confirmer-l-effacement')}
+      onCancel={onClose}
+      onConfirm={() => {
+        onClose()
+        void clearProfileData((id) => api().clearProfile(id), profileId, label, say)
+      }}
+    />
+  )
+}
+
+/** « Effacer les données… » at the head of « Vie privée et sécurité »: the row of the group « Historique », without scrolling to it. Its answer is the notice of the window. */
+export function ClearDataHeadButton({ snapshot, profileId }: { snapshot: UiSnapshot; profileId: string }) {
+  const [asking, setAsking] = useState(false)
+  const say = useContext(NoticeContext)
+  return (
+    <>
+      <button type="button" className="button" disabled={snapshot.private === true} onClick={() => setAsking(true)}>
+        {t('settings.effacer-les-donnees')}
+      </button>
+      {asking && <ClearDataDialog profileId={profileId} label={profileLabel(snapshot.state.settings, profileId)} say={(text) => say?.({ text })} onClose={() => setAsking(false)} />}
+    </>
+  )
+}
+
 /** "Effacer les données de navigation" of a profile: cookies, sign-ins, storage, cache and history, after a confirmation; the extensions stay. */
 export function ClearDataRow({ snapshot, profileId, place }: Omit<ProfileRowProps, 'update'>) {
   const [asking, setAsking] = useState(false)
@@ -305,18 +336,7 @@ export function ClearDataRow({ snapshot, profileId, place }: Omit<ProfileRowProp
           {message}
         </div>
       )}
-      {asking && (
-        <ArcDialog
-          title={t('settings-profiles.effacer-les-donnees-de-navigation-2')}
-          message={clearDataMessage(label)}
-          confirmLabel={t('settings.confirmer-l-effacement')}
-          onCancel={() => setAsking(false)}
-          onConfirm={() => {
-            setAsking(false)
-            void clearProfileData((id) => api().clearProfile(id), profileId, label, setMessage)
-          }}
-        />
-      )}
+      {asking && <ClearDataDialog profileId={profileId} label={label} say={setMessage} onClose={() => setAsking(false)} />}
     </>
   )
 }

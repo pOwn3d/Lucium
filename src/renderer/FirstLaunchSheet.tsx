@@ -6,11 +6,11 @@ import { api, useSnapshot } from './api'
 import { archiveChoices } from './archive-choices'
 import { FIRST_LAUNCH_COLORS, NO_CHOICES, firstLaunchActions, firstLaunchRequest, runFirstLaunchImport, type FirstLaunchChoices, type FirstLaunchColor } from './first-launch'
 import { t } from '@shared/i18n'
-import { DISCOVER_REQUEST } from '@shared/discover'
 import { Button, Segmented, Switch } from './ui/controls'
 import { Select } from './ui/Select'
 import { Sheet } from './ui/surfaces'
 import { Icon } from './ui/Icon'
+import { WindowLandmarks } from './WindowLandmarks'
 import './first-launch.css'
 
 /** The three steps of the guide (design handoff § 11): « Étape {i} sur {n} » and one segment for each. */
@@ -46,7 +46,7 @@ const taking = (source: ImportSourceInfo) => ({ source: source.id, profile: sour
  * Step 2: the appearance, and the colour of the space on screen; « Suivant » records them.
  * Step 3: what is set, one line each with its « Modifier »: the data taken, the look, the protection (its switches apply at once), the default browser.
  * « Passer » leaves a step without doing anything. No « Plus tard »: the close button and Escape close the sheet.
- * The browser of macOS is not offered here (its data asks for the full disk access); the import sheet of the menu keeps it.
+ * The browser of macOS comes last and is never chosen beforehand: its card says that it asks for the full disk access.
  */
 /** The main button of a step, the one the focus goes back to: « Retour » leaves the page at step 1, and its focus with it. */
 const MAIN_ACTION = 'first-launch-main'
@@ -105,6 +105,8 @@ export function FirstLaunchSheet() {
   const [problem, setProblem] = useState('')
   /** Step 3: the protection switches are folded until « Modifier ». */
   const [protecting, setProtecting] = useState(false)
+  /** Step 3: « La fenêtre en 4 repères » takes the place of the step, in the same sheet; « Retour » gives it back as it was. */
+  const [landmarks, setLandmarks] = useState(false)
   const [isDefault, setIsDefault] = useState<boolean | null>(null)
   const [defaultNote, setDefaultNote] = useState('')
   // An import is running: set at once, before the next draw, so that a second press that comes with the first starts nothing. One object for
@@ -116,9 +118,9 @@ export function FirstLaunchSheet() {
     act.importSources().then(
       (list) => {
         if (!live) return
-        // The browsers found on this Mac; the sources that are only a file to choose, and the browser of macOS, stay in the import sheet of the menu.
+        // The browsers found on this Mac; the sources that are only a file to choose stay in the import sheet of the menu.
         const found = list.filter((source) => source.id !== 'safari' && importSource(source.id)?.pickOnly !== true)
-        setSources(found)
+        setSources([...found, ...list.filter((source) => source.id === 'safari')])
         const recent = latest(found)
         if (recent) setChoices((current) => ({ ...current, ...taking(recent) }))
       },
@@ -162,7 +164,7 @@ export function FirstLaunchSheet() {
   const pageText = choices.pageText ?? settings?.pageContentIndex ?? false
   const space = snapshot?.state.spaces.find((sp) => sp.id === snapshot.state.activeSpaceId)
   const source = sources?.find((s) => s.id === choices.source)
-  const recent = latest(sources ?? [])
+  const recent = latest(sources?.filter((s) => s.id !== 'safari') ?? [])
   const change = (patch: Partial<FirstLaunchChoices>) => setChoices((current) => ({ ...current, ...patch }))
 
   const choose = (next: ImportSourceInfo | null) => change(next ? taking(next) : { source: null, profile: undefined, categories: [] })
@@ -245,6 +247,18 @@ export function FirstLaunchSheet() {
     void record(patch)
   }
 
+  /** The vault is an option, off by default: asking for this import turns it on, and its panel creates the vault, then reads the file. */
+  const importPasswords = async () => {
+    setProblem('')
+    try {
+      if (settings?.passwordManager !== true) await act.dispatch({ type: 'settings/update', patch: { passwordManager: true } })
+      act.openOverlay({ panel: 'passwords' })
+    } catch (error) {
+      console.warn('[first-launch] the password vault could not be turned on:', error)
+      setProblem(t('first-launch.choix-non-enregistres'))
+    }
+  }
+
   const makeDefault = () => {
     setDefaultNote('')
     act.setDefaultBrowser().then(
@@ -310,6 +324,8 @@ export function FirstLaunchSheet() {
   )
   const heading = step === 1 ? { title: t('first-launch.etape-1-titre'), intro: t('first-launch.etape-1-intro') } : step === 2 ? { title: t('first-launch.etape-2-titre'), intro: t('first-launch.etape-2-intro') } : { title: t('first-launch.etape-3-titre'), intro: t('first-launch.etape-3-intro') }
 
+  if (landmarks) return <WindowLandmarks onBack={() => setLandmarks(false)} />
+
   return (
     <Sheet
       width={520}
@@ -327,19 +343,18 @@ export function FirstLaunchSheet() {
       }
       onCancel={close}
       footStart={
-        step < STEPS && (
+        step < STEPS ? (
           <Button variant="text" disabled={busy} onClick={skip}>
             {t('first-launch.passer')}
+          </Button>
+        ) : (
+          <Button variant="text" disabled={busy} onClick={() => setLandmarks(true)}>
+            {t('first-launch.decouvrir-reperes')}
           </Button>
         )
       }
       actions={
         <>
-          {step === STEPS && (
-            <Button variant="text" onClick={() => act.openOverlay(DISCOVER_REQUEST)}>
-              {t('discover.lien-bienvenue')}
-            </Button>
-          )}
           {step === 2 && <Button onClick={() => setStep(1)}>{t('import-sheet.retour')}</Button>}
           {step === 1 && (
             <Button variant="primary" autoFocus dataAction={MAIN_ACTION} busy={busy} disabled={choices.source !== null && choices.categories.length === 0} onClick={() => void take()}>
@@ -374,7 +389,7 @@ export function FirstLaunchSheet() {
               {/* The list is the group of the radios: its items are not announced as a list inside it. */}
               {sources?.map((s) => (
                 <li key={s.id} role="presentation">
-                  <ChoiceCard name={s.name} note={brings(s)} badge={s.id === recent?.id ? t('first-launch.utilise-recemment') : undefined} chosen={s.id === choices.source} onChoose={() => choose(s)} />
+                  <ChoiceCard name={s.name} note={s.id === 'safari' ? t('first-launch.safari-consequence') : brings(s)} badge={s.id === recent?.id ? t('first-launch.utilise-recemment') : undefined} chosen={s.id === choices.source} onChoose={() => choose(s)} />
                 </li>
               ))}
               <li role="presentation">
@@ -496,8 +511,9 @@ export function FirstLaunchSheet() {
               id="default"
               name={t('settings.home-navigateur-par-defaut')}
               value={defaultNote || (isDefault ? t('settings.home-lucium-est-par-defaut') : t('first-launch.ouvrira-les-liens'))}
-              action={isDefault === false && <Button onClick={makeDefault}>{t('first-launch.definir')}</Button>}
+              action={isDefault === false && <Button variant="primary" onClick={makeDefault}>{t('first-launch.definir')}</Button>}
             />
+            <Line id="passwords" name={t('first-launch.mots-de-passe')} value={t('first-launch.mots-de-passe-csv')} action={<Button onClick={() => void importPasswords()}>{t('first-launch.importer-csv')}</Button>} />
             <li className="fl-line" data-line="sync">
               <span className="lu-help">{t('first-launch.synchro-limites')}</span>
             </li>

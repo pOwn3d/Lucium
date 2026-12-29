@@ -6,7 +6,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { PAGE_TOGGLE_SHORTCUT } from '@shared/page-annotate'
+import { pageToggleShortcut } from '@shared/page-annotate'
 import { Channel, type UiSnapshot } from '@shared/ipc'
 import { LAUNCH_SHEET_DELAY_MS } from './shell/launch-sheets'
 import { runMain, type MainRun } from './main-run.test-support'
@@ -710,7 +710,7 @@ describe('⌥⌘M held for every application (shell/annotate-wiring.ts, shell/pa
 
   it.each(['darwin', 'win32', 'linux'] as const)('tells the interface that the system refused the keys, and leaves the setting on (%s)', async (system) => {
     Object.defineProperty(process, 'platform', { value: system })
-    await run({ taken: [PAGE_TOGGLE_SHORTCUT] })
+    await run({ taken: [pageToggleShortcut(system)] })
     const { windows, engine } = await worlds()
     const contents = windows.made[0]!.webContents
     const event = { sender: { id: contents.id, mainFrame: {}, getURL: () => 'file:///app/index.html' }, senderFrame: undefined as unknown }

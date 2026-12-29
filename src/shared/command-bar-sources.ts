@@ -10,6 +10,7 @@ import { autoReloadLabel, isAutoReloadable } from './auto-reload'
 import { compactLabel, isCompact } from './compact'
 import { isReadLaterUrl } from './read-later'
 import { filterBookmarks, isBookmarkUrl } from './bookmarks'
+import { canBeFavorite, favoriteOfTab } from './favorite-scope'
 import { asideRefusal } from './sessions'
 import { shownWorkViews } from './work-views'
 import { activeTab, splitFor } from './sidebar'
@@ -215,7 +216,7 @@ export function discoverActions(inPrivateWindow: boolean): Candidate[] {
   return [{ kind: 'action', id: 'action:discover', label: t('discover.titre'), detail: '', action: 'discover' }]
 }
 
-/** « Bibliothèque de fichiers »: offered when typed, except in a private window, which does not open the panel. */
+/** « Fichiers »: offered when typed, except in a private window, which does not open the panel. */
 export function fileLibraryActions(inPrivateWindow: boolean): Candidate[] {
   if (inPrivateWindow) return []
   return [{ kind: 'action', id: 'action:file-library', label: t('file-library.titre'), detail: '', action: 'file-library' }]
@@ -310,7 +311,7 @@ export function shareActions(inPrivateWindow: boolean, enabled: boolean): Candid
 }
 
 /**
- * The commands of the library functions, each only while its setting is on (none in a private window, which keeps no bookmark or folder and
+ * « Ajouter aux favoris », for a page that can be one, and the commands of the library functions, each only while its setting is on (none in a private window, which keeps no bookmark or folder and
  * has no application windows): "Ajouter aux signets" and "Ouvrir comme application" need a web page on screen.
  */
 export function libraryActions(state: SidebarState, inPrivateWindow: boolean): Candidate[] {
@@ -320,6 +321,7 @@ export function libraryActions(state: SidebarState, inPrivateWindow: boolean): C
   const web = tab !== undefined && isBookmarkUrl(tab.url)
   const action = (id: CommandAction, label: string): Candidate => ({ kind: 'action', id: `action:${id}`, label, detail: '', action: id })
   return [
+    ...(tab && canBeFavorite(tab) ? [action('favorite-toggle', favoriteOfTab(state, tab) ? t('sidebar.retirer-des-favoris') : t('sidebar.ajouter-aux-favoris'))] : []),
     ...(bookmarkManager && web ? [action('bookmark-add', t('menu.ajouter-aux-signets'))] : []),
     ...(bookmarkManager ? [action('bookmarks-list', t('command-bar.ouvrir-les-signets'))] : []),
     ...(liveFolders ? [action('live-folder-new', t('menu.nouveau-dossier-en-direct'))] : []),

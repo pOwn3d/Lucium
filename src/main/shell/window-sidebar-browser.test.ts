@@ -85,13 +85,14 @@ interface Edge {
   hotEdge(inside: boolean): void
 }
 
-function edgeWindow(settings: { sidebarRight: boolean; sidebarVisible: boolean; compactMode?: boolean; showToolbar?: boolean }, choice: WindowSidebar, extra: { fullscreenTab?: string } = {}) {
+function edgeWindow(settings: { sidebarRight: boolean; sidebarVisible: boolean; compactMode?: boolean; showToolbar?: boolean }, choice: WindowSidebar, extra: { fullscreenTab?: string; width?: number } = {}) {
   const calls = { ensured: 0, layouts: 0, published: 0 }
   const lines: string[] = []
   const self = Object.assign(Object.create(Browser.prototype) as object, {
     sidebarChoice: choice,
     store: { get: () => ({ settings }) },
     traceKept: new SidebarTrace(() => 'main', (line) => void lines.push(line), () => 0),
+    win: { isDestroyed: () => false, getContentBounds: () => ({ x: 0, y: 0, width: extra.width ?? 1200, height: 800 }) },
     fullscreenTab: extra.fullscreenTab ?? null,
     floatTimer: null,
     floatVisible: false,
@@ -99,9 +100,35 @@ function edgeWindow(settings: { sidebarRight: boolean; sidebarVisible: boolean; 
     floating: { ensure: () => void calls.ensured++ },
     layout: () => void calls.layouts++,
     publish: () => void calls.published++
-  }) as unknown as Edge & { floatVisible: boolean; floatPhase: string | null }
+  }) as unknown as Edge & Shell & { floatVisible: boolean; floatPhase: string | null }
   return { browser: self, calls, lines }
 }
+
+describe('a window too narrow for its full sidebar (the column comes from the width)', () => {
+  const NARROW = { width: 620 }
+  it('slides the full sidebar over the page on « Déplier », and puts it away on the next one, without writing a choice', () => {
+    vi.useFakeTimers()
+    try {
+      const { browser, calls } = edgeWindow({ sidebarRight: false, sidebarVisible: true }, NO_WINDOW_SIDEBAR, NARROW)
+      browser.changeWindowSidebar({ op: 'dock', docked: false })
+      expect([browser.floatVisible, browser.floatPhase]).toEqual([true, 'in'])
+      expect(calls).toEqual({ ensured: 1, layouts: 1, published: 1 })
+      browser.changeWindowSidebar({ op: 'toggle-dock' })
+      vi.runAllTimers()
+      expect(browser.floatVisible).toBe(false)
+      expect(browser.windowSidebar()).toEqual({})
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+  it('keeps unfolding for good the column a person chose, however narrow the window', () => {
+    const { browser } = edgeWindow({ sidebarRight: false, sidebarVisible: true }, { docked: true }, NARROW)
+    Object.assign(browser, { unsubscribe: null })
+    browser.changeWindowSidebar({ op: 'dock', docked: false })
+    expect(browser.windowSidebar()).toEqual({})
+    expect(browser.floatVisible).toBe(false)
+  })
+})
 
 describe('the edge of a window that docked its sidebar', () => {
   it('opens no floating sidebar for the pointer on the column (the sidebar is shown, docked or not)', () => {

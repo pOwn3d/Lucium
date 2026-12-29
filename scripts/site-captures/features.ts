@@ -106,7 +106,8 @@ export const SUBPAGE_LABELS: Readonly<Record<SettingsSubpageKey, Localized<strin
   linkroutes: { fr: 'Diriger les liens de certains sites vers un espace', en: 'Send links from certain sites to a Space' },
   exceptions: { fr: 'Exceptions par site', en: 'Exceptions by site' },
   clearonclose: { fr: 'Effacer certains sites en partant', en: 'Clear some sites when you leave' },
-  permissions: { fr: 'Autorisations mémorisées', en: 'Remembered permissions' },
+  permissions: { fr: 'Autorisations des sites', en: 'Site permissions' },
+  passwords: { fr: 'Mots de passe', en: 'Passwords' },
   lockoptions: { fr: 'Options du verrouillage', en: 'Lock options' },
   filterlists: { fr: 'Listes de filtres', en: 'Filter lists' },
   network: { fr: 'DNS chiffré et proxy', en: 'Encrypted DNS and proxy' },
@@ -258,7 +259,7 @@ const sidebarCrop: CropTarget = { page: 'shell', selectors: ['.sidebar'], minWid
 export const FEATURE_SCENARIOS: readonly FeatureScenario[] = [
   // ---- Onglets et pages ----
   shot('fn-barre-laterale', undefined, t('Barre latérale', 'Sidebar'), 'main-window', t(
-    'La fenêtre de Lucium : l’espace Travail avec ses favoris, ses onglets épinglés, ses dossiers et ses onglets du jour, le carnet de notes à l’écran',
+    'La fenêtre de Lucium : l’espace Travail avec ses favoris, ses onglets épinglés, ses dossiers et ses onglets d’Aujourd’hui, le carnet de notes à l’écran',
     'The Lucium window: the Work Space with its favorites, pinned tabs, folders and today’s tabs, the notebook on screen'
   )),
   shot('fn-espaces', undefined, t('Espaces', 'Spaces'), 'space-switch', t(
@@ -287,8 +288,8 @@ export const FEATURE_SCENARIOS: readonly FeatureScenario[] = [
     'Reader mode on the article “The pull of old maps”: the text alone, laid out by Lucium, with its reading controls'
   )),
   direct('fn-lire-plus-tard', undefined, t('Lire plus tard', 'Read later'), t(
-    'La liste Lire plus tard, avec trois pages mises de côté : un compte rendu de réunion, le guide de style et le glossaire du projet',
-    'The Read later list, with three pages put aside: meeting notes, the style guide and the project glossary'
+    'La liste de lecture, avec trois pages mises de côté : un compte rendu de réunion, le guide de style et le glossaire du projet',
+    'The reading list, with three pages put aside: meeting notes, the style guide and the project glossary'
   ), { space: 'work', tab: 'notes', readLater: ['meeting', 'style-guide', 'glossary'], overlay: { request: { panel: 'readlater' }, wait: '.card.readlater' } }, overlayCrop('.card.readlater')),
   {
     card: 'fn-videos-protegees',
@@ -304,7 +305,7 @@ export const FEATURE_SCENARIOS: readonly FeatureScenario[] = [
     'The resource panel right after “Put every other tab to sleep”: 18 tabs put to sleep, their icons faded, memory lower'
   )),
   // The demonstration turns archiving off (demo.ts); the row shows the default of the application.
-  setting('fn-auto-archive', 'auto-archive', t('Archiver les onglets du jour inactifs', 'Archive inactive tabs of the day'), 'tabs', 'autoArchiveHours', { label: t('Archiver les onglets du jour inactifs', 'Archive inactive Today tabs'), patch: { autoArchiveHours: 12 }, why: background }),
+  setting('fn-auto-archive', 'auto-archive', t('Archiver les onglets d’Aujourd’hui inactifs', 'Archive inactive tabs of the day'), 'tabs', 'autoArchiveHours', { label: t('Archiver les onglets d’Aujourd’hui inactifs', 'Archive inactive Today tabs'), patch: { autoArchiveHours: 12 }, why: background }),
   // At the foot of the image, the rows of the split view above it: under it comes the group of the extension tab groups, whose row names the API of
   // the extensions by its name in code, which the site does not show.
   setting('fn-auto-pip', 'auto-pip', t('Image dans l’image en quittant un onglet vidéo', 'Picture in Picture when leaving a video tab'), 'tabs', 'autoPictureInPicture', { fold: true, why: needsMedia, place: 'bottom' }),
@@ -384,7 +385,7 @@ export const FEATURE_SCENARIOS: readonly FeatureScenario[] = [
   // The demonstration has the protection « Renforcée » of a new profile (demo.ts): the cookie banners, the GPC signal and the tracking parameters are on
   // as they ship, and shown so with no change.
   setting('fn-block-cookie-banners', 'block-cookie-banners', t('Bloquer les bannières de cookies', 'Block cookie banners'), 'protection', 'blockCookieBanners', { label: t('Quand un site demande votre accord', 'When a site asks for your consent'), choice: t('Refuser pour moi', 'Refuse for me'), why: network }),
-  setting('fn-block-scriptlets', 'block-scriptlets', t('Scriptlets et règles étendues du bloqueur', 'Blocker scriptlets and extended rules'), 'protection', 'blockScriptlets', { fold: true, why: network }),
+  setting('fn-block-scriptlets', 'block-scriptlets', t('Règles étendues du bloqueur', 'Extended blocker rules'), 'protection', 'blockScriptlets', { fold: true, why: network }),
   setting('fn-fingerprint', 'fingerprint', t('Protection contre l’empreinte numérique', 'Fingerprinting protection'), 'protection', 'reduceFingerprint', { patch: { reduceFingerprint: true }, on: true, why: network }),
   setting('fn-https-first', 'https-first', t('HTTPS d’abord', 'HTTPS first'), 'protection', 'httpsUpgrade', { fold: true, label: t('Toujours essayer HTTPS d’abord', 'Always try HTTPS first'), why: network }),
   setting('fn-global-privacy-control', 'global-privacy-control', t('Envoyer le signal Global Privacy Control', 'Send the Global Privacy Control signal'), 'protection', 'sendGpc', { fold: true, label: t('Demander aux sites de ne pas me suivre (signal GPC)', 'Ask sites not to track me (GPC signal)'), on: true, why: network }),
@@ -400,7 +401,7 @@ export const FEATURE_SCENARIOS: readonly FeatureScenario[] = [
   // The demonstration asks no search engine anything (demo.ts): the row shows the default of the application; nothing is typed while it is on.
   setting('fn-search-suggestions', 'search-suggestions', t('Suggestions du moteur de recherche', 'Search engine suggestions'), 'navigation', 'searchSuggestions', { label: t('Suggestions du moteur pendant la frappe', 'Search engine suggestions while typing'), why: network }),
   setting('fn-theme-to-sites', 'theme-to-sites', t('Donner le thème de l’espace aux pages web', 'Give the Space theme to web pages'), 'appearance', 'allowThemeToSites', { fold: true, patch: { allowThemeToSites: true }, on: true, why: 'n’a d’effet que sur un site qui lit le thème proposé, que la démonstration n’a pas' }),
-  setting('fn-screen-share', 'screen-share', t('Partage d’écran ou de fenêtre', 'Screen or window sharing'), 'protection', 'allowScreenShare', { fold: true, why: 'un partage demande un service de visioconférence et l’accord de macOS' }),
+  setting('fn-screen-share', 'screen-share', t('Partage d’écran ou de fenêtre', 'Screen or window sharing'), 'protection', 'allowScreenShare', { sub: 'permissions', why: 'un partage demande un service de visioconférence et l’accord de macOS' }),
   setting('fn-strip-copied-links', 'strip-copied-links', t('Retirer les paramètres de suivi des liens copiés', 'Remove tracking parameters from copied links'), 'protection', 'stripCopiedLinks', { fold: true, on: true, why: 'agit sur le presse-papiers' }),
   setting('fn-history-off', 'history-off', t('Garder l’historique des pages visitées', 'Keep the history of visited pages'), 'protection', 'historyOff', { why: 'agit sur ce qui est écrit sur le disque' }),
   // Its row says « le moteur décide seul » now, and names no browser: it can be shown.
@@ -422,9 +423,9 @@ export const FEATURE_SCENARIOS: readonly FeatureScenario[] = [
     'Le coffre de mots de passe, déverrouillé au-dessus du carnet de notes, avec cinq identifiants',
     'The password vault, unlocked over the notebook, with five logins'
   )),
-  setting('fn-web-hardware', 'web-hardware', t('API matérielles du web (WebHID, WebUSB, Web Serial)', 'Web hardware APIs (WebHID, WebUSB, Web Serial)'), 'protection', 'webHardware', { fold: true, label: t('Autoriser les sites à demander l’accès à un appareil (WebHID, WebUSB, Web Serial)', 'Allow sites to request access to a device (WebHID, WebUSB, Web Serial)'), why: needsHardware }),
+  setting('fn-web-hardware', 'web-hardware', t('API matérielles du web (WebHID, WebUSB, Web Serial)', 'Web hardware APIs (WebHID, WebUSB, Web Serial)'), 'protection', 'webHardware', { sub: 'permissions', label: t('Autoriser les sites à demander l’accès à un appareil (WebHID, WebUSB, Web Serial)', 'Allow sites to request access to a device (WebHID, WebUSB, Web Serial)'), why: needsHardware }),
 
-  setting('fn-forget-unused-permissions', 'forget-unused-permissions', t('Oublier les autorisations des sites non visités', 'Forget the permissions of sites you have not visited'), 'protection', 'forgetUnusedPermissionsDays', { fold: true, why: background }),
+  setting('fn-forget-unused-permissions', 'forget-unused-permissions', t('Oublier les autorisations des sites non visités', 'Forget the permissions of sites you have not visited'), 'protection', 'forgetUnusedPermissionsDays', { sub: 'permissions', why: background }),
 
   // ---- Liens et fenêtres ----
   shot('fn-vue-scindee', undefined, t('Vue scindée', 'Split View'), 'split-view-4', t(
@@ -602,8 +603,8 @@ export const FEATURE_SCENARIOS: readonly FeatureScenario[] = [
   ), { space: 'work', tab: 'board', resourcePanel: 'open' }, { page: 'shell', selectors: ['.rp-panel'], minWidth: 760 }),
   setting('fn-video-load-pause', 'video-load-pause', t('Pause automatique du fond des espaces', 'Automatic pause of Space backgrounds'), 'appearance', 'pauseVideoOnLoad', { fold: true, why: 'la pause se déclenche pendant un appel ou sous forte charge, que la démonstration ne provoque pas : l’image montre la ligne' }),
   setting('fn-extension-overflow', 'extension-overflow', t('Menu des icônes d’extensions en trop', 'Extension icons overflow menu'), 'tools', 'extensionOverflow', { fold: true, why: needsExtension }),
-  setting('fn-read-later-folders', 'read-later-folders', t('Dossiers dans Lire plus tard', 'Folders in Read Later'), 'files', 'useReadLaterFolders', { fold: true, label: t('Classer « Lire plus tard » dans des dossiers', 'Sort “Read Later” into folders'), patch: { useReadLaterFolders: true }, on: true, why: 'les dossiers se créent à la main dans la liste' }),
-  setting('fn-read-later-offline', 'read-later-offline', t('Copie hors ligne de « Lire plus tard »', 'Offline copy of “Read Later”'), 'files', 'readLaterOfflineCopy', { fold: true, label: t('Garder une copie hors ligne dans « Lire plus tard »', 'Keep an offline copy in “Read later”'), patch: { readLaterOfflineCopy: true }, on: true, why: 'la copie vient d’une vraie page enregistrée' }),
+  setting('fn-read-later-folders', 'read-later-folders', t('Dossiers dans la liste de lecture', 'Folders in the reading list'), 'files', 'useReadLaterFolders', { fold: true, label: t('Classer la liste de lecture dans des dossiers', 'Sort the reading list into folders'), patch: { useReadLaterFolders: true }, on: true, why: 'les dossiers se créent à la main dans la liste' }),
+  setting('fn-read-later-offline', 'read-later-offline', t('Copie hors ligne de la liste de lecture', 'Offline copy of the reading list'), 'files', 'readLaterOfflineCopy', { fold: true, label: t('Garder une copie hors ligne dans la liste de lecture', 'Keep an offline copy in the reading list'), patch: { readLaterOfflineCopy: true }, on: true, why: 'la copie vient d’une vraie page enregistrée' }),
   command('fn-mode-lisible', undefined, t('Contraste de la page, site par site', 'Page Contrast, site by site'), t(
     'La barre de commandes propose le contraste de la page pour le site à l’écran : sombre, clair ou original',
     'The command bar offers the page contrast for the site on screen: dark, light or original'

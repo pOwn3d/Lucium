@@ -22,7 +22,10 @@ const SECRET = 'S3CRET-p4ss-VALUE-9f2'
 const SITE = 'https://example.com'
 
 class FakeWindow implements PasswordWindow {
-  toasts: Array<{ message: string; action?: { label: string; run: () => void }; durationMs?: number }> = []
+  toasts: Array<{ message: string; action?: { label: string; run: () => void; second?: { label: string; run: () => void } }; durationMs?: number }> = []
+  /** The tab the key of the address field was on, each time it changed. */
+  keys: Array<string | undefined> = []
+  offerChanged = () => {}
   panels = 0
   privateWindow = false
   current: PasswordTarget | null
@@ -36,7 +39,7 @@ class FakeWindow implements PasswordWindow {
   /** The id of the notice showing, as a browser window numbers them (0: none), and the ids taken away. */
   showing = 0
   dismissed: number[] = []
-  toast = (message: string, action?: { label: string; run: () => void }, durationMs?: number) => {
+  toast = (message: string, action?: (typeof this.toasts)[number]['action'], durationMs?: number) => {
     this.toasts.push({ message, action, durationMs })
     return (this.showing = this.toasts.length)
   }
@@ -488,7 +491,7 @@ describe('the phrase', () => {
     s.service.lock()
     const window = new FakeWindow()
     const spy = vi.spyOn(s.vault, 'unlock')
-    for (let n = 1; n <= 3; n++) expect((await ask(s, window, { kind: 'unlock', phrase: `wrong phrase number ${n}` })).message).toMatch(/incorrecte/)
+    for (let n = 1; n <= 3; n++) expect((await ask(s, window, { kind: 'unlock', phrase: `wrong phrase number ${n}` })).message).toMatch(/incorrect/)
     const blocked = await ask(s, window, { kind: 'unlock', phrase: PHRASE })
     expect(blocked.ok).toBe(false)
     expect(blocked.message).toMatch(/Réessayez dans/)
@@ -539,7 +542,7 @@ describe('the phrase', () => {
     const s = setup()
     await withVault(s)
     const window = new FakeWindow()
-    for (let n = 1; n <= 3; n++) expect((await ask(s, window, { kind: 'change-phrase', current: `wrong phrase number ${n}`, next: 'a brand new long phrase' })).message).toMatch(/actuelle est incorrecte/)
+    for (let n = 1; n <= 3; n++) expect((await ask(s, window, { kind: 'change-phrase', current: `wrong phrase number ${n}`, next: 'a brand new long phrase' })).message).toMatch(/actuel est incorrect/)
     for (const request of [{ kind: 'change-phrase', current: PHRASE, next: 'a brand new long phrase' }, { kind: 'destroy', phrase: PHRASE }] as PasswordRequest[]) {
       const reply = await ask(s, window, request)
       expect(reply.ok, request.kind).toBe(false)
@@ -572,7 +575,7 @@ describe('the phrase', () => {
     expect((await ask(s, window, { kind: 'create', phrase: 'too short' })).message).toMatch(/au moins 12/)
     expect(existsSync(s.path)).toBe(false)
     await ask(s, window, { kind: 'create', phrase: PHRASE })
-    expect((await ask(s, window, { kind: 'change-phrase', current: 'not the one at all', next: 'a brand new long phrase' })).message).toMatch(/actuelle est incorrecte/)
+    expect((await ask(s, window, { kind: 'change-phrase', current: 'not the one at all', next: 'a brand new long phrase' })).message).toMatch(/actuel est incorrect/)
     expect((await ask(s, window, { kind: 'change-phrase', current: PHRASE, next: 'short' })).ok).toBe(false)
     expect((await ask(s, window, { kind: 'destroy', phrase: 'not the one at all' })).ok).toBe(false)
     expect(existsSync(s.path)).toBe(true)
@@ -755,9 +758,6 @@ describe('a login seen on a page', () => {
     expect(s.vault.count()).toBe(0)
     expect(s.service.view(window).capture).toEqual({ kind: 'new', host: 'example.com', username: USER, offer: 1 })
     expect(everything(s.service.view(window))).not.toContain(SECRET)
-    window.toasts[0]!.action!.run()
-    expect(window.panels).toBe(1)
-    expect(s.vault.count()).toBe(0)
     const saved = await ask(s, window, answerTo(s, window, 'confirm'))
     expect(saved.ok).toBe(true)
     expect(s.vault.count()).toBe(1)
@@ -805,6 +805,101 @@ describe('a login seen on a page', () => {
     await ask(s, window, { kind: 'unlock', phrase: PHRASE })
     expect((await ask(s, window, answerTo(s, window, 'confirm'))).ok).toBe(true)
     expect(s.vault.count()).toBe(1)
+  })
+
+  const said = (window: FakeWindow) => window.toasts.map((toast) => toast.message)
+
+  it('is written by one click in the notice while the vault is open, and a notice says so', async () => {
+    const s = setup()
+    await withVault(s, [])
+    const window = new FakeWindow()
+    submit(s, window)
+    expect([window.toasts[0]!.action!.label, window.toasts[0]!.action!.second!.label]).toEqual(['Enregistrer', 'Jamais pour ce site'])
+    window.toasts[0]!.action!.run()
+    await vi.waitFor(() => expect(said(window)).toContain('Mot de passe enregistré.'))
+    expect(window.panels).toBe(0)
+    expect(s.vault.secret(idOf(s, SITE))?.password).toBe(SECRET)
+  })
+
+  it('says « Mettre à jour » for a known username, and the notice replaces the password', async () => {
+    const s = setup()
+    await withVault(s)
+    const window = new FakeWindow()
+    submit(s, window, { password: 'a new password' })
+    expect(window.toasts[0]).toMatchObject({ message: frenchSpaces('Mettre à jour le mot de passe pour example.com ?'), action: { label: 'Mettre à jour' } })
+    window.toasts[0]!.action!.run()
+    await vi.waitFor(() => expect(said(window)).toContain('Mot de passe mis à jour.'))
+    expect(s.vault.secret(idOf(s, SITE))?.password).toBe('a new password')
+  })
+
+  it('is refused for good by the second button of the notice, which writes nothing in the vault', async () => {
+    const s = setup()
+    await withVault(s, [])
+    const window = new FakeWindow()
+    submit(s, window)
+    window.toasts[0]!.action!.second!.run()
+    await vi.waitFor(() => expect(window.toasts).toHaveLength(2))
+    expect(s.settings.passwordNeverSaveHosts).toEqual(['example.com'])
+    expect(s.service.view(window).capture).toBeNull()
+    expect(s.vault.count()).toBe(0)
+  })
+
+  it('is written as soon as the vault opens after « Déverrouiller et enregistrer », and only then', async () => {
+    const s = setup()
+    await withVault(s, [])
+    s.service.lock()
+    const window = new FakeWindow()
+    submit(s, window)
+    expect(window.toasts[0]!.action!.label).toBe('Déverrouiller et enregistrer')
+    window.toasts[0]!.action!.run()
+    expect(window.panels).toBe(1)
+    expect((await ask(s, window, { kind: 'unlock', phrase: 'not the right phrase at all' })).ok).toBe(false)
+    const opened = await ask(s, window, { kind: 'unlock', phrase: PHRASE })
+    expect(opened).toMatchObject({ ok: true, message: expect.stringContaining('Mot de passe enregistré.') })
+    expect(s.vault.count()).toBe(1)
+    expect(opened.view.capture).toBeNull()
+  })
+
+  it('is not written by an opening of the vault nobody asked to save with', async () => {
+    const s = setup()
+    await withVault(s, [])
+    s.service.lock()
+    const window = new FakeWindow()
+    submit(s, window)
+    await ask(s, window, { kind: 'unlock', phrase: PHRASE })
+    expect(s.vault.count()).toBe(0)
+    expect(s.service.view(window).capture).not.toBeNull()
+  })
+
+  it('is not saved by the notice of another login, which came before it', async () => {
+    vi.useFakeTimers()
+    const s = setup()
+    await withVault(s, [])
+    const window = new FakeWindow()
+    submit(s, window)
+    await vi.advanceTimersByTimeAsync(1600)
+    submit(s, window, { frameUrl: 'https://autre.example/login' })
+    window.toasts[0]!.action!.run()
+    window.toasts[0]!.action!.second!.run()
+    await vi.advanceTimersByTimeAsync(50)
+    expect(s.vault.count()).toBe(0)
+    expect(s.settings.passwordNeverSaveHosts).toEqual([])
+  })
+
+  it('puts the key on the tab it was typed in for as long as it is held, and tells the window of each change', async () => {
+    vi.useFakeTimers()
+    const s = setup()
+    await withVault(s, [])
+    const window = new FakeWindow()
+    window.offerChanged = () => void window.keys.push(s.service.offeredTab(window))
+    s.service.submitted(window, { tabId: 'tab-1', privateTab: false, frameUrl: `${SITE}/login` }, { username: USER, password: SECRET })
+    expect(window.keys).toEqual(['tab-1'])
+    await vi.advanceTimersByTimeAsync(PASSWORD_LIMITS.captureTtlMs - 1000)
+    expect(s.service.offeredTab(window)).toBe('tab-1')
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(window.keys).toEqual(['tab-1', undefined])
+    s.settings.passwordManager = false
+    expect(s.service.offeredTab(window)).toBeUndefined()
   })
 
   it('is forgotten after three minutes, when refused, and when the vault locks', async () => {
@@ -1022,7 +1117,7 @@ describe('files', () => {
     await other.vault.create(PHRASE)
     other.files.read = s.files.writeTo
     other.files.readOutcome = { ok: true, text }
-    expect((await ask(other, window, { kind: 'import-export', phrase: PHRASE })).message).toMatch(/phrase secrète est incorrecte/)
+    expect((await ask(other, window, { kind: 'import-export', phrase: PHRASE })).message).toMatch(/mot de passe est incorrect/)
     const back = await ask(other, window, { kind: 'import-export', phrase: 'a phrase for the export' })
     expect(back.report).toMatchObject({ format: 'lucium', added: 1 })
     expect(other.vault.secret(other.vault.rows()[0]!.id)?.password).toBe(SECRET)
@@ -1138,7 +1233,7 @@ describe.each(['linux', 'win32'] as const)('a wrong master phrase on %s', (platf
     s.service.lock()
     const reply = await ask(s, new FakeWindow(), { kind: 'unlock', phrase: 'a wrong phrase, long enough' })
     expect(reply.ok).toBe(false)
-    expect(reply.message).toBe('Phrase secrète incorrecte.')
+    expect(reply.message).toBe('Mot de passe principal incorrect.')
     expect(s.vault.isUnlocked()).toBe(false)
   })
 })

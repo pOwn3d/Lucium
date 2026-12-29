@@ -39,13 +39,13 @@ describe('the answers of the search for what is not a setting', () => {
 
   it('say the menu in the language of the interface, and the shortcut as the person has set it', () => {
     const answer = (id: string) => SETTINGS_ANSWERS.find((one) => one.id === id)!
-    expect(answerText(answer('import'), {})).toBe(frenchSpaces('L’import depuis un autre navigateur est une commande, pas un réglage : « Lucium › Importer depuis un autre navigateur… ».'))
+    expect(answerText(answer('import'), {})).toBe(frenchSpaces('L’import depuis un autre navigateur est une commande, pas un réglage : « Fichier › Importer et exporter › Importer depuis un autre navigateur… ».'))
     expect(answerText(answer('homepage'), {})).toContain('la barre de commandes (⌘T), pour')
     // A shortcut changed in the Settings is the one said; a shortcut taken away leaves nothing behind.
     expect(answerText(answer('homepage'), { newTab: 'CmdOrCtrl+Shift+Y' })).toContain('la barre de commandes (⇧⌘Y), pour')
     expect(answerText(answer('homepage'), { newTab: '' })).toContain('la barre de commandes, pour')
     setLanguage('en')
-    expect(answerMenu(answer('import'))).toBe('Lucium › Import from Another Browser…')
+    expect(answerMenu(answer('import'))).toBe('File › Import and Export › Import from Another Browser…')
     expect(answerText(answer('print'), {})).toBe('Printing is a command: “Page › Print…” (⌘P).')
   })
 

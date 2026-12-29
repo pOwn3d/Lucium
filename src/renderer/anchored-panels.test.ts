@@ -79,15 +79,15 @@ describe('the permission popover', () => {
   // The site is set in the code face (mock-up W02): the sentences are compared without the tags around it.
   const ask = (props: Partial<PermissionRequest> = {}): string => html(createElement(PermissionPrompt, { request: { id: 'perm-1', origin: 'https://exemple.org', permission: 'geolocation', ...props } })).replace(/<\/?code>/g, '')
 
-  // § 10: a popover under the address, 340 px, the title « {site} veut… », the page left undimmed, « Refuser » then « Autoriser » in its foot.
-  it('is a popover under the toolbar that says « {site} veut… », with "Refuser" before "Autoriser" and the page left undimmed', () => {
+  // § 10: a popover under the address, 340 px, the title « {site} veut… », the page left undimmed, « Bloquer » then « Autoriser » in its foot.
+  it('is a popover under the toolbar that says « {site} veut… », with "Bloquer" before "Autoriser" and the page left undimmed', () => {
     const markup = ask()
     expect(markup).toMatch(/^<div class="ab ab-bottom"/)
     expect(markup).toContain('class="lu lu-popover wide with-icon tiled"')
     expect(markup).not.toContain('scrim')
     expect(markup).toMatch(/<h2[^>]*>exemple\.org veut connaître votre position<\/h2>/)
-    expect(markup.indexOf('Refuser')).toBeLessThan(markup.indexOf('Autoriser'))
-    expect(markup.indexOf('lu-popover-foot')).toBeLessThan(markup.indexOf('Refuser'))
+    expect(markup.indexOf('Bloquer')).toBeLessThan(markup.indexOf('Autoriser'))
+    expect(markup.indexOf('lu-popover-foot')).toBeLessThan(markup.indexOf('Bloquer'))
     expect(markup).toContain('<p class="lu-popover-help">Tant que l’onglet reste ouvert.</p>')
   })
 
@@ -114,10 +114,10 @@ describe('the permission popover', () => {
   })
 
   // The bubble comes where a page can foresee, when the page chooses: a click that lands on « Autoriser » as it is drawn must not answer.
-  it('does not let "Autoriser" answer as it appears: the button is off until the question has been on screen for a moment, "Refuser" is not', () => {
+  it('does not let "Autoriser" answer as it appears: the button is off until the question has been on screen for a moment, "Bloquer" is not', () => {
     const markup = ask()
     expect(markup).toMatch(/<button type="button" class="lu lu-btn secondary" aria-disabled="true">Autoriser/)
-    expect(markup).toMatch(/<button type="button" class="lu lu-btn secondary" data-autofocus="true">Refuser/)
+    expect(markup).toMatch(/<button type="button" class="lu lu-btn secondary" data-autofocus="true">Bloquer/)
     expect(PERMISSION_ARM_MS).toBeGreaterThanOrEqual(400)
     const source = readFileSync(new URL('./Panels.tsx', import.meta.url), 'utf8')
     // The wait is one timer per question, and the answer itself is refused before it ends (Return in the bubble goes the same way as the button).

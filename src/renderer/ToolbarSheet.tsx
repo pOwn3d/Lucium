@@ -193,6 +193,7 @@ export function ToolbarSheet() {
       <ul className="tbs-list">
         <li>{box('sidebar')}</li>
         <li>{box('site')}</li>
+        <li>{box('star')}</li>
         <li>{box('link')}</li>
       </ul>
       <p className="lu-sr" role="status">

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { cardLeftUnderLights, drawnSidebarWidth, stageTop, toolbarLeading, trafficLightsAt } from './frame-layout'
+import { DOCK_WIDTH, WINDOW_MIN_WIDTH, cardLeftUnderLights, drawnSidebarWidth, stageTop, toolbarLeading, trafficLightsAt } from './frame-layout'
 import { permissionLayerX } from './permissions'
 import { roundedBounds } from './rounded-window'
-import { narrowWindowSidebar } from './window-sidebar'
+import { columnFromWidth, narrowWindowSidebar } from './window-sidebar'
 import { appMenuRequest, menuBarShown, menuButtonNeeded } from './window-controls'
 
 describe('a sidebar hidden at the left keeps the traffic lights', () => {
@@ -25,12 +25,29 @@ describe('a narrow window', () => {
     expect(drawnSidebarWidth(320, 900, 8)).toBe(320)
   })
 
-  it('folds it into icons under 760 px, without touching the choice', () => {
+  it('folds it into icons under 800 px, without touching the choice', () => {
     const own = { side: 'right' as const }
-    expect(narrowWindowSidebar(own, 759)).toEqual({ side: 'right', docked: true })
-    expect(narrowWindowSidebar(own, 760)).toBe(own)
+    expect(narrowWindowSidebar(own, 799)).toEqual({ side: 'right', docked: true })
+    expect(narrowWindowSidebar(own, 800)).toBe(own)
     expect(narrowWindowSidebar(own, 0)).toBe(own)
     expect(own).toEqual({ side: 'right' })
+  })
+})
+
+describe('the column of icons that comes from the width alone', () => {
+  const shown = { sidebarVisible: true }
+  it('is told apart from the one a person chose, and from a hidden sidebar', () => {
+    expect(columnFromWidth(shown, {}, 620)).toBe(true)
+    expect(columnFromWidth(shown, {}, 800)).toBe(false)
+    expect(columnFromWidth(shown, { docked: true }, 620)).toBe(false)
+    expect(columnFromWidth({ sidebarVisible: false }, {}, 620)).toBe(false)
+  })
+})
+
+describe('the smallest window', () => {
+  it('is half of a 1366 px screen or less, a third of a 1920 px one or less, and keeps a page beside the column', () => {
+    expect(WINDOW_MIN_WIDTH).toBeLessThanOrEqual(1920 / 3)
+    expect(WINDOW_MIN_WIDTH - DOCK_WIDTH).toBeGreaterThanOrEqual(400)
   })
 })
 

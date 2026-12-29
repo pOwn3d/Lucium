@@ -146,3 +146,62 @@ describe('closing a tab by hand', () => {
     expect(error).toHaveBeenCalledWith(expect.stringContaining('the tab stays'), 'engine gone')
   })
 })
+
+describe('closing several tabs at once', () => {
+  /** « a » and « b » were typed in and answer as given; « c » and « d » were not touched. */
+  function group(answers: { a: boolean; b: boolean }, isPrivate = false) {
+    const done: string[] = []
+    const toasts: Array<{ message: string; undo: () => void }> = []
+    let archive: Array<{ id: string }> = []
+    const page = (touched: boolean, goes: boolean) => ({ touched: () => touched, release: vi.fn(async () => goes) })
+    const pages = new Map([['a', page(true, answers.a)], ['b', page(true, answers.b)], ['c', page(false, true)]])
+    const fields: Record<string, unknown> = {
+      win: { id: 'window' },
+      store: { get: () => ({ archive, tabs: ['a', 'b', 'c', 'd'].map((id) => ({ id, url: `https://${id}.example/` })) }) },
+      pages,
+      visible: new Set(['a', 'b', 'c']),
+      frozen: new Set(),
+      fullscreenTab: null,
+      overlayRequest: null,
+      closeAsked: new Set<string>(),
+      closeQueue: Promise.resolve(),
+      isPrivate: () => isPrivate,
+      dispatch: (action: { type: string; id?: string; ids?: string[]; count?: number }) => {
+        const ids = action.ids ?? (action.id === undefined ? [] : [action.id])
+        archive = [...ids.map((id) => ({ id })), ...archive]
+        done.push([action.type, ...ids, ...(action.count === undefined ? [] : [String(action.count)])].join(' '))
+      },
+      showToast: (message: string, action: { run: () => void }) => void toasts.push({ message, undo: action.run }),
+      askLeave: vi.fn(async () => false),
+      mayClosePage: shell['mayClosePage'],
+      closeByUser: shell['closeByUser']
+    }
+    const self = fakeBrowser(fields).self
+    fields['leader'] = self
+    fields['ownerOf'] = (id: string) => (pages.has(id) ? self : undefined)
+    return { close: (ids: string[]) => shell['closeTogetherByUser']!.call(self, ids), done, toasts }
+  }
+
+  it('closes them together at once when none was typed in', () => {
+    const w = group({ a: true, b: true })
+    w.close(['c', 'd'])
+    expect(w.done).toEqual(['tabs/archive-many c d'])
+  })
+
+  it('asks the pages that were typed in first, keeps the one the user stays on, and one « Annuler » brings back every tab that left', async () => {
+    const w = group({ a: true, b: false })
+    w.close(['a', 'b', 'c', 'd'])
+    expect(w.done).toEqual([])
+    await settle()
+    expect(w.done).toEqual(['tab/archive a', 'tabs/archive-many c d'])
+    expect(w.toasts).toHaveLength(1)
+    w.toasts[0]!.undo()
+    expect(w.done.at(-1)).toBe('archive/restore-last 3')
+  })
+
+  it('closes each tab by itself in a private window, which knows no action on a group', () => {
+    const w = group({ a: true, b: true }, true)
+    w.close(['c', 'd'])
+    expect(w.done).toEqual(['tab/archive c', 'tab/archive d'])
+  })
+})

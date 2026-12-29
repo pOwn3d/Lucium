@@ -38,7 +38,8 @@ export const SUBPAGES: readonly SettingsSubpageDef[] = [
   { id: 'linkroutes', pane: 'navigation', title: 'settings.choisissez-ou-les-liens-s-ouvrent-dans', intro: 'settings.sub-linkroutes-intro', keys: ['linkRoutes'], at: 'page' },
   { id: 'exceptions', pane: 'protection', title: 'settings.sub-exceptions', intro: 'settings.sub-exceptions-intro', keys: ['blockExceptions', 'popupExceptions', 'fingerprintExceptions', 'thirdPartyCookieExceptions', 'unwrapExceptions', 'safeBrowsingExceptions', 'httpsOnlyExceptions'], at: 'page' },
   { id: 'clearonclose', pane: 'protection', title: 'settings.sub-clearonclose', intro: 'settings.sub-clearonclose-intro', keys: ['siteDataClearOnCloseEnabled', 'siteDataClearOnClose', 'siteDataClearOnQuit', 'siteDataClearOnQuitAll', 'clearAllKeepHosts'], at: 'page' },
-  { id: 'permissions', pane: 'protection', title: 'settings.sub-permissions', intro: 'settings.sub-permissions-intro', keys: ['siteAutoplay', 'siteMuted'], at: 'page' },
+  { id: 'permissions', pane: 'protection', title: 'settings.autorisations-memorisees', intro: 'settings.sub-permissions-intro', keys: ['allowScreenShare', 'autoplayPolicy', 'siteAutoplay', 'siteMuted', 'webHardware', 'forgetUnusedPermissionsDays'], at: 'page' },
+  { id: 'passwords', pane: 'protection', title: 'passwords-panel.mots-de-passe', intro: 'settings.sub-passwords-intro', keys: ['passwordManager', 'passwordTouchIdOnFill', 'passwordContactFill', 'passwordNeverSaveHosts'], at: 'page' },
   // The security check reads the settings, the extensions and the answers to the sites: it holds no setting, and the pane that draws its row says its state (`securityCheckSummary`).
   { id: 'securitycheck', pane: 'protection', title: 'security-check.title', intro: 'security-check.intro', keys: [], at: 'page' },
   { id: 'lockoptions', pane: 'protection', title: 'settings.sub-lockoptions', intro: 'settings.sub-lockoptions-intro', keys: ['lockApp', 'lockTouchId', 'lockPrivateIdle', 'lockedSpaces'], at: 'page' },
@@ -120,6 +121,8 @@ export function subpageSummary(id: SettingsSubpage, facts: SubpageFacts): string
       const count = rememberedSites(facts)
       return count === 0 ? t('settings.sub-no-permission') : tp('settings.sub-sites', count)
     }
+    case 'passwords':
+      return settings.passwordManager ? t('settings.sub-on') : t('settings.sub-off')
     case 'lockoptions':
       return settings.lockApp ? t('settings.sub-lock-app') : t('settings.sub-lock-on')
     case 'filterlists': {

@@ -334,7 +334,8 @@ export function rankCandidates(
   const spaceContents = nameScore(t('cmd.personnaliser-l-espace-synonymes'), q) > 0
   // Letters found in order but apart never count for a command (« thème » is in « téléchargements »). Closing answers to its other names.
   const closeName = nameScore(t('cmd.archiver-l-onglet-synonymes'), q) > 0
-  result.push(...actionCandidates(state, options.platform, options.private === true).filter((c) => matchScore(c.label, q) >= 50 || nameScore(c.label, q) > 0 || (c.kind === 'action' && ((spaceContents && c.action === 'edit-space') || (closeName && c.action === 'close-tab')))))
+  const clearName = nameScore(t('cmd.fermer-aujourd-hui-synonymes'), q) > 0
+  result.push(...actionCandidates(state, options.platform, options.private === true).filter((c) => matchScore(c.label, q) >= 50 || nameScore(c.label, q) > 0 || (c.kind === 'action' && ((spaceContents && c.action === 'edit-space') || (closeName && c.action === 'close-tab') || (clearName && c.action === 'clear-today')))))
   result.push(...searchOnlyActions(state, options.platform).filter((c) => nameScore(c.label, q) > 0))
   result.push(...discoverActions(options.private === true).filter((c) => nameScore(c.label, q) > 0))
   result.push(...fileLibraryActions(options.private === true).filter((c) => nameScore(c.label, q) > 0))

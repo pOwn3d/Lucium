@@ -1,5 +1,5 @@
 // The docked sidebar (« barre collée », shared/window-sidebar.ts): the sidebar of one window folded into a column of icons, at the side of the
-// sidebar. At the top, the button of the sidebar and the commands of Today (« Ranger les onglets… », the reloads, « Tout archiver »); then the pinned tabs of the space, or its
+// sidebar. At the top, the button of the sidebar and the commands of Today (« Ranger les onglets… », the reloads, « Tout fermer »); then the pinned tabs of the space, or its
 // favourites when it has none (shared/docked-sidebar.ts), and the Today tabs; a click shows the site. The site on screen is raised, as its row is in the
 // full sidebar (the ring of the accent is left to the keyboard focus); the unread count and the dot are those of the rows. The bubble of a tile says its
 // name, its unread count and its shortcut. At the foot, the tools in the order of the full sidebar, « Nouvel onglet » and « Déplier ».
@@ -193,21 +193,24 @@ export function DockedSidebar({ snapshot, space, right }: { snapshot: UiSnapshot
             </span>
           </button>
         )}
-        <button className="dock-tool" aria-label={t('sidebar.bottom.archive')} {...tipProps(t('sidebar.bottom.archive'), keysOf(effectiveAccelerator('archive', state.settings.keyBindings, platform)), undefined, side)} onClick={() => act.openOverlay({ panel: 'archive' })}>
-          <Icon name="archive" />
-        </button>
         {!snapshot.private && (
-          <button className="dock-tool" aria-label={t('sidebar.bottom.history')} {...tipProps(t('sidebar.bottom.history'), keysOf(effectiveAccelerator('history', state.settings.keyBindings, platform)), undefined, side)} onClick={() => act.openOverlay({ panel: 'history' })}>
-            <Icon name="history" />
-          </button>
-        )}
-        {!snapshot.private && (
-          <button className="dock-tool" aria-label={t('menu.lire-plus-tard')} {...tipProps(t('menu.lire-plus-tard'), keysOf(effectiveAccelerator('readLaterList', state.settings.keyBindings, platform)), undefined, side)} onClick={() => act.openOverlay({ panel: 'readlater' })}>
-            <Icon name="book" />
-          </button>
-        )}
-        {!snapshot.private && (
-          <button className="dock-tool" aria-label={t('sidebar.bottom.library')} {...tipProps(t('sidebar.bottom.library'), undefined, undefined, side)} onClick={() => act.openOverlay({ panel: 'filelibrary' })}>
+          <button
+            className="dock-tool dock-library"
+            aria-haspopup="menu"
+            aria-label={t('sidebar.bottom.library')}
+            {...tipProps(t('sidebar.bottom.library'), undefined, undefined, side)}
+            onClick={(event) => act.showMenu({ kind: 'part', id: 'places', anchor: rectOf(event.currentTarget) })}
+            onContextMenu={(event) => {
+              event.preventDefault()
+              event.stopPropagation()
+              act.showMenu({ kind: 'part', id: 'library', anchor: rectOf(event.currentTarget) })
+            }}
+            onKeyDown={(event) => {
+              if (!opensMenu(event)) return
+              event.preventDefault()
+              act.showMenu({ kind: 'part', id: 'library', anchor: rectOf(event.currentTarget) })
+            }}
+          >
             <Icon name="library" />
           </button>
         )}
@@ -233,7 +236,7 @@ export function DockedSidebar({ snapshot, space, right }: { snapshot: UiSnapshot
           </button>
         )}
         {!snapshot.private && (
-          <button className="dock-tool" aria-label={t('sidebar.bottom.new-space')} {...tipProps(t('sidebar.bottom.new-space'), undefined, undefined, side)} onClick={(event) => act.openOverlay({ panel: 'plus', anchor: rectOf(event.currentTarget) })}>
+          <button className="dock-tool" aria-label={t('sidebar.bottom.create')} {...tipProps(t('sidebar.bottom.create'), undefined, undefined, side)} onClick={(event) => act.openOverlay({ panel: 'plus', anchor: rectOf(event.currentTarget) })}>
             <Icon name="space-new" />
           </button>
         )}

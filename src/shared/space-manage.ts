@@ -1,6 +1,6 @@
 // "Gérer les espaces": the rows, the counts in the subtitle, the moves by drag and by key, and what archiving and deleting mean.
 //
-// "Archiver" is the space put aside (Espaces › Mettre l'espace de côté…): the space leaves the sidebar with its tabs, its theme and its settings, kept as a
+// "Archiver" is the space put aside (Onglets › Espaces › Mettre l'espace de côté…): the space leaves the sidebar with its tabs, its theme and its settings, kept as a
 // session, and "Restaurer" is `space/reopen`, which gives it back at its place. So the "Archivés" section is the sessions that hold a space. Deleting closes
 // the tabs for good; the panel makes it wait a few seconds (the undo queue) so that it can be taken back.
 

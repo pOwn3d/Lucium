@@ -347,8 +347,8 @@ describe('readLaterOutcome', () => {
 
 describe('readLaterNotice', () => {
   it('has a sentence for each outcome, and the full list says the limit', () => {
-    expect(readLaterNotice('saved')).toBe('Enregistré dans Lire plus tard')
-    expect(readLaterNotice('already')).toBe('Déjà dans Lire plus tard')
+    expect(readLaterNotice('saved')).toBe('Enregistré dans la liste de lecture')
+    expect(readLaterNotice('already')).toBe('Déjà dans la liste de lecture')
     expect(readLaterNotice('full')).toContain(String(READ_LATER_LIMIT))
     expect(readLaterNotice('unsupported')).toMatch(/pages web/)
   })
@@ -504,7 +504,7 @@ describe('the command bar', () => {
     const later = out.filter((c): c is Extract<Candidate, { kind: 'readlater' }> => c.kind === 'readlater')
     // The title that starts with the query comes before the one that only has it inside.
     expect(later.map((c) => c.label)).toEqual(['Crêpes bretonnes', 'Recette de crêpes'])
-    expect(later[1]).toMatchObject({ detail: 'Lire plus tard · cuisine.example', readLaterId: 'rl3', faviconUrl: PNG })
+    expect(later[1]).toMatchObject({ detail: 'Liste de lecture · cuisine.example', readLaterId: 'rl3', faviconUrl: PNG })
     expect('faviconUrl' in later[0]!).toBe(false)
     expect(candidateHint(later[0]!)).toBe('Ouvrir la page')
   })

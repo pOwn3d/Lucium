@@ -293,9 +293,9 @@ describe('what the panel may ask', () => {
   it('says why a phrase is not one', () => {
     expect(phraseProblem('court')).toMatch(/au moins 12/)
     expect(phraseProblem('une phrase assez longue')).toBeNull()
-    expect(phraseProblem('motdepasse123')).toMatch(/trop courante/)
-    expect(phraseProblem(12)).toMatch(/invalide/)
-    expect(phraseProblem('x'.repeat(PASSWORD_LIMITS.phraseMax + 1))).toMatch(/trop longue/)
+    expect(phraseProblem('motdepasse123')).toMatch(/trop courant/)
+    expect(phraseProblem(12)).toMatch(/pas valide/)
+    expect(phraseProblem('x'.repeat(PASSWORD_LIMITS.phraseMax + 1))).toMatch(/trop long/)
   })
 
   it('takes a phrase of exactly the shortest and the longest length, and not one character less or more', () => {

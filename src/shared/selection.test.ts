@@ -104,7 +104,6 @@ describe('the wording of the group menu', () => {
     const summary = groupSummary([{ pinned: false }, { pinned: false }, { pinned: true }])
     expect(summary).toEqual({ count: 3, archivable: 2, pinned: 1, allPinned: false })
     expect(groupLabels(summary)).toEqual({
-      archive: 'Archiver 2 onglets',
       pin: 'Épingler 2 onglets',
       close: 'Fermer 3 onglets',
       copyLinks: 'Copier les liens en Markdown',
@@ -115,7 +114,6 @@ describe('the wording of the group menu', () => {
   it('offers to unpin when every tab is pinned, and says "onglet" for one', () => {
     const labels = groupLabels(groupSummary([{ pinned: true }, { pinned: true }]))
     expect(labels.pin).toBe('Désépingler 2 onglets')
-    expect(labels.archive).toBe('Archiver 0 onglet')
-    expect(groupLabels(groupSummary([{ pinned: false }])).archive).toBe('Archiver 1 onglet')
+    expect(groupLabels(groupSummary([{ pinned: false }])).close).toBe('Fermer 1 onglet')
   })
 })

@@ -464,7 +464,7 @@ export async function smokePages(
   check('little: there is no back or forward button before the page has a history', (await inLittle<number>(`document.querySelectorAll('.la-nav .la-sq:not(.la-reload)').length`)) === 0)
   // The main action wears the accent of the space, like every main button (SPEC § 18.6).
   const accent = await inLittle<string>(`(() => { const probe = document.createElement('div'); probe.style.background = 'var(--accent)'; document.querySelector('.la').appendChild(probe); const colour = getComputedStyle(probe).backgroundColor; probe.remove(); return colour })()`)
-  check('little: its colours: the pill is the accent, the field a veil over the theme (white at 8 % in a dark space)', (await inLittle<string>(`getComputedStyle(document.querySelector('.la-open')).backgroundColor`)) === accent && accent !== 'rgba(0, 0, 0, 0)' && /^rgba\((255, 255, 255|0, 0, 0), 0\.0[78]\)$/.test(await inLittle<string>(`getComputedStyle(document.querySelector('.la-field')).backgroundColor`)))
+  check('little: its colours: the pill is the accent, the field a veil over the theme', (await inLittle<string>(`getComputedStyle(document.querySelector('.la-open')).backgroundColor`)) === accent && accent !== 'rgba(0, 0, 0, 0)' && /^rgba\((255, 255, 255|30, 28, 60), 0\.0[78]\)$/.test(await inLittle<string>(`getComputedStyle(document.querySelector('.la-field')).backgroundColor`)))
 
   // The chevron opens the space picker, a view of its own over the window. A main process that does not have it yet shows the native
   // menu instead, which blocks the whole test: look for the picker before clicking.
@@ -496,7 +496,8 @@ export async function smokePages(
       const layer = pickerView()!.getBounds()
       check('little: the popover is 244 x 230, 4 px from the top and right edges of a layer that covers the window', popover.width === LITTLE_PICKER.width && popover.height === LITTLE_PICKER.height && popover.y === 4 && Math.abs(popover.x + popover.width - (layer.width - 4)) < 1 && layer.width === littleWin()!.getContentBounds().width && layer.height === littleWin()!.getContentBounds().height, JSON.stringify({ popover, layer }))
       check('little: its rows are 46 px tall, the first one highlighted, the search row 45 px', (await inPicker<string>(`[...document.querySelectorAll('.lp-list li')].map((li) => li.offsetHeight).join()`)).split(',').every((h) => h === '46') && (await inPicker<boolean>(`document.querySelector('.lp-list li').classList.contains('on')`)) && (await inPicker<number>(`document.querySelector('.lp-search').offsetHeight`)) === 45)
-      check('little: its colours: popover #060627, highlighted row #161736', (await inPicker<string>(`getComputedStyle(document.querySelector('.lp')).backgroundColor`)) === 'rgb(6, 6, 39)' && (await inPicker<string>(`getComputedStyle(document.querySelector('.lp-list li.on')).backgroundColor`)) === 'rgb(22, 23, 54)')
+      const roles = await inPicker<string[]>(`['--surface', '--accent-doux'].map((role) => { const probe = document.createElement('div'); probe.style.background = 'var(' + role + ')'; document.body.appendChild(probe); const colour = getComputedStyle(probe).backgroundColor; probe.remove(); return colour })`)
+      check('little: its colours follow the theme: the popover is the surface, the highlighted row the soft accent', (await inPicker<string>(`getComputedStyle(document.querySelector('.lp')).backgroundColor`)) === roles[0] && (await inPicker<string>(`getComputedStyle(document.querySelector('.lp-list li.on')).backgroundColor`)) === roles[1], JSON.stringify(roles))
       const pick = pickerView()!.webContents
       for (const ch of 'zebu') {
         pick.sendInputEvent({ type: 'keyDown', keyCode: ch })

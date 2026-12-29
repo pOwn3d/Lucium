@@ -40,7 +40,7 @@ import { changesSession } from '@shared/tab-transfer'
 import { windowsAreIndependent } from '@shared/window-tabs'
 import { bookmarkNotice, bookmarkOutcome } from '@shared/bookmarks'
 import { opensInNewWindow, workViewRemovedUndo, workViewSaved, workViewShown } from '@shared/work-views'
-import { favoriteRemovedUndo } from '@shared/favorite-undo'
+import { favoriteAddedUndo, favoriteRemovedUndo } from '@shared/favorite-undo'
 import { liveCtx } from '../store'
 import { getOfflineCopies } from '../offline-copies'
 import { getKeptCopies } from '../kept-copies'
@@ -58,6 +58,9 @@ import { isListedTab } from '@shared/model'
 
 /** Where each tab the interface closed was, by group of windows: what the task manager's « Annuler » needs to put it back (kept in memory only). */
 const closedPlaces = new WeakMap<object, Map<string, { window: unknown; index: number; parentId: string | undefined }>>()
+
+/** A page the user clicked or typed in is asked before its tab closes; any other goes at once. */
+const asksBeforeClosing = (page: Page | undefined): boolean => page?.release !== undefined && page.touched?.() === true
 
 const spacesOfProfiles = (state: SidebarState, profileIds: readonly string[]): ReadonlySet<string> =>
   new Set(state.spaces.filter((space) => profileIds.includes(space.profileId)).map((space) => space.id))
@@ -122,7 +125,7 @@ export abstract class BrowserActions extends BrowserNetwork {
   closeByUser(action: TabCloseByUser): void {
     const owner = this.ownerOf(action.id)
     const page = owner?.pages.get(action.id)
-    if (!owner || page?.release === undefined || page.touched?.() !== true) return this.dispatch(action)
+    if (!owner || page === undefined || !asksBeforeClosing(page)) return this.dispatch(action)
     const { leader } = this
     // ⌘W again while the page is being asked, or its question is open: one question for one tab.
     if (leader.closeAsked.has(action.id)) return
@@ -140,6 +143,28 @@ export abstract class BrowserActions extends BrowserNetwork {
         if (close) this.dispatch(action)
       })
       .catch((error: unknown) => console.error('[tabs] a tab could not be closed after its page was asked:', error instanceof Error ? error.message : String(error)))
+  }
+
+  /**
+   * The user closes several Today tabs at once (« Fermer 3 onglets »). They leave together, so that one « Annuler » brings them all back; the pages the
+   * user touched are asked first, one after the other (`closeByUser`), and the others wait for the answers, so that the notice counts every tab that left.
+   */
+  closeTogetherByUser(ids: readonly string[]): void {
+    // A private window only knows the single-tab action (it has no archive to keep).
+    if (this.isPrivate()) return ids.forEach((id) => this.closeByUser({ type: 'tab/archive', id }))
+    const asked = ids.filter((id) => asksBeforeClosing(this.ownerOf(id)?.pages.get(id)))
+    const rest = ids.filter((id) => !asked.includes(id))
+    if (asked.length === 0) return this.dispatch({ type: 'tabs/archive-many', ids: rest })
+    const before = this.store.get().archive
+    for (const id of asked) this.closeByUser({ type: 'tab/archive', id })
+    const { leader } = this
+    leader.closeQueue = leader.closeQueue
+      .then(() => {
+        if (rest.length > 0) this.dispatch({ type: 'tabs/archive-many', ids: rest })
+        const n = newlyArchived(before, this.store.get().archive)
+        if (n > rest.length) this.showToast(tp('ctx.onglets-archives', n), { label: t('menu.annuler'), run: () => this.dispatch({ type: 'archive/restore-last', count: n }) })
+      })
+      .catch((error: unknown) => console.error('[tabs] a group of tabs could not be closed after its pages were asked:', error instanceof Error ? error.message : String(error)))
   }
 
   /** Whether the tab of a page may close: the page lets itself go, or the user leaves it all the same. */
@@ -308,7 +333,11 @@ export abstract class BrowserActions extends BrowserNetwork {
       const tab = this.store.get().tabs.find((t) => t.id === action.id)
       if (tab) this.pages.get(tab.id)?.loadURL(tab.url)
     }
-    if ((action.type === 'tab/archive' || action.type === 'tab/remove-pinned' || action.type === 'tab/back-to-origin') && this.store.get().archive.length > state.archive.length) {
+    // One tab closed: the first ⌘W of a session says where the page went; the next ones say nothing (⇧⌘T, ⌘Z and the archive bring it back). A pinned tab
+    // taken out, and a tab the back button closed, are said each time: the person may not have meant it.
+    const closedOne = action.type === 'tab/archive' && !this.closeNoticeShown
+    if ((closedOne || action.type === 'tab/remove-pinned' || action.type === 'tab/back-to-origin') && this.store.get().archive.length > state.archive.length) {
+      this.closeNoticeShown = true
       this.showToast(t('browser.onglet-archive'), { label: t('menu.annuler'), run: () => this.dispatch({ type: 'archive/restore-last' }) })
     }
     // Several tabs at once (Vider Aujourd'hui, the tabs above, below or around one, a selection or a branch): the notice says how many, and "Annuler" brings exactly those back.
@@ -327,7 +356,10 @@ export abstract class BrowserActions extends BrowserNetwork {
     const removedView = workViewRemovedUndo(state, this.store.get(), action)
     if (removedView) this.showToast(removedView.notice, { label: t('menu.annuler'), run: () => this.dispatch(removedView.undo) })
     const removedFavorite = favoriteRemovedUndo(state, this.store.get(), action)
-    if (removedFavorite) this.showToast(removedFavorite.notice, { label: t('menu.annuler'), run: () => this.dispatch(removedFavorite.undo) })
+    if (removedFavorite && this.quietFavorite !== action) this.showToast(removedFavorite.notice, { label: t('menu.annuler'), run: () => this.dispatch(removedFavorite.undo) })
+    const addedFavorite = favoriteAddedUndo(state, this.store.get(), action)
+    // Its « Annuler » says nothing more: a notice that offers to take back a taking back would never end.
+    if (addedFavorite) this.showToast(addedFavorite.notice, { label: t('menu.annuler'), run: () => this.dispatch((this.quietFavorite = addedFavorite.undo)) })
     // « Revenir aux adresses enregistrées »: the panes whose address the state put back load it (a pane with no page yet loads it when it is shown).
     if (action.type === 'view/reset') {
       for (const tab of this.store.get().tabs) {

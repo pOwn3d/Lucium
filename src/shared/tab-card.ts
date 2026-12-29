@@ -4,7 +4,7 @@
  * The actions a person can put on the card, besides « Fermer l’onglet », which is always there, alone at the right. All of them exist in the right-click
  * menu of a tab or in the menus of the application: the main process runs that same command (main/shell/tab-card-actions.ts).
  */
-export const TAB_CARD_ACTIONS = ['pin', 'sleep', 'copy', 'duplicate', 'reload', 'mute', 'readLater', 'bookmark', 'split', 'little', 'move', 'remind', 'archive', 'share'] as const
+export const TAB_CARD_ACTIONS = ['pin', 'sleep', 'copy', 'duplicate', 'reload', 'mute', 'readLater', 'bookmark', 'split', 'little', 'move', 'remind', 'share'] as const
 export type TabCardActionId = (typeof TAB_CARD_ACTIONS)[number]
 /** What the card can be asked to do: an action of the list, or close. */
 export type TabCardCommand = TabCardActionId | 'close'
@@ -30,7 +30,6 @@ export function tabCardIcon(command: TabCardCommand | 'more', tab: { pinned: boo
     little: 'mini-window',
     move: 'space',
     remind: 'remind',
-    archive: 'archive',
     share: 'share',
     close: 'close',
     more: 'more'

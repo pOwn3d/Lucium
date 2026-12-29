@@ -170,17 +170,17 @@ describe('cleanLockedSpaces and lockPhraseProblem', () => {
     expect(lockPhraseProblem('river lamp stone'.slice(0, LOCK_PHRASE_MIN))).toBeNull()
     expect(lockPhraseProblem('日本語中文漢字한국어ไทย')).toBeNull()
     expect(lockPhraseProblem('river lamp '.padEnd(LOCK_PHRASE_MAX, 'stone and water '))).toBeNull()
-    for (const bad of ['', 'court', 'x'.repeat(LOCK_PHRASE_MIN - 1), 'x'.repeat(LOCK_PHRASE_MAX + 1), 42, null, undefined]) expect(lockPhraseProblem(bad), String(bad)).toMatch(/phrase/i)
+    for (const bad of ['', 'court', 'x'.repeat(LOCK_PHRASE_MIN - 1), 'x'.repeat(LOCK_PHRASE_MAX + 1), 42, null, undefined]) expect(lockPhraseProblem(bad), String(bad)).toMatch(/code/i)
   })
 
   it('counts what the user typed, not the units of its encoding: four emoji or four accented letters are four characters', () => {
     // Each of these is eight UTF-16 units but four characters once composed: counted by `.length` they would pass the minimum.
-    const short = frenchSpaces(`La phrase du verrou doit faire au moins ${LOCK_PHRASE_MIN} caractères.`)
+    const short = frenchSpaces(`Le code de verrouillage doit faire au moins ${LOCK_PHRASE_MIN} caractères.`)
     expect(lockPhraseProblem('🔒🔑🔐🔏')).toBe(short)
     expect(lockPhraseProblem('e\u0301'.repeat(4))).toBe(short)
-    expect(lockPhraseProblem('x'.repeat(LOCK_PHRASE_MAX + 1))).toBe(frenchSpaces('La phrase du verrou est trop longue.'))
-    expect(lockPhraseProblem(42)).toBe(frenchSpaces('La phrase du verrou est invalide.'))
-    expect(lockPhraseProblem('motdepasse123')).toMatch(/trop courante/)
+    expect(lockPhraseProblem('x'.repeat(LOCK_PHRASE_MAX + 1))).toBe(frenchSpaces('Le code de verrouillage est trop long.'))
+    expect(lockPhraseProblem(42)).toBe(frenchSpaces('Le code de verrouillage n’est pas valide.'))
+    expect(lockPhraseProblem('motdepasse123')).toMatch(/trop courant/)
   })
 })
 
@@ -340,6 +340,9 @@ describe('lockRefuses', () => {
     // The other panels that name a space change nothing of its look: they are the lock's other rules' to refuse.
     expect(editsLockedSpace({ panel: 'spacemenu', spaceId: 'work' }, ['work'])).toBe(false)
     expect(editsLockedSpace({ panel: 'spaces' }, ['work'])).toBe(false)
+    // Opened to delete one, it does.
+    expect(editsLockedSpace({ panel: 'spaces', remove: 'work' }, ['work'])).toBe(true)
+    expect(editsLockedSpace({ panel: 'spaces', remove: 'home' }, ['work'])).toBe(false)
   })
 
   it('makes « Appliquer ce thème à tous les espaces » leave the locked spaces as they are', () => {
@@ -558,6 +561,7 @@ describe('redactSnapshotForLock: what the lock screen is told beside the state',
       peek: { url: 'https://peek.example/', title: 'Aperçu', canGoBack: false, canGoForward: false, loading: false },
       scrollSyncedSplits: ['s1', 'gone'],
       sidePanel: { extensionId: 'ext', name: 'Panneau secret' },
+      passwordOffer: 'tab-1',
       webPanel: { id: 'wp', title: 'Panneau web', url: 'https://panneau.example/' },
       toast: { id: 1, message: 'Téléchargement terminé : releve-bancaire.pdf', durationMs: 3000 },
       platform: 'darwin',
@@ -576,6 +580,7 @@ describe('redactSnapshotForLock: what the lock screen is told beside the state',
     const state = redactForLock(sample(), { appLocked: true, lockedSpaces: ['work'] })
     const shown = redactSnapshotForLock(full(state), { appLocked: true })
     expect(shown.downloads).toEqual([])
+    expect(shown.passwordOffer).toBeUndefined()
     expect(shown.extensions).toEqual([])
     expect(shown.toast).toBeNull()
     expect(shown.find).toBeNull()

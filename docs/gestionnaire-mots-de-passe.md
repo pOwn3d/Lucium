@@ -67,7 +67,7 @@ zéro et la liste des entrées est abandonnée. Les écouteurs d'énergie et la 
 `127.0.0.1`, `[::1]` et `*.localhost`. Tout le reste (`file:`, `data:`, `about:`, `chrome-extension:`, http d'un site distant) ne reçoit pas de
 mot de passe, n'en offre pas et n'en enregistre pas.
 
-**Remplissage.** Uniquement sur **geste explicite** : Outils › « Remplir l'identifiant et le mot de passe » (raccourci modifiable, aucun par
+**Remplissage.** Uniquement sur **geste explicite** : Page › Outils › « Remplir l'identifiant et le mot de passe » (raccourci modifiable, aucun par
 défaut), la barre de commandes, ou le bouton « Remplir » du panneau. Les conditions, vérifiées dans cet ordre dans le processus principal
 puis revérifiées dans la page : fonction active, pas de fenêtre privée ni d'onglet privé, coffre déverrouillé, adresse de l'onglet admissible,
 **origine de l'entrée = origine de l'onglet**, document principal. Un formulaire de connexion est reconnu par ses champs (un champ mot de passe
@@ -102,15 +102,18 @@ La valeur est écrite par le setter natif du monde isolé (l'extension d'un prot
 
 **Copier le mot de passe.** Le bouton « Copier le mot de passe » d'une ligne demande au processus principal d'écrire le mot de passe dans le presse-papiers : la réponse au panneau ne le contient pas. L'écriture est **une seule** (`clipboard.write` d'Electron, atomique) et porte le texte **et** le marqueur `org.nspasteboard.ConcealedType`, que les gestionnaires de presse-papiers respectent (`shell/password-clipboard.ts`). **Non garanti** : Electron 45 ne documente cette clé que pour la lecture (`has()`) ; si macOS l'ignorait sans erreur, le mot de passe serait copié **sans** marqueur et un gestionnaire de presse-papiers pourrait le garder. Seule une erreur d'écriture annule la copie (rien n'est alors copié). Le mot de passe est retiré au bout de **30 secondes** (`clipboardClearMs`) et **aussitôt au verrouillage** (y compris pendant l'écriture), seulement s'il est encore le texte du presse-papiers : ce que l'utilisateur a copié depuis lui appartient. Une copie en remplace une autre (code ou mot de passe), et la première minuterie ne retire pas la seconde. Refusé coffre verrouillé, fenêtre privée, fonction éteinte. Aucun journal ne contient le mot de passe (un échec dit son nom).
 
-**Sites sans offre d'enregistrement.** La carte « Enregistrer » a un lien « Ne plus proposer pour ce site » : l'hôte rejoint la liste `passwordNeverSaveHosts` (Réglages › Vie privée et sécurité › Mots de passe, « Sites où ne jamais proposer d'enregistrer » : on y ajoute et on y retire à la main) et la connexion vue est oubliée. Un site de la liste couvre aussi ses sous-domaines (`www.` compris), sur tous les schémas et ports de l'hôte. Pour ces sites, aucune connexion n'est gardée en mémoire et aucune notice n'apparaît ; **le remplissage d'une entrée déjà enregistrée n'est pas touché**.
+**Sites sans offre d'enregistrement.** La notice « Enregistrer le mot de passe pour <hôte> ? » a un bouton « Jamais pour ce site » : l'hôte rejoint la liste `passwordNeverSaveHosts` (Réglages › Vie privée et sécurité › Mots de passe, « Sites où ne jamais proposer d'enregistrer » : on y ajoute et on y retire à la main) et la connexion vue est oubliée. Un site de la liste couvre aussi ses sous-domaines (`www.` compris), sur tous les schémas et ports de l'hôte. Pour ces sites, aucune connexion n'est gardée en mémoire et aucune notice n'apparaît ; **le remplissage d'une entrée déjà enregistrée n'est pas touché**.
 
 **Enregistrement.** Un petit script (`password-bridge`) est chargé dans le document principal des pages des **onglets normaux** tant que la
 fonction est active. À la soumission d'un formulaire (évènement de confiance) contenant un champ mot de passe rempli, il envoie l'identifiant
 et le mot de passe au processus principal, qui les garde **en mémoire seulement**, pour trois minutes, et affiche une **notice** : « Enregistrer
-le mot de passe pour <hôte> ? ». La notice ne contient ni l'identifiant ni le mot de passe. Son bouton ouvre le panneau, qui montre la carte
-« Enregistrer / Mettre à jour / Ignorer » avec l'hôte et l'identifiant. Rien n'est écrit sans ce clic. Si le coffre n'existe pas ou est
-verrouillé, la carte le dit et attend la phrase. Un identifiant déjà enregistré avec le même mot de passe n'offre rien ; avec un autre mot de
-passe, la carte propose la mise à jour.
+le mot de passe pour <hôte> ? ». La notice ne contient ni l'identifiant ni le mot de passe. Coffre
+ouvert, son bouton « Enregistrer » (ou « Mettre à jour ») écrit l'entrée en un geste, et « Jamais pour ce site » ajoute l'hôte à la liste ; une
+seconde notice dit le résultat. Coffre verrouillé, le bouton dit « Déverrouiller et enregistrer » : il ouvre le panneau, et l'entrée est écrite dès
+que le coffre s'ouvre (une ouverture demandée pour autre chose n'écrit rien). Tant que la connexion est gardée, une **clé** reste dans le champ
+d'adresse de l'onglet où elle a été saisie (`UiSnapshot.passwordOffer`, l'identifiant de l'onglet seul) ; elle ouvre la même question avec
+l'identifiant et des points (`src/renderer/PasswordOffer.tsx`). La réponse ne vaut que pour la connexion affichée (`CaptureView.offer`). Un
+identifiant déjà enregistré avec le même mot de passe n'offre rien ; avec un autre mot de passe, la question est « Mettre à jour ».
 
 **Panneau « Mots de passe… »** (calque, Fichier et barre de commandes ; masqué tant que la fonction est désactivée) : créer le coffre,
 déverrouiller, liste (hôte et identifiant, **jamais le mot de passe**), remplir, ajouter à la main (avec le générateur), supprimer, importer un

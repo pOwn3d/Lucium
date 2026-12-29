@@ -30,7 +30,6 @@ export const tabCardLabel = (command: TabCardCommand): string => {
     little: () => t('ctx.ouvrir-dans-une-mini-fenetre'),
     move: () => `${t('ctx.deplacer-vers-l-espace')}…`,
     remind: () => `${t('reminder.me-le-rappeler')}…`,
-    archive: () => t('menu.archiver-l-onglet'),
     share: () => `${t('keybindings.partager')}…`,
     close: () => t('ctx.fermer-l-onglet')
   }

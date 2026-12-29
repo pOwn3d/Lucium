@@ -87,6 +87,7 @@ export abstract class BrowserLayout extends BrowserPages {
       scrollMemory().forget(tabIds)
       // Every tab of every window: the lists on disk (tab-history-store.ts) go with their tabs, and with the history of a profile switched off.
       tabHistory().prune(new Set(this.store.root().get().tabs.map((t) => t.id)), (profileId) => profileRecordsHistory(state.settings, profileId))
+      if (this.downloads.length > 0) this.keepDownloads()
     }
     // The last private tab is gone: its session goes with it.
     this.leader.releasePrivateContext()
@@ -715,7 +716,7 @@ export abstract class BrowserLayout extends BrowserPages {
     const sidebarRight = this.placement().right
     // The lights keep their size but follow the header of the zoomed sidebar.
     const k = this.k()
-    const at = trafficLightsAt({ sidebarVisible, floating: !sidebarVisible && this.floatVisible, sidebarRight })
+    const at = trafficLightsAt({ sidebarVisible, floating: this.floatVisible && this.sidebarFloats(), sidebarRight })
     return { visible: at.visible, position: { x: scaled(at.position.x, k), y: scaled(at.position.y, k) } }
   }
 
@@ -787,7 +788,7 @@ export abstract class BrowserLayout extends BrowserPages {
     }
 
     // Showing the real sidebar ends the floating one: it must not come back by itself the next time the sidebar is hidden.
-    if (settings.sidebarVisible && this.floatVisible) {
+    if (this.floatVisible && !this.sidebarFloats()) {
       if (this.floatTimer) clearTimeout(this.floatTimer)
       this.floatTimer = null
       this.floatVisible = false
@@ -796,11 +797,11 @@ export abstract class BrowserLayout extends BrowserPages {
     this.syncTrafficLights()
     this.syncControlsOverlay()
     // The view of the floating sidebar lives while the sidebar is hidden, loaded before the pointer reaches the edge; it goes a few minutes after the sidebar is back.
-    this.floating.want(!settings.sidebarVisible)
+    this.floating.want(this.sidebarFloats())
     const floatingView = this.floating.current()
     // Bottom to top over the pages: the floating sidebar, then the layer of panels.
     const onTop: View[] = []
-    if (!settings.sidebarVisible && this.floatVisible && !fullscreenPage) {
+    if (this.floatVisible && !fullscreenPage) {
       const view = this.floating.ensure()
       // The panel (inset FLOATING_INSET from the edges) and the transparent margin its shadow needs.
       const window = this.win.getContentBounds()

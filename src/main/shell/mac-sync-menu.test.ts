@@ -1,4 +1,4 @@
-// Aide › Exporter pour un autre Mac… and Aide › Fusionner depuis un fichier… : the dialogs around main/mac-sync-exchange.ts. Two data folders play two Macs; the box of the system
+// Fichier › Importer et exporter › Exporter pour un autre Mac… and Aide › Fusionner depuis un fichier… : the dialogs around main/mac-sync-exchange.ts. Two data folders play two Macs; the box of the system
 // is a mock. What is asserted: a private window or a locked space is refused before anything is asked, the phrase is asked twice to write and the file is read with it, the state
 // reaches the reducer as the patch of the synchronisation and as nothing else, and every refusal has a sentence in the three languages.
 

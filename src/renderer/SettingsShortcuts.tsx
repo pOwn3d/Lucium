@@ -16,6 +16,7 @@ import {
   type KeyLayout
 } from '@shared/keybindings'
 import type { PlatformId } from '@shared/platform'
+import { BROWSER_KEYS, hasBrowserKeys, withBrowserKeys, withoutBrowserKeys } from '@shared/shortcut-presets'
 import { readKeyboardCharacters } from './keyboard-layout'
 import {
   SEARCH_EXAMPLES,
@@ -66,10 +67,11 @@ export type ShortcutNoticeContent =
   | { kind: 'removed'; text: string; removed: RemovedShortcut[] }
   | { kind: 'reset'; text: string; bindings: Record<string, string> }
   | { kind: 'reset-one'; text: string; id: string; accelerator: string }
+  | { kind: 'preset'; text: string; bindings: Record<string, string> }
   | { kind: 'refused'; text: string }
 
 /** The notices ⌘Z takes back, as their button does. */
-const UNDOABLE: ReadonlySet<ShortcutNoticeContent['kind']> = new Set(['removed', 'reset', 'reset-one'])
+const UNDOABLE: ReadonlySet<ShortcutNoticeContent['kind']> = new Set(['removed', 'reset', 'reset-one', 'preset'])
 
 /** A field where ⌘Z undoes the typing, not a change of the pane. */
 const isField = (target: EventTarget | null): boolean => target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement || (target instanceof HTMLElement && target.isContentEditable)
@@ -92,6 +94,11 @@ export function ShortcutNotice({ notice, onRemove, onUndo, hold }: { notice: Sho
           {notice.kind === 'removed' && (
             <button className="link-button" onClick={onUndo}>
               {t('settings-shortcuts.annuler-le-retrait')}
+            </button>
+          )}
+          {notice.kind === 'preset' && (
+            <button className="link-button" onClick={onUndo}>
+              {t('menu.annuler')}
             </button>
           )}
           {(notice.kind === 'reset' || notice.kind === 'reset-one') && (
@@ -190,12 +197,18 @@ export function ShortcutsPane({ bindings, platform, extensions = [], littleEvery
     update({ keyBindings: rest })
     setNotice({ kind: 'reset-one', text: t('settings-shortcuts.command-retrouve-son-raccourci-par-defaut', { command: c.label }), id: c.id, accelerator: chosen })
   }
+  // Chrome, Safari, Edge and Firefox: ⌘S saves the page and ⌘D keeps it. One click takes those keys, the same place gives Lucium's back.
+  const likeOthers = hasBrowserKeys(bindings, platform)
+  const switchPreset = () => {
+    update({ keyBindings: likeOthers ? withoutBrowserKeys(bindings) : withBrowserKeys(bindings) })
+    setNotice({ kind: 'preset', text: likeOthers ? t('settings-shortcuts.revenu-a-lucium') : t('settings-shortcuts.comme-les-autres-fait'), bindings: { ...bindings } })
+  }
   const undoNotice = () => {
     // The shortcut of one row comes back through the rule of a typed one: a fixed entry of the menus or an extension that took it since keeps it,
     // and the status line says so.
     if (notice?.kind === 'reset-one') return record(notice.id, notice.accelerator)
     if (notice?.kind === 'removed') update({ keyBindings: restoreRemoved(bindings, notice.removed) })
-    else if (notice?.kind === 'reset') update({ keyBindings: notice.bindings })
+    else if (notice?.kind === 'reset' || notice?.kind === 'preset') update({ keyBindings: notice.bindings })
     else return
     setNotice(null)
   }
@@ -309,6 +322,15 @@ export function ShortcutsPane({ bindings, platform, extensions = [], littleEvery
           {t('settings-shortcuts.decouvrir-les-raccourcis-essentiels')}
         </button>
       </InputTabs>
+      {/* Before the long list: one click for a person whose hands know the keys of another browser. Its outcome is said here, where the click was. */}
+      <div className="shortcuts-aside shortcuts-preset">
+        <h2>{t('settings-shortcuts.comme-les-autres')}</h2>
+        <p>{t('settings-shortcuts.comme-les-autres-detail', { save: formatAccelerator(BROWSER_KEYS['savePage']!, platform), favorite: formatAccelerator(BROWSER_KEYS['favorite']!, platform), sidebar: formatAccelerator(BROWSER_KEYS['toggleSidebar']!, platform) })}</p>
+        <button className="button shortcuts-essentials" onClick={switchPreset}>
+          {likeOthers ? t('settings-shortcuts.revenir-a-lucium') : t('settings-shortcuts.utiliser-ces-raccourcis')}
+        </button>
+        {notice?.kind === 'preset' && <ShortcutNotice notice={notice} onRemove={removeConflicts} onUndo={undoNotice} hold={resetNotice.props} />}
+      </div>
       <div className="shortcuts-layout" data-setting="keyBindings">
         <div className="shortcuts-box">
           <div className="shortcuts-search">
@@ -340,7 +362,7 @@ export function ShortcutsPane({ bindings, platform, extensions = [], littleEvery
         <div className="shortcuts-aside">
           <h2>{t('settings-shortcuts.raccourcis-personnalises')}</h2>
           <p>{t('settings-shortcuts.modifiez-les-raccourcis')}</p>
-          <ShortcutNotice notice={notice} onRemove={removeConflicts} onUndo={undoNotice} hold={resetNotice.props} />
+          {notice?.kind !== 'preset' && <ShortcutNotice notice={notice} onRemove={removeConflicts} onUndo={undoNotice} hold={resetNotice.props} />}
           <div className="shortcuts-aside-foot" ref={menuBox}>
             <button className="button" disabled={customized === 0} onClick={resetAll}>
               {t('settings-shortcuts.tout-reinitialiser')}

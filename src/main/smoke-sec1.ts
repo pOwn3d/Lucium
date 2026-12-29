@@ -223,7 +223,7 @@ export async function smokeSec1(ctx: SmokeContext, check: Check): Promise<void> 
       }
       return found
     }
-    menuItem('Aide', 'Dépannage', 'Ouvrir le gestionnaire de tâches')?.click()
+    menuItem('Page', 'Outils', 'Gestionnaire de tâches')?.click()
     const taskWindow = () => windowOfPage(BrowserWindow.getAllWindows(), 'taskmanager')
     await waitFor(() => taskWindow() !== undefined)
     const littleId = little.open(`${base}/little-page`)

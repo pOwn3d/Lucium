@@ -283,7 +283,7 @@ describe('Help › Restore Data, with the quick notes of the export', () => {
   })
 })
 
-describe('Lucium › Exporter les signets (HTML)…', () => {
+describe('Fichier › Importer et exporter › Exporter les signets (HTML)…', () => {
   const ctx = { now: 1_700_000_000_000, newId: (() => { let n = 0; return () => `e${++n}` })() }
   const pinned = () => {
     let state = createInitialState(ctx)
@@ -305,7 +305,7 @@ describe('Lucium › Exporter les signets (HTML)…', () => {
     dialogs.showSaveDialog.mockResolvedValue({ canceled: false, filePath: target() })
     const { showToast, window } = exportWindow()
     await exportBookmarksFromMenu(window, [])
-    expect(dialogs.showMessageBox).toHaveBeenCalledWith(window.win, expect.objectContaining({ checkboxLabel: 'Inclure aussi les onglets du jour', checkboxChecked: false }))
+    expect(dialogs.showMessageBox).toHaveBeenCalledWith(window.win, expect.objectContaining({ checkboxLabel: 'Inclure aussi les onglets d’Aujourd’hui', checkboxChecked: false }))
     const html = readFileSync(target(), 'utf8')
     expect(html).toContain('https://epingle.example/')
     expect(html).not.toContain('aujourdhui.example')
@@ -361,7 +361,7 @@ describe('Lucium › Exporter les signets (HTML)…', () => {
   })
 })
 
-describe('Fichier › Exporter l’historique…', () => {
+describe('Fichier › Importer et exporter › Exporter l’historique…', () => {
   const pages = [{ url: 'https://a.example/', title: 'Page A', visitCount: 2, lastVisitAt: Date.UTC(2026, 11, 6, 9, 0, 0) }]
   const historyWindow = (extra: { isPrivate?: boolean; entries?: typeof pages } = {}) => {
     const showToast = vi.fn()
@@ -439,7 +439,7 @@ describe('Help › Restore Data, from an export sealed with a passphrase', () =>
     const { dispatch, window, askPassphrase } = setup(() => true, { askPassphrase: vi.fn().mockResolvedValueOnce('une mauvaise phrase ici').mockResolvedValueOnce(PHRASE) })
     await restoreData(window)
     expect(askPassphrase).toHaveBeenCalledTimes(2)
-    expect(askPassphrase).toHaveBeenLastCalledWith(expect.any(String), expect.any(String), expect.stringMatching(/incorrecte/))
+    expect(askPassphrase).toHaveBeenLastCalledWith(expect.any(String), expect.any(String), expect.stringMatching(/incorrect/))
     expect(dispatch).toHaveBeenCalledTimes(1)
   })
 

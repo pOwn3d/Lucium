@@ -117,7 +117,7 @@ import { WindowShare, type WindowShareDeps } from './window-share'
 import { WINDOW_SHARE_CHANNEL, shortcutHintKey } from '@shared/window-share'
 import { fr } from '@shared/i18n-fr'
 import { DEFAULT_BRUSH } from '@shared/window-share-draw'
-import { PASS_SHORTCUT } from '@shared/window-share-pass'
+import { PAGE_SHORTCUT } from '@shared/page-annotate'
 import type { NativeAccess } from './window-share-native'
 import { setLockService } from '../lock-service'
 
@@ -692,7 +692,7 @@ describe('the passage mode', () => {
     await locked.call(WINDOW_SHARE_CHANNEL.pass, true)
     locked.command.destroyed = true
     locked.share.close()
-    expect(electron.unregister).toHaveBeenCalledWith(PASS_SHORTCUT)
+    expect(electron.unregister).toHaveBeenCalledWith(PAGE_SHORTCUT)
     expect(locked.view.destroyed).toBe(true)
   })
 
@@ -737,9 +737,9 @@ describe('the shortcut ⌥⌘P', () => {
   it('holds the shortcut while a window is shared, and releases it when the share stops', async () => {
     const { call } = openShare()
     await call(WINDOW_SHARE_CHANNEL.start, 'window:101:1')
-    expect(electron.register).toHaveBeenCalledWith(PASS_SHORTCUT, expect.any(Function))
+    expect(electron.register).toHaveBeenCalledWith(PAGE_SHORTCUT, expect.any(Function))
     await call(WINDOW_SHARE_CHANNEL.stop)
-    expect(electron.unregister).toHaveBeenCalledWith(PASS_SHORTCUT)
+    expect(electron.unregister).toHaveBeenCalledWith(PAGE_SHORTCUT)
     // Held once: stopping does not hold it again.
     expect(electron.register).toHaveBeenCalledTimes(1)
   })
@@ -768,11 +768,11 @@ describe('the shortcut ⌥⌘P', () => {
     const command = electron.windows[0]!
     await call(WINDOW_SHARE_CHANNEL.start, 'window:101:1')
     await call(WINDOW_SHARE_CHANNEL.shortcut, false)
-    expect(electron.unregister).toHaveBeenCalledWith(PASS_SHORTCUT)
+    expect(electron.unregister).toHaveBeenCalledWith(PAGE_SHORTCUT)
     expect(command.webContents.send.mock.calls.at(-1)![1]).toMatchObject({ shortcut: 'off' })
     electron.register.mockClear()
     await call(WINDOW_SHARE_CHANNEL.shortcut, true)
-    expect(electron.register).toHaveBeenCalledWith(PASS_SHORTCUT, expect.any(Function))
+    expect(electron.register).toHaveBeenCalledWith(PAGE_SHORTCUT, expect.any(Function))
   })
 
   it('takes the switch only as a yes or no: a value of another kind leaves the shortcut as it is', async () => {

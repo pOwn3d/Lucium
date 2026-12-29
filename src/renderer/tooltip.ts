@@ -12,6 +12,17 @@ let visible = false
 let hiddenAt = Number.NEGATIVE_INFINITY
 /** The control the pointer is resting on (its text), once armed: moving inside it does not start the wait again. */
 let armedFor: string | null = null
+/** Whether a capsule waits or shows: the delegate of the native titles (tip-delegate.ts) leaves a control that has its own alone. */
+export const tipArmed = (): boolean => armedFor !== null
+
+/** What draws a capsule (null puts it away): the window of the shell, or the page itself in a window that has none (`drawInPage`, tip-delegate.ts). */
+type Draw = (request: TooltipRequest | null) => void
+const byShell: Draw = (request) => api().tooltip(request)
+let draw: Draw = byShell
+export function drawTipsWith(own: Draw | null): void {
+  hideTooltip()
+  draw = own ?? byShell
+}
 
 /** Watches the document while a capsule is armed, to put it away when its control leaves the document. */
 let watcher: MutationObserver | null = null
@@ -39,7 +50,7 @@ export function hideTooltip(): void {
   if (visible) {
     visible = false
     hiddenAt = Date.now()
-    api().tooltip(null)
+    draw(null)
   }
 }
 
@@ -47,7 +58,7 @@ export function hideTooltip(): void {
  * Puts the capsule away, or keeps the one that waits from showing, while the pointer stays where it is: the control stays armed, so a move inside it
  * does not bring the capsule back; leaving it and coming back does. The wait of the next one is not shortened by it.
  */
-function dismissTooltip(): void {
+export function dismissTooltip(): void {
   if (armedFor === null) return
   const kept = armedFor
   hideTooltip()
@@ -72,7 +83,7 @@ function listenForEscape(): void {
 }
 
 type ControlBox = Pick<DOMRect, 'left' | 'right' | 'top' | 'bottom'>
-type Spot = Pick<TooltipRequest, 'x' | 'y' | 'side' | 'top'>
+export type Spot = Pick<TooltipRequest, 'x' | 'y' | 'side' | 'top'>
 
 /**
  * Where the capsule of a control is asked for (mock-up W01): centred 6 px under it, or, for a tile of the collapsed sidebar, beside it (`side` says
@@ -90,28 +101,33 @@ function boxOf(control: unknown): ControlBox | null {
   return typeof measure === 'function' ? measure.call(control) : null
 }
 
+/** Shows a capsule at the spot `place` gives once the wait is over, unless it is already armed for this text (then nothing is measured). */
+export function armTip(request: Pick<TooltipRequest, 'text' | 'detail' | 'keys' | 'variant'>, place: () => Spot, control: unknown, wait: number): void {
+  if (armedFor === request.text) return
+  hideTooltip()
+  listenForEscape()
+  armedFor = request.text
+  watchRemoval(control)
+  const spot = place()
+  const show = () => {
+    timer = null
+    visible = true
+    draw({ ...request, ...spot })
+  }
+  if (wait === 0) show()
+  else timer = setTimeout(show, wait)
+}
+
+/** The wait before a capsule: none while the last one has just gone (the pointer goes along a row of buttons). */
+export const tipDelay = (): number => (Date.now() - hiddenAt < TOOLTIP.warmMs ? 0 : TOOLTIP.delayMs)
+
 /**
  * Props to spread on a control: `text` and the keycaps of its shortcut, shown after the pointer rests on it, or at once when the keyboard brings the
  * focus to it. `look: 'media'` is the bubble of the media player (a wait of 1.5 s, at the pointer). `side` is for a tile of the collapsed sidebar.
  */
 export function tipProps(text: string, keys?: string[], look?: 'media', side?: 'left' | 'right', detail?: string) {
-  /** Shows the capsule at the spot `place` gives once the wait is over, unless it is already armed for this control (then nothing is measured). */
-  const armAt = (place: () => Spot, control: unknown, wait: number) => {
-    if (armedFor === text) return
-    hideTooltip()
-    listenForEscape()
-    armedFor = text
-    watchRemoval(control)
-    const spot = place()
-    const show = () => {
-      timer = null
-      visible = true
-      api().tooltip({ text, ...(detail ? { detail } : {}), ...(keys ? { keys } : {}), ...spot, ...(look ? { variant: look } : {}) })
-    }
-    if (wait === 0) show()
-    else timer = setTimeout(show, wait)
-  }
-  const delay = () => (look === 'media' ? MEDIA_PLAYER.tooltipDelayMs : Date.now() - hiddenAt < TOOLTIP.warmMs ? 0 : TOOLTIP.delayMs)
+  const armAt = (place: () => Spot, control: unknown, wait: number) => armTip({ text, ...(detail ? { detail } : {}), ...(keys ? { keys } : {}), ...(look ? { variant: look } : {}) }, place, control, wait)
+  const delay = () => (look === 'media' ? MEDIA_PLAYER.tooltipDelayMs : tipDelay())
   // `mouseenter` is the usual start; a move inside the control arms it too, for the entry the browser did not report.
   const arm = (event: MouseEvent) => {
     const { clientX: x, clientY: y, currentTarget: control } = event

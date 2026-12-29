@@ -17,6 +17,7 @@ import { PERMISSION_ANCHOR, PERMISSION_ARM_MS, allowLabel, appLinkSchemeOf, mayR
 import { type ArchiveSource, type DownloadInfo, type PermissionRequest, type Space } from '@shared/model'
 import { speedOf, withSpeed } from '@shared/download-speed'
 import { canPauseDownload, downloadProgress, popoverStatus, remainingText, finishedDownloads, offersResume, shownDownload, sortDownloads } from '@shared/downloads-view'
+import { keptOrigin } from '@shared/download-history'
 import { useCardScheme } from './card-scheme'
 import { api, useSnapshot } from './api'
 import { useDownloadSpeeds } from './DownloadStatus'
@@ -268,14 +269,13 @@ export function DownloadsPanel() {
               <FileTile download={d} {...drag} />
               <div className="dlpop-main" {...drag}>
                 {d.state === 'completed' ? (
-                  // « Ouvrir » without the menu of the row: a double click, Enter or Space (a click without a pointer, `detail` 0, is a screen reader pressing it).
+                  // « Ouvrir » without the menu of the row: a click, Enter or Space. The second click of a double click opens nothing more.
                   <div
                     className="dlpop-name"
                     role="button"
                     tabIndex={0}
-                    title={t('panels.ouvrir-au-double-clic', { name: displayFileName(d.filename) })}
-                    onDoubleClick={() => act.downloadAction(d.id, 'open')}
-                    onClick={(e) => e.detail === 0 && act.downloadAction(d.id, 'open')}
+                    title={t('panels.ouvrir-name', { name: displayFileName(d.filename) })}
+                    onClick={(e) => e.detail <= 1 && act.downloadAction(d.id, 'open')}
                     onKeyDown={(e) => {
                       if (e.key !== 'Enter' && e.key !== ' ') return
                       e.preventDefault()
@@ -290,7 +290,7 @@ export function DownloadsPanel() {
                     <FileName name={d.filename} />
                   </div>
                 )}
-                <div className="dlpop-status">{left ? `${line} · ${left}` : line}</div>
+                <div className="dlpop-status">{[line, left, keptOrigin(d, Date.now())].filter(Boolean).join(' · ')}</div>
                 {d.state === 'progressing' && <progress value={progress ?? undefined} max={1} aria-label={t('panels.progression-de-filename', { filename: displayFileName(d.filename) })} />}
               </div>
               <div className="dlpop-actions">

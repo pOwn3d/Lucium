@@ -83,7 +83,6 @@
 .settings-window .xp-facts b { font: var(--w-semibold) var(--t-xs)/1.4 var(--font); }
 .settings-window .xp-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: var(--sp-2) 14px; border-top: 1px solid var(--line); }
 /* The one destruction of a card: red words, no ground, so that it is not taken for « Détails ». */
-.settings-window .xp-acts .xp-remove { color: var(--danger-ink); }
 .settings-window .xp-end { display: inline-flex; align-items: center; gap: var(--sp-2); margin-left: auto; }
 .settings-window .xp-main .tk-btn[aria-disabled='true'] { opacity: 0.5; cursor: not-allowed; }
 

@@ -10,6 +10,7 @@ import { useWindowScheme } from './card-scheme'
 import { HoverCard } from './HoverCard'
 import { FolderHoverCard } from './FolderHoverCard'
 import { lockDocumentDrops } from './surface'
+import './roles.css'
 import './forced-colors.css'
 import './tab-card.css'
 

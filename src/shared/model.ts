@@ -335,7 +335,7 @@ export interface SessionTab {
 }
 
 /**
- * A space put aside (Espaces › Mettre l’espace de côté…): everything that makes it the space it was, kept inside the session it became.
+ * A space put aside (Onglets › Espaces › Mettre l’espace de côté…): everything that makes it the space it was, kept inside the session it became.
  * The space is gone from the sidebar meanwhile, so nothing else refers to it but the link rules and the profile it browses with.
  */
 export interface AsideSpace {
@@ -627,7 +627,7 @@ export interface TabRuntime {
   capturedBy?: string
   /** This tab is being shared with a call (tab sharing): the site of the call and its tab, where the sharing is stopped. Absent otherwise. */
   sharedWith?: { site: string; tabId: string }
-  /** « Vider le cache et recharger » is at work on the site of this tab: the button shows it, another press is ignored. Absent otherwise. */
+  /** « Vider le cache du site et actualiser » is at work on the site of this tab: the button shows it, another press is ignored. Absent otherwise. */
   cacheClearing?: true
   /** When that command last emptied the caches of this tab's site (ms since the epoch): the bar says it aloud. Absent until it did. */
   cacheCleared?: number
@@ -692,6 +692,10 @@ export interface DownloadInfo {
   temporary?: boolean
   /** From a private window or tab: the file library never lists it. */
   private?: boolean
+  /** The profile of the tab that asked for it: its history decides whether the row is kept for the next launch. */
+  profileId?: string
+  /** A finished download of an earlier launch (shared/download-history.ts); the row's address is then only its host and path. */
+  kept?: boolean
   /** The type the server announced (a short line; the page's word, used only to refuse opening what could run). */
   mimeType?: string
   /** macOS: the finished file could not be marked as downloaded from the Internet, so the system will not check it when it is first opened. */

@@ -13,7 +13,7 @@ import { mount, type Mounted } from './dom.test-support'
 const holder = vi.hoisted(() => ({ layout: undefined as unknown, sent: [] as unknown[], clicks: [] as string[], closed: 0 }))
 vi.mock('./api', () => ({
   api: () => ({ showMenu: () => undefined, openOverlay: () => void holder.clicks.push('downloads'), closeOverlay: () => void holder.closed++, nav: () => void holder.clicks.push('reload'), dispatch: (action: unknown) => void holder.sent.push(action) }),
-  useSnapshot: () => ({ private: false, state: { settings: { toolbarLayout: holder.layout } } })
+  useSnapshot: () => ({ private: false, state: { spaces: [], favorites: [], settings: { toolbarLayout: holder.layout } } })
 }))
 vi.mock('./tooltip', () => ({ hideTooltip: () => undefined, tipProps: () => ({}) }))
 vi.mock('./ExtensionActions', () => ({ ExtensionActions: () => null, openExtensionsPopover: () => undefined }))
@@ -203,7 +203,7 @@ describe('the sheet', () => {
     click(chip(root))
     expect(said()).toBe('Actualiser, déplacement. Position 1 sur 4. Flèches gauche et droite pour déplacer, Espace pour poser, Échap pour annuler.')
     key(chip(root), 'ArrowRight')
-    expect(said()).toBe('Position 2 sur 4, après Vider le cache et actualiser.')
+    expect(said()).toBe('Position 2 sur 4, après Vider le cache du site et actualiser.')
     key(chip(root), 'ArrowRight')
     expect(said()).toBe('Position 2 sur 4, après Adresse.')
     key(chip(root), 'ArrowRight')

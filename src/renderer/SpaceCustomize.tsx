@@ -64,7 +64,7 @@ export function SpaceCustomize({ spaceId, focus = 'name', openedAs }: { spaceId:
   const [profileFailure, setProfileFailure] = useState('')
   const [pictureMessage, setPictureMessage] = useState('')
   const [busy, setBusy] = useState(false)
-  const [confirming, setConfirming] = useState(false)
+
   const [said, say] = useTransient('', SAID_MS)
   /** « Revenir au réglage automatique » is measuring the file again; what to say when it could not. */
   const [measuring, setMeasuring] = useState(false)
@@ -167,10 +167,8 @@ export function SpaceCustomize({ spaceId, focus = 'name', openedAs }: { spaceId:
     void act.dispatch({ type: 'space/aside', id: space.id })
     act.closeOverlay()
   }
-  const remove = () => {
-    void act.dispatch({ type: 'space/delete', id: space.id })
-    act.closeOverlay()
-  }
+  // The one way a space is deleted: « Gérer les espaces » takes it away with « Annuler » for eight seconds.
+  const remove = () => act.openOverlay({ panel: 'spaces', remove: space.id })
   const createProfile = () => {
     const plan = planProfileCreation(state, newProfile, [space.id])
     if (!plan.ok) return
@@ -449,30 +447,15 @@ export function SpaceCustomize({ spaceId, focus = 'name', openedAs }: { spaceId:
 
       </div>
 
-      {confirming ? (
-        <div className="sc-confirm" role="group" aria-label={t('space-customize.confirmation')}>
-          <b>{t('space-customize.supprimer-l-espace-name', { name: space.name })}</b>
-          <span>{tp('space-customize.onglets-fermes', tabCount)}</span>
-          <div className="sc-confirm-actions">
-            <button type="button" className="tk-btn" data-autofocus onClick={() => setConfirming(false)}>
-              {t('templates.annuler')}
-            </button>
-            <button type="button" className="tk-btn primary danger" onClick={remove}>
-              {t('translate.remove')}
-            </button>
-          </div>
-        </div>
-      ) : (
-        <div className="sc-danger">
-          <span>{t('space-customize.mettre-de-cote-garde-les-onglets-supprimer-les-ferme')}</span>
-          <button type="button" className="tk-btn quiet" disabled={refusal !== null} title={refusal ?? t('space-customize.mettre-de-cote-aide')} onClick={archive}>
-            {t('space-customize.mettre-de-cote')}
-          </button>
-          <button type="button" className="tk-btn quiet danger" disabled={isLast} title={isLast ? t('space-customize.le-dernier-espace-ne-peut-pas-etre-supprime') : undefined} onClick={() => setConfirming(true)}>
-            {t('space-customize.supprimer')}
-          </button>
-        </div>
-      )}
+      <div className="sc-danger">
+        <span>{t('space-customize.mettre-de-cote-garde-les-onglets-supprimer-les-ferme')}</span>
+        <button type="button" className="tk-btn quiet" disabled={refusal !== null} title={refusal ?? t('space-customize.mettre-de-cote-aide')} onClick={archive}>
+          {t('space-customize.mettre-de-cote')}
+        </button>
+        <button type="button" className="tk-btn quiet danger" disabled={isLast} title={isLast ? t('space-customize.le-dernier-espace-ne-peut-pas-etre-supprime') : undefined} onClick={remove}>
+          {t('space-customize.supprimer')}
+        </button>
+      </div>
     </Sheet>
   )
 }

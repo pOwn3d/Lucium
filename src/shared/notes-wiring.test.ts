@@ -8,7 +8,6 @@ import { DEVTOOLS_EXTRA_ACCELERATOR } from './devtools-request'
 import { featureById, featureDefault, featurePatch } from './features'
 import { COMMANDS, canonicalAccelerator, effectiveAccelerator, findConflicts, formatAccelerator, sameAccelerator } from './keybindings'
 import { PAGE_SHORTCUT, PAGE_TOGGLE_SHORTCUT } from './page-annotate'
-import { PASS_SHORTCUT } from './window-share-pass'
 import { canOpenWhileLocked } from './lock'
 import { menuKey } from './menu-state'
 import type { Settings, SidebarState } from './model'
@@ -106,7 +105,7 @@ describe('the shortcut of a new note', () => {
     expect(COMMANDS.filter((c) => c.accelerator !== '' && canonicalAccelerator(c.accelerator) === key).map((c) => c.id)).toEqual(['newNote'])
     expect(findConflicts({})).toEqual({})
     // The annotation (⌥⌘M, ⌥⌘P, held system-wide when asked), the window share (⌥⌘P), the developer tools (F12) and Undo (⌘Z, fixed in the menu).
-    for (const held of [PAGE_TOGGLE_SHORTCUT, PAGE_SHORTCUT, PASS_SHORTCUT, DEVTOOLS_EXTRA_ACCELERATOR, 'CmdOrCtrl+Z']) expect(sameAccelerator(held, 'CmdOrCtrl+Alt+E'), held).toBe(false)
+    for (const held of [PAGE_TOGGLE_SHORTCUT, PAGE_SHORTCUT, DEVTOOLS_EXTRA_ACCELERATOR, 'CmdOrCtrl+Z']) expect(sameAccelerator(held, 'CmdOrCtrl+Alt+E'), held).toBe(false)
     // Every ⌘N is a window: none was free for it.
     expect(['newWindow', 'privateWindow', 'newLittleArc', 'blankWindow'].map((id) => formatAccelerator(effectiveAccelerator(id, {})!, 'darwin'))).toEqual(['⌘N', '⇧⌘N', '⌥⌘N', '⌃⌘N'])
   })

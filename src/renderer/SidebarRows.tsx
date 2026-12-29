@@ -757,6 +757,8 @@ export function FolderBlock({ folder, holdsActive, held, feed, first, side, coun
           draggable
           data-drop="folder"
           data-id={folder.id}
+          // An open folder has no card: a name cut by the sidebar is told by the capsule (tip-delegate.ts).
+          data-carded={folder.collapsed ? undefined : 'no'}
           data-parent={folder.parentId ?? ''}
           data-first={first}
           data-side={side}

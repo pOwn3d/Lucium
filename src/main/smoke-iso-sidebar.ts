@@ -251,7 +251,7 @@ export async function smokeIsoSidebar(ctx: SmokeContext, check: Check): Promise<
   check('a row the pointer is not on has none', crossHidden === 'none', crossHidden)
   check('and no pin button', await evaluate<boolean>(`!${row('Trois')}.querySelector('[title*="pingler"], [aria-label*="pingler"]')`))
   const crossTitle = await evaluate<string>(`${row('Trois')}.querySelector('.tab-close').getAttribute('title')`)
-  check('the tooltip of the cross of a Today tab says it archives', crossTitle === 'Archiver cet onglet', crossTitle)
+  check('the tooltip of the cross of a Today tab says it archives', crossTitle === 'Fermer cet onglet', crossTitle)
   const pinnedCrossTitle = await evaluate<string>(`${row('Épinglé libre')}.querySelector('.tab-close').getAttribute('title')`)
   check('and that of a pinned tab makes it clear it is pinned and recoverable from the archive', pinnedCrossTitle.includes('épinglé') || pinnedCrossTitle.includes('pinned'), pinnedCrossTitle)
   const archivedBefore = store.get().archive.length
@@ -341,8 +341,8 @@ export async function smokeIsoSidebar(ctx: SmokeContext, check: Check): Promise<
   await park()
   check('the folder stays open after its rename (the double-click does not fold it twice)', store.get().folders.find((f) => f.id === folder.id)?.collapsed === false)
 
-  // ======== "Tout archiver" lives in the Today header ========
-  // The header of Today is a row of its own now (the title, then « Ranger » and « Tout archiver » at the right): the old line under it, which shortened when the pointer came, is gone.
+  // ======== "Tout fermer" lives in the Today header ========
+  // The header of Today is a row of its own now (the title, then « Ranger » and « Tout fermer » at the right): the old line under it, which shortened when the pointer came, is gone.
   const headBox = await rect('.today-head')
   const clearBox = await rect('.today-all')
   // Something is pinned here: the 1 px line of the spec (§ 5.1) lies between the pinned part and Today, its margin 4 px on each side, and the header under it is 28 px.
@@ -350,7 +350,7 @@ export async function smokeIsoSidebar(ctx: SmokeContext, check: Check): Promise<
   check('the Today header is a row of the sidebar, 28 px high, under a line of 1 px that ends what is pinned', within(headBox, sidebar) && near(headBox?.h, 28) && !!divider && near(divider.h, 1) && near(divider.w, SIDEBAR_WIDTH - 16 - 8) && divider.y < headBox!.y, `${fmt(headBox)} / ${fmt(divider)}`)
   const todayCount = await evaluate<{ title: string; count: string; bubble: string }>(`(() => { const c = document.querySelector('.today-count'); return { title: document.querySelector('.today-title')?.textContent ?? '', count: c?.querySelector('.today-count-words')?.textContent ?? '', bubble: c?.getAttribute('title') ?? '' } })()`)
   check('it reads « Aujourd’hui » then the count of the tabs of Today, with no folder of Today here to count: no bubble', todayCount.title === 'Aujourd’hui' && todayCount.count === `${todayRows.length} onglets` && todayCount.bubble === '', JSON.stringify(todayCount))
-  check('the current action is the Today header button "Tout archiver", at the right end of that row', !!clearBox && !!headBox && clearBox.x > headBox.x + headBox.w / 2 && clearBox.x + clearBox.w <= headBox.x + headBox.w + 1, `${fmt(clearBox)} in ${fmt(headBox)}`)
+  check('the current action is the Today header button "Tout fermer", at the right end of that row', !!clearBox && !!headBox && clearBox.x > headBox.x + headBox.w / 2 && clearBox.x + clearBox.w <= headBox.x + headBox.w + 1, `${fmt(clearBox)} in ${fmt(headBox)}`)
   check('and there is no legacy per-line or per-header clear button in this runtime', await evaluate<boolean>(`!document.querySelector('.section-divider .space-clear') && !document.querySelector('.space-header .space-clear')`))
   await park()
 

@@ -129,7 +129,7 @@ The reference is [docs/fonctions.md](docs/fonctions.md) (in French): every optio
 - **Split view**, from 2 to 4 pages side by side, also by dragging a tab onto the page.
 - **Glance**: Shift-click a link to preview it without leaving the page. **Mini windows** for the links that come from other applications.
 - **Picture in Picture**, media controls in the sidebar, and captures of a region, of the visible area or of the whole page.
-- A **file library**: downloads, screenshots and exports in one list, to open or show in their folder. It renames, moves and deletes nothing. Screenshots are read from the Pictures/Lucium folder; downloads and exports are those made since launch; what comes from a private window or tab is not added to it during that launch.
+- A **file library**: downloads, screenshots and exports in one list, to open or show in their folder. It renames, moves and deletes nothing. Screenshots are read from the Pictures/Lucium folder; downloads are those of the downloads list, which keeps the last 50 finished ones from one launch to the next (name, place, date and address without what follows “?”, in a file of the profile folder; never from a private window, nor for a profile that keeps no history; “Clear the list” and clearing the history take them out); exports are those made since launch; what comes from a private window or tab is not added to it during that launch.
 - A Settings window (⌘,) with a search that understands your words and presets ([guide to the Settings](docs/reglages.md), in French), keyboard shortcuts you can change, rules that send a site to a space, several windows.
 
 **Pages**
@@ -242,7 +242,7 @@ The interface is in **French**, in **English** or in **Spanish**: it follows the
 | Shortcut | Action |
 |---|---|
 | ⌘T · ⌘L | Command bar (new tab · current address) |
-| ⌘W · ⇧⌘T | Archive the tab · reopen the last closed tab |
+| ⌘W · ⇧⌘T | Close the tab (it goes to the archive) · reopen the last closed tab |
 | ⌘D · ⌘S | Pin or unpin the tab · hide or show the sidebar |
 | ⌥⌘↓ / ⌥⌘↑ · ⌥⌘→ / ⌥⌘← | Next or previous tab · next or previous space |
 | ⌃Tab · ⌃⇧Tab | Tabs in the order of use |
@@ -259,7 +259,7 @@ Five of these commands have a second shortcut, for keyboards where the first can
 
 Every shortcut can be changed in *Settings › Keyboard and mouse › Keyboard shortcuts*. Right-click a tab, a space or a folder for its options. **Command line**: web addresses, one or several, given to the program open each as a link from another application would, whether Lucium is running or not (on a Mac: `open -a Lucium https://example.org https://example.com`, or `/Applications/Lucium.app/Contents/MacOS/Lucium` followed by the addresses). With *Commands by lucium:// address* on (off by default), `--new-window` opens a window and `--private-window` a private one.
 
-To receive the links of other applications, choose *Lucium › Make Default Browser* (from the installed application only). *Lucium › Import from Another Browser…* brings your data over at any time.
+To receive the links of other applications, choose *Lucium › Make Default Browser* (from the installed application only). *File › Import and Export › Import from Another Browser…* brings your data over at any time.
 
 ## Building from the sources
 
@@ -268,7 +268,7 @@ Anyone can build Lucium, with no account of any kind. What you build is the **st
 - **Protected videos do not play.** Netflix and the other services that require the Widevine DRM refuse to play in it. The official build is the **DRM variant**: built on castLabs' Electron, signed through castLabs' service with the maintainer's account, then with the maintainer's Apple Developer ID. Nobody else can produce that build; [docs/drm.md](docs/drm.md) (in French) describes how it is made.
 - **It is not signed with a Developer ID and not notarized.** Built on your Mac, it opens normally. Copied to another Mac, macOS blocks its first launch, because the signature is missing and not because something was detected: open *System Settings › Privacy & Security* and click **Open Anyway** (macOS 15 and later), or Control-click the application and choose **Open** (macOS 14 and earlier).
 - **It does not update itself.** It carries no update address: to update it, pull and build again.
-- **Touch ID for the password vault is unavailable**: the keychain helper needs a provisioning profile of the maintainer's developer team. The vault opens with its passphrase.
+- **Touch ID for the password vault is unavailable**: the keychain helper needs a provisioning profile of the maintainer's developer team. The vault opens with its primary password.
 
 **Prerequisites**
 
@@ -357,7 +357,7 @@ In the official build, yes for Netflix, which is checked before every version. T
 
 ### Can I synchronize my tabs between two Macs?
 
-Yes, with no server and no account. In *Settings › Downloads and files › Synchronization*, “Synchronize my Macs through a folder” (off by default): each Mac writes an encrypted file into the folder you choose and reads the others. By hand too: *Help › Export for Another Mac…* then *Merge from File…*. Both carry spaces, folders, favorites and pinned tabs, nothing else: no history, no passwords, no cookies or sessions, no library bookmarks, no Read later. The folder links four Macs at most. There is no complete copy of a profile: the encrypted export of your data, read with *Help › Restore Data…* on the other Mac, does not contain history, cookies, passwords, the lock, user scripts, your filter lists or your pictures and backgrounds (the export sheet says so). On the new Mac, expect to sign in to sites again; passwords go through their own export from the vault.
+Yes, with no server and no account. In *Settings › Downloads and files › Synchronization*, “Synchronize my Macs through a folder” (off by default): each Mac writes an encrypted file into the folder you choose and reads the others. By hand too: *File › Import and Export › Export for Another Mac…* then *Merge from File…*. Both carry spaces, folders, favorites and pinned tabs, nothing else: no history, no passwords, no cookies or sessions, no library bookmarks, no Read later. The folder links four Macs at most. There is no complete copy of a profile: the encrypted export of your data, read with *File › Import and Export › Restore Data…* on the other Mac, does not contain history, cookies, passwords, the lock, user scripts, your filter lists or your pictures and backgrounds (the export sheet says so). On the new Mac, expect to sign in to sites again; passwords go through their own export from the vault.
 
 ## Known limitations
 

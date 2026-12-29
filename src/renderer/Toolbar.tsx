@@ -7,9 +7,11 @@ import { connectionIcon, toolbarAddress } from '@shared/toolbar'
 import { sameToolbar } from '@shared/row-equality'
 import { defaultToolbarLayout, hasSiteCache, type ToolbarButton, type ToolbarLayout, type ToolbarSlot } from '@shared/toolbar-layout'
 import type { NavCommand } from '@shared/ipc'
+import { platformOf } from '@shared/platform'
 import { addressLabel, saysNotSecure } from '@shared/url'
 import { displayAddress } from '@shared/internal-page'
-import type { ToolbarKeys, ToolbarSuffixes } from '@shared/keybindings'
+import { canBeFavorite, favoriteOfTab, favoriteToggle } from '@shared/favorite-scope'
+import { effectiveAccelerator, formatAccelerator, type ToolbarKeys, type ToolbarSuffixes } from '@shared/keybindings'
 import { api, useSnapshot } from './api'
 import { reportShield, tellShield } from './shield-place'
 import { AppMenuButton } from './AppMenuButton'
@@ -56,8 +58,6 @@ interface ToolbarProps {
   sidebarRight?: boolean
   /** Room kept empty at the start of the bar for the traffic lights, which stay at the window's left edge when the sidebar is at the right. */
   leading?: number
-  /** Setting `tabStateBadges`: a thin line at the foot of the bar while the page loads. Off, the bar draws nothing for it. */
-  badges?: boolean
   /** The keys the tooltips show, as the shortcuts are set now (Réglages › Raccourcis). Absent: tooltips without keys. */
   keys?: ToolbarKeys | undefined
   /** The shortcuts the tooltips say in words after their text, where the capsules cannot draw them (away from macOS, see `toolbarSuffixes`). Absent: none. */
@@ -89,7 +89,7 @@ const armsLongPress = (e: { button: number; ctrlKey: boolean }): boolean => e.bu
  * The bar above the page (the toolbar): navigation on the left, the address in the middle, extensions and page
  * controls on the right. Its height is TOOLBAR_BAR_HEIGHT; the page view sits right below it.
  */
-function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggable, zoomMark = null, sidebarRight = false, leading = 0, badges = false, keys = DEFAULT_KEYS, suffixes = DEFAULT_SUFFIXES, menu = false, underControls = false, moreActions = true, layout: saved = DEFAULT_LAYOUT, arrange = false, updateSaid }: ToolbarProps) {
+function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggable, zoomMark = null, sidebarRight = false, leading = 0, keys = DEFAULT_KEYS, suffixes = DEFAULT_SUFFIXES, menu = false, underControls = false, moreActions = true, layout: saved = DEFAULT_LAYOUT, arrange = false, updateSaid }: ToolbarProps) {
   const act = api()
   // A tooltip with the keys of its command as they are set now; a command the user left without a shortcut shows its text alone.
   // Where the keys do not fit the capsules (away from macOS) the shortcut follows the text in words: « Actualiser (Ctrl+R) ». The label read aloud stays the name alone.
@@ -332,8 +332,10 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
             )}
           </button>
           {!shown('site') && insecure && insecureWords}
-          {/* The zoom of the page when it is not at 100 % (a button that puts it back), then the link glyph: « Copier l'adresse ». Both stay at the right of the field. */}
+          {/* The zoom of the page when it is not at 100 % (a button that puts it back), then the star of the favourites and the link glyph: « Copier l'adresse ». They stay at the right of the field. */}
           {zoomMark && <ZoomMark mark={zoomMark} keys={keys.zoomReset} suffix={suffixes.zoomReset} />}
+          {current && <PasswordKey tabId={current.id} />}
+          {shown('star') && <FavoriteStar current={current} />}
           {shown('link') && (
             <button className="tb-link" aria-label={t('toolbar.copier-l-adresse')} disabled={!current} {...tip(t('toolbar.copier-l-adresse'), 'copyUrl')} onClick={copy}>
               {copied ? (
@@ -370,8 +372,8 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
         {said}
       </p>
       <ToolbarGhost drag={drag} maxY={(rootRef.current?.getBoundingClientRect().bottom ?? 0) - 14} />
-      {/* A line of 2 px under the bar while this page loads: it has no figure to show (the shell knows loading or not), so it moves. Only with the marks of `tabStateBadges` on. */}
-      {badges && current !== undefined && runtime.tabs[current.id]?.loading === true && <div className="tb-progress" role="progressbar" aria-label={t('tab-state.chargement')} />}
+      {/* A line of 2 px under the bar while this page loads: it has no figure to show (the shell knows loading or not), so it moves. Drawn whatever the marks of the rows (`tabStateBadges`) say: it is the only sign of a page on its way once the sidebar is hidden. */}
+      {current !== undefined && runtime.tabs[current.id]?.loading === true && <div className="tb-progress" role="progressbar" aria-label={t('tab-state.chargement')} />}
     </div>
   )
 }
@@ -398,6 +400,36 @@ export function CaptureMark({ by, tabId }: { by: string; tabId: string }) {
         <circle cx="10" cy="10" r="6.500" />
         <circle cx="10" cy="10" r="2.500" fill="currentColor" stroke="none" />
       </svg>
+    </button>
+  )
+}
+
+/**
+ * The star of the address field (board M3): the page on screen is kept as a favourite, a tile of the sidebar, or taken back. Nothing for a page that cannot
+ * be one (a private page, a page of Lucium). It reads the favourites itself: the bar is not drawn again when one changes.
+ */
+function FavoriteStar({ current }: { current: TabItem | undefined }) {
+  const snapshot = useSnapshot()
+  if (!snapshot || snapshot.private === true || !current || !canBeFavorite(current)) return null
+  const { state } = snapshot
+  const platform = platformOf(snapshot.platform)
+  const kept = favoriteOfTab(state, current) !== undefined
+  const keys = effectiveAccelerator('favorite', state.settings.keyBindings, platform)
+  const name = kept ? t('sidebar.retirer-des-favoris') : t('sidebar.ajouter-aux-favoris')
+  return (
+    <button className={`tb-link tb-star${kept ? ' on' : ''}`} aria-label={name} {...tipProps(name, keys ? [formatAccelerator(keys, platform)] : undefined)} onClick={() => void api().dispatch(favoriteToggle(state, current))}>
+      <UiIcon name={kept ? 'star-filled' : 'star'} />
+    </button>
+  )
+}
+
+/** A login typed in this tab waits for an answer (three minutes at most): the key opens « Enregistrer le mot de passe ? », once the notice has gone. */
+function PasswordKey({ tabId }: { tabId: string }) {
+  if (useSnapshot()?.passwordOffer !== tabId) return null
+  const name = t('password-offer.titre-court')
+  return (
+    <button className="tb-link tb-key" aria-label={name} aria-haspopup="dialog" {...tipProps(name)} onClick={(event) => api().openOverlay({ panel: 'passwordoffer', anchor: rectOf(event.currentTarget) })}>
+      <UiIcon name="key" />
     </button>
   )
 }

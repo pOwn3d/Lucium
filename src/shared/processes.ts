@@ -68,7 +68,8 @@ export type RendererHost =
   | { kind: 'surface'; surface: 'window' | 'overlay' | 'floating' | 'tooltip'; window: string }
   /** Another page of the interface: a window of its own (Réglages, the task manager…), a view of ours (a tooltip, the reader, an error page), the developer tools. */
   | { kind: 'app'; page: AppPage }
-  | { kind: 'extension'; name: string }
+  /** `id` and `profileId`: which one it is, when the profile is known: the task manager can reload it or switch it off. */
+  | { kind: 'extension'; name: string; id?: string; profileId?: string }
   /** A page that is not a tab: Glance, a web panel, or one no window of the group accounts for (a private window's, a mini window's…). */
   | { kind: 'page'; page: 'peek' | 'panel' | 'private' | 'other'; window?: string; title?: string }
   /** A frame of another site inside the page of a tab: "Mettre en veille" puts that tab to sleep. */
@@ -165,7 +166,7 @@ function hostLabel(host: Exclude<RendererHost, { kind: 'subframe' }>): string {
  * each tab. Only a process of frames of a single tab carries that tab ("Mettre en veille" puts it to sleep). A process nothing accounts for
  * is a "Processus de rendu", not an "Onglet".
  */
-export function rendererRow(hosts: readonly RendererHost[]): Pick<ProcessRow, 'kind' | 'name' | 'tabId'> {
+export function rendererRow(hosts: readonly RendererHost[]): Pick<ProcessRow, 'kind' | 'name' | 'tabId' | 'extension'> {
   const sorted = [...hosts].sort((a, b) => HOST_ORDER[a.kind] - HOST_ORDER[b.kind])
   const first = sorted[0]
   if (!first) return { kind: 'other', name: t('processes.processus-de-rendu') }
@@ -175,7 +176,11 @@ export function rendererRow(hosts: readonly RendererHost[]): Pick<ProcessRow, 'k
   const distinct = [...new Set(labels)]
   const name = distinct.length > NAMES_MAX ? `${distinct.slice(0, NAMES_MAX).join(' · ')} · …` : distinct.join(' · ')
   const tabIds = new Set(subframes.map((host) => host.tabId))
-  return { kind: KIND_OF_HOST[first.kind], name, ...(first.kind === 'subframe' && tabIds.size === 1 ? { tabId: first.tabId } : {}) }
+  // One extension alone in the process: its buttons act on what the row shows. Two in one process name both and act on neither.
+  const extensions = sorted.filter((host): host is Extract<RendererHost, { kind: 'extension' }> => host.kind === 'extension')
+  const { id, profileId } = extensions[0] ?? {}
+  const extension = first.kind === 'extension' && id !== undefined && profileId !== undefined && extensions.every((host) => host.id === id && host.profileId === profileId) ? { extension: { id, profileId } } : {}
+  return { kind: KIND_OF_HOST[first.kind], name, ...(first.kind === 'subframe' && tabIds.size === 1 ? { tabId: first.tabId } : {}), ...extension }
 }
 
 const KIND: Record<string, 'browser' | 'tab' | 'gpu' | 'utility'> = { Browser: 'browser', Tab: 'tab', GPU: 'gpu', Utility: 'utility' }
@@ -195,7 +200,7 @@ export function processRows(raw: readonly RawProcess[], pages: ReadonlyMap<numbe
   return raw
     .map((p): ProcessRow => {
       const kind = KIND[p.type] ?? 'other'
-      const named: Pick<ProcessRow, 'kind' | 'name' | 'tabId'> =
+      const named: Pick<ProcessRow, 'kind' | 'name' | 'tabId' | 'extension'> =
         kind !== 'tab' ? { kind, name: LABEL[kind] } : pages.has(p.pid) ? { kind, name: pages.get(p.pid)! } : rendererRow(hosts.get(p.pid) ?? [])
       return {
         pid: p.pid,

@@ -732,6 +732,8 @@
       "edge": "top"
     },
     "annotateBarHintSeen": false,
+    "sidebarKeyNoticeSeen": false,
+    "favoritesHintSeen": false,
     "archiveNoticeSeen": false,
     "floatingVideoPlace": null,
     "discoverTip": true,

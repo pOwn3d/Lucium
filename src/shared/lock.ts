@@ -35,7 +35,7 @@ export function lockPhraseProblem(phrase: unknown): string | null {
   if (typeof phrase !== 'string') return t('lock.la-phrase-du-verrou-est-invalide')
   if ([...phrase.normalize('NFKC')].length < LOCK_PHRASE_MIN) return t('lock.la-phrase-du-verrou-doit-faire-au-moins-lock', { LOCK_PHRASE_MIN })
   if (phrase.length > LOCK_PHRASE_MAX) return t('lock.la-phrase-du-verrou-est-trop-longue')
-  if (isTrivialPhrase(phrase)) return t('passwords.la-phrase-est-trop-courante')
+  if (isTrivialPhrase(phrase)) return t('lock-settings.code-trop-courant')
   return null
 }
 
@@ -169,7 +169,7 @@ export function redactSnapshotForLock<T extends SnapshotExtras>(snapshot: T, vie
   if (!view) return snapshot
   if (view.appLocked) {
     // THE GUARD of what the lock screen is told: nothing but the skeleton of the state and the lock itself.
-    const rest = withoutKeys(snapshot, ['webPanel', 'windows', 'windowName', 'foreignDrag', 'scrollSyncedSplits', 'reloadRun', 'deadTabs', 'spaceTabs', 'tabCard', 'tabCardDismissed'])
+    const rest = withoutKeys(snapshot, ['webPanel', 'passwordOffer', 'windows', 'windowName', 'foreignDrag', 'scrollSyncedSplits', 'reloadRun', 'deadTabs', 'spaceTabs', 'tabCard', 'tabCardDismissed'])
     return { ...rest, extensions: [], downloads: [], find: null, peek: null, sidePanel: null, toast: null }
   }
   snapshot = withShownDeadTabs(snapshot)
@@ -452,7 +452,8 @@ export function newFolderRefusal(spaceId: string, lockedSpaces: readonly string[
 }
 
 /** Whether a panel is the editor of a locked space (its name and icon, or its theme): it would only collect changes that are refused. */
-export function editsLockedSpace(request: { panel: string; spaceId?: unknown }, lockedSpaces: readonly string[]): boolean {
+export function editsLockedSpace(request: { panel: string; spaceId?: unknown; remove?: unknown }, lockedSpaces: readonly string[]): boolean {
+  if (request.panel === 'spaces') return typeof request.remove === 'string' && lockedSpaces.includes(request.remove)
   return (request.panel === 'space' || request.panel === 'theme') && typeof request.spaceId === 'string' && lockedSpaces.includes(request.spaceId)
 }
 

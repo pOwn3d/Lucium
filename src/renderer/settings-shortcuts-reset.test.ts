@@ -175,3 +175,22 @@ describe('the menu « Plus d’actions », with the keyboard', () => {
     expect(document.activeElement).toBe(opener)
   })
 })
+
+describe('« Comme les autres navigateurs »', () => {
+  it('takes the keys in one click, says so, and « Annuler » gives back what was there', async () => {
+    const { container, update, redraw } = pane(CHOSEN)
+    await click(button(container, t('settings-shortcuts.utiliser-ces-raccourcis')))
+    const taken = update.mock.lastCall![0].keyBindings!
+    expect(taken).toMatchObject({ ...CHOSEN, savePage: 'CmdOrCtrl+S', favorite: 'CmdOrCtrl+D' })
+    redraw(taken)
+    expect(container.querySelector('.shortcuts-notice')!.textContent).toContain(t('settings-shortcuts.comme-les-autres-fait'))
+    await click(button(container.querySelector('.shortcuts-notice')!, t('menu.annuler')))
+    expect(update).toHaveBeenLastCalledWith({ keyBindings: CHOSEN })
+  })
+
+  it('gives the keys of Lucium back from the same place', async () => {
+    const { container, update } = pane({ ...CHOSEN, savePage: 'CmdOrCtrl+S', toggleSidebar: 'CmdOrCtrl+Shift+S', favorite: 'CmdOrCtrl+D', pin: '' })
+    await click(button(container, t('settings-shortcuts.revenir-a-lucium')))
+    expect(update).toHaveBeenLastCalledWith({ keyBindings: CHOSEN })
+  })
+})

@@ -9,6 +9,7 @@ import { useWindowScheme } from './card-scheme'
 import { DrawnMenuSurface } from './DrawnMenuSurface'
 import type { DrawnMenuMessage } from '@shared/page-menu'
 import { lockDocumentDrops } from './surface'
+import './roles.css'
 import './forced-colors.css'
 import './drawn-menu.css'
 

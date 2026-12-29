@@ -1,5 +1,5 @@
 // « Renommer » of a folder runs a script in the interface window, the one that holds `window.lucium`. The id of the folder can come from a space
-// file somebody else wrote (Espaces › Importer un espace…): whatever it holds, it stays a value inside that script and never becomes code.
+// file somebody else wrote (Fichier › Importer et exporter › Importer un espace…): whatever it holds, it stays a value inside that script and never becomes code.
 
 import { createContext, runInContext } from 'node:vm'
 import { describe, expect, it, vi } from 'vitest'

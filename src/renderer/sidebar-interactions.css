@@ -65,4 +65,8 @@
   display: grid; grid-template-columns: 1fr; place-items: center; height: 36px; margin: 10px 8px 8px; border-radius: var(--r-moyen);
   border: 1.5px dashed var(--sb-dim); color: var(--sb-dim); font-size: var(--t-texte); font-weight: var(--w-regular);
 }
+/* At rest the strip only informs: thinner than while a tab is dragged. */
+.sidebar .favorites.empty-drop.hint { grid-template-columns: minmax(0, 1fr) auto; height: auto; padding: 6px 4px 6px 10px; border-width: 1px; font-size: var(--t-etiquette); line-height: 16px; }
+.favorites-hint-close { width: 24px; height: 24px; display: grid; place-items: center; border-radius: var(--r-petit); color: var(--sb-dim); }
+.favorites-hint-close:hover { background: var(--survol); color: var(--sb-text); }
 .sidebar .favorites.empty-drop.drop-inside { background: var(--row-active); border-color: var(--text-on-space); color: var(--text-on-space); }

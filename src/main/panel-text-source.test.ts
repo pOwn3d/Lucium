@@ -39,7 +39,7 @@ const KEPT: ReadonlyArray<readonly [file: string, text: string | RegExp, why: st
   ['JsonPanel.tsx', /^CmdOrCtrl\+[AC]$/, 'keys in the accelerator notation, drawn for the system by formatAccelerator'],
   ['ProxyEditor.tsx', 'socks5://127.0.0.1:1080', 'a sample address'],
   ['DiscoverDemo.tsx', 'page.md', 'a file name drawn in a demo scene, not a word of the interface'],
-  ['littlearc.tsx', /^la(-[a-z-]+)?( …| la-[a-z-]+)?$/, 'class names of the small window']
+  ['littlearc.tsx', /^la(-[a-z-]+)?( …| la-[a-z-]+| themed)?$/, 'class names of the small window']
 ]
 
 const kept = (file: string, text: string): boolean => KEPT.some(([name, match]) => name === file && (typeof match === 'string' ? match === text : match.test(text)))

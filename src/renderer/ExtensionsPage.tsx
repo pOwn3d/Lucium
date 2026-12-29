@@ -433,7 +433,7 @@ export function ExtensionCard({ row, dev, busy, own, act, onDetails, onClearJour
         <button className="tk-btn" aria-describedby={nameId} onClick={onDetails}>
           {t('extpage.details')}
         </button>
-        <button className="tk-btn quiet xp-remove" aria-describedby={nameId} disabled={busy} title={removal.title} onClick={() => void act(removal.request)}>
+        <button className="tk-btn quiet danger xp-remove" aria-describedby={nameId} disabled={busy} title={removal.title} onClick={() => void act(removal.request)}>
           {t('extpage.supprimer')}
         </button>
         {hasJournal && (

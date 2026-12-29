@@ -130,18 +130,16 @@ describe('what a card does', () => {
 
   it('closes its tab with its button and keeps the panel open, naming the tab that went', () => {
     show()
-    click(cards()[1]!.querySelector('.tg-act:not(.tg-close)'))
+    click(cards()[1]!.querySelector('.tg-close'))
     expect(calls('dispatch')).toEqual([[{ type: 'tab/archive', id: 'mail' }]])
     expect(calls('closeOverlay')).toEqual([])
-    expect(host.querySelector('[role="status"]')?.textContent).toContain(frenchSpaces('« Courrier » archivé'))
-    expect(cards()[1]!.querySelector('.tg-act:not(.tg-close)')?.getAttribute('aria-label')).toBe(frenchSpaces('Archiver l’onglet « Courrier »'))
+    expect(host.querySelector('[role="status"]')?.textContent).toContain(frenchSpaces('« Courrier » fermé, rangé dans l’archive'))
+    expect(cards()[1]!.querySelector('.tg-close')?.getAttribute('aria-label')).toBe(frenchSpaces('Fermer l’onglet « Courrier »'))
   })
 
-  it('drops a tab with « Fermer » without archiving it, and only puts a pinned one to sleep', () => {
+  it('has one button to close, which only puts a pinned tab to sleep', () => {
     show()
-    click(cards()[1]!.querySelector('.tg-close'))
-    expect(calls('dispatch')).toEqual([[{ type: 'tab/close', id: 'mail' }]])
-    holder.asked = []
+    expect(cards()[1]!.querySelectorAll('.tg-act')).toHaveLength(1)
     show({}, { pinned: true })
     click(cards()[0]!.querySelector('.tg-close'))
     expect(calls('dispatch')).toEqual([[{ type: 'tab/close', id: 'docs' }]])
@@ -155,10 +153,10 @@ describe('what a card does', () => {
     expect(calls('dispatch')).toEqual([[{ type: 'tab/archive', id: 'docs' }], [{ type: 'tab/archive', id: 'mail' }]])
   })
 
-  it('closes without archiving with ⌘W on a card', () => {
+  it('closes with ⌘W on a card as with the cross: the tab goes to the archive', () => {
     show()
     key(cards()[1]!.querySelector('.tg-go')!, 'w', { metaKey: true })
-    expect(calls('dispatch')).toEqual([[{ type: 'tab/close', id: 'mail' }]])
+    expect(calls('dispatch')).toEqual([[{ type: 'tab/archive', id: 'mail' }]])
   })
 
   it('puts a pinned tab to sleep from its card, without archiving it, and says so', () => {

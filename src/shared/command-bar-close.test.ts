@@ -1,4 +1,4 @@
-// « Archiver l'onglet » in the command bar: found by the words a person types to close, and no command is offered for letters scattered in its name.
+// « Fermer l'onglet » in the command bar: found by the words a person types to close, and no command is offered for letters scattered in its name.
 
 import { afterEach, describe, expect, it } from 'vitest'
 import { actionToDispatch, rankCandidates } from './command-bar'

@@ -385,7 +385,7 @@ describe('permissionSheet', () => {
   it('names the site without its scheme and what it wants, with the two answers and a word on the answer not being kept', () => {
     const sheet = permissionSheet('https://meet.google.com', 'media')
     expect(sheet.message).toBe('meet.google.com souhaite utiliser votre caméra ou votre micro.')
-    expect(sheet.deny).toBe('Refuser')
+    expect(sheet.deny).toBe('Bloquer')
     expect(sheet.allow).toBe('Autoriser')
     expect(sheet.detail).toContain('n’est pas mémorisé')
   })

@@ -37,7 +37,7 @@ describe('the sheet of the data of a more recent version', () => {
     expect(sheet!.querySelector('.lu-sheet-head .lu-gravity.attention')).not.toBeNull()
     expect(text()).toContain('Ces données viennent de Lucium 1.1.21')
     expect(text()).toContain('Vous ouvrez la version 1.1.20. Elle peut ne pas garder ce qu’elle ne connaît pas.')
-    expect(text()).toContain('Une copie complète a été faite avant tout changement. Pour la retrouver : Aide › Restaurer les données.')
+    expect(text()).toContain('Une copie complète a été faite avant tout changement. Pour la retrouver : Fichier › Importer et exporter › Restaurer les données.')
     expect(mounted.container.querySelector('.lu-banner.info')).not.toBeNull()
   })
 

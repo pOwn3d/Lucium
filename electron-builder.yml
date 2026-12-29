@@ -354,6 +354,23 @@ linux:
   synopsis: Web browser with a vertical sidebar and spaces, built on Chromium
   maintainer: Lucium contributors <contact@lucium.app>
   vendor: Lucium contributors
+  # The right click on the icon of the launcher, the counterpart of the menu of the Dock (macOS) and of the taskbar (Windows, main/shell/taskbar-tasks.ts). The
+  # switch is read by src/shared/launch-flags.ts. The command is the one the packages install (/opt/Lucium/lucium, in the PATH as `lucium`).
+  # electron-builder writes the sections of the actions but not the key that lists them.
+  desktop:
+    entry:
+      Actions: new-window;new-private-window;
+    desktopActions:
+      new-window:
+        Name: New Window
+        Name[fr]: Nouvelle fenêtre
+        Name[es]: Nueva ventana
+        Exec: lucium --launcher-window=new
+      new-private-window:
+        Name: New Private Window
+        Name[fr]: Nouvelle fenêtre privée
+        Name[es]: Nueva ventana privada
+        Exec: lucium --launcher-window=private
   # What makes the launcher offer Lucium as a web browser (xdg-settings); the %U argument is added by electron-builder.
   mimeTypes:
     - x-scheme-handler/http

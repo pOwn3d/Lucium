@@ -8,10 +8,10 @@ export type ToolbarSlot = (typeof TOOLBAR_SLOTS)[number]
 export const MOVABLE_SLOTS = ['reload', 'purge', 'downloads', 'extensions', 'capture', 'split', 'reader', 'floating', 'translate', 'annotate', 'share'] as const satisfies readonly ToolbarSlot[]
 
 /**
- * The buttons the person can hide. `sidebar` follows the side of the sidebar; `site` and `link` stay in the field of the address: they are hidden, never moved.
+ * The buttons the person can hide. `sidebar` follows the side of the sidebar; `site`, `star` and `link` stay in the field of the address: they are hidden, never moved.
  * The menus, the arrows, the address and the security marks (private, not secure, sound capture) are not here: nothing takes them away.
  */
-export const HIDEABLE_BUTTONS = ['sidebar', 'reload', 'purge', 'link', 'site', 'extensions', 'capture', 'downloads', 'split', 'reader', 'floating', 'translate', 'annotate', 'share'] as const
+export const HIDEABLE_BUTTONS = ['sidebar', 'reload', 'purge', 'star', 'link', 'site', 'extensions', 'capture', 'downloads', 'split', 'reader', 'floating', 'translate', 'annotate', 'share'] as const
 export type ToolbarButton = (typeof HIDEABLE_BUTTONS)[number]
 
 export interface ToolbarLayout {
@@ -75,5 +75,5 @@ export function showButton(layout: ToolbarLayout, button: ToolbarButton, shown: 
 export const isDefaultToolbarLayout = (layout: ToolbarLayout): boolean =>
   layout.hidden.length === HIDDEN_BY_DEFAULT.length && HIDDEN_BY_DEFAULT.every((button) => layout.hidden.includes(button)) && layout.order.every((slot, index) => slot === TOOLBAR_SLOTS[index])
 
-/** Whether « Vider le cache et recharger » has a site to act on: a page of the web, never a page of the application, a file or nothing. */
+/** Whether « Vider le cache du site et actualiser » has a site to act on: a page of the web, never a page of the application, a file or nothing. */
 export const hasSiteCache = (url: string): boolean => /^https?:\/\//i.test(url) && URL.canParse(url)

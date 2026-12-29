@@ -7,7 +7,7 @@ import { AUTO_CLEAR_SECONDS, DEFAULT_AUTO_CLEAR_SECONDS, type AutoClear } from '
 import { macKeysFor } from '@shared/key-words'
 import { opensMenu } from '@shared/menu-key'
 import { formatAcceleratorFor, type PlatformId } from '@shared/platform'
-import { BAR_POPOVERS, LASER_STYLES, type BarPopover, PAGE_CLEAR_ALL_PRESS, PAGE_CLEAR_PRESS, PAGE_SHORTCUT, pageKeyAction, type BarDrag, type LaserStyle, type PageBrush, type PageEdit, type PageMode } from '@shared/page-annotate'
+import { BAR_POPOVERS, LASER_STYLES, type BarPopover, PAGE_CLEAR_ALL_PRESS, PAGE_CLEAR_PRESS, pageShortcut, pageKeyAction, type BarDrag, type LaserStyle, type PageBrush, type PageEdit, type PageMode } from '@shared/page-annotate'
 
 /** The looks of the laser, by name (the dot in the selector shows each one). */
 export const LASER_LABEL: Record<LaserStyle, () => string> = {
@@ -66,7 +66,7 @@ const pressed = (mac: string): string =>
   macKeysFor(mac, system(), { shift: t('platform.maj'), enter: t('platform.entree'), backspace: t('platform.retour-arriere'), delete: t('platform.suppr'), space: t('platform.espace') })
 
 /** The keys of the Cursor button: ⌥⌘P, « Ctrl+Alt+P » away from macOS. */
-export const cursorKeys = (): string => formatAcceleratorFor(PAGE_SHORTCUT, system())
+export const cursorKeys = (): string => formatAcceleratorFor(pageShortcut(system()), system())
 
 /** The entries of the menu of the timer: off, then each delay; the value in use is checked, the default one of the code is tagged. */
 export function autoClearChoices(current: AutoClear): { value: AutoClear; label: string; tag: string; checked: boolean }[] {

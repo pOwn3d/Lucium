@@ -6,7 +6,9 @@ import type { OverlayRequest } from '@shared/ipc'
 import type { DownloadInfo } from '@shared/model'
 import { visibleTabIds } from '@shared/window-selection'
 import { FileOffers } from './file-offer'
-import { activeProfileId, profileDownloadDir } from '@shared/profiles'
+import { activeProfileId, profileDownloadDir, profileRecordsHistory } from '@shared/profiles'
+import { downloadsAfterForgetting, type DownloadErasure } from '@shared/download-history'
+import { downloadHistory } from '../download-history-store'
 import { activeTab } from '@shared/sidebar'
 import { logPage } from '@shared/url'
 import { downloadUi } from './download-ui'
@@ -168,6 +170,26 @@ export abstract class BrowserDownloads extends BrowserPanels {
     this.leader.downloads = this.leader.downloads.filter((d) => d.id !== id)
     // A row the user removes is not coming back: its record on disk, and its partial file, go too (nothing happens for a row without a record).
     this.engine.forgetSavedDownload(id)
+    this.keepDownloads()
+    this.publish()
+  }
+
+  /** The finished downloads are written for the next launch (download-history-store.ts); a private window leads a group of its own and keeps none. */
+  protected keepDownloads(now = false): void {
+    const { leader } = this
+    if (leader.isPrivate()) return
+    const { settings } = leader.store.get()
+    downloadHistory().save(leader.downloads, (profileId) => profileRecordsHistory(settings, profileId), now)
+  }
+
+  /** An erasure of the history takes the finished downloads it covers, off the list and out of the file at once. The files stay where they are. */
+  protected forgetDownloads(what: DownloadErasure): void {
+    const { leader } = this
+    if (leader.isPrivate()) return
+    const left = downloadsAfterForgetting(leader.downloads, what)
+    if (left === leader.downloads) return
+    leader.downloads = [...left]
+    this.keepDownloads(true)
     this.publish()
   }
 
@@ -435,7 +457,7 @@ export abstract class BrowserDownloads extends BrowserPanels {
 
   /** Whether the floating sidebar is currently slid over the page. Exposed for the engine smoke test. */
   isFloatingSidebarShown(): boolean {
-    return this.floatVisible && !this.store.get().settings.sidebarVisible
+    return this.floatVisible && this.sidebarFloats()
   }
 
   /** Tab ids attached to the window right now (more than one in a split view). */

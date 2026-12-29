@@ -38,6 +38,7 @@ import {
   fillVerdict,
   hostLabel,
   phraseProblem,
+  type CaptureAnswer,
   type CaptureView,
   type PagePasswords,
   type PasswordReply,
@@ -84,11 +85,13 @@ export interface PasswordWindow {
   isPrivate(): boolean
   target(): PasswordTarget | null
   /** Shows a notice; answers its id when the window has ids for its notices. */
-  toast(message: string, action?: { label: string; run: () => void }, durationMs?: number): number | void
+  toast(message: string, action?: { label: string; run: () => void; second?: { label: string; run: () => void } }, durationMs?: number): number | void
   /** Takes the notice with this id away if it still shows (a later notice is left alone). */
   dismissToast?(id: number): void
   /** Opens the panel "Mots de passe…" in this window. */
   openPanel(): void
+  /** The login offered to this window came or went: the key of the address field follows. */
+  offerChanged?(): void
 }
 
 /** The file dialogs and the disk, as the main process has them. Paths come from dialogs of the main process, never from the interface. */
@@ -144,6 +147,10 @@ interface Pending {
   timer: NodeJS.Timeout
   /** The notice that offered to save it: it goes away with the login, whichever way that ends. */
   toast?: number
+  /** The tab whose form it was: its address field shows the key. */
+  tabId?: string
+  /** « Déverrouiller et enregistrer » was clicked: the login is written as soon as the vault opens. */
+  saveOnOpening?: true
 }
 
 /** How long the toast that offers to save stays, and the least time between two offers of one window. */
@@ -328,7 +335,7 @@ export class PasswordService {
       case 'fill-active':
         return this.fillActive(window)
       case 'capture':
-        return request.op === 'confirm' ? this.confirmCapture(window, request.offer) : request.op === 'never' ? this.neverOffer(window, request.offer) : this.dismissCapture(window, request.offer)
+        return this.answerCapture(request.op, request.offer, window)
       case 'import-csv':
         return this.importCsv(window, files)
       case 'export':
@@ -371,7 +378,7 @@ export class PasswordService {
     // A record left by a vault that is gone (its file deleted by hand) belongs to another key: it does not carry over to a new vault.
     if (this.deps.keychain?.enabled()) await this.forgetTouchId('a new vault was made')
     this.arm()
-    return this.reply(window, true, t('pwd.coffre-cree-et-deverrouille'))
+    return this.opened(window, t('pwd.coffre-cree-et-deverrouille'))
   }
 
   /** `previous`: the vault no longer opens, and the person asked for the copy of before its last change. */
@@ -397,7 +404,7 @@ export class PasswordService {
       this.checking = false
     }
     this.arm()
-    return this.reply(window, true, restored ? t('pwd.copie-precedente-remise') : this.unlockedMessage())
+    return this.opened(window, restored ? t('pwd.copie-precedente-remise') : this.unlockedMessage())
   }
 
   private async setAside(window: PasswordWindow): Promise<PasswordReply> {
@@ -492,7 +499,21 @@ export class PasswordService {
       this.touching = false
     }
     this.arm()
-    return this.reply(window, true, this.unlockedMessage())
+    return this.opened(window, this.unlockedMessage())
+  }
+
+  /** The vault has just opened: the login the person asked to save by opening it is written now. What could not be written stays on offer in the panel. */
+  private async opened(window: PasswordWindow, message: string): Promise<PasswordReply> {
+    const seen = this.pending.get(window)
+    if (!seen?.saveOnOpening) return this.reply(window, true, message)
+    delete seen.saveOnOpening
+    if (this.deps.vault.captureKind(seen) === 'same') {
+      this.forgetCapture(window)
+      return this.reply(window, true, message)
+    }
+    const saved = await this.confirmCapture(window, seen.offer)
+    // The vault is open whatever became of the login: the panel lets go of the phrase.
+    return this.reply(window, true, `${message} ${saved.message ?? ''}`.trim())
   }
 
   /** What an opening says: the logins this version left out are counted, so that the user knows a copy of the file was kept. */
@@ -961,6 +982,12 @@ export class PasswordService {
     clearTimeout(seen.timer)
     this.pending.delete(window)
     if (seen.toast !== undefined) window.dismissToast?.(seen.toast)
+    window.offerChanged?.()
+  }
+
+  /** The tab whose address field shows the key: the one a login on offer was typed in. Neither the site nor the name is told. */
+  offeredTab(window: PasswordWindow): string | undefined {
+    return this.on() ? this.pending.get(window)?.tabId : undefined
   }
 
   /**
@@ -968,7 +995,7 @@ export class PasswordService {
    * browser holds for that frame; the page does not name its own origin. The login is kept in memory and offered by a notice: nothing is
    * written until the user answers in the panel.
    */
-  submitted(window: PasswordWindow, from: { privateTab: boolean; frameUrl: string; untrustedCertificate?: boolean }, submission: Submission): void {
+  submitted(window: PasswordWindow, from: { tabId?: string; privateTab: boolean; frameUrl: string; untrustedCertificate?: boolean }, submission: Submission): void {
     if (!this.on() || window.isPrivate() || from.privateTab) return
     // A form sent over a certificate that was let through: what was typed may have gone to someone else, and is not offered to the vault under the site's name.
     if (cameOverUntrustedCertificate(from.frameUrl, from.untrustedCertificate)) return
@@ -981,15 +1008,44 @@ export class PasswordService {
     const last = this.lastOffer.get(window)
     if (last !== undefined && at - last < OFFER_GAP_MS) return
     this.lastOffer.set(window, at)
-    if (this.deps.vault.isUnlocked() && this.deps.vault.captureKind({ origin, ...submission }) === 'same') return
+    const unlocked = this.deps.vault.isUnlocked()
+    const kind = unlocked ? this.deps.vault.captureKind({ origin, ...submission }) : 'new'
+    if (kind === 'same') return
     this.forgetCapture(window)
     const timer = setTimeout(() => this.forgetCapture(window), PASSWORD_LIMITS.captureTtlMs)
     timer.unref?.()
-    const seen: Pending = { window, origin, username: submission.username, password: submission.password, offer: ++this.offers, timer }
+    const seen: Pending = { window, origin, username: submission.username, password: submission.password, offer: ++this.offers, timer, ...(from.tabId === undefined ? {} : { tabId: from.tabId }) }
     this.pending.set(window, seen)
-    // The notice names the site and nothing of the login.
-    const id = window.toast(t('pwd.enregistrer-le-mot-de-passe-pour-host', { host: hostLabel(origin) }), { label: t('pwd.enregistrer'), run: () => window.openPanel() }, OFFER_TOAST_MS)
+    window.offerChanged?.()
+    // The notice names the site and nothing of the login. Its buttons answer for this very login: one that came since is not theirs.
+    const { offer } = seen
+    const label = !unlocked ? t(this.deps.vault.exists() ? 'pwd.deverrouiller-et-enregistrer' : 'pwd.enregistrer') : kind === 'update' ? t('passwords-panel.mettre-a-jour') : t('passwords-panel.enregistrer')
+    const id = window.toast(
+      t(kind === 'update' ? 'pwd.mettre-a-jour-le-mot-de-passe-pour-host' : 'pwd.enregistrer-le-mot-de-passe-pour-host', { host: hostLabel(origin) }),
+      { label, run: () => void this.answerCapture('save', offer, window), second: { label: t('pwd.jamais-pour-ce-site'), run: () => void this.answerCapture('refuse', offer, window) } },
+      OFFER_TOAST_MS
+    )
     if (typeof id === 'number') seen.toast = id
+  }
+
+  /**
+   * The answer to an offer. `confirm`, `never` and `dismiss` are the panel's, which shows the reply; `save` and `refuse` are those of the notice and of
+   * the popover of the key, which are gone once clicked: a notice says what came of it. `save` with the vault closed opens the panel, and the login is
+   * written once the vault opens.
+   */
+  private async answerCapture(op: CaptureAnswer, offer: number, window: PasswordWindow): Promise<PasswordReply> {
+    if (op === 'dismiss') return this.dismissCapture(window, offer)
+    if (op === 'confirm') return this.confirmCapture(window, offer)
+    if (op === 'never') return this.neverOffer(window, offer)
+    const seen = this.pending.get(window)
+    if (op === 'save' && seen?.offer === offer && !this.deps.vault.isUnlocked()) {
+      seen.saveOnOpening = true
+      window.openPanel()
+      return this.reply(window, true)
+    }
+    const reply = op === 'save' ? await this.confirmCapture(window, offer) : this.neverOffer(window, offer)
+    if (reply.message) window.toast(reply.message)
+    return reply
   }
 
   private async confirmCapture(window: PasswordWindow, offer: number): Promise<PasswordReply> {

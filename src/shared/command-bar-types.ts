@@ -7,6 +7,7 @@ import type { ChromePage } from './chrome-pages'
 
 export type CommandAction =
   | 'pin-toggle'
+  | 'favorite-toggle'
   | 'toggle-sidebar'
   | 'clear-today'
   | 'close-tab'
@@ -72,7 +73,7 @@ export type CommandAction =
   | 'bookmarks-list'
   | 'live-folder-new'
   | 'open-as-app'
-  /** « Bibliothèque de fichiers » : downloads, captures and exports in one read-only panel. Never in a private window. */
+  /** « Fichiers » : downloads, captures and exports in one read-only panel. Never in a private window. */
   | 'file-library'
   /** "Rechercher un onglet…": the bar becomes the "Onglets" mode, over the tabs of every space. Only while the function `tabSearch` is on. */
   | 'search-tabs'

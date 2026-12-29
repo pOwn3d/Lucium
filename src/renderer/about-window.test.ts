@@ -25,6 +25,6 @@ describe('the About window', () => {
     expect(html).toContain('© 2026 les contributeurs de Lucium — un projet de ConsilioWeb')
     for (const row of ABOUT_ROWS) expect(html).toContain(`aria-label="${row.label} (${row.detail})"`)
     // Nothing to copy before the main process has answered.
-    expect(html).toMatch(/<button type="button" class="about-btn about-copy" disabled=""/)
+    expect(html).toMatch(/<button type="button" class="lu lu-btn secondary" aria-disabled="true" data-action="copy"/)
   })
 })

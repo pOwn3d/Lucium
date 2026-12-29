@@ -11,7 +11,7 @@ import { isBookmarkUrl } from '@shared/bookmarks'
 import { groupLabels, groupSummary, markdownLinks } from '@shared/selection'
 import { activeTab, sidebarOrder, splitFor } from '@shared/sidebar'
 import { spaceGlyph } from '@shared/space-icon'
-import { favoritesOfSpace } from '@shared/favorite-scope'
+import { favoritesOfSpace, favoriteToggle } from '@shared/favorite-scope'
 import { tabStep } from '@shared/tab-step'
 import { menuCloseAction } from '@shared/tab-close'
 import { NEW_WINDOW } from '@shared/window-move'
@@ -100,16 +100,15 @@ function selectionMenuItems(tabs: TabItem[], browser: Browser, store: StateStore
       block(
         t('ctx.bloc-archiver-et-fermer'),
         [
-          entry('archive', {
-            label: labels.archive,
-            enabled: summary.archivable > 0,
+          // The Today tabs leave together, so that one « Annuler » brings them all back (the notice is the browser's own); a pinned one is put to sleep. A
+          // page the user typed in is asked first.
+          entry('close', {
+            label: labels.close,
             click: () => {
-              // The notice with "Annuler" is the browser's own (it follows every action that archives several tabs).
-              browser.dispatch({ type: 'tabs/archive-many', ids })
+              for (const tab of tabs) if (tab.pinned) browser.closeByUser(menuCloseAction(tab))
+              if (summary.archivable > 0) browser.closeTogetherByUser(tabs.filter((tab) => !tab.pinned).map((tab) => tab.id))
             }
-          }),
-          // A Today tab is closed, a pinned one put to sleep: the same action does either.
-          entry('close', { label: labels.close, click: () => tabs.forEach((tab) => browser.closeByUser(menuCloseAction(tab))) })
+          })
         ],
         true
       )
@@ -162,7 +161,7 @@ export function tabMenuItems(target: Extract<MenuTarget, { kind: 'tab' }>, brows
   // A page on screen cannot be put to sleep. A pinned tab already has its own "Mettre en veille" (it is also its close).
   const sleepItems: Item[] = [
     ...(tab.pinned
-      ? [forCard('sleep', entry('sleep', { label: t('ctx.mettre-en-veille'), ...key('closeTab'), click: () => browser.closeByUser({ type: 'tab/close', id: tab.id }) }))]
+      ? [forCard('sleep', entry('sleep', { label: t('ctx.mettre-en-veille'), click: () => browser.closeByUser({ type: 'tab/close', id: tab.id }) }))]
       : [forCard('sleep', entry('sleep', { label: t('ctx.mettre-en-veille'), enabled: sleepState !== 'asleep' && !shown, click: () => void browser.sleepNow(tab.id) }))]),
     // A frozen tab is thawed where it is (not shown, not reloaded), as the button on its row does.
     sleepState === 'frozen'
@@ -266,7 +265,7 @@ export function tabMenuItems(target: Extract<MenuTarget, { kind: 'tab' }>, brows
     browser.isPrivate() || tab.private === true || clearHostOfUrl(tab.url) === null
       ? []
       : ([{ label: t('ctx.effacer-les-donnees-du-site-a-la-fermeture'), type: 'checkbox', checked: erasedAtClose, click: act({ type: 'siteclear/site', site: tab.url, on: !erasedAtClose, tabId: tab.id }) }] satisfies Item[])
-  // The blocks of MENUS.md § 1.1 (Ouvrir, Copier et partager, Organiser, Personnaliser, Archiver et fermer), twelve entries at most on the first level; the rest is
+  // The blocks of MENUS.md § 1.1 (Ouvrir, Copier et partager, Organiser, Personnaliser, Fermer), twelve entries at most on the first level; the rest is
   // in « Plus » (setting them so adds or takes away no entry).
   const first: Block[] = [
     block(t('ctx.bloc-ouvrir'), open),
@@ -284,7 +283,8 @@ export function tabMenuItems(target: Extract<MenuTarget, { kind: 'tab' }>, brows
       ...(leftAnchor ? [entry('reload', { label: t('sidebar.revenir-a-l-adresse-epinglee'), click: act({ type: 'tab/back-to-anchor', id: tab.id }) })] : []),
       entry('star', {
         label: isFavorite ? t('sidebar.retirer-des-favoris') : t('sidebar.ajouter-aux-favoris'),
-        click: act(isFavorite ? { type: 'favorite/remove', id: isFavorite.id } : { type: 'favorite/add', url: tab.url, title: tab.title, faviconUrl: tab.faviconUrl, spaceId: tab.spaceId })
+        ...key('favorite'),
+        click: act(favoriteToggle(state, tab))
       }),
       ...(otherSpaces.length > 0
         ? [
@@ -302,10 +302,9 @@ export function tabMenuItems(target: Extract<MenuTarget, { kind: 'tab' }>, brows
     block(
       t('ctx.bloc-archiver-et-fermer'),
       [
-        ...(tab.pinned ? [] : [forCard('archive', firstLevel(entry('archive', { label: t('menu.archiver-l-onglet'), ...key('closeTab'), click: () => browser.closeByUser({ type: 'tab/archive', id: tab.id }) })))]),
-        // On the first level of the drawn menu, even when it is cut to twelve (SPEC § 17: to be judged with use).
+        // One entry, « Fermer l’onglet », the word of ⌘W everywhere (docs/glossaire.md): a Today tab goes to the archive, a pinned one stays pinned and sleeps. On the first level of the drawn menu, even when it is cut to twelve (SPEC § 17: to be judged with use).
         // Not red: closing can be undone (⇧⌘T, the archive). `--danger` is for what destroys without return (spec § 20.4).
-        forCard('close', firstLevel(entry('close', { label: t('ctx.fermer-l-onglet'), click: () => browser.closeByUser(menuCloseAction(tab)) }))),
+        forCard('close', firstLevel(entry('close', { label: t('ctx.fermer-l-onglet'), ...key('closeTab'), click: () => browser.closeByUser(menuCloseAction(tab)) }))),
         ...(tab.pinned ? [] : [closeOthers])
       ],
       true
@@ -355,6 +354,6 @@ export function tabMenuItems(target: Extract<MenuTarget, { kind: 'tab' }>, brows
     ]),
     block('', [...(archiveSubmenu.length > 0 ? [keepSubmenu(entry('archive', { label: t('ctx.archiver'), submenu: archiveSubmenu }))] : []), ...eraseAtClose])
   ]
-  // Over twelve, the entries of the split view that are not in its group, then the sound and « Fermer les autres onglets du jour », go into « Plus » first.
+  // Over twelve, the entries of the split view that are not in its group, then the sound and « Fermer les autres onglets d’Aujourd’hui », go into « Plus » first.
   return template(withMore(first, more, [...(split ? [splitAdd, duplicate] : []), ...(tab.pinned ? [] : [closeOthers]), ...captured, ...soundEntry]), context)
 }

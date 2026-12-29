@@ -195,9 +195,9 @@ describe('the addresses of the subpages', () => {
     }
   })
 
-  it('keep their old meaning for the groups that moved: #protection/permissions opens the remembered permissions, #keyboard/shortcuts the editor', async () => {
+  it('keep their old meaning for the groups that moved: #protection/permissions opens « Autorisations des sites », #keyboard/shortcuts the editor', async () => {
     const permissions = await open('#protection/permissions')
-    expect(heading(permissions)?.textContent).toBe('Autorisations mémorisées')
+    expect(heading(permissions)?.textContent).toBe('Autorisations des sites')
     expect(permissions.querySelector('main #permissions')).not.toBeNull()
     mounted!.unmount()
     const shortcuts = await open('#navigation/shortcuts')

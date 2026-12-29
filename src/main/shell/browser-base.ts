@@ -6,6 +6,7 @@ import { uiFactor } from '@shared/ui-scale'
 // in one another. The class is cut into layers by responsibility (docs/architecture.md): each layer extends the one below it and adds
 // methods only, so every field is set up here, in the order it always was.
 
+import type { DownloadErasure } from '@shared/download-history'
 import type { TabCardHost } from './tab-card-host'
 import type { PhonePreview } from '@shared/phone-preview'
 import type { ThemePreview } from '@shared/theme-preview'
@@ -33,7 +34,7 @@ import { BlankTabWatch } from './blank-tab-watch'
 import { UnreadWatch } from './unread-watch'
 import type { DockBadge } from './dock-badge'
 import type { NamedWindow } from '@shared/window-names'
-import { NO_WINDOW_SIDEBAR, sidebarPlacement, narrowWindowSidebar, type SidebarPlacement, type WindowSidebar } from '@shared/window-sidebar'
+import { NO_WINDOW_SIDEBAR, columnFromWidth, sidebarPlacement, narrowWindowSidebar, type SidebarPlacement, type WindowSidebar } from '@shared/window-sidebar'
 import { SidebarTrace, sidebarFacts, type SidebarFacts } from './sidebar-trace'
 import { blockingService } from '../blocking'
 import { BlockerCss } from './blocker-css'
@@ -432,6 +433,10 @@ export abstract class BrowserBase {
   protected followedFullscreen = false
   protected runtime: RuntimeState = { tabs: {}, canGoBack: false, canGoForward: false }
   protected downloads: DownloadInfo[] = []
+  /** The notice of a closed tab was shown in this session (browser-actions.ts): it is not repeated at each ⌘W. Public for the engine checks, which ask for it again. */
+  closeNoticeShown = false
+  /** The removal an « Annuler » of « Ajouté aux favoris » asked for, which says nothing more. */
+  protected quietFavorite: Action | null = null
   /** The files opened without keeping that were already handed to their application: a download reports its end once, but the guard is cheap. */
   protected readonly openedTemporary = new Set<string>()
   /** The rows the user removed while their download was alive (an interrupted one that is cancelled for it): the last word of such a download does not bring the row back. */
@@ -884,8 +889,24 @@ export abstract class BrowserBase {
 
   /** This window's choice as its width lets it apply (window-sidebar.ts `narrowWindowSidebar`). */
   protected drawnSidebarChoice(): WindowSidebar {
+    return narrowWindowSidebar(this.sidebarChoice, this.cssWidth())
+  }
+
+  /** The width of the window in the pixels of the interface; 0 when it is not known (closed). */
+  private cssWidth(): number {
     const bounds = this.win.isDestroyed() ? undefined : this.win.getContentBounds?.()
-    return narrowWindowSidebar(this.sidebarChoice, bounds ? bounds.width / uiFactor(this.store.get().settings.uiScale) : 0)
+    return bounds ? bounds.width / uiFactor(this.store.get().settings.uiScale) : 0
+  }
+
+  /** The window is too narrow for the full sidebar this person chose: « Déplier » slides it over the page. */
+  protected sidebarNarrowed(): boolean {
+    const { settings } = this.store.get()
+    return settings.sidebarVisible && this.sidebarChoice.docked !== true && columnFromWidth(settings, this.sidebarChoice, this.cssWidth())
+  }
+
+  /** Whether the full sidebar may slide over the page: it is hidden, or the window has no room for it. */
+  protected sidebarFloats(): boolean {
+    return !this.store.get().settings.sidebarVisible || this.sidebarNarrowed()
   }
 
   /** The journal of the changes of this window's sidebar and of the touches of its edge (sidebar-trace.ts: the report « Signaler un problème » carries it). */
@@ -942,6 +963,7 @@ export abstract class BrowserBase {
   protected abstract leaveHtmlFullscreen(tabId: string): Promise<void>
   abstract dispatch(action: Action): void
   abstract closeByUser(action: TabCloseByUser): void
+  abstract closeTogetherByUser(ids: readonly string[]): void
   protected abstract endCycle(commit: boolean): void
   protected abstract ensurePage(tab: TabItem): Page
   abstract evaluateInPage(js: string): Promise<unknown>
@@ -955,6 +977,8 @@ export abstract class BrowserBase {
   /** Loads a folder of extension in every profile (browser-downloads.ts); the sentence of the first failure, or null when it loaded. */
   protected abstract loadExtensionFolder(folder: string): Promise<string | null>
   protected abstract noteDownload(download: DownloadInfo, sourcePageId: string | undefined): void
+  /** An erasure of the history takes the finished downloads it covers off the list (browser-downloads.ts). */
+  protected abstract forgetDownloads(what: DownloadErasure): void
   protected abstract noteProfileUsed(profileId: string | undefined): void
   abstract openOverlay(request: OverlayRequest): void
   /** The mini window of a whole page (browser-media.ts), for the toolbar's button (browser-commands.ts). */

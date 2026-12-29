@@ -32,6 +32,7 @@ export function candidateHint(candidate: Candidate): string {
 /** The command of the keyboard shortcuts (keybindings.ts) a command of the bar is the same thing as: its key is shown with it, as the user set it. */
 const ACTION_SHORTCUT: Partial<Record<CommandAction, string>> = {
   'pin-toggle': 'pin',
+  'favorite-toggle': 'favorite',
   'toggle-sidebar': 'toggleSidebar',
   'clear-today': 'clearToday',
   'close-tab': 'closeTab',
