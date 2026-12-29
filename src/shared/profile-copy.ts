@@ -60,6 +60,8 @@ const LEFT_OUT = new Set([
   'ScriptCache',
   // The offline copies of « Lire plus tard »: the text of pages, which must go when its entry goes. A copy of the profile would keep it.
   'read-later-copies',
+  // The copies of the icons of sites (engine/site-icon-store.ts): each names a site, and an erasure must reach them.
+  'Site Icons',
   'blob_storage',
   'Crashpad',
   'SingletonLock',

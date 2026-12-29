@@ -28,8 +28,8 @@ export const SITE_DATA_SETTINGS_REQUEST = { panel: 'settings', pane: 'protection
 /** What the sheet reads of the settings. */
 export type SheetSettings = Pick<Settings, 'siteDataTypes' | 'siteDataSubdomains' | 'siteDataReload' | 'siteDataAutoClose' | 'siteDataHttp'>
 
-/** The types the sheet offers: every one, but the history in a private window, which keeps none. */
-export const offeredSiteDataTypes = (isPrivate: boolean): SiteDataType[] => SITE_DATA_TYPES.filter((type) => !(isPrivate && type === 'history'))
+/** The types the sheet offers: every one, but in a private window the history and the settings of the site, which it keeps none of. */
+export const offeredSiteDataTypes = (isPrivate: boolean): SiteDataType[] => SITE_DATA_TYPES.filter((type) => !(isPrivate && (type === 'history' || type === 'siteSettings')))
 
 /** The choices of the sheet, as it opens and as the user changes them. */
 export interface SheetChoices {

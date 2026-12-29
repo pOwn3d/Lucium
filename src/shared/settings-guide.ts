@@ -299,9 +299,9 @@ export const GUIDE_QUESTIONS: readonly GuideQuestion[] = [
     topic: 'guide.pistage-sujet',
     title: 'guide.pistage',
     answers: [
-      { id: 'rien', label: 'guide.pistage-rien', effect: 'guide.pistage-rien-effet', patch: { sendGpc: false, stripTrackingParams: false, stripCopiedLinks: false, reduceFingerprint: false, blockPings: false, trimReferer: false } },
-      { id: 'adresses', label: 'guide.pistage-adresses', effect: 'guide.pistage-adresses-effet', patch: { sendGpc: true, stripTrackingParams: true, stripCopiedLinks: true, reduceFingerprint: false, blockPings: false, trimReferer: false }, recommended: true },
-      { id: 'empreinte', label: 'guide.pistage-empreinte', effect: 'guide.pistage-empreinte-effet', patch: { sendGpc: true, stripTrackingParams: true, stripCopiedLinks: true, reduceFingerprint: true, blockPings: true, trimReferer: true } }
+      { id: 'rien', label: 'guide.pistage-rien', effect: 'guide.pistage-rien-effet', patch: { blockThirdPartyCookies: false, sendGpc: false, stripTrackingParams: false, stripCopiedLinks: false, reduceFingerprint: false, blockPings: false, trimReferer: false } },
+      { id: 'adresses', label: 'guide.pistage-adresses', effect: 'guide.pistage-adresses-effet', patch: { blockThirdPartyCookies: true, sendGpc: true, stripTrackingParams: true, stripCopiedLinks: true, reduceFingerprint: false, blockPings: false, trimReferer: false }, recommended: true },
+      { id: 'empreinte', label: 'guide.pistage-empreinte', effect: 'guide.pistage-empreinte-effet', patch: { blockThirdPartyCookies: true, sendGpc: true, stripTrackingParams: true, stripCopiedLinks: true, reduceFingerprint: true, blockPings: true, trimReferer: true } }
     ]
   },
   {
@@ -515,6 +515,7 @@ export const GUIDE_ROWS: Readonly<Record<string, GuideRow>> = {
   blockMode: { label: 'blocking-settings.mode-de-blocage', keys: ['blockMode'], show: choice({ standard: () => t('blocking-settings.standard'), strict: () => t('blocking-settings.strict') }) },
   blockCosmetic: flag('blocking-settings.masquer-les-encarts-publicitaires-dans-les', 'blockCosmetic'),
   blockScriptlets: flag('guard-settings.scriptlets-et-regles-etendues-du-bloqueur', 'blockScriptlets'),
+  blockThirdPartyCookies: flag('privacy-settings.bloquer-les-cookies-tiers', 'blockThirdPartyCookies'),
   sendGpc: flag('privacy-settings.envoyer-le-signal-global-privacy-control', 'sendGpc'),
   stripTrackingParams: flag('privacy-settings.retirer-les-parametres-de-suivi-des-adresses', 'stripTrackingParams'),
   stripCopiedLinks: flag('privacy-extra-settings.retirer-les-parametres-de-suivi-des-liens-copies', 'stripCopiedLinks'),

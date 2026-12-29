@@ -24,17 +24,14 @@ import {
   DROP_WATCH,
   DROP_WITNESS,
   dropVerdict,
-  hostHeaderOf,
   LISTENED_EVENT,
   LISTENED_PATH,
   LISTENER_OWNER,
   LISTENER_SPY,
   listenedCookieOf,
   LONGEST_PAUSE_MS,
-  modelHitsVerdict,
   ownerKept,
   pauseVerdict,
-  plainAddress,
   sharedWorkerScript,
   sharedWorkerVerdict,
   SLOW_ADDRESS_PATH,
@@ -636,28 +633,6 @@ describe('the checks of corrections no engine had seen', () => {
       expect(broken.held).toBe(false)
       expect(broken.detail).toMatch(/^the file is not JSON \(.+\): \{"version":1/)
       expect(strictHostsFile(JSON.stringify({ version: 1, hosts: [{ host: 'strict.example', until: 1, includeSubDomains: true }] }), 'strict.example')).toMatchObject({ held: false, inClear: true })
-    })
-  })
-
-  describe('Ollama of the local network named by a .local name', () => {
-    const hit = (local: string, host: string, path = '/api/tags', method = 'GET') => ({ method, path, host, local })
-
-    it('passes a request that came to a private address of this Mac and names it as its Host', () => {
-      expect(modelHitsVerdict([hit('::ffff:192.168.1.20', '192.168.1.20:4000')], 'GET', '/api/tags', 4000)).toMatchObject({ ok: true })
-      expect(modelHitsVerdict([hit('fd12:3456::1', '[fd12:3456::1]:4000')], 'GET', '/api/tags', 4000)).toMatchObject({ ok: true })
-    })
-
-    it('is red when the name went to the network as it is (no resolution by the main process), when the loopback got it, and when nothing came', () => {
-      expect(modelHitsVerdict([hit('::ffff:192.168.1.20', 'my-mac.local:4000')], 'GET', '/api/tags', 4000).ok).toBe(false)
-      expect(modelHitsVerdict([hit('::ffff:127.0.0.1', '127.0.0.1:4000')], 'GET', '/api/tags', 4000).ok).toBe(false)
-      expect(modelHitsVerdict([hit('::ffff:192.168.1.20', '192.168.1.20:4000', '/api/tags')], 'POST', '/api/generate', 4000)).toMatchObject({ ok: false, detail: expect.stringContaining('never got') })
-    })
-
-    it('writes an address as the resolver and URL do', () => {
-      expect(plainAddress('::ffff:10.0.0.2')).toBe('10.0.0.2')
-      expect(plainAddress('FD00::1')).toBe('fd00::1')
-      expect(hostHeaderOf('10.0.0.2', 80)).toBe('10.0.0.2:80')
-      expect(hostHeaderOf('fd00::1', 80)).toBe('[fd00::1]:80')
     })
   })
 })

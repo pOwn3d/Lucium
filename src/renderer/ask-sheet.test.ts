@@ -84,14 +84,14 @@ describe('the dialog of the pages with input not sent', () => {
 })
 
 describe('the sheet of « Effacer les données de navigation »', () => {
-  const scope = { scope: 'profile' as const, label: 'Profil', note: 'Profil « A » seulement.', pages: { hour: 3, today: 9, week: 40, all: 214 }, cookieSites: 12, cacheBytes: 2048 }
+  const scope = { scope: 'profile' as const, label: 'Profil', note: 'Profil « A » seulement.', pages: { hour: 3, today: 9, week: 40, all: 214 }, cookieSites: 12, cacheBytes: 2048, settingSites: 4 }
   const sheet: AskSheetRequest = { id: 'ask-3', name: 'clear-all', tone: 'destroy', icon: 'trash', title: 'Effacer les données de navigation ?', lines: [], bullets: false, buttons: ['Effacer', 'Annuler'], cancelId: 1, defaultId: 1, clear: { scopes: [scope] } }
   const boxes = (root: ParentNode) => [...root.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')]
 
-  it('starts on « Annuler », with the three boxes ticked and their quantities', () => {
+  it('starts on « Annuler », with every box ticked and their quantities', () => {
     const { root, button } = open(sheet)
     expect(document.activeElement).toBe(button('cancel'))
-    expect(boxes(root).map((box) => box.checked)).toEqual([true, true, true])
+    expect(boxes(root).map((box) => box.checked)).toEqual([true, true, true, true])
     expect(root.textContent).toContain('214')
     expect(root.textContent).toContain('12')
   })
@@ -99,14 +99,14 @@ describe('the sheet of « Effacer les données de navigation »', () => {
   it('sends the choice with « Effacer »', async () => {
     const { button } = open(sheet)
     await click(button('confirm'))
-    expect(answerAsk).toHaveBeenCalledWith('ask-3', 0, false, { scope: 'profile', period: 'all', history: true, siteData: true, cache: true })
+    expect(answerAsk).toHaveBeenCalledWith('ask-3', 0, false, { scope: 'profile', period: 'all', history: true, siteData: true, cache: true, siteSettings: true })
   })
 
   it('sends what is left ticked, not everything', async () => {
     const { root, button } = open(sheet)
     await click(boxes(root)[0]!)
     await click(button('confirm'))
-    expect(answerAsk).toHaveBeenCalledWith('ask-3', 0, false, { scope: 'profile', period: 'all', history: false, siteData: true, cache: true })
+    expect(answerAsk).toHaveBeenCalledWith('ask-3', 0, false, { scope: 'profile', period: 'all', history: false, siteData: true, cache: true, siteSettings: true })
   })
 
   it('cannot erase nothing', async () => {
@@ -115,5 +115,12 @@ describe('the sheet of « Effacer les données de navigation »', () => {
     expect(button('confirm').getAttribute('aria-disabled')).toBe('true')
     await click(button('confirm'))
     expect(answerAsk).not.toHaveBeenCalled()
+  })
+
+  it('does not offer the settings of the sites where the erasure leaves them, and does not ask for them', async () => {
+    const { root, button } = open({ ...sheet, clear: { scopes: [{ ...scope, settingSites: null }] } })
+    expect(boxes(root)).toHaveLength(3)
+    await click(button('confirm'))
+    expect(answerAsk).toHaveBeenCalledWith('ask-3', 0, false, { scope: 'profile', period: 'all', history: true, siteData: true, cache: true, siteSettings: false })
   })
 })

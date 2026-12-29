@@ -346,7 +346,7 @@ function mergeSettings(savedOrNot: unknown): Settings {
   // profile like `settings: {}` does. Only a first launch, which reads no file (`freshState`), starts at « Renforcée ».
   const saved = isRecord(savedOrNot) ? savedOrNot : {}
   // The same goes for the baseline the Settings compare the protection with: a file that does not name it is an existing profile's, whose own default was Standard.
-  const merged = { ...defaultSettings(), ...PROTECTION_OF_EARLIER_PROFILES, refuseCookieBanners: false, cookieBannerBaseline: 'hide', safeBrowsing: false, safeBrowsingBaseline: 'off', protectionBaseline: PROTECTION_BASELINE_OF_EARLIER_PROFILES, ...saved }
+  const merged = { ...defaultSettings(), ...PROTECTION_OF_EARLIER_PROFILES, refuseCookieBanners: false, cookieBannerBaseline: 'hide', thirdPartyCookieBaseline: 'accept', safeBrowsing: false, safeBrowsingBaseline: 'off', siteDataKeepRecents: true, protectionBaseline: PROTECTION_BASELINE_OF_EARLIER_PROFILES, ...saved }
   // The configuration of Ollama, field by field: wrong kinds and numbers out of bounds get their default, an address that is not one of this Mac is dropped.
   merged.ollamaConfig = cleanOllamaConfig(merged.ollamaConfig)
   // The summary once could be made by an online provider. A file that named one gets the summary switched off: the local model is never
@@ -393,7 +393,7 @@ function cleanSavedSiteSearches(saved: SiteSearch[] | undefined): SiteSearch[] {
 }
 
 /**
- * One of the four settings of « Renforcée » that is not a flag (a damaged or hand-edited file, a bad patch) is off, as it was before « Renforcée »
+ * One of the five settings of « Renforcée » that is not a flag (a damaged or hand-edited file, a bad patch) is off, as it was before « Renforcée »
  * became the default: a damaged value never switches a protection on (privacy.ts), nor puts the default of a new profile in place of the user's.
  * The baseline of the protection is « renforcee » only when it says so: any other word, or none, is the earlier profile's.
  */
@@ -404,8 +404,9 @@ function withProtectionRepaired(input: Settings): Settings {
   // A damaged choice between refusing and hiding hides: in doubt, nothing is clicked in a page.
   const refuse = raw['refuseCookieBanners'] === true
   const refusalBaseline = raw['cookieBannerBaseline'] === 'refuse' ? 'refuse' : 'hide'
+  const cookieBaseline = raw['thirdPartyCookieBaseline'] === 'block' ? 'block' : 'accept'
   const safeBaseline = raw['safeBrowsingBaseline'] === 'on' ? 'on' : 'off'
-  return damaged.length === 0 && raw['safeBrowsingBaseline'] === safeBaseline && raw['protectionBaseline'] === baseline && raw['refuseCookieBanners'] === refuse && raw['cookieBannerBaseline'] === refusalBaseline ? input : { ...input, ...Object.fromEntries(damaged.map((key) => [key, PROTECTION_OF_EARLIER_PROFILES[key]])), refuseCookieBanners: refuse, cookieBannerBaseline: refusalBaseline, safeBrowsingBaseline: safeBaseline, protectionBaseline: baseline }
+  return damaged.length === 0 && raw['safeBrowsingBaseline'] === safeBaseline && raw['protectionBaseline'] === baseline && raw['refuseCookieBanners'] === refuse && raw['cookieBannerBaseline'] === refusalBaseline && raw['thirdPartyCookieBaseline'] === cookieBaseline ? input : { ...input, ...Object.fromEntries(damaged.map((key) => [key, PROTECTION_OF_EARLIER_PROFILES[key]])), refuseCookieBanners: refuse, cookieBannerBaseline: refusalBaseline, thirdPartyCookieBaseline: cookieBaseline, safeBrowsingBaseline: safeBaseline, protectionBaseline: baseline }
 }
 
 export function clampSettings(input: Settings): Settings {
@@ -430,7 +431,8 @@ export function clampSettings(input: Settings): Settings {
     toolbarLayout: cleanToolbarLayout(settings.toolbarLayout),
     ...normalizeSiteDataPrefs(settings),
     siteDataAnimation: cleanSiteDataAnimation(settings.siteDataAnimation),
-    siteDataRecents: cleanSiteDataRecents(settings.siteDataRecents),
+    // Switched off, the list is let go of, whoever writes it.
+    siteDataRecents: settings.siteDataKeepRecents ? cleanSiteDataRecents(settings.siteDataRecents) : [],
     searchDiscoverySeen: cleanSearchDiscoverySeen(settings.searchDiscoverySeen),
     discoverTipDay: cleanDiscoverDay(settings.discoverTipDay),
     discoverPath: cleanDiscoverPath(settings.discoverPath),

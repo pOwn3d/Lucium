@@ -7,7 +7,7 @@ import type { MenuItemConstructorOptions } from 'electron'
 import { activeTab } from '@shared/sidebar'
 import { isReadLaterUrl } from '@shared/read-later'
 import { isBookmarkUrl } from '@shared/bookmarks'
-import { summaryAvailable, summaryGreyed } from '@shared/ollama'
+import { summaryAvailable } from '@shared/ollama'
 import { PAGE_TOGGLE_SHORTCUT } from '@shared/page-annotate'
 import { favoritesOfSpace } from '@shared/favorite-scope'
 import { NEW_NOTE_REQUEST } from '@shared/notes'
@@ -29,11 +29,9 @@ export function pageMenu({ browser, store, actions, options, state, platform, ac
   // The favourite of the page on screen, in the profile of its space (the same rule as the right click of a tab).
   const favorite = tabNow && options.private !== true ? favoritesOfSpace(state(), tabNow.spaceId).find((f) => f.url === tabNow.url) : undefined
   const remindersOn = options.private !== true && state().settings.tabReminders
-  // Optional: the page summary. Its entries are hidden while the model is not ready (shared/ollama.ts `summaryAvailable`). With Ollama on this
-  // Mac the page text stays here, so a private or a guest window has them too; with Ollama on another computer it has none.
-  const summaryOn = summaryAvailable(state().settings, options.private === true)
-  // In a normal window the menu is one for all its tabs: for a private tab on screen whose text would leave the Mac, the entries are greyed out.
-  const onSummary = { enabled: tabNow !== undefined && !summaryGreyed(state().settings, tabNow.private === true) }
+  // Optional: the page summary. Its entries are hidden while the model is not ready (shared/ollama.ts `summaryAvailable`). The page text stays on
+  // this computer, so a private or a guest window has them too.
+  const summaryOn = summaryAvailable(state().settings)
   return {
     label: t('menu.page'),
     submenu: [
@@ -81,9 +79,9 @@ export function pageMenu({ browser, store, actions, options, state, platform, ac
         label: t('menu.resumer'),
         visible: summaryOn,
         submenu: [
-          { label: t('menu.resumer-court'), ...onSummary, click: () => browser.openSummaryTab('short') },
-          { label: t('menu.resumer-la-page'), ...onSummary, click: () => browser.openSummaryTab('normal') },
-          { label: t('menu.resumer-detaille'), ...onSummary, click: () => browser.openSummaryTab('long') }
+          { label: t('menu.resumer-court'), ...onTab, click: () => browser.openSummaryTab('short') },
+          { label: t('menu.resumer-la-page'), ...onTab, click: () => browser.openSummaryTab('normal') },
+          { label: t('menu.resumer-detaille'), ...onTab, click: () => browser.openSummaryTab('long') }
         ]
       },
       { type: 'separator' },

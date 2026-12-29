@@ -1327,6 +1327,7 @@ export const NOT_OPTIONAL_SETTINGS: Partial<Record<BooleanSettingKey | 'blockTra
   siteDataConfirm: 'option de « Effacer les données du site » (Réglages › Vie privée et sécurité) : une question de plus avant d’effacer, rien ne tourne',
   siteDataAutoClose: 'mémoire des cases du panneau « Effacer les données du site », pas une fonction',
   siteDataNotify: 'option de « Effacer les données du site » (Réglages › Vie privée et sécurité) : une notification après un effacement sans le panneau, rien ne tourne',
+  siteDataKeepRecents: 'option de « Effacer les données du site » (Réglages › Vie privée et sécurité) : retenir les sites effacés, rien ne tourne',
   welcomeDone: 'mémoire de l\'ancienne feuille de bienvenue, pas une fonction',
   showMenuBar: 'Linux : affichage de la barre des menus dans la fenêtre, pas une fonction',
   windowsMenuBar: 'Windows : affichage de la barre des menus dans la fenêtre, pas une fonction',

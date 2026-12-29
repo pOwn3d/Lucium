@@ -69,7 +69,11 @@ export function askSheetAnswer(content: AskSheetContent, response: unknown, chec
   if (typeof response !== 'number' || !Number.isInteger(response) || response < 0 || response >= content.buttons.length) return null
   const answer = { response, checked: content.check !== undefined && checked === true }
   if (!content.clear || response === content.cancelId) return answer
-  const picked = cleanClearChoice(choice, content.clear.scopes.map((scope) => scope.scope))
+  const picked = cleanClearChoice(
+    choice,
+    content.clear.scopes.map((scope) => scope.scope),
+    content.clear.scopes.filter((scope) => scope.settingSites !== null).map((scope) => scope.scope)
+  )
   return picked && { ...answer, choice: picked }
 }
 

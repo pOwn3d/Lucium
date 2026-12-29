@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import { strictTransportHosts } from './strict-transport'
 import { STRICT_TRANSPORT_FILE, strictTransportStore } from './strict-transport-store'
-import { SITE_DATA_TYPES, type EngineSiteDataType } from '@shared/site-data'
+import { ENGINE_SITE_DATA_TYPES } from '@shared/site-data'
 import { assertWebOrigins, clearInterfaceIcons, clearInterfaceTraces, countSiteCookies, eraseSiteData, profileExtensionOrigins, type InterfaceSessionLike, type SessionLike, type StorageHostLister } from './site-data'
 import { t } from '@shared/i18n'
 
@@ -42,7 +42,7 @@ function fakeSession(cookies: Cookie[] = [], fail: Partial<Record<string, string
   return { ses, calls }
 }
 
-const ALL_ENGINE_TYPES = SITE_DATA_TYPES.filter((t): t is EngineSiteDataType => t !== 'sessionStorage' && t !== 'history')
+const ALL_ENGINE_TYPES = [...ENGINE_SITE_DATA_TYPES]
 const request = (over: Partial<Parameters<typeof eraseSiteData>[1]> = {}) => ({
   origins: ['https://example.com', 'http://example.com'],
   host: 'example.com',

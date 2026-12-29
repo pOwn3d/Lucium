@@ -16,43 +16,23 @@ describe('where a summary goes', () => {
   it('nowhere on a new profile', () => {
     expect(defaultSettings().aiSummary).toBe(false)
     expect(defaultSettings().ollamaConfig.enabled).toBe(false)
-    expect(summaryDestination(defaultSettings())).toEqual({ kind: 'off' })
+    expect(summaryDestination(defaultSettings())).toEqual('off')
     expect(summaryAvailable(defaultSettings())).toBe(false)
     expect(summaryAvailable({ ...defaultSettings(), aiSummary: true })).toBe(false)
   })
 
   it('to this Mac with Ollama on at a local address', () => {
-    expect(summaryDestination(settings({ ollama: { enabled: true } }))).toEqual({ kind: 'local' })
+    expect(summaryDestination(settings({ ollama: { enabled: true } }))).toEqual('local')
     expect(summaryAvailable(settings({ ollama: { enabled: true } }))).toBe(true)
     expect(summaryAvailable(settings({ ollama: { enabled: true, url: 'http://127.0.0.1:8080' } }))).toBe(true)
   })
 
-  // Guard: a public host or a name of the internet is never a place the page goes to; the menus do not offer the summary.
-  it('never to a public host or to a name that is not a .local one', () => {
-    for (const url of ['http://8.8.8.8:11434', 'https://ollama.exemple.fr', 'http://localhost.evil.com:11434', 'http://box.lan:11434']) {
-      expect(summaryDestination(settings({ ollama: { enabled: true, url } })), url).toEqual({ kind: 'none' })
+  // Guard: another computer is never a place the page goes to, on the local network or not; the menus do not offer the summary.
+  it('never to another computer', () => {
+    for (const url of ['http://8.8.8.8:11434', 'https://ollama.exemple.fr', 'http://localhost.evil.com:11434', 'http://box.lan:11434', 'http://192.168.1.20:11434', 'https://100.64.0.1', 'http://mon-mac.local:11434']) {
+      expect(summaryDestination(settings({ ollama: { enabled: true, url } })), url).toBe('none')
       expect(summaryAvailable(settings({ ollama: { enabled: true, url } })), url).toBe(false)
     }
-  })
-
-  // A .local name is another computer, never this Mac: the sentence of the settings and the guard of the private pages follow from it.
-  it('to a computer of the local network named by a .local name or by an address of the shared range, never taken for this Mac', () => {
-    expect(summaryDestination(settings({ ollama: { enabled: true, url: 'http://mon-mac.local:11434' } }))).toEqual({ kind: 'network', host: 'mon-mac.local:11434', clear: true })
-    expect(summaryDestination(settings({ ollama: { enabled: true, url: 'https://100.64.0.1' } }))).toEqual({ kind: 'network', host: '100.64.0.1', clear: false })
-    expect(summaryAvailable(settings({ ollama: { enabled: true, url: 'http://mon-mac.local:11434' } }))).toBe(true)
-    expect(summaryAvailable(settings({ ollama: { enabled: true, url: 'http://mon-mac.local:11434' } }), true)).toBe(false)
-  })
-
-  it('to a computer of the local network with its private address, which is named, and said to be reached in clear over http', () => {
-    expect(summaryDestination(settings({ ollama: { enabled: true, url: 'http://192.168.1.20:11434' } }))).toEqual({ kind: 'network', host: '192.168.1.20:11434', clear: true })
-    expect(summaryDestination(settings({ ollama: { enabled: true, url: 'https://10.0.0.5' } }))).toEqual({ kind: 'network', host: '10.0.0.5', clear: false })
-    expect(summaryAvailable(settings({ ollama: { enabled: true, url: 'http://192.168.1.20:11434' } }))).toBe(true)
-  })
-
-  // Guard: the text of a private page never leaves the Mac.
-  it('never to another computer for a private page, which Ollama on this Mac still summarizes', () => {
-    expect(summaryAvailable(settings({ ollama: { enabled: true, url: 'http://192.168.1.20:11434' } }), true)).toBe(false)
-    expect(summaryAvailable(settings({ ollama: { enabled: true } }), true)).toBe(true)
   })
 
   it('nowhere while the summary is switched off, whatever is ready', () => {
@@ -71,11 +51,6 @@ describe('the configuration of a saved file', () => {
     expect(cleanOllamaConfig({ ...DEFAULT_OLLAMA_CONFIG, enabled: true, url: 'http://127.0.0.1:8080' })).toMatchObject({ enabled: true, url: 'http://127.0.0.1:8080' })
     // A file from before the address existed: the switch is kept, the address is the default one.
     expect(cleanOllamaConfig({ enabled: true, model: 'phi4' })).toMatchObject({ enabled: true, url: DEFAULT_OLLAMA_CONFIG.url, model: 'phi4' })
-  })
-
-  it('keeps a private address of the local network and its switch', () => {
-    const network = 'http://192.168.1.20:11434'
-    expect(cleanOllamaConfig({ ...DEFAULT_OLLAMA_CONFIG, enabled: true, url: network })).toEqual({ ...DEFAULT_OLLAMA_CONFIG, enabled: true, url: network })
   })
 
   // A file that names a public host (written by hand, or by a version that let any computer be named): its address is not kept, and Ollama is off until the user turns it on.

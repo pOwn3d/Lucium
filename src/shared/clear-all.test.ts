@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { CLEAR_ALL_KEEP_MAX, CLEAR_ALL_STORAGE_TYPES, clearAllChoices, clearAllPrompt, identityActions, cleanClearAllKeep, keptOrigins, profilesToClear, spareKept } from './clear-all'
-import { setLanguage } from './i18n'
+import { setLanguage, t } from './i18n'
 import { frenchSpaces } from './french-typography'
 import { createInitialState, reduce, type Action } from './sidebar'
 import type { CookieEntry } from './cookies'
@@ -98,9 +98,14 @@ describe('the confirmation', () => {
       expect(detail).toContain('L’archive des onglets fermés est effacée')
       expect(detail).toContain('ces copies ne pourront plus les restaurer')
     }
-    // Only the plain erasure leaves tabs open: it alone says what stays.
-    expect(clearAllPrompt(single, 'default', 'everything').detail).toContain('les réglages propres à un site')
-    expect(identity.detail).not.toContain('les réglages propres à un site')
+  })
+
+  it('says what becomes of the settings of the sites: they go with the only profile, they stay for the others', () => {
+    for (const kind of ['everything', 'identity'] as const) {
+      expect(clearAllPrompt(single, 'default', kind).detail).toContain(t('clear-all.reglages-des-sites-effaces'))
+      expect(clearAllPrompt(sparing(single, ['a.org']), 'default', kind).detail).toContain(t('clear-all.reglages-des-sites-effaces-sauf'))
+      expect(clearAllPrompt(several, 'travail', kind).detail).toContain(t('clear-all.ce-qui-reste'))
+    }
   })
 })
 

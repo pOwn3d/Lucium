@@ -249,7 +249,7 @@ export async function smokeClearData2(ctx: SmokeContext, check: Check): Promise<
     // What is checked is the answer, not how long it takes: the first erasing of a run was seen past the usual 10 s on the Windows runner.
     check('Effacer answers with one card per site, in the order of the tags', await waitFor(async () => (await cards()).length === 2, 45_000), JSON.stringify(await cards()))
     const answered = await cards()
-    check('each card names its site and scores every operation (9/9: the eight types and the licences of protected video)', answered.map((c) => c.host).join() === [A, B].join() && answered.every((c) => c.score === `${SITE_DATA_TYPES.length + 1}/${SITE_DATA_TYPES.length + 1}`), JSON.stringify(answered.map((c) => [c.host, c.score])))
+    check('each card names its site and scores every operation (every type of the sheet and the licences of protected video)', answered.map((c) => c.host).join() === [A, B].join() && answered.every((c) => c.score === `${SITE_DATA_TYPES.length + 1}/${SITE_DATA_TYPES.length + 1}`), JSON.stringify(answered.map((c) => [c.host, c.score])))
     check('and has one successful line per type, and one for the licences', answered.every((c) => c.lines.length === SITE_DATA_TYPES.length + 1 && c.lines.every((l) => l.startsWith('true:')) && c.lines.at(-1) === 'true:Licences de vidéo protégée'), JSON.stringify(answered[0]?.lines))
     check('the banner says everything was cleared', (await evaluate<string>(ui, `document.querySelector('.sd-banner strong')?.textContent ?? ''`)) === 'Données effacées')
     check('the tab on one of the sites went back to its root', await waitFor(() => urlOfTab(tabA) === urlOf(A, '/'), 8000), urlOfTab(tabA))
@@ -447,7 +447,7 @@ export async function smokeClearData2(ctx: SmokeContext, check: Check): Promise<
         await waitRect(privateUi, '[data-sheet="site-data"] input.field')
         // The list of the types is drawn with the recent sites, in one render (SiteData.tsx): once it is there, so would they be.
         await waitFor(async () => (await evaluate<number>(privateUi, `document.querySelectorAll('.sd-types li').length`)) > 0)
-        check('whose panel offers no recent site and no history to forget', (await evaluate<boolean>(privateUi, `document.querySelector('.sd-recents') === null`)) && (await evaluate<number>(privateUi, `document.querySelectorAll('.sd-types li').length`)) === SITE_DATA_TYPES.length - 1, '')
+        check('whose panel offers no recent site, and neither history nor settings of the site to forget', (await evaluate<boolean>(privateUi, `document.querySelector('.sd-recents') === null`)) && (await evaluate<number>(privateUi, `document.querySelectorAll('.sd-types li').length`)) === SITE_DATA_TYPES.length - 2, '')
         check('and has no setting of its own to change: they are in Réglages', await evaluate<boolean>(privateUi, `document.querySelector('.sitedata-more') === null`))
       }
       priv.browser.closeOverlay()
