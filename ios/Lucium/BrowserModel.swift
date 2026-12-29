@@ -111,6 +111,8 @@ final class BrowserModel {
     var loadFailures: [String: LoadFailure] = [:] {
         // A screen that comes or goes changes what the bar speaks of, with no change of the web view to say so (« Go back » over a failed load).
         didSet {
+            // The page under a screen that comes up stays alive: its dialog does not stay over the screen.
+            for tab in loadFailures.keys where oldValue[tab] == nil { answerPanel(tab: tab, nil) }
             guard let id = activeTab?.id, oldValue[id] != loadFailures[id], let view = webViews[id] else { return }
             syncFrom(view)
         }

@@ -141,7 +141,8 @@ extension BrowserModel {
     }
 
     func show(_ panel: PagePanel, in view: WKWebView) {
-        guard let tab = tabId(of: view) else { return panel.answer(nil) }
+        // Under the screen of a failed load the page may still ask: it is answered no.
+        guard let tab = tabId(of: view), loadFailures[tab] == nil else { return panel.answer(nil) }
         answerPanel(tab: tab, nil)  // one at a time for a tab
         pagePanels[tab] = panel
     }
