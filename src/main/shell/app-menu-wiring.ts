@@ -134,6 +134,13 @@ export function installAppMenus(deps: AppMenuDeps): { refreshMenu: () => void } 
     })
   }
   setClearArchiveStarter(clearArchive)
+  // The help is a tab of an ordinary window: asked from a private window, which has no such page, it opens in the main one.
+  menuDialogs.setHelpOpener((section) => {
+    const front = windowManager.focused()
+    // The main window is revealed: it may be put away (macOS), with no page of its own.
+    const target = front.kind === 'window' ? front : windowManager.revealMain()
+    target?.browser.openHelpTab(section)
+  })
   const installMenu = (): void => {
     // The labels of every menu are read in the language of the settings (shared/i18n.ts); menuKey rebuilds the menu when they change it.
     applyLanguage(windowManager.focused().store.get().settings, app.getLocale())

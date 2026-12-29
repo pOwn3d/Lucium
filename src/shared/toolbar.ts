@@ -1,7 +1,7 @@
 // What the toolbar above the page shows and how it is laid out.
 
 import { getDomain } from 'tldts'
-import { DISPLAY_ORIGIN, displayAddress, isInternalPageUrl } from './internal-page'
+import { DISPLAY_ORIGIN, displayAddress, isHelpPageUrl, isInternalPageUrl } from './internal-page'
 import { registrableDomain } from './tab-grouping'
 
 /** The address as the toolbar draws it: the host in bold, then (with "show the full URL") the rest in the regular weight. */
@@ -16,6 +16,8 @@ export interface ToolbarAddress {
  */
 export function toolbarAddress(url: string, fullUrl: boolean): ToolbarAddress {
   // The Extensions page has no host to put in bold: the bar says `chrome://extensions` (addressLabel) and, with the full URL, what follows it.
+  // The help page has nothing to add to what the bar already says of it (`lucium://help`).
+  if (isHelpPageUrl(url)) return { host: '', rest: '' }
   if (isInternalPageUrl(url)) return { host: '', rest: fullUrl ? displayAddress(url).slice(DISPLAY_ORIGIN.length) : '' }
   if (!URL.canParse(url)) return { host: '', rest: '' }
   const parsed = new URL(url)

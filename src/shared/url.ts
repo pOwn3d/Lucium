@@ -1,4 +1,4 @@
-import { DISPLAY_ORIGIN, isInternalPageUrl } from './internal-page'
+import { DISPLAY_ORIGIN, HELP_DISPLAY_ADDRESS, isHelpPageUrl, isInternalPageUrl } from './internal-page'
 import { t } from './i18n'
 
 export interface ResolvedInput {
@@ -100,6 +100,7 @@ export function hostOf(url: string): string {
  * « accounts.example.com » where the host is expected would pass for the site. '' when `url` is not an address.
  */
 export function addressLabel(url: string): string {
+  if (isHelpPageUrl(url)) return HELP_DISPLAY_ADDRESS
   if (isInternalPageUrl(url)) return DISPLAY_ORIGIN
   const host = hostOf(url)
   if (host !== '' || !URL.canParse(url)) return host

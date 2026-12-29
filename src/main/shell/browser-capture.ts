@@ -12,7 +12,8 @@ import { paneContent } from '@shared/split'
 import type { HistoryEntry, TabItem } from '@shared/model'
 import { exportableHistory } from '@shared/history-csv'
 import { internalPageUrl, type ExtensionsTarget } from '@shared/extension-page'
-import { isInternalPageUrl } from '@shared/internal-page'
+import { HELP_PAGE_URL, isHelpPageUrl, isInternalPageUrl } from '@shared/internal-page'
+import type { HelpSection } from '@shared/help-document'
 import { t } from '@shared/i18n'
 import type { InternalTabFacts } from './internal-page-ipc'
 import type { PictureSize } from '@shared/annotate'
@@ -411,7 +412,18 @@ export abstract class BrowserCapture extends BrowserReload {
   openExtensionsTab(target: ExtensionsTarget = { view: 'list' }): void {
     if (this.isPrivate()) return this.showToast(t('browser.les-extensions-ne-fonctionnent-pas-dans-une'))
     const url = internalPageUrl(target)
-    const existing = this.store.get().tabs.find((tab) => isInternalPageUrl(tab.url) && tab.private !== true)
+    this.showInternalTab(url, (tab) => !isHelpPageUrl(tab))
+  }
+
+  /** The help page (Aide → Premiers pas): the internal page at `/help`, a tab like the Extensions one, opened at `section`. */
+  openHelpTab(section: HelpSection = 'start'): void {
+    if (this.isPrivate()) return
+    this.showInternalTab(`${HELP_PAGE_URL}#${section}`, isHelpPageUrl)
+  }
+
+  /** Selects the tab that already shows an internal page of this kind, sending it to `url`, or opens one in the active space. */
+  private showInternalTab(url: string, kind: (address: string) => boolean): void {
+    const existing = this.store.get().tabs.find((tab) => isInternalPageUrl(tab.url) && kind(tab.url) && tab.private !== true)
     if (!existing) return this.dispatch({ type: 'tab/open', url, allowInternalPages: true })
     // The state first, so that a tab with no page yet (asleep) loads the view asked for when it wakes; a live page is sent there too.
     if (existing.url !== url) {

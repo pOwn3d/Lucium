@@ -45,6 +45,7 @@ const MIGRATED: Record<string, { exempt?: RegExp[]; why?: string }> = {
   // The JSON viewer laid in the page of a JSON document (the main process puts tokens.css before it): roles only.
   'json-view.css': {},
   'auto-reload.css': {},
+  'help-page.css': {},
   'translate.css': {},
   'prompt-panel.css': {},
   'tab-cycle.css': {},

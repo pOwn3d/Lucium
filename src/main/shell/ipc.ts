@@ -902,6 +902,7 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
         urls.forEach((url, i) => browser.dispatch({ type: 'tab/open', url, background: i > 0 }))
         if (refused > 0) browser.showToast(t('ipc.fichiers-non-ouverts', { max: LOCAL_FILES_MAX }))
       },
+      openUrl: (url) => browser.dispatch({ type: 'tab/open', url }),
       asking: (sender) => void (asking = sender)
     },
     extensionsService

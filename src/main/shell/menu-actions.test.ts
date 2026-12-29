@@ -6,13 +6,16 @@ import { notesFileText } from '@shared/notes'
 import { createInitialState, reduce } from '@shared/sidebar'
 
 const userData = vi.hoisted(() => ({ dir: '' }))
+// Where the application's files are: empty, the folder of the project.
+const engine = vi.hoisted(() => ({ appPath: '' }))
 const dialogs = vi.hoisted(() => ({ showOpenDialog: vi.fn(), showMessageBox: vi.fn(), showErrorBox: vi.fn(), showSaveDialog: vi.fn() }))
 const tracing = vi.hoisted(() => ({ startRecording: vi.fn(), stopRecording: vi.fn() }))
 const systemShell = vi.hoisted(() => ({ showItemInFolder: vi.fn(), openPath: vi.fn() }))
-vi.mock('electron', () => ({ app: { getPath: () => userData.dir, getAppPath: () => process.cwd(), isPackaged: false }, contentTracing: tracing, net: {}, shell: systemShell, dialog: dialogs }))
+vi.mock('electron', () => ({ app: { getPath: () => userData.dir, getAppPath: () => engine.appPath || process.cwd(), isPackaged: false }, contentTracing: tracing, net: {}, shell: systemShell, dialog: dialogs }))
 
 import { encryptExport } from '../export-crypto'
-import { exportBookmarksFromMenu, exportHistoryFromMenu, gettingStartedFile, isRecordingTrace, openDocumentation, recordTrace, restoreData } from './menu-actions'
+import { exportBookmarksFromMenu, exportHistoryFromMenu, isRecordingTrace, openDocumentation, recordTrace, restoreData, setHelpOpener, showPrivacyPolicy } from './menu-actions'
+import { gettingStartedFile, gettingStartedPath } from './help-page'
 import { configureNotes } from '../notes-store'
 import { png } from '../note-capture.test-support'
 import { frenchSpaces } from '@shared/french-typography'
@@ -39,15 +42,33 @@ beforeEach(() => {
 })
 
 describe('Help › Getting Started', () => {
-  afterEach(() => setLanguage('fr'))
-
-  it('opens the README written in the language of the interface, and both are files of the repository that the build ships', async () => {
-    systemShell.openPath.mockReset().mockResolvedValue('')
+  afterEach(() => {
     setLanguage('fr')
+    setHelpOpener(null)
+  })
+
+  const opener = () => {
+    const open = vi.fn()
+    setHelpOpener(open)
+    systemShell.openPath.mockReset().mockResolvedValue('')
+    return open
+  }
+
+  it('opens the help page and hands no file to the system', async () => {
+    const open = opener()
     await openDocumentation('start')
+    expect(open.mock.calls).toEqual([['start']])
+    expect(systemShell.openPath).not.toHaveBeenCalled()
+    expect(dialogs.showErrorBox).not.toHaveBeenCalled()
+  })
+
+  it('reads the README written in the language of the interface, and both are files of the repository that the build ships', () => {
+    setLanguage('fr')
+    expect(gettingStartedPath()).toBe(join(process.cwd(), 'README.fr.md'))
     setLanguage('en')
-    await openDocumentation('start')
-    expect(systemShell.openPath.mock.calls.map(([path]) => path)).toEqual([join(process.cwd(), 'README.fr.md'), join(process.cwd(), 'README.md')])
+    expect(gettingStartedPath()).toBe(join(process.cwd(), 'README.md'))
+    setLanguage('es')
+    expect(gettingStartedPath()).toBe(join(process.cwd(), 'README.md'))
     const shipped = readFileSync(join(process.cwd(), 'electron-builder.yml'), 'utf8')
     for (const language of ['fr', 'en'] as const) {
       const file = gettingStartedFile(language)
@@ -56,11 +77,30 @@ describe('Help › Getting Started', () => {
     }
   })
 
-  it('says where it looked when the file cannot be opened', async () => {
-    systemShell.openPath.mockReset().mockResolvedValue('no application can open it')
-    setLanguage('fr')
-    await openDocumentation('start')
-    expect(dialogs.showErrorBox).toHaveBeenCalledWith('Documentation introuvable', expect.stringContaining('README.fr.md\n\nno application can open it'))
+  it('says where it looked when the file cannot be read, and opens no empty page', async () => {
+    const open = opener()
+    engine.appPath = userData.dir
+    try {
+      await openDocumentation('start')
+    } finally {
+      engine.appPath = ''
+    }
+    expect(open).not.toHaveBeenCalled()
+    expect(dialogs.showErrorBox).toHaveBeenCalledWith('Documentation introuvable', expect.stringContaining('README.fr.md\n\nENOENT'))
+  })
+
+  it('opens the page on the privacy section from the privacy policy', async () => {
+    const open = opener()
+    dialogs.showMessageBox.mockResolvedValue({ response: 1 })
+    showPrivacyPolicy({ win: {} } as never)
+    await vi.waitFor(() => expect(open.mock.calls).toEqual([['privacy']]))
+  })
+
+  it('still hands the folder of the guides to the system', async () => {
+    const open = opener()
+    await openDocumentation('folder')
+    expect(systemShell.openPath.mock.calls).toEqual([[join(process.cwd(), 'docs')]])
+    expect(open).not.toHaveBeenCalled()
   })
 })
 

@@ -78,11 +78,11 @@ electronFuses:
   enableCookieEncryption: true
   # Changing a fuse invalidates the ad-hoc signature Electron ships with; on Apple silicon macOS then kills the app at launch (exit 137).
   resetAdHocDarwinSignature: true
-# Help › Getting Started and Documentation open these files (menu-actions.ts reads them from the application's resources).
+# Help › Getting Started draws its page from the README, Help › Documentation opens the folder (both read from the application's resources).
 extraResources:
   - from: README.md
     to: docs/README.md
-  # « Premiers pas » opens the README in the language of the interface (gettingStartedFile).
+  # « Premiers pas » shows the README in the language of the interface (gettingStartedFile).
   - from: README.fr.md
     to: docs/README.fr.md
   # The licence of the application travels with the binary (GPL-3.0-or-later), with its notice (the copyright holder, what is not under the GPL, the

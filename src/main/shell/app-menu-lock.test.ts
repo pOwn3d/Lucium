@@ -34,6 +34,7 @@ vi.mock('electron', async () => {
       getPath: () => '/tmp/lucium-test',
       isDefaultProtocolClient: () => false,
       isPackaged: false,
+      getAppPath: () => process.cwd(),
       setAboutPanelOptions: () => {}
     }
   }
@@ -65,7 +66,8 @@ function application(startsLocked = false) {
     entries: () => [],
     onChange: () => () => {},
     newWindow: () => void opened.push('window'),
-    openPrivate: () => void opened.push('private window')
+    openPrivate: () => void opened.push('private window'),
+    revealMain: () => target
   }
   const lock = {
     isAppLocked: () => lockState.appLocked,
@@ -77,7 +79,7 @@ function application(startsLocked = false) {
   const little = { count: () => 0, onCountChange: () => {}, showAll: () => {}, closeAll: () => {} }
   const engine = { listExtensions: () => [], onExtensionsChanged: () => {}, info: () => ({ name: 'Electron', version: '45', chromium: '150' }) }
   const { refreshMenu } = installAppMenus({ engine, lock, little, windowManager, store, browser, annotateShare: null, pageAnnotate: null, aboutWindow: { open: () => {} }, taskManager: { open: () => {} }, closedWindows: () => [], sessionStart: 0 } as never)
-  return { lockState, refreshMenu, opened, state, browser }
+  return { lockState, refreshMenu, opened, state, browser, target, windowManager }
 }
 
 /** Every label of a menu, its submenus included. */
@@ -243,5 +245,26 @@ describe('Page › Enregistrer sous › « Enregistrer la page sous… »', () =
     const entry = (installed.menu ?? []).flatMap((item) => item.submenu ?? []).flatMap((item) => item.submenu ?? [item]).find((item) => item.label === t('menu.enregistrer-la-page-sous'))!
     entry.click!()
     expect(saveBoxes).toEqual([expect.objectContaining({ defaultPath: 'Une page.html', filters: [expect.objectContaining({ extensions: ['html', 'htm'] }), expect.objectContaining({ extensions: ['mhtml', 'mht'] })] })])
+  })
+})
+
+describe('Aide › Premiers pas', () => {
+  /** The entry of the menu bar with this label, whatever submenu holds it. */
+  const entry = (items: Item[] | null, label: string): Item | undefined => (items ?? []).flatMap((item) => [item, ...(item.submenu ?? [])]).find((item) => item.label === label)
+
+  it('opens the help page in the main window', async () => {
+    const app = application()
+    app.browser['openHelpTab'] = (section: string) => void app.opened.push(`help ${section}`)
+    entry(installed.menu, t('menu.premiers-pas'))!.click!()
+    await vi.waitFor(() => expect(app.opened).toEqual(['help start']))
+  })
+
+  it('opens it in the main window when a private one is in front: that one has no internal page', async () => {
+    const app = application()
+    const main = { ...app.target, browser: { openHelpTab: () => void app.opened.push('help in main') } }
+    app.windowManager.focused = () => ({ ...app.target, kind: 'private', browser: { openHelpTab: () => void app.opened.push('help in private') } }) as never
+    app.windowManager.revealMain = () => main as never
+    entry(installed.menu, t('menu.premiers-pas'))!.click!()
+    await vi.waitFor(() => expect(app.opened).toEqual(['help in main']))
   })
 })

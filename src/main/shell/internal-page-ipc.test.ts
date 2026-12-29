@@ -1,6 +1,9 @@
 // The channels of the Extensions page in a tab, with the sender judged at every message: a frame, an origin, a state and a window that are the page's, or nothing happens.
 
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
+
+const help = vi.hoisted(() => ({ read: vi.fn(async () => ({ blocks: [], sections: [] })), copy: vi.fn(async (_index: unknown) => true) }))
+vi.mock('./help-page', () => ({ readHelp: help.read, copyHelpCode: help.copy }))
 import { InternalChannel } from '@shared/ipc'
 import type { UiSnapshot } from '@shared/ipc'
 import { defaultSettings } from '@shared/model-defaults'
@@ -46,6 +49,7 @@ function setup(over: Partial<{ tab: InternalTabFacts | null; isPrivate: boolean;
     storeView: (id, rect) => (calls.push(['storeView', id, rect]), true),
     updates: (target) => void calls.push(['updates', target]),
     openFiles: (urls, refused) => void calls.push(['files', urls, refused]),
+    openUrl: (url) => void calls.push(['url', url]),
     asking: (sender) => void calls.push(['asking', (sender as { id: number } | null)?.id])
   }
   const handled: ExtensionsRequest[] = []
@@ -63,9 +67,9 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks())
 
 describe('the channels of the Extensions page', () => {
-  it('are the seven it answers, all of its own and none of them a channel of the interface', () => {
+  it('are the ten it answers, all of its own and none of them a channel of the interface', () => {
     const { handlers } = setup()
-    expect([...handlers.keys()].sort()).toEqual(['lucium-ui:extension-updates', 'lucium-ui:extensions-page', 'lucium-ui:get-snapshot', 'lucium-ui:open-local-files', 'lucium-ui:open-settings', 'lucium-ui:open-web-store', 'lucium-ui:store-view'])
+    expect([...handlers.keys()].sort()).toEqual(['lucium-ui:extension-updates', 'lucium-ui:extensions-page', 'lucium-ui:get-snapshot', 'lucium-ui:help', 'lucium-ui:help-copy', 'lucium-ui:help-link', 'lucium-ui:open-local-files', 'lucium-ui:open-settings', 'lucium-ui:open-web-store', 'lucium-ui:store-view'])
     for (const channel of handlers.keys()) expect(channel).toMatch(/^lucium-ui:/)
     expect(Object.values(InternalChannel)).toContain('lucium-ui:snapshot')
   })
@@ -103,6 +107,17 @@ describe('the channels of the Extensions page', () => {
     expect(t.calls).toEqual([['storeView', 7, { x: 2, y: 4, width: 6, height: 8 }], ['storeView', 7, null]])
   })
 
+  it('give the help, open its web links alone, and copy a block it names', async () => {
+    const t = setup()
+    expect(await t.send(InternalChannel.help, message())).toEqual({ blocks: [], sections: [] })
+    t.send(InternalChannel.helpLink, message(), 'docs/drm.md')
+    t.send(InternalChannel.helpLink, message(), 'javascript:alert(1)')
+    t.send(InternalChannel.helpLink, message(), { href: 'https://example.org' })
+    expect(await t.send(InternalChannel.helpCopy, message(), 2)).toBe(true)
+    expect(help.copy).toHaveBeenLastCalledWith(2)
+    expect(t.calls).toEqual([['url', 'https://github.com/pOwn3d/Lucium/blob/main/docs/drm.md']])
+  })
+
   it('tell nothing of the application while it is locked, and ask nothing of the service', async () => {
     const t = setup({ locked: true })
     expect(await t.send(InternalChannel.getSnapshot, message())).toBeNull()
@@ -121,7 +136,10 @@ describe('a message that is not the page’s', () => {
       await t.send(InternalChannel.storeView, event, null),
       await t.send(InternalChannel.openWebStore, event),
       await t.send(InternalChannel.extensionUpdates, event),
-      await t.send(InternalChannel.openLocalFiles, event, ['/Users/jane/a.pdf'])
+      await t.send(InternalChannel.openLocalFiles, event, ['/Users/jane/a.pdf']),
+      await t.send(InternalChannel.help, event),
+      await t.send(InternalChannel.helpLink, event, 'https://example.org/'),
+      await t.send(InternalChannel.helpCopy, event, 0)
     ]
   }
 
@@ -133,8 +151,8 @@ describe('a message that is not the page’s', () => {
     expect(t.calls).toEqual([])
     expect(t.service.handle).not.toHaveBeenCalled()
     const lines = warn.mock.calls.map((call) => String(call[0]))
-    expect(lines.filter((line) => reason.test(line))).toHaveLength(7)
-    for (const channel of ['get-snapshot', 'extensions-page', 'open-settings', 'open-web-store', 'extension-updates', 'open-local-files']) expect(lines.some((line) => line.includes(`lucium-ui:${channel} refused`))).toBe(true)
+    expect(lines.filter((line) => reason.test(line))).toHaveLength(10)
+    for (const channel of ['get-snapshot', 'extensions-page', 'open-settings', 'open-web-store', 'extension-updates', 'open-local-files', 'help', 'help-link', 'help-copy']) expect(lines.some((line) => line.includes(`lucium-ui:${channel} refused`))).toBe(true)
   }
 
   it('is refused from another origin: a web page in the tab, a prefix of the page’s, another scheme', async () => {
