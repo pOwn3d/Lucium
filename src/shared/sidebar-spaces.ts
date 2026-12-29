@@ -336,7 +336,7 @@ export function reduceSpaces(state: SidebarState, action: Action, ctx: Ctx, agai
     case 'profile/hand-over': {
       const { id, into } = action
       if (!isProfileId(id) || !isProfileId(into) || id === 'default' || id === into) return state
-      // The profile can be known by its spaces only: its picks of the command bar go now, as in `space/update`, not at the next launch.
+      // A profile that only its spaces kept known is gone with them: the addresses the command bar learnt there go too.
       return pruneUsageProfiles({
         ...state,
         spaces: state.spaces.map((space) => (space.profileId === id ? { ...space, profileId: into } : space)),
