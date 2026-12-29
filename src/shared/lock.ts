@@ -459,7 +459,8 @@ export function editsLockedSpace(request: { panel: string; spaceId?: unknown }, 
 /**
  * What an action becomes while spaces are locked, when it reaches several spaces at once and only the locked ones are to be left alone.
  * « Vider l'archive »: the action with the spaces whose entries stay (the archive of a locked space is hidden, so emptying "the archive" means the
- * one that shows). Whatever the sender put there is replaced: without a locked space the action carries none.
+ * one that shows). The locked spaces are added to those the main process already spares (« Tout effacer » spares the other profiles); what the
+ * interface asked to keep never gets here (`dispatchFromInterface` removes it).
  * « Appliquer ce thème à tous les espaces »: the locked spaces keep their theme.
  */
 export function sparingLockedSpaces<A extends { type: string }>(action: A, lockedSpaces: readonly string[]): A {
@@ -469,6 +470,7 @@ export function sparingLockedSpaces<A extends { type: string }>(action: A, locke
     return { ...action, entries: entries.filter((entry: unknown) => !(typeof entry === 'object' && entry !== null && lockedSpaces.includes((entry as { id?: unknown }).id as string))) }
   }
   if (action.type !== 'archive/clear') return action
-  const { keepSpaces: _sent, ...rest } = action as A & { keepSpaces?: unknown }
-  return (lockedSpaces.length > 0 ? { ...rest, keepSpaces: [...lockedSpaces] } : rest) as A
+  if (lockedSpaces.length === 0) return action
+  const { keepSpaces } = action as A & { keepSpaces?: readonly string[] }
+  return { ...action, keepSpaces: [...new Set([...(keepSpaces ?? []), ...lockedSpaces])] }
 }

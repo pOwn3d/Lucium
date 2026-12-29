@@ -1055,7 +1055,7 @@ export const en: Record<MessageKey, string> = {
   'clear-all.les-onglets-de-ce-profil-se-ferment-et-une-nouvelle': 'The tabs of this profile close (a pinned tab goes back to its original address) and a new window opens.',
   'clear-all.les-onglets-ouverts-se-rechargent': 'Open tabs reload.',
   'clear-all.les-conteneurs-ne-sont-pas-effaces': 'The containers of the profile are cleared too; a container shared with a profile that is not cleared keeps its sign-ins.',
-  'clear-all.l-archive-est-effacee': 'The archive of closed tabs is erased, and the backup copies lose their tabs and their archive: nothing can restore them.',
+  'clear-all.l-archive-est-effacee': 'The archive of closed tabs is erased, and the backup copies lose their tabs and their archive: these copies can no longer restore them. Saved sessions and spaces put aside are not erased.',
   'clear-all.ce-qui-reste': 'What stays: the settings of each site (zoom, permissions).',
   'clear-all.les-copies-du-profil-sont-supprimees': 'The copies of the profile made before updates are deleted too.',
   'clear-all.les-copies-illisibles-sont-supprimees': 'Copies of the state that can no longer be read are deleted too.',

@@ -348,10 +348,10 @@ describe('lockRefuses', () => {
     expect(sparingLockedSpaces(action, [])).toBe(action)
   })
 
-  it('makes « Vider l’archive » spare the locked spaces, whatever the sender asked to keep', () => {
+  it('makes « Vider l’archive » spare the locked spaces on top of those already spared', () => {
     expect(sparingLockedSpaces({ type: 'archive/clear' }, ['work'])).toEqual({ type: 'archive/clear', keepSpaces: ['work'] })
-    expect(sparingLockedSpaces({ type: 'archive/clear', keepSpaces: ['home'] }, ['work'])).toEqual({ type: 'archive/clear', keepSpaces: ['work'] })
-    expect(sparingLockedSpaces({ type: 'archive/clear', keepSpaces: ['home'] }, [])).toEqual({ type: 'archive/clear' })
+    expect(sparingLockedSpaces({ type: 'archive/clear', keepSpaces: ['home', 'work'] }, ['work'])).toEqual({ type: 'archive/clear', keepSpaces: ['home', 'work'] })
+    expect(sparingLockedSpaces({ type: 'archive/clear', keepSpaces: ['home'] }, [])).toEqual({ type: 'archive/clear', keepSpaces: ['home'] })
     const other = { type: 'today/clear' }
     expect(sparingLockedSpaces(other, ['work'])).toBe(other)
   })

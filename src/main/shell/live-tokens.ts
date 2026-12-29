@@ -14,7 +14,7 @@
 //  - everything read from the file is hostile: bounded, parsed again, a damaged file counts as "no token".
 
 import { existsSync, rmSync } from 'node:fs'
-import type { Folder } from '@shared/model'
+import type { Folder, Session, Space } from '@shared/model'
 import { isGitlabHost, LIVE_FOLDERS_MAX } from '@shared/live-folders'
 import { isLiveToken } from '@shared/live-token'
 import { isRecord } from '@shared/record'
@@ -155,21 +155,34 @@ export function mineHosts(folders: readonly Folder[]): Set<string> {
   return new Set(folders.flatMap((folder) => (folder.live?.source.kind === 'gitlab' && folder.live.source.mode === 'mine' ? [folder.live.source.host] : [])))
 }
 
+type KeptFolders = { folders: readonly Folder[]; sessions?: readonly Session[] }
+
+/** Every folder a state keeps: a space put aside comes back with its folders, which still need their token. */
+const keptFolders = (state: KeptFolders): Folder[] => [...state.folders, ...(state.sessions ?? []).flatMap((session) => session.space?.folders ?? [])]
+
+/** The folders, shown or put aside, of the spaces of every profile but these: what an erasure of these profiles leaves in use. */
+export function foldersOutsideProfiles(state: KeptFolders & { spaces: readonly Space[] }, profileIds: readonly string[]): Folder[] {
+  const erased = new Set(state.spaces.filter((space) => profileIds.includes(space.profileId)).map((space) => space.id))
+  const aside = (state.sessions ?? []).flatMap((session) => (session.space && !profileIds.includes(session.space.space.profileId) ? session.space.folders : []))
+  return [...state.folders.filter((folder) => !erased.has(folder.spaceId)), ...aside]
+}
+
 /**
- * A token goes with the last folder of its host. Only a folder seen to leave removes one: a state that was not read at launch removes nothing.
+ * A token goes with the last folder of its host, those of the spaces put aside included. Only a folder seen to leave removes one: a state that was not read at launch removes nothing.
  */
 export function followLiveTokens(
-  store: { get(): { folders: readonly Folder[] }; subscribe(listener: (state: { folders: readonly Folder[] }) => void): () => void },
+  store: { get(): KeptFolders; subscribe(listener: (state: KeptFolders) => void): () => void },
   tokens: () => Pick<LiveTokens, 'clear'>,
   log: (message: string, error: unknown) => void = console.error
 ): () => void {
-  let before = mineHosts(store.get().folders)
-  let folders = store.get().folders
+  let { folders, sessions } = store.get()
+  let before = mineHosts(keptFolders(store.get()))
   return store.subscribe((state) => {
-    // Nothing to compare while the folders are the same list.
-    if (state.folders === folders) return
+    // Nothing to compare while the folders and the sessions are the same lists.
+    if (state.folders === folders && state.sessions === sessions) return
     folders = state.folders
-    const now = mineHosts(state.folders)
+    sessions = state.sessions
+    const now = mineHosts(keptFolders(state))
     for (const host of before) {
       if (now.has(host)) continue
       try {
