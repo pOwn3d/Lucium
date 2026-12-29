@@ -65,7 +65,20 @@ describe.each(Object.entries(FAMILIES))('the buttons « %s »', (_name, family) 
         }
       }
       const off = declared(family.sheet, [family.off])
+      // `button:disabled` of styles.css fades to 35 %: the family takes the fade off, or the ink below is not the one seen.
+      if (family.off.endsWith(':disabled')) expect(off['opacity'], 'off').toBe('1')
       expect(contrastRatio(colorOf(values, off['color']!, scheme), colorOf(values, off['background']!, scheme)), 'off').toBeGreaterThanOrEqual(AA_TEXT)
+    }
+  })
+})
+
+describe('a quiet button that removes something', () => {
+  it.each(['light', 'dark'] as Scheme[])('is red and read at 4.5:1 on a card and on the ground of a page (%s)', (scheme) => {
+    const { color } = declared('./templates/primitives.css', ['.tk-btn.quiet', '.tk-btn.danger'])
+    expect(color).toBe('var(--danger)')
+    for (const palette of [[tokensCss], [tokensCss, rolesCss]]) {
+      const values = tokenValues(palette, { scheme, hue: 222 })
+      for (const ground of ['--surface', '--surface-2']) expect(contrastRatio(colorOf(values, color!, scheme), colorOf(values, `var(${ground})`, scheme)), ground).toBeGreaterThanOrEqual(AA_TEXT)
     }
   })
 })
