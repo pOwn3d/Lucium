@@ -21,6 +21,7 @@ const CONDITIONAL: Readonly<Record<string, { count: number; waitsFor: string }>>
   'src/main/blocking/service-lifecycle.test.ts': { count: 2, waitsFor: 'a user who is not root (root reads a file whose rights were taken away), and not Windows (chmod refuses nothing there)' },
   'src/main/chromium-switches.test.ts': { count: 1, waitsFor: 'the binary of the engine (macOS): the package may be installed without it' },
   'src/main/data-files.test.ts': { count: 1, waitsFor: 'Windows excluded: a folder cannot be opened and flushed there' },
+  'src/main/engine/site-icon-store.test.ts': { count: 1, waitsFor: 'a user who is not root, and not Windows (chmod 500 does not make a folder keep its files there)' },
   'src/main/engine/storage-hosts.test.ts': { count: 1, waitsFor: 'Windows: chmod 000 does not make a folder unlistable there' },
   'src/main/engine/strict-transport-store.test.ts': { count: 3, waitsFor: 'Windows: chmod 500 does not make a folder refuse a file there' },
   'src/main/engine/web-store.test.ts': { count: 2, waitsFor: 'Windows: a path under a file is reported as not found (not ENOTDIR), and chmod 500 refuses nothing' },

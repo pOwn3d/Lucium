@@ -1323,6 +1323,8 @@ describe('a state written by an older build', () => {
       ...PROTECTION_OF_EARLIER_PROFILES,
       // Cookie banners of an existing profile stay hidden: nothing starts clicking in pages on its behalf.
       refuseCookieBanners: false,
+      // The list of the sites erased last was kept before it had its switch.
+      siteDataKeepRecents: true,
       cookieBannerBaseline: 'hide',
       safeBrowsing: false,
       safeBrowsingBaseline: 'off',
@@ -1503,10 +1505,10 @@ describe('every setting, given a value that does not fit', () => {
       const out = norm({ ...clone(base), settings: bad }).settings
       // Whatever the file holds under `settings`, it is the file of an existing profile: the protection it does not name is the one of an existing
       // profile, never the « Renforcée » of a new one (a first launch reads no file).
-      expect(out, name).toStrictEqual({ ...defaults, ...PROTECTION_OF_EARLIER_PROFILES, refuseCookieBanners: false, cookieBannerBaseline: 'hide', thirdPartyCookieBaseline: 'accept', safeBrowsing: false, safeBrowsingBaseline: 'off', protectionBaseline: PROTECTION_BASELINE_OF_EARLIER_PROFILES })
+      expect(out, name).toStrictEqual({ ...defaults, ...PROTECTION_OF_EARLIER_PROFILES, refuseCookieBanners: false, cookieBannerBaseline: 'hide', thirdPartyCookieBaseline: 'accept', safeBrowsing: false, safeBrowsingBaseline: 'off', siteDataKeepRecents: true, protectionBaseline: PROTECTION_BASELINE_OF_EARLIER_PROFILES })
     }
     const { settings: _gone, ...withoutSettings } = clone(base)
-    expect(norm(withoutSettings).settings).toStrictEqual({ ...defaults, ...PROTECTION_OF_EARLIER_PROFILES, refuseCookieBanners: false, cookieBannerBaseline: 'hide', thirdPartyCookieBaseline: 'accept', safeBrowsing: false, safeBrowsingBaseline: 'off', protectionBaseline: PROTECTION_BASELINE_OF_EARLIER_PROFILES })
+    expect(norm(withoutSettings).settings).toStrictEqual({ ...defaults, ...PROTECTION_OF_EARLIER_PROFILES, refuseCookieBanners: false, cookieBannerBaseline: 'hide', thirdPartyCookieBaseline: 'accept', safeBrowsing: false, safeBrowsingBaseline: 'off', siteDataKeepRecents: true, protectionBaseline: PROTECTION_BASELINE_OF_EARLIER_PROFILES })
     expect(keysOf(norm({ ...clone(base), settings: 'abc' }).settings)).not.toContain('0')
   })
 

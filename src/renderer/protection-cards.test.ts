@@ -27,7 +27,8 @@ describe('the levels of protection', () => {
     const cards = [...mounted.container.querySelectorAll('.preset-cards [role="radio"]')]
     expect(cards.map((card) => card.querySelector('b')!.textContent)).toEqual(['Standard', 'Renforcée', 'Stricte'])
     expect(cards.map((card) => card.querySelector('.preset-card-advised') !== null)).toEqual([false, true, false])
-    expect(cards.map((card) => card.querySelectorAll('.preset-card-point').length)).toEqual([1, 4, 4])
+    expect(cards.map((card) => card.querySelectorAll('.preset-card-point').length)).toEqual([1, 5, 4])
+    expect(cards[1]!.textContent).toContain('ookies tiers')
     expect(cards[1]!.textContent).toContain('Bandeaux de cookies refusés ou masqués')
     expect(mounted.container.querySelector('.preset-effect')!.textContent).toBe('')
   })
