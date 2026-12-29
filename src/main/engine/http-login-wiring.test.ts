@@ -177,6 +177,56 @@ describe('a login asked while a page is shown', () => {
   })
 })
 
+// HTTPS first: the login panel waits for a person. The 5 s delay of the upgrade must not send the page to http under it, where the password would
+// travel in clear.
+describe('a login asked by a page HTTPS first is upgrading', () => {
+  afterEach(() => vi.useRealTimers())
+
+  const HTTP = 'http://intranet.example/'
+  const HTTPS = 'https://intranet.example/'
+
+  /** A page whose navigation to `HTTP` was upgraded and has not committed yet, with the delay of the upgrade under a fake clock. */
+  async function upgrading() {
+    const page = await pageAsking()
+    // Only the timers: `settle` waits on a real `setImmediate`.
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    page.wc.loading = true
+    const stop = vi.spyOn(page.wc, 'stop')
+    page.wc.emit('did-start-navigation', { isMainFrame: true, isSameDocument: false, url: HTTP })
+    expect(page.upgrades.upgrade(page.wc.id, HTTP)).toBe(HTTPS)
+    page.wc.emit('did-redirect-navigation', { isMainFrame: true, url: HTTPS })
+    const wait = (): void => void vi.advanceTimersByTime(60_000)
+    return { ...page, stop, wait }
+  }
+
+  it('is not sent back to http while the person types, nor after', async () => {
+    const page = await upgrading()
+    expect((await page.login({ url: HTTPS, isRequestForNavigation: true })).answered).toEqual([['ada', 'the password']])
+    page.wait()
+    expect(page.stop).not.toHaveBeenCalled()
+    expect(page.wc.loadURL).not.toHaveBeenCalled()
+  })
+
+  it('counts the login of the address the upgraded one redirects to', async () => {
+    const page = await upgrading()
+    page.wc.emit('did-redirect-navigation', { isMainFrame: true, url: 'https://sso.example/login' })
+    await page.login({ url: 'https://sso.example/login', isRequestForNavigation: true })
+    page.wait()
+    expect(page.wc.loadURL).not.toHaveBeenCalled()
+  })
+
+  it('still falls back after the login of a proxy or of another site, which say nothing of the site', async () => {
+    for (const [url, info] of [[HTTPS, { isProxy: true, host: 'proxy.example' }], ['https://evil.example/401', {}]] as const) {
+      const page = await upgrading()
+      await page.login({ url, isRequestForNavigation: true }, info)
+      page.wait()
+      expect(page.stop).toHaveBeenCalledTimes(1)
+      expect(page.wc.loadURL).toHaveBeenCalledWith(HTTP)
+      vi.useRealTimers()
+    }
+  })
+})
+
 describe('the question put to the person for a proxy', () => {
   it('says when the login given before was refused, and only then', async () => {
     const page = await pageAsking()

@@ -296,7 +296,7 @@ export async function makePage(options: { events?: Record<string, unknown>; netw
     undefined,
     options.mailHandler
   )
-  return { page, wc, win, events, view }
+  return { page, wc, win, events, view, upgrades }
 }
 
 /**
