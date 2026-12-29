@@ -311,6 +311,7 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
   // The keys of ⌃⌘S (« Coller ou déplier la barre latérale »), as the user set them, for the bubble of « Plier la barre ».
   const platform = platformOf(snapshot.platform)
   const waitingMark = versionWaiting(snapshot)
+  const waitingSuffix = waitingMark ? `\n${waitingMark.said}` : ''
   const dockKeys = acceleratorKeys(effectiveAccelerator('dockSidebar', state.settings.keyBindings, platform), platform)
   // The tab tree (off: none of this is computed and the rows are the default ones): how the Today rows are drawn, and the ones a folded branch hides.
   const tree = state.settings.tabTree
@@ -697,7 +698,7 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
           <button
             className={waitingMark ? 'icon sidebar-toggle update-waiting' : 'icon sidebar-toggle'}
             aria-description={waitingMark?.said}
-            title={[tip(t('sidebar.masquer-la-barre-laterale'), key('toggleSidebar')), waitingMark?.said].filter(Boolean).join('\n')}
+            title={`${tip(t('sidebar.masquer-la-barre-laterale'), key('toggleSidebar'))}${waitingSuffix}`}
             aria-label={t('sidebar.masquer-la-barre-laterale')}
             onClick={() => void act.dispatch({ type: 'settings/update', patch: { sidebarVisible: false } })}
           >

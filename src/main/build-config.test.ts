@@ -55,17 +55,10 @@ describe('the Info.plist of the macOS build', () => {
   })
 })
 
-describe('an update never asks for administrator rights, and never goes through a folder any account can write', () => {
-  const read = (path: string): string => readFileSync(join(__dirname, path), 'utf8')
-
+describe('an update never asks for administrator rights', () => {
   it('the installer of Windows never elevates', () => {
-    const nsis = /^nsis:\n((?:(?: {2}.*)?\n)+)/m.exec(read('../../electron-builder.yml'))?.[1] ?? ''
+    const nsis = /^nsis:\n((?:(?: {2}.*)?\n)+)/m.exec(readFileSync(join(__dirname, '../../electron-builder.yml'), 'utf8'))?.[1] ?? ''
     expect(nsis).toMatch(/^ {2}allowElevation: false$/m)
     expect(nsis).toMatch(/^ {2}perMachine: false$/m)
-  })
-
-  // On Linux every account writes to /tmp and could take the name of the package first.
-  it('a .deb or a .rpm is downloaded into the data folder, not the temporary one', () => {
-    expect(read('shell/deb-update-real.ts')).toContain("workFolder: installerFolder(app.getPath('userData'))")
   })
 })

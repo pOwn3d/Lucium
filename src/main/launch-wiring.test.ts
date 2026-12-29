@@ -444,7 +444,11 @@ describe('the check of the feed before a quit installs a downloaded update', () 
     expect(source).toMatch(/const systemQuit = installQuitFlow\(\{[\s\S]*?\n {2}installUpdateQuitCheck\(\{/)
     expect(source).toContain('allowed: () => autoUpdateOn(store.get().settings, process.platform),')
     expect(source).toContain('withdrawn: () => withdrawnInFeed(currentUpdateSources(store.get().settings).install)')
-    expect(source).toContain(`remember: (dropped) => store.dispatch({ type: 'settings/update', patch: { updateNotices: { ...cleanUpdateNotices(store.get().settings.updateNotices), dropped } } })`)
+    // The dropped version is kept as dropped, and no longer as waiting: it was withdrawn.
+    expect(source).toContain(`remember: (dropped) => {
+      const { waiting, ...memory } = cleanUpdateNotices(store.get().settings.updateNotices)
+      store.dispatch({ type: 'settings/update', patch: { updateNotices: { ...memory, ...(waiting !== undefined && waiting !== dropped ? { waiting } : {}), dropped } } })
+    },`)
     expect(source).toContain('system: () => systemQuit.isActive()')
   })
 })
