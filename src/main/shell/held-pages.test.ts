@@ -13,19 +13,21 @@ vi.mock('electron', () => {
 })
 
 const { Browser } = await import('./browser')
+const { StateStore, WindowView } = await import('../store')
+const { blankSelection, selectionOf } = await import('@shared/window-selection')
 const shell = methodsOf(Browser.prototype)
 
 const base = createInitialState({ now: 0, newId: () => 'space' })
 const tab = (id: string, extra: Partial<TabItem> = {}): TabItem => ({ id, spaceId: 'space', url: `https://${id}.example/`, title: id, pinned: false, createdAt: 1, lastActiveAt: 1, ...extra })
 
 function launch(over: Partial<SidebarState> = {}) {
-  const state: SidebarState = { ...base, tabs: [tab('shown'), tab('pane'), tab('chat', { keepAwake: true }), tab('behind')], activeTabBySpace: { [base.activeSpaceId]: 'shown' }, ...over }
+  let state: SidebarState = { ...base, tabs: [tab('shown'), tab('pane'), tab('chat', { keepAwake: true }), tab('behind')], activeTabBySpace: { [base.activeSpaceId]: 'shown' }, ...over }
   for (const each of state.tabs) each.spaceId = base.activeSpaceId
   const woken: string[] = []
   const synced = vi.fn()
   const fields: Record<string, unknown> = {
     away: false,
-    store: { get: () => state },
+    store: { get: () => state, root: () => ({ get: () => state }) },
     heldTabs: new Set<string>(),
     wakeOwed: false,
     visible: new Set<string>(),
@@ -38,7 +40,8 @@ function launch(over: Partial<SidebarState> = {}) {
   Object.assign(fields, { leader: self, group: new Set([self]) })
   for (const name of ['wakeAtLaunch', 'holdShownTabs', 'releaseHeld', 'visibleIds', 'forgetHeld']) fields[name] = shell[name]
   const call = (name: string, ...args: unknown[]) => shell[name]!.call(self, ...args)
-  return { call, woken, synced, fields }
+  const close = (id: string): void => void (state = { ...state, tabs: state.tabs.filter((each) => each.id !== id) })
+  return { call, close, woken, synced, fields }
 }
 
 describe('the pages held at a launch', () => {
@@ -94,12 +97,34 @@ describe('the pages held at a launch', () => {
     const w = launch()
     w.call('holdShownTabs')
     w.call('wakeAtLaunch')
-    w.call('forgetHeld', new Set(['shown', 'chat']))
+    w.call('forgetHeld')
     await Promise.resolve()
     expect(w.woken).toEqual([])
-    w.call('forgetHeld', new Set(['chat']))
+    w.close('shown')
+    w.call('forgetHeld')
     await Promise.resolve()
     expect(w.woken).toEqual(['chat'])
+  })
+
+  // With windows of their own, the view of the first window lists its own tabs only: its first sync let the pages of the others go.
+  it('stay held in every window when the first one, with tabs of its own, is drawn; one closed in another window is forgotten', () => {
+    const spaceId = base.activeSpaceId
+    const root = new StateStore({ ...base, settings: { ...base.settings, independentWindows: true }, tabs: [tab('one', { spaceId }), tab('two', { spaceId, windowKey: 'window-2' })], activeTabBySpace: { [spaceId]: 'one' } }, null)
+    const siblings = new Set<InstanceType<typeof WindowView>>()
+    const first = new WindowView(root, selectionOf(root.get()), siblings, true)
+    const second = new WindowView(root, blankSelection(root.get(), spaceId), siblings, false, 'window-2')
+    second.dispatch({ type: 'tab/select', id: 'two' })
+    const heldTabs = new Set<string>()
+    const leader = fakeBrowser({ store: first, heldTabs }).self
+    leader['leader'] = leader
+    shell['holdShownTabs']!.call(leader)
+    shell['holdShownTabs']!.call(fakeBrowser({ store: second, leader }).self)
+    expect(first.get().tabs.map((each) => each.id)).toEqual(['one'])
+    shell['forgetHeld']!.call(leader)
+    expect([...heldTabs]).toEqual(['one', 'two'])
+    second.dispatch({ type: 'tab/archive', id: 'two' })
+    shell['forgetHeld']!.call(leader)
+    expect([...heldTabs]).toEqual(['one'])
   })
 
   it('hold nothing on a space without a tab on screen', () => {

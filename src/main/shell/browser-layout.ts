@@ -73,7 +73,7 @@ export abstract class BrowserLayout extends BrowserPages {
     this.runtime = runtimeOfTabs(this.runtime, state)
     // A tab that has had no page yet (left asleep at the launch, opened behind) has that entry too: it reads as asleep everywhere, as a tab put to sleep does.
     this.runtime = withSleepingEntries(this.runtime, state.tabs)
-    this.forgetHeld(tabIds)
+    this.forgetHeld()
     this.runtime = withHeldTabs(this.runtime, this.leader.heldTabs)
     this.rebuildPagesOfChangedSession(state)
     this.reopened.forget(tabIds)
