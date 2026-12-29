@@ -32,8 +32,8 @@ export function downloadMenuItems(target: Extract<MenuTarget, { kind: 'download'
             : [])
         ] satisfies MenuItemConstructorOptions[])
       : []),
-    // A row that stands for a record on disk shows host and path only: the link it could copy is not the address.
-    { label: t('ctx.copier-le-lien-de-telechargement'), enabled: !(download.recorded === true && download.state === 'interrupted'), click: () => void clipboard.writeText(download.url).catch(fail('copy the download link')) },
+    // A row that stands for a record on disk, or a file of an earlier launch, has the host and path only: the link it could copy is not the address.
+    { label: t('ctx.copier-le-lien-de-telechargement'), enabled: download.kept !== true && !(download.recorded === true && download.state === 'interrupted'), click: () => void clipboard.writeText(download.url).catch(fail('copy the download link')) },
     { label: revealLabel(currentPlatform().id), enabled: done, click: () => shell.showItemInFolder(download.path) },
     { type: 'separator' },
     // Setting "Pause et reprise des téléchargements": the entry is there only while it is on.

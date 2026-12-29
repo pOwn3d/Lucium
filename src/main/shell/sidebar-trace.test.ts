@@ -123,6 +123,8 @@ describe('the window that writes them', () => {
     const current = { ...settings(), sidebarVisible: state.sidebarVisible, showToolbar: state.showToolbar ?? true }
     const self = Object.assign(Object.create(Browser.prototype) as object, {
       sidebarChoice: choice,
+      // A private window says nothing of the key (sayHowToShowSidebar): the trace is what this file reads.
+      isPrivate: () => true,
       store: { get: () => ({ settings: current }) },
       traceKept: new SidebarTrace(() => 'main', (line) => void lines.push(line), () => 0),
       dispatch(action: Action) {

@@ -67,6 +67,8 @@ export const COMMANDS: readonly CommandDef[] = [
   { id: 'passwords', get label() { return t('menu.mots-de-passe') }, get group() { return t('menu.outils') }, accelerator: '' },
   { id: 'fillPassword', get label() { return t('menu.remplir-l-identifiant-et-le-mot-de-passe') }, get group() { return t('menu.outils') }, accelerator: '' },
   // The library functions (off until switched on in Settings): no default shortcut, the user can give one. ⌘D stays "Épingler l’onglet".
+  // No default key: ⌘D pins the tab. « Comme les autres navigateurs » gives it ⌘D (shortcut-presets.ts).
+  { id: 'favorite', get label() { return t('keybindings.ajouter-retirer-des-favoris') }, get group() { return t('menu.page') }, accelerator: '' },
   { id: 'bookmarkAdd', get label() { return t('menu.ajouter-aux-signets') }, get group() { return t('menu.page') }, accelerator: '' },
   { id: 'bookmarkList', get label() { return t('menu.signets') }, get group() { return t('menu.outils') }, accelerator: '' },
   { id: 'openAsApp', get label() { return t('menu.ouvrir-comme-application') }, get group() { return t('menu.page') }, accelerator: '' },

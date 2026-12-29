@@ -16,7 +16,7 @@ vi.mock('electron', () => {
 const { Browser } = await import('./browser')
 const shell = methodsOf(Browser.prototype)
 
-function rig() {
+function rig(over: { private?: boolean } = {}) {
   let n = 0
   const ctx: Ctx = { now: 1_000, newId: () => `t${++n}` }
   let state: SidebarState = createInitialState(ctx)
@@ -29,10 +29,12 @@ function rig() {
     }
   }
   const toasts: string[] = []
-  const fake = fakeBrowser({ store, closeNoticeShown: false, pages: new Map(), isPrivate: () => false, tabsShownInGroup: () => [], showToast: (message: string) => void toasts.push(message) })
+  const actions: Array<{ label: string; run: () => void } | undefined> = []
+  const opened: unknown[] = []
+  const fake = fakeBrowser({ store, closeNoticeShown: false, quietFavorite: null, sidebarTrace: { during: (_cause: string, run: () => void) => run() }, sayHowToShowSidebar: shell['sayHowToShowSidebar'], openOverlay: (request: unknown) => void opened.push(request), dispatch: shell['dispatch'], pages: new Map(), isPrivate: () => over.private === true, tabsShownInGroup: () => [], showToast: (message: string, action?: { label: string; run: () => void }) => (toasts.push(message), void actions.push(action)) })
   fake.self['leader'] = fake.self
   const dispatch = (action: Action) => shell['dispatch']!.call(fake.self, action)
-  return { dispatch, toasts, tabs: () => state.tabs.map((tab) => tab.id), archived: () => state.archive.length }
+  return { dispatch, toasts, actions, opened, favorites: () => state.favorites.length, toggleSidebar: () => shell['toggleSidebar']!.call(fake.self), sidebar: () => state.settings.sidebarVisible, tabs: () => state.tabs.map((tab) => tab.id), archived: () => state.archive.length }
 }
 
 describe('the notice of a closed tab', () => {
@@ -51,5 +53,40 @@ describe('the notice of a closed tab', () => {
       r.dispatch({ type: 'tab/remove-pinned', id })
     }
     expect(r.toasts).toEqual([t('browser.onglet-archive'), t('browser.onglet-archive')])
+  })
+})
+
+describe('the notice of a favourite', () => {
+  it('is said when it is added, and its « Annuler » ends there', () => {
+    const r = rig()
+    r.dispatch({ type: 'favorite/add', url: 'https://a.example/', title: 'a' })
+    expect(r.toasts).toEqual([t('browser.ajoute-aux-favoris')])
+    r.actions[0]!.run()
+    expect(r.favorites()).toBe(0)
+    expect(r.toasts).toHaveLength(1)
+  })
+})
+
+describe('the first ⌘S', () => {
+  it('says once how the sidebar comes back, with the way to change the key', () => {
+    const r = rig()
+    r.toggleSidebar()
+    expect(r.sidebar()).toBe(false)
+    expect(r.toasts).toHaveLength(1)
+    expect(r.toasts[0]).toContain(process.platform === 'darwin' ? '⌘S' : 'Ctrl+S')
+    r.actions[0]!.run()
+    expect(r.opened).toEqual([{ panel: 'settings', pane: 'keyboard', anchor: 'shortcuts' }])
+    r.toggleSidebar()
+    r.toggleSidebar()
+    expect(r.toasts).toHaveLength(1)
+  })
+
+  it('says nothing for a key the person chose, nor in a private window', () => {
+    const chosen = rig()
+    chosen.dispatch({ type: 'settings/update', patch: { keyBindings: { toggleSidebar: 'CmdOrCtrl+Shift+S' } } })
+    chosen.toggleSidebar()
+    const secret = rig({ private: true })
+    secret.toggleSidebar()
+    expect([chosen.toasts, secret.toasts]).toEqual([[], []])
   })
 })

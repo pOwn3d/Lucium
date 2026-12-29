@@ -60,7 +60,7 @@ export const SETTINGS_PLACES = {
   sitePermissions: { key: 'siteAutoplay' },
   forgetUnusedPermissions: { key: 'forgetUnusedPermissionsDays', group: 'settings.autorisations-inutilisees' },
   webHardware: { key: 'webHardware', group: 'hardware-settings.api-materielles-du-web' },
-  passwords: { key: 'passwordManager', group: 'passwords-panel.mots-de-passe' },
+  passwords: { key: 'passwordManager' },
   lock: { key: 'lockEnabled', group: 'lock-settings.verrouillage' },
   blockers: { key: 'blockAds', group: 'settings.section-protection' },
   autoBackup: { key: 'autoBackup', group: 'backup-settings.copies-automatiques' },

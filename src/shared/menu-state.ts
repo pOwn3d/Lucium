@@ -1,4 +1,5 @@
 import type { SidebarState } from './model'
+import { favoriteOfTab } from './favorite-scope'
 import type { CallChoice } from './call-window'
 import { activeTab, splitFor } from './sidebar'
 import { isDeveloperUrl } from './developer-mode'
@@ -97,6 +98,8 @@ export function menuKey(state: SidebarState, extensionIds: readonly string[], fa
     hasTabs: state.tabs.length > 0,
     inSplit: tab ? splitFor(state, tab.id) !== undefined : false,
     pinned: tab?.pinned === true,
+    // Page › Ajouter aux favoris / Retirer des favoris.
+    favorite: tab ? favoriteOfTab(state, tab) !== undefined : false,
     // Tabs › Replier / déplier le dossier de l’onglet: the folder the tab sits in, and whether it is folded.
     folder: tab?.folderId ? [tab.folderId, state.folders.find((f) => f.id === tab.folderId)?.collapsed === true] : null,
     // Fenêtre › Nommer la fenêtre… exists only while the setting is on.

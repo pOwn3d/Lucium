@@ -79,7 +79,7 @@ export const SETTINGS_ANCHORS = ['icon', 'about', 'status', 'engine', 'links', '
  * open the subpage that holds the group.
  */
 export const SETTINGS_SUBPAGES = [
-  'contrast', 'awake', 'containers', 'sitesearches', 'linkroutes', 'exceptions', 'clearonclose', 'permissions', 'lockoptions', 'filterlists', 'network',
+  'contrast', 'awake', 'containers', 'sitesearches', 'linkroutes', 'exceptions', 'clearonclose', 'permissions', 'passwords', 'lockoptions', 'filterlists', 'network',
   'extensionfolders', 'translatelists', 'userscripts', 'pagewatches', 'focus', 'shortcuts', 'gestureshapes', 'siteexclusions', 'sync', 'securitycheck'
 ] as const
 export type SettingsSubpage = (typeof SETTINGS_SUBPAGES)[number]
@@ -325,6 +325,8 @@ type OverlayPanelRequest =
   | { panel: 'share'; request: SharePickerRequest }
   /** The sheet of the first launch guide: three-step flow (data detection, appearance, protection summary). Opened on fresh profile or via Aide › Premier lancement…. */
   | { panel: 'firstlaunch' }
+  /** « La fenêtre en 4 repères »: what the parts of the window are, from the end of the first launch guide or Aide › Prise en main. */
+  | { panel: 'landmarks' }
   /** The two questions of a new profile, asked before any connection they command. Main-only (the launch, main/shell/launch-sheets.ts). */
   | { panel: 'launchchoices' }
   /** What changed in this version, read from the changelog shipped with the application. Main-only (an update, Aide › Nouveautés). */
@@ -370,6 +372,8 @@ type OverlayPanelRequest =
    * the page on screen or show its original, « Toujours traduire… », « Ne jamais traduire ce site », another language, the full panel.
    */
   | { panel: 'translatepop'; anchor: PlusAnchor }
+  /** The key of the address field: the login on offer, to save or never to save (PasswordOffer.tsx). */
+  | { panel: 'passwordoffer'; anchor: PlusAnchor }
   /** Page › Outils › Mots de passe… (only while the password manager is on, never in a private window): the vault, the logins, the import and the export. No password is ever in it. */
   | { panel: 'passwords' }
   /**
@@ -640,6 +644,8 @@ export interface UiSnapshot {
   annotating?: true
   /** The page on screen is drawn by the PDF viewer (its address does not always say so): the toolbar greys what does nothing there. */
   onPdf?: true
+  /** The tab whose login is on offer to the password vault: its address field shows a key while the login is held in memory. Absent when none is. */
+  passwordOffer?: string
   /** The battery saver is on (shared/battery-saver.ts): the video behind a space pauses meanwhile. Absent when it is off. */
   batterySaverOn?: true
   /** macOS saves energy (its low power mode, or a low battery: shared/energy.ts): the video behind a space is a still picture. Absent otherwise. */

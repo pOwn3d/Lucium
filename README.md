@@ -129,7 +129,7 @@ The reference is [docs/fonctions.md](docs/fonctions.md) (in French): every optio
 - **Split view**, from 2 to 4 pages side by side, also by dragging a tab onto the page.
 - **Glance**: Shift-click a link to preview it without leaving the page. **Mini windows** for the links that come from other applications.
 - **Picture in Picture**, media controls in the sidebar, and captures of a region, of the visible area or of the whole page.
-- A **file library**: downloads, screenshots and exports in one list, to open or show in their folder. It renames, moves and deletes nothing. Screenshots are read from the Pictures/Lucium folder; downloads and exports are those made since launch; what comes from a private window or tab is not added to it during that launch.
+- A **file library**: downloads, screenshots and exports in one list, to open or show in their folder. It renames, moves and deletes nothing. Screenshots are read from the Pictures/Lucium folder; downloads are those of the downloads list, which keeps the last 50 finished ones from one launch to the next (name, place, date and address without what follows “?”, in a file of the profile folder; never from a private window, nor for a profile that keeps no history; “Clear the list” and clearing the history take them out); exports are those made since launch; what comes from a private window or tab is not added to it during that launch.
 - A Settings window (⌘,) with a search that understands your words and presets ([guide to the Settings](docs/reglages.md), in French), keyboard shortcuts you can change, rules that send a site to a space, several windows.
 
 **Pages**

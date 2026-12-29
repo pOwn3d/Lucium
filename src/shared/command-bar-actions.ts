@@ -3,6 +3,7 @@
 import type { SidebarState } from './model'
 import { isReadLaterUrl } from './read-later'
 import { isBookmarkUrl } from './bookmarks'
+import { canBeFavorite, favoriteToggle } from './favorite-scope'
 import { activeTab, type Action } from './sidebar'
 import { t } from './i18n'
 import { isReadableWebPage } from './readable-mode'
@@ -15,6 +16,8 @@ export function actionToDispatch(action: CommandAction, state: SidebarState): Ac
   switch (action) {
     case 'pin-toggle':
       return tab ? { type: tab.pinned ? 'tab/unpin' : 'tab/pin', id: tab.id } : null
+    case 'favorite-toggle':
+      return canBeFavorite(tab) ? favoriteToggle(state, tab) : null
     case 'toggle-sidebar':
       return { type: 'settings/update', patch: { sidebarVisible: !state.settings.sidebarVisible } }
     case 'clear-today':

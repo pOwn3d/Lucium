@@ -5,6 +5,7 @@ import { uiFactor } from '@shared/ui-scale'
 // in one another. The class is cut into layers by responsibility (docs/architecture.md): each layer extends the one below it and adds
 // methods only, so every field is set up here, in the order it always was.
 
+import type { DownloadErasure } from '@shared/download-history'
 import type { TabCardHost } from './tab-card-host'
 import type { PhonePreview } from '@shared/phone-preview'
 import type { ThemePreview } from '@shared/theme-preview'
@@ -427,6 +428,8 @@ export abstract class BrowserBase {
   protected downloads: DownloadInfo[] = []
   /** The notice of a closed tab was shown in this session (browser-actions.ts): it is not repeated at each ⌘W. Public for the engine checks, which ask for it again. */
   closeNoticeShown = false
+  /** The removal an « Annuler » of « Ajouté aux favoris » asked for, which says nothing more. */
+  protected quietFavorite: Action | null = null
   /** The files opened without keeping that were already handed to their application: a download reports its end once, but the guard is cheap. */
   protected readonly openedTemporary = new Set<string>()
   /** The rows the user removed while their download was alive (an interrupted one that is cancelled for it): the last word of such a download does not bring the row back. */
@@ -965,6 +968,8 @@ export abstract class BrowserBase {
   /** Loads a folder of extension in every profile (browser-downloads.ts); the sentence of the first failure, or null when it loaded. */
   protected abstract loadExtensionFolder(folder: string): Promise<string | null>
   protected abstract noteDownload(download: DownloadInfo, sourcePageId: string | undefined): void
+  /** An erasure of the history takes the finished downloads it covers off the list (browser-downloads.ts). */
+  protected abstract forgetDownloads(what: DownloadErasure): void
   protected abstract noteProfileUsed(profileId: string | undefined): void
   abstract openOverlay(request: OverlayRequest): void
   /** The mini window of a whole page (browser-media.ts), for the toolbar's button (browser-commands.ts). */

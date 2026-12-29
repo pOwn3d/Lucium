@@ -1037,7 +1037,7 @@ exports[`the menu bar, as built > for a first launch: one space, no tab, every o
   - accelerator=undefined enabled=false label="Lire plus tard" click
   - enabled=false label="Me le rappeler" visible=true
   - accelerator=undefined enabled=false label="Ajouter aux signets" visible=false click
-  - enabled=false label="Ajouter aux favoris" click
+  - accelerator=undefined enabled=false label="Ajouter aux favoris" click
   - type="separator"
   - accelerator="CmdOrCtrl+Shift+I" enabled=false label="Infos et réglages du site" click
   - accelerator="CmdOrCtrl+Shift+B" enabled=false label="Retoucher ce site…" click
@@ -1089,6 +1089,7 @@ exports[`the menu bar, as built > for a first launch: one space, no tab, every o
     - label="Premiers pas" click
     - label="Raccourcis clavier essentiels" click
     - label="Premier lancement…" click
+    - enabled=true label="La fenêtre en 4 repères" click
     - label="Régler en quelques questions…" click
     - label="Vous venez d’Arc ?" click
   - accelerator="CmdOrCtrl+/" enabled=true label="Aide des raccourcis" visible=true click
@@ -1384,7 +1385,7 @@ exports[`the menu bar, as built > for a main window put away, with the space on 
   - accelerator=undefined enabled=false label="Lire plus tard" click(brings back)
   - enabled=false label="Me le rappeler" visible=true
   - accelerator=undefined enabled=false label="Ajouter aux signets" visible=true click(brings back)
-  - enabled=false label="Ajouter aux favoris" click(brings back)
+  - accelerator=undefined enabled=false label="Ajouter aux favoris" click(brings back)
   - type="separator"
   - accelerator="CmdOrCtrl+Shift+I" enabled=false label="Infos et réglages du site" click(brings back)
   - accelerator="CmdOrCtrl+Shift+B" enabled=false label="Retoucher ce site…" click(brings back)
@@ -1445,6 +1446,7 @@ exports[`the menu bar, as built > for a main window put away, with the space on 
     - label="Premiers pas" click
     - label="Raccourcis clavier essentiels" click
     - label="Premier lancement…" click(brings back)
+    - enabled=true label="La fenêtre en 4 repères" click(brings back)
     - label="Régler en quelques questions…" click(brings back)
     - label="Vous venez d’Arc ?" click(brings back)
   - accelerator="CmdOrCtrl+/" enabled=true label="Aide des raccourcis" visible=true click(brings back)
@@ -1729,7 +1731,7 @@ exports[`the menu bar, as built > in a private window 1`] = `
     - label="Demain matin" click
     - label="Dans une semaine" click
   - accelerator=undefined enabled=false label="Ajouter aux signets" visible=false click
-  - enabled=false label="Ajouter aux favoris" click
+  - accelerator=undefined enabled=false label="Ajouter aux favoris" click
   - type="separator"
   - accelerator="CmdOrCtrl+Shift+I" enabled=true label="Infos et réglages du site" click
   - accelerator="CmdOrCtrl+Shift+B" enabled=false label="Retoucher ce site…" click
@@ -1790,6 +1792,7 @@ exports[`the menu bar, as built > in a private window 1`] = `
     - label="Premiers pas" click
     - label="Raccourcis clavier essentiels" click
     - label="Premier lancement…" click
+    - enabled=false label="La fenêtre en 4 repères" click
     - label="Régler en quelques questions…" click
     - label="Vous venez d’Arc ?" click
   - accelerator="CmdOrCtrl+/" enabled=true label="Aide des raccourcis" visible=true click
@@ -2088,7 +2091,7 @@ exports[`the menu bar, as built > with every optional entry, a Today tab on scre
     - label="Demain matin" click
     - label="Dans une semaine" click
   - accelerator=undefined enabled=true label="Ajouter aux signets" visible=true click
-  - enabled=true label="Ajouter aux favoris" click
+  - accelerator=undefined enabled=true label="Ajouter aux favoris" click
   - type="separator"
   - accelerator="CmdOrCtrl+Shift+I" enabled=true label="Infos et réglages du site" click
   - accelerator="CmdOrCtrl+Shift+B" enabled=true label="Retoucher ce site…" click
@@ -2149,6 +2152,7 @@ exports[`the menu bar, as built > with every optional entry, a Today tab on scre
     - label="Premiers pas" click
     - label="Raccourcis clavier essentiels" click
     - label="Premier lancement…" click
+    - enabled=true label="La fenêtre en 4 repères" click
     - label="Régler en quelques questions…" click
     - label="Vous venez d’Arc ?" click
   - accelerator="CmdOrCtrl+/" enabled=true label="Aide des raccourcis" visible=true click
@@ -2447,7 +2451,7 @@ exports[`the menu bar, as built > with every optional entry, a pinned tab of a f
     - label="Demain matin" click
     - label="Dans une semaine" click
   - accelerator=undefined enabled=true label="Ajouter aux signets" visible=true click
-  - enabled=true label="Ajouter aux favoris" click
+  - accelerator=undefined enabled=true label="Ajouter aux favoris" click
   - type="separator"
   - accelerator="CmdOrCtrl+Shift+I" enabled=true label="Infos et réglages du site" click
   - accelerator="CmdOrCtrl+Shift+B" enabled=true label="Retoucher ce site…" click
@@ -2508,6 +2512,7 @@ exports[`the menu bar, as built > with every optional entry, a pinned tab of a f
     - label="Premiers pas" click
     - label="Raccourcis clavier essentiels" click
     - label="Premier lancement…" click
+    - enabled=true label="La fenêtre en 4 repères" click
     - label="Régler en quelques questions…" click
     - label="Vous venez d’Arc ?" click
   - accelerator="CmdOrCtrl+/" enabled=true label="Aide des raccourcis" visible=true click
@@ -2786,7 +2791,7 @@ exports[`the menu bar, as built > with every optional setting off and windows th
     - label="Demain matin" click
     - label="Dans une semaine" click
   - accelerator=undefined enabled=false label="Ajouter aux signets" visible=false click
-  - enabled=true label="Ajouter aux favoris" click
+  - accelerator=undefined enabled=true label="Ajouter aux favoris" click
   - type="separator"
   - accelerator="CmdOrCtrl+Shift+I" enabled=true label="Infos et réglages du site" click
   - accelerator="CmdOrCtrl+Shift+B" enabled=true label="Retoucher ce site…" click
@@ -2838,6 +2843,7 @@ exports[`the menu bar, as built > with every optional setting off and windows th
     - label="Premiers pas" click
     - label="Raccourcis clavier essentiels" click
     - label="Premier lancement…" click
+    - enabled=true label="La fenêtre en 4 repères" click
     - label="Régler en quelques questions…" click
     - label="Vous venez d’Arc ?" click
   - accelerator="CmdOrCtrl+/" enabled=true label="Aide des raccourcis" visible=true click

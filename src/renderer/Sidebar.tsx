@@ -13,7 +13,7 @@ import { splitRows, type DrawnList } from '@shared/split-place'
 import { SWIPE_IDLE, swipeStep } from '@shared/space-swipe'
 import { tabStep } from '@shared/tab-step'
 import { canTidy } from '@shared/tab-grouping'
-import { favoritesOfSpace } from '@shared/favorite-scope'
+import { favoritesOfSpace, favoriteToggle } from '@shared/favorite-scope'
 import { shownWorkViews } from '@shared/work-views'
 import { compactAddress, isCompact } from '@shared/compact'
 import { TREE_DRAWN_DEPTH, foldedAncestors, foldedAway, treeRows } from '@shared/tab-tree'
@@ -629,6 +629,8 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
   // "Ranger les onglets…" has something to work on when two Today tabs can be put in order (the proposal itself says what it makes of them). Not in a private window: it has no folder.
   const tidyable = !snapshot.private && canTidy(state, space.id)
   const draggingTabs = drag?.kind === 'tabs'
+  // The strip of a profile with no favourite says what goes there, until the first one or its cross.
+  const favoritesHint = favorites.length === 0 && workViews.length === 0 && snapshot.private !== true && !state.settings.favoritesHintSeen
   // Tabs of another window only show the zone to pin while the pointer is over this list: nothing here moves for a drag that never comes this way.
   const showPinZone = draggingTabs || (foreign !== null && foreignOver)
 
@@ -759,10 +761,7 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
                 className="icon"
                 title={isFavorite ? t('sidebar.retirer-des-favoris') : t('sidebar.ajouter-aux-favoris')}
                 aria-label={isFavorite ? t('sidebar.retirer-des-favoris') : t('sidebar.ajouter-aux-favoris')}
-                onClick={() => {
-                  const existing = favorites.find((f) => f.url === current.url)
-                  void act.dispatch(existing ? { type: 'favorite/remove', id: existing.id } : { type: 'favorite/add', url: current.url, title: current.title, faviconUrl: current.faviconUrl, spaceId: space.id })
-                }}
+                onClick={() => void act.dispatch(favoriteToggle(state, current))}
               >
                 <Icon name={isFavorite ? 'star-filled' : 'star'} />
               </button>
@@ -772,13 +771,20 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
 
         <CallElsewhere state={state} tabId={runtime.callElsewhere} onReturn={(id) => void act.dispatch({ type: 'tab/select', id })} />
 
-        {(favorites.length > 0 || workViews.length > 0 || draggingTabs) && (
+        {(favorites.length > 0 || workViews.length > 0 || draggingTabs || favoritesHint) && (
           <div
-            className={`favorites ${state.settings.favoriteNames ? 'named' : ''} ${favorites.length === 0 && workViews.length === 0 ? 'empty-drop' : ''} ${favorites.length === 0 ? markClass(mark, 'favorites') : ''}`}
+            className={`favorites ${state.settings.favoriteNames ? 'named' : ''} ${favorites.length === 0 && workViews.length === 0 ? `empty-drop${draggingTabs ? '' : ' hint'}` : ''} ${favorites.length === 0 ? markClass(mark, 'favorites') : ''}`}
             onDragOver={(e) => hoverTarget(e, drag ? locateInFavorites(e.currentTarget, e.clientX, e.clientY) : null)}
             onDrop={(e) => dropOn(e, drag ? locateInFavorites(e.currentTarget, e.clientX, e.clientY) : null)}
           >
-            {favorites.length === 0 && workViews.length === 0 && t('sidebar.ajouter-aux-favoris')}
+            {favorites.length === 0 && workViews.length === 0 && (draggingTabs ? t('sidebar.ajouter-aux-favoris') : favoritesHint && (
+              <>
+                <span className="favorites-hint">{state.settings.toolbarLayout.hidden.includes('star') ? t('sidebar.favoris-vides-glisser') : t('sidebar.favoris-vides')}</span>
+                <button className="favorites-hint-close" aria-label={t('sidebar.fermer-la-bande-des-favoris')} {...tipProps(t('sidebar.fermer-la-bande-des-favoris'))} onClick={() => void act.dispatch({ type: 'settings/update', patch: { favoritesHintSeen: true } })}>
+                  <Icon name="close" />
+                </button>
+              </>
+            ))}
             {favorites.map((f) => (
               <button
                 key={f.id}

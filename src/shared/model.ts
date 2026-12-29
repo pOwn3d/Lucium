@@ -690,6 +690,10 @@ export interface DownloadInfo {
   temporary?: boolean
   /** From a private window or tab: the file library never lists it. */
   private?: boolean
+  /** The profile of the tab that asked for it: its history decides whether the row is kept for the next launch. */
+  profileId?: string
+  /** A finished download of an earlier launch (shared/download-history.ts); the row's address is then only its host and path. */
+  kept?: boolean
   /** The type the server announced (a short line; the page's word, used only to refuse opening what could run). */
   mimeType?: string
   /** macOS: the finished file could not be marked as downloaded from the Internet, so the system will not check it when it is first opened. */

@@ -36,7 +36,7 @@ import { changesSession } from '@shared/tab-transfer'
 import { windowsAreIndependent } from '@shared/window-tabs'
 import { bookmarkNotice, bookmarkOutcome } from '@shared/bookmarks'
 import { opensInNewWindow, workViewRemovedUndo, workViewSaved, workViewShown } from '@shared/work-views'
-import { favoriteRemovedUndo } from '@shared/favorite-undo'
+import { favoriteAddedUndo, favoriteRemovedUndo } from '@shared/favorite-undo'
 import { liveCtx } from '../store'
 import { getOfflineCopies } from '../offline-copies'
 import { getKeptCopies } from '../kept-copies'
@@ -279,7 +279,10 @@ export abstract class BrowserActions extends BrowserNetwork {
     const removedView = workViewRemovedUndo(state, this.store.get(), action)
     if (removedView) this.showToast(removedView.notice, { label: t('menu.annuler'), run: () => this.dispatch(removedView.undo) })
     const removedFavorite = favoriteRemovedUndo(state, this.store.get(), action)
-    if (removedFavorite) this.showToast(removedFavorite.notice, { label: t('menu.annuler'), run: () => this.dispatch(removedFavorite.undo) })
+    if (removedFavorite && this.quietFavorite !== action) this.showToast(removedFavorite.notice, { label: t('menu.annuler'), run: () => this.dispatch(removedFavorite.undo) })
+    const addedFavorite = favoriteAddedUndo(state, this.store.get(), action)
+    // Its « Annuler » says nothing more: a notice that offers to take back a taking back would never end.
+    if (addedFavorite) this.showToast(addedFavorite.notice, { label: t('menu.annuler'), run: () => this.dispatch((this.quietFavorite = addedFavorite.undo)) })
     // « Revenir aux adresses enregistrées »: the panes whose address the state put back load it (a pane with no page yet loads it when it is shown).
     if (action.type === 'view/reset') {
       for (const tab of this.store.get().tabs) {

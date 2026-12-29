@@ -324,6 +324,8 @@ Trois fonctions de sécurité et de données ; chacune ne coûte **rien** tant q
 
 **Listes Précédent / Suivant après une relance** (`src/main/tab-history-store.ts`, toujours actif). La liste de chaque onglet ouvert (vingt pages web au plus) est écrite dans `tab-history.json`, à côté de `state.json` et jamais dedans : ni diffusée aux fenêtres, ni copiée dans les sauvegardes, les exports ou la synchronisation. Écrite à la navigation (`Browser.saveTabHistory`), rendue à la première page de l'onglet au lancement (`ensurePage`). Jamais depuis une fenêtre privée ou invitée, un onglet privé ou un profil sans historique ; effacer l'historique d'un profil, d'un site ou d'une période la purge. Un fichier illisible est journalisé et réécrit, sans copie mise de côté, qui garderait des adresses que l'effacement n'atteindrait plus.
 
+**Téléchargements terminés après une relance** (`src/main/download-history-store.ts`, règles pures dans `src/shared/download-history.ts`, toujours actif). Les téléchargements terminés de la liste (50 au plus) sont écrits dans `downloads.json`, à côté de `state.json` et jamais dedans : nom, chemin, date, taille, type et adresse réduite à l'hôte et au chemin. Jamais depuis une fenêtre privée ou invitée, un onglet privé, un fichier ouvert sans être gardé, ni un profil sans historique. Retirer une ligne ou « Effacer la liste » l'ôte du fichier ; effacer l'historique d'un profil, d'un site ou d'une période aussi (`Browser.forgetDownloads`), sans toucher aux fichiers téléchargés. Un fichier illisible est journalisé et réécrit.
+
 ## Apparence de la fenêtre et contraste de la page
 
 Deux réglages de **Réglages › Mon Lucium**, désactivés par défaut (la fenêtre et les sites gardent leur apparence par défaut tant qu'on n'y touche pas).

@@ -19,7 +19,8 @@ import type { DownloadInfo, PeekState, SidebarState } from '@shared/model'
 import { PROMPT_CANCELLED } from '@shared/page-dialog'
 import { activeTab } from '@shared/sidebar'
 import { blockingService } from '../blocking'
-import { activeProfileId, knownProfiles, profileDownloadDir, spaceOfProfile } from '@shared/profiles'
+import { activeProfileId, knownProfiles, profileDownloadDir, profileOfSpace, spaceOfProfile } from '@shared/profiles'
+import { downloadHistory } from '../download-history-store'
 import { ExtensionActions } from './extension-actions'
 import { followWindowFocus } from './window-focus'
 import { parseDropTarget } from '@shared/dnd'
@@ -193,8 +194,8 @@ export class Browser extends BrowserLayout {
         screenShareAllowed: () => this.store.get().settings.allowScreenShare
       })
       // One listener: a second one doing the same work published the whole state twice per progress report.
-      this.engine.onDownload((download, sourcePageId) => {
-        this.noteDownload(download, sourcePageId)
+      this.engine.onDownload((download, sourcePageId, profileId) => {
+        this.noteDownload({ ...download, profileId }, sourcePageId)
         // A file asked for with "Ouvrir sans l’enregistrer" is opened once it is there.
         if (download.temporary === true && download.state === 'completed' && !this.openedTemporary.has(download.id)) {
           addBounded(this.openedTemporary, download.id, MEMORY_MAX)
@@ -286,6 +287,8 @@ export class Browser extends BrowserLayout {
         }
       })
     }
+    // The finished downloads of the earlier launches; each window shows the list of this one.
+    if (!this.isPrivate() && !this.isSecondary()) this.adoptSavedDownloads(downloadHistory().read(MAX_DOWNLOADS_KEPT))
     // Resuming downloads after a restart: the engine reads its file of records only while the setting is on (see download-resume-gate.ts).
     if (!this.isPrivate() && !this.isSecondary()) {
       gateDownloadResume(this.gates, {
@@ -409,6 +412,12 @@ export class Browser extends BrowserLayout {
     new Notification({ title: t('reminder.onglet-rappele'), body, silent: false }).show()
   }
 
+  private profileOfTab(tabId: string | undefined): string | undefined {
+    const state = this.store.get()
+    const tab = state.tabs.find((one) => one.id === tabId)
+    return tab && profileOfSpace(state, tab.spaceId)
+  }
+
   /** A download changed (any context): kept in the list the downloads panel shows. */
   protected noteDownload(download: DownloadInfo, sourcePageId: string | undefined): void {
     const before = this.downloads.find((d) => d.id === download.id)
@@ -416,9 +425,12 @@ export class Browser extends BrowserLayout {
     // A download started by a tab that never showed a page is just a link: the tab goes, in the window it lives in.
     const owner = (sourcePageId ? this.ownerOf(sourcePageId) : undefined) ?? this
     if (isNew && sourcePageId && !owner.committed.has(sourcePageId)) owner.dispatch({ type: 'tab/close', id: sourcePageId })
-    const row = this.isPrivate() ? { ...download, private: true } : download
+    // A download of a container comes without its profile: it is the one of the tab that asked, read while that tab is there.
+    const profileId = download.profileId ?? before?.profileId ?? this.profileOfTab(sourcePageId)
+    const row = { ...download, ...(profileId === undefined ? {} : { profileId }), ...(this.isPrivate() ? { private: true } : {}) }
     this.downloads = withDownload(this.downloads, row, this.dismissedDownloads, MAX_DOWNLOADS_KEPT)
     rememberDownload(row)
+    this.keepDownloads()
     if (sourcePageId && download.state === 'progressing') this.downloadSources.set(download.id, sourcePageId)
     else this.downloadSources.delete(download.id)
     // The file arrived, and the system could not be told that it comes from the Internet: the user is told it will not be checked at its first opening.
@@ -576,6 +588,12 @@ export class Browser extends BrowserLayout {
     this.passphraseAnswers.clear()
   }
 
+  /** `shown`: the state the interface is given, without the tabs a lock hides. */
+  private passwordOfferOfSnapshot(shown: SidebarState): Pick<UiSnapshot, 'passwordOffer'> {
+    const tabId = this.passwordView && getPasswordService()?.offeredTab(this.passwordView)
+    return tabId && shown.tabs.some((tab) => tab.id === tabId) ? { passwordOffer: tabId } : {}
+  }
+
   snapshot(): UiSnapshot {
     // A private window that holds its own lock is shown the lock screen of the application (shared/private-lock.ts): its state is redacted like the application's.
     const lock = this.isWindowLocked() ? lockedWindowView(getLockService()?.view()) : getLockService()?.view()
@@ -605,6 +623,7 @@ export class Browser extends BrowserLayout {
       ...protectedVideosOfSnapshot(state.settings),
       ...annotatingOfSnapshot(() => this.annotationSource()),
       ...(this.showsPdf(activeTab(raw)?.id ?? '') ? { onPdf: true as const } : {}),
+      ...this.passwordOfferOfSnapshot(state),
       ...this.saverOfSnapshot(),
       ...this.videoPauseOfSnapshot(),
       // The system always shows the scroll bars: the lists that hide theirs draw them (shared/scroll-bars.ts).

@@ -7,6 +7,7 @@ import type { ChromePage } from './chrome-pages'
 
 export type CommandAction =
   | 'pin-toggle'
+  | 'favorite-toggle'
   | 'toggle-sidebar'
   | 'clear-today'
   | 'close-tab'

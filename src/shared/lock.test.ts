@@ -561,6 +561,7 @@ describe('redactSnapshotForLock: what the lock screen is told beside the state',
       peek: { url: 'https://peek.example/', title: 'Aperçu', canGoBack: false, canGoForward: false, loading: false },
       scrollSyncedSplits: ['s1', 'gone'],
       sidePanel: { extensionId: 'ext', name: 'Panneau secret' },
+      passwordOffer: 'tab-1',
       webPanel: { id: 'wp', title: 'Panneau web', url: 'https://panneau.example/' },
       toast: { id: 1, message: 'Téléchargement terminé : releve-bancaire.pdf', durationMs: 3000 },
       platform: 'darwin',
@@ -579,6 +580,7 @@ describe('redactSnapshotForLock: what the lock screen is told beside the state',
     const state = redactForLock(sample(), { appLocked: true, lockedSpaces: ['work'] })
     const shown = redactSnapshotForLock(full(state), { appLocked: true })
     expect(shown.downloads).toEqual([])
+    expect(shown.passwordOffer).toBeUndefined()
     expect(shown.extensions).toEqual([])
     expect(shown.toast).toBeNull()
     expect(shown.find).toBeNull()

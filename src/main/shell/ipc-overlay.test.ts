@@ -298,6 +298,17 @@ describe('the notes panel the interface may open', () => {
   })
 })
 
+describe('the popover of the key of the address field', () => {
+  const anchor = { x: 700, y: 8, width: 24, height: 24 }
+  const withPasswords = (passwordManager: boolean) => ({ get: () => ({ ...createInitialState({ now: 0, newId: () => 'x' }), settings: { ...defaultSettings(), passwordManager } }) })
+
+  it('opens hung from the key, only while the vault is on', () => {
+    expect(validOverlay({ panel: 'passwordoffer', anchor }, withPasswords(true))).toBe(true)
+    expect(validOverlay({ panel: 'passwordoffer', anchor }, withPasswords(false))).toBe(false)
+    expect(validOverlay({ panel: 'passwordoffer' }, withPasswords(true))).toBe(false)
+  })
+})
+
 describe('the popover of the translate button', () => {
   const anchor = { x: 900, y: 8, width: 32, height: 24 }
   const withTranslation = (translateLocal: boolean) => ({ get: () => ({ ...createInitialState({ now: 0, newId: () => 'x' }), settings: { ...defaultSettings(), translateLocal } }) })

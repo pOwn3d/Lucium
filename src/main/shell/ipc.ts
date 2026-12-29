@@ -156,6 +156,7 @@ export function validOverlay(request: unknown, store: Pick<StateStore, 'get'>): 
     case 'import':
     // The first-launch guide, opened by the answer to the two questions that come before it (LaunchChoicesSheet); nothing in the request.
     case 'firstlaunch':
+    case 'landmarks':
     case 'downloads':
     case 'archive':
     case 'capture':
@@ -241,6 +242,9 @@ export function validOverlay(request: unknown, store: Pick<StateStore, 'get'>): 
     // Its popover, hung from the toolbar button: the same rule, and the place of the button.
     case 'translatepop':
       return store.get().settings.translateLocal && isPlusAnchor(r.anchor)
+    // The key of the address field, hung from it: like the vault's panel, never in a private window.
+    case 'passwordoffer':
+      return store.get().settings.passwordManager && isPlusAnchor(r.anchor)
     case 'qr':
       return typeof r.text === 'string' && r.text.length > 0 && r.text.length <= QR_TEXT_MAX && store.get().settings.qrCode
     // Nothing to choose: the sheet asks for the certificate of the page on screen (`pageCertificate`), so a request that carries something is no more than ignored.

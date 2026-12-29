@@ -434,6 +434,8 @@ export function defaultSettings(): Settings {
     annotateGlobalShortcut: false,
     annotateBar: DEFAULT_BAR_POSITION,
     annotateBarHintSeen: false,
+    sidebarKeyNoticeSeen: false,
+    favoritesHintSeen: false,
     archiveNoticeSeen: false,
     floatingVideoPlace: null,
     discoverTip: true,

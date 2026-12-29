@@ -7,9 +7,11 @@ import { connectionIcon, toolbarAddress } from '@shared/toolbar'
 import { sameToolbar } from '@shared/row-equality'
 import { defaultToolbarLayout, hasSiteCache, type ToolbarButton, type ToolbarLayout, type ToolbarSlot } from '@shared/toolbar-layout'
 import type { NavCommand } from '@shared/ipc'
+import { platformOf } from '@shared/platform'
 import { addressLabel, saysNotSecure } from '@shared/url'
 import { displayAddress } from '@shared/internal-page'
-import type { ToolbarKeys, ToolbarSuffixes } from '@shared/keybindings'
+import { canBeFavorite, favoriteOfTab, favoriteToggle } from '@shared/favorite-scope'
+import { effectiveAccelerator, formatAccelerator, type ToolbarKeys, type ToolbarSuffixes } from '@shared/keybindings'
 import { api, useSnapshot } from './api'
 import { reportShield, tellShield } from './shield-place'
 import { AppMenuButton } from './AppMenuButton'
@@ -330,8 +332,10 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
             )}
           </button>
           {!shown('site') && insecure && insecureWords}
-          {/* The zoom of the page when it is not at 100 % (a button that puts it back), then the link glyph: « Copier l'adresse ». Both stay at the right of the field. */}
+          {/* The zoom of the page when it is not at 100 % (a button that puts it back), then the star of the favourites and the link glyph: « Copier l'adresse ». They stay at the right of the field. */}
           {zoomMark && <ZoomMark mark={zoomMark} keys={keys.zoomReset} suffix={suffixes.zoomReset} />}
+          {current && <PasswordKey tabId={current.id} />}
+          {shown('star') && <FavoriteStar current={current} />}
           {shown('link') && (
             <button className="tb-link" aria-label={t('toolbar.copier-l-adresse')} disabled={!current} {...tip(t('toolbar.copier-l-adresse'), 'copyUrl')} onClick={copy}>
               {copied ? (
@@ -396,6 +400,36 @@ export function CaptureMark({ by, tabId }: { by: string; tabId: string }) {
         <circle cx="10" cy="10" r="6.500" />
         <circle cx="10" cy="10" r="2.500" fill="currentColor" stroke="none" />
       </svg>
+    </button>
+  )
+}
+
+/**
+ * The star of the address field (board M3): the page on screen is kept as a favourite, a tile of the sidebar, or taken back. Nothing for a page that cannot
+ * be one (a private page, a page of Lucium). It reads the favourites itself: the bar is not drawn again when one changes.
+ */
+function FavoriteStar({ current }: { current: TabItem | undefined }) {
+  const snapshot = useSnapshot()
+  if (!snapshot || snapshot.private === true || !current || !canBeFavorite(current)) return null
+  const { state } = snapshot
+  const platform = platformOf(snapshot.platform)
+  const kept = favoriteOfTab(state, current) !== undefined
+  const keys = effectiveAccelerator('favorite', state.settings.keyBindings, platform)
+  const name = kept ? t('sidebar.retirer-des-favoris') : t('sidebar.ajouter-aux-favoris')
+  return (
+    <button className={`tb-link tb-star${kept ? ' on' : ''}`} aria-label={name} {...tipProps(name, keys ? [formatAccelerator(keys, platform)] : undefined)} onClick={() => void api().dispatch(favoriteToggle(state, current))}>
+      <UiIcon name={kept ? 'star-filled' : 'star'} />
+    </button>
+  )
+}
+
+/** A login typed in this tab waits for an answer (three minutes at most): the key opens « Enregistrer le mot de passe ? », once the notice has gone. */
+function PasswordKey({ tabId }: { tabId: string }) {
+  if (useSnapshot()?.passwordOffer !== tabId) return null
+  const name = t('password-offer.titre-court')
+  return (
+    <button className="tb-link tb-key" aria-label={name} aria-haspopup="dialog" {...tipProps(name)} onClick={(event) => api().openOverlay({ panel: 'passwordoffer', anchor: rectOf(event.currentTarget) })}>
+      <UiIcon name="key" />
     </button>
   )
 }

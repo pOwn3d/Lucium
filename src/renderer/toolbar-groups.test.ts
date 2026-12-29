@@ -11,8 +11,8 @@ import { defaultTheme } from '@shared/theme'
 import { defaultToolbarLayout, showButton, type ToolbarLayout } from '@shared/toolbar-layout'
 import { button, click, mount, type Mounted } from './dom.test-support'
 
-const holder = vi.hoisted(() => ({ snapshot: null as unknown, opened: [] as unknown[] }))
-vi.mock('./api', () => ({ api: () => ({ openOverlay: (request: unknown) => void holder.opened.push(request), dispatch: () => undefined, nav: () => undefined, showMenu: () => undefined }), useSnapshot: () => holder.snapshot }))
+const holder = vi.hoisted(() => ({ snapshot: null as unknown, opened: [] as unknown[], dispatched: [] as unknown[] }))
+vi.mock('./api', () => ({ api: () => ({ openOverlay: (request: unknown) => void holder.opened.push(request), dispatch: (action: unknown) => void holder.dispatched.push(action), nav: () => undefined, showMenu: () => undefined }), useSnapshot: () => holder.snapshot }))
 vi.mock('./tooltip', () => ({ hideTooltip: () => undefined, tipProps: () => ({}) }))
 vi.mock('./ExtensionActions', () => ({ ExtensionActions: () => null, openExtensionsPopover: () => undefined }))
 
@@ -38,6 +38,7 @@ beforeEach(() => {
   setLanguage('fr')
   vi.stubGlobal('ResizeObserver', class { observe(): void {} disconnect(): void {} })
   holder.opened = []
+  holder.dispatched = []
 })
 
 afterEach(() => {
@@ -49,7 +50,7 @@ afterEach(() => {
 describe('the bar as it comes', () => {
   it('has navigation, the address with the button of the site, extensions and « ⋯ », and nothing else', () => {
     const container = bar()
-    expect(names(container)).toEqual([t('toolbar.precedent'), t('toolbar.suivant'), t('toolbar.actualiser'), t('toolbar.infos-et-reglages-du-site'), t('toolbar.modify-address', { host: 'a.example' }), t('toolbar.copier-l-adresse'), t('toolbar.extensions'), t('toolbar.plus-d-actions')])
+    expect(names(container)).toEqual([t('toolbar.precedent'), t('toolbar.suivant'), t('toolbar.actualiser'), t('toolbar.infos-et-reglages-du-site'), t('toolbar.modify-address', { host: 'a.example' }), t('sidebar.ajouter-aux-favoris'), t('toolbar.copier-l-adresse'), t('toolbar.extensions'), t('toolbar.plus-d-actions')])
   })
 
   it('puts the button of the site inside the field of the address, where it opens the panel of the site', async () => {
@@ -79,6 +80,25 @@ describe('the bar as it comes', () => {
   })
 })
 
+describe('the key of the address field', () => {
+  const keyOf = (offered?: string) => {
+    mounted?.unmount()
+    bar()
+    holder.snapshot = { ...(holder.snapshot as object), passwordOffer: offered }
+    mounted!.unmount()
+    mounted = mount(createElement(Toolbar, { space, current: { id: 'a', spaceId: 's', url: 'https://a.example/', title: 'a', pinned: false, createdAt: 1, lastActiveAt: 2 }, runtime, sidebarVisible: true, fullUrl: false, draggable: false }))
+    return mounted.container.querySelector<HTMLElement>('.tb-key')
+  }
+  it('is there only on the tab whose login waits for an answer, and opens the question', async () => {
+    expect(keyOf()).toBeNull()
+    expect(keyOf('another')).toBeNull()
+    const key = keyOf('a')!
+    expect(key.getAttribute('aria-label')).toBe(t('password-offer.titre-court'))
+    await click(key)
+    expect(holder.opened).toEqual([{ panel: 'passwordoffer', anchor: expect.anything() }])
+  })
+})
+
 describe('the download indicator', () => {
   it('is not there without a running download', () => {
     expect(bar('https://a.example/', { downloads: [download({ state: 'completed' })] }).querySelector('.tb-do-downloads')).toBeNull()
@@ -98,5 +118,29 @@ describe('the download indicator', () => {
   it('stays when the person pinned it', () => {
     const layout = showButton(defaultToolbarLayout(), 'downloads', true)
     expect(bar('https://a.example/', { layout }).querySelector('.tb-do-downloads')).not.toBeNull()
+  })
+})
+
+describe('the star of the address field', () => {
+  const star = (container: HTMLElement) => container.querySelector<HTMLElement>('.tb-star')
+
+  it('keeps the page, then takes it back', async () => {
+    const container = bar()
+    await click(star(container)!)
+    expect(holder.dispatched).toEqual([{ type: 'favorite/add', url: 'https://a.example/', title: 'a', spaceId: 's' }])
+    const snapshot = holder.snapshot as { state: { favorites: unknown[] } }
+    mounted!.unmount()
+    snapshot.state = { ...snapshot.state, favorites: [{ id: 'f', url: 'https://a.example/', title: 'a', profileId: 'default' }] }
+    const tab: TabItem = { id: 'a', spaceId: 's', url: 'https://a.example/', title: 'a', pinned: false, createdAt: 1, lastActiveAt: 2 }
+    mounted = mount(createElement(Toolbar, { space, current: tab, runtime, sidebarVisible: true, fullUrl: false, draggable: false }))
+    expect(star(mounted.container)!.getAttribute('aria-label')).toBe(t('sidebar.retirer-des-favoris'))
+    await click(star(mounted.container)!)
+    expect(holder.dispatched.at(-1)).toEqual({ type: 'favorite/remove', id: 'f' })
+  })
+
+  it('is not there for a page that cannot be one, nor when the person took it off the bar', () => {
+    expect(star(bar('lucium://aide/'))).toBeNull()
+    mounted!.unmount()
+    expect(star(bar('https://a.example/', { layout: showButton(defaultToolbarLayout(), 'star', false) }))).toBeNull()
   })
 })

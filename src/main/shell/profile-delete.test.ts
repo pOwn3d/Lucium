@@ -124,6 +124,7 @@ function windowWithWork(eraseFails = false) {
     isSecondary: () => false,
     // The lists kept in memory for the sleeping tabs are forgotten with the history (slept-history.ts): none here.
     leader: { slept: { forgetPages: () => undefined } },
+    forgetDownloads: () => undefined,
     dispatch: (action: Action) => {
       dispatched.push(action.type)
       store.dispatch(action)

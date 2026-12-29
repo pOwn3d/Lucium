@@ -14,6 +14,13 @@ vi.mock('../platform', async (original) => ({ ...(await original<object>()), cur
 
 afterEach(() => setLanguage(SOURCE_LANGUAGE))
 
+function copiesLink(patch: object): boolean | undefined {
+  current.platform = createPlatform('darwin')
+  const browser = { snapshot: () => ({ downloads: [{ id: 'dl-1', state: 'completed', filename: 'a.pdf', path: '/dl/a.pdf', url: 'https://site.example/a.pdf', ...patch }] }), isPrivate: () => false }
+  const store = { get: () => ({ settings: { downloadPause: false, downloadResume: false, openWithMemory: false, openWithApps: {} } }) }
+  return downloadMenuItems({ kind: 'download', id: 'dl-1' }, browser as never, store as never).find((item) => item.label === 'Copier le lien de téléchargement')?.enabled
+}
+
 /** The labels of the menu of a finished download, the platform being made while the interface is still in French. */
 function labels(id: PlatformId, language: Language): string[] {
   setLanguage(SOURCE_LANGUAGE)
@@ -35,5 +42,12 @@ describe('the download menu names the file manager in the language of the interf
 
   it.each(cases)('%s, %s', (id, language) => {
     expect(labels(id, language)).toContain(REVEAL[id][language])
+  })
+})
+
+describe('« Copier le lien de téléchargement »', () => {
+  it('is greyed for a file of an earlier launch, whose address was kept without its query', () => {
+    expect(copiesLink({})).toBe(true)
+    expect(copiesLink({ kept: true })).toBe(false)
   })
 })

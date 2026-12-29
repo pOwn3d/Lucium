@@ -247,6 +247,20 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 .pref-row > .pref-label:has(~ .pref-control) { flex-basis: 200px; }
 .pref-row + .pref-row { margin-top: 1px; }
 .pref-row + .pref-row::before { content: ''; position: absolute; left: 10px; right: 10px; top: -1px; height: 1px; background: var(--s-line); }
+/* « Autorisations mémorisées »: a head for each site, its answers set back under it. */
+.pref-row.site-permissions-head { min-height: 40px; }
+.site-permissions-head .pref-label { display: flex; align-items: center; gap: var(--e-2); }
+.site-permissions-head .lu-icon { flex: none; width: 16px; height: 16px; color: var(--texte-2); }
+.site-permissions-name { min-width: 0; font-weight: var(--g-fort); overflow-wrap: anywhere; }
+.site-permissions-count { flex: none; font-size: var(--t-aide); color: var(--texte-3); }
+.pref-row.site-permission { min-height: 40px; padding-left: 36px; }
+.pref-row.site-permissions-search { padding: var(--e-2) 12px; }
+/* The summary of « Vie privée et sécurité »: one chip for each section. */
+.settings-summary { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 16px; }
+.settings-summary button { height: 24px; padding: 0 10px; border-radius: 12px; background: var(--surface-2); color: var(--texte); font-size: var(--t-aide); font-weight: var(--g-fort); white-space: nowrap; }
+.settings-summary button:hover { background: var(--survol); }
+.settings-summary button:focus-visible { outline: var(--focus-largeur) solid var(--focus); outline-offset: 2px; }
+.settings-pane-head > .button { flex: none; height: 28px; line-height: 28px; }
 .pref-label { flex: 1; min-width: 0; padding: 9px 0; color: var(--s-text); }
 .pref-hint { margin-top: 1px; font-size: var(--t-s); line-height: 15px; color: var(--text-3); }
 .pref-label .pref-hint:last-child { margin-bottom: -2px; }
@@ -423,6 +437,9 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 .shortcut-empty { margin: 24px 0; text-align: center; }
 .shortcuts-aside { display: flex; flex-direction: column; min-height: 0; gap: 4px; padding-top: 0; }
 .shortcuts-aside h2 { margin: 0 0 8px; font-size: 13px; line-height: 16px; font-weight: 700; color: var(--text); }
+.shortcuts-preset { margin-bottom: 20px; }
+.shortcuts-preset .shortcuts-notice-text { max-width: none; }
+.settings-searching .shortcuts-preset { display: none; }
 .shortcuts-aside p { margin: 0; max-width: none; font-size: 12px; line-height: 15px; color: var(--text-3); }
 .shortcuts-notice-text { margin-top: 12px; max-width: 200px; color: var(--text); font-size: 12px; line-height: 15px; }
 .shortcuts-notice .link-button { margin-top: 3px; color: var(--accent-text); font-size: 12px; }

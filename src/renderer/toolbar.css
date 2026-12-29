@@ -94,6 +94,9 @@ html.private .shell {
 .tb-link { width: 24px; height: 24px; border-radius: 6px; display: inline-grid; place-items: center; flex: none; margin-left: auto; color: var(--texte-2); }
 .tb-link:hover:not(:disabled) { background: var(--survol); color: var(--texte); }
 .tb-link:disabled { color: var(--texte-3); }
+.tb-star.on, .tb-star.on:hover { color: var(--accent); }
+.tb-key, .tb-key:hover:not(:disabled) { background: var(--accent-doux); color: var(--accent); }
+:is(.tb-star, .tb-key) + .tb-link { margin-left: 0; }
 /* « Navigation privée » with the mask, before the address, of a private window or tab (a label, not a dot: design handoff § 6.3). */
 .tb-chip { display: none; flex: none; align-items: center; gap: var(--e-1); height: 20px; padding: 0 var(--e-2); border-radius: var(--r-petit); background: var(--surface-2); color: var(--texte-2); font-size: var(--t-etiquette); font-weight: var(--g-fort); white-space: nowrap; }
 html.private .tb-chip, .tb-chip.on { display: inline-flex; }
@@ -148,6 +151,10 @@ html.private .tb-chip, .tb-chip.on { display: inline-flex; }
   /* A page that is not safe keeps its warning sign; the words give their room to the host and « Copier l'adresse », and stay read by a screen reader. */
   .tb-address-inner { position: relative; }
   .tb-address-inner .tb-insecure { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+}
+/* The star gives way first: the page is kept from its menu and from the command bar too. */
+@container address (max-width: 190px) {
+  .tb-address-inner .tb-star { display: none; }
 }
 /* A field too narrow for « Copier l'adresse » (its shortcut and the menu keep it): never left under the button next to the field. */
 @container address (max-width: 150px) {

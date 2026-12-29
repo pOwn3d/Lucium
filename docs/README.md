@@ -5,6 +5,7 @@ Les documents de ce dossier sont en français. Pour installer, construire et uti
 ## Fonctionner et utiliser
 
 - [reglages.md](reglages.md) : la fenêtre des Réglages en une page (« Pour commencer », la recherche, les préréglages, « Plus de réglages », « Réglages modifiés », les sous-pages, « Fonctions en option »).
+- [reglages-en-detail.md](reglages-en-detail.md) : ce que les aides courtes des Réglages ne disent pas : limites, cas à part, ce qui part vers le réseau.
 - [fonctions.md](fonctions.md) : chaque fonction optionnelle, son réglage, sa valeur par défaut, ce qu'elle coûte et ce que libère sa désactivation.
 - [synchronisation.md](synchronisation.md) : la synchronisation Mac ↔ iPhone sur le réseau local (phase 2 de la version iOS, [ios.md](ios.md) §13) : appairage par QR, TLS 1.3 épinglé, messages, fusion à trois voies, ce qui ne se synchronise jamais ; **spécification, en grande partie implémentée** (Mac et iPhone ; ce qui reste à brancher est dit en tête du document).
 - [recherche.md](recherche.md) : la barre de commandes (sources des propositions, mots-clés « ! », calculatrice) et la recherche dans la page.

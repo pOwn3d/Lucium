@@ -21,6 +21,7 @@ const MIGRATED: Record<string, { exempt?: RegExp[]; why?: string }> = {
   'settings.css': { exempt: [/\.pref-icon/, /input\[type='checkbox'\]\[role='switch'\]::after/], why: 'the coloured tiles of the panes, and the white thumb of a switch' },
   'annotate.css': { exempt: [/\.annotate-text/], why: 'the text typed over a screenshot is drawn over a picture, not over the interface' },
   'popovers.css': {},
+  'password-offer.css': {},
   'command-bar.css': {},
   'shortcut-help.css': {},
   'site-panel.css': {},

@@ -816,6 +816,10 @@ export interface Settings {
    * opens, once. A memory, not a function: it gates nothing.
    */
   annotateBarHintSeen: boolean
+  /** The first hiding of the sidebar from its key said how to bring it back (⌘S saves the page everywhere else). */
+  sidebarKeyNoticeSeen: boolean
+  /** The empty strip that says what a favourite is was closed: it does not come back. */
+  favoritesHintSeen: boolean
   /** The first pass of the automatic archive said where the tabs went (shell/browser-sleep.ts): shown once. */
   archiveNoticeSeen: boolean
   /**

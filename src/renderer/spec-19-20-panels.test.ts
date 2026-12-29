@@ -61,7 +61,7 @@ describe('the empty states (SPEC § 19.2)', () => {
   })
   it('say « Aucun téléchargement » in the popover of the downloads, whose header already says « Téléchargements »', () => {
     expect(t('empty.downloads.title')).toBe('Aucun téléchargement')
-    expect(t('empty.downloads.text')).toBe('Les fichiers téléchargés depuis le lancement de Lucium apparaissent ici.')
+    expect(t('empty.downloads.text')).toBe('Vos fichiers téléchargés apparaissent ici, et y restent d’un lancement à l’autre.')
     const panels = source('./Panels.tsx')
     expect(panels).toContain(`<EmptyState icon="download" title={t('empty.downloads.title')}>`)
     expect(panels).not.toMatch(/<EmptyState icon="download" title=\{t\('sidebar\.telechargements'\)\}/)

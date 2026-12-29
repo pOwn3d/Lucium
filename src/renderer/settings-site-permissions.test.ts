@@ -48,8 +48,9 @@ describe('the answers kept for the sites, in the settings', () => {
 
   it('lists the sites that have an answer of their own, and not the answer for every site', async () => {
     const { markup } = await protection({ [ALL_SITES]: { notifications: 'deny' }, 'https://a.example': { geolocation: 'allow' } })
-    expect(markup).toContain(t('settings.permission-entry', { origin: 'a.example', permission: permissionName('geolocation'), decision: t('settings.autorise') }))
-    expect(markup).not.toContain(t('settings.permission-entry', { origin: ALL_SITES.replace(/^https?:\/\//, ''), permission: permissionName('notifications'), decision: t('settings.refuse') }))
+    expect(markup).toContain(`<span class="site-permissions-name">a.example</span>`)
+    expect(markup).toContain(permissionName('geolocation'))
+    expect(markup.match(/site-permissions-head/g)).toHaveLength(1)
   })
 
   it('has its own menu for the notifications of every site, which writes the answer for every site, and "Demander" forgets it', async () => {

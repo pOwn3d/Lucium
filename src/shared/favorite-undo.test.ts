@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { favoriteRemovedUndo } from './favorite-undo'
+import { favoriteAddedUndo, favoriteRemovedUndo } from './favorite-undo'
 import { interfaceMayDispatch } from './ipc-policy'
 import { createInitialState, reduce } from './sidebar'
 
@@ -35,5 +35,24 @@ describe('a profile handed over to another', () => {
     state = { ...state, favorites: [...state.favorites, { ...state.favorites[0]!, id: 'other', profileId: 'work' }, { ...state.favorites[0]!, id: 'own', url: 'https://b.example/', profileId: 'work' }] }
     const after = reduce(state, { type: 'profile/hand-over', id: 'work', into: 'default' }, ctx)
     expect(after.favorites.map((f) => [f.url, f.profileId])).toEqual([['https://a.example/', 'default'], ['https://b.example/', 'default']])
+  })
+})
+
+describe('a favourite that was added', () => {
+  const start = createInitialState(ctx)
+  const add = { type: 'favorite/add', url: 'https://a.example/', title: 'a' } as const
+
+  it('says so, and « Annuler » takes that one away', () => {
+    const after = reduce(start, add, ctx)
+    const offered = favoriteAddedUndo(start, after, add)!
+    expect(offered.notice).toBe('Ajouté aux favoris')
+    expect(reduce(after, offered.undo, ctx).favorites).toEqual([])
+  })
+
+  it('says nothing for a page that was one already, nor for a tile dropped under the eyes', () => {
+    const after = reduce(start, add, ctx)
+    expect(favoriteAddedUndo(after, reduce(after, add, ctx), add)).toBeUndefined()
+    const dropped = { ...add, toIndex: 0 }
+    expect(favoriteAddedUndo(start, reduce(start, dropped, ctx), dropped)).toBeUndefined()
   })
 })

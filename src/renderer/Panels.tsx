@@ -17,6 +17,7 @@ import { PERMISSION_ANCHOR, PERMISSION_ARM_MS, allowLabel, appLinkSchemeOf, mayR
 import { type ArchiveSource, type DownloadInfo, type PermissionRequest, type Space } from '@shared/model'
 import { speedOf, withSpeed } from '@shared/download-speed'
 import { canPauseDownload, downloadProgress, popoverStatus, remainingText, finishedDownloads, offersResume, shownDownload, sortDownloads } from '@shared/downloads-view'
+import { keptOrigin } from '@shared/download-history'
 import { useCardScheme } from './card-scheme'
 import { api, useSnapshot } from './api'
 import { useDownloadSpeeds } from './DownloadStatus'
@@ -289,7 +290,7 @@ export function DownloadsPanel() {
                     <FileName name={d.filename} />
                   </div>
                 )}
-                <div className="dlpop-status">{left ? `${line} · ${left}` : line}</div>
+                <div className="dlpop-status">{[line, left, keptOrigin(d, Date.now())].filter(Boolean).join(' · ')}</div>
                 {d.state === 'progressing' && <progress value={progress ?? undefined} max={1} aria-label={t('panels.progression-de-filename', { filename: displayFileName(d.filename) })} />}
               </div>
               <div className="dlpop-actions">

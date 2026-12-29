@@ -8,7 +8,7 @@ import { isReadLaterUrl } from '@shared/read-later'
 import { isBookmarkUrl } from '@shared/bookmarks'
 import { summaryAvailable, summaryGreyed } from '@shared/ollama'
 import { pageToggleShortcut } from '@shared/page-annotate'
-import { favoritesOfSpace } from '@shared/favorite-scope'
+import { canBeFavorite, favoriteOfTab, favoriteToggle } from '@shared/favorite-scope'
 import { NEW_NOTE_REQUEST } from '@shared/notes'
 import { otherBrowserAddress } from '@shared/other-browser'
 import { hostnameOf } from '@shared/url'
@@ -27,7 +27,7 @@ export function pageMenu(kit: MenuBarKit): MenuItemConstructorOptions {
   const webAppsOn = options.private !== true && state().settings.webAppWindows
   const bookmarksOn = options.private !== true && state().settings.bookmarkManager
   // The favourite of the page on screen, in the profile of its space (the same rule as the right click of a tab).
-  const favorite = tabNow && options.private !== true ? favoritesOfSpace(state(), tabNow.spaceId).find((f) => f.url === tabNow.url) : undefined
+  const favorite = tabNow && options.private !== true ? favoriteOfTab(state(), tabNow) : undefined
   const remindersOn = options.private !== true && state().settings.tabReminders
   // Optional: the page summary. Its entries are hidden while the model is not ready (shared/ollama.ts `summaryAvailable`). With Ollama on this
   // Mac the page text stays here, so a private or a guest window has them too; with Ollama on another computer it has none.
@@ -95,11 +95,9 @@ export function pageMenu(kit: MenuBarKit): MenuItemConstructorOptions {
       { label: t('menu.ajouter-aux-signets'), accelerator: acc('bookmarkAdd'), visible: bookmarksOn, enabled: bookmarksOn && tabNow !== undefined && isBookmarkUrl(tabNow.url), click: withTab((tab) => browser.dispatch({ type: 'bookmark/add', tabId: tab.id })) },
       {
         label: favorite ? t('sidebar.retirer-des-favoris') : t('sidebar.ajouter-aux-favoris'),
-        enabled: options.private !== true && tabNow !== undefined && tabNow.private !== true && isBookmarkUrl(tabNow.url),
-        click: withTab((tab) => {
-          const found = favoritesOfSpace(state(), tab.spaceId).find((f) => f.url === tab.url)
-          browser.dispatch(found ? { type: 'favorite/remove', id: found.id } : { type: 'favorite/add', url: tab.url, title: tab.title, faviconUrl: tab.faviconUrl, spaceId: tab.spaceId })
-        })
+        accelerator: acc('favorite'),
+        enabled: options.private !== true && canBeFavorite(tabNow),
+        click: withTab((tab) => browser.dispatch(favoriteToggle(state(), tab)))
       },
       { type: 'separator' },
       ...siteAndToolsItems(kit)

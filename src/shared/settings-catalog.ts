@@ -246,6 +246,8 @@ export const NO_CONTROL_KEYS = {
   discoverPath: 'a memory: the ticked steps of the path « Parcours de découverte » of the page « Découvrir Lucium » (« Recommencer » empties it)',
   discoverSeen: 'a memory: the cards of « Découvrir Lucium » tried or known, written only while `discoverMarks` is on (« Oublier mes repères » empties it)',
   archiveNoticeSeen: 'a flag: the notice of the first automatic archive was shown once',
+  sidebarKeyNoticeSeen: 'a flag: the notice of the first hiding of the sidebar from its key was shown once',
+  favoritesHintSeen: 'a flag: the empty strip of the favourites, which says what to put there, was closed',
   annotateBarHintSeen: 'a flag: the hint above the grip of the annotation bar (« drag the grip to place the bar ») was dismissed, so it is shown once',
   annotateBar: 'the state of the annotation bar: its grip drags it, and the menu of the grip (right click) sets its edge or floats it; remembered between uses',
   floatingVideoPlace: 'a memory: the place and the size the floating video window had last; moving or resizing the window sets it',

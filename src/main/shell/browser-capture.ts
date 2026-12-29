@@ -45,6 +45,7 @@ function forgetSpan(browser: BrowserCapture, from: number, to: number, profileId
   const urls = log.between(from, to).map((page) => page.url)
   const gone = log.removeBetween(from, to)
   tabHistory().forgetUrls(profileId, urls)
+  browser['forgetDownloads']({ profileId, from, to })
   for (const url of urls) getPageIndex()?.of(profileId).remove(url)
   if (urls.length > 0) browser['dispatch']({ type: 'commandbar/forget', profileId, urls })
   return gone
@@ -382,6 +383,7 @@ export abstract class BrowserCapture extends BrowserReload {
     // The lists kept in memory for the sleeping tabs of the profile are history too.
     this.leader.slept.forgetPages(scope)
     tabHistory().forgetPages(scope)
+    this.forgetDownloads(scope)
     this.dispatch({ type: 'archive/forget-pages', ...scope })
     // The hosts held to strict transport security are a record of visits too.
     const name = site?.host.replace(/:\d+$/, '')

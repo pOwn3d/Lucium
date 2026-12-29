@@ -91,9 +91,8 @@ describe('the buttons a list of the Settings repeats on its rows', () => {
       'Retirer /tmp/une',
       'Retirer Wikipédia',
       'Retirer YouTube',
-      'Oublier : a.exemple.fr, Notifications',
-      'Oublier : a.exemple.fr, Position',
-      'Oublier : b.exemple.fr, Position',
+      'Tout oublier : a.exemple.fr',
+      'Tout oublier : b.exemple.fr',
       'Désinstaller : Bloqueur dans le profil « Profil par défaut »',
       'Examiner la mise à jour : Coffre dans le profil « Profil par défaut »'
     ].map(frenchSpaces)

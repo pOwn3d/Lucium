@@ -38,6 +38,8 @@ import { copySelection, exportPage, savePage, type MarkdownTarget } from './mark
 import { LIVE_START_DELAY_MS } from '@shared/live-folders'
 import { getPasswordService, type PasswordWindow } from './password-service'
 import { t } from '@shared/i18n'
+import { effectiveAccelerator, formatAccelerator } from '@shared/keybindings'
+import { platformOf } from '@shared/platform'
 import { formatBytes } from '@shared/cookies'
 import { devToolsTarget, type DevToolsRequest } from '@shared/devtools-request'
 import { TOAST_DONE_MS, toastDurationMs } from '@shared/toast'
@@ -145,7 +147,8 @@ export abstract class BrowserCommands extends BrowserOverlay {
         return this.toastCounter
       },
       dismissToast: (id) => this.dismissToastById(id),
-      openPanel: () => this.openOverlay({ panel: 'passwords' })
+      openPanel: () => this.openOverlay({ panel: 'passwords' }),
+      offerChanged: () => this.publish()
     })
   }
 
@@ -847,5 +850,16 @@ export abstract class BrowserCommands extends BrowserOverlay {
   toggleSidebar(): void {
     const visible = this.store.get().settings.sidebarVisible
     this.sidebarTrace.during('toggleSidebar', () => this.dispatch({ type: 'settings/update', patch: { sidebarVisible: !visible } }))
+    if (visible) this.sayHowToShowSidebar()
+  }
+
+  /** Once: a hand that wanted to save the page (⌘S, everywhere else) sees every tab go. Not when the key is one the person chose. */
+  private sayHowToShowSidebar(): void {
+    const { sidebarKeyNoticeSeen, keyBindings } = this.store.get().settings
+    const platform = platformOf(process.platform)
+    const keys = effectiveAccelerator('toggleSidebar', keyBindings, platform)
+    if (sidebarKeyNoticeSeen || this.isPrivate() || !keys || keyBindings['toggleSidebar'] !== undefined) return
+    this.dispatch({ type: 'settings/update', patch: { sidebarKeyNoticeSeen: true } })
+    this.showToast(t('browser.barre-laterale-masquee', { keys: formatAccelerator(keys, platform) }), { label: t('browser.changer-ce-raccourci'), run: () => this.openOverlay({ panel: 'settings', pane: 'keyboard', anchor: 'shortcuts' }) }, 12_000)
   }
 }

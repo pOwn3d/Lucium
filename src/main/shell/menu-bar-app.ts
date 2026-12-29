@@ -127,6 +127,7 @@ export function helpMenu({ browser, actions, state, acc, alone, kept, withSecond
           { label: t('menu.premiers-pas'), click: alone(() => actions.openDocumentation('start')) },
           { label: t('menu.raccourcis-clavier-essentiels'), click: alone(() => browser.openOverlay({ panel: 'shortcuts', essentials: true })) },
           { label: t('menu.premier-lancement'), click: actions.showFirstLaunch },
+          { label: t('landmarks.titre'), ...kept, click: () => browser.openOverlay({ panel: 'landmarks' }) },
           { label: t('menu.configuration-rapide'), click: () => browser.openOverlay(GUIDED_SETUP_REQUEST) },
           { label: t('arc-guide.vous-venez-d-arc'), click: () => browser.openOverlay(ARC_GUIDE_REQUEST) }
         ]

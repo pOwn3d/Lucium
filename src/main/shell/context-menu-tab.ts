@@ -11,7 +11,7 @@ import { isBookmarkUrl } from '@shared/bookmarks'
 import { groupLabels, groupSummary, markdownLinks } from '@shared/selection'
 import { activeTab, sidebarOrder, splitFor } from '@shared/sidebar'
 import { spaceGlyph } from '@shared/space-icon'
-import { favoritesOfSpace } from '@shared/favorite-scope'
+import { favoritesOfSpace, favoriteToggle } from '@shared/favorite-scope'
 import { tabStep } from '@shared/tab-step'
 import { menuCloseAction } from '@shared/tab-close'
 import { NEW_WINDOW } from '@shared/window-move'
@@ -282,7 +282,8 @@ export function tabMenuItems(target: Extract<MenuTarget, { kind: 'tab' }>, brows
       ...(leftAnchor ? [entry('reload', { label: t('sidebar.revenir-a-l-adresse-epinglee'), click: act({ type: 'tab/back-to-anchor', id: tab.id }) })] : []),
       entry('star', {
         label: isFavorite ? t('sidebar.retirer-des-favoris') : t('sidebar.ajouter-aux-favoris'),
-        click: act(isFavorite ? { type: 'favorite/remove', id: isFavorite.id } : { type: 'favorite/add', url: tab.url, title: tab.title, faviconUrl: tab.faviconUrl, spaceId: tab.spaceId })
+        ...key('favorite'),
+        click: act(favoriteToggle(state, tab))
       }),
       ...(otherSpaces.length > 0
         ? [

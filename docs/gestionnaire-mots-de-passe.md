@@ -105,10 +105,13 @@ La valeur est écrite par le setter natif du monde isolé (l'extension d'un prot
 **Enregistrement.** Un petit script (`password-bridge`) est chargé dans le document principal des pages des **onglets normaux** tant que la
 fonction est active. À la soumission d'un formulaire (évènement de confiance) contenant un champ mot de passe rempli, il envoie l'identifiant
 et le mot de passe au processus principal, qui les garde **en mémoire seulement**, pour trois minutes, et affiche une **notice** : « Enregistrer
-le mot de passe pour <hôte> ? ». La notice ne contient ni l'identifiant ni le mot de passe. Son bouton ouvre le panneau, qui montre la carte
-« Enregistrer / Mettre à jour / Ignorer » avec l'hôte et l'identifiant. Rien n'est écrit sans ce clic. Si le coffre n'existe pas ou est
-verrouillé, la carte le dit et attend la phrase. Un identifiant déjà enregistré avec le même mot de passe n'offre rien ; avec un autre mot de
-passe, la carte propose la mise à jour.
+le mot de passe pour <hôte> ? ». La notice ne contient ni l'identifiant ni le mot de passe. Coffre
+ouvert, son bouton « Enregistrer » (ou « Mettre à jour ») écrit l'entrée en un geste, et « Jamais pour ce site » ajoute l'hôte à la liste ; une
+seconde notice dit le résultat. Coffre verrouillé, le bouton dit « Déverrouiller et enregistrer » : il ouvre le panneau, et l'entrée est écrite dès
+que le coffre s'ouvre (une ouverture demandée pour autre chose n'écrit rien). Tant que la connexion est gardée, une **clé** reste dans le champ
+d'adresse de l'onglet où elle a été saisie (`UiSnapshot.passwordOffer`, l'identifiant de l'onglet seul) ; elle ouvre la même question avec
+l'identifiant et des points (`src/renderer/PasswordOffer.tsx`). La réponse ne vaut que pour la connexion affichée (`CaptureView.offer`). Un
+identifiant déjà enregistré avec le même mot de passe n'offre rien ; avec un autre mot de passe, la question est « Mettre à jour ».
 
 **Panneau « Mots de passe… »** (calque, Fichier et barre de commandes ; masqué tant que la fonction est désactivée) : créer le coffre,
 déverrouiller, liste (hôte et identifiant, **jamais le mot de passe**), remplir, ajouter à la main (avec le générateur), supprimer, importer un

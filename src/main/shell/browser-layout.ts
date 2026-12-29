@@ -85,6 +85,7 @@ export abstract class BrowserLayout extends BrowserPages {
       scrollMemory().forget(tabIds)
       // Every tab of every window: the lists on disk (tab-history-store.ts) go with their tabs, and with the history of a profile switched off.
       tabHistory().prune(new Set(this.store.root().get().tabs.map((t) => t.id)), (profileId) => profileRecordsHistory(state.settings, profileId))
+      if (this.downloads.length > 0) this.keepDownloads()
     }
     // The last private tab is gone: its session goes with it.
     this.leader.releasePrivateContext()
