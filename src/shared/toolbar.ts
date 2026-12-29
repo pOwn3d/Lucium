@@ -33,9 +33,12 @@ export function toolbarAddress(url: string, fullUrl: boolean): ToolbarAddress {
 export function hostParts(host: string): { sub: string; domain: string } {
   const port = host.startsWith('[') ? '' : (/:\d+$/.exec(host)?.[0] ?? '')
   const name = host.slice(0, host.length - port.length)
+  // A final dot is part of the host, never of the suffix: `getDomain` drops it, so the cut is measured without it and the dot stays with the domain.
+  const bare = name.replace(/\.+$/, '')
   // The whole public suffix list (`eu.org`, `s3.amazonaws.com`): the short list of `registrableDomain` would leave the owner's name in the part that gives way.
-  const domain = getDomain(name, { allowPrivateDomains: true }) ?? registrableDomain(name)
-  return { sub: name.slice(0, name.length - domain.length), domain: domain + port }
+  const domain = getDomain(bare, { allowPrivateDomains: true }) ?? registrableDomain(bare)
+  const sub = name.slice(0, bare.length - domain.length)
+  return { sub, domain: name.slice(sub.length) + port }
 }
 
 /**

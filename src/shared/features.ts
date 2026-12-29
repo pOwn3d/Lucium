@@ -1259,7 +1259,7 @@ export type FeatureId = RegisteredFeature['id']
 // `blockTrackers` is named beside the boolean keys: it is typed optional (a state file of an older version may not carry it), so the keys of
 // the plain booleans do not hold it.
 export const NOT_OPTIONAL_SETTINGS: Partial<Record<BooleanSettingKey | 'blockTrackers', string>> = {
-  protectedVideos: 'module des vidéos protégées de la variante DRM (activé par défaut) : désactivé, le service de composants de Google n’est plus contacté à partir du lancement suivant, et Netflix ne lit plus',
+  protectedVideos: 'module des vidéos protégées de la variante DRM (éteint sur un profil neuf, interrogé au premier lancement ; allumé pour un profil d’avant ; « Rétablir » n’y touche pas) : désactivé, le service de composants de Google n’est plus contacté à partir du lancement suivant, et Netflix ne lit plus',
   softwareDrawing: 'recours quand l’affichage est abîmé (désactivé par défaut), pas une fonction : Lucium dessine sans la carte graphique à partir du lancement suivant ; désactivé, rien n’est écrit',
   saverStillVideo: 'option du fond vidéo d’un espace : image fixe quand l’énergie est économisée (activée par défaut) ; coupée, la vidéo continue de tourner, et sans espace à vidéo rien ne tourne ni ne lit l’énergie',
   fullscreenOwnSpace: 'option du plein écran (macOS, coupée par défaut, réglages des fenêtres) : la page en plein écran part dans son propre Space ; coupée, aucune page n’est préparée et aucune fenêtre ni minuterie n’existe',

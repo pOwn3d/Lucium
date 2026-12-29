@@ -21,9 +21,10 @@ extension BrowserModel {
         }
     }
 
-    /// The names of the sites that keep data in the profile on screen.
+    /// The names of the sites that keep data in the profile on screen. They tell where the person went, like the history: a lock hides them by the same
+    /// rule (the space on screen, or a locked space that shares its profile).
     func sitesWithData() async -> [String] {
-        guard !activeSpaceCovered else { return [] }
+        guard !historyHidden else { return [] }
         let records = await dataStore(forProfile: activeSpace.profileId).dataRecords(ofTypes: WKWebsiteDataStore.allWebsiteDataTypes())
         return records.map(\.displayName).sorted()
     }

@@ -201,7 +201,7 @@ final class DownloadsModel: NSObject, WKDownloadDelegate {
 
     /// The file of a finished line, when it is still where it was put.
     func fileURL(of item: DownloadItem) -> URL? {
-        guard item.phase == .finished, let url = inside(item.fileName), FileManager.default.fileExists(atPath: url.path) else { return nil }
+        guard item.phase == .finished, item.holdsFile, let url = inside(item.fileName), FileManager.default.fileExists(atPath: url.path) else { return nil }
         return url
     }
 
@@ -292,7 +292,7 @@ final class DownloadsModel: NSObject, WKDownloadDelegate {
 
     /// Starts a failed download again from what was received, in the same line.
     func resume(_ id: String) async {
-        guard let item = list.item(id), item.phase == .failed else { return }
+        guard let item = list.item(id), item.phase == .failed, item.canResume else { return }
         let held = live.first(where: { $0.value.id == id })
         var data = held?.value.resumeData
         if data == nil, let file = resumeFile(id), FileManager.default.fileExists(atPath: file.path) {
@@ -316,7 +316,7 @@ final class DownloadsModel: NSObject, WKDownloadDelegate {
             removePartialFile(of: entry)
             discard(key)
         }
-        if let item = list.item(id) {
+        if let item = list.item(id), item.holdsFile {
             release(item.fileName)
             // The partial file of a line of an earlier run, which nothing holds any more.
             if item.phase == .failed, let url = inside(item.fileName), FileManager.default.fileExists(atPath: url.path) {
@@ -330,7 +330,7 @@ final class DownloadsModel: NSObject, WKDownloadDelegate {
     /// Removes the file of a line, and the line.
     func deleteFile(_ id: String) {
         guard let item = list.item(id) else { return }
-        if item.phase == .finished, let url = inside(item.fileName) {
+        if item.phase == .finished, item.holdsFile, let url = inside(item.fileName) {
             do {
                 try FileManager.default.removeItem(at: url)
             } catch {
@@ -359,6 +359,7 @@ final class DownloadsModel: NSObject, WKDownloadDelegate {
                 try pdf.write(to: destination, options: .atomic)
             } catch {
                 release(destination.lastPathComponent)
+                list.lostFile(id: id)
                 list.fail(id: id, message: error.localizedDescription, canResume: false)
                 report("the PDF \(destination.lastPathComponent) was not written: \(error)")
                 announce(id)
@@ -416,10 +417,16 @@ final class DownloadsModel: NSObject, WKDownloadDelegate {
     }
 
     private func removePartialFile(of entry: Live) {
-        guard let destination = entry.destination else { return }
+        // A line whose name went to another file has nothing of its own at that path any more.
+        guard let destination = entry.destination, list.item(entry.id)?.holdsFile != false else { return }
         release(destination.lastPathComponent)
-        guard let url = inside(destination.lastPathComponent), FileManager.default.fileExists(atPath: url.path) else { return }
-        do { try FileManager.default.removeItem(at: url) } catch { report("the partial file \(destination.lastPathComponent) was not removed: \(error)") }
+        if let url = inside(destination.lastPathComponent), FileManager.default.fileExists(atPath: url.path) {
+            do { try FileManager.default.removeItem(at: url) } catch {
+                report("the partial file \(destination.lastPathComponent) was not removed: \(error)")
+                return
+            }
+        }
+        list.lostFile(id: entry.id)
     }
 
     private func discard(_ key: ObjectIdentifier) { live[key] = nil }

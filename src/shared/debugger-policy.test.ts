@@ -232,6 +232,18 @@ describe('DebuggerGuard events', () => {
     expect(guard.command('Runtime.evaluate', { expression: '1', contextId: 5 }, 'https://shop.example/')).toBeNull()
   })
 
+  it.each([
+    ['Page.createIsolatedWorld', { frameId: 'f' }],
+    ['Page.createIsolatedWorld', { frameId: 'f', worldName: '' }],
+    ['Page.addScriptToEvaluateOnNewDocument', { source: '1', worldName: '' }]
+  ])('takes no unnamed world as its own after %s without a name', (method, params) => {
+    const guard = new DebuggerGuard(ID)
+    expect(guard.command(method, params, 'https://shop.example/')).toBeNull()
+    const unnamed = { context: { id: 6, origin: 'https://shop.example', name: '', uniqueId: 'u6', auxData: { type: 'isolated' } } }
+    expect(guard.event('Runtime.executionContextCreated', unnamed)).toBe(false)
+    expect(guard.command('Runtime.evaluate', { expression: '1', contextId: 6 }, 'https://shop.example/')).toBe('Not allowed')
+  })
+
   it('does not let a context of another extension become nameable', () => {
     const guard = new DebuggerGuard(ID)
     guard.event('Runtime.executionContextCreated', created(3, `chrome-extension://${OTHER}`))

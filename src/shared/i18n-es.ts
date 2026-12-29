@@ -6616,6 +6616,7 @@ export const es: Record<MessageKey, string> = {
   'user-scripts-settings.voir-le-code': 'Mostrar código',
   'userscript.aucun-grant-traite-comme-grant-none': 'Sin @grant: se trata como «@grant none» (el script se ejecuta en la página, sin funciones GM_*).',
   'userscript.exclude-pattern-ne-peut-pas-etre-applique': '@exclude «{pattern}» no se puede aplicar (expresión regular o patrón demasiado largo): el script no se importa.',
+  'userscript.exclude-pattern-script-eteint': '@exclude «{pattern}» no se puede aplicar: este script queda desactivado. Corrige esa línea e impórtalo de nuevo.',
   'userscript.aucun-match-le-script-ne-s-appliquerait-a-aucune-page': 'Sin @match: el script no se aplicaría a ninguna página.',
   'userscript.caracteres-invisibles-a-la-ligne-line': 'Este script contiene caracteres invisibles (primera línea afectada: {line}). Léelo con atención antes de activarlo.',
   'userscript.ce-n-est-pas-un-texte': 'Esto no es texto.',

@@ -351,6 +351,7 @@ export const KEPT_ON_RESET = {
   safeBrowsingBaseline: 'what a reset goes back to for safe browsing: it is not a choice of the profile, and the interface may not write it',
   cookieBannerBaseline: 'what a reset goes back to for the cookie banners: it is not a choice of the profile, and the interface may not write it',
   openWithApps: 'the interface may forget one, never name one',
+  protectedVideos: 'asked at the first launch of a new profile, which starts with it off: a reset would switch on a call to Google that was never agreed to',
   lockEnabled: 'the lock changes through its own handler, after the passphrase',
   lockApp: 'the lock changes through its own handler, after the passphrase',
   lockedSpaces: 'the lock changes through its own handler, after the passphrase',

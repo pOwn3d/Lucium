@@ -134,6 +134,17 @@ struct HttpsUpgradesTests {
         #expect(rung == nil)
     }
 
+    @Test func aServerThatAskedForANameAndAPasswordIsNeverFallenBackFrom() {
+        var upgrades = HttpsUpgrades()
+        let started = upgrades.upgrade(page: "t", http: http)!
+        upgrades.answered(page: "t")
+        let rung = upgrades.timedOut(page: "t", token: started.token, isLoading: true)
+        // The person closed the question: the load fails on the https address, and stays there.
+        let failed = upgrades.failed(page: "t", failedUrl: https, cancelled: false, certificate: false)
+        #expect(rung == nil)
+        #expect(failed == .none)
+    }
+
     @Test func pagesDoNotShareAnything() {
         var upgrades = HttpsUpgrades()
         let one = upgrades.upgrade(page: "one", http: http)

@@ -121,13 +121,7 @@ Hot fix: same steps with a patch version, from `main`. There is no maintenance b
 
 ### When the DRM engine is late after a critical fix
 
-**Decision of the maintainer (card LUC-1095, 28 December 2026, option A).** If the DRM engine (the castLabs build with Widevine) is still not available **more than 14 days** after a critical security fix has been published by the official Electron project, the Mac is published anyway, on the **current official Electron** with that fix, **without protected video** (Netflix and other Widevine services do not play in that build). The publication is said plainly in the notes and on the download page.
-
-- **Clock**: the 14 days run from the day the fix is available in an official Electron release. This reading is the assistant's; the maintainer confirms it at the first use.
-- **Not a shortcut**: every other rule of this document still holds (signed and notarized build, verified app, test channel first, the same sums, the journal). The build is named as the non-DRM variant, its feed is written for it, and it never replaces the DRM variant on the stable channel without the same notice.
-- **Said aloud**: the notes say that the version has no protected video, why, and when the DRM variant is expected. The download page and the notes of the Release say the same.
-- **Not yet in the scripts**: `verify:app` requires the castLabs engine (`+wvcus`) and `publish-update.mjs` requires the Netflix check. Neither accepts a non-DRM build today. Until a card changes them, this rule cannot be applied by the scripts: the publication stops, and the maintainer decides.
-- **Back to DRM**: the next version built with the DRM engine follows the normal steps, with no waiver.
+**Decision of the maintainer (28 December 2026).** The Mac waits for castLabs: it stays on the Electron version castLabs has published with Widevine, however long the next one takes, and so do Windows and Linux ([docs/drm.md](../drm.md), section 10). No version is published on the official Electron without protected video, and no number of days changes that. It replaces the 14-day rule chosen earlier the same day (card LUC-1095). The delay is accepted and said: the release notes and the safety check of the application state how old the engine is.
 
 ## The maintainer's assistant and the go for a version
 

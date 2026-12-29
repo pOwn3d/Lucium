@@ -179,6 +179,22 @@ final class LockBrowserTests: BrowserCoreTestCase {
         XCTAssertNil(model.privacyPrompts.refusal, "the alert about a refused certificate names the site")
     }
 
+    func testTheSitesWithDataOfALockedSpaceAreNotListedFromAnotherSpaceOfTheSameProfile() async throws {
+        let (model, lock) = await makeLockedModel(owner: Owner())
+        let first = model.activeSpace
+        guard case .success = model.addSpace(name: "Second", emoji: "📚", profile: .existing(first.profileId), hue: 55) else { return XCTFail("the space was refused") }
+        let cookie = try XCTUnwrap(HTTPCookie(properties: [.domain: "journal.example", .path: "/", .name: "who", .value: "me"]))
+        await model.dataStore(forProfile: first.profileId).httpCookieStore.setCookie(cookie)
+        let listed = await model.sitesWithData()
+        XCTAssertTrue(listed.contains("journal.example"), "the list was: \(listed)")
+
+        let locked = await lock.setSpace(first.id, guarded: true)
+        XCTAssertTrue(locked)
+        XCTAssertFalse(model.activeSpaceCovered, "the other space of the profile is on screen")
+        let hidden = await model.sitesWithData()
+        XCTAssertEqual(hidden, [])
+    }
+
     func testAPromptAboutThePageDoesNotStayOnceItsSpaceIsLockedButTheSheetOfTheSpacesDoes() async throws {
         let (model, lock) = await makeLockedModel(owner: Owner())
         try await load("/a.html", in: model)

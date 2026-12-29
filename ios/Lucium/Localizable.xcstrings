@@ -5804,19 +5804,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Off by default: a link stays in Lucium. When on, iOS may open the app that owns the site, except from a private tab."
+            "value": "Off by default: a link followed in the same tab stays in Lucium; one that opens a new tab may still open the app. When on, iOS may open the app that owns the site, except from a private tab."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Desactivado por defecto: un enlace se queda en Lucium. Al activarlo, iOS puede abrir la app del sitio, salvo desde una pestaña privada."
+            "value": "Desactivado por defecto: un enlace seguido en la misma pestaña se queda en Lucium; uno que abre una pestaña nueva todavía puede abrir la app. Al activarlo, iOS puede abrir la app del sitio, salvo desde una pestaña privada."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Désactivé par défaut : un lien reste dans Lucium. Une fois activé, iOS peut ouvrir l’application du site, sauf depuis un onglet privé."
+            "value": "Désactivé par défaut : un lien suivi dans le même onglet reste dans Lucium ; un lien qui ouvre un nouvel onglet peut encore ouvrir l’application. Une fois activé, iOS peut ouvrir l’application du site, sauf depuis un onglet privé."
           }
         }
       }

@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
-import { basename } from 'node:path'
+import { basename, dirname, join } from 'node:path'
+import { PROTECTED_VIDEOS_OFF_MARK } from './engine/protected-videos'
 import { defaultSettings, type SidebarState } from '@shared/model'
 import { createInitialState, NewerStateError, persistableState, reduce, type Action, type Ctx } from '@shared/sidebar'
 import { parseStateText, savedStateOf } from '@shared/sidebar-state'
@@ -109,11 +110,11 @@ export function readState(path: string, appVersion?: string, readText: (path: st
       refuseWrites(path, `it could not be read (${String(error)})`)
       console.error(`[store] ${path} could not be read; it is left as it is and nothing is written over it in this run:`, error)
       reportPersistenceNotice({ kind: 'unreadable', file: basename(path), reason: String((error as Error).message) })
-      return { state: createInitialState(liveCtx()), readable: false, fresh: false, fromNewerVersion: false }
+      return { state: recoveredState(path), readable: false, fresh: false, fromNewerVersion: false }
     }
     // A file of a more recent version is not damaged: it is kept under its own name, which the pruning of damaged ones never touches.
     setAsideOrHold(path, error, 'store', error instanceof NewerStateError ? 'future' : 'corrupt')
-    return { state: createInitialState(liveCtx()), readable: false, fresh: false, fromNewerVersion: false }
+    return { state: recoveredState(path), readable: false, fresh: false, fromNewerVersion: false }
   }
   try {
     copyDaily(path)
@@ -122,6 +123,13 @@ export function readState(path: string, appVersion?: string, readText: (path: st
   }
   const fromNewerVersion = appVersion === undefined ? false : keepStateOfOtherVersion(path, writerVersionOf((parsed as Record<string, unknown>)[WRITER_FIELD]), appVersion)
   return { state, readable: true, fresh: false, fromNewerVersion }
+}
+
+/** What replaces a state that cannot be read. The mark beside it still says protected videos were off: the defaults must not switch them on. */
+function recoveredState(path: string): SidebarState {
+  const state = createInitialState(liveCtx())
+  if (!existsSync(join(dirname(path), PROTECTED_VIDEOS_OFF_MARK))) return state
+  return { ...state, settings: { ...state.settings, protectedVideos: false } }
 }
 
 /** Whether a file set aside as newer is one this version reads. */

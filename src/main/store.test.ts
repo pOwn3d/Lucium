@@ -48,6 +48,27 @@ describe('the state read at start-up', () => {
 })
 
 // A new profile starts at the protection « Renforcée »; a profile that already has a state file keeps the protection it had, written or not.
+describe('a state that cannot be read, beside the mark of the protected videos', () => {
+  const recovered = (mark: boolean): boolean => {
+    const folder = dir()
+    const path = join(folder, 'state.json')
+    writeFileSync(path, '{ not json')
+    if (mark) writeFileSync(join(folder, 'protected-videos-off'), '')
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { protectedVideos } = readState(path).state.settings
+    takePersistenceNotices()
+    return protectedVideos
+  }
+
+  it('leaves them off when they were off', () => {
+    expect(recovered(true)).toBe(false)
+  })
+
+  it('leaves them on for a profile that had them', () => {
+    expect(recovered(false)).toBe(true)
+  })
+})
+
 describe('the protection of a new profile and of an existing one', () => {
   const PROTECTION = ['blockCookieBanners', 'sendGpc', 'stripTrackingParams', 'stripCopiedLinks'] as const
   const protectionOf = (path: string) => Object.fromEntries(PROTECTION.map((key) => [key, readState(path).state.settings[key]]))
