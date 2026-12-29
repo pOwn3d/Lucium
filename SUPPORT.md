@@ -17,7 +17,7 @@ English · Français : vous pouvez écrire dans les deux langues.
 
 ## If Lucium quits unexpectedly
 
-Lucium has no crash reporter and sends nothing when it crashes: this is part of "no telemetry". The only trace is the report your system writes, and "Report a Problem…" does not include it.
+Lucium has no crash reporter and sends nothing when it crashes: this is part of "no telemetry". It does keep a small log on your machine, `lucium-errors.log` in its data folder, of **where in its code** each error of the main process happened: no message, no address, no file of yours, nothing while a private window is open. "Report a Problem…" adds the lines of earlier launches to the report, which you read before you share it; "Erase everything" deletes the file. A crash of the engine itself may leave nothing there: the report your system writes is then the trace, and "Report a Problem…" does not include it.
 
 On the Mac:
 

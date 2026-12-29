@@ -14,6 +14,7 @@ import { buildProblemReport, PROBLEM_SITE_URLS, problemWords, reportFileName, re
 import type { Browser } from './browser'
 import type { ScopedIpc } from './ipc-scope'
 import type { StateStore } from '../store'
+import { errorJournal } from '../error-journal'
 import { errorLog } from '../error-log'
 import { writeFailureReason } from '../importers/read-error'
 import { componentsOf, type Components } from '../engine/widevine'
@@ -34,6 +35,7 @@ export interface ProblemReportSources {
   extensions: readonly Pick<ExtensionInfo, 'name' | 'version' | 'enabled'>[]
   settings: Settings
   log: readonly string[]
+  kept: readonly string[]
 }
 
 /** The report for these sources. */
@@ -50,7 +52,8 @@ export function problemReportOf(sources: ProblemReportSources): string {
     arch: sources.arch,
     extensions: sources.extensions,
     settings: sources.settings,
-    log: sources.log
+    log: sources.log,
+    kept: sources.kept
   })
 }
 
@@ -127,7 +130,8 @@ export function problemReportEnv(browser: Browser, store: StateStore, win: Brows
       components: componentsOf(electron),
       extensions: browser.extensionEngine.listAllExtensions(),
       settings: store.get().settings,
-      log: errorLog.lines()
+      log: errorLog.lines(),
+      kept: errorJournal.previous()
     }),
     owner: (sender) => BrowserWindow.fromWebContents(sender) ?? (win.isDestroyed() ? null : win),
     openSite: () => {

@@ -938,3 +938,18 @@ describe('the version that waits (shell/update-look.ts)', { timeout: 30_000 }, (
     expect(state.settings.updateNotices.waiting).toBe('9.9.9')
   })
 })
+
+describe('the error journal of the disk (error-journal.ts)', { timeout: 30_000 }, () => {
+  it('is fed by console.error from the start, without the message, and not while a private window is open', async () => {
+    const main = await run()
+    const file = join(main.world.userData, 'lucium-errors.log')
+    console.error('[wiring] secret.example')
+    expect(readFileSync(file, 'utf8')).toMatch(/\[wiring\] via .*main-wiring\.test\.ts:\d+/)
+    expect(readFileSync(file, 'utf8')).not.toContain('secret.example')
+    const { peekWindowManager } = await import('./shell/window-manager-holder')
+    // The stand-in of the engine cannot make a private session: the manager says it has a private window.
+    vi.spyOn(peekWindowManager()!, 'privateWindows').mockReturnValue([{} as never])
+    console.error('[whileprivate] x')
+    expect(readFileSync(file, 'utf8')).not.toContain('whileprivate')
+  })
+})

@@ -11,7 +11,9 @@ import { setInternalPagesHome } from './engine/internal-pages'
 import { appRoots } from './shell/surface-guard'
 import { componentsOf, installWidevine } from './engine/widevine'
 import { applyProtectedVideos, followProtectedVideos, protectedVideosOff } from './engine/protected-videos'
-import { installErrorLog } from './error-log'
+import { peekWindowManager } from './shell/window-manager-holder'
+import { errorJournal, JOURNAL_NAME } from './error-journal'
+import { errorLog, installErrorLog } from './error-log'
 import { showSystemNotice } from './shell/system-notice'
 import { systemDifferentiate, systemDifferentiateSource } from './shell/system-differentiate'
 import { systemScrollBars, systemScrollBarsSource } from './shell/system-scroll-bars'
@@ -82,7 +84,6 @@ import { SessionBackups, gateBackups, setSessionBackups } from './shell/backups'
 import { configureUserScripts } from './userscripts'
 import { configureNotes } from './notes-store'
 import { BackupFiles } from './backup-store'
-import { appendFatal, FATAL_LOG_NAME } from './fatal-log'
 import { noteSkippedCopy, tellSkippedCopy } from './profile-copy-skipped'
 import { liveTokenStore } from './shell/live-tokens-electron'
 import { followLiveTokens } from './shell/live-tokens'
@@ -181,11 +182,7 @@ platform.declareAppUserModelId(app)
 if (!smoke) logUnhandledRejections()
 // The same for an exception nothing caught; the policy (go on, write it, tell once) is in rejection-log.ts. The notice needs a window: main() sets it.
 let tellUncaughtException: () => void = () => {}
-const writeUncaught = (...args: unknown[]): void => {
-  console.error(...args)
-  appendFatal(app.getPath('userData'), args.map(String).join(' '))
-}
-if (!smoke) logUncaughtExceptions(process, writeUncaught, undefined, () => setTimeout(() => tellUncaughtException(), 0))
+if (!smoke) logUncaughtExceptions(process, undefined, undefined, () => setTimeout(() => tellUncaughtException(), 0))
 
 // « Dessiner sans la carte graphique » (engine/software-drawing.ts): the engine takes it before the application is ready only.
 try {
@@ -339,8 +336,10 @@ async function main(): Promise<void> {
   // Each piece of main() that owns something to close at the quit has its own `will-quit` handler (the order of the quit flow depends on it): more than the 10 that Node
   // tolerates, which logged a MaxListenersExceededWarning at every launch. These are not a leak (they are installed once), so the limit says how many are expected.
   app.setMaxListeners(WILL_QUIT_LISTENERS_MAX)
-  // The last error lines stay in memory for Settings › Général › État de Lucium (the console still writes as before).
-  installErrorLog()
+  // The last error lines stay in memory for Settings › Général › État de Lucium (the console still writes as before), and where each one came from,
+  // without its message, is kept on the disk for a report after a crash (error-journal.ts). Nothing of it while a private window is open.
+  errorJournal.open({ dir: app.getPath('userData'), root: __dirname, version: app.getVersion(), electron: process.versions.electron ?? '?', quiet: () => (peekWindowManager()?.privateWindows().length ?? 0) > 0 })
+  installErrorLog(errorLog, console, (args, caller) => errorJournal.add(args, caller))
   // The keys named inside the sentences (menus, dialogs) are those of the system this process runs on (shared/key-words.ts).
   setKeyPlatform(platformOf(process.platform))
   recordKeyring(process.platform, () => safeStorage.getSelectedStorageBackend())
@@ -1019,9 +1018,8 @@ if (primaryInstance) {
   main().catch((error: unknown) => {
     console.error('[main] fatal:', error)
     const text = describeReason(error)
-    appendFatal(app.getPath('userData'), `fatal ${text}`)
     // Launched from the Dock, the application would otherwise not open and say nothing. Not in a test, where nobody closes the box.
-    if (!smoke) dialog.showErrorBox(t('persistence-notices.demarrage-impossible'), t('persistence-notices.demarrage-impossible-detail', { file: join(app.getPath('userData'), FATAL_LOG_NAME), reason: text.slice(0, 300) }))
+    if (!smoke) dialog.showErrorBox(t('persistence-notices.demarrage-impossible'), t('persistence-notices.demarrage-impossible-detail', { file: join(app.getPath('userData'), JOURNAL_NAME), reason: text.slice(0, 300) }))
     app.exit(1)
   })
 }

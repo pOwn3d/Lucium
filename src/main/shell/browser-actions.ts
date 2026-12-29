@@ -28,6 +28,8 @@ import { readerUnavailableNotice } from '@shared/reader'
 import { applyWithDeveloperTools } from './devtools-command'
 import { EngineSilentError, eraseProfile, eraseProfiles } from './profile-erase'
 import { WHOLE_STATE_ACTIONS } from '@shared/site-clear'
+import { errorJournal } from '../error-journal'
+import { errorLog } from '../error-log'
 import { CLEAR_EVERYTHING, CLEAR_PERIODS, identityActions, profilesToClear, type ClearAllScope, type ClearCounts, type ClearRequest, type ClearWhat } from '@shared/clear-all'
 import { historyRangeBounds } from '@shared/history-range'
 import { changesSession } from '@shared/tab-transfer'
@@ -520,6 +522,17 @@ export abstract class BrowserActions extends BrowserNetwork {
       return erased.length
     }
     const what = request ? { history: request.history, siteData: request.siteData, cache: request.cache } : CLEAR_EVERYTHING
+    // The error journal of this machine and the lines in memory, which may name a site, go with the history. What fails during the erasure is written after.
+    let journalKept = false
+    if (what.history) {
+      errorLog.clear()
+      try {
+        errorJournal.erase()
+      } catch (error) {
+        journalKept = true
+        console.error('[clear-all] the error journal could not be removed:', error)
+      }
+    }
     // « Tout effacer » takes the tokens of the live folders with the data of the sites: those no folder of another profile uses.
     if (what.siteData) {
       try {
@@ -539,6 +552,7 @@ export abstract class BrowserActions extends BrowserNetwork {
     }
     // Only once the whole erasure went through: what was closed cannot be brought back afterwards.
     if (what.history) this.forgetClosedTabs(erased)
+    if (journalKept) throw new Error(t('clear-all.journal-non-efface'))
     return count
   }
 

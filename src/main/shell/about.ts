@@ -11,6 +11,7 @@ import type { Browser } from './browser'
 import type { ScopedIpc } from './ipc-scope'
 import type { StateStore } from '../store'
 import { checkForUpdates, openDocumentation } from './menu-actions'
+import { errorJournal } from '../error-journal'
 import { errorLog } from '../error-log'
 import { componentsOf } from '../engine/widevine'
 import { currentLinuxInstall } from '../platform/linux-install'
@@ -61,7 +62,9 @@ export function registerAboutIpc(ipcMain: ScopedIpc, guard: (sender: WebContents
   })
 
   ipcMain.handle(Channel.clearErrorLog, (e) => {
-    if (guard(e.sender, Channel.clearErrorLog)) errorLog.clear()
+    if (!guard(e.sender, Channel.clearErrorLog)) return
+    errorLog.clear()
+    errorJournal.erase()
   })
 
   // The versions, the memory and the error log for Settings › Général › État de Lucium: read-only, and read only when the pane asks.

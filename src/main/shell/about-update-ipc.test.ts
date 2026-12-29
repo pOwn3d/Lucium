@@ -8,6 +8,8 @@ const installer = vi.hoisted(() => ({ restart: vi.fn(), isReady: () => true, rea
 vi.mock('electron', () => new Proxy({} as Record<string | symbol, unknown>, { get: (target, prop) => (prop in target ? target[prop] : {}) }))
 vi.mock('./app-update', () => ({ updateInstaller: () => installer }))
 vi.mock('./menu-actions', () => ({ checkForUpdates: () => undefined, openDocumentation: () => undefined }))
+const { errorJournal } = await import('../error-journal')
+const { errorLog } = await import('../error-log')
 const { registerAboutIpc } = await import('./about')
 
 function door(trusted: boolean) {
@@ -33,5 +35,19 @@ describe('the update in the About window', () => {
     expect(ask(Channel.aboutUpdateState)).toBeNull()
     ask(Channel.aboutRestartUpdate)
     expect(installer.restart).not.toHaveBeenCalled()
+  })
+})
+
+describe('« Effacer le journal »', () => {
+  it('empties the lines in memory and removes the journal of the disk, for a trusted page only', () => {
+    const erase = vi.spyOn(errorJournal, 'erase')
+    errorLog.add(['[a] x'])
+    door(false)(Channel.clearErrorLog)
+    expect(erase).not.toHaveBeenCalled()
+    expect(errorLog.lines()).toHaveLength(1)
+    door(true)(Channel.clearErrorLog)
+    expect(erase).toHaveBeenCalledOnce()
+    expect(errorLog.lines()).toEqual([])
+    erase.mockRestore()
   })
 })
