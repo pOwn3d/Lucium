@@ -572,8 +572,8 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
   ipcMain.handle(Channel.blockedCount, (e, tabId: unknown) => (guard(e.sender, Channel.blockedCount) && shownTab(tabId) ? browser.blockedCount(tabId) : 0))
   ipcMain.handle(Channel.blockedHosts, (e, tabId: unknown) => (guard(e.sender, Channel.blockedHosts) && shownTab(tabId) ? browser.blockedHosts(tabId) : NO_BLOCKED_REPORT))
   ipcMain.handle(Channel.sessionBlockedCount, (e) => (guard(e.sender, Channel.sessionBlockedCount) ? browser.sessionBlockedCount() : 0))
-  // The address is checked first: the request is made here, by the main process, and only to an address of this Mac or to a private one of the
-  // local network (the rule of the summary, isOllamaAddress). Any other host is asked nothing, not even its list of models.
+  // The address is checked first: the request is made here, by the main process, and only to an address of this computer
+  // (the rule of the summary, isOllamaAddress). Any other host is asked nothing, not even its list of models.
   ipcMain.handle(Channel.ollamaTest, (e, url: unknown) => {
     if (!guard(e.sender, Channel.ollamaTest) || typeof url !== 'string') return { ok: false, error: 'invalid address' }
     if (!isOllamaAddress(url)) return { ok: false, error: t('summary.adresse-non-locale', { settingsPath: settingsPath('summary') }) }

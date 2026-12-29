@@ -376,7 +376,7 @@ export abstract class BrowserTools extends BrowserMedia {
       readAloud: settings.readAloud,
       // The same rule as the File menu: the entry shows only while the model is switched on, at an accepted address. With Ollama on this Mac
       // the page text stays here, so a private page gets the entry too; with Ollama on another computer it does not.
-      summary: summaryAvailable(settings, tab?.private === true || this.isPrivate()),
+      summary: summaryAvailable(settings),
       // The page menu offers the translation of a page in another language only while it is on: off, no page has its language read.
       translate: settings.translateLocal,
       translateTarget: targetLanguage(settings, getLanguage()),

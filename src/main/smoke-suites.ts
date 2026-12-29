@@ -626,8 +626,8 @@ export const SUITES: readonly SuiteEntry[] = [
   {
     name: 'ollama',
     chain: false,
-    what: 'The checks of the page summary by an Ollama of the local network named by a .local name: the name of this Mac resolved by macOS, the request sent to the private address it led to and naming it, no redirect followed (a stand-in model of the suite; nothing leaves this Mac).',
-    order: 'Not in the chain: the requests go to an address of this Mac on the local network, which macOS may first ask the person to allow (Réseau local), and a Mac with no private address has nothing to resolve the name to. Run it alone, with LUCIUM_SMOKE_ONLY=ollama.',
+    what: 'The checks of the page summary by Ollama on this computer: the request reaches a stand-in model of the suite on the loopback, no redirect is followed, and an address of the local network is refused before any request.',
+    order: 'Not in the chain: a function off by default, whose rules are proven by the unit tests. Run it alone, with LUCIUM_SMOKE_ONLY=ollama.',
     run: async (context) => (await import('./smoke-ollama')).runOllamaSmoke(context)
   },
   {

@@ -1,22 +1,14 @@
-// Engine checks of the page summary by an Ollama of the local network named by a `.local` name, with the resolver of macOS and Electron's own
-// network stack, and nothing outside this Mac: the name is the Bonjour name of this Mac itself (`scutil --get LocalHostName`), which macOS answers
-// from its own records, and the model is a stand-in server of the suite, listening on this Mac. What is checked is what main/shell/ollama-fetch.ts
-// promises and only its unit tests had seen: the main process resolves the name at each request, the request goes to the private address the name
-// led to (the Host header names that address, never the name), and a redirect of the model is not followed to another address.
-// What cannot be checked here: a name that leads to no private address (only a resolver of the network, or another computer, could give one),
-// and a model on another computer, with or without a proxy.
-// macOS may first ask whether Electron may reach the devices of the local network (Réglages Système › Confidentialité et sécurité › Réseau local):
-// until it is allowed, the connection fails and the checks say so in their detail. That is why the suite is not in the chain (smoke-suites.ts).
+// Engine checks of the page summary by Ollama, with Electron's own network stack and nothing outside this computer: the model is a stand-in server
+// of the suite. What is checked is what main/shell/ollama-fetch.ts promises: a model on the loopback is asked and answers, a redirect of the model
+// is not followed, and an address of the local network is refused before any request.
 // `LUCIUM_SMOKE_ONLY=ollama` runs this file alone.
 
-import { execFileSync } from 'node:child_process'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import { networkInterfaces } from 'node:os'
-import { DEFAULT_OLLAMA_CONFIG, isPrivateNetworkAddress, summarizeWithOllama, testOllamaConnection, type SummaryResponse } from '@shared/ollama'
+import { DEFAULT_OLLAMA_CONFIG, summarizeWithOllama, testOllamaConnection, type SummaryResponse } from '@shared/ollama'
 import type { SmokeContext } from './smoke'
-import { noteCheck, recorderOf, skippedBecause, type CheckFn, type CheckRecord } from './smoke-kit'
-import { modelHitsVerdict, plainAddress, settled, type ModelHit } from './smoke-probe-kit'
+import { noteCheck, recorderOf, type CheckFn, type CheckRecord } from './smoke-kit'
+import { settled } from './smoke-probe-kit'
 import { ollamaFetch } from './shell/ollama-fetch'
 
 /** What the stand-in model lists, what it answers to a summary, and the text of the page it is asked to summarize. */
@@ -24,33 +16,12 @@ const MODEL = 'lucium-probe:latest'
 const SUMMARY = 'Résumé de la sonde Lucium.'
 const PAGE_TEXT = 'Le texte d’une page que la sonde de Lucium fait résumer.'
 
-/** The Bonjour name of this Mac, in lower case, or why there is none. */
-function localHostName(): { name: string } | { why: string } {
-  try {
-    const name = execFileSync('scutil', ['--get', 'LocalHostName'], { encoding: 'utf8', timeout: 5000 }).trim().toLowerCase()
-    return /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(name) ? { name } : { why: `the Bonjour name of this Mac is not one a .local address can carry: "${name}"` }
-  } catch (error) {
-    return { why: `this Mac has no Bonjour name (scutil --get LocalHostName: ${String((error as Error)?.message ?? error).split('\n')[0]})` }
-  }
-}
-
 export async function smokeOllama(_ctx: SmokeContext, check: CheckFn): Promise<void> {
-  const own = localHostName()
-  const privateHere = Object.values(networkInterfaces())
-    .flatMap((addresses) => addresses ?? [])
-    .map((address) => plainAddress(address.address))
-    .filter((address) => isPrivateNetworkAddress(address))
-  if ('why' in own || privateHere.length === 0) {
-    // Nothing to resolve the name to: the checks are not made, and the summary of the run says this suite verified nothing.
-    check('ollama .local: the name of this Mac leads the request of a summary to a private address of this Mac', true, skippedBecause('why' in own ? own.why : 'this Mac has no private address on any of its network interfaces (no network, or a public address only)'))
-    return
-  }
-
-  const hits: ModelHit[] = []
+  const hits: Array<{ method: string; path: string }> = []
   const bodies: string[] = []
   const server = createServer((req, res) => {
     const path = new URL(req.url ?? '/', 'http://x').pathname
-    hits.push({ method: req.method ?? '', path, host: req.headers.host ?? '', local: req.socket.localAddress ?? '' })
+    hits.push({ method: req.method ?? '', path })
     const json = (value: unknown): void => {
       res.setHeader('content-type', 'application/json')
       res.end(JSON.stringify(value))
@@ -65,7 +36,7 @@ export async function smokeOllama(_ctx: SmokeContext, check: CheckFn): Promise<v
       })
       return
     }
-    // A model that sends the request elsewhere: to the loopback of this Mac, an address the name did not lead to.
+    // A model that sends the request elsewhere.
     if (path === '/redirect') {
       res.statusCode = 302
       res.setHeader('location', `http://127.0.0.1:${(server.address() as AddressInfo).port}/landed`)
@@ -74,32 +45,25 @@ export async function smokeOllama(_ctx: SmokeContext, check: CheckFn): Promise<v
     res.statusCode = 404
     res.end('not found')
   })
-  // Every address of this Mac, so that the request is seen wherever it goes: the private one the name must lead to, or the loopback.
-  await new Promise<void>((resolve) => server.listen(0, resolve))
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
   const port = (server.address() as AddressInfo).port
-  const base = `http://${own.name}.local:${port}`
+  const base = `http://127.0.0.1:${port}`
+  const count = (method: string, path: string): number => hits.filter((hit) => hit.method === method && hit.path === path).length
   const said = (error: unknown): string => String((error as Error)?.message ?? error)
 
   try {
     const connection = await settled(testOllamaConnection(base, ollamaFetch), (why) => ({ ok: false as const, error: `no answer: ${why}` }), 15_000)
-    check(
-      `ollama .local: the connection test reaches the model by the name of this Mac (${own.name}.local) and reads its list`,
-      connection.ok && connection.models.includes('lucium-probe'),
-      `${JSON.stringify(connection)}; private addresses of this Mac: ${privateHere.join(', ')}`
-    )
-    const tags = modelHitsVerdict(hits, 'GET', '/api/tags', port)
-    check('ollama .local: ...the request went to a private address of this Mac that the name led to, and names that address, not the name, as its Host', tags.ok, tags.detail)
+    check('ollama: the connection test reaches the model on the loopback and reads its list', connection.ok && connection.models.includes('lucium-probe') && count('GET', '/api/tags') === 1, JSON.stringify(connection))
 
     const summary = await settled<SummaryResponse | null | string>(
       summarizeWithOllama({ ...DEFAULT_OLLAMA_CONFIG, enabled: true, url: base, model: MODEL }, { content: PAGE_TEXT, url: 'https://lucium.test/page' }, ollamaFetch),
       (why) => `no answer: ${why}`,
       20_000
     )
-    const generate = modelHitsVerdict(hits, 'POST', '/api/generate', port)
     check(
-      'ollama .local: a summary goes the same way, with the text of the page, and its answer comes back',
-      typeof summary === 'object' && summary?.summary === SUMMARY && generate.ok && bodies.some((body) => body.includes(PAGE_TEXT)),
-      `summary ${JSON.stringify(summary)}; ${generate.detail}`
+      'ollama: a summary goes the same way, with the text of the page, and its answer comes back',
+      typeof summary === 'object' && summary?.summary === SUMMARY && count('POST', '/api/generate') === 1 && bodies.some((body) => body.includes(PAGE_TEXT)),
+      `summary ${JSON.stringify(summary)}; requests seen: ${JSON.stringify(hits)}`
     )
 
     // The redirect, then a request after it (the witness that the model was still listening, and would have seen the request it was sent to).
@@ -121,10 +85,16 @@ export async function smokeOllama(_ctx: SmokeContext, check: CheckFn): Promise<v
     )
     const landed = hits.filter((hit) => hit.path === '/landed')
     check(
-      'ollama .local: a redirect the model answers is not followed, to the loopback of this Mac or anywhere else',
+      'ollama: a redirect the model answers is not followed',
       redirected.startsWith('refused') && landed.length === 0 && witness === 200,
       `the redirect: ${redirected}; the request after it: ${String(witness)}; requests that followed the redirect: ${JSON.stringify(landed)}`
     )
+
+    // Another computer, by an address of the local network, of a private mesh network, or by a `.local` name: refused before any request.
+    const seen = hits.length
+    const elsewhere = ['http://192.168.1.20', 'http://100.64.0.7', 'http://this-computer.local'].map((host) => `${host}:${port}`)
+    const refusals = await Promise.all(elsewhere.map((url) => settled(testOllamaConnection(url, ollamaFetch), (why) => ({ ok: false as const, error: `no answer: ${why}` }), 15_000)))
+    check('ollama: another computer of the local network is refused, and asked nothing', refusals.every((answer) => !answer.ok && answer.error.includes('not one of this computer')) && hits.length === seen, JSON.stringify(refusals))
   } finally {
     server.close()
     server.closeAllConnections()

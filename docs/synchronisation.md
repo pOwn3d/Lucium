@@ -232,7 +232,7 @@ Une adresse est **locale** si elle est dans :
 | IPv6 | `fc00::/7` (locale unique), `fe80::/10` (lien local) ; une adresse IPv4 écrite en IPv6 (`::ffff:a.b.c.d`) suit la règle de l'IPv4 |
 | Nom | un nom qui **finit par `.local`** (au moins une étiquette devant) |
 
-**Tout le reste est refusé** : adresse publique, `127.0.0.0/8` et `::1` (la boucle locale n'est ouverte que par un réglage d'essai, jamais en production), `0.0.0.0`, la diffusion, un nom autre que `.local` (un nom DNS peut désigner n'importe quelle machine). Les plages privées sont celles que le README donne déjà pour Ollama. Le filtre s'applique : à l'**adresse source** d'une connexion entrante (Mac), à **chaque hôte** d'un QR, d'une saisie et d'un `hosts` reçu (iPhone). Vecteurs : tableau `addressPolicy`.
+**Tout le reste est refusé** : adresse publique, `127.0.0.0/8` et `::1` (la boucle locale n'est ouverte que par un réglage d'essai, jamais en production), `0.0.0.0`, la diffusion, un nom autre que `.local` (un nom DNS peut désigner n'importe quelle machine). Le filtre s'applique : à l'**adresse source** d'une connexion entrante (Mac), à **chaque hôte** d'un QR, d'une saisie et d'un `hosts` reçu (iPhone). Vecteurs : tableau `addressPolicy`.
 
 ### 6.3 Les certificats : écrits à la main [Q6]
 

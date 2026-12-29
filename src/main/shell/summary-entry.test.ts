@@ -1,5 +1,5 @@
-// The « Résumer la page » entry of the page menu is offered once Ollama is switched on, at an address of this Mac or at a private one of the
-// local network; a private page has it with Ollama on this Mac only.
+// The « Résumer la page » entry of the page menu is offered once Ollama is switched on, at an address of this computer; a private page
+// has it too.
 // The real method of the Browser that builds the options of the menu runs on a stand-in for the window, with real settings.
 import { describe, expect, it, vi } from 'vitest'
 import { defaultSettings, type Settings } from '@shared/model'
@@ -39,14 +39,12 @@ describe('the summary entry of the page menu', () => {
     for (const where of ['private-window', 'private-tab'] as const) expect(offered(local(true), where), where).toBe(true)
   })
 
-  it('is never offered for the address of a public host, in any window', () => {
-    for (const where of ['normal', 'private-window', 'private-tab'] as const) expect(offered(REMOTE, where), where).toBe(false)
-  })
-
-  // Guard: the text of a private page never leaves the Mac, so the entry that would send it to another computer is not there.
-  it('is offered with Ollama on a computer of the local network, except for a private page', () => {
-    expect(offered(NETWORK)).toBe(true)
-    for (const where of ['private-window', 'private-tab'] as const) expect(offered(NETWORK, where), where).toBe(false)
+  // Guard: the text of a page never leaves the computer, so the entry that would send it to another one is not there.
+  it('is never offered for the address of another computer, of the local network or not, in any window', () => {
+    for (const where of ['normal', 'private-window', 'private-tab'] as const) {
+      expect(offered(REMOTE, where), where).toBe(false)
+      expect(offered(NETWORK, where), where).toBe(false)
+    }
   })
 
   it('follows the same rule as the File menu, whatever the settings', () => {

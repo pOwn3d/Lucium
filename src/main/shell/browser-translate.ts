@@ -3,7 +3,7 @@
 
 import { tabName } from '@shared/model'
 import { activeTab, tabOpenedSince } from '@shared/sidebar'
-import { isLocalOllamaAddress, isOllamaAddress, ollamaTokens, resolveOllamaModel, summarizeWithOllama } from '@shared/ollama'
+import { isOllamaAddress, ollamaTokens, resolveOllamaModel, summarizeWithOllama } from '@shared/ollama'
 import { summaryPaintScript, type SummaryLabels, type SummaryTabState } from '@shared/summary-html'
 import { LENGTH_CHARS, LENGTH_TOKENS, addressForSummary, type SummaryLength } from '@shared/summary-prompt'
 import type { PageSummaryReply } from '@shared/ipc'
@@ -142,19 +142,15 @@ export abstract class BrowserTranslate extends BrowserResources {
     const settings = this.store.get().settings
     const config = settings.ollamaConfig
     if (!settings.aiSummary || !config.enabled) return { ok: false, error: t('summary.desactive', { settingsPath: settingsPath('summary') }) }
-    // The page text goes to Ollama on this Mac or on a computer of the local network, and nowhere else: any other address is refused before the
-    // page is read, and before any request (not even the list of its models is asked).
+    // The page text goes to Ollama on this computer, and nowhere else (a private page like any other): another address is refused before the page is
+    // read, and before any request (not even the list of its models is asked).
     if (!isOllamaAddress(config.url)) return { ok: false, error: t('summary.adresse-non-locale', { settingsPath: settingsPath('summary') }) }
     const tab = this.store.get().tabs.find((item) => item.id === tabId)
     const page = tab ? this.pages.get(tab.id) : undefined
     if (!tab || !page?.readText) return { ok: false, error: t('summary.page-indisponible') }
-    // A page of a private tab, of a private or a guest window never leaves the Mac: another computer is refused there, before the page is read
-    // (Ollama on this Mac still answers). A private window does not mark its tabs private: the window says it.
-    if (!isLocalOllamaAddress(config.url) && (tab.private === true || this.isPrivate())) return { ok: false, error: t('summary.reseau-prive', { settingsPath: settingsPath('summary') }) }
     const content = await page.readText(LENGTH_CHARS[length]).catch(() => '')
     if (!content.trim()) return { ok: false, error: t('summary.page-vide') }
     const resolved = await resolveOllamaModel(config.url, config.model, ollamaFetch)
-    if (!resolved.ok && resolved.reason === 'refused') return { ok: false, error: t('summary.nom-sans-adresse-privee', { host: new URL(config.url).hostname }) }
     if (!resolved.ok) return { ok: false, error: resolved.reason === 'none' ? t('summary.aucun-modele') : t('summary.echec', { url: config.url }) }
     // The model gets the origin and path of the address, not its query or fragment, and no title.
     // The length's ceiling, lowered by the one of the settings.

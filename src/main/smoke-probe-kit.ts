@@ -3,13 +3,12 @@
 // local page read another site, do the request rules of extensions apply at all, does a click on an icon hand the tab over...). A check of theirs is
 // green or red for a reason its detail gives, so every observation is turned into words here, and the unit tests run these functions.
 // The checks written for corrections that no engine had seen yet decide here too (the last part of the file), for those suites and for
-// smoke-sec2.ts, smoke-market.ts and smoke-ollama.ts: each verdict is tested without Electron, with what it would say if the correction went away.
+// smoke-sec2.ts and smoke-market.ts: each verdict is tested without Electron, with what it would say if the correction went away.
 // The Client Hints check (smoke-client-hints.ts) keeps its pure part in the last section: what the server received and what the page read, side by side, and the verdict.
 // No Electron here: only the suites import this file, so it lands in a smoke*.js chunk that the package leaves out.
 
 import { createHash } from 'node:crypto'
 import { MANIFEST_LIST_MAX } from '@shared/chrome-compat'
-import { isPrivateNetworkAddress } from '@shared/ollama'
 import { PERMISSION_ARM_MS } from '@shared/permissions'
 import { skippedBecause, sleep } from './smoke-kit'
 
@@ -554,34 +553,6 @@ export function strictHostsFile(text: string | null, host: string): { held: bool
   }
   const held = parsed.version === 1 && Array.isArray(parsed.hosts) && parsed.hosts.some((entry) => typeof entry === 'object' && entry !== null && (entry as { host?: unknown }).host === key)
   return { held, inClear, detail: text.slice(0, 300) }
-}
-
-// ---- Ollama of the local network named by a `.local` name (smoke-ollama.ts) ----
-
-/** One request the stand-in model saw: what it asked, the Host header it carried, and the address of this Mac it came in on. */
-export interface ModelHit {
-  method: string
-  path: string
-  host: string
-  local: string
-}
-
-/** An address as a socket gives it (`::ffff:192.168.1.5` for IPv4 on a dual-stack socket) in the form `URL` and the resolver write it. */
-export const plainAddress = (address: string): string => address.replace(/^::ffff:(?=\d+\.\d+\.\d+\.\d+$)/i, '').toLowerCase()
-
-/** The Host header of a request made to an address and a port: `[...]` around an IPv6 address. */
-export const hostHeaderOf = (address: string, port: number): string => (address.includes(':') ? `[${address}]:${port}` : `${address}:${port}`)
-
-/**
- * The requests for `path`: there is one at least, and each came in on a private address of this Mac with that address as its Host. A request that
- * named the `.local` name (the name handed to the network as it is) or that came on the loopback (this Mac named as itself) fails it.
- */
-export function modelHitsVerdict(hits: readonly ModelHit[], method: string, path: string, port: number): Verdict {
-  const asked = hits.filter((hit) => hit.method === method && hit.path === path)
-  const said = JSON.stringify(asked).slice(0, 300)
-  if (asked.length === 0) return { ok: false, detail: `the stand-in model never got ${method} ${path}` }
-  const wrong = asked.filter((hit) => !isPrivateNetworkAddress(plainAddress(hit.local)) || hit.host.toLowerCase() !== hostHeaderOf(plainAddress(hit.local), port))
-  return { ok: wrong.length === 0, detail: wrong.length === 0 ? `every ${method} ${path} came to a private address of this Mac, with that address as its Host: ${said}` : `${wrong.length} request(s) not sent to the checked private address: ${said}` }
 }
 
 // ---- the Client Hints the pages send and read (smoke-client-hints.ts) ----
