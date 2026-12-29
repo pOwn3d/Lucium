@@ -37,7 +37,7 @@ Lucium n'est pas un fork de Chromium. Il tourne sur [Electron](https://www.elect
 
 ## Télécharger et installer
 
-**Ce qu'il faut :** un Mac à puce Apple (M1 ou plus récent) et macOS 13 Ventura ou plus récent. Les Mac Intel n'ont qu'une bêta x64, jamais essayée sur un Mac Intel (voir la [FAQ](#y-a-t-il-une-version-pour-windows-linux-ou-les-mac-intel)). Pour Windows et Linux, voir la [bêta non signée](#windows-et-linux-bêta-non-signée) plus bas ; le reste de cette section concerne le Mac, sauf mention contraire.
+**Ce qu'il faut :** un Mac à puce Apple (M1 ou plus récent) et macOS 13 Ventura ou plus récent. Pour Windows et Linux, voir la [bêta non signée](#windows-et-linux-bêta-non-signée) plus bas ; le reste de cette section concerne le Mac, sauf mention contraire.
 
 1. Téléchargez l'image disque sur [lucium.app/telecharger](https://lucium.app/telecharger/) : `Lucium-<version>-arm64.dmg`.
 2. Ouvrez-la et glissez Lucium dans le dossier Applications.
