@@ -502,7 +502,9 @@ export function reduceSpaces(state: SidebarState, action: Action, ctx: Ctx, agai
     case 'backup/restore': {
       // Only the parts a copy holds: everything else of the state is what it is now. A copy with no usable space is refused, not replaced by an empty browser.
       const { spaces, tabs, folders, activeSpaceId, activeTabBySpace, splits, archive } = action.copy
-      const restored = restoredState({ ...state, spaces, tabs, folders, activeSpaceId, activeTabBySpace, splits, archive })
+      // The favourites are only added back, never removed: what was added since the copy stays.
+      const missing = (action.copy.favorites ?? []).filter((kept) => !state.favorites.some((f) => f.id === kept.id || (f.url === kept.url && f.profileId === kept.profileId)))
+      const restored = restoredState({ ...state, spaces, tabs, folders, activeSpaceId, activeTabBySpace, splits, archive, favorites: [...state.favorites, ...missing] })
       if (!restored) return state
       return restored
     }
