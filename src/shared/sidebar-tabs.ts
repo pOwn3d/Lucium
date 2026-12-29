@@ -88,7 +88,10 @@ export function reduceTabs(state: SidebarState, action: Action, ctx: Ctx, again:
       const closed: SidebarState = tab.pinned
         ? replaceTab(state, tab.id, (t) => ({ ...t, url: anchorOf(t) ?? t.url }))
         : { ...state, tabs: state.tabs.filter((t) => t.id !== tab.id) }
-      const nextActive = wasActive ? pickNeighbor(state, tab) : state.activeTabBySpace[tab.spaceId]
+      // A pinned tab stays in its split view: one of the other panes, selected, would put the whole view back on screen and load the closed tab again.
+      const panes = tab.pinned ? (splitFor(state, tab.id)?.tabIds ?? []) : []
+      const candidates = panes.length > 0 ? { ...state, tabs: state.tabs.filter((t) => t.id === tab.id || !panes.includes(t.id)) } : state
+      const nextActive = wasActive ? pickNeighbor(candidates, tab) : state.activeTabBySpace[tab.spaceId]
       const withActive = {
         ...closed,
         activeTabBySpace: { ...closed.activeTabBySpace, [tab.spaceId]: nextActive === tab.id ? null : (nextActive ?? null) }

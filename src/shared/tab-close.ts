@@ -21,9 +21,11 @@ export function menuCloseAction(tab: { id: string; pinned?: boolean }): Action {
 
 /**
  * What the cross of a split view does to all its tabs at once. Today tabs of a normal window leave together: one archive, so one "Annuler" brings
- * them all back. Otherwise (pinned tabs, a private window, which keeps no archive) each tab does what the cross of its own row does.
+ * them all back. Otherwise (pinned tabs, a private window, which keeps no archive) each tab does what the cross of its own row does, the selected one
+ * (`activeId`) first: closing it takes the view off the screen, so that no pane closed before it is loaded again there.
  */
-export function splitCloseActions(tabs: ReadonlyArray<{ id: string; pinned?: boolean; favoriteId?: string; private?: boolean }>, asleep: (id: string) => boolean): Action[] {
+export function splitCloseActions(tabs: ReadonlyArray<{ id: string; pinned?: boolean; favoriteId?: string; private?: boolean }>, asleep: (id: string) => boolean, activeId?: string | null): Action[] {
   if (tabs.length > 0 && tabs.every((tab) => !tab.pinned && !tab.private)) return [{ type: 'tabs/archive-many', ids: tabs.map((tab) => tab.id) }]
-  return tabs.map((tab) => ({ type: tabCloseAction(tab, asleep(tab.id)), id: tab.id }))
+  const ordered = [...tabs.filter((tab) => tab.id === activeId), ...tabs.filter((tab) => tab.id !== activeId)]
+  return ordered.map((tab) => ({ type: tabCloseAction(tab, asleep(tab.id)), id: tab.id }))
 }
