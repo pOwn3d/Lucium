@@ -213,8 +213,9 @@ export const livingSpacesOf = (state: Pick<SidebarState, 'spaces' | 'sessions'>)
 
 /**
  * What only the deletion of a profile takes, after `forgetProfilesIn`: its favourites and work views, the pinned tabs of its spaces that are gone,
- * and the link of its spaces to it, so that no restoration brings the profile back. A space that lives on under another profile keeps its pinned
- * tabs and takes that profile; a gone one comes back empty of tabs, on the default profile. Answers whether something changed.
+ * and the link of its spaces to it, so that restoring a session copy does not bring the profile back (a state copy still holds its name, its
+ * settings and the spaces put aside that used it). A space that lives on under another profile keeps its pinned tabs and takes that profile; a
+ * gone one comes back empty of tabs, on the default profile. Answers whether something changed.
  */
 function forgetDeletedProfilesIn(data: Record<string, unknown>, profileIds: ReadonlySet<string>, living: LivingSpaces): boolean {
   const deleted = (entry: unknown): entry is Record<string, unknown> => isRecord(entry) && typeof entry['profileId'] === 'string' && profileIds.has(entry['profileId'])
