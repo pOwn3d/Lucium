@@ -31,7 +31,7 @@ const KEPT: Record<string, { count: number; why: string }> = {
   'SidebarRows.tsx': { count: 1, why: 'the grip of 8 px wide: the family grip is 16 wide and would move the row' },
   'CommandBar.tsx': { count: 1, why: 'the return key: the family has no such file' },
   'stroke-glyph.tsx': { count: 1, why: 'strokes of 2 to 3 px given by the shared table of the site data overlay: to migrate with it' },
-  'components/favicon-icon.tsx': { count: 2, why: 'the stand-in favicons (globe, puzzle) are sized by the favicon class' },
+  'components/favicon-icon.tsx': { count: 3, why: 'the stand-in favicons (globe, puzzle, question mark of the help) are sized by the favicon class' },
 }
 
 function sources(dir: string): string[] {

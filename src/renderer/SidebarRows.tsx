@@ -23,8 +23,8 @@ import { rectOf } from './anchor'
 import { BackToPinGlyph, CapturedGlyph, ChevronGlyph, CloseGlyph, ContainerBadge, DeveloperBadge, FloatingVideoGlyph, FolderIcon, FrozenGlyph, LoadingRing, MoonGlyph, PrivateBadge, ProxyBadge, ReloadedGlyph, SpeakerGlyph, ThawGlyph } from './sidebar-icons'
 import { AutoReloadMark, AutoReloadRing } from './AutoReloadMark'
 import { TabMark } from './TabPicture'
-import { ExtensionsFaviconIcon, FaviconIcon } from './components/favicon-icon'
-import { isInternalPageUrl } from '@shared/internal-page'
+import { ExtensionsFaviconIcon, FaviconIcon, HelpFaviconIcon } from './components/favicon-icon'
+import { isHelpPageUrl, isInternalPageUrl } from '@shared/internal-page'
 import { t, tp } from '@shared/i18n'
 import { iconSource } from '@shared/site-icon'
 
@@ -130,7 +130,8 @@ export function Favicon({ tab }: { tab: Pick<TabItem, 'faviconUrl' | 'url' | 'ti
   // The picture is the copy the main process keeps of the icon, never the site's address (shared/site-icon.ts).
   const source = iconSource(tab.faviconUrl)
   if (source && failed !== attempt) return <img className="favicon" src={source} alt="" draggable={false} onError={() => setFailed(attempt)} />
-  // The Extensions page has no site, so no letter to stand for it: a puzzle piece.
+  // An internal page has no site, so no letter to stand for it: a question mark for the help, a puzzle piece for the extensions.
+  if (isHelpPageUrl(tab.url)) return <HelpFaviconIcon className="favicon favicon-icon-fallback" />
   if (isInternalPageUrl(tab.url)) return <ExtensionsFaviconIcon className="favicon favicon-icon-fallback" />
   // No icon of its own: the first letter of its domain on a colour of its own; the globe only for a page without an address.
   const stand = monogramFor(tab.url)

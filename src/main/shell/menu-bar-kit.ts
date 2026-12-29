@@ -75,7 +75,7 @@ export interface MenuActions {
   /** Help › Troubleshooting › Record Trace: starts a recording, or stops the one under way and saves it. */
   recordTrace: () => void
   isRecordingTrace: () => boolean
-  /** Help › Getting Started (the README) and Help › Documentation (the folder of the guides). */
+  /** Help › Getting Started (the help page, drawn from the README) and Help › Documentation (the folder of the guides). */
   openDocumentation: (what: 'start' | 'folder') => void
   /** Fenêtre: the browser windows (the menu lists them), going to one, and giving one a name (empty: taking it away). */
   windows: () => WindowEntry[]

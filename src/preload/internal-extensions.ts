@@ -3,7 +3,7 @@
 // page's, in the top frame, and gives nothing to any other. If the registration were refused, nothing would be registered at all (a script that runs in every
 // page of a session is a cost and a risk the limit was made to avoid), and a page that did get here by any other road would find nothing to call.
 //
-// What it gives is nine of the calls of the interface (`InternalPageApi`), so that the page is the same component as it was in a window of its own, and each
+// What it gives is twelve of the calls of the interface (`InternalPageApi`), so that the page is the same component as it was in a window of its own, and each
 // one goes over a channel of its own (`InternalChannel`): never one of the `lucium:` channels of the interface. The main process checks the sender of every message
 // again (shared/internal-gate.ts) and everything the page sends.
 
@@ -38,7 +38,10 @@ if (location.origin === INTERNAL_ORIGIN && window === window.top) {
         return ''
       }
     },
-    openLocalFiles: (paths) => ipcRenderer.send(InternalChannel.openLocalFiles, paths)
+    openLocalFiles: (paths) => ipcRenderer.send(InternalChannel.openLocalFiles, paths),
+    help: () => ipcRenderer.invoke(InternalChannel.help),
+    helpLink: (href) => ipcRenderer.send(InternalChannel.helpLink, href),
+    helpCopy: (index) => ipcRenderer.invoke(InternalChannel.helpCopy, index)
   }
   contextBridge.exposeInMainWorld('lucium', api)
 }

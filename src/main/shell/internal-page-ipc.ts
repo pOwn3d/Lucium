@@ -1,4 +1,4 @@
-// What the Extensions page, a tab, may ask of the application. Six channels of their own that it answers (`InternalChannel`; the seventh, the snapshot, is sent to it), registered for each window group with the group's
+// What the Extensions page, a tab, may ask of the application. Nine channels of their own that it answers (`InternalChannel`; the tenth, the snapshot, is sent to it), registered for each window group with the group's
 // own scoped IPC, and answered only for a web contents that is the page of a tab of THIS window right now. Every message goes through `guard`, which asks
 // shared/internal-gate.ts the one question: is the sender the top frame of a document at exactly `lucium-ui://extensions`, in a tab the state still has on the page, in
 // an ordinary window, in the session of a profile, and is the application unlocked. Anything else gets nothing and a line in the log with the channel and the reason.
@@ -9,6 +9,7 @@
 import type { IpcMainEvent, IpcMainInvokeEvent, WebContents } from 'electron'
 import { isExtensionId } from '@shared/extension-review'
 import type { ExtensionsReply } from '@shared/extension-page'
+import { helpLinkTarget } from '@shared/help-document'
 import { internalSenderRefusal, type InternalSenderFacts } from '@shared/internal-gate'
 import { internalSnapshot } from '@shared/internal-snapshot'
 import { InternalChannel, type SettingsAnchor, type SettingsPane, type UiSnapshot } from '@shared/ipc'
@@ -19,6 +20,7 @@ import { resolveSettingsTarget } from '@shared/settings-catalog'
 import { cleanStoreViewRect, type StoreViewRect } from '@shared/store-view'
 import { answerExtensionsRequest } from './extensions-ipc'
 import type { ExtensionsService } from './extensions-service'
+import { copyHelpCode, readHelp } from './help-page'
 import type { ScopedIpc } from './ipc-scope'
 
 /** What the window knows of a web contents that may be the page: its tab in the state, and the session it is in. Null for any web contents that is no tab of this window. */
@@ -44,6 +46,8 @@ export interface InternalPageHost {
   /** « Rechercher les mises à jour » (no target), or the sheet of one update (`profileId` and `extensionId` are checked ids). */
   updates(target?: { profileId: string; extensionId: string }): void
   openFiles(urls: string[], refused: number): void
+  /** Opens a web address, already checked, in a new tab. */
+  openUrl(url: string): void
   /** The boxes of the service open over the window of the page that asked. */
   asking(sender: WebContents | null): void
 }
@@ -128,6 +132,18 @@ export function registerInternalPageIpc(ipcMain: ScopedIpc, host: InternalPageHo
     if (target === null) return console.warn('[internal-page] a request to open Settings at a place that does not exist was ignored')
     host.openSettings(target.pane as SettingsPane, 'anchor' in target ? (target.anchor as SettingsAnchor | undefined) : undefined)
   })
+
+  // The help page (`/help`): the README, its links and its blocks of code. The page names a link or a block, never a text of its own to copy.
+  ipcMain.handle(InternalChannel.help, async (event) => (guard(event, InternalChannel.help) ? readHelp() : null))
+
+  ipcMain.on(InternalChannel.helpLink, (event, href: unknown) => {
+    if (!guard(event, InternalChannel.helpLink)) return
+    const url = helpLinkTarget(href)
+    if (url === null) return console.warn('[internal-page] a link of the help that opens no web address was ignored')
+    host.openUrl(url)
+  })
+
+  ipcMain.handle(InternalChannel.helpCopy, async (event, index: unknown): Promise<boolean> => (guard(event, InternalChannel.helpCopy) ? copyHelpCode(index) : false))
 
   // Files dropped on the page open in tabs, as on any window: paths the interface sends are read again, and a type a tab would download is refused.
   ipcMain.on(InternalChannel.openLocalFiles, (event, paths: unknown) => {

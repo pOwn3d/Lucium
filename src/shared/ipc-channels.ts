@@ -16,7 +16,10 @@ export const InternalChannel = {
   openWebStore: 'lucium-ui:open-web-store',
   storeView: 'lucium-ui:store-view',
   openSettings: 'lucium-ui:open-settings',
-  openLocalFiles: 'lucium-ui:open-local-files'
+  openLocalFiles: 'lucium-ui:open-local-files',
+  help: 'lucium-ui:help',
+  helpLink: 'lucium-ui:help-link',
+  helpCopy: 'lucium-ui:help-copy'
 } as const
 
 export const Channel = {

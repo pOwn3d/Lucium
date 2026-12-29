@@ -14,6 +14,7 @@ import { app, dialog, Menu, nativeImage, shell, webContents, type MenuItem } fro
 import { fakeApplications, TEST_BROWSERS } from './importers/app-bundles.test-support'
 import { COMMANDS } from '@shared/keybindings'
 import { littleForms } from '@shared/little-name'
+import { isHelpPageUrl } from '@shared/internal-page'
 import { PORTRAIT_CANVAS } from '@shared/portrait'
 import { usableSession } from '@shared/window-session'
 import { getImportService, ImportService, setImportService } from './importers/service'
@@ -470,7 +471,8 @@ export async function smokeIsoMenus({ browser, store, engine, history, win, over
     delete process.env['LUCIUM_UPDATE_FEED']
     opened.length = 0
     choose('Aide', 'Premiers pas')
-    check('Help › Getting Started opens the README', await waitFor(() => opened.some((p) => p.endsWith('README.fr.md') && existsSync(p))), opened.join(', '))
+    const helpTab = () => state().tabs.find((tab) => isHelpPageUrl(tab.url))
+    check('Help › Getting Started opens the help page in a tab, and hands no file to the system', await waitFor(() => helpTab() !== undefined) && opened.length === 0, `${helpTab()?.url} ${opened.join(', ')}`)
     choose('Aide', 'Documentation de Lucium')
     check('Help › Documentation opens the folder of the guides', await waitFor(() => opened.some((p) => p.endsWith('docs') && existsSync(p))), opened.join(', '))
     choose('Aide', 'Raccourcis clavier essentiels')

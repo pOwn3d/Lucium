@@ -119,6 +119,7 @@ export const KEPT_TEXTS: ReadonlyArray<readonly [file: string, text: string | Re
   ['src/main/shell/quit-flow.ts', '(délai dépassé)', 'what stands for the sites not erased when the erasure at quit outlasts its delay: only written to the journal'],
   ['src/main/shell/password-ipc.ts', /^lucium-mots-de-passe\./, 'the name of the file the export proposes'],
   ['src/main/persist.ts', /^….avant-restauration-…$/, 'the name of the copy of the data kept before a restore'],
+  ['src/shared/help-document.ts', 'vie-privée', 'the anchor of a heading of README.fr.md, not a text of the interface'],
   ['src/shared/icons.ts', 'clair', 'the id of the default application icon, also the name of its file (resources/app-icons/clair.png): its label is the catalogue’s (`icons.clair`)'],
   ['src/shared/model-defaults.ts', 'clair', 'the id of the default application icon, the value `appIcon` starts with (a test keeps it equal to DEFAULT_APP_ICON of icons.ts)'],
   ['src/shared/file-names.ts', 'téléchargement', 'the name of a downloaded file when the address gives none'],
