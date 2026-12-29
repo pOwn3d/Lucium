@@ -45,8 +45,8 @@ export interface SiteIconDeps {
   disk?: Pick<SiteIconStore, 'read' | 'write' | 'erase' | 'keepOnly'>
   /** Whether the blocker of the profile's pages would stop this picture on that page. */
   blocked(iconUrl: string, pageUrl: string): boolean
-  /** Who the state says shows the icon (a tab restored and not loaded yet, a favourite, a bookmark), or null. */
-  owner(iconUrl: string): SiteIconOwner | null
+  /** Who the state says shows the icon (a tab restored and not loaded yet, a favourite, a bookmark), or null; with a profile, who of that profile does. */
+  owner(iconUrl: string, profileId?: string): SiteIconOwner | null
   /** A line for the log. It never holds an address: the log would otherwise list the sites of the tabs. */
   warn(line: string): void
   /** An icon refused without cookies is now shown by its page: an interface that drew a letter for it may ask again. */
@@ -163,15 +163,16 @@ export class SiteIconCopies {
   }
 
   /**
-   * History was forgotten, and the files of a profile say which sites were visited: they go, but for those the state still shows on the page they
-   * remember (a tab, a favourite, a bookmark), which the state names anyway. With `before` (the automatic purge), those saved since then stay.
+   * History was forgotten, and the files of a profile say which sites were visited: they go, but for those something of the profile still shows
+   * (a tab, a favourite, a bookmark), which the state names anyway. Such a copy is kept under the host of what shows it, so that the forgotten page
+   * it was copied from is no longer named. With `before` (the automatic purge), those saved since then stay as they are.
    */
   async forgetHistory(profileId: string, before?: number): Promise<void> {
     this.forgetMemory()
     await this.deps.disk?.keepOnly(profileId, (saved) => {
-      if (before !== undefined && saved.savedAt >= before) return true
-      const page = this.ownerInState(saved.address)?.pageUrl
-      return page !== undefined && URL.canParse(page) && new URL(page).host === saved.pageHost
+      if (before !== undefined && saved.savedAt >= before) return saved.pageHost
+      const page = this.ownerInState(saved.address, profileId)?.pageUrl
+      return page !== undefined && URL.canParse(page) ? new URL(page).host : null
     })
   }
 
@@ -236,9 +237,9 @@ export class SiteIconCopies {
     void this.deps.disk.write(owner.profileId, { address, pageHost: new URL(owner.pageUrl).host, savedAt: copy.savedAt, bytes: copy.bytes })
   }
 
-  private ownerInState(address: string): SiteIconOwner | null {
+  private ownerInState(address: string, profileId?: string): SiteIconOwner | null {
     try {
-      return this.deps.owner(address)
+      return this.deps.owner(address, profileId)
     } catch (error) {
       this.deps.warn(`[icons] the state could not be asked who shows an icon, so it is not downloaded (${errorName(error)})`)
       return null
