@@ -20,9 +20,10 @@ export function AskSheet({ request }: { request: AskSheetRequest }) {
   const [scope, setScope] = useState<ClearAllScope>(request.clear?.scopes[0]?.scope ?? 'profile')
   const [period, setPeriod] = useState<ClearPeriod>('all')
   const [ticked, setTicked] = useState<ClearWhat>(CLEAR_EVERYTHING)
-  // Over a period only the history can be erased: the other two boxes are off, whatever was ticked for « Tout ».
-  const what: ClearWhat = period === 'all' ? ticked : { history: ticked.history, siteData: false, cache: false }
-  const nothing = !what.history && !what.siteData && !what.cache
+  // Over a period only the history can be erased: the other boxes are off, whatever was ticked for « Tout ».
+  const offersSettings = (request.clear?.scopes.find((entry) => entry.scope === scope)?.settingSites ?? null) !== null
+  const what: ClearWhat = period === 'all' ? { ...ticked, siteSettings: ticked.siteSettings && offersSettings } : { history: ticked.history, siteData: false, cache: false, siteSettings: false }
+  const nothing = !what.history && !what.siteData && !what.cache && !what.siteSettings
 
   const answer = (response: number): void => {
     const choice: ClearChoice | undefined = request.clear && response !== request.cancelId ? { scope, period, ...what } : undefined
@@ -88,14 +89,15 @@ interface ClearFieldsProps {
   onTick: (box: keyof ClearWhat, on: boolean) => void
 }
 
-/** « Effacer les données de navigation »: the period, the profile when there are several, and the three boxes with their quantity and effect. */
+/** « Effacer les données de navigation »: the period, the profile when there are several, and the boxes with their quantity and effect. */
 function ClearFields({ sheet, scope, period, ticked, onScope, onPeriod, onTick }: ClearFieldsProps) {
   const shown = sheet.scopes.find((entry) => entry.scope === scope) ?? sheet.scopes[0]!
   const bounded = period !== 'all'
   const rows: Array<{ box: keyof ClearWhat; name: string; detail: string }> = [
     { box: 'history', name: t('clear-all.historique'), detail: tp('clear-all.pages', shown.pages[period]) },
     { box: 'siteData', name: t('clear-all.cookies-et-donnees'), detail: bounded ? t('clear-all.seulement-tout') : tp('clear-all.deconnexion', shown.cookieSites) },
-    { box: 'cache', name: t('clear-all.cache'), detail: bounded ? t('clear-all.seulement-tout') : t('clear-all.cache-effet', { size: formatSize(shown.cacheBytes) }) }
+    { box: 'cache', name: t('clear-all.cache'), detail: bounded ? t('clear-all.seulement-tout') : t('clear-all.cache-effet', { size: formatSize(shown.cacheBytes) }) },
+    ...(shown.settingSites === null ? [] : [{ box: 'siteSettings' as const, name: t('clear-all.reglages-des-sites'), detail: bounded ? t('clear-all.seulement-tout') : tp('clear-all.reglages-des-sites-effet', shown.settingSites) }])
   ]
   return (
     <div className="ask-clear">

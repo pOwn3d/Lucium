@@ -26,11 +26,12 @@ import { AGREEMENT_ACTION_TYPES, CHECKED_SETTING_KEYS, INTERFACE_ACTION_TYPES, I
  * `extension/set-proxy-route` is the proxy the allowed extension set with `chrome.proxy`: the engine reads it, the interface never names a server for it.
  * `client-certificate/remember` is the box of the certificate sheet: the interface only answers the question, it cannot write a choice.
  * `permission/visit`, `permission/forget-visits` and `permission/sweep` are the visits the pages report and the daily pass of « Oublier les autorisations des sites non visités »: only the main process knows the day and what was visited.
+ * `site/forget-settings` is part of an erasure the person confirmed: the interface asks for the erasure, never for this.
  *
  * Not in this list, on purpose: `permission/set` and `container/permission` grant or refuse a permission to a site without a question, and
  * they are the interface's to send: that is what the site panel and the permissions of the settings do when the user changes an answer.
  */
-export const MAIN_ONLY_ACTION_TYPES = ['client-certificate/remember', 'permission/visit', 'permission/sweep', 'permission/forget-visits', 'state/restore', 'import/merge', 'import/revert', 'backup/restore', 'space/import', 'boost/import', 'filterlist/add', 'filterlist/remove', 'space/image', 'bookmarks/import', 'livefolder/result', 'split/restore', 'tabs/untidy', 'archive/forget-pages', 'tab/image', 'favicon/fill', 'profile/revert-missing', 'sidepanel/behavior', 'view/restore', 'favorite/restore', 'sync/apply', 'extension/set-proxy-route', 'extension/forget-proxy-control', 'readlater/put', 'readlater/update', 'readlater/measure', 'readlater/progress', 'extension/set-new-tab', 'extension/set-noise'] as const satisfies readonly Action['type'][]
+export const MAIN_ONLY_ACTION_TYPES = ['client-certificate/remember', 'permission/visit', 'permission/sweep', 'permission/forget-visits', 'site/forget-settings', 'state/restore', 'import/merge', 'import/revert', 'backup/restore', 'space/import', 'boost/import', 'filterlist/add', 'filterlist/remove', 'space/image', 'bookmarks/import', 'livefolder/result', 'split/restore', 'tabs/untidy', 'archive/forget-pages', 'tab/image', 'favicon/fill', 'profile/revert-missing', 'sidepanel/behavior', 'view/restore', 'favorite/restore', 'sync/apply', 'extension/set-proxy-route', 'extension/forget-proxy-control', 'readlater/put', 'readlater/update', 'readlater/measure', 'readlater/progress', 'extension/set-new-tab', 'extension/set-noise'] as const satisfies readonly Action['type'][]
 
 export const MAIN_ONLY_ACTIONS: ReadonlySet<string> = new Set(MAIN_ONLY_ACTION_TYPES)
 

@@ -1,0 +1,3 @@
+### Changed
+
+- **Clearing a site also forgets what you chose for it.** The sheet “Clear this site's data” has a new box, “Site settings”: zoom, permissions, autoplay, language, readable mode, banners and blocking chosen for that site. It is ticked in a new profile; an existing profile keeps the boxes it had. “Clear everything” and “New identity” take these settings too, but for the sites you always keep, and only when every profile is cleared, since all profiles share them. They cannot be brought back, so an erasure without the sheet (the quick command, a tab that closes, quitting) never touches them.

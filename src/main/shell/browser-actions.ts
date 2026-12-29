@@ -30,7 +30,7 @@ import { EngineSilentError, eraseProfile, eraseProfiles } from './profile-erase'
 import { WHOLE_STATE_ACTIONS } from '@shared/site-clear'
 import { errorJournal } from '../error-journal'
 import { errorLog } from '../error-log'
-import { CLEAR_EVERYTHING, CLEAR_PERIODS, identityActions, profilesToClear, type ClearAllScope, type ClearCounts, type ClearRequest, type ClearWhat } from '@shared/clear-all'
+import { CLEAR_EVERYTHING, CLEAR_PERIODS, identityActions, profilesToClear, takesSiteSettings, type ClearAllScope, type ClearCounts, type ClearRequest, type ClearWhat } from '@shared/clear-all'
 import { historyRangeBounds } from '@shared/history-range'
 import { changesSession } from '@shared/tab-transfer'
 import { windowsAreIndependent } from '@shared/window-tabs'
@@ -42,6 +42,7 @@ import { getOfflineCopies } from '../offline-copies'
 import { getKeptCopies } from '../kept-copies'
 import { getSessionBackups } from './backups'
 import { livingSpacesOf, type LivingSpaces } from '@shared/session-backups'
+import { countSiteSettings, settingsOfAllBut } from '@shared/site-own-settings'
 import { OfflineCopyTaker } from './offline-copy-taker'
 import { getLockService } from '../lock-service'
 import { sweepSpaceImages } from './space-images-electron'
@@ -310,6 +311,13 @@ export abstract class BrowserActions extends BrowserNetwork {
     if (String(this.store.get().settings.siteMuted) !== String(state.settings.siteMuted)) for (const browser of this.group) browser.applySiteMutes()
     // A site's readable mode changed (from its panel, the menu or the command bar): the pages of that site, in every window, are looked at again.
     if (action.type === 'readable/site' && this.store.get().settings.siteReadableMode !== state.settings.siteReadableMode) this.refreshDark()
+    // The settings of a site were erased with its data: its pages, in every window, go back to the general ones at once (`refreshPageFont` gives each page its zoom again).
+    if (action.type === 'site/forget-settings') {
+      this.configureBlocker()
+      this.configureAutoplay()
+      this.refreshDark()
+      this.refreshPageFont()
+    }
     // A restored session opens its pages in the background: the notice says how many came back (the command bar has no other feedback).
     if (action.type === 'session/restore') {
       const restored = this.store.get().tabs.length - state.tabs.length
@@ -521,7 +529,7 @@ export abstract class BrowserActions extends BrowserNetwork {
       for (const id of erased) this.forgetHistoryRange(request.period, id, request.now)
       return erased.length
     }
-    const what = request ? { history: request.history, siteData: request.siteData, cache: request.cache } : CLEAR_EVERYTHING
+    const what = request ? { history: request.history, siteData: request.siteData, cache: request.cache, siteSettings: request.siteSettings } : CLEAR_EVERYTHING
     // The error journal of this machine and the lines in memory, which may name a site, go with the history. What fails during the erasure is written after.
     let journalKept = false
     if (what.history) {
@@ -550,10 +558,19 @@ export abstract class BrowserActions extends BrowserNetwork {
       if (unreadable) onUnreadableKept?.()
       throw error
     }
-    // Only once the whole erasure went through: what was closed cannot be brought back afterwards.
+    // Only once the whole erasure went through: neither what was closed nor what was chosen for a site can be brought back afterwards.
+    // An unreadable copy is said here only when the history stays: it goes with the archive just below otherwise.
+    const settingsKept = what.siteSettings && takesSiteSettings(state, erased) && !this.forgetSettingsOfSites(keep, what.history ? undefined : onUnreadableKept)
     if (what.history) this.forgetClosedTabs(erased)
+    if (settingsKept) throw new Error(t('profile-erase.des-copies-gardent-encore-ce-qui-est-efface'))
     if (journalKept) throw new Error(t('clear-all.journal-non-efface'))
     return count
+  }
+
+  /** What was chosen for the sites, but the spared ones, leaves the state and its copies. Answers false when a copy still holds it. */
+  private forgetSettingsOfSites(keepHosts: readonly string[], onUnreadableKept?: () => void): boolean {
+    this.dispatch({ type: 'site/forget-settings', keepHosts })
+    return getKeptCopies()?.forgetSiteSettings(keepHosts, onUnreadableKept) ?? true
   }
 
   /**
@@ -585,7 +602,8 @@ export abstract class BrowserActions extends BrowserNetwork {
       for (const site of data.cookieSites) sites.add(site)
       cacheBytes += data.cacheBytes
     }
-    return { pages, cookieSites: sites.size, cacheBytes }
+    const settingSites = takesSiteSettings(state, erased) ? countSiteSettings(state, settingsOfAllBut(state.settings.clearAllKeepHosts)).sites : null
+    return { pages, cookieSites: sites.size, cacheBytes, settingSites }
   }
 
   /**

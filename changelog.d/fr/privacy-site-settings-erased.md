@@ -1,0 +1,3 @@
+### Changements
+
+- **Effacer un site oublie aussi ce que vous avez choisi pour lui.** La feuille « Effacer les données du site » a une nouvelle case, « Réglages du site » : zoom, autorisations, lecture automatique, langue, mode lisible, bannières et blocage choisis pour ce site. Elle est cochée dans un nouveau profil ; un profil existant garde les cases qu'il avait. « Tout effacer » et « Nouvelle identité » prennent aussi ces réglages, sauf ceux des sites toujours gardés, et seulement quand tous les profils sont effacés, puisqu'ils les partagent. Rien ne les ramène : un effacement sans la feuille (commande rapide, onglet qui se ferme, fermeture de Lucium) n'y touche jamais.

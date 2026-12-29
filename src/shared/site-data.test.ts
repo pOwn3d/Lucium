@@ -183,7 +183,7 @@ describe('cookieBelongsToSite', () => {
 describe('types', () => {
   it('splits what the engine erases from what the shell handles, and covers every type once', () => {
     expect(ENGINE_SITE_DATA_TYPES.every((t) => SITE_DATA_TYPES.includes(t))).toBe(true)
-    expect(SITE_DATA_TYPES.filter((t) => !isEngineSiteDataType(t))).toEqual(['sessionStorage', 'history'])
+    expect(SITE_DATA_TYPES.filter((t) => !isEngineSiteDataType(t))).toEqual(['sessionStorage', 'history', 'siteSettings'])
     expect(Object.keys(SITE_DATA_LABELS).sort()).toEqual([...SITE_DATA_TYPES].sort())
   })
 })
@@ -382,6 +382,11 @@ describe('quickClearRequest', () => {
     expect(quick('https://www.example.com/a/b?c=1#d')).toEqual({ hosts: ['www.example.com'], types: ['cookies', 'history'], subdomains: true, http: false, reload: false, detached: false })
     expect(quick('http://localhost:3000/')?.hosts).toEqual(['localhost:3000'])
     expect(quick('http://192.168.1.20:8080/x')?.hosts).toEqual(['192.168.1.20:8080'])
+  })
+
+  it('never takes the settings of the site, which only the sheet shows as going', () => {
+    expect(quick('https://a.example/', { types: ['cookies', 'siteSettings'] })?.types).toEqual(['cookies'])
+    expect(quick('https://a.example/', { types: ['siteSettings'] })).toBeNull()
   })
 
   it('includes the http origins for a page served over http, or when « Inclure HTTP » was ticked by hand, as the extension does', () => {

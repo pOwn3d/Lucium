@@ -85,7 +85,7 @@ export function cleanStateCopies(statePath: string, erasure: StateErasure, curre
       try {
         const outcome = stateCopyAfterErasing(readTextBounded(file, DATA_FILE_MAX_BYTES), erasure, currentSpaces)
         if (outcome.kind === 'changed') writeFileAtomic(file, outcome.text)
-        else if (outcome.kind === 'left' && erasure.kind === 'history') {
+        else if (outcome.kind === 'left' && erasure.kind !== 'profiles') {
           console.warn(`[kept-copies] the copy ${basename(file)} cannot be cleaned (${outcome.why}): it is kept`)
           onUnreadableKept?.()
         } else if (outcome.kind === 'left') {
@@ -109,6 +109,11 @@ export class KeptCopies {
     const copies = removeProfileCopies(this.place)
     const states = cleanStateCopies(this.place.statePath, erasure, currentSpaces, onUnreadableKept)
     return copies && states
+  }
+
+  /** What was chosen for the sites leaves the copies of the state. The copies of the whole profile go with the history (`forget`). Answers as `forget`. */
+  forgetSiteSettings(keepHosts: readonly string[], onUnreadableKept?: () => void): boolean {
+    return cleanStateCopies(this.place.statePath, { kind: 'site-settings', keepHosts }, new Set(), onUnreadableKept)
   }
 }
 

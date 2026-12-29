@@ -5,6 +5,7 @@
 
 import { STATE_REVISION, STATE_VERSION, type ArchivedTab, type Favorite, type Folder, type SidebarState, type Space, type SplitView, type TabItem } from './model'
 import { slimTab } from './sessions'
+import { settingsOfAllBut, withoutSiteSettings } from './site-own-settings'
 import { isRecord } from './state-clean'
 import { readRestoredState } from './sidebar'
 import { cleanClosedHistory, closedHistoryAfter, type ClosedPagesScope } from './closed-history'
@@ -262,8 +263,8 @@ export function copyAfterErasingProfiles(text: string, profileIds: ReadonlySet<s
   return changed ? { kind: 'changed', text: JSON.stringify(raw) } : { kind: 'unchanged' }
 }
 
-/** What an erasure takes from a copy of the state file: the history of a profile, or everything whole profiles held. */
-export type StateErasure = { kind: 'history'; profileId: string } | { kind: 'profiles'; profileIds: ReadonlySet<string>; livingSpaces?: LivingSpaces }
+/** What an erasure takes from a copy of the state file: the history of a profile, everything whole profiles held, or the settings of the sites. */
+export type StateErasure = { kind: 'history'; profileId: string } | { kind: 'profiles'; profileIds: ReadonlySet<string>; livingSpaces?: LivingSpaces } | { kind: 'site-settings'; keepHosts: readonly string[] }
 
 /** The lists of the settings that name visited sites (see `eraseBrowsingHistory`). */
 const VISITED_LISTS = ['siteDataRecents', 'searchDiscoverySeen', 'miniWindowAsked'] as const
@@ -313,6 +314,10 @@ export function stateCopyAfterErasing(text: string, erasure: StateErasure, curre
     return { kind: 'left', why: 'not JSON' }
   }
   if (!isRecord(raw) || !Array.isArray(raw['spaces'])) return { kind: 'left', why: 'not a state file' }
+  if (erasure.kind === 'site-settings') {
+    const after = withoutSiteSettings(raw, settingsOfAllBut(erasure.keepHosts))
+    return after === raw ? { kind: 'unchanged' } : { kind: 'changed', text: JSON.stringify(after) }
+  }
   let changed = false
   for (const profileId of erasure.kind === 'profiles' ? erasure.profileIds : [erasure.profileId]) {
     if (forgetHistoryIn(raw, profileId, currentSpaces)) changed = true

@@ -39,12 +39,12 @@ describe('Browser.clearEverything with the choice of the sheet', () => {
   }
 
   it('forgets only the pages of the period, counted from the moment the sheet showed them: no session is touched', async () => {
-    expect(await run({ scope: 'profile', period: 'hour', history: true, siteData: false, cache: false, now: 5000 })).toEqual([{ name: 'forgetHistoryRange', args: ['hour', 'default', 5000] }])
+    expect(await run({ scope: 'profile', period: 'hour', history: true, siteData: false, cache: false, siteSettings: false, now: 5000 })).toEqual([{ name: 'forgetHistoryRange', args: ['hour', 'default', 5000] }])
   })
 
   it('hands the ticked boxes to the erasure when the whole of it is asked', async () => {
-    const [call] = await run({ scope: 'profile', period: 'all', history: false, siteData: false, cache: true, now: 5000 })
-    expect(call!.args[4]).toEqual({ history: false, siteData: false, cache: true })
+    const [call] = await run({ scope: 'profile', period: 'all', history: false, siteData: false, cache: true, siteSettings: false, now: 5000 })
+    expect(call!.args[4]).toEqual({ history: false, siteData: false, cache: true, siteSettings: false })
   })
 })
 
@@ -55,6 +55,7 @@ describe('« Tout effacer » and the error journal', () => {
       store: { get: () => createInitialState({ now: 1, newId: () => 'x' }) },
       clearProfile: async () => undefined,
       forgetClosedTabs: () => {},
+      forgetSettingsOfSites: () => true,
       forgetHistoryRange: () => {}
     })
     return (shell.clearEverything as (...args: unknown[]) => Promise<number>).call(fake.self, 'profile', undefined, choice)
@@ -75,8 +76,8 @@ describe('« Tout effacer » and the error journal', () => {
 
   it('leaves them when the history is not asked, or for a period of it', async () => {
     const erase = spies()
-    await erasure({ scope: 'profile', period: 'all', history: false, siteData: false, cache: true, now: 5 })
-    await erasure({ scope: 'profile', period: 'hour', history: true, siteData: false, cache: false, now: 5 })
+    await erasure({ scope: 'profile', period: 'all', history: false, siteData: false, cache: true, siteSettings: false, now: 5 })
+    await erasure({ scope: 'profile', period: 'hour', history: true, siteData: false, cache: false, siteSettings: false, now: 5 })
     expect(erase).not.toHaveBeenCalled()
     expect(errorLog.lines()).toHaveLength(1)
     erase.mockRestore()
@@ -108,6 +109,7 @@ describe('the profiles handed to the erasure', () => {
       store: { get: state },
       clearProfile: async (id: string) => void erased.push(id),
       clearEverything: shell.clearEverything,
+      forgetSettingsOfSites: shell.forgetSettingsOfSites,
       takesSharedContainers: () => false,
       history: { of: (id: string) => (counted.push(id), { size: () => 2, between: () => [] }) },
       engine: { countProfileData: async () => ({ cookieSites: [], cacheBytes: 0 }) }

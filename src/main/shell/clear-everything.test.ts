@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { askAndClear, type ClearEverythingDeps } from './clear-everything'
 import { createInitialState, reduce } from '@shared/sidebar'
+import type { ClearSheet } from '@shared/clear-all'
 import { t } from '@shared/i18n'
 
 afterEach(() => vi.restoreAllMocks())
@@ -74,8 +75,8 @@ describe('« Tout effacer » and « Nouvelle identité »', () => {
 })
 
 describe('the sheet of « Tout effacer » with its period and its boxes', () => {
-  const counts = async () => ({ pages: { hour: 3, today: 9, week: 40, all: 214 }, cookieSites: 12, cacheBytes: 2048 })
-  const picked = { scope: 'profile', period: 'hour', history: true, siteData: false, cache: false } as const
+  const counts = async () => ({ pages: { hour: 3, today: 9, week: 40, all: 214 }, cookieSites: 12, cacheBytes: 2048, settingSites: null })
+  const picked = { scope: 'profile', period: 'hour', history: true, siteData: false, cache: false, siteSettings: false } as const
 
   it('shows the quantities of each scope, and runs what was chosen, bounded at the moment the sheet opened', async () => {
     const runs: unknown[] = []
@@ -85,6 +86,19 @@ describe('the sheet of « Tout effacer » with its period and its boxes', () => 
     expect(sheets[0]).toMatchObject({ scopes: [{ scope: 'profile', cookieSites: 12, pages: { all: 214 } }, { scope: 'all' }] })
     expect(runs).toEqual([['profile', { ...picked, now: 5000 }]])
     expect(log).toEqual([`notice:${t('history-days.periode-heure-oubliee')}`])
+  })
+
+  it('says that the settings of the sites stay where the erasure leaves them, and refuses an answer that would take them', async () => {
+    const sheets: Array<ClearSheet | undefined> = []
+    const whole = { scope: 'profile', period: 'all', history: true, siteData: true, cache: true, siteSettings: true } as const
+    const ask = async (_options: unknown, sheet?: ClearSheet) => (sheets.push(sheet), { choice: whole })
+    const left = setup(0, { counts, ask }, several)
+    expect(await askAndClear('everything', left.deps)).toBe('cancelled')
+    expect(sheets[0]?.scopes[0]?.note).toContain(t('clear-all.note-reglages-des-sites-communs'))
+    // The only profile there is: nothing is shared with another one.
+    const alone = setup(0, { counts: async () => ({ ...(await counts()), settingSites: 2 }), ask })
+    expect(await askAndClear('everything', alone.deps)).toBe('done')
+    expect(sheets[1]?.scopes[0]?.note).not.toContain(t('clear-all.note-reglages-des-sites-communs'))
   })
 
   it('erases nothing when the sheet is closed, or answers with what it may not', async () => {
@@ -117,8 +131,8 @@ describe('the sheet of « Tout effacer » with its period and its boxes', () => 
 describe('the profiles announced by the question', () => {
   const work = several.spaces.find((space) => space.profileId !== 'default')!
   const home = several.spaces.find((space) => space.profileId === 'default')!
-  const counts = async () => ({ pages: { hour: 0, today: 0, week: 0, all: 1 }, cookieSites: 1, cacheBytes: 1 })
-  const all = { history: true, siteData: true, cache: true, period: 'all' } as const
+  const counts = async () => ({ pages: { hour: 0, today: 0, week: 0, all: 1 }, cookieSites: 1, cacheBytes: 1, settingSites: null })
+  const all = { history: true, siteData: true, cache: true, siteSettings: false, period: 'all' } as const
 
   const answered = async (kind: 'everything' | 'identity', scope: 'profile' | 'all', drawn: boolean) => {
     let state = { ...several, activeSpaceId: home.id }

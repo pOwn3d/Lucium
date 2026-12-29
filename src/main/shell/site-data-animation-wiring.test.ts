@@ -35,6 +35,7 @@ function window(settings: Partial<Settings> = {}) {
     history: { removeSite: () => 0, hosts: () => [] },
     closedPages: { removeSite: () => undefined },
     visits: { forgetSite: () => undefined },
+    siteSettings: { forget: () => 0 },
     tabs: [],
     active: null
   }
