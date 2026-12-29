@@ -689,7 +689,7 @@ A signed feed stays valid for ever, so someone who controls the network or the s
 
 | | Where | Who reads it |
 |---|---|---|
-| The public key(s) | `src/main/update-feed-keys.ts`, in the repository; compiled into `app.asar`, which the integrity fuse and the Developer ID signature seal | Every copy. Not a secret |
+| The public key(s) | `src/main/update-feed-keys.ts`, in the repository; compiled into `app.asar`, which the integrity fuse and the Developer ID signature seal on macOS; no signature seals the Windows and Linux builds | Every copy. Not a secret |
 | The private key | The login keychain of the Mac that publishes (service `lucium-update-feed-key`, account `feed-key`), never a plain file | `scripts/publish-update.mjs` only, at the moment it signs. Never printed, never read by a coding assistant |
 
 The keychain encrypts the key at rest, so a copy of the files or a backup of the disk does not give it away. A program that runs as the maintainer while the keychain is unlocked can still ask `security` for it: that is the price of a publication with no passphrase to type. The publication **refuses to sign while a private key is left in a plain file** of `~/Library/Application Support/lucium-secrets/` (or of the folder `LUCIUM_FEED_KEY_DIR` names).
