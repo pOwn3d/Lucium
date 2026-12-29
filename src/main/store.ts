@@ -21,6 +21,11 @@ const LABEL_SAVE_DELAY_MS = 10_000
 const LABEL_SAVE_MAX_WAIT_MS = 15_000
 /** After a failed save the state is written again this long afterwards, without waiting for another change. */
 const RETRY_DELAY_MS = 5000
+/**
+ * A state too big for the next launch is not worth a try at every change: making its text only to refuse it held the process for 0.4 s (measured on 180 000 tabs, 29 December
+ * 2026). What the person closes meanwhile is found at the next try, and the write of the quit tries whatever the wait.
+ */
+export const TOO_LARGE_RETRY_MS = 60_000
 
 export const liveCtx = (): Ctx => ({ now: Date.now(), newId: () => randomUUID() })
 
@@ -229,6 +234,8 @@ export class StateStore {
   private urgentSince: number | null = null
   /** The last write failed (the notice was given once, not at each retry). */
   private failing = false
+  /** No timed write before this time (ms): the state was too big (`TOO_LARGE_RETRY_MS`). */
+  private waitUntil = 0
   /** Counts the changes; `onDisk` is the count the file holds. Together they tell a write in flight whether what it carries is still wanted. */
   private version = 0
   private onDisk = 0
@@ -379,6 +386,7 @@ export class StateStore {
   }
 
   private succeeded(): void {
+    this.waitUntil = 0
     if (this.failing) {
       this.failing = false
       console.error(`[store] ${this.path} can be written again`)
@@ -394,7 +402,9 @@ export class StateStore {
       if (!(error instanceof HeldFileError)) reportPersistenceNotice({ kind: 'save-failed', file: basename(this.path!), reason: String((error as Error).message ?? error) })
     }
     if (this.timer) clearTimeout(this.timer)
-    this.timer = setTimeout(retry, RETRY_DELAY_MS)
+    const wait = error instanceof StateTooLargeError ? TOO_LARGE_RETRY_MS : RETRY_DELAY_MS
+    if (error instanceof StateTooLargeError) this.waitUntil = Date.now() + wait
+    this.timer = setTimeout(retry, wait)
   }
 
   private scheduleSave(previous: SidebarState): void {
@@ -414,7 +424,7 @@ export class StateStore {
     this.dirtySince ??= now
     const labelsRoom = this.dirtySince + LABEL_SAVE_MAX_WAIT_MS - now
     const delay = this.urgentSince === null ? Math.min(LABEL_SAVE_DELAY_MS, labelsRoom) : Math.min(SAVE_DELAY_MS, this.urgentSince + SAVE_MAX_WAIT_MS - now, labelsRoom)
-    this.timer = setTimeout(() => void this.save(), Math.max(0, delay))
+    this.timer = setTimeout(() => void this.save(), Math.max(0, delay, this.waitUntil - now))
   }
 }
 

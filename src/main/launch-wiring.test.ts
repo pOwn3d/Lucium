@@ -489,3 +489,28 @@ describe('the guard of the sync memory at launch', () => {
     expect(source).toMatch(/createMacFolderSync\(\{[^\n]*stateHeld: !syncGuard\.run \}\)/)
   })
 })
+
+// Contract: the pages held at a launch are tested in shell/held-pages.test.ts and the passes by date in shell/clock-watch.test.ts; here, that the entry point asks for both.
+describe('the pages held at a launch', () => {
+  const source = readFileSync(new URL('./index.ts', import.meta.url), 'utf8')
+  it('holds the pages after an abnormal exit or with --tabs-asleep, before the first window starts, and the other windows with it', () => {
+    expect(source).toContain('const holdsPages = tabsAsleep || (lastRun.abnormal && !smoke && !demo)')
+    const hold = source.indexOf('if (holdsPages) browser.holdShownTabs()')
+    expect(hold).toBeGreaterThan(0)
+    expect(source.indexOf('\n  browser.start()\n')).toBeGreaterThan(hold)
+    expect(source).toContain('...(holdsPages ? { held: true as const } : {})')
+    expect(source).toContain('if (!tabsAsleep) browser.wakeAtLaunch()')
+    // The tabs of a window of its own go back to it.
+    expect(source).toContain('...(saved.own ? { own: saved.own } : {})')
+  })
+})
+
+describe('the passes by date and the clock', () => {
+  it('covers the three passes, and the time is kept while Lucium runs and when it ends', () => {
+    const browser = readFileSync(new URL('./shell/browser.ts', import.meta.url), 'utf8')
+    for (const line of ["this.datedPass('archive', ARCHIVE_PASS_GAP_MS,", "this.datedPass('history', FINAL_PASS_GAP_MS,", "this.datedPass('permissions', FINAL_PASS_GAP_MS,"]) expect(browser).toContain(line)
+    const index = readFileSync(new URL('./index.ts', import.meta.url), 'utf8')
+    expect(index).toContain('setInterval(() => clockWatch.note(), LAST_SEEN_EVERY_MS)')
+    expect(index).toContain("app.on('will-quit', () => clockWatch.note())")
+  })
+})

@@ -70,6 +70,11 @@ export class CloseGuard {
     this.asking.delete(record)
   }
 
+  /** The close about to come was asked about already (unsent-close.ts closes the window again after its own question): it goes through. */
+  answered(record: WindowRecord): void {
+    if (this.handlers.has(record)) this.confirmed.add(record)
+  }
+
   /** Follows the setting: the listener is put on every window while it is on, and taken off again when it goes off. */
   sync(enabled: boolean): void {
     if (enabled === this.enabled) return

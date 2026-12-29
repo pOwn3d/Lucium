@@ -87,7 +87,7 @@ export interface RemoteSnapshot {
 }
 
 export type AppliedSnapshot =
-  | { ok: true; digest: string; applied: boolean; conflicts: SyncConflict[]; refused: number; todayTabsReceived: number }
+  | { ok: true; digest: string; applied: boolean; conflicts: SyncConflict[]; refused: number; todayTabsReceived: number; /** What the other device gave once cleaned, and what the merge made of both: the lines of the conflicts are written from them. */ remote: SyncSnapshot; merged: SyncSnapshot }
   | { ok: false; code: ErrorCode; detail: string }
 
 /**
@@ -137,5 +137,5 @@ export async function applyRemoteSnapshot(input: RemoteSnapshot, deps: ApplyDeps
     console.error('[sync] the base or the marks could not be written after the state was:', error)
     return { ok: false, code: 'internal', detail: 'the base could not be written' }
   }
-  return { ok: true, digest, applied: !patchIsEmpty(patch), conflicts: merged.conflicts, refused: cleaned.refused.length, todayTabsReceived: patch.upserts.filter((one) => one.kind === TODAY_TAB_KIND && one.create).length }
+  return { ok: true, digest, applied: !patchIsEmpty(patch), conflicts: merged.conflicts, refused: cleaned.refused.length, todayTabsReceived: patch.upserts.filter((one) => one.kind === TODAY_TAB_KIND && one.create).length, remote: cleaned.snapshot, merged: merged.snapshot }
 }

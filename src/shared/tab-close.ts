@@ -5,6 +5,8 @@
 import type { Action } from './sidebar-actions'
 
 export type TabCloseAction = 'tab/archive' | 'tab/close' | 'tab/remove-pinned'
+/** The close of one tab the user points at. */
+export type TabCloseByUser = { type: TabCloseAction; id: string }
 
 export function tabCloseAction(tab: { pinned?: boolean; favoriteId?: string }, asleep: boolean): TabCloseAction {
   if (!tab.pinned) return 'tab/archive'
@@ -15,7 +17,7 @@ export function tabCloseAction(tab: { pinned?: boolean; favoriteId?: string }, a
  * What « Fermer l’onglet » does where it is written out (the menu of a tab, of several tabs, the card over a row): a Today tab goes to the archive,
  * as with ⌘W and the cross of its row, so that « Rouvrir le dernier onglet fermé » brings it back; a pinned tab is put back to sleep on its anchor.
  */
-export function menuCloseAction(tab: { id: string; pinned?: boolean }): Action {
+export function menuCloseAction(tab: { id: string; pinned?: boolean }): TabCloseByUser {
   return { type: tab.pinned ? 'tab/close' : 'tab/archive', id: tab.id }
 }
 

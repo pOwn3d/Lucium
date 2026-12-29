@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import type { SidebarState, TabItem } from './model'
 import { activeTab, createInitialState, normalize, parseSavedState, persistableState, reduce, type Action, type Ctx } from './sidebar'
 import { project, selectionOf } from './window-selection'
-import { MAIN_WINDOW_KEY, giveTabs, handOverTabs, isWindowKey, onlyTabsOf, ownerOfTab, putBackOwnTabs, showsTab, splitsOfOneWindow, tabsOfEverySpace, windowsAreIndependent, withoutWindowKeys } from './window-tabs'
+import { MAIN_WINDOW_KEY, giveSavedTabs, giveTabs, handOverTabs, isWindowKey, onlyTabsOf, ownTabIds, ownerOfTab, putBackOwnTabs, showsTab, splitsOfOneWindow, tabsOfEverySpace, windowsAreIndependent, withoutWindowKeys } from './window-tabs'
 
 let counter = 0
 const ctx: Ctx = { now: 1_000_000, newId: () => `id${++counter}` }
@@ -305,5 +305,27 @@ describe('a split view and the panes of two windows', () => {
   it('goes, on a tie, to the window of its first pane that is not pinned', () => {
     const shared: SidebarState = { ...stateOf([tab('p', { pinned: true }), tab('w1', { windowKey: 'window-1' }), tab('m1'), tab('w2', { windowKey: 'window-1' }), tab('m2')]), splits: [split('s', ['p', 'w1', 'm1', 'w2', 'm2'])] }
     expect(splitsOfOneWindow(shared).splits.map((s) => s.tabIds)).toEqual([['p', 'w1', 'w2']])
+  })
+})
+
+// The state file does not say which window a tab belongs to: windows.json does, and the next launch gives the tabs back under the window's new key.
+describe('the tabs of a window from a launch to the next', () => {
+  const tabs = [tab('m1'), tab('w1', { windowKey: 'window-3' }), tab('p', { pinned: true, windowKey: 'window-3' }), tab('secret', { private: true, windowKey: 'window-3' })]
+
+  it('are named by their ids, without the pinned ones (everybody’s) nor the private ones (no file names them), and only with windows of their own', () => {
+    expect(ownTabIds(stateOf(tabs), 'window-3')).toEqual(['w1'])
+    expect(ownTabIds(stateOf(tabs, false), 'window-3')).toEqual([])
+  })
+
+  it('come back to the window under its new key; one that is gone or pinned since is left alone', () => {
+    const launched = stateOf([tab('m1'), tab('w1'), tab('w2', { pinned: true })])
+    const given = giveSavedTabs(launched, ['w1', 'w2', 'gone'], 'window-1')
+    expect(given.tabs.map((each) => each.windowKey)).toEqual([undefined, 'window-1', undefined])
+    expect(giveSavedTabs(launched, [], 'window-1')).toBe(launched)
+  })
+
+  it('stay shared when the setting was switched off meanwhile', () => {
+    const launched = stateOf([tab('m1'), tab('w1')], false)
+    expect(giveSavedTabs(launched, ['w1'], 'window-1')).toBe(launched)
   })
 })

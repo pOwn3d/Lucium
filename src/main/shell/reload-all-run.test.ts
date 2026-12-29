@@ -123,6 +123,7 @@ function windowWith(options: { awake?: string[]; asleep?: string[]; frozen?: str
     runtime,
     loadEnds,
     idleSince: new Map<string, number>(),
+    heldTabs: new Set<string>(),
     reloadRun: null,
     reloadEnded: null,
     deadFound: [],
@@ -175,6 +176,7 @@ function windowWith(options: { awake?: string[]; asleep?: string[]; frozen?: str
   for (const name of RUN_METHODS) own[name] = shell[name]
   const fake = fakeBrowser(own)
   own['self'] = fake.self
+  own['leader'] = fake.self
   // The other window is in the group only when a test gives it pages: the launch code reads more of a window than this one needs.
   own['group'] = new Set(elsewhere.length > 0 ? [fake.self, other] : [fake.self])
   const call = <T>(name: string, ...args: unknown[]): T => shell[name]!.call(fake.self, ...args) as T

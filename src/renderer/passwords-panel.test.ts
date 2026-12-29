@@ -443,3 +443,36 @@ describe('« Changer le mot de passe » on a row', () => {
     expect(buttons(container).map((b) => b.getAttribute('aria-label'))).toEqual([t('passwords-panel.changer-le-mot-de-passe-de-username-sur-host', { username: 'ada', host: 'exemple.fr' })])
   })
 })
+
+describe('a vault that does not open', () => {
+  const requests = (): string[] => passwords.mock.calls.map(([request]) => request.kind).filter((kind) => kind !== 'status')
+
+  it('offers the previous copy when there is one, with the phrase typed above', async () => {
+    const container = await panel(view({ vault: 'locked', previous: true }))
+    await click(button(container, t('passwords-panel.coffre-bloque')))
+    expect(button(container, t('passwords-panel.copie-precedente')).disabled).toBe(true)
+    type(field(container, 'pw-phrase'), 'a phrase that is long enough')
+    await click(button(container, t('passwords-panel.copie-precedente')))
+    expect(passwords).toHaveBeenLastCalledWith({ kind: 'unlock-previous', phrase: 'a phrase that is long enough' })
+  })
+
+  it('offers no copy when there is none, and puts the vault aside only once it was confirmed', async () => {
+    const container = await panel(view({ vault: 'locked' }))
+    await click(button(container, t('passwords-panel.coffre-bloque')))
+    expect(container.textContent).not.toContain(t('passwords-panel.copie-precedente'))
+    await click(button(container, t('passwords-panel.coffre-vide')))
+    expect(container.textContent).toContain(t('passwords-panel.coffre-vide-confirmer'))
+    await click(button(container, t('cmd.annuler')))
+    expect(requests()).toEqual([])
+    await click(button(container, t('passwords-panel.coffre-vide')))
+    await click(button(container, t('passwords-panel.mettre-de-cote')))
+    expect(requests()).toEqual(['set-aside'])
+  })
+
+  it('says that the key of Touch ID goes, when Touch ID still opens the vault', async () => {
+    const container = await panel(view({ vault: 'locked', touchId: { available: false, enabled: true, installed: true } }))
+    await click(button(container, t('passwords-panel.coffre-bloque')))
+    await click(button(container, t('passwords-panel.coffre-vide')))
+    expect(container.textContent).toContain(t('passwords-panel.coffre-vide-confirmer-touch-id'))
+  })
+})

@@ -306,9 +306,13 @@ export interface PageLifecycle {
   sharesScreen?(): boolean
   /**
    * Closes the page for a sleep, unless it asks to confirm leaving (its `beforeunload` cancels): then it stays as it is and the answer is false. True
-   * once it is closed. Without it, the caller destroys the page.
+   * once it is closed. Without it, the caller destroys the page. `keepShown`: the user closes the tab, so a page on screen stays there while it is asked.
    */
-  release?(): Promise<boolean>
+  release?(options?: { keepShown?: boolean }): Promise<boolean>
+  /** For a reload the user asked for: true when the page is the answer to a form, which a reload does not send again; the shell was told (`formKept`) and nothing is reloaded. */
+  tellFormKept?(): boolean
+  /** Whether the user clicked or typed in the document on show: Chromium never lets another one hold a close with its `beforeunload`. */
+  touched?(): boolean
   destroy(): void
 }
 

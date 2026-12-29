@@ -59,6 +59,11 @@ export function unsentPagesQuestion(sites: readonly string[]): AskSheetContent {
   }
 }
 
+/** The same question for a window that closes with its pages (shell/unsent-close.ts): one page is enough. */
+export function unsentWindowQuestion(sites: readonly string[]): AskSheetContent {
+  return { ...unsentPagesQuestion(sites), buttons: [t('leave.close-window'), t('leave.back-to-pages')] }
+}
+
 /** What quitting would lose beyond the windows and tabs, which come back at the next launch. */
 export interface QuitLoss {
   /** Downloads in progress: they are cancelled. */

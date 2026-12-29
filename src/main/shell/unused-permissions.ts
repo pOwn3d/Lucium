@@ -18,6 +18,8 @@ export interface UnusedPermissionsDeps {
   setTimer(run: () => void, ms: number): unknown
   clearTimer(timer: unknown): void
   dispatch(action: { type: 'permission/sweep'; day: number }): void
+  /** Runs a pass once the date can be trusted (clock-watch.ts). */
+  whenDateIsSure(pass: () => void): void
   /** Tells what was taken back, site by site. */
   notify(forgotten: ForgottenSite[]): void
 }
@@ -45,11 +47,11 @@ export function gateUnusedPermissions(gates: FeatureGates, deps: UnusedPermissio
       let timer: unknown = null
       const arm = (): void => {
         timer = deps.setTimer(() => {
-          pass()
+          deps.whenDateIsSure(pass)
           arm()
         }, UNUSED_PERMISSIONS_PERIOD_MS)
       }
-      pass()
+      deps.whenDateIsSure(pass)
       arm()
       return () => deps.clearTimer(timer)
     }

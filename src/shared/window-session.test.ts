@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createInitialState, reduce, type Ctx } from './sidebar'
-import { SESSION_WINDOWS_MAX, SHRINK_GRACE_MS, fitToDisplays, mayReplaceSession, selectionOfSaved, sessionOf, sessionWindowCount, usableSession } from './window-session'
+import { OWN_TABS_MAX, SESSION_WINDOWS_MAX, SHRINK_GRACE_MS, fitToDisplays, mayReplaceSession, selectionOfSaved, sessionOf, sessionWindowCount, usableSession } from './window-session'
 import { selectionOf } from './window-selection'
 
 const screen = { x: 0, y: 0, width: 1920, height: 1080 }
@@ -73,6 +73,19 @@ describe('usableSession', () => {
     const damaged = usableSession({ mainSidebar: 'right', windows: [{ ...entry, sidebar: { side: 'top', docked: 1 } }, { ...entry, sidebar: ['right'] }, { ...entry, sidebar: { side: 'left', docked: 'yes' } }] }, [screen], state)
     expect(damaged.mainSidebar).toBeUndefined()
     expect(damaged.windows.map((w) => w.sidebar)).toEqual([undefined, undefined, { side: 'left' }])
+  })
+
+  it('remembers the tabs that belong to one window alone, and nothing for a window that shares them; a damaged list is read for what it holds', () => {
+    const win = { bounds: { x: 50, y: 60, width: 900, height: 600 }, selection: selectionOf(state) }
+    const saved = JSON.parse(JSON.stringify(sessionOf({ x: 10, y: 20, width: 1000, height: 700 }, [{ ...win, own: ['a', 'b'] }, { ...win, own: [] }, { ...win, own: Array.from({ length: OWN_TABS_MAX + 5 }, (_, i) => `t${i}`) }])))
+    expect('own' in saved.windows[1]).toBe(false)
+    expect(saved.windows[2].own).toHaveLength(OWN_TABS_MAX)
+    expect(usableSession(saved, [screen], state).windows[0]!.own).toEqual(['a', 'b'])
+    const entry = saved.windows[1]
+    const damaged = usableSession({ windows: [{ ...entry, own: 'a' }, { ...entry, own: [1, 'a', null] }, { ...entry, own: Array.from({ length: OWN_TABS_MAX + 5 }, () => 'x') }] }, [screen], state)
+    expect(damaged.windows[0]!.own).toBeUndefined()
+    expect(damaged.windows[1]!.own).toEqual(['a'])
+    expect(damaged.windows[2]!.own).toHaveLength(OWN_TABS_MAX)
   })
 
   it('reads a file written before windows had names, and a file whose names are damaged', () => {

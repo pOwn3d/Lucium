@@ -34,8 +34,8 @@ describe('the sentences of the import follow the language of the interface', () 
   describe('in English', () => {
     beforeEach(() => setLanguage('en'))
 
-    it('says why a file cannot be read, in English', () => {
-      expect(() => readChromiumHistory(dir)).toThrow('it is not an ordinary file.')
+    it('says why a file cannot be read, in English', async () => {
+      await expect(readChromiumHistory(dir)).rejects.toThrow('it is not an ordinary file.')
     })
 
     it('refuses the import in a private window, in English', () => {
@@ -54,8 +54,8 @@ describe('the sentences of the import follow the language of the interface', () 
   })
 
   describe('in French', () => {
-    it('keeps the French sentences and names', () => {
-      expect(() => readChromiumHistory(dir)).toThrow('ce n’est pas un fichier ordinaire.')
+    it('keeps the French sentences and names', async () => {
+      await expect(readChromiumHistory(dir)).rejects.toThrow('ce n’est pas un fichier ordinaire.')
       expect(privateImportMessage()).toBe('L’import n’est pas disponible dans une fenêtre privée.')
       expect(convertChromeBookmarks(fixture, ctx()).folders.map((f) => f.name)).toEqual(['Dossier', 'Autres favoris', 'Favoris mobiles'])
       const html = '<DL><p>\n    <DT><A HREF="https://a.example/">A</A>\n</DL>'

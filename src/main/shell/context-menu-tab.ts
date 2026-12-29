@@ -109,7 +109,7 @@ function selectionMenuItems(tabs: TabItem[], browser: Browser, store: StateStore
             }
           }),
           // A Today tab is closed, a pinned one put to sleep: the same action does either.
-          entry('close', { label: labels.close, click: () => tabs.forEach((tab) => browser.dispatch(menuCloseAction(tab))) })
+          entry('close', { label: labels.close, click: () => tabs.forEach((tab) => browser.closeByUser(menuCloseAction(tab))) })
         ],
         true
       )
@@ -162,7 +162,7 @@ export function tabMenuItems(target: Extract<MenuTarget, { kind: 'tab' }>, brows
   // A page on screen cannot be put to sleep. A pinned tab already has its own "Mettre en veille" (it is also its close).
   const sleepItems: Item[] = [
     ...(tab.pinned
-      ? [forCard('sleep', entry('sleep', { label: t('ctx.mettre-en-veille'), ...key('closeTab'), click: act({ type: 'tab/close', id: tab.id }) }))]
+      ? [forCard('sleep', entry('sleep', { label: t('ctx.mettre-en-veille'), ...key('closeTab'), click: () => browser.closeByUser({ type: 'tab/close', id: tab.id }) }))]
       : [forCard('sleep', entry('sleep', { label: t('ctx.mettre-en-veille'), enabled: sleepState !== 'asleep' && !shown, click: () => void browser.sleepNow(tab.id) }))]),
     // A frozen tab is thawed where it is (not shown, not reloaded), as the button on its row does.
     sleepState === 'frozen'
@@ -192,7 +192,7 @@ export function tabMenuItems(target: Extract<MenuTarget, { kind: 'tab' }>, brows
             click: () => {
               const ids = branchOf(store.get().tabs, tab.id).map((t) => t.id)
               // A private window only knows the single-tab action (it has no archive to keep).
-              if (browser.isPrivate()) ids.forEach((id) => browser.dispatch({ type: 'tab/archive', id }))
+              if (browser.isPrivate()) ids.forEach((id) => browser.closeByUser({ type: 'tab/archive', id }))
               else browser.dispatch({ type: 'tabs/archive-many', ids })
             }
           })
@@ -302,10 +302,10 @@ export function tabMenuItems(target: Extract<MenuTarget, { kind: 'tab' }>, brows
     block(
       t('ctx.bloc-archiver-et-fermer'),
       [
-        ...(tab.pinned ? [] : [forCard('archive', firstLevel(entry('archive', { label: t('menu.archiver-l-onglet'), ...key('closeTab'), click: act({ type: 'tab/archive', id: tab.id }) })))]),
+        ...(tab.pinned ? [] : [forCard('archive', firstLevel(entry('archive', { label: t('menu.archiver-l-onglet'), ...key('closeTab'), click: () => browser.closeByUser({ type: 'tab/archive', id: tab.id }) })))]),
         // On the first level of the drawn menu, even when it is cut to twelve (SPEC § 17: to be judged with use).
         // Not red: closing can be undone (⇧⌘T, the archive). `--danger` is for what destroys without return (spec § 20.4).
-        forCard('close', firstLevel(entry('close', { label: t('ctx.fermer-l-onglet'), click: act(menuCloseAction(tab)) }))),
+        forCard('close', firstLevel(entry('close', { label: t('ctx.fermer-l-onglet'), click: () => browser.closeByUser(menuCloseAction(tab)) }))),
         ...(tab.pinned ? [] : [closeOthers])
       ],
       true

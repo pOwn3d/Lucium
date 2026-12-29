@@ -62,6 +62,19 @@ describe('the page of a crashed tab: « Signaler un problème… »', () => {
   })
 })
 
+describe('an error page over the answer to a form', () => {
+  it('sends nothing again on « Recharger » or « Réessayer »: the shell says it, and the page stays', async () => {
+    const formKept = vi.fn(() => true)
+    const host = { ...fakeHost(), formKept }
+    crashed(host).click('reload')
+    expect(formKept).toHaveBeenCalledTimes(1)
+    expect(host.reload).not.toHaveBeenCalled()
+    formKept.mockReturnValue(false)
+    crashed(host).click('reload')
+    expect(host.reload).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe('the page of a crashed tab: « Ouvrir le gestionnaire de tâches »', () => {
   it('opens the task manager on a click, and is not drawn where the window has none', async () => {
     const open = vi.fn()

@@ -181,6 +181,10 @@ export abstract class ElectronPageLifecycle extends ElectronPageMedia {
     return true
   }
 
+  touched(): boolean {
+    return this.handled
+  }
+
   destroy(): void {
     this.loan?.end('gone')
     this.hide()
@@ -206,9 +210,10 @@ export abstract class ElectronPageLifecycle extends ElectronPageMedia {
    * Closes the page for a sleep, unless it asks to confirm leaving: Chromium runs its `beforeunload` (in every frame, a frame of another site
    * included; a document the user never touched cannot hold it), and a page that cancels it keeps the close from happening. A page out of sight has
    * nobody to ask, so it is not taken without a question: it stays as it is, and the answer is false. True once the page is closed. A page that
-   * answers neither way within `RELEASE_ANSWER_MS` is closed as `destroy` closes it.
+   * answers neither way within `RELEASE_ANSWER_MS` is closed as `destroy` closes it. `keepShown`: a tab the user closes (its page is left on screen, and
+   * the shell asks the user when the answer is false).
    */
-  release(): Promise<boolean> {
+  release(options: { keepShown?: boolean } = {}): Promise<boolean> {
     if (this.gone) return Promise.resolve(true)
     if (this.releasing) return this.releasing.promise
     const wc = this.webContents
@@ -226,13 +231,13 @@ export abstract class ElectronPageLifecycle extends ElectronPageMedia {
       settle(gone)
     }
     this.releasing = { settle: settleWith, promise }
-    this.hide()
+    if (options.keepShown !== true) this.hide()
     wc.once('destroyed', ended)
     // The list is read now: the sleep that follows the close asks for it when the web contents is gone.
     this.keepHistory()
     timer = setTimeout(() => {
       if (this.releasing?.promise !== promise) return
-      console.warn(`[engine] page ${this.id} did not answer the close of a sleep within ${RELEASE_ANSWER_MS} ms: it is closed`)
+      console.warn(`[engine] page ${this.id} did not answer its close within ${RELEASE_ANSWER_MS} ms: it is closed`)
       this.keepHistory()
       this.endOfPage()
       wc.close()
@@ -241,7 +246,7 @@ export abstract class ElectronPageLifecycle extends ElectronPageMedia {
     try {
       wc.close({ waitForBeforeUnload: true })
     } catch (error) {
-      console.warn(`[engine] page ${this.id} could not be closed for a sleep:`, (error as Error).message)
+      console.warn(`[engine] page ${this.id} could not be closed after asking it:`, (error as Error).message)
       settleWith(this.gone)
     }
     return promise

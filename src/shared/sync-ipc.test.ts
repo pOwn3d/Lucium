@@ -98,7 +98,9 @@ describe('parseSyncRequest: the folder of the Macs', () => {
       { kind: 'folder-keep-phrase', on: true },
       { kind: 'folder-keep-phrase', on: false },
       { kind: 'folder-new-identity' },
-      { kind: 'folder-read' }
+      { kind: 'folder-read' },
+      { kind: 'folder-conflicts' },
+      { kind: 'folder-conflict-restore', id: '["tab","t","customTitle"]' }
     ]) expect(parseSyncRequest(request)).toEqual(request)
   })
 
@@ -120,7 +122,12 @@ describe('parseSyncRequest: the folder of the Macs', () => {
       { kind: 'folder-keep-phrase', on: 'yes' },
       { kind: 'folder-keep-phrase', on: true, passphrase: phrase },
       { kind: 'folder-new-identity', id: 'a' },
-      { kind: 'folder-read', path: '/tmp' }
+      { kind: 'folder-read', path: '/tmp' },
+      { kind: 'folder-conflicts', id: 'x' },
+      { kind: 'folder-conflict-restore' },
+      { kind: 'folder-conflict-restore', id: '' },
+      { kind: 'folder-conflict-restore', id: 'x'.repeat(1025) },
+      { kind: 'folder-conflict-restore', id: 'x', value: 'y' }
     ]) expect(parseSyncRequest(request), JSON.stringify(request).slice(0, 80)).toBeNull()
   })
 })

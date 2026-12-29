@@ -312,6 +312,7 @@ export abstract class BrowserPages extends BrowserTools {
           ? this.showToast(notice, { label: screenSettingsLabel(), run: () => void shell.openExternal(SCREEN_RECORDING_SETTINGS_URL).catch((error: unknown) => console.warn('[display-media] cannot open System Settings:', error)) }, 15_000, { attention: true })
           : this.showToast(notice),
       devToolsFailed: (message, retry) => this.devToolsNotice(message, retry),
+      formKept: (back) => this.showToast(t(back ? 'form-kept.message' : 'form-kept.message-sans-retour'), back ? { label: t('form-kept.retour'), run: back } : undefined, 12_000),
       // Only for the page the user is looking at: what a tab behind tries has nobody to tell.
       // The notice offers the one window it refused: opened in a tab, on the user's word only (the address was checked by the engine).
       popupBlocked: (site, url) => {

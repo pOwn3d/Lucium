@@ -264,6 +264,7 @@ export class PasswordService {
     return {
       enabled: true,
       vault: unlocked ? 'unlocked' : this.deps.vault.exists() ? 'locked' : 'none',
+      ...(!unlocked && this.deps.vault.hasPrevious() ? { previous: true as const } : {}),
       entries: unlocked ? this.deps.vault.rows() : [],
       page: this.pageOf(window),
       capture: this.captureOf(window),
@@ -305,6 +306,10 @@ export class PasswordService {
         return this.create(request.phrase, window)
       case 'unlock':
         return this.unlock(request.phrase, window)
+      case 'unlock-previous':
+        return this.unlock(request.phrase, window, true)
+      case 'set-aside':
+        return this.setAside(window)
       case 'lock':
         this.lock()
         return this.reply(window, true, t('pwd.coffre-verrouille'))
@@ -369,15 +374,18 @@ export class PasswordService {
     return this.reply(window, true, t('pwd.coffre-cree-et-deverrouille'))
   }
 
-  private async unlock(phrase: string, window: PasswordWindow): Promise<PasswordReply> {
+  /** `previous`: the vault no longer opens, and the person asked for the copy of before its last change. */
+  private async unlock(phrase: string, window: PasswordWindow, previous = false): Promise<PasswordReply> {
     // The count of wrong phrases is the vault's (it is on the disk, and every check of the phrase goes through it): a phrase is not even tried while the wait lasts.
     const wait = this.deps.vault.retryInMs()
     if (wait > 0) return this.reply(window, false, waitMessage(wait))
     // One phrase is checked at a time: a second one waits for the answer instead of starting another derivation.
     if (this.checking) return this.reply(window, false, t('pwd.une-phrase-est-deja-en-cours-de-verification'))
     this.checking = true
+    let restored = false
     try {
-      await this.deps.vault.unlock(phrase)
+      if (previous) restored = (await this.deps.vault.unlockPrevious(phrase)) === 'previous'
+      else await this.deps.vault.unlock(phrase)
     } catch (error) {
       if (error instanceof ExportCryptoError && error.kind === 'wrong-passphrase') {
         const delay = this.deps.vault.retryInMs()
@@ -389,7 +397,21 @@ export class PasswordService {
       this.checking = false
     }
     this.arm()
-    return this.reply(window, true, this.unlockedMessage())
+    return this.reply(window, true, restored ? t('pwd.copie-precedente-remise') : this.unlockedMessage())
+  }
+
+  private async setAside(window: PasswordWindow): Promise<PasswordReply> {
+    if (this.deps.vault.isUnlocked()) return this.reply(window, false, t('pwd.coffre-ouvert-pas-de-mise-de-cote'))
+    let name: string
+    try {
+      name = await this.deps.vault.setAside()
+    } catch (error) {
+      return this.reply(window, false, this.failure('putting the vault aside', error))
+    }
+    this.forgetCaptures()
+    // The key of the keychain belongs to the vault put aside: the new one has its own (the confirmation said so).
+    if (this.deps.keychain?.enabled()) await this.forgetTouchId('the vault was put aside')
+    return this.reply(window, true, t('pwd.coffre-mis-de-cote', { name }))
   }
 
   private async changePhrase(current: string, next: string, window: PasswordWindow): Promise<PasswordReply> {

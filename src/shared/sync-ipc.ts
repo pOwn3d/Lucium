@@ -6,6 +6,7 @@
 
 import { PASSPHRASE_MAX_LENGTH } from './ipc'
 import type { FirewallAdvice } from './sync-platform'
+import type { SettledConflict } from './sync-conflicts'
 
 /**
  * The categories the person ticks (§10.1). A category passes only when both devices ticked it. `todayTabs` (§27, card 508) is the data side of the shared Today tabs: its
@@ -52,6 +53,10 @@ export type SyncRequest =
   | { kind: 'folder-new-identity' }
   /** Reads the folder now: « Réessayer maintenant » after a failed reading. */
   | { kind: 'folder-read' }
+  /** The changes that crossed and were settled, with the value set aside: the reply carries them (`conflicts`). */
+  | { kind: 'folder-conflicts' }
+  /** Puts back the version that lost. The page names the line and nothing else: the main process takes the value from its own list. The reply carries the lines left. */
+  | { kind: 'folder-conflict-restore'; id: string }
   // ---- the pairing code of the folder (docs/synchronisation.md §33.5): 128 bits made by the main process, never chosen by the person ----
   /** Starts a group in the empty folder with a code Lucium draws and the phrase typed once (the files are sealed with both); the reply carries the code. */
   | { kind: 'folder-code-new'; passphrase: string }
@@ -140,9 +145,12 @@ export interface FolderView {
   codeLockedMs: number | null
   ownFile: string | null
   status: FolderStatus
-  /** The last merge that found the same element changed on two Macs: how many, and when. The value set aside is kept nowhere. */
+  /** The elements changed on two Macs since Lucium started: how many can still be compared, and when the last ones were settled. The values are asked for (`folder-conflicts`). */
   lastConflicts: { count: number; at: number } | null
 }
+
+/** A settled conflict of the folder, with the name the other Mac gave itself. */
+export type FolderConflict = SettledConflict & { from: string }
 
 export interface SyncDeviceView {
   id: string
@@ -225,7 +233,7 @@ export interface SyncStatus {
 }
 
 /** `code`: only the reply to a request of the code that gives it (new, show, rotate); the page keeps it while its sheet is open and nowhere else. */
-export type SyncReply = { ok: true; status: SyncStatus; folder?: FolderView; code?: string } | { ok: false; message: string; status: SyncStatus | null; folder?: FolderView }
+export type SyncReply = { ok: true; status: SyncStatus; folder?: FolderView; code?: string; conflicts?: FolderConflict[] } | { ok: false; message: string; status: SyncStatus | null; folder?: FolderView }
 
 const DEVICE_ID = /^[A-Za-z0-9_-]{1,64}$/
 /** A text of a passphrase's size; its least length is the business of the seal (`checkMacSyncPassphrase`), which says it in words. */
@@ -258,6 +266,7 @@ export function parseSyncRequest(raw: unknown): SyncRequest | null {
     case 'folder-forget':
     case 'folder-new-identity':
     case 'folder-read':
+    case 'folder-conflicts':
     case 'folder-code-show':
     case 'folder-code-rotate':
       return hasOnly(request, ['kind']) ? { kind } : null
@@ -269,6 +278,10 @@ export function parseSyncRequest(raw: unknown): SyncRequest | null {
       const code = own('code')
       const passphrase = own('passphrase')
       return hasOnly(request, ['kind', 'code', 'passphrase']) && isCodeText(code) && (passphrase === null || isFolderPhrase(passphrase)) ? { kind, code, passphrase } : null
+    }
+    case 'folder-conflict-restore': {
+      const id = own('id')
+      return hasOnly(request, ['kind', 'id']) && typeof id === 'string' && id.length > 0 && id.length <= 1024 ? { kind, id } : null
     }
     case 'folder-keep-phrase':
     case 'folder-enable':

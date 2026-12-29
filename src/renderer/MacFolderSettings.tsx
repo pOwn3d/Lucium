@@ -8,10 +8,11 @@
 
 import { useEffect, useState } from 'react'
 import { getLanguage, t, tp } from '@shared/i18n'
-import { FOLDER_PHRASE_LIMIT, isCodeText, type FolderFileReport, type FolderView, type SyncRequest } from '@shared/sync-ipc'
+import { FOLDER_PHRASE_LIMIT, isCodeText, type FolderConflict, type FolderFileReport, type FolderView, type SyncRequest } from '@shared/sync-ipc'
 import { passphraseState } from '@shared/ui-logic'
 import { api } from './api'
 import { Check, Group, Row } from './settings-parts'
+import { SyncConflictSheet } from './SyncConflictSheet'
 
 /** Sends one request; answers the code the reply carried (only the requests of the code get one), or null. */
 type Ask = (request: SyncRequest) => Promise<string | null>
@@ -297,7 +298,17 @@ function SyncedLists() {
   )
 }
 
-export function MacFolderSettings({ folder, ask, message = '' }: { folder: FolderView; ask: Ask; /** The sentence of the last refusal of a request of the folder. */ message?: string }) {
+export interface MacFolderSettingsProps {
+  folder: FolderView
+  ask: Ask
+  /** The sentence of the last refusal of a request of the folder. */
+  message?: string
+  /** The settled conflicts the person asked to see; none: the sheet is closed. */
+  conflicts?: readonly FolderConflict[]
+  onConflictsClosed?: () => void
+}
+
+export function MacFolderSettings({ folder, ask, message = '', conflicts = [], onConflictsClosed = () => undefined }: MacFolderSettingsProps) {
   const { enabled, status } = folder
   const stuck = status.state === 'identity-unreadable' || status.state === 'clone' || status.state === 'too-many-files'
   // The code on the sheet of step 2: only while the person has not said « Terminé », and only while this device still holds it.
@@ -362,7 +373,14 @@ export function MacFolderSettings({ folder, ask, message = '' }: { folder: Folde
               </Row>
             )}
             {(folder.status.clockAhead ?? 0) > 0 && <Row label={<span role="status">{tp('sync.folder-clock-ahead', folder.status.clockAhead ?? 0)}</span>} />}
-            {folder.lastConflicts !== null && <Row label={<span role="status">{tp('sync.folder-conflicts', folder.lastConflicts.count, { date: when(folder.lastConflicts.at) })}</span>} />}
+            {folder.lastConflicts !== null && (
+              <Row label={<span role="status">{tp('sync.folder-conflicts', folder.lastConflicts.count, { date: when(folder.lastConflicts.at) })}</span>}>
+                <button type="button" className="button" onClick={() => void ask({ kind: 'folder-conflicts' })}>
+                  {t('sync.folder-conflicts-show')}
+                </button>
+              </Row>
+            )}
+            {conflicts.length > 0 && <SyncConflictSheet entries={conflicts} peerName={(entry) => (entry as FolderConflict).from} onClose={onConflictsClosed} onRestore={(_change, id) => void ask({ kind: 'folder-conflict-restore', id })} />}
             <SyncedLists />
             <Row label={t('sync.folder-leave')} hint={t('sync.folder-leave-hint')}>
               <button type="button" className="button" onClick={() => void leave()}>

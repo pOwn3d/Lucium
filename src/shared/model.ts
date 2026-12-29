@@ -621,6 +621,8 @@ export interface TabRuntime {
   noArticle?: true
   /** The whole page of the tab is in the call mini window (shared/call-window.ts); `onTop`: the system holds that window above the others. Absent otherwise. */
   callOut?: { onTop: boolean; page?: true }
+  /** The tab was on screen when Lucium stopped abnormally, or the launch asked for sleeping tabs: its page waits for the user (browser-reload.ts, `holdShownTabs`). Absent otherwise. */
+  held?: true
   /** An extension is capturing the sound of this tab (shared/tab-capture.ts): its name, as the mark of the row and of the bar says it. Absent otherwise. */
   capturedBy?: string
   /** This tab is being shared with a call (tab sharing): the site of the call and its tab, where the sharing is stopped. Absent otherwise. */

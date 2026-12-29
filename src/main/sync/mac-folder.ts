@@ -21,7 +21,10 @@
 // - The scrypt of a file (≈ 0.3 s, 128 MiB) is paid only when its bytes changed since the last reading, one file at a time.
 // - Every change of the state goes through the patch of the synchronisation (`sync/apply`, the reducer), as for a session with the iPhone.
 
-import type { FolderFileReport, FolderFileState, FolderStatus, FolderView } from '@shared/sync-ipc'
+import { addToJournal, removeFromJournal, settleConflicts, type SettledConflict } from '@shared/sync-conflicts'
+import type { FolderConflict, FolderFileReport, FolderFileState, FolderStatus, FolderView } from '@shared/sync-ipc'
+import { removesOthers, withRestored } from '@shared/sync-restore'
+import type { SyncSnapshot } from '@shared/sync-snapshot'
 import { createHash, randomBytes } from 'node:crypto'
 import { closeSync, constants, fstatSync, opendirSync, openSync, readSync, statSync } from 'node:fs'
 import { join } from 'node:path'
@@ -38,6 +41,7 @@ import type { MarkBook } from './marks'
 import type { MarkStore } from './mark-store'
 import type { SecretBox } from './secret-box'
 import { commonCategories } from './session'
+import { buildPatch, patchIsEmpty } from './patch'
 import { snapshotOf, trackedViewOf, withheldSpaces } from './state-view'
 import type { SyncStore } from './sync-store'
 import { MarkTracker, TRACK_DELAY_MS } from './sync-tracker'
@@ -59,8 +63,8 @@ export const MAX_FOLDER_FAILURES = 3
 const ID_BYTES = 16
 const DEVICE_ID = /^[A-Za-z0-9_-]{1,64}$/
 
-/** Why a request about the code is refused; the page says it in words (`sync.folder-code-error.<kind>`), none of which holds a code. */
-export type FolderCodeProblem = 'invalid' | 'locked' | 'not-empty' | 'held' | 'no-group'
+/** Why a request about the code, or about a conflict that cannot be undone any more, is refused; the page says it in words (`sync.folder-code-error.<kind>`), none of which holds a code. */
+export type FolderCodeProblem = 'invalid' | 'locked' | 'not-empty' | 'held' | 'no-group' | 'conflict-gone'
 export class FolderCodeError extends Error {
   constructor(readonly kind: FolderCodeProblem) {
     super(kind)
@@ -254,7 +258,13 @@ export class MacFolderSync {
   /** Readings that failed in a row (card 2019); a reading that goes through, another folder or phrase, or the switch starts again from zero. */
   private failures = 0
   private last: FolderStatus = emptyStatus('off', null)
-  private lastConflicts: FolderView['lastConflicts'] = null
+  /**
+   * The changes that crossed and were settled, with the value set aside (« Comparer », « Rétablir »). In memory only: they hold titles and addresses, and nothing more is
+   * written on this Mac for them.
+   */
+  private journal: SettledConflict[] = []
+  /** The name each other Mac gives itself, by the line of the journal it is in. */
+  private readonly conflictFrom = new Map<string, string>()
   /** Per Mac, how many entities of the file it last wrote are dated too far ahead of this clock to be taken. Kept as long as the file is. */
   private readonly ahead = new Map<string, number>()
   /** The files opened only to be named (`describe`), by the hash of their bytes. */
@@ -278,6 +288,7 @@ export class MacFolderSync {
     const config = this.ports.store.macFolder()
     // While the switch is off the keychain is not asked for anything.
     const identity = config.enabled && config.sealedId !== null ? this.identityOf() : null
+    const settled = this.conflicts()
     return {
       enabled: config.enabled,
       path: config.path,
@@ -288,8 +299,48 @@ export class MacFolderSync {
       codeLockedMs: this.ports.now() < this.codeLockedUntil ? this.codeLockedUntil - this.ports.now() : null,
       ownFile: identity?.kind === 'ok' ? folderFileName(identity.id) : null,
       status: this.status(),
-      lastConflicts: this.lastConflicts
+      lastConflicts: settled.length === 0 ? null : { count: settled.length, at: Math.max(...settled.map((one) => one.settledAt)) }
     }
+  }
+
+  /** The snapshot of this Mac as it is now, without the locked spaces, or null when this Mac has no identity to mark a change with. */
+  private snapshotNow(): { snapshot: SyncSnapshot; withheld: ReadonlySet<string> } | null {
+    const me = this.identity()
+    if (me === null) return null
+    const state = this.ports.host.state()
+    const book = this.bookOf(me)
+    book.update(trackedViewOf(state), this.ports.now())
+    const withheld = new Set(withheldSpaces(state, (spaceId) => this.ports.host.isSpaceLocked(spaceId)))
+    return { snapshot: snapshotOf(state, book, { categories: new Set(MAC_FILE_CATEGORIES), withheld, base: null }), withheld }
+  }
+
+  /** What can still be compared: a thing that is gone since, or in a space locked since, is not told. */
+  conflicts(): FolderConflict[] {
+    if (this.journal.length === 0 || !this.ports.store.macFolder().enabled || this.ports.host.isAppLocked()) return []
+    const now = this.snapshotNow()
+    if (now === null) return []
+    return this.journal
+      .filter((one) => (one.kind === 'order' ? now.snapshot.order[one.entityId] : now.snapshot.entities[one.kind]?.[one.entityId]) !== undefined)
+      .map((one) => ({ ...one, from: this.conflictFrom.get(one.id) ?? '', restore: one.restore !== null && removesOthers(one.restore) ? null : one.restore }))
+  }
+
+  /** « Rétablir cette version »: an ordinary change of this Mac, which the next file carries. False when it cannot be made any more; nothing is changed then. */
+  restoreConflict(id: string): boolean {
+    const change = this.conflicts().find((one) => one.id === id)?.restore
+    const now = change ? this.snapshotNow() : null
+    if (!change || now === null) return false
+    const wanted = withRestored(now.snapshot, change)
+    if (wanted === null) return false
+    const patch = buildPatch(now.snapshot, wanted, now.withheld)
+    if (!patchIsEmpty(patch)) this.ports.host.apply(patch)
+    this.journal = removeFromJournal(this.journal, id)
+    this.conflictFrom.delete(id)
+    return true
+  }
+
+  private forgetConflicts(): void {
+    this.journal = []
+    this.conflictFrom.clear()
   }
 
   // ---------- what the person does (the page of card 5) ----------
@@ -311,7 +362,7 @@ export class MacFolderSync {
     if (path === null) return false
     this.ports.store.setMacFolderPath(path)
     this.forgetFiles()
-    this.lastConflicts = null
+    this.forgetConflicts()
     this.proven = false
     if (this.started && this.ports.store.macFolder().enabled) this.trigger()
     return true
@@ -418,6 +469,7 @@ export class MacFolderSync {
   forgetSecret(): void {
     this.setKeepPhrase(false)
     this.forgetPassphrase()
+    this.forgetConflicts()
   }
 
   /**
@@ -878,7 +930,11 @@ export class MacFolderSync {
       // `bad-message` is the file's own fault and stays so; the others (`locked`, `internal`: the base or the marks could not be written) are this Mac's, and may pass.
       return { report: { ...said, state: 'unreadable' }, final: applied.code === 'bad-message' }
     }
-    if (applied.conflicts.length > 0) this.lastConflicts = { count: applied.conflicts.length, at: now }
+    if (applied.conflicts.length > 0) {
+      const settled = settleConflicts({ conflicts: applied.conflicts, local, remote: applied.remote, merged: applied.merged, now, peer: 'mac' })
+      this.journal = addToJournal(this.journal, settled, now)
+      for (const one of settled) this.conflictFrom.set(one.id, file.mac.name)
+    }
     this.ports.store.recordMacFolderSeen(id, file.sequence)
     return { report: { ...said, state: 'read' }, final: true }
   }

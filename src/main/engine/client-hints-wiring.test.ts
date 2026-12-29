@@ -9,6 +9,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { clientHintsOf } from '@shared/client-hints'
 import type { GoogleSignInIdentity } from '@shared/google-sign-in'
 import { SignInAgents } from './google-sign-in-agent'
+import { formAnswers } from './form-answers'
 
 type Answer = Record<string, unknown>
 type Listener = (details: Record<string, unknown>, callback: (answer: Answer) => void) => void
@@ -109,6 +110,16 @@ describe('the Client Hints of the navigations in the sessions of pages', () => {
     expect(Object.keys(tab['requestHeaders'] as object)).toEqual([...Object.keys(MEASURED), ...Object.keys(ASKED)])
     expect(await answer(hook, navigation('https://frame.example/', 'subFrame'))).toEqual({ requestHeaders: { ...MEASURED, ...ASKED } })
     expect(await answer(hook, navigation('http://localhost:5173/'))).toEqual({ requestHeaders: { ...MEASURED, ...ASKED } })
+  })
+
+  it('tells which document was asked for by a form, so that a reload of its answer can say it is not sent again', async () => {
+    const ses = fakeSession(true)
+    methods['installRequestBlocker']!.call(engineWith(null), ses)
+    await answer(ses.hooks.onBeforeSendHeaders, { ...navigation('https://site.example/pay'), method: 'POST' })
+    await answer(ses.hooks.onBeforeSendHeaders, navigation('https://frame.example/', 'subFrame'))
+    formAnswers.settled(7)
+    expect(formAnswers.has(7)).toBe(true)
+    formAnswers.forget(7)
   })
 
   it('never to plain http of another machine, never in place of a hint already there, never on a subresource', async () => {

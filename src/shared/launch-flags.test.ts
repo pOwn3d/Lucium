@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { launchWindowsFromArgv, noExtensionsFromArgv } from './launch-flags'
+import { launchWindowsFromArgv, noExtensionsFromArgv, tabsAsleepFromArgv } from './launch-flags'
 
 describe('the windows a command line asks for', () => {
   it('reads --new-window and --private-window, in the order written, each once', () => {
@@ -43,5 +43,13 @@ describe('the switch that starts a session without extensions', () => {
   it('ignores the case on Windows only, where Chromium does', () => {
     expect(noExtensionsFromArgv(['lucium', '--No-Extensions'], true)).toBe(true)
     expect(noExtensionsFromArgv(['lucium', '--No-Extensions'], false)).toBe(false)
+  })
+})
+
+describe('the switch of a launch where every tab sleeps', () => {
+  it('reads --tabs-asleep as an exact argument, by the same rules', () => {
+    expect(tabsAsleepFromArgv(['lucium', '--tabs-asleep'])).toBe(true)
+    expect(tabsAsleepFromArgv(['lucium', '--Tabs-Asleep'], true)).toBe(true)
+    expect(tabsAsleepFromArgv(['lucium', '--no-extensions', '--tabs-asleep=1', '--', '--tabs-asleep'])).toBe(false)
   })
 })

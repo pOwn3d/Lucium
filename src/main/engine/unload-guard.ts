@@ -29,16 +29,21 @@ import { assertTestRun } from '../test-seam'
 export type LeaveAsker = (win: BrowserWindow, site: string) => boolean
 
 /** The question as a sheet on the window. "Rester" is the default button, so that a stray Return keeps what the user typed. */
-export const askWithSheet: LeaveAsker = (win, site) => {
-  const choice = dialog.showMessageBoxSync(win, {
-    type: 'question',
-    buttons: [t('engine.quitter'), t('engine.rester')],
-    defaultId: 1,
-    cancelId: 1,
-    message: t('engine.quitter-ce-site'),
-    detail: t('engine.site-demande-une-confirmation-les-modifications-que-vous', { site })
-  })
-  return choice === 0
+export const askWithSheet: LeaveAsker = (win, site) => dialog.showMessageBoxSync(win, leaveBox(site)) === 0
+
+const leaveBox = (site: string): Electron.MessageBoxOptions => ({
+  type: 'question',
+  buttons: [t('engine.quitter'), t('engine.rester')],
+  defaultId: 1,
+  cancelId: 1,
+  message: t('engine.quitter-ce-site'),
+  detail: t('engine.site-demande-une-confirmation-les-modifications-que-vous', { site })
+})
+
+/** The same question for a close the shell started: nothing waits inside an event, so the box does not freeze the application. */
+export async function askToLeave(win: BrowserWindow, site: string): Promise<boolean> {
+  const { response } = await dialog.showMessageBox(win, leaveBox(site))
+  return response === 0
 }
 
 let asker: LeaveAsker = askWithSheet

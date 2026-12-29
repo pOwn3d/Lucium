@@ -24,6 +24,10 @@ import { closedHistoryOf } from '@shared/closed-history'
 import { confirmedPurge, unusedProfileIds } from '@shared/profile-purge'
 import { profileDeletionRefusal, retiredSettings, retiredToSweep } from '@shared/profile-retire'
 import { activeTab, type Action } from '@shared/sidebar'
+import type { TabCloseByUser } from '@shared/tab-close'
+import { hostOf } from '@shared/url'
+import type { Page } from '../engine/types'
+import { askToLeave } from '../engine/unload-guard'
 import { readerUnavailableNotice } from '@shared/reader'
 import { applyWithDeveloperTools } from './devtools-command'
 import { EngineSilentError, eraseProfile, eraseProfiles } from './profile-erase'
@@ -98,13 +102,60 @@ export abstract class BrowserActions extends BrowserNetwork {
       return
     }
     if (action.type === 'tab/archive' || action.type === 'tab/remove-pinned') this.notePlace(action.id)
+    // A click on a tab asks for its page, whatever this launch held (`holdShownTabs`). It is also the button of the waiting page.
+    if (action.type === 'tab/select') this.releaseHeld(action.id)
     // The interface never decides which spaces « Vider l'archive » spares.
     const asked: Action = action.type === 'archive/clear' ? { type: 'archive/clear' } : action
     // An empty tab the user asked for (⌘T, the command bar): it is closed once left unused (shell/blank-tab-watch.ts).
     this.blankTabs.applyFromInterface(asked, () =>
       // The Developer Mode row of the site panel, switched on, shows the page's developer tools too.
-      applyWithDeveloperTools(asked, { developerHosts: () => this.store.get().settings.developerHosts, apply: (each) => this.dispatch(each), showTools: () => this.devTools('tools') })
+      applyWithDeveloperTools(asked, { developerHosts: () => this.store.get().settings.developerHosts, apply: (each) => (each.type === 'tab/archive' || each.type === 'tab/close' || each.type === 'tab/remove-pinned' ? this.closeByUser(each) : this.dispatch(each)), showTools: () => this.devTools('tools') })
     )
+  }
+
+  /**
+   * The user closes one tab (⌘W, its cross, its menu, a gesture). A page the user clicked or typed in may ask to confirm leaving it (its `beforeunload`:
+   * a draft, a form it guards): it is asked before the tab goes, and the answer is the user's. Any other page cannot hold the close (Chromium's own
+   * rule), so its tab goes at once, as it always did. A tab closed by the shell or by a page goes through `dispatch`, without a question.
+   */
+  closeByUser(action: TabCloseByUser): void {
+    const owner = this.ownerOf(action.id)
+    const page = owner?.pages.get(action.id)
+    if (!owner || page?.release === undefined || page.touched?.() !== true) return this.dispatch(action)
+    const { leader } = this
+    // ⌘W again while the page is being asked, or its question is open: one question for one tab.
+    if (leader.closeAsked.has(action.id)) return
+    leader.closeAsked.add(action.id)
+    // One tab after the other: « Tout fermer » must not open several questions at once.
+    leader.closeQueue = leader.closeQueue
+      .then(() => owner.mayClosePage(action.id, page))
+      // A question that cannot be asked keeps the tab: closing it again asks again, and nothing typed is lost meanwhile.
+      .catch((error: unknown) => {
+        console.error('[tabs] a page could not be asked whether its tab may close; the tab stays:', error instanceof Error ? error.message : String(error))
+        return false
+      })
+      .then((close) => {
+        leader.closeAsked.delete(action.id)
+        if (close) this.dispatch(action)
+      })
+      .catch((error: unknown) => console.error('[tabs] a tab could not be closed after its page was asked:', error instanceof Error ? error.message : String(error)))
+  }
+
+  /** Whether the tab of a page may close: the page lets itself go, or the user leaves it all the same. */
+  private async mayClosePage(id: string, page: Page): Promise<boolean> {
+    if (this.fullscreenTab === id) await this.leaveHtmlFullscreen(id)
+    // A frozen page answers nothing: it runs again first, as for a sleep.
+    if (this.frozen.has(id)) await this.thawPage(id)
+    if (this.pages.get(id) !== page) return false
+    if (await page.release!({ keepShown: true })) return true
+    const tab = this.store.get().tabs.find((each) => each.id === id)
+    if (this.pages.get(id) !== page || !tab) return false
+    // The question is about a page the user sees: a tab behind comes to the front first.
+    if (!this.visible.has(id)) this.dispatch({ type: 'tab/select', id })
+    const site = hostOf(tab.url) || tab.url
+    // The sheet of Lucium; the box of the system when a panel is already open over the window (the list of tabs, the command bar).
+    const leave = this.overlayRequest ? await askToLeave(this.win, site) : await this.askLeave(id, site)
+    return leave && this.pages.get(id) === page
   }
 
   private notePlace(id: string): void {
