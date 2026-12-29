@@ -34,7 +34,9 @@
 .lu-icon-btn[aria-disabled='true'], .lu-switch[aria-disabled='true'], .lu-menu-row[aria-disabled='true'], .lu-check:has(:disabled) { opacity: 0.45; cursor: default; background-image: none; }
 /* A button that cannot be pressed says so by its ground and its ink, not by fading (contrast): the text buttons keep no ground. */
 .lu-btn[aria-disabled='true'], .lu-btn[aria-disabled='true']:hover { background: var(--surface-2); background-image: none; border-color: transparent; color: var(--texte-3); cursor: default; }
-.lu-btn.text[aria-disabled='true'], .lu-btn.text-danger[aria-disabled='true'] { background: transparent; }
+/* The lock screen and the bookmarks use the attribute of HTML: the fade of `button:disabled` (styles.css) is taken off. */
+.lu-btn:disabled { opacity: 1; background: var(--surface-2); color: var(--texte-3); cursor: default; }
+.lu-btn.text:disabled, .lu-btn.text[aria-disabled='true'], .lu-btn.text-danger[aria-disabled='true'] { background: transparent; }
 .lu-spinner { width: 14px; height: 14px; border: var(--trait) solid currentColor; border-right-color: transparent; border-radius: 50%; animation: lu-spin 0.8s linear infinite; }
 @keyframes lu-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .lu-spinner { animation: none; } }

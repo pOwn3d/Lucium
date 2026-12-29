@@ -8,3 +8,4 @@
 ### Fixed
 
 - **About**: The labels of the links no longer wrap.
+- **Buttons that are off**: They stay readable on the lock screen and in the bookmarks.

@@ -13,7 +13,7 @@ const rulesOf = (css: string) =>
 
 type Family = { sheet: string; base: string; off: string; roles: Record<'secondary' | 'primary' | 'danger', string[]> }
 const FAMILIES: Record<string, Family> = {
-  'lu-btn': { sheet: './ui/ui.css', base: '.lu-btn', off: ".lu-btn[aria-disabled='true']", roles: { secondary: ['.lu-btn.secondary'], primary: ['.lu-btn.primary'], danger: ['.lu-btn.danger'] } },
+  'lu-btn': { sheet: './ui/ui.css', base: '.lu-btn', off: '.lu-btn:disabled', roles: { secondary: ['.lu-btn.secondary'], primary: ['.lu-btn.primary'], danger: ['.lu-btn.danger'] } },
   button: { sheet: './styles.css', base: '.button', off: '.button:disabled', roles: { secondary: [], primary: ['.button.primary'], danger: ['.button.primary', '.button.danger'] } },
   'tk-btn': { sheet: './templates/primitives.css', base: '.tk-btn', off: '.tk-btn:disabled', roles: { secondary: [], primary: ['.tk-btn.primary'], danger: ['.tk-btn.primary', '.tk-btn.primary.danger'] } }
 }
@@ -66,7 +66,7 @@ describe.each(Object.entries(FAMILIES))('the buttons « %s »', (_name, family) 
       }
       const off = declared(family.sheet, [family.off])
       // `button:disabled` of styles.css fades to 35 %: the family takes the fade off, or the ink below is not the one seen.
-      if (family.off.endsWith(':disabled')) expect(off['opacity'], 'off').toBe('1')
+      expect(off['opacity'], 'off').toBe('1')
       expect(contrastRatio(colorOf(values, off['color']!, scheme), colorOf(values, off['background']!, scheme)), 'off').toBeGreaterThanOrEqual(AA_TEXT)
     }
   })

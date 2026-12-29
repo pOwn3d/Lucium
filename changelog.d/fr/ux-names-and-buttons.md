@@ -8,3 +8,4 @@
 ### Corrections
 
 - **À propos** : Les libellés des liens ne se coupent plus.
+- **Boutons éteints** : Ils restent lisibles sur l’écran de verrouillage et dans les signets.
