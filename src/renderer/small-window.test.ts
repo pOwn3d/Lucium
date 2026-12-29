@@ -27,9 +27,10 @@ describe('a narrow toolbar', () => {
     expect(css).toContain('.page-toolbar { container: toolbar / inline-size; }')
     // A button moved to the other side of the address gives way at the same width.
     expect(under(css, 260)).toContain('.tb-right .tb-reload, .tb-right .tb-purge { display: none; }')
-    expect(under(css, 190)).toContain('.tb-address-inner .tb-control:not([data-insecure]) { display: none; }')
+    // The shield is never one of them (address-room.test.ts sweeps the widths of the field).
+    expect(css).not.toMatch(/\.tb-control[^{}]*\{ display: none/)
     expect(under(css, 260)).toContain('.tb-left .tb-forward, .tb-left .tb-reload, .tb-left .tb-purge { display: none; }')
-    expect(css).not.toMatch(/\.tb-(extensions|more)[^{]*\{ display: none/)
+    expect(css).not.toMatch(/\.tb-(extensions|more)(?![\w)-])[^{]*\{ display: none/)
     const bar = sheet('./Toolbar.tsx')
     expect(bar).toContain('tb-button tb-forward')
     expect(bar).toContain('tb-button tb-reload')
@@ -86,17 +87,12 @@ describe('a page that is not safe in a narrow address field', () => {
   // The field, not the bar: the menu button, the buttons of the system and the pinned extensions narrow it in a bar of the same width.
   it('gives the room of the words « Non sécurisé » to the host and « Copier l’adresse », from the width of the field itself, the words still read', () => {
     expect(sheetText).toContain('.tb-address { container: address / inline-size; }')
-    const css = under(sheetText, 280, 'address')
+    const css = under(sheetText, 305, 'address')
     expect(css).toMatch(/\.tb-address-inner \{ position: relative; \}/)
     expect(css).toMatch(/\.tb-address-inner \.tb-insecure \{ position: absolute; [^}]*clip-path: inset\(50%\); \}/)
     expect(sheetText).not.toMatch(/\.tb-insecure \{[^}]*display: none/)
-    // The mask of a private page gives up its words earlier: with them, the field of 281 px would have no room for the host.
+    // The mask of a private page gives up its words earlier: with them, the field of 306 px would have no room for the host.
     expect(under(sheetText, 360, 'address')).toContain('.tb-address-inner .tb-chip { gap: 0; padding: 0 var(--e-1); font-size: 0; }')
-  })
-
-  it('drops « Copier l’adresse » from a field too narrow to hold it, rather than leave it under the next button', () => {
-    expect(under(sheetText, 110, 'address')).toContain('.tb-address-inner .tb-link { display: none; }')
-    expect(under(sheetText, 150, 'address')).toContain('.tb-address-inner:has(.tb-zoom) .tb-link { display: none; }')
   })
 
   it('keeps its warning sign in a narrow bar', () => {

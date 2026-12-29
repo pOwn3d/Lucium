@@ -143,37 +143,56 @@ html.private .tb-chip, .tb-chip.on { display: inline-flex; }
 .page-toolbar { container: toolbar / inline-size; }
 /* The field of the address is measured on its own: the menu button, the buttons of the system and the pinned extensions narrow it in a bar of the same width. */
 .tb-address { container: address / inline-size; }
+@container address (max-width: 410px) {
+  /* Beside « Non sécurisé » the words of the mask go sooner. */
+  .tb-address-inner:where(:has(.tb-insecure)) .tb-chip { gap: 0; padding: 0 var(--e-1); font-size: 0; }
+}
 @container address (max-width: 360px) {
   /* The mask alone: the words stay read by a screen reader. */
   .tb-address-inner .tb-chip { gap: 0; padding: 0 var(--e-1); font-size: 0; }
 }
-@container address (max-width: 280px) {
+@container address (max-width: 305px) {
   /* A page that is not safe keeps its warning sign; the words give their room to the host and « Copier l'adresse », and stay read by a screen reader. */
   .tb-address-inner { position: relative; }
   .tb-address-inner .tb-insecure { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
 }
-/* The star gives way first: the page is kept from its menu and from the command bar too. */
+/* The shield never leaves the field, whatever its width and whatever else is in it: every other mark gives way before it is pushed out, and the address keeps some 24 px
+   as long as one of them is left. Each width is what the marks still there need (the sweep of address-room.test.ts holds them to it). The order: the star, « Copier l'adresse »,
+   the zoom (⌘0 and the menu keep them), the key of a password (the panel of the passwords asks too), then the mask of a private page. */
+@container address (max-width: 220px) {
+  /* Two marks or more among the mask, the zoom and the key. */
+  .tb-address-inner:has(.tb-zoom):has(.tb-key) .tb-link:not(.tb-key),
+  :is(html.private .tb-address-inner, .tb-address-inner:has(.tb-chip.on)):has(.tb-zoom, .tb-key) .tb-link:not(.tb-key) { display: none; }
+}
 @container address (max-width: 190px) {
   .tb-address-inner .tb-star { display: none; }
+  :is(html.private .tb-address-inner, .tb-address-inner:has(.tb-chip.on)):has(.tb-key) .tb-zoom { display: none; }
+}
+@container address (max-width: 160px) {
+  .tb-address-inner:has(.tb-zoom, .tb-key, .tb-chip.on) .tb-link:not(.tb-key), html.private .tb-address-inner .tb-link:not(.tb-key) { display: none; }
+  .tb-address-inner:has(.tb-key, .tb-chip.on) .tb-zoom, html.private .tb-address-inner .tb-zoom { display: none; }
+}
+@container address (max-width: 140px) {
+  html.private .tb-address-inner .tb-key, .tb-address-inner:has(.tb-chip.on) .tb-key { display: none; }
+}
+@container address (max-width: 120px) {
+  .tb-address-inner .tb-zoom { display: none; }
 }
 /* A field too narrow for « Copier l'adresse » (its shortcut and the menu keep it): never left under the button next to the field. */
-@container address (max-width: 150px) {
-  .tb-address-inner:has(.tb-zoom) .tb-link { display: none; }
-}
 @container address (max-width: 110px) {
   .tb-address-inner .tb-link { display: none; }
 }
-/* The shield never leaves the field: the mark of the zoom gives way first, sooner beside the mask of a private page (⌘0 and the menu keep it). */
-@container address (max-width: 140px) {
-  html.private .tb-address-inner .tb-zoom, .tb-address-inner:has(.tb-chip.on) .tb-zoom { display: none; }
-}
-@container address (max-width: 100px) {
-  .tb-address-inner .tb-zoom { display: none; }
-}
-/* The mask and the shield alone no longer fit: the private bar keeps its own colour, and the words stay read by a screen reader. */
+/* The mask and the shield alone no longer fit: the words stay read by a screen reader. */
 @container address (max-width: 80px) {
+  .tb-address-inner { position: relative; }
   .tb-address-inner .tb-chip { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
 }
+/* The shield alone, edge to edge. */
+@container address (max-width: 60px) {
+  .tb-address-inner { gap: 0; padding: 0; }
+}
+/* The narrowest field holds the shield (24 px and the two lines): the groups of buttons give way for it below. Under the buttons of the system the whole field goes instead (window-controls.css). */
+:root:not([data-controls='overlay']) .tb-address { min-width: 26px; }
 /* They give their room up before the buttons of the bar as it was: those a person added first, then capture, downloads and split view. All stay in « Plus d'actions ». */
 /* « Vider le cache » is the first to leave for « ⋯ »: before the buttons a person added give way, and before capture. */
 @container toolbar (max-width: 640px) {
@@ -188,6 +207,10 @@ html.private .tb-chip, .tb-chip.on { display: inline-flex; }
 @container toolbar (max-width: 460px) {
   .tb-button.tb-action { display: none; }
 }
+/* The pinned icons, where hardly one fits: « Extensions » next to them opens the same list. */
+@container toolbar (max-width: 395px) {
+  .tb-right:has(.tb-extensions) .tb-actions { display: none; }
+}
 @container toolbar (max-width: 340px) {
   .tb-address { margin: 0 var(--e-1); }
   .tb-address-inner .tb-link, .tb-address-inner .tb-conn.lock, .tb-right .tb-rule { display: none; }
@@ -197,9 +220,16 @@ html.private .tb-chip, .tb-chip.on { display: inline-flex; }
   /* Reload put after the address (« Personnaliser la barre d'outils… ») gives way at the same width. */
   .tb-right .tb-reload, .tb-right .tb-purge { display: none; }
 }
-@container toolbar (max-width: 190px) {
-  /* The mark of a page that is not safe never leaves. */
-  .tb-address-inner .tb-control:not([data-insecure]) { display: none; }
+/* The shield stays in the narrowest bar: the gaps close, then the buttons of the left give it their room, all but the first, then that one. */
+@container toolbar (max-width: 275px) {
+  .tb-address { margin: 0; }
+  .tb-right { gap: 0; }
+}
+@container toolbar (max-width: 220px) {
+  .tb-left .tb-button:not(:first-child) { display: none; }
+}
+@container toolbar (max-width: 122px) {
+  .tb-left { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .tb-progress::before { width: 50%; animation: none; }
