@@ -1,11 +1,11 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { createElement } from 'react'
+import { createElement, type ReactElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { helpDocument } from '@shared/help-document'
 import { setLanguage } from '@shared/i18n'
-import { HelpView, sectionAsked } from './HelpPage'
+import { HelpView, sectionAsked, Spans } from './HelpPage'
 
 const actions = { link: () => {}, copy: async () => true }
 const draw = (source: string) => renderToStaticMarkup(createElement(HelpView, { doc: helpDocument(source), lang: 'fr', actions }))
@@ -34,6 +34,23 @@ describe('the help page', () => {
     expect(html).toContain('href="#a"')
     expect(html).not.toContain('javascript:')
     expect(html).toContain('<span>bad</span>')
+  })
+
+  it('follows a link on the left and middle buttons only: a right click opens nothing', () => {
+    const followed: string[] = []
+    const heard = { link: (href: string) => followed.push(href), jump: (id: string) => followed.push(`#${id}`), copy: async () => true }
+    const block = helpDocument('[doc](docs/drm.md) [here](#a)').blocks[0]
+    if (block?.kind !== 'paragraph') throw new Error('a paragraph was expected')
+    // The elements themselves are read: there is no DOM here to click in.
+    const drawn = Spans({ list: block.spans, actions: heard }) as ReactElement[]
+    const links = drawn.filter((item): item is ReactElement<{ onClick(e: unknown): void; onAuxClick(e: unknown): void }> => typeof item === 'object' && item.type === 'a')
+    expect(links).toHaveLength(2)
+    const press = (button: number) => ({ button, preventDefault: () => {} })
+    for (const { props } of links) for (const button of [2, 3, 4]) props.onAuxClick(press(button))
+    expect(followed).toEqual([])
+    for (const { props } of links) props.onAuxClick(press(1))
+    for (const { props } of links) props.onClick(press(0))
+    expect(followed).toEqual(['docs/drm.md', '#a', 'docs/drm.md', '#a'])
   })
 
   it('opens on « Utiliser Lucium » unless another section is asked', () => {
