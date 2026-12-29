@@ -65,7 +65,7 @@ Le projet a deux priorités, dans cet ordre : garder la disposition et le compor
 
 Ces décisions sont fermes (voir [GOVERNANCE.fr.md](GOVERNANCE.fr.md)). Une proposition ou une pull request sur l'un de ces points sera fermée :
 
-- un **assistant IA** intégré au navigateur (discussion, barre « demander », agents qui agissent sur les pages), et tout appel à un fournisseur d'IA en ligne ; seul est permis le résumé de page par un modèle local (Ollama sur l'ordinateur de l'utilisateur, ou sur un autre ordinateur de son réseau local, à une adresse privée et sans redirection suivie), en option et éteint par défaut ;
+- un **assistant IA** intégré au navigateur (discussion, barre « demander », agents qui agissent sur les pages), et tout appel à un fournisseur d'IA en ligne ; seul est permis le résumé de page par un modèle local (Ollama sur l'ordinateur de l'utilisateur, sans redirection suivie), en option et éteint par défaut ;
 - un **compte utilisateur**, ou tout ce qui oblige à se connecter pour utiliser le navigateur ;
 - une **synchronisation ou un partage cloud** qui passe par un serveur ;
 - la **télémétrie**, les statistiques d'usage, un rapport de plantage qui envoie des données ;

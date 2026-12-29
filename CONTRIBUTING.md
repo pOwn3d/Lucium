@@ -65,7 +65,7 @@ The project has two priorities, in this order: keep Lucium's layout and behavior
 
 These decisions are firm (see [GOVERNANCE.md](GOVERNANCE.md)). A proposal or pull request for any of them will be closed:
 
-- an **AI assistant** built into the browser (chat, "ask" bar, agents acting on pages), and any call to an online AI provider; the one thing allowed is the page summary by a local model (Ollama on the user's own computer, or on another computer of their local network at a private address, with no redirect followed), as an option, off by default;
+- an **AI assistant** built into the browser (chat, "ask" bar, agents acting on pages), and any call to an online AI provider; the one thing allowed is the page summary by a local model (Ollama on the user's own computer, with no redirect followed), as an option, off by default;
 - a **user account**, or anything that requires signing in to use the browser;
 - **cloud synchronization or sharing** that goes through a server;
 - **telemetry**, analytics, crash reporting that sends data;

@@ -25,7 +25,7 @@ English · [Français](README.fr.md)
 
 ## What Lucium is
 
-Lucium is a web browser for macOS: free software under the GPL-3.0-or-later, free of charge, with no account, no telemetry and no AI assistant. The only exception to that last point is a page summary written by a model that runs on your own computer, or on another computer of your local network: it is optional, and off by default.
+Lucium is a web browser for macOS: free software under the GPL-3.0-or-later, free of charge, with no account, no telemetry and no AI assistant. The only exception to that last point is a page summary written by a model that runs on your own computer: it is optional, and off by default.
 
 - **Free for good.** There is no paid edition, no advertising and no affiliate link, and there will not be any.
 - **No account.** Nothing to sign in to, and nothing synchronized through a server.

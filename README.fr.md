@@ -25,7 +25,7 @@
 
 ## Ce qu'est Lucium
 
-Lucium est un navigateur web pour macOS : un logiciel libre sous licence GPL-3.0-or-later, gratuit, sans compte, sans télémétrie et sans assistant IA. Seule exception à ce dernier point : un résumé de page écrit par un modèle qui tourne sur votre ordinateur ou sur un autre ordinateur de votre réseau local, en option et éteint par défaut.
+Lucium est un navigateur web pour macOS : un logiciel libre sous licence GPL-3.0-or-later, gratuit, sans compte, sans télémétrie et sans assistant IA. Seule exception à ce dernier point : un résumé de page écrit par un modèle qui tourne sur votre ordinateur, en option et éteint par défaut.
 
 - **Gratuit pour de bon.** Il n'y a ni édition payante, ni publicité, ni lien d'affiliation, et il n'y en aura pas.
 - **Sans compte.** Rien à quoi se connecter, et rien de synchronisé par un serveur.
