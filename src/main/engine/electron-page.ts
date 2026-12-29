@@ -11,6 +11,7 @@ import { getLanguage } from '@shared/i18n'
 import { app, BrowserWindow, Menu, MenuItem, shell, WebContentsView, type HandlerDetails, type MenuItemConstructorOptions, type WebContents, type WindowOpenHandlerResponse } from 'electron'
 import { ElectronChromeExtensions } from 'electron-chrome-extensions'
 import { PAGE_RADIUS } from '@shared/split'
+import { formAnswers } from './form-answers'
 import { extensionMenuGroups } from './ece-router'
 import { ERROR_SCHEME, displaySite, parseErrorAction } from '@shared/error-pages'
 import { mailHandlerAddress } from '@shared/mail-handler'
@@ -267,6 +268,7 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
     // every frame of the tab. It does not say which frame was clicked: `windowOpenGesture` finds out.
     wc.on('before-mouse-event', (_e, mouse) => {
       if (mouse.type === 'mouseDown') events.pressed?.()
+      if (mouse.type === 'mouseDown') this.handled = true
       if (mouse.type === 'mouseDown' || mouse.type === 'mouseUp') this.frameGesture.note(Date.now())
     })
     wc.on('dom-ready', () => {
@@ -288,7 +290,9 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
     // A key comes to the page that has the keyboard, whichever frame of it holds it (one of another site included), and before the menu hears it: the pane
     // the user types in is the focused one before ⌘+, ⌘F or ⌘P act on the selected tab, as a click would have made it.
     wc.on('before-input-event', (_e, input) => {
-      if (input.type === 'keyDown') events.focused()
+      if (input.type !== 'keyDown') return
+      this.handled = true
+      events.focused()
     })
     if (events.escape) {
       wc.on('before-input-event', (_e, input) => {
@@ -312,6 +316,7 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
       win,
       radius: PAGE_RADIUS,
       reload: () => wc.reload(),
+      formKept: () => this.tellFormKept(),
       goBack: () => wc.navigationHistory.goBack(),
       announceUrl: (url) => events.update({ url, ...history() }),
       // A site that does not answer over HTTPS gets its http address back (see HttpsUpgrades), and no error page.
@@ -418,12 +423,25 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
       gone: () => this.gone
     })
     wc.on('will-prevent-unload', (event) => {
-      // A close for a sleep that the page refuses: the refusal is kept (the close does not happen) and the page stays awake, as it is.
+      // A close for a sleep, or of the tab, that the page refuses: the refusal is kept (the close does not happen) and the page stays as it is.
       if (this.releasing) return this.releasing.settle(false)
       this.leave.onPrevent(event)
     })
     // A document that commits ends the navigation the shell started: the next refusal is the page's own (see `LeaveGate.committed`).
-    wc.on('did-navigate', () => this.leave.committed())
+    wc.on('did-navigate', () => {
+      this.leave.committed()
+      this.handled = false
+      formAnswers.settled(wc.id)
+    })
+    wc.on('did-fail-load', (_e, code, _description, _url, isMainFrame) => {
+      // -3: a load given up for another one, whose own end comes next.
+      if (isMainFrame && code !== -3) formAnswers.settled(wc.id)
+    })
+    wc.on('did-navigate-in-page', (_e, _url, isMainFrame) => {
+      if (isMainFrame) formAnswers.movedInPage(wc.id)
+    })
+    const contentsId = wc.id
+    wc.once('destroyed', () => formAnswers.forget(contentsId))
     // The same for a link inside a frame of the page (will-navigate only speaks for the top frame).
     wc.on('will-frame-navigate', (e) => {
       if (e.isMainFrame) return
@@ -983,7 +1001,7 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
       // Hidden, not greyed, when there is no page to go to (MENUS.md § 2.1).
       if (wc.navigationHistory.canGoBack()) items.push({ label: t('toolbar.precedent'), click: () => wc.navigationHistory.goBack() })
       if (wc.navigationHistory.canGoForward()) items.push({ label: t('toolbar.suivant'), click: () => wc.navigationHistory.goForward() })
-      items.push({ label: t('sidebar.recharger'), click: () => wc.reload() })
+      items.push({ label: t('sidebar.recharger'), click: () => void (this.tellFormKept() || wc.reload()) })
       // Only on the page itself (not on a link or an image), where the extension this comes from puts its right-click entry.
       if (events.clearSiteData) items.push({ label: t('cmd.effacer-les-donnees-du-site'), click: () => events.clearSiteData?.() })
       if (events.createShortcut) items.push({ label: t('menu.raccourci-pour-ce-site'), click: () => events.createShortcut?.() })

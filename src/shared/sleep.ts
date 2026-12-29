@@ -389,6 +389,14 @@ export function withSleepingEntries(runtime: RuntimeState, tabs: ReadonlyArray<P
   return { ...runtime, tabs: { ...runtime.tabs, ...Object.fromEntries(missing.map((tab) => [tab.id, sleeping()])) } }
 }
 
+/** The tabs whose page waits for the user at this launch carry the mark, the others lose it: the interface draws the waiting page from it. The same object when nothing changes. */
+export function withHeldTabs(runtime: RuntimeState, held: ReadonlySet<string>): RuntimeState {
+  const wrong = Object.entries(runtime.tabs).filter(([id, tab]) => (tab.held === true) !== held.has(id))
+  if (wrong.length === 0) return runtime
+  const marked = wrong.map(([id, { held: _was, ...tab }]) => [id, held.has(id) ? { ...tab, held: true as const } : tab])
+  return { ...runtime, tabs: { ...runtime.tabs, ...Object.fromEntries(marked) } }
+}
+
 // ---------- reading a saved state ----------
 
 /** The largest cap of tabs awake in the background a file may hold (0 is no cap). */

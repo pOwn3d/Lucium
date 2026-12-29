@@ -318,6 +318,8 @@ export abstract class BrowserOverlay extends BrowserSite {
     if (closing.panel === 'tabcycle') this.dropCycle()
     // The page was put away for the veil: it comes back where it was.
     if (closing.panel === 'splitdrop') this.layout()
+    // « Reprendre où vous en étiez ? » was answered, or left: the pages that waited for it load.
+    if (closing.panel === 'restore') this.releaseHeld()
     // A split view that was waiting for its other page is given up with the command bar (Escape: one page, no tab added).
     if (closing.panel === 'commandbar') this.pendingSplit = null
     if (closing.panel === 'plus') this.publish()

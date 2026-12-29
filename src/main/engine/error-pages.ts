@@ -70,6 +70,8 @@ export interface PageErrorsHost {
   /** Corner radius of the page when it is made, which the cover of a crashed page shares (it follows the page's after that, see `place`). */
   radius: number
   reload(): void
+  /** The page is the answer to a form, which a reload does not send again: it was told, and the reload is not to be made. */
+  formKept?(): boolean
   goBack(): void
   /** Chromium reports no navigation for a page that failed: the address that was asked for is told to the tab here. */
   announceUrl(url: string): void
@@ -333,6 +335,8 @@ export class PageErrors {
   private answer(action: ErrorAction, nonce: string): void {
     const shown = this.shown
     if (!shown || shown.nonce !== nonce) return
+    // Asked by the person, so it is answered: a reload of the answer to a form does nothing.
+    if ((action === 'retry' || (action === 'reload' && shown.kind === 'crash')) && this.host.formKept?.()) return
     if (action === 'reload' && shown.kind === 'crash') {
       this.dismissCover()
       this.host.reload()

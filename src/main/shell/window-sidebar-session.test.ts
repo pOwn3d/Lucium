@@ -26,6 +26,9 @@ class FakeBrowser {
   started = false
   readonly givenBeforeStart: boolean[] = []
   joinGroup(): void {}
+  unsentSites(): Promise<string[]> | null {
+    return null
+  }
   onPublish(): void {}
   setLittleOpener(): void {}
   setSettingsOpener(): void {}
@@ -146,5 +149,22 @@ describe('the sidebar of each window, remembered with the windows', () => {
     const next = manager.openWindow({ commandBar: false })
     expect(browserOf(next).windowSidebar()).toEqual({})
     expect(manager.sessionSnapshot().windows.map((w) => w.sidebar)).toEqual([{ docked: true }, undefined])
+  })
+})
+
+describe('the tabs of a window of its own, remembered with the windows', () => {
+  it('are written with their window and come back to it at the next launch, under its new key', () => {
+    const { manager, shared } = setup()
+    const ctx = { now: 1, newId: (() => { let n = 0; return () => `t${++n}` })() }
+    shared.dispatch({ type: 'settings/update', patch: { independentWindows: true } }, ctx)
+    shared.dispatch({ type: 'tab/open', url: 'https://first.example/' }, ctx)
+    shared.dispatch({ type: 'tab/open', url: 'https://second.example/' }, ctx)
+    const [first, second] = shared.get().tabs
+    const selection = { ...selectionOf(shared.get()), tabs: { [second!.spaceId]: second!.id } }
+    const restored = manager.openWindow({ commandBar: false, restore: { bounds, selection, own: [second!.id] } })
+    expect(restored.store.get().tabs.map((each) => each.id)).toEqual([second!.id])
+    expect(restored.store.get().activeTabBySpace[second!.spaceId]).toBe(second!.id)
+    expect(shared.get().tabs.find((each) => each.id === first!.id)!.windowKey).toBeUndefined()
+    expect(manager.sessionSnapshot().windows.map((w) => w.own)).toEqual([[second!.id]])
   })
 })

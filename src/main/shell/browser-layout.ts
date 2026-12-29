@@ -25,7 +25,7 @@ import { visibleTabIds } from '@shared/window-selection'
 import { paneContent, splitLayout, splitPaneStage } from '@shared/split'
 import { PAGE_RADIUS_SHARP, cardRadius } from '@shared/density'
 import { runtimeOfTabs } from '@shared/lock'
-import { withSleepingEntries } from '@shared/sleep'
+import { withHeldTabs, withSleepingEntries } from '@shared/sleep'
 import { roundedBounds, type RoundedRoom } from '@shared/rounded-window'
 import { CYCLE_PANEL, cyclePanelWidth } from '@shared/tab-cycle'
 import { toolbarIsLight } from '@shared/toolbar'
@@ -73,6 +73,8 @@ export abstract class BrowserLayout extends BrowserPages {
     this.runtime = runtimeOfTabs(this.runtime, state)
     // A tab that has had no page yet (left asleep at the launch, opened behind) has that entry too: it reads as asleep everywhere, as a tab put to sleep does.
     this.runtime = withSleepingEntries(this.runtime, state.tabs)
+    this.forgetHeld(tabIds)
+    this.runtime = withHeldTabs(this.runtime, this.leader.heldTabs)
     this.rebuildPagesOfChangedSession(state)
     this.reopened.forget(tabIds)
     // Only the leader holds the lists of the sleeping tabs, and its state names every tab of the group.

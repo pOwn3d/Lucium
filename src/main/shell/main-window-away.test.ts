@@ -26,6 +26,17 @@ class FakeBrowser {
   stopped = false
   constructor(readonly win: FakeWindow) {}
   joinGroup(): void {}
+  /** The sites whose pages hold input not sent; null: no page to ask. */
+  unsent: string[] | null = null
+  readonly sheets: unknown[] = []
+  sheetAnswer = 1
+  unsentSites(): Promise<string[]> | null {
+    return this.unsent && Promise.resolve(this.unsent)
+  }
+  askSheet(content: unknown): Promise<{ response: number; checked: boolean }> {
+    this.sheets.push(content)
+    return Promise.resolve({ response: this.sheetAnswer, checked: false })
+  }
   onPublish(): void {}
   windowSidebar(): Record<string, never> {
     return {}
@@ -232,6 +243,30 @@ describe('closing the main window on macOS', () => {
     expect(manager.focusWindow(MAIN_WINDOW_ID)).toBe(true)
     expect(mainWin.visible).toBe(true)
     expect(manager.isMainAway()).toBe(false)
+  })
+
+  it('is not put away while its pages hold input not sent, until the user says so; the question about several tabs is asked once', async () => {
+    const { manager, mainWin, mainBrowser, shared } = setup()
+    const settled = () => new Promise((resolve) => setTimeout(resolve, 0))
+    for (const url of ['https://a.example/', 'https://b.example/']) shared.dispatch({ type: 'tab/open', url })
+    const other = manager.openWindow({ commandBar: false })
+    // (Asked for ever, it would close for ever: it gives up after a few.)
+    const guard = vi.fn(async () => ({ close: guard.mock.calls.length < 5, stopAsking: false }))
+    manager.closeGuard.ask = guard
+    shared.dispatch({ type: 'settings/update', patch: { warnBeforeClosingWindow: true } })
+    mainBrowser.unsent = ['editor.example']
+    mainWin.close()
+    await settled()
+    expect(mainBrowser.sheets).toHaveLength(1)
+    expect(mainBrowser.away).toEqual([])
+    expect(other.win.isDestroyed()).toBe(false)
+    mainBrowser.sheetAnswer = 0
+    guard.mockClear()
+    mainWin.close()
+    await settled()
+    expect(guard).toHaveBeenCalledTimes(1)
+    expect(mainBrowser.away).toEqual([true])
+    expect(other.win.isDestroyed()).toBe(true)
   })
 
   it('is not put away while the question of the close guard holds the close (the guard, switched on later, still listens first)', async () => {

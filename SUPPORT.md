@@ -27,6 +27,12 @@ On the Mac:
 - Linux (unsigned beta): Lucium writes no report of its own either; where the system keeps one depends on the distribution (for example `coredumpctl list` with systemd-coredump, or `/var/crash` with Ubuntu's Apport). Ask your distribution if neither exists.
 - On any system, read a report before you share it, and say what you were doing just before and whether it happens again.
 
+If a page brings Lucium down again and again: after an unexpected exit, the page on screen waits for you ("Load the page", ⌘R, or closing the "Resume" sheet) instead of loading by itself. You can also ask for it: quit Lucium, then run `open -a Lucium --args --tabs-asleep` in the Terminal.
+
+## If Lucium is empty after an update from a 0.2.x
+
+Since 1.0.0, Lucium does not read the data of a 0.2.x: [what changes and how to start again](docs/community/coming-from-0-2.md) (en français : [docs/venir-d-une-0-2.md](docs/venir-d-une-0-2.md)).
+
 Before you ask:
 
 - The [README](README.md) covers installing the download, which is signed and notarized, building from the sources (a build you make yourself is unsigned: the README says how to open it the first time), and the shortcuts.

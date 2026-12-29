@@ -87,14 +87,14 @@ export interface RemoteSnapshot {
 }
 
 export type AppliedSnapshot =
-  | { ok: true; digest: string; applied: boolean; conflicts: SyncConflict[]; refused: number; todayTabsReceived: number }
+  | { ok: true; digest: string; applied: boolean; conflicts: SyncConflict[]; refused: number; todayTabsReceived: number; /** What the other device gave once cleaned, and what the merge made of both: the lines of the conflicts are written from them. */ remote: SyncSnapshot; merged: SyncSnapshot }
   | { ok: false; code: ErrorCode; detail: string }
 
 /**
  * Checks, merges and writes the snapshot of another device. A failure is returned with its code before anything is written, except `internal`, which says the state was
  * written and the base or the marks could not be. An error thrown by `confirm` (the channel closed, the other device ended the session) is passed on as it is.
  */
-/** From this many removals in one session, the session is copied before they are applied. */
+/** From this many removals in one session, the session is copied before they are applied; so it is for the removal of one space, whose pinned tabs go with it. */
 export const REMOVALS_WORTH_A_COPY = 5
 
 export async function applyRemoteSnapshot(input: RemoteSnapshot, deps: ApplyDeps): Promise<AppliedSnapshot> {
@@ -122,7 +122,7 @@ export async function applyRemoteSnapshot(input: RemoteSnapshot, deps: ApplyDeps
   // state holds now, not what it held at the freeze: the person may have typed one meanwhile.
   if (Object.hasOwn(patch.settings, 'searchUrlTemplate') && !isKnownSearchTemplate((deps.host.state().settings as unknown as Record<string, unknown>)['searchUrlTemplate'])) delete patch.settings['searchUrlTemplate']
   // Many entities about to go at once: a copy of the session is made first, and nothing is applied when it cannot be.
-  if (patch.removals.length >= REMOVALS_WORTH_A_COPY && deps.host.keepCopy?.() === false) return { ok: false, code: 'internal', detail: 'the copy of the session could not be made before the removals: nothing is written' }
+  if ((patch.removals.length >= REMOVALS_WORTH_A_COPY || patch.removals.some((one) => one.kind === 'space')) && deps.host.keepCopy?.() === false) return { ok: false, code: 'internal', detail: 'the copy of the session could not be made before the removals: nothing is written' }
   if (!patchIsEmpty(patch)) {
     const before = deps.host.state()
     deps.host.apply(patch)
@@ -137,5 +137,5 @@ export async function applyRemoteSnapshot(input: RemoteSnapshot, deps: ApplyDeps
     console.error('[sync] the base or the marks could not be written after the state was:', error)
     return { ok: false, code: 'internal', detail: 'the base could not be written' }
   }
-  return { ok: true, digest, applied: !patchIsEmpty(patch), conflicts: merged.conflicts, refused: cleaned.refused.length, todayTabsReceived: patch.upserts.filter((one) => one.kind === TODAY_TAB_KIND && one.create).length }
+  return { ok: true, digest, applied: !patchIsEmpty(patch), conflicts: merged.conflicts, refused: cleaned.refused.length, todayTabsReceived: patch.upserts.filter((one) => one.kind === TODAY_TAB_KIND && one.create).length, remote: cleaned.snapshot, merged: merged.snapshot }
 }

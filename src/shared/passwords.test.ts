@@ -236,6 +236,8 @@ describe('what the panel may ask', () => {
     expect(parsePasswordRequest({ kind: 'status' })).toEqual({ kind: 'status' })
     expect(parsePasswordRequest({ kind: 'unlock', phrase: 'une phrase assez longue' })).toEqual({ kind: 'unlock', phrase: 'une phrase assez longue' })
     expect(parsePasswordRequest({ kind: 'fill', id })).toEqual({ kind: 'fill', id })
+    expect(parsePasswordRequest({ kind: 'unlock-previous', phrase: 'une phrase assez longue' })).toEqual({ kind: 'unlock-previous', phrase: 'une phrase assez longue' })
+    expect(parsePasswordRequest({ kind: 'set-aside' })).toEqual({ kind: 'set-aside' })
     expect(parsePasswordRequest({ kind: 'remove', id })).toEqual({ kind: 'remove', id })
     expect(parsePasswordRequest({ kind: 'capture', op: 'confirm', offer: 3 })).toEqual({ kind: 'capture', op: 'confirm', offer: 3 })
     // An answer names the offer it is for: without it, or with something that is not a number of an offer, it is no request.
@@ -256,6 +258,8 @@ describe('what the panel may ask', () => {
     expect(parsePasswordRequest({ kind: 'fill', id: id.toUpperCase() })).toBeNull()
     expect(parsePasswordRequest({ kind: 'fill', id, origin: 'https://evil.test' })).toBeNull()
     expect(parsePasswordRequest({ kind: 'unlock', phrase: 5 })).toBeNull()
+    expect(parsePasswordRequest({ kind: 'unlock-previous' })).toBeNull()
+    expect(parsePasswordRequest({ kind: 'set-aside', path: '/tmp/x' })).toBeNull()
     expect(parsePasswordRequest({ kind: 'unlock', phrase: 'x'.repeat(PASSWORD_LIMITS.phraseMax + 1) })).toBeNull()
     expect(parsePasswordRequest({ kind: 'capture', op: 'save-silently', offer: 1 })).toBeNull()
     expect(parsePasswordRequest({ kind: 'add', address: 'x', username: 'u' })).toBeNull()

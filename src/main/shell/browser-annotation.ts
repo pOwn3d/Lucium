@@ -104,7 +104,9 @@ export abstract class BrowserAnnotation extends BrowserDownloads {
     const active = activeTab(state)
     // Nothing of a locked space (or of a locked application) is on screen, and its pages are not made; nor of a window put away.
     if (!active || this.away || this.isTabLocked(active)) return []
-    return splitFor(state, active.id)?.tabIds ?? [active.id]
+    const shown = splitFor(state, active.id)?.tabIds ?? [active.id]
+    // A page that waits for the user (after an abnormal exit) is not made: its place is the interface's.
+    return this.leader.heldTabs.size === 0 ? shown : shown.filter((id) => !this.leader.heldTabs.has(id))
   }
 
   /** The lock of this window alone (a private window left alone, shell/private-lock.ts); none for a window that has no such lock. */

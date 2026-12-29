@@ -42,6 +42,30 @@ describe('the close of a page for a sleep (ElectronPage.release)', () => {
     expect(wc.close).toHaveBeenLastCalledWith()
   })
 
+  it('takes the page off the screen for a sleep, and leaves it there for a tab the user closes', async () => {
+    const { page } = await makePage()
+    const hide = vi.spyOn(page, 'hide')
+    void page.release({ keepShown: true })
+    expect(hide).not.toHaveBeenCalled()
+    const other = (await makePage()).page
+    const hidden = vi.spyOn(other, 'hide')
+    void other.release()
+    expect(hidden).toHaveBeenCalled()
+  })
+
+  it('knows whether the user touched the document on show: a key or a click in any frame, until another document commits', async () => {
+    const { page, wc } = await makePage()
+    expect(page.touched()).toBe(false)
+    wc.emit('before-mouse-event', {}, { type: 'mouseMove' })
+    expect(page.touched()).toBe(false)
+    wc.emit('before-mouse-event', {}, { type: 'mouseDown' })
+    expect(page.touched()).toBe(true)
+    wc.emit('did-navigate', {}, 'https://site.example/next')
+    expect(page.touched()).toBe(false)
+    wc.emit('before-input-event', { preventDefault: () => undefined }, { type: 'keyDown', key: 'a' })
+    expect(page.touched()).toBe(true)
+  })
+
   it('closes a page that answers neither way within its bound, as destroy does', async () => {
     vi.useFakeTimers()
     vi.spyOn(console, 'warn').mockImplementation(() => undefined)

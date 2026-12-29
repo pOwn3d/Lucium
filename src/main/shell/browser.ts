@@ -40,6 +40,8 @@ import { ExtensionShims } from './extension-shims'
 import { gateAutoArchive } from './auto-archive'
 import { gateHistoryPurge } from './history-purge'
 import { gateTabReminders } from './tab-reminders'
+import { ARCHIVE_PASS_GAP_MS, FINAL_PASS_GAP_MS } from '@shared/clock-jump'
+import { runDatedPass } from './clock-watch'
 import { forgottenNotice, gateUnusedPermissions } from './unused-permissions'
 import { AutoReloader } from './auto-reload'
 import { showSystemNotice } from './system-notice'
@@ -88,6 +90,9 @@ import { safeListsStatus } from '../safe-lists'
 import { keyringOfSnapshot } from '../keyring-state'
 
 export { NO_HISTORY, type BrowserOptions, type HistoryLog, type ProfileHistoryLog, type WindowMoves } from './browser-base'
+
+/** The question about the date stays long enough to be read after a launch; unanswered, it comes back at the next one. */
+const CLOCK_QUESTION_MS = 60_000
 
 /**
  * Owns the live side of the browser: which tabs have a web view, what is visible, and how
@@ -369,9 +374,9 @@ export class Browser extends BrowserLayout {
     // The unread pages on the icon of Lucium (shell/dock-badge.ts), for the whole group: the main window's only, and nothing of a private window.
     if (!this.isPrivate() && !this.isSecondary()) this.gates.gate('dock-badge', { start: () => this.startDockBadge() })
     // A private window has no archive to sweep into; the main window sweeps the shared one. No timer and no pass while archiving is off everywhere.
-    if (!this.isPrivate() && !this.isSecondary()) gateAutoArchive(this.gates, () => void this.archiveSweep().catch((error: unknown) => console.error('[archive] the sweep failed:', error)))
+    if (!this.isPrivate() && !this.isSecondary()) gateAutoArchive(this.gates, () => this.datedPass('archive', ARCHIVE_PASS_GAP_MS, () => void this.archiveSweep().catch((error: unknown) => console.error('[archive] the sweep failed:', error))))
     // The purge of the old pages of the history (« Garder l'historique : N jours »): the main window only, every profile at once; nothing runs while the delay is 0.
-    if (!this.isPrivate() && !this.isSecondary()) gateHistoryPurge(this.gates, () => void this.purgeHistory(Date.now()))
+    if (!this.isPrivate() && !this.isSecondary()) gateHistoryPurge(this.gates, () => this.datedPass('history', FINAL_PASS_GAP_MS, () => void this.purgeHistory(Date.now())))
     // "Rappel d'onglet": one timer for the earliest reminder, in the main window only (a private window keeps none). The notification is local and names the page.
     if (!this.isPrivate() && !this.isSecondary()) {
       gateTabReminders(this.gates, {
@@ -391,6 +396,7 @@ export class Browser extends BrowserLayout {
         setTimer: (run, ms) => setTimeout(run, ms),
         clearTimer: (timer) => clearTimeout(timer as NodeJS.Timeout),
         dispatch: (action) => this.dispatch(action),
+        whenDateIsSure: (pass) => this.datedPass('permissions', FINAL_PASS_GAP_MS, pass),
         notify: (forgotten) => {
           this.showToast(forgottenNotice(forgotten, this.store.get().settings.forgetUnusedPermissionsDays), undefined, 12_000)
         }
@@ -746,6 +752,11 @@ export class Browser extends BrowserLayout {
   }
 
   // ---- tabs dragged from one window to another ----
+
+  /** A pass that takes something away by date: it waits for the person when the clock jumped ahead since Lucium last ran (clock-watch.ts). */
+  private datedPass(name: string, gapMs: number, pass: () => void): void {
+    runDatedPass(name, gapMs, pass, (days, dateIsRight) => this.showToast(t('clock-jump.question', { days }), { label: t('clock-jump.date-juste'), run: dateIsRight }, CLOCK_QUESTION_MS))
+  }
 
   /** The key the window manager gives this window: `main` for the first one, `window-2`… for the others. */
   private windowKey(): string {

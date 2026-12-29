@@ -4,7 +4,7 @@
 
 import { net } from 'electron'
 import type { RuntimeState, TabItem } from '@shared/model'
-import { activeTab } from '@shared/sidebar'
+import { activeTab, splitFor } from '@shared/sidebar'
 import { tabsToWakeAtLaunch } from '@shared/sleep'
 import { AUTO_RELOAD_EDITING_SCRIPT, isAutoReloadable, withReloadAt } from '@shared/auto-reload'
 import { noWakeTabIds } from '@shared/folders'
@@ -599,11 +599,17 @@ export abstract class BrowserReload extends BrowserSleep {
    * page (their sync made it), and only the tabs that wake with the application get one here (shared/sleep.ts, `tabsToWakeAtLaunch`): every tab
    * with "Charger tous les onglets au lancement", otherwise the tabs kept awake, the tabs that reload themselves and one tab for each site never
    * put to sleep that no tab on screen is on. Every other tab sleeps, as a tab the delay put to sleep, and gets its page when it is shown. Called
-   * by index.ts once the windows are restored, so that what they show is known. Returns the ids woken.
+   * by index.ts once the windows are restored, so that what they show is known. Returns the ids woken. `answered`: the user answered for the pages
+   * held at this launch (`releaseHeld`).
    */
-  wakeAtLaunch(): string[] {
+  wakeAtLaunch(answered = false): string[] {
+    // A page the last run may have stopped on can be one of these too: none is made before the user answered for the ones on screen.
+    if (!answered && this.leader.heldTabs.size > 0) {
+      this.leader.wakeOwed = true
+      return []
+    }
     const group = [...this.group]
-    const screen = { shown: new Set(group.flatMap((browser) => [...browser.visible])), spaces: group.map((browser) => browser.store.get().activeSpaceId), locked: (tab: TabItem) => this.isTabLocked(tab) }
+    const screen = { shown: new Set([...this.leader.heldTabs, ...group.flatMap((browser) => [...browser.visible])]), spaces: group.map((browser) => browser.store.get().activeSpaceId), locked: (tab: TabItem) => this.isTabLocked(tab) }
     const toWake = tabsToWakeAtLaunch(this.store.get(), screen)
     // By small batches, a few seconds apart: dozens of pages made in the same instant came on screen as black rectangles until they were reloaded.
     const rest = toWake.slice(LAUNCH_WAKE_BATCH)
@@ -625,6 +631,37 @@ export abstract class BrowserReload extends BrowserSleep {
       setTimeout(next, LAUNCH_WAKE_GAP_MS)
     }
     return woken
+  }
+
+  /**
+   * Called before this window starts, at a launch that follows an abnormal exit or asked for sleeping tabs (`--tabs-asleep`): the tabs it has on screen
+   * get no page before the user says so. A page that brings the whole application down would otherwise do it again at each launch, before anything
+   * could be answered. Every other tab sleeps at a launch anyway.
+   */
+  holdShownTabs(): void {
+    const state = this.store.get()
+    const active = activeTab(state)
+    if (active) for (const id of splitFor(state, active.id)?.tabIds ?? [active.id]) this.leader.heldTabs.add(id)
+  }
+
+  /** The user answered: the sheet of the launch was left (no `id`: every page may load), or this tab was asked for. What the launch owed the other tabs is done now. */
+  releaseHeld(id?: string): void {
+    const { leader } = this
+    // The panes of a split view wait and load together: their place says it once.
+    const answered = id === undefined ? [...leader.heldTabs] : (splitFor(this.store.get(), id)?.tabIds ?? [id]).filter((each) => leader.heldTabs.has(each))
+    for (const each of answered) leader.heldTabs.delete(each)
+    if (answered.length > 0) for (const browser of this.group) browser.sync()
+    if (!leader.wakeOwed) return
+    leader.wakeOwed = false
+    leader.wakeAtLaunch(true)
+  }
+
+  /** The held tabs that were closed or archived go; with the last one, what waited for them is done. */
+  protected forgetHeld(tabIds: ReadonlySet<string>): void {
+    if (this.leader !== this || this.heldTabs.size === 0) return
+    for (const id of this.heldTabs) if (!tabIds.has(id)) this.heldTabs.delete(id)
+    // Not in this sync: the wake makes pages.
+    if (this.heldTabs.size === 0) queueMicrotask(() => this.releaseHeld())
   }
 
   /** Gives a page to every tab of the state that reloads itself and has none, then starts their countdowns. Public for the engine smoke test. */

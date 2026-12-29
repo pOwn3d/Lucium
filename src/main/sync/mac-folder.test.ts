@@ -221,7 +221,9 @@ describe('off by default: nothing is read, written or listed', () => {
     expect(mac.timers.pending.size).toBe(0)
     // On, but the phrase is not given yet.
     mac.folder.forgetPassphrase()
+    expect(mac.folder.isOn()).toBe(false)
     mac.folder.setEnabled(true)
+    expect(mac.folder.isOn()).toBe(true)
     expect((await mac.read()).state).toBe('no-passphrase')
     // On, a phrase, no folder.
     await mac.folder.chooseFolder(async () => null)
@@ -913,6 +915,69 @@ describe('what the page of the settings needs (card 5)', () => {
     await laptop.folder.readNow()
     await desk.folder.readNow()
     expect(desk.folder.view().lastConflicts).toEqual({ count: 1, at: desk.clock })
+  })
+
+  /** Two Macs that gave the tab `t` another title each: the laptop's, the later one, is in force on the desk. */
+  const crossed = async (): Promise<{ desk: Mac; laptop: Mac }> => {
+    const shared = tempDir('lucium-folder-')
+    const seed: Seed = { spaces: [{ id: 's', name: 'S' }], tabs: [{ id: 't', spaceId: 's', url: 'https://example.org/' }] }
+    const desk = new Mac('aaaa', seed, shared)
+    const laptop = new Mac('bbbb', seed, shared)
+    await desk.join({ create: true })
+    await laptop.join({ create: false })
+    await desk.folder.readNow()
+    await laptop.folder.readNow()
+    desk.edit('t', { customTitle: 'on the desk' }, NOW + 1000)
+    laptop.edit('t', { customTitle: 'on the road' }, NOW + 2000)
+    await laptop.folder.readNow()
+    await desk.read(NOW + 3000)
+    return { desk, laptop }
+  }
+
+  it('shows the value that was set aside, and puts it back on both Macs when the person asks', async () => {
+    const { desk, laptop } = await crossed()
+    expect(desk.tab('t')?.customTitle).toBe('on the road')
+    const lines = desk.folder.conflicts()
+    expect(lines).toMatchObject([{ kind: 'tab', entityId: 't', from: 'Mac bbbb', winner: 'remote', kept: { text: 'on the road' }, lost: { text: 'on the desk' } }])
+    desk.clock = NOW + 4000
+    expect(desk.folder.restoreConflict(lines[0]!.id)).toBe(true)
+    expect(desk.tab('t')?.customTitle).toBe('on the desk')
+    expect(desk.folder.view().lastConflicts).toBeNull()
+    await desk.folder.readNow()
+    await laptop.read(NOW + 5000)
+    expect(laptop.tab('t')?.customTitle).toBe('on the desk')
+    expect(desk.folder.restoreConflict(lines[0]!.id)).toBe(false)
+  })
+
+  it('tells nothing of a conflict in a space locked since, of a tab gone since, or once the switch is off, the application locked or the group left', async () => {
+    const { desk } = await crossed()
+    const told = () => desk.folder.conflicts().length
+    const { id } = desk.folder.conflicts()[0]!
+    desk.locked.add('s')
+    expect(told()).toBe(0)
+    expect(desk.folder.restoreConflict(id)).toBe(false)
+    desk.locked.clear()
+    desk.appLocked = true
+    expect(told()).toBe(0)
+    desk.appLocked = false
+    const before = desk.state
+    desk.state = { ...before, tabs: before.tabs.filter((tab) => tab.id !== 't') }
+    expect(told()).toBe(0)
+    desk.state = before
+    expect(told()).toBe(1)
+    desk.folder.setEnabled(false)
+    expect(told()).toBe(0)
+    desk.folder.setEnabled(true)
+    expect(told()).toBe(1)
+    desk.folder.forgetSecret()
+    expect(told()).toBe(0)
+  })
+
+  it('writes no value set aside on the disk of this Mac', async () => {
+    const { desk } = await crossed()
+    const files = readdirSync(desk.data, { recursive: true, withFileTypes: true }).filter((one) => one.isFile())
+    expect(files.length).toBeGreaterThan(0)
+    for (const file of files) expect(readFileSync(join(file.parentPath, file.name), 'utf8'), file.name).not.toContain('on the desk')
   })
 
   it('logs the code of a failed reading it started on its own, never the path', async () => {

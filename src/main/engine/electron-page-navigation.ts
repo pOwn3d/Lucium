@@ -14,6 +14,7 @@ import { physicalKey } from '@shared/keybindings'
 import { isClosedPageUrl } from '@shared/closed-history'
 import type { LoadFailure } from '@shared/dead-tabs'
 import type { CertificateReport } from '@shared/certificate-info'
+import { formAnswers } from './form-answers'
 import { pageCertificate } from './page-certificate'
 import { recordedCertificate } from './certificate-recorder'
 import { ownSessionOf, sharedDebugger } from './own-session'
@@ -123,6 +124,11 @@ export abstract class ElectronPageNavigation extends ElectronPageBase {
     if (isInternalPageUrl(here)) return this.loadURL(here)
     this.leave.intend(() => this.reload())
     this.webContents.reload()
+  }
+  tellFormKept(): boolean {
+    if (this.gone || !this.events.formKept || !formAnswers.has(this.webContents.id)) return false
+    this.events.formKept(this.webContents.navigationHistory.canGoBack() ? () => this.goBack() : null)
+    return true
   }
   navigationEntries(): { entries: Array<{ title: string; url: string }>; index: number } {
     if (!this.gone) return this.readHistory()

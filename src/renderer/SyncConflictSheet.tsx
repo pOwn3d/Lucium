@@ -26,6 +26,15 @@ const Check = () => (
   <SizedIcon name="check" size={14} className="sc-check" />
 )
 
+/** What is in force between two computers: the sentences of the Mac and the iPhone name each by its kind, which says nothing here. */
+const OUTCOME_BETWEEN: Record<SettledConflict['reason'], MessageKey> = {
+  newer: 'sync.folder-conflict-newer',
+  order: 'sync.folder-conflict-newer',
+  'device-id': 'sync.folder-conflict-tie',
+  value: 'sync.folder-conflict-tie',
+  'modification-over-deletion': 'sync-conflict.outcome-kept'
+}
+
 /** « Comparer » opens the line it is on and closes it when it is open: one line at a time. */
 export const nextComparing = (current: string | null, id: string): string | null => (current === id ? null : id)
 
@@ -41,6 +50,8 @@ export interface SyncConflictSheetProps {
    * session like any other, and the host takes the line out of the journal. The sheet itself changes nothing.
    */
   onRestore: (change: SettledChange, id: string) => void
+  /** Between two computers (the folder): the name of the other one for a line. Absent: the Mac and the iPhone, told by their kind. */
+  peerName?: (entry: SettledConflict) => string
   /** The line open on « Comparer » when the sheet opens (the tests open it so). */
   initialComparing?: string
 }
@@ -51,7 +62,7 @@ export interface SyncConflictSheetProps {
  * the possibility to put back the one that lost; a deletion that lost has no two versions to show and offers « Le supprimer partout » instead.
  * The page « Synchronisation » of the settings (card 444) mounts it with the lines of the journal and the host's way of changing the state.
  */
-export function SyncConflictSheet({ entries, now, onClose, onRestore, initialComparing }: SyncConflictSheetProps) {
+export function SyncConflictSheet({ entries, now, onClose, onRestore, peerName, initialComparing }: SyncConflictSheetProps) {
   const [comparing, setComparing] = useState<string | null>(initialComparing ?? null)
   const at = now ?? Date.now()
   const language = getLanguage()
@@ -73,7 +84,7 @@ export function SyncConflictSheet({ entries, now, onClose, onRestore, initialCom
         <ul className="sc-rows">
           {view.rows.map((row) => (
             <li key={row.platform} className={row.kept ? 'kept' : 'lost'}>
-              <span className="sc-device">{t(row.platform === 'mac' ? 'sync-conflict.device-mac' : 'sync-conflict.device-ios')}</span>
+              <span className="sc-device">{peerName === undefined ? t(row.platform === 'mac' ? 'sync-conflict.device-mac' : 'sync-conflict.device-ios') : row.platform === entry.peer ? <bdi>{peerName(entry)}</bdi> : t('sync.folder-conflict-here')}</span>
               <span className="sc-text">{say(row.text)}</span>
               {row.at !== null && <span className="sc-time">{formatWhen(row.at, at, language)}</span>}
             </li>
@@ -81,7 +92,7 @@ export function SyncConflictSheet({ entries, now, onClose, onRestore, initialCom
         </ul>
         <p className="sc-outcome">
           <Check />
-          {say(view.outcome)}
+          {peerName === undefined ? say(view.outcome) : t(OUTCOME_BETWEEN[entry.reason])}
         </p>
         {(view.compare || restore !== null) && (
           <div className="sc-actions">

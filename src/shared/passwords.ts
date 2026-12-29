@@ -294,6 +294,10 @@ export type PasswordRequest =
   | { kind: 'status' }
   | { kind: 'create'; phrase: string }
   | { kind: 'unlock'; phrase: string }
+  /** Opens the vault as it was before its last change, when it no longer opens (password-vault.ts, `unlockPrevious`). */
+  | { kind: 'unlock-previous'; phrase: string }
+  /** Puts a vault that no longer opens aside, deleting nothing, so that a new one can be made. The panel asked for a confirmation first. */
+  | { kind: 'set-aside' }
   | { kind: 'lock' }
   | { kind: 'change-phrase'; current: string; next: string }
   | { kind: 'destroy'; phrase: string }
@@ -365,6 +369,8 @@ export interface CaptureView {
 export interface PasswordsView {
   enabled: boolean
   vault: 'none' | 'locked' | 'unlocked'
+  /** A locked vault has the copy of before its last change beside it. Absent otherwise. */
+  previous?: true
   entries: PasswordRow[]
   page: PagePasswords | null
   capture: CaptureView | null
@@ -402,6 +408,7 @@ export function parsePasswordRequest(raw: unknown): PasswordRequest | null {
     case 'lock':
     case 'fill-active':
     case 'import-csv':
+    case 'set-aside':
     case 'unlock-touch-id':
     case 'touch-id-off':
     case 'contact-get':
@@ -409,6 +416,7 @@ export function parsePasswordRequest(raw: unknown): PasswordRequest | null {
       return only() ? ({ kind: raw['kind'] } as PasswordRequest) : null
     case 'create':
     case 'unlock':
+    case 'unlock-previous':
     case 'destroy':
     case 'export':
     case 'import-export':

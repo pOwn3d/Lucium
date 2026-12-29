@@ -1,6 +1,7 @@
 // A layer of the class ElectronEngine (electron-engine.ts; the order of the layers: docs/architecture.md). The policies of the network and the hooks of
 // webRequest: the blocker, the response policy, the stand-ins, the page guard, WebRTC, the privacy headers, proxies, DNS, cookies, the data of a profile.
 
+import { formAnswers } from './form-answers'
 import { containerFoldersOfProfile, wipeSession, wipeFailure } from './container-store'
 import { containerSessionOf, containerPartition, CONTAINER_DIR_PREFIX } from '@shared/container-id'
 import { randomBytes } from 'node:crypto'
@@ -1283,6 +1284,7 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
     const filter: { urls: string[]; types?: Array<'mainFrame' | 'subFrame'> } =
       forExtensions || signal || cookieCut || refererCut || language ? { urls: ['http://*/*', 'https://*/*', 'ws://*/*', 'wss://*/*'] } : local || onSignIn ? { urls: ['http://*/*', 'https://*/*'] } : { urls: ['http://*/*', 'https://*/*'], types: ['mainFrame', 'subFrame'] }
     ses.webRequest.onBeforeSendHeaders(filter, (details, callback) => {
+      if (details.resourceType === 'mainFrame') formAnswers.requested(details.webContents?.id, details.method)
       // The method of every main-frame request, told before anything else can answer it: the redirect that follows is of this request, and a redirect that follows a POST is never taken over (google-sign-in-agent.ts).
       if (trial !== null && details.resourceType === 'mainFrame') trial.noteRequest(details.webContents?.id, details.method)
       if (local && !this.noteLocalPageRead(details)) return callback({ cancel: true })

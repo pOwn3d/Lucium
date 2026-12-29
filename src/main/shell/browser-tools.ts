@@ -348,11 +348,11 @@ export abstract class BrowserTools extends BrowserMedia {
       case 'forward':
         return page?.goForward()
       case 'reload':
-        return page?.reload()
+        return page?.tellFormKept?.() === true ? undefined : page?.reload()
       case 'new-tab':
         return this.openOverlay({ panel: 'commandbar', mode: 'new', initial: '' })
       case 'close-tab':
-        return this.dispatch(tab.pinned ? { type: 'tab/close', id: tabId } : { type: 'tab/archive', id: tabId })
+        return this.closeByUser({ type: tab.pinned ? 'tab/close' : 'tab/archive', id: tabId })
       case 'reopen-tab':
         if (state.archive.length > 0) this.dispatch({ type: 'archive/restore-last' })
         return

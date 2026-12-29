@@ -328,7 +328,7 @@ describe('a tab left while its video floats in Lucium’s window', () => {
       visible: new Set([first]),
       committed: new Set([first]),
       runtime: { tabs: { [first]: { loading: false, audible: true, muted: false, awake: true } } },
-      leader: { releasePrivateContext: () => undefined, floatingVideo: { floatingTab: () => floating, show: () => void opened.push('show'), release: (id: string) => void opened.push(`release ${id}`) }, autoPip: { allows: () => true, floated: vi.fn(), returning: () => autoSite, closed } },
+      leader: { releasePrivateContext: () => undefined, heldTabs: new Set(), floatingVideo: { floatingTab: () => floating, show: () => void opened.push('show'), release: (id: string) => void opened.push(`release ${id}`) }, autoPip: { allows: () => true, floated: vi.fn(), returning: () => autoSite, closed } },
       floatWatchedVideo: (_id: string, page: { setPictureInPicture(on: boolean, by: string): Promise<boolean> }) => page.setPictureInPicture(true, 'tab-switch'),
       openMediaPlayer: (id: string) => void opened.push(`player ${id}`),
       engine: { activatePage: (id: string) => void opened.push(`activate ${id}`) }

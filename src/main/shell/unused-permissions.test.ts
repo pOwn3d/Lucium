@@ -8,12 +8,13 @@ import { FORGOTTEN_SITES_NAMED, UNUSED_PERMISSIONS_PERIOD_MS, forgottenNotice, g
 const DAY = 86_400_000
 const A = 'https://a.example'
 
-function harness(days: number) {
+function harness(days: number, sure = true) {
   let state = { settings: { ...defaultSettings(), forgetUnusedPermissionsDays: days }, sitePermissions: { [A]: { camera: 'allow' } }, siteVisits: { [A]: 10 } } as unknown as SidebarState
   const listeners = new Set<(s: SidebarState) => void>()
   const store: GateStore = { get: () => state, subscribe: (l) => (listeners.add(l), () => listeners.delete(l)) }
   const clock = { now: 40 * DAY, timers: new Map<number, { run: () => void; ms: number }>(), next: 0 }
   const swept: number[] = []
+  const doubt: Array<() => void> = []
   const told: ForgottenSite[][] = []
   const gates = new FeatureGates(store)
   gateUnusedPermissions(gates, {
@@ -26,10 +27,12 @@ function harness(days: number) {
     },
     clearTimer: (id) => void clock.timers.delete(id as number),
     dispatch: (action) => void swept.push(action.day),
+    whenDateIsSure: (pass) => (doubt.push(pass), sure ? pass() : undefined),
     notify: (forgotten) => void told.push(forgotten)
   })
   return {
     clock,
+    doubt,
     swept,
     told,
     timers: () => [...clock.timers.values()],
@@ -98,5 +101,16 @@ describe('the notice', () => {
     expect(forgottenNotice(some, 30)).toContain('et 1 autre site,')
     expect(forgottenNotice([...some, site(9)], 30)).toContain('et de 2 autres sites')
     expect(forgottenNotice(some, 30)).not.toContain(`s${FORGOTTEN_SITES_NAMED}.example,`)
+  })
+})
+
+describe('a date in doubt', () => {
+  it('takes no answer back, at launch or at a later pass, until the date is said right (clock-watch.ts)', () => {
+    active = harness(30, false)
+    expect(active.swept).toEqual([])
+    active.timers()[0]!.run()
+    expect(active.swept).toEqual([])
+    active.doubt[0]!()
+    expect(active.swept).toHaveLength(1)
   })
 })

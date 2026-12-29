@@ -299,6 +299,8 @@ export interface PageEvents {
   qrCode?(url: string): void
   /** "Désactiver / Activer les gestes de souris sur ce site" chosen in the page's menu. */
   toggleGestureSite?(): void
+  /** The user asked to reload a page that is the answer to a form: it is not sent a second time. `back` returns to the page before, when there is one. */
+  formKept?(back: (() => void) | null): void
   /** "Inspecter l'élément" chosen in the page's menu could not open the tools: the sentence to show the user. Wired by everything that shows a page. */
   /** The developer tools did not open. `retry` opens them again, when the failure can be tried again (the element inspector can). */
   devToolsFailed?(message: string, retry?: () => void): void

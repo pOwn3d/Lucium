@@ -37,6 +37,8 @@ const READINGS: readonly Reading[] = [
   { file: 'src/main/index.ts', code: "if (smoke || demoLaunch.kind === 'refused') app.exit(1)", doc: 'la passe refuse de démarrer' },
   { file: 'src/main/index.ts', code: 'if (!smoke && !demo && !protectedVideosOff()) void installWidevine(', doc: "l'installation de Widevine" },
   { file: 'src/main/index.ts', code: 'const guarded = isBuiltApp() && !smoke && !demo', doc: 'le compte des démarrages inachevés' },
+  { file: 'src/main/index.ts', code: 'if (!smoke && !demo) {\n    const clockWatch', doc: "l'heure de la dernière utilisation" },
+  { file: 'src/main/index.ts', code: 'const holdsPages = tabsAsleep || (lastRun.abnormal && !smoke', doc: "la page à l'écran qui attend un clic après un arrêt brusque" },
   { file: 'src/main/index.ts', code: 'let quitConfirmed = smoke', doc: 'la question avant de quitter' },
   { file: 'src/main/index.ts', code: "if (smoke || demo) app.setPath('downloads',", doc: 'les téléchargements vont dans le dossier de données de la passe' },
   { file: 'src/main/index.ts', code: 'if (!smoke && !demo) {\n    const dataDir', plumbing: 'a throw-away data folder has no kept copy to erase (kept-copies.ts)' },

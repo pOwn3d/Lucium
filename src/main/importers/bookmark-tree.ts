@@ -54,8 +54,7 @@ export const unrecognizedBookmarkImport = (): BookmarkImport => ({ ...emptyBookm
  * `skipped` is what the importer already left out (entries that are neither links nor folders). With an `identity` (what the bookmarks
  * are: the browser and its profile, or the file), the ids are made from it and from where each entry sits, not drawn: importing the same
  * bookmarks again names the same space, folders and tabs the same way, and `import/merge` leaves alone what it already holds. The place is part of the
- * identity: one address in two folders is two bookmarks, so a bookmark that moved to another folder in the browser is a new one on the next import, and the
- * copy already imported stays where it was (import-r22.test.ts). Taking the address alone would merge those two, and bring every bookmark already imported back a second time (their ids carry the folder).
+ * identity: one address in two folders is two bookmarks. A bookmark that moved to another folder in the browser is found again by `followMoved`.
  */
 export function buildBookmarkSpace(ctx: Ctx, look: { name: string; emoji: string; hue: number }, groups: BookmarkGroup[], skipped = 0, identity?: string): BookmarkImport {
   const taken = new Set<string>()
@@ -135,4 +134,39 @@ export function buildBookmarkSpace(ctx: Ctx, look: { name: string; emoji: string
 
   if (tabs.length === 0) return emptyBookmarkImport(left, over, twice)
   return { spaces: [space], tabs, folders, report: { tabs: tabs.length, folders: folders.length, skipped: left, overLimit: over, ...(twice > 0 ? { duplicates: twice } : {}) } }
+}
+
+const addressOf = (tab: Pick<TabItem, 'url' | 'anchorUrl'>): string => {
+  const url = tab.anchorUrl ?? tab.url
+  return URL.canParse(url) ? new URL(url).href : url
+}
+
+/**
+ * The bookmarks read again, where one that only moved to another folder in the browser takes the id of the copy an earlier import brought: it would come in
+ * a second time otherwise (the ids carry the folder). A copy counts for a move when it is in the space of these bookmarks, has the address, and stands for
+ * no bookmark of the file any more; each stands for one link, so an address that is now in two folders still gives a second bookmark. The copy stays
+ * where it is in Lucium. A folder that would come in for moved links only is left out: it would be empty.
+ */
+export function followMoved<T extends Pick<BookmarkImport, 'spaces' | 'tabs' | 'folders'>>(imported: T, known: { tabs: readonly TabItem[]; folders: readonly Pick<Folder, 'id'>[] }): T {
+  const spaces = new Set(imported.spaces.map((space) => space.id))
+  const incoming = new Set(imported.tabs.map((tab) => tab.id))
+  const knownIds = new Set(known.tabs.map((tab) => tab.id))
+  const orphans = new Map<string, string[]>()
+  for (const tab of known.tabs) {
+    if (!spaces.has(tab.spaceId) || !tab.id.startsWith('bm-') || incoming.has(tab.id)) continue
+    const address = addressOf(tab)
+    orphans.set(address, [...(orphans.get(address) ?? []), tab.id])
+  }
+  if (orphans.size === 0) return imported
+  const tabs = imported.tabs.map((tab) => {
+    const copy = knownIds.has(tab.id) ? undefined : orphans.get(addressOf(tab))?.shift()
+    return copy === undefined ? tab : { ...tab, id: copy }
+  })
+  const parents = new Map(imported.folders.map((folder) => [folder.id, folder.parentId]))
+  const needed = new Set(known.folders.map((folder) => folder.id))
+  for (const tab of tabs) {
+    if (knownIds.has(tab.id)) continue
+    for (let id = tab.folderId; id !== undefined && !needed.has(id); id = parents.get(id)) needed.add(id)
+  }
+  return { ...imported, tabs, folders: imported.folders.filter((folder) => needed.has(folder.id)) }
 }

@@ -3,6 +3,7 @@
 
 import { describe, expect, it, vi } from 'vitest'
 import { createInitialState } from '@shared/sidebar'
+import { t } from '@shared/i18n'
 import { onlyTabsOf } from '@shared/window-tabs'
 import { fakeBrowser, methodsOf } from './browser-fake.test-support'
 
@@ -91,6 +92,7 @@ describe('« Annuler » after closing a tab from the task manager', () => {
         namesLockedTarget: () => false,
         blankTabs: { applyFromInterface: (_action: unknown, apply: () => void) => apply() },
         dispatch: (action: Parameters<typeof store.dispatch>[0]) => store.dispatch(action),
+        closeByUser: (action: Parameters<typeof store.dispatch>[0]) => store.dispatch(action),
         notePlace: (id: string): void => void actions.notePlace!.call(browser.self, id),
         restoreInPlace: (id: string): void => void actions.restoreInPlace!.call(browser.self, id),
         dispatchFromInterface: (action: unknown): void => void actions.dispatchFromInterface!.call(browser.self, action)
@@ -164,6 +166,19 @@ describe('the pages with input not sent, asked about at the quit', () => {
     const broken = { probeForSleep: async () => Promise.reject(new Error('gone')) }
     expect(await inGroup([['a', holding(true)], ['b', holding(false)], ['c', broken], ['hidden', holding(true)]])).toEqual(['a.example'])
     vi.restoreAllMocks()
+  })
+
+  it('asks, when a window closes, from one page on and only the pages the user touched; its own private tabs are named in it, and told without their site by the main window', async () => {
+    const group = new Set<unknown>()
+    const page = (unsentInput: boolean, touched?: boolean) => ({ ...holding(unsentInput), ...(touched === undefined ? {} : { touched: () => touched }) })
+    const make = (pages: Array<[string, unknown]>) => fakeBrowser({ store: { get: () => ({ tabs }) }, group, pages: new Map(pages) }).self
+    const main = make([['a', page(true, true)], ['b', page(true, false)], ['hidden', page(true, true)]])
+    const other = make([['c', page(true)]])
+    group.add(main).add(other)
+    const asked = (self: unknown, closing: string) => methods.unsentSites!.call(self, closing) as Promise<string[]> | null
+    expect(await asked(main, 'window')).toEqual(['a.example', 'hidden.example'])
+    expect(await asked(main, 'group')).toEqual(['a.example', t('leave.private-page'), 'c.example'])
+    expect(asked(make([['b', page(true, false)]]), 'window')).toBeNull()
   })
 
   it('is null when fewer than two pages are open', () => {

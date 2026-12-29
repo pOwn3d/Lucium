@@ -225,7 +225,7 @@ describe('leaving the tab of a listed site', () => {
       committed: new Set([first]),
       runtime: { tabs: { [first]: { loading: false, audible: true, muted: false, awake: true } } },
       leader: {
-        releasePrivateContext: () => undefined,
+        releasePrivateContext: () => undefined, heldTabs: new Set(),
         group: new Set([host.fake.self]),
         callWindow: { tab: () => options.out ?? null, show: () => undefined },
         floatingVideo: { floatingTab: () => options.floating ?? null },
@@ -302,7 +302,7 @@ describe('a tab left or chosen while it is in a call', () => {
       visible: new Set([first]),
       committed: new Set([first]),
       runtime: { tabs: { [first]: { loading: false, audible: true, muted: false, awake: true } } },
-      leader: { releasePrivateContext: () => undefined, callWindow: { tab: () => out, show: (focus: boolean) => void done.push(`show ${focus}`) }, autoPip: { allows: () => true, floated: vi.fn(), returning: () => null } },
+      leader: { releasePrivateContext: () => undefined, heldTabs: new Set(), callWindow: { tab: () => out, show: (focus: boolean) => void done.push(`show ${focus}`) }, autoPip: { allows: () => true, floated: vi.fn(), returning: () => null } },
       callChoices: () => [],
       floatWatchedVideo: async () => (done.push('picture'), true),
       openMediaPlayer: () => void done.push('player'),

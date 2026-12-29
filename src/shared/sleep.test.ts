@@ -22,6 +22,7 @@ import {
   sweepLimits,
   tabsToWakeAtLaunch,
   wakesAtLaunch,
+  withHeldTabs,
   withSleepingEntries,
   type PageProbe,
   type SleepBlocker,
@@ -352,6 +353,18 @@ describe('the launch', () => {
     // Nothing missing: the same object (no new snapshot for nothing).
     expect(withSleepingEntries(next, [{ id: 'shown' }, { id: 'behind' }])).toBe(next)
     expect(withSleepingEntries(runtime, [{ id: 'shown' }])).toBe(runtime)
+  })
+})
+
+describe('the mark of a tab whose page waits for the user (withHeldTabs)', () => {
+  it('is on the held tabs only, goes with the hold, and changes nothing otherwise', () => {
+    const asleep = { loading: false, audible: false, muted: false, awake: false }
+    const runtime = { canGoBack: false, canGoForward: false, tabs: { shown: asleep, behind: asleep } } as unknown as RuntimeState
+    const held = withHeldTabs(runtime, new Set(['shown']))
+    expect(held.tabs).toEqual({ shown: { ...asleep, held: true }, behind: asleep })
+    expect(withHeldTabs(held, new Set(['shown']))).toBe(held)
+    expect(withHeldTabs(held, new Set()).tabs).toEqual({ shown: asleep, behind: asleep })
+    expect(withHeldTabs(runtime, new Set())).toBe(runtime)
   })
 })
 

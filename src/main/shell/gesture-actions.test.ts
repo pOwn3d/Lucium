@@ -13,7 +13,7 @@ vi.mock('electron', () => new Proxy({}, { get: () => ({}) }))
 const { Browser } = await import('./browser')
 const shell = methodsOf(Browser.prototype)
 
-function draw(action: GestureChoice) {
+function draw(action: GestureChoice, formKept?: boolean) {
   let n = 0
   const ctx = { now: 1, newId: () => `id${++n}` }
   let state: SidebarState = createInitialState(ctx)
@@ -28,7 +28,7 @@ function draw(action: GestureChoice) {
     store: { get: () => state },
     dispatch: apply,
     visible: new Set([tab.id]),
-    pages: new Map([[tab.id, { reload }]]),
+    pages: new Map([[tab.id, { reload, ...(formKept === undefined ? {} : { tellFormKept: () => formKept }) }]]),
     openOverlay: (request: unknown) => void overlays.push(request),
     runGesture: shell['runGesture']
   })
@@ -41,6 +41,12 @@ describe('a gesture bound to another action', () => {
     const w = draw('close-others')
     expect(w.state().tabs.map((t) => t.id)).toEqual([w.tab.id])
     expect(w.reload).not.toHaveBeenCalled()
+  })
+
+  it('reloads the page, except the answer to a form, which is not sent again', () => {
+    expect(draw('reload').reload).toHaveBeenCalledTimes(1)
+    expect(draw('reload', false).reload).toHaveBeenCalledTimes(1)
+    expect(draw('reload', true).reload).not.toHaveBeenCalled()
   })
 
   it('pins the tab', () => {
