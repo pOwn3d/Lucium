@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { downloadsPopover } from './downloads-popover'
 
@@ -13,12 +11,6 @@ describe('downloadsPopover, sidebar at the right', () => {
 
   it('follows the button of a private window, the first of its row', () => {
     expect(at({ privateWindow: true }).right).toBe(280 - (8 + 15 + 16))
-  })
-
-  it('counts the buttons the footer draws before the downloads', () => {
-    const footer = readFileSync(join(__dirname, '../renderer/Sidebar.tsx'), 'utf8').split('className="footer-tools"')[1]!.split('<FooterDownloads')[0]!
-    expect(footer.match(/className="footer-side/g)).toHaveLength(1)
-    expect(footer).toMatch(/\{!snapshot\.private && \(\s*<button className="footer-side footer-library"/)
   })
 
   it('shrinks with the window down to 280 px, then moves right instead, and never leaves the window', () => {

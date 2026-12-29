@@ -24,7 +24,6 @@ import { displayGrants } from './engine/display-grant'
 import { getWindowManager } from './shell/windows'
 import type { Browser } from './shell/browser'
 import type { SmokeContext } from './smoke'
-import { PERMISSION_ARM_MS } from '@shared/permissions'
 import { noteCheck, openSiteSections, recorderOf, sleep, waiterOf } from './smoke-kit'
 import { anySpace, tabCardProbe } from './smoke-kit'
 
@@ -270,11 +269,11 @@ export async function smokeRuntime(ctx: SmokeContext, check: Check): Promise<voi
     browser.dispatch({ type: 'permission/set', origin, permission: 'display-capture', decision: null })
 
     // ---- "Autoriser" for this time only ----
+    // A document that was refused several times is not asked about any more (tab-answers.ts): the page is loaded again, as a new document.
+    await first.wc.loadURL(`${base}/share`)
     await reset(first.wc)
     await click(first.wc)
     await waitFor(askedPanel)
-    // A yes that comes before the question could be read is not listened to.
-    await sleep(PERMISSION_ARM_MS + 100)
     answer(browser, true, false)
     const once = await settled(first.wc)
     check('share: "Autoriser" this time reaches the picker, and keeps nothing', once === 'AbortError' && reached.length === beforeReached + 2 && remembered() === undefined, `${once} / ${reached.length - beforeReached} / ${JSON.stringify(state().sitePermissions)}`)

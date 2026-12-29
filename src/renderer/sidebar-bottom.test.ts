@@ -150,6 +150,13 @@ describe('the foot of the sidebar (§ 5.5)', () => {
     expect(rule(sidebarCss, '.sidebar .footer-side')).toContain('width: 30px; min-width: 24px; height: 30px')
   })
 
+  it('puts one button before the downloads, and none in a private window: the downloads panel is placed from that count (downloads-popover.ts)', () => {
+    const before = (markup: string): number => markup.slice(markup.indexOf('footer-tools'), markup.indexOf('footer-downloads')).match(/class="footer-side /g)?.length ?? 0
+    // The button of the downloads itself is counted too: the cut is made inside its class.
+    expect(before(footer(createInitialState(ctx)))).toBe(2)
+    expect(before(footer(createInitialState(ctx), { private: true }))).toBe(1)
+  })
+
   it('keeps no history, library, reading list or list of spaces in a private window, which has one space and keeps nothing', () => {
     const markup = footer(createInitialState(ctx), { private: true })
     expect(markup).toContain('footer-downloads')
