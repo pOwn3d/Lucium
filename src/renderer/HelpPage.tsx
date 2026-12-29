@@ -17,7 +17,7 @@ export interface HelpActions {
   copy(index: number): Promise<boolean>
 }
 
-function Spans({ list, actions }: { list: HelpSpan[]; actions: HelpActions }): ReactNode {
+export function Spans({ list, actions }: { list: HelpSpan[]; actions: HelpActions }): ReactNode {
   return list.map((span, i) => {
     if (!('spans' in span)) return span.kind === 'code' ? <code key={i}>{span.text}</code> : span.text
     const inner = <Spans list={span.spans} actions={actions} />
@@ -32,7 +32,7 @@ function Spans({ list, actions }: { list: HelpSpan[]; actions: HelpActions }): R
       else actions.link(span.href)
     }
     return (
-      <a key={i} className={anchor === null ? 'help-out' : undefined} href={web ?? span.href} onClick={follow} onAuxClick={follow}>
+      <a key={i} className={anchor === null ? 'help-out' : undefined} href={web ?? span.href} onClick={follow} onAuxClick={(event) => event.button === 1 && follow(event)}>
         {inner}
       </a>
     )
