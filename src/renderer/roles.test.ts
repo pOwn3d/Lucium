@@ -5,10 +5,8 @@ import { TOKEN_PAIRS, pairRatio, tokenValues, type Scheme } from '@shared/design
 import rolesCss from './roles.css?raw'
 import tokensCss from './tokens.css?raw'
 import pageAnnotate from './page-annotate-command.ts?raw'
-import main from './main.tsx?raw'
-import overlay from './overlay.tsx?raw'
-import settings from './settings.tsx?raw'
 
+const entries = import.meta.glob('./*.tsx', { query: '?raw', import: 'default', eager: true }) as Record<string, string>
 const css = `${tokensCss}\n${rolesCss}`
 const SCHEMES: readonly Scheme[] = ['light', 'dark']
 
@@ -25,8 +23,11 @@ describe('the old names of the tokens with the roles of the handoff', () => {
     for (const hue of [0, 140, 250]) expect(tokenValues(css, { scheme: 'light', hue }).get('--accent')).toMatch(/#3D2BD0/i)
   })
 
-  it('are loaded by the React surfaces and left out of the page annotation bar', () => {
-    for (const entry of [main, overlay, settings]) expect(entry).toContain("import './roles.css'")
+  // A window without it reads the former palette: one name (`--surface`, `--accent`) with two values (UX-56 of the audit).
+  it('are loaded by every React window and left out of the page annotation bar', () => {
+    const windows = Object.entries(entries).filter(([name, source]) => name !== './root.tsx' && /\bmountRoot\(/.test(source))
+    expect(windows.length).toBeGreaterThanOrEqual(13)
+    expect(windows.filter(([, source]) => !source.includes("import './roles.css'")).map(([name]) => name)).toEqual([])
     expect(pageAnnotate).not.toContain('roles.css')
   })
 })

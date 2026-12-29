@@ -81,7 +81,7 @@ export function createOwnWindows({ engine, store, sharedStore, browser, history,
         minHeight: bar ? undefined : 360,
         resizable: !bar,
         show: false,
-        backgroundColor: bar ? '#18171b' : '#17171c',
+        backgroundColor: panelWindowBackground(nativeTheme.shouldUseDarkColors),
         // The window buttons in the middle of the 32 px header the window draws (shared/little-window.ts). Its corners and its shadow are the system's:
         // a window with a title bar takes no radius of its own (`roundedCorners` only switches them off on a frameless one).
         ...platform.windowFrame(LITTLE_TRAFFIC_LIGHTS),

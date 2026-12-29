@@ -390,7 +390,7 @@ Le menu porte le rôle système `window` même quand Lucium y nomme ses fenêtre
 « Réglages », « Téléchargements », « Aide des raccourcis » quittent ce menu : ils sont dans Lucium, Historique et Aide.
 
 ### Aide
-Rechercher (champ du système) · Découvrir Lucium · Prise en main › (Premiers pas, Raccourcis clavier essentiels, Premier lancement…, Régler en quelques questions…, Vous venez d'Arc ?) · Aide des raccourcis ⌘/ · Documentation de Lucium · Nouveautés · ── · Signaler un problème… · Dépannage › (État de Lucium…, Enregistrer une trace, Redémarrer sans extensions, Afficher les données, Copier les infos)
+Rechercher (champ du système) · Découvrir Lucium · Prise en main › (Premiers pas, La fenêtre en 4 repères, Raccourcis clavier essentiels, Premier lancement…, Régler en quelques questions…, Vous venez d'Arc ?) · Aide des raccourcis ⌘/ · Documentation de Lucium · Nouveautés · ── · Signaler un problème… · Dépannage › (État de Lucium…, Enregistrer une trace, Redémarrer sans extensions, Afficher les données, Copier les infos)
 
 ---
 

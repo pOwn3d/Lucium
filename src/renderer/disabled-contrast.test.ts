@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest'
 import { AA_TEXT, contrastRatio } from '@shared/contrast'
 import cookiesCss from './cookies.css?raw'
 import findReplaceCss from './find-replace.css?raw'
-import primitivesCss from './templates/primitives.css?raw'
 import tokensCss from './tokens.css?raw'
 
 /** The light and dark values of the first `light-dark` declaration of `name`. */

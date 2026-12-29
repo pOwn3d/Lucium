@@ -97,7 +97,7 @@ function LittleArc() {
   }, [snapshot, space?.id, space?.name, space?.emoji])
   const full = snapshot?.state.spaces.find((s) => s.id === space?.id)
   const dark = useSystemDark()
-  const appearance = full ? resolveAppearance(full.theme, dark) : 'dark'
+  const appearance = full ? resolveAppearance(full.theme, dark) : dark ? 'dark' : 'light'
   const vars = full ? littleWindowVars(full.theme, appearance) : {}
   // The command bar of the first state, and whatever floats outside the header, read the scheme on the root. Without a space, the application's.
   const rooted = full ? appearance : undefined
@@ -137,7 +137,7 @@ function LittleArc() {
   return (
     // The tokens read the scheme of the element: the header follows the appearance of the space, which the main button (the accent) is drawn with.
     // The component sets it, as for the cards drawn over a page: a stylesheet forces no scheme (stylesheets.test.ts, decision R6b).
-    <div className={['la', appearance === 'light' && 'light', full && 'themed'].filter(Boolean).join(' ')} style={{ ...vars, colorScheme: appearance === 'light' ? 'light' : 'dark' } as CSSProperties}>
+    <div className={full ? 'la themed' : 'la'} style={{ ...vars, colorScheme: appearance === 'light' ? 'light' : 'dark' } as CSSProperties}>
       {state?.rounded && <RoundedBands {...state.rounded} />}
       <header className="la-header" style={{ height: LITTLE_HEADER_HEIGHT }}>
         <div className="la-field" title={state?.url}>

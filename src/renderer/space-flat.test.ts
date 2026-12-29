@@ -37,7 +37,7 @@ describe('the colour of a space, painted flat (§ 18.3)', () => {
 
   it('is what the floating sidebar and the mini window paint, with their own ground until the space gives it', () => {
     expect(background(rule(sidebarCss, '.floating-shell .sidebar'))).toBe('var(--espace, var(--surface-2))')
-    expect(background(rule(littleCss, '.la'))).toBe('var(--espace, linear-gradient(155deg, var(--fixed-282150), var(--fixed-28112d)))')
+    expect(background(rule(littleCss, '.la'))).toBe('var(--espace, var(--fenetre))')
     expect(sidebarCss).not.toContain('--bg-gradient')
     expect(littleCss).not.toContain('--bg-gradient')
   })
