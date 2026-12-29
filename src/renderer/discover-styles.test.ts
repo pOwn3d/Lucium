@@ -12,8 +12,8 @@ const rules = [...code.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((rule) => ({ selec
 const rule = (selector: string) => rules.find((r) => r.selector === selector)
 
 describe('the contours of the controls', () => {
-  it('give the search field, the buttons and the chips the contour text-3, and never line-strong', () => {
-    for (const selector of ['.dv .tk-field', '.dv .tk-btn', '.dv .tk-chip']) {
+  it('give the search field and the chips the contour text-3, and never line-strong', () => {
+    for (const selector of ['.dv .tk-field', '.dv .tk-chip']) {
       const body = rule(selector)?.body ?? ''
       expect(body, selector).toMatch(/border(-color)?:[^;]*var\(--text-3\)/)
       expect(body, selector).not.toContain('--line-strong')
@@ -25,14 +25,13 @@ describe('the contours of the controls', () => {
     expect(using).toEqual(['.dv-card', '.dv-guide', '.dv-step'])
   })
 
-  it('beat the template, whose field has the contour of a control (--ligne-forte) and whose buttons still use line-strong: the panel overrides both for its own controls, on the gradient of the space', () => {
+  it('beat the template, whose field has the contour of a control (--ligne-forte): the panel overrides it for its own, on the gradient of the space', () => {
     expect(primitives).toMatch(/\.tk-field \{[^}]*--ligne-forte/)
     expect(code.indexOf('.dv .tk-field')).toBeGreaterThan(-1)
   })
 
-  it('keep the accent contour of the primary button and none on the quiet close button', () => {
-    expect(rule('.dv .tk-btn.primary')?.body).toContain('var(--accent)')
-    expect(rule('.dv .tk-btn.quiet')?.body).toContain('transparent')
+  it('leave the buttons the look they have everywhere', () => {
+    expect(rules.filter((r) => /\.tk-btn(\.\w+)?$/.test(r.selector) && /border|background|color/.test(r.body)).map((r) => r.selector)).toEqual(['.dv-guide .tk-btn.quiet'])
   })
 })
 

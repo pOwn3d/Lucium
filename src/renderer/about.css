@@ -33,13 +33,7 @@
 .about-link-row span:not(.lu-icon) { flex: 1; min-width: 0; }
 .about-link-row:hover { background: var(--tile); }
 .about-link-row:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: -2px; }
-.about-btn { min-height: var(--target); padding: 0 12px; border: 1px solid var(--line-strong); border-radius: var(--r-s); background: var(--surface); color: var(--text); font-size: var(--t-s); font-weight: var(--w-regular); }
-.about-btn:hover:not(:disabled) { background: var(--tile); }
-.about-btn:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 2px; }
-.about-btn:disabled { opacity: 0.55; }
-.about-btn.primary { border-color: transparent; background: var(--accent); color: var(--on-accent); font-weight: var(--w-semibold); }
-.about-btn.primary:hover:not(:disabled) { background: var(--accent-strong); }
-.about-copy { display: inline-flex; flex: none; align-items: center; gap: 6px; margin-top: 4px; }
+.about-body > .lu-btn { margin-top: 4px; }
 .about-foot { flex: none; padding: 6px 16px; border-top: 1px solid var(--line); text-align: center; }
 .about-company { min-height: var(--target); border: 0; background: transparent; color: var(--text-3); font: inherit; font-size: var(--t-xs); cursor: pointer; }
 .about-company:hover { color: var(--text); }

@@ -13,8 +13,6 @@
   --s-line: var(--line);
   --s-text: var(--text);
   --s-muted: var(--text-3);
-  --s-button: var(--surface-3);
-  --s-button-text: var(--text);
   --s-blue: var(--accent);
   --s-switch: var(--accent);
   --s-thumb: var(--on-accent);
@@ -27,8 +25,8 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 .settings-titlebar { position: relative; display: flex; align-items: center; justify-content: center; padding: 0 16px 0 calc(16px + var(--lights-room, 74px)); border-bottom: 1px solid var(--line); background: var(--surface-2); -webkit-app-region: drag; }
 .settings-title { margin: 0; font-size: var(--t-l); line-height: 18px; font-weight: var(--w-semibold); color: var(--text); pointer-events: none; }
 /* "Fermer", at the right of the title bar: a control of the bar, so it is out of the drag region (a click there would move the window) */
-.settings-close { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); -webkit-app-region: no-drag; display: inline-flex; align-items: center; min-height: var(--target); padding: 0 12px; border: 0; border-radius: 6px; background: var(--s-button); color: var(--s-button-text); font-size: var(--t-m); font-weight: var(--w-semibold); }
-.settings-close:hover { background: color-mix(in srgb, var(--surface-3), var(--text) 8%); }
+.settings-close { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); -webkit-app-region: no-drag; display: inline-flex; align-items: center; min-height: var(--target); padding: 0 12px; border: 0; border-radius: var(--r-moyen); background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--ligne); color: var(--texte); font-size: var(--t-texte); font-weight: var(--g-normal); }
+.settings-close:hover { background-image: linear-gradient(var(--survol), var(--survol)); }
 .settings-close:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 1px; }
 /* The sidebar at the left, 200 px (SPEC § 8.1); the page takes the rest of the width (580 px in a window of 780) */
 .settings-body { display: grid; grid-template-columns: 200px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); min-height: 0; }
@@ -283,27 +281,7 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 .pref-sep { height: 1px; margin: 25px 0 0; background: var(--line); }
 
 /* ---- Controls ---- */
-.settings-window .button {
-  box-sizing: border-box; height: 24px; padding: 0 12px; border-radius: 6px; background: var(--s-button); color: var(--s-button-text);
-  font-size: 13px; line-height: 24px; white-space: nowrap; border: 0;
-}
-.settings-window .button:hover:not(:disabled) { background: color-mix(in srgb, var(--surface-3), var(--text) 8%); }
-.settings-window .button:active:not(:disabled) { background: color-mix(in srgb, var(--surface-3), var(--text) 14%); }
-/* Disabled: no colour and no hover, but the text stays readable (4.5:1 on an opaque ground); the line keeps the shape on a window background. */
-.settings-window .button:disabled { opacity: 1; color: var(--text-2); background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); }
-.settings-window .button.primary { background: var(--s-blue); color: var(--on-accent); }
-.settings-window .button.primary:hover:not(:disabled) { background: var(--accent-strong); }
-/* Without this rule a press from the keyboard takes the grey of `.button:active`, which outweighs `.primary`: its ink on grey. */
-.settings-window .button.primary:active:not(:disabled) { background: var(--accent-strong); }
-.settings-window .button.primary:disabled { background: var(--surface-2); color: var(--text-2); }
-
-.settings-window .button.danger { background: var(--danger); color: var(--sur-danger); font-weight: var(--w-semibold); }
-.settings-window .button.danger:is(:hover, :active):not(:disabled) { background: color-mix(in srgb, var(--danger), var(--text) 12%); }
-.settings-window .button.danger:disabled { background: var(--surface-2); color: var(--text-2); }
-
-.settings-window .button:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
-/* A button of a row of Settings is 28 px high (the designer's size for the refonte); the other windows keep 24. */
-.settings-window .settings-shell :is(.pref-row, .pref-buttons, .security-card) .button { height: 28px; line-height: 28px; }
+.settings-window .button { box-sizing: border-box; height: 28px; padding-block: 0; }
 /* A drop-down (ui/Select.tsx, § 8.3) is as wide as the value it shows, and never narrower than 154px so that the short ones line up; the bound keeps
    the label of the row readable. */
 .settings-window .lu-select.pop .lu-select-btn { min-width: 154px; }
@@ -312,8 +290,7 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 .settings-window input.field::placeholder { color: var(--text-2); }
 .settings-window input.field[aria-invalid='true'] { border-color: var(--s-danger); }
 .settings-window .field.wide { width: 100%; max-width: none; }
-.settings-window .link-button { margin-right: 0; color: var(--accent-text); text-decoration: none; font-size: 12px; }
-.settings-window .link-button:hover { color: var(--accent-strong); text-decoration: underline; }
+.settings-window .link-button { margin-right: 0; }
 .settings-window code { font: 12px ui-monospace, Menlo, monospace; background: var(--tile); padding: 1px 6px; border-radius: 5px; }
 .settings-window .muted { color: var(--text-3); font-size: 12px; }
 
@@ -518,8 +495,6 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 .task-own button:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 2px; }
 .task-state { color: var(--text-2); }
 .task-picked { color: var(--text-2); overflow-wrap: anywhere; }
-.task-actions .button.danger { background-color: var(--danger); box-shadow: none; color: var(--sur-danger); font-weight: var(--w-semibold); }
-.task-actions .button.danger:disabled { background-color: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); color: var(--text-2); }
 .task-actions { display: inline-flex; flex-wrap: wrap; gap: 6px; }
 .task-actions .button { font-size: var(--t-s); white-space: nowrap; }
 .task-group-toggle { white-space: nowrap; }
@@ -575,8 +550,6 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 .pref-inherit { margin-right: 4px; }
 
 .pref-buttons { display: flex; justify-content: space-between; gap: 8px; margin: 11px 0 0; }
-.pref-buttons .button { background: var(--surface-3); color: var(--text); }
-.pref-buttons .button:hover:not(:disabled) { background: color-mix(in srgb, var(--surface-3), var(--text) 8%); }
 .pref-section:has(.with-icons) { margin-bottom: 10px; }
 .pane-links .pref-row { min-height: 36px; }
 .pane-links .pref-row.popup-row { min-height: 43px; }
@@ -678,9 +651,6 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 
 /* The colour of a tab container (Fonctions en option › Vos conteneurs), as the badge of its tabs wears it. */
 .container-dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; box-shadow: 0 0 0 1px var(--line-strong); vertical-align: middle; }
-.pref-row .button.primary.page-index-erase { background: var(--danger); }
-/* It stays red under the pointer and pressed: the rules of `.primary` for these states outweigh the line above. */
-.settings-window .pref-row .button.primary.page-index-erase:is(:hover, :active):not(:disabled) { background: var(--danger); }
 
 /* « Clavier » / « Souris et gestes » at the head of the two subpages. */
 .input-tabs { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2); margin: 0 0 var(--sp-3); }

@@ -18,9 +18,6 @@
    templates) would give back only its soft halo, 1,3 : 1 on the surface. */
 .dv .tk-field:focus { border-color: var(--accent); }
 .dv .tk-field:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 1px; }
-.dv .tk-btn { border-color: var(--text-3); }
-.dv .tk-btn.primary { border-color: var(--accent); }
-.dv .tk-btn.quiet { border-color: transparent; }
 .dv .tk-search .tk-field { height: 36px; font-size: var(--t-l); }
 .dv .tk-search svg { stroke: var(--text-3); }
 

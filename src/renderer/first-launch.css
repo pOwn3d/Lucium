@@ -7,7 +7,6 @@
 .lu-sheet[data-sheet='first-launch'] .lu-sheet-head { min-height: 56px; padding: var(--e-2) var(--e-4) var(--e-2) var(--e-5); }
 .lu-sheet[data-sheet='first-launch'] .lu-sheet-form { padding: var(--e-1) var(--e-5) var(--e-4); }
 .lu-sheet[data-sheet='first-launch'] .lu-sheet-foot { padding-left: var(--e-3); }
-.lu-sheet[data-sheet='first-launch'] .lu-foot-start .lu-btn.text { height: 28px; padding: 0 var(--e-2); color: var(--texte); font-weight: 500; }
 
 .fl-head { display: flex; flex-direction: column; gap: var(--e-1); }
 .fl-step { font-size: var(--t-section); font-weight: var(--g-fort); color: var(--texte); }

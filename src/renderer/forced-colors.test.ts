@@ -71,7 +71,7 @@ const SURFACES: Record<string, { selector: string; does: RegExp }> = {
   'a segment of the gauge of strength that is lit': { selector: ':root .lu-gauge span.on {', does: /background:\s*Highlight/ },
   // The small windows: About, the floating video, the call window, the bars of the drawing on a shared window and on a page, the Extensions page.
   'the edge of the cards of About': { selector: '.about-card', does: EDGE },
-  'the edge of a button of About': { selector: ':root .about-btn {', does: /outline:\s*1px solid ButtonText/ },
+  'the edge of the buttons of a panel and of Settings': { selector: ':root .tk-btn:not(:focus-visible) {', does: /outline:\s*1px solid ButtonText/ },
   'the edge of the bar of the floating video': { selector: '.fv-foot', does: EDGE },
   'the played part of the floating video': { selector: '.fv-progress i', does: /background:\s*Highlight/ },
   // The track of the seek bar is a gradient, which forced colours drop: without an edge only the thumb is left.

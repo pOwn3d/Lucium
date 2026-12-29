@@ -732,7 +732,7 @@ export function PasswordsPanel() {
               <input id="pw-destroy" className="field" type="password" autoComplete="off" aria-label={t('passwords-panel.phrase-du-coffre-pour-le-supprimer')} placeholder={t('passwords-panel.phrase-du-coffre')} value={destroyPhrase} onChange={(e) => setDestroyPhrase(e.target.value)} />
               <div className="row">
                 <button
-                  className="button passwords-danger"
+                  className="button danger"
                   disabled={busy || destroyPhrase === ''}
                   onClick={async () => {
                     const reply = await ask({ kind: 'destroy', phrase: destroyPhrase })

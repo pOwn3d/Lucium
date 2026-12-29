@@ -94,7 +94,6 @@
   .about-card,
   .fv-foot,
   .fv-search { outline: 1px solid CanvasText; outline-offset: -1px; }
-  :root .about-btn,
   body.call-window .cw-ask button { outline: 1px solid ButtonText; outline-offset: -1px; }
   /* The floating video draws its progress and its sliders with fills. floating-video.css loads after this sheet in the build: `:root` adds the weight. */
   .fv-progress { outline: 1px solid CanvasText; }
@@ -122,8 +121,10 @@
   :root .page-annotate-line-2 { background: CanvasText; }
 
   /* Buttons and links that are drawn without an edge. */
-  .settings-window .button { outline: 1px solid ButtonText; outline-offset: -1px; }
-  .settings-window .button:disabled { outline-color: GrayText; color: GrayText; }
+  :root .button:not(:focus-visible),
+  :root .tk-btn:not(:focus-visible) { outline: 1px solid ButtonText; outline-offset: -1px; }
+  :root .button:disabled,
+  :root .tk-btn:disabled { outline-color: GrayText; color: GrayText; }
   :root .link-button.link-button { color: LinkText; text-decoration: underline; }
   :root .link-button.link-button:disabled { color: GrayText; }
 }

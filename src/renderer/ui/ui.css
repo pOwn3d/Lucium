@@ -19,7 +19,7 @@
 
 /* 4.1 Buttons */
 .lu-btn, .lu-icon-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--e-2); flex: none; border: 0; border-radius: var(--r-moyen); background: transparent; color: var(--texte); cursor: pointer; white-space: nowrap; transition: background-color var(--duree-courte) var(--courbe); }
-.lu-btn { height: 28px; padding: 0 var(--e-3); font-weight: 500; }
+.lu-btn { height: 28px; padding: 0 var(--e-3); font-weight: var(--g-normal); }
 .lu-btn.large { height: 32px; padding: 0 14px; }
 .lu-btn.primary { background: var(--accent); color: var(--sur-accent); font-weight: var(--g-fort); }
 .lu-btn.danger { background: var(--danger); color: var(--sur-danger); font-weight: var(--g-fort); }
