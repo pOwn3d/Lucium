@@ -244,6 +244,25 @@ final class DownloadsTests: BrowserCoreTestCase {
         XCTAssertEqual(try Data(contentsOf: downloadsDirectory.appending(path: item.fileName)).count, 200_000)
     }
 
+    /// The data loss of the check of 29 December 2026: the line of a failed download removed the file a later one wrote under the same name.
+    func testRemovingAFailedLineLeavesTheFileDownloadedSinceUnderTheSameName() async throws {
+        try await serve { request in
+            // Both answers name the same file: the first stops early and offers nothing to resume from, the second is whole.
+            .init(headers: ["Content-Type": "application/octet-stream", "Content-Disposition": "attachment; filename=\"report.bin\""],
+                  body: Data(repeating: 65, count: 1_000), announcedLength: request.path == "/cut" ? 100_000 : nil)
+        }
+        let model = await makeDownloadsModel()
+        try startDownload("/cut", in: model)
+        let failed = try await waitForPhase(.failed, in: model)
+        XCTAssertEqual(filesInDownloads(), [])
+        try startDownload("/whole", in: model)
+        _ = try await waitForPhase(.finished, in: model)
+        XCTAssertEqual(filesInDownloads(), ["report.bin"])
+
+        model.downloads.remove(failed.id)
+        XCTAssertEqual(filesInDownloads(), ["report.bin"], "the file of the second download is not the failed line's")
+    }
+
     // MARK: The list
 
     func testRemovingALineKeepsItsFileAndDeletingTheFileRemovesBoth() async throws {

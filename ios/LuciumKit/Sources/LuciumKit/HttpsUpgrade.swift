@@ -126,6 +126,10 @@ public struct HttpsUpgrades: Sendable {
         if let current = pending[page], url != current.http, url != current.https { pending[page] = nil }
     }
 
+    /// The server answered over HTTPS before anything was committed (it asks for a name and a password): the upgrade is over. Neither its timer nor a
+    /// cancelled question may send the page back to http.
+    public mutating func answered(page: String) { pending[page] = nil }
+
     /// The page committed a document: nothing is under way any more.
     public mutating func committed(page: String) { forget(page: page) }
 

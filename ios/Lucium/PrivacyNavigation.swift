@@ -228,6 +228,12 @@ final class PrivacyNavigation: NSObject, WKNavigationDelegate {
 
     func webView(_ webView: WKWebView, respondTo challenge: URLAuthenticationChallenge) async -> (URLSession.AuthChallengeDisposition, URLCredential?) {
         let space = challenge.protectionSpace
+        // A site that asks who is there did answer over HTTPS, whoever then types: HTTPS first stops watching, before the person takes their time.
+        if let tab = tabId(of: webView), !space.isProxy(), AuthChallengeRule.decide(method: space.authenticationMethod, previousFailures: challenge.previousFailureCount) != .system {
+            upgrades.answered(page: tab)
+            timers[tab]?.cancel()
+            timers[tab] = nil
+        }
         switch AuthChallengeRule.decide(method: space.authenticationMethod, previousFailures: challenge.previousFailureCount) {
         case .system: return (.performDefaultHandling, nil)
         case .giveUp: return (.performDefaultHandling, nil)
