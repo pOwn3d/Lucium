@@ -107,6 +107,9 @@ extraResources:
   # The two lists of safe browsing (main/safe-lists.ts reads them from here): packed hashes of public lists, renewed with each version, sources in SOURCES.json.
   - from: resources/safe-browsing
     to: safe-browsing
+  # The HSTS preload list of Chromium (main/hsts-preload.ts reads it from here), renewed with each version, its licence and commit beside it.
+  - from: resources/hsts-preload
+    to: hsts-preload
   # The translation engine and the French and English models (scripts/translation-models.cjs): fetched and checked by before-pack, the same on the three systems.
   - from: out-models/translation
     to: translation
