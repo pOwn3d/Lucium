@@ -388,3 +388,13 @@ describe('the protection a profile began with', () => {
     expect(allModifiedKeys(reset.settings)).toEqual([])
   })
 })
+
+describe('« Rétablir » and the protected videos', () => {
+  it('never switches on, or off, what was asked at the first launch', () => {
+    for (const protectedVideos of [false, true]) {
+      const settings = { ...defaultSettings(), protectedVideos }
+      expect(allModifiedKeys(settings)).not.toContain('protectedVideos')
+      expect(resetPlanOf(['protectedVideos'], settings)).toBeNull()
+    }
+  })
+})
