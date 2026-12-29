@@ -25,13 +25,13 @@ let counter = 0
 const ctx: Ctx = { now: 0, newId: () => `id${++counter}` }
 
 describe('the options', () => {
-  it('are all on for a new profile (the protection « Renforcée »): HTTPS first, the signal, and the tracking parameters off the addresses opened and copied', () => {
+  it('are all on for a new profile (the protection « Renforcée »): HTTPS first, the signal, the third-party cookies cut, and the tracking parameters off the addresses opened and copied', () => {
     const settings = defaultSettings()
     expect(settings.httpsUpgrade).toBe(true)
     expect(settings.sendGpc).toBe(true)
     expect(settings.stripTrackingParams).toBe(true)
     expect(settings.stripCopiedLinks).toBe(true)
-    expect(privacyOptionsOf(settings)).toEqual({ httpsUpgrade: true, globalPrivacyControl: true, stripTrackingParams: true, blockThirdPartyCookies: false, thirdPartyCookieExceptions: [], unwrapRedirects: false, unwrapExceptions: [], trimReferer: false, httpsOnly: false, httpsOnlyExceptions: [] })
+    expect(privacyOptionsOf(settings)).toEqual({ httpsUpgrade: true, globalPrivacyControl: true, stripTrackingParams: true, blockThirdPartyCookies: true, thirdPartyCookieExceptions: [], unwrapRedirects: false, unwrapExceptions: [], trimReferer: false, httpsOnly: false, httpsOnlyExceptions: [] })
     expect(anyPrivacy(NO_PRIVACY)).toBe(false)
   })
 
@@ -71,7 +71,7 @@ describe('the options', () => {
   it('are kept by the reducer and cleaned there', () => {
     const state = createInitialState(ctx)
     const on = reduce(state, { type: 'settings/update', patch: { httpsUpgrade: true, sendGpc: true, stripTrackingParams: false } }, ctx)
-    expect(privacyOptionsOf(on.settings)).toEqual({ httpsUpgrade: true, globalPrivacyControl: true, stripTrackingParams: false, blockThirdPartyCookies: false, thirdPartyCookieExceptions: [], unwrapRedirects: false, unwrapExceptions: [], trimReferer: false, httpsOnly: false, httpsOnlyExceptions: [] })
+    expect(privacyOptionsOf(on.settings)).toEqual({ httpsUpgrade: true, globalPrivacyControl: true, stripTrackingParams: false, blockThirdPartyCookies: true, thirdPartyCookieExceptions: [], unwrapRedirects: false, unwrapExceptions: [], trimReferer: false, httpsOnly: false, httpsOnlyExceptions: [] })
     const damaged = reduce(state, { type: 'settings/update', patch: { stripTrackingParams: 'x' as unknown as boolean } }, ctx)
     expect(damaged.settings.stripTrackingParams).toBe(false)
   })

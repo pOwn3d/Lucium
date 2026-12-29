@@ -277,8 +277,10 @@ export interface Settings {
   fingerprintGenericLocale: boolean
   /** Sites (host and subdomains) where the fingerprint protection is left off, because it broke them. */
   fingerprintExceptions: string[]
-  /** Third-party cookies are neither sent nor kept (see third-party-cookies.ts). Off by default: some sign-ins and embedded services need them. */
+  /** Third-party cookies are neither sent nor kept (see third-party-cookies.ts). On for a new profile, off for one made before; some sign-ins and embedded services need them, and their site is then excepted. */
   blockThirdPartyCookies: boolean
+  /** What « modified » and « Rétablir » compare `blockThirdPartyCookies` with: « accept » for a profile made before it was on by default. Never written by the interface. */
+  thirdPartyCookieBaseline: 'block' | 'accept'
   /** Sites (host and subdomains) where third-party cookies are let through, because blocking them broke the site. */
   thirdPartyCookieExceptions: string[]
   /** A link through a tracking redirector (l.facebook.com, google.com/url…) or an AMP viewer opens the address it leads to, locally (see redirect-bypass.ts). Off by default: it changes where a click goes. */
@@ -462,7 +464,7 @@ export interface Settings {
   /** Remove those same parameters (the fixed list of privacy.ts) from the addresses copied to the clipboard: Copy URL, the menus, "Copier le lien". Off: the address is copied as it is. */
   stripCopiedLinks: boolean
   /**
-   * The protection the profile began with, which the Settings compare the four settings of « Renforcée » with (the « modified » mark, « Rétablir », « Tout
+   * The protection the profile began with, which the Settings compare the five settings of « Renforcée » with (the « modified » mark, « Rétablir », « Tout
    * rétablir »): « standard » for a profile that existed before « Renforcée » became the default (it keeps the default it had, so nothing marks its
    * protection as changed), « renforcee » for a profile made since. A file that does not name it is an earlier profile's. It is set when the profile is made or
    * its file first read, and never changes after that: not by the interface (ipc-policy.ts), nor by a reset (settings-catalog.ts `KEPT_ON_RESET`).

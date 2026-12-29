@@ -342,13 +342,15 @@ describe('« Rétablir » and the notice about the size of the panels', () => {
 })
 
 describe('the protection a profile began with', () => {
-  const PROTECTION = ['blockCookieBanners', 'sendGpc', 'stripTrackingParams', 'stripCopiedLinks'] as const
+  const PROTECTION = ['blockCookieBanners', 'sendGpc', 'stripTrackingParams', 'stripCopiedLinks', 'blockThirdPartyCookies'] as const
   // A profile made before « Renforcée » (its file names no baseline: sidebar-state.ts), and one made since, each at the protection it began with.
   const earlier = { ...defaultSettings(), ...PROTECTION_OF_EARLIER_PROFILES, refuseCookieBanners: false, protectionBaseline: 'standard' } as Settings
   const since = defaultSettings()
+  // One made at « Renforcée » up to 1.1.30, when that level let the third-party cookies through.
+  const between = { ...defaultSettings(), blockThirdPartyCookies: false, thirdPartyCookieBaseline: 'accept' } as Settings
 
   it('marks nothing on a profile at the protection it began with, whichever it began with: not the category, not the sum, not a reset', () => {
-    for (const settings of [earlier, since]) {
+    for (const settings of [earlier, between, since]) {
       expect(allModifiedKeys(settings), settings.protectionBaseline).toEqual([])
       expect(categoryResetPlan('protection', settings), settings.protectionBaseline).toBeNull()
       for (const key of PROTECTION) expect(isModified(settings, key), `${settings.protectionBaseline} ${key}`).toBe(false)
@@ -370,7 +372,7 @@ describe('the protection a profile began with', () => {
     expect(resetPlanOf(allModifiedKeys(switchedOn), switchedOn)?.patch).toEqual({ blockCookieBanners: false, sendGpc: false })
 
     const standardChosen = { ...since, ...PROTECTION_OF_EARLIER_PROFILES } as Settings
-    expect(modifiedKeys('protection', standardChosen)).toEqual([...PROTECTION])
+    expect([...modifiedKeys('protection', standardChosen)].sort()).toEqual([...PROTECTION].sort())
     expect(categoryResetPlan('protection', standardChosen)?.patch).toEqual(PROTECTION_OF_NEW_PROFILES)
     expect(resetPlanOf(allModifiedKeys(standardChosen), standardChosen)?.patch).toEqual(PROTECTION_OF_NEW_PROFILES)
   })

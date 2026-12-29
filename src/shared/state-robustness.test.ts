@@ -628,6 +628,7 @@ const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
   unwrapRedirects: bool,
   unwrapExceptions: hostList(200),
   safeBrowsing: bool,
+  thirdPartyCookieBaseline: (v) => v === 'block' || v === 'accept',
   safeBrowsingBaseline: (v) => v === 'on' || v === 'off',
   safeBrowsingExceptions: hostList(200),
   blockPings: bool,
@@ -1323,6 +1324,7 @@ describe('a state written by an older build', () => {
       cookieBannerBaseline: 'hide',
       safeBrowsing: false,
       safeBrowsingBaseline: 'off',
+      thirdPartyCookieBaseline: 'accept',
       protectionBaseline: PROTECTION_BASELINE_OF_EARLIER_PROFILES,
       searchUrlTemplate: 'https://www.google.com/search?q=%s',
       siteSearches: [{ keyword: 'yt', name: 'YouTube', url: 'https://www.youtube.com/results?search_query=%s' }],
@@ -1335,7 +1337,7 @@ describe('a state written by an older build', () => {
       extensionPaths: ['/Users/moi/extensions/une']
     })
     // The recent fields, one by one, so that a default that is silently missing is named.
-    for (const key of ['webStoreInstall', 'webStoreUpdates', 'sleepMode', 'sleepExcludedHosts', 'sleepSkipAudible', 'siteDataTypes', 'siteDataHttp', 'siteDataAnimation', 'siteZoom', 'blockExceptions', 'blockMode', 'blockModeSites', 'disabledFilterLists', 'developerHosts', 'pageFont', 'pageFontExceptions', 'usedProfiles', 'restoreWindows', 'chromeNativeHosts', 'profileNames', 'keyBindings', 'appIcon', 'updateFeedUrl', 'updateChannel', 'updateNotices', 'softwareNoticeMuted', 'resolveFavicons', 'autoplayPolicy', 'spellCheck', 'siteAutoplay', 'autoplayPerSite', 'siteDataClearOnCloseEnabled', 'siteDataClearOnClose', 'siteDataClearOnQuit', 'customFilterListsEnabled', 'customFilterLists', 'qrCode', 'autoScroll', 'scrollSync', 'rememberScroll', 'blockThirdPartyCookies', 'thirdPartyCookieExceptions', 'unwrapRedirects', 'unwrapExceptions', 'safeBrowsingExceptions', 'blockPings', 'trimReferer', 'httpsOnly', 'httpsOnlyExceptions', 'mouseGestures', 'mouseGestureExcludedHosts', 'pageIndexExcludedHosts', 'pageIndexOffSpaces', 'pageWatch', 'pageWatches', 'readAloud', 'batterySaver', 'downloadPause', 'downloadAskWhere', 'offerRecentFiles', 'openWithMemory', 'openWithApps', 'openUnsaved', 'pdfWithSource', 'useReadLaterFolders', 'readLaterOfflineCopy', 'vimKeys', 'vimKeysExcludedHosts', 'tabGroupFolders', 'omniboxKeywords', 'blockScriptlets', 'reduceFingerprint', 'fingerprintStrict', 'fingerprintGenericLocale', 'fingerprintExceptions'] as const) {
+    for (const key of ['webStoreInstall', 'webStoreUpdates', 'sleepMode', 'sleepExcludedHosts', 'sleepSkipAudible', 'siteDataTypes', 'siteDataHttp', 'siteDataAnimation', 'siteZoom', 'blockExceptions', 'blockMode', 'blockModeSites', 'disabledFilterLists', 'developerHosts', 'pageFont', 'pageFontExceptions', 'usedProfiles', 'restoreWindows', 'chromeNativeHosts', 'profileNames', 'keyBindings', 'appIcon', 'updateFeedUrl', 'updateChannel', 'updateNotices', 'softwareNoticeMuted', 'resolveFavicons', 'autoplayPolicy', 'spellCheck', 'siteAutoplay', 'autoplayPerSite', 'siteDataClearOnCloseEnabled', 'siteDataClearOnClose', 'siteDataClearOnQuit', 'customFilterListsEnabled', 'customFilterLists', 'qrCode', 'autoScroll', 'scrollSync', 'rememberScroll', 'thirdPartyCookieExceptions', 'unwrapRedirects', 'unwrapExceptions', 'safeBrowsingExceptions', 'blockPings', 'trimReferer', 'httpsOnly', 'httpsOnlyExceptions', 'mouseGestures', 'mouseGestureExcludedHosts', 'pageIndexExcludedHosts', 'pageIndexOffSpaces', 'pageWatch', 'pageWatches', 'readAloud', 'batterySaver', 'downloadPause', 'downloadAskWhere', 'offerRecentFiles', 'openWithMemory', 'openWithApps', 'openUnsaved', 'pdfWithSource', 'useReadLaterFolders', 'readLaterOfflineCopy', 'vimKeys', 'vimKeysExcludedHosts', 'tabGroupFolders', 'omniboxKeywords', 'blockScriptlets', 'reduceFingerprint', 'fingerprintStrict', 'fingerprintGenericLocale', 'fingerprintExceptions'] as const) {
       expect(settings[key], key).toEqual(defaults[key])
     }
     expect(settings.siteDataTypes).toEqual(SITE_DATA_TYPES.filter((type) => type !== 'history'))
@@ -1351,8 +1353,8 @@ describe('a state written by an older build', () => {
     expect([settings.siteAutoplay, settings.siteDataClearOnClose, settings.siteDataClearOnQuit, settings.customFilterLists]).toEqual([{}, [], false, []])
     // The extended blocking and the fingerprint protection ask for a page to be changed: a file from before them has both off.
     expect([settings.blockScriptlets, settings.reduceFingerprint, settings.fingerprintStrict, settings.fingerprintGenericLocale, settings.fingerprintExceptions]).toEqual([false, false, false, false, []])
-    // Third-party cookies are cut only when asked: a file from before the option lets them through.
-    expect([settings.blockThirdPartyCookies, settings.thirdPartyCookieExceptions]).toEqual([false, []])
+    // Third-party cookies are cut for a new profile only: a file from before the option lets them through.
+    expect([settings.blockThirdPartyCookies, settings.thirdPartyCookieBaseline, settings.thirdPartyCookieExceptions]).toEqual([false, 'accept', []])
     // Links are unwrapped only when asked, for every site.
     expect([settings.unwrapRedirects, settings.unwrapExceptions]).toEqual([false, []])
     // Safe browsing is on for a new profile only: a file from before keeps it off.
@@ -1485,7 +1487,7 @@ describe('every setting, given a value that does not fit', () => {
         // A protection of « Renforcée » of the wrong kind is off, as it was before that default: a damaged value never switches one on. The baseline
         // they are compared with is the earlier profile's then, never the one of a new profile.
         if (kindOf(bad) !== kindOf(defaults[key])) {
-          const earlier = { ...PROTECTION_OF_EARLIER_PROFILES, refuseCookieBanners: false, cookieBannerBaseline: 'hide', safeBrowsingBaseline: 'off', protectionBaseline: PROTECTION_BASELINE_OF_EARLIER_PROFILES } as Partial<Settings>
+          const earlier = { ...PROTECTION_OF_EARLIER_PROFILES, refuseCookieBanners: false, cookieBannerBaseline: 'hide', thirdPartyCookieBaseline: 'accept', safeBrowsingBaseline: 'off', protectionBaseline: PROTECTION_BASELINE_OF_EARLIER_PROFILES } as Partial<Settings>
           expect(out[key], `${key} = ${name}`).toEqual(Object.hasOwn(earlier, key) ? earlier[key] : defaults[key])
         }
         // The other settings are not touched by the bad one.
@@ -1499,10 +1501,10 @@ describe('every setting, given a value that does not fit', () => {
       const out = norm({ ...clone(base), settings: bad }).settings
       // Whatever the file holds under `settings`, it is the file of an existing profile: the protection it does not name is the one of an existing
       // profile, never the « Renforcée » of a new one (a first launch reads no file).
-      expect(out, name).toStrictEqual({ ...defaults, ...PROTECTION_OF_EARLIER_PROFILES, refuseCookieBanners: false, cookieBannerBaseline: 'hide', safeBrowsing: false, safeBrowsingBaseline: 'off', protectionBaseline: PROTECTION_BASELINE_OF_EARLIER_PROFILES })
+      expect(out, name).toStrictEqual({ ...defaults, ...PROTECTION_OF_EARLIER_PROFILES, refuseCookieBanners: false, cookieBannerBaseline: 'hide', thirdPartyCookieBaseline: 'accept', safeBrowsing: false, safeBrowsingBaseline: 'off', protectionBaseline: PROTECTION_BASELINE_OF_EARLIER_PROFILES })
     }
     const { settings: _gone, ...withoutSettings } = clone(base)
-    expect(norm(withoutSettings).settings).toStrictEqual({ ...defaults, ...PROTECTION_OF_EARLIER_PROFILES, refuseCookieBanners: false, cookieBannerBaseline: 'hide', safeBrowsing: false, safeBrowsingBaseline: 'off', protectionBaseline: PROTECTION_BASELINE_OF_EARLIER_PROFILES })
+    expect(norm(withoutSettings).settings).toStrictEqual({ ...defaults, ...PROTECTION_OF_EARLIER_PROFILES, refuseCookieBanners: false, cookieBannerBaseline: 'hide', thirdPartyCookieBaseline: 'accept', safeBrowsing: false, safeBrowsingBaseline: 'off', protectionBaseline: PROTECTION_BASELINE_OF_EARLIER_PROFILES })
     expect(keysOf(norm({ ...clone(base), settings: 'abc' }).settings)).not.toContain('0')
   })
 
@@ -2201,6 +2203,26 @@ describe('what reaches the state by other doors than the file', () => {
     const off = norm({ ...clone(rich()), settings: { ...rich().settings, safeBrowsing: false, safeBrowsingBaseline: 'on' } }).settings
     expect([off.safeBrowsing, referenceSettings(off).safeBrowsing]).toEqual([false, true])
     expect(clampSettings({ ...rich().settings, safeBrowsingBaseline: 'yes' as never }).safeBrowsingBaseline).toBe('off')
+  })
+
+  it('third-party cookies are blocked for a new profile only: an existing one keeps its setting and its exceptions, and a reset gives it back what it began with', () => {
+    const fresh = defaultSettings()
+    expect([fresh.blockThirdPartyCookies, fresh.thirdPartyCookieBaseline, fresh.protectionBaseline]).toEqual([true, 'block', 'renforcee'])
+    expect(referenceSettings(fresh).blockThirdPartyCookies).toBe(true)
+    // A profile that began at « Renforcée » up to 1.1.30, when that level let them through: what it saved is what it has, and « accepted » is not a change of its own.
+    const { thirdPartyCookieBaseline: _gone, ...saved } = { ...rich().settings, protectionBaseline: 'renforcee', thirdPartyCookieExceptions: ['shop.example'] }
+    for (const chosen of [false, true]) {
+      const settings = norm({ ...clone(rich()), settings: { ...saved, blockThirdPartyCookies: chosen } as never }).settings
+      expect([settings.blockThirdPartyCookies, settings.thirdPartyCookieBaseline, settings.thirdPartyCookieExceptions]).toEqual([chosen, 'accept', ['shop.example']])
+      expect(referenceSettings(settings)).toMatchObject({ blockThirdPartyCookies: false, sendGpc: true })
+    }
+    // A file that names neither: the profile is older than the switch.
+    const { blockThirdPartyCookies: _none, ...older } = saved
+    expect(norm({ ...clone(rich()), settings: older as never }).settings.blockThirdPartyCookies).toBe(false)
+    // A new profile that let them through stays so, and a reset blocks them again.
+    const off = norm({ ...clone(rich()), settings: { ...rich().settings, protectionBaseline: 'renforcee', blockThirdPartyCookies: false, thirdPartyCookieBaseline: 'block' } }).settings
+    expect([off.blockThirdPartyCookies, referenceSettings(off).blockThirdPartyCookies]).toEqual([false, true])
+    expect(clampSettings({ ...rich().settings, thirdPartyCookieBaseline: 'yes' as never }).thirdPartyCookieBaseline).toBe('accept')
   })
 
   it('a restore keeps this installation\'s update switches: a file from elsewhere decides nothing on its own about the look for updates', () => {
