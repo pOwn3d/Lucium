@@ -84,9 +84,11 @@ export const ICON_REDIRECTS_MAX = 3
  * window shows, where a click would open them. A private tab and a tab in a container are never owners: their icon is handed over as data by
  * their own session (engine/ephemeral-scope.ts), and nothing of them is asked with the cookies of the profile.
  * `states` are the views of the windows; the first is the main one.
+ * With `only`, the owner inside that profile: who of it shows the icon, a bookmark or a page read later (shown in every profile) counting for it.
  */
-export function siteIconOwner(iconUrl: string, states: readonly SidebarState[]): SiteIconOwner | null {
-  const owned = (profileId: string, pageUrl: string): SiteIconOwner | null => (PROFILE_ID.test(profileId) && mayStandFor(iconUrl, pageUrl) ? { profileId, pageUrl } : null)
+export function siteIconOwner(iconUrl: string, states: readonly SidebarState[], only?: string): SiteIconOwner | null {
+  const owned = (profileId: string, pageUrl: string): SiteIconOwner | null =>
+    (only === undefined || profileId === only) && PROFILE_ID.test(profileId) && mayStandFor(iconUrl, pageUrl) ? { profileId, pageUrl } : null
   for (const state of states) {
     for (const tab of state.tabs) {
       if (tab.faviconUrl !== iconUrl || tab.private === true || tab.container !== undefined) continue
@@ -101,7 +103,7 @@ export function siteIconOwner(iconUrl: string, states: readonly SidebarState[]):
     const owner = owned(favorite.profileId ?? 'default', favorite.url)
     if (owner) return owner
   }
-  const shown = profileOfSpace(first, first.activeSpaceId)
+  const shown = only ?? profileOfSpace(first, first.activeSpaceId)
   for (const item of [...first.readLater, ...first.bookmarks]) {
     if (item.faviconUrl !== iconUrl) continue
     const owner = owned(shown, item.url)

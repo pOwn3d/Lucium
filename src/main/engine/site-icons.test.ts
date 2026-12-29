@@ -7,7 +7,9 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { FAVICON_FILE_MAX } from '@shared/favicon'
-import { iconSource, type SiteIconOwner } from '@shared/site-icon'
+import type { SidebarState } from '@shared/model'
+import { createInitialState } from '@shared/sidebar'
+import { iconSource, siteIconOwner, type SiteIconOwner } from '@shared/site-icon'
 import { SiteIconStore } from './site-icon-store'
 import { SiteIconCopies, type SiteIconDeps, type SiteIconLimits } from './site-icons'
 
@@ -42,7 +44,7 @@ interface Asked {
   url: string
 }
 
-function world(options: { askAgain?: () => void; answers?: (url: string) => Response | Promise<Response>; blocked?: (iconUrl: string, pageUrl: string) => boolean; owner?: (iconUrl: string) => SiteIconOwner | null; limits?: Partial<SiteIconLimits>; disk?: SiteIconDeps['disk'] } = {}) {
+function world(options: { askAgain?: () => void; answers?: (url: string) => Response | Promise<Response>; blocked?: (iconUrl: string, pageUrl: string) => boolean; owner?: SiteIconDeps['owner']; limits?: Partial<SiteIconLimits>; disk?: SiteIconDeps['disk'] } = {}) {
   const asked: Asked[] = []
   const warnings: string[] = []
   const credentials: string[] = []
@@ -607,7 +609,7 @@ describe('the copies kept from one run to the next', () => {
     const disk = new SiteIconStore({ storageOf: (id) => join(root, id), shown: () => true, warn: () => undefined })
     const bytes = PNG
     const icon = (host: string, savedAt = 1000) => ({ address: `https://${host}/i.png`, pageHost: host, savedAt, bytes })
-    // Shown on its own page; named by the state, but for another page than the one the copy remembers; named by nothing; and recent.
+    // Shown on its own page; shown by another page than the one the copy remembers; named by nothing; and recent.
     for (const copy of [icon('shown.example'), { ...icon('cdn.example'), pageHost: 'visited.example' }, icon('closed.example'), icon('recent.example', 5000)]) await disk.write('travail', copy)
     const owner = (url: string): SiteIconOwner | null => {
       if (url === 'https://shown.example/i.png') return { profileId: 'travail', pageUrl: 'https://shown.example/page' }
@@ -616,9 +618,35 @@ describe('the copies kept from one run to the next', () => {
     const left = async (): Promise<boolean[]> => Promise.all(['shown', 'cdn', 'closed', 'recent'].map(async (name) => (await disk.read('travail', `https://${name}.example/i.png`)) !== null))
     const { copies } = world({ disk, owner })
     await copies.forgetHistory('travail', 2000)
-    expect(await left()).toEqual([true, false, false, true])
+    expect(await left()).toEqual([true, true, false, true])
     await copies.forgetHistory('travail')
-    expect(await left()).toEqual([true, false, false, false])
+    expect(await left()).toEqual([true, true, false, false])
+    expect((await disk.read('travail', 'https://cdn.example/i.png'))?.pageHost).toBe('kept.example')
+  })
+
+  it('stays while anything of the profile shows it, on whatever host, under the host of what shows it', async () => {
+    const { disk } = runs()
+    const CDN = 'https://cdn.example/i.png'
+    const SHOP = 'https://www.shop.example/i.png'
+    const OTHER = 'https://other.example/i.png'
+    const BOOKMARKED = 'https://read.example/i.png'
+    const copy = (address: string, pageHost: string) => ({ address, pageHost, savedAt: 1000, bytes: PNG })
+    // A shared CDN icon copied on the second favourite; a favourite whose page redirected to www; an icon only another profile shows, on the same host; a bookmark, which has no profile.
+    for (const saved of [copy(CDN, 'two.example'), copy(SHOP, 'www.shop.example'), copy(OTHER, 'other.example'), copy(BOOKMARKED, 'gone.example')]) await disk.write('travail', saved)
+    let ids = 0
+    const state = createInitialState({ now: 0, newId: () => `id-${++ids}` })
+    const favourite = (id: string, url: string, faviconUrl: string, profileId: string) => ({ id, url, title: id, faviconUrl, profileId })
+    const shown: SidebarState = {
+      ...state,
+      favorites: [favourite('one', 'https://one.example/', CDN, 'travail'), favourite('two', 'https://two.example/', CDN, 'travail'), favourite('shop', 'https://shop.example/', SHOP, 'travail'), favourite('other', 'https://other.example/', OTHER, 'perso')],
+      bookmarks: [{ id: 'b', url: 'https://read.example/page', title: 'b', faviconUrl: BOOKMARKED, tags: [], addedAt: 0 }]
+    }
+    const { copies } = world({ disk, owner: (iconUrl, profileId) => siteIconOwner(iconUrl, [shown], profileId) })
+    await copies.forgetHistory('travail')
+    const hosts = await Promise.all([CDN, SHOP, OTHER, BOOKMARKED].map(async (address) => (await disk.read('travail', address))?.pageHost))
+    // The names of two.example and www.shop.example, visited and now forgotten, are no longer in the files.
+    expect(hosts).toEqual(['one.example', 'shop.example', undefined, 'read.example'])
+    expect((await disk.read('travail', CDN))?.bytes).toEqual(Buffer.from(PNG))
   })
 
   it('that a download under way at the erasure of the history brings back is not written', async () => {

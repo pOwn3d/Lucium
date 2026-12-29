@@ -190,7 +190,7 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
   }
 
   /** Who the state says shows an icon (`setSiteIconOwners`); null until the shell said. */
-  private siteIconOwners: ((iconUrl: string) => SiteIconOwner | null) | null = null
+  private siteIconOwners: ((iconUrl: string, profileId?: string) => SiteIconOwner | null) | null = null
 
   /**
    * The copies of the icons of sites the interface draws. An icon is downloaded through the session of the profile that shows it: the request has
@@ -208,7 +208,7 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
     return {
       fetch: (profileId, url, signal, credentials, cacheOnly) => this.fetchSiteIcon(profileId, url, signal, credentials, cacheOnly),
       blocked: (iconUrl, pageUrl) => this.siteIconBlocked(iconUrl, pageUrl),
-      owner: (iconUrl) => this.siteIconOwners?.(iconUrl) ?? null,
+      owner: (iconUrl, profileId) => this.siteIconOwners?.(iconUrl, profileId) ?? null,
       warn: (line) => console.warn(line),
       disk: new SiteIconStore({
         storageOf: (profileId) => session.fromPartition(profilePartition(profileId, 'keeping an icon')).getStoragePath(),
@@ -239,7 +239,7 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
     return this.requestBlocker !== null && this.requestBlocker({ url: iconUrl, resourceType: 'image', pageUrl, pageId: null, documentUrl: pageUrl, method: 'GET' }) !== false
   }
 
-  setSiteIconOwners(find: ((iconUrl: string) => SiteIconOwner | null) | null): void {
+  setSiteIconOwners(find: ((iconUrl: string, profileId?: string) => SiteIconOwner | null) | null): void {
     this.siteIconOwners = find
   }
 

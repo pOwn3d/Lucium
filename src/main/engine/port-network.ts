@@ -66,7 +66,7 @@ export interface EngineNetwork {
    * loaded yet, a favourite, a bookmark). The engine downloads the icon once, through the session of the profile named, and serves the
    * interface its copy (engine/site-icons.ts); it downloads nothing for an icon nobody shows. A private context has no such copies.
    */
-  setSiteIconOwners(find: ((iconUrl: string) => SiteIconOwner | null) | null): void
+  setSiteIconOwners(find: ((iconUrl: string, profileId?: string) => SiteIconOwner | null) | null): void
   /**
    * Told when an icon refused without cookies is now shown by its page, with the number of times so far: the interface asks the pictures it gave
    * up on again. Answers the way to stop.

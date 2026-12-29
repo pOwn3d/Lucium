@@ -234,7 +234,7 @@ export class Browser extends BrowserLayout {
     if (!this.isPrivate() && !this.isSecondary()) {
       // The interface draws the icon of a site from the copy the engine keeps of it (engine/site-icons.ts). For an icon no page of this run declared (a tab
       // restored and not loaded yet, a favourite, a bookmark), the engine asks here which profile shows it: this window first, then the others of the group.
-      this.engine.setSiteIconOwners((iconUrl) => siteIconOwner(iconUrl, this.viewsFromThisWindow()))
+      this.engine.setSiteIconOwners((iconUrl, profileId) => siteIconOwner(iconUrl, this.viewsFromThisWindow(), profileId))
       this.pageWatcher = new PageWatcher({
         state: () => ({ enabled: this.store.get().settings.pageWatch, watches: this.store.get().settings.pageWatches }),
         paused: () => batterySaver().active(),

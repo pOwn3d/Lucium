@@ -97,10 +97,7 @@ export class SiteIconStore {
         const folder = this.folderOf(profileId)
         if (folder === null) return
         await mkdir(folder, { recursive: true, mode: 0o700 })
-        const path = join(folder, fileName(icon.address))
-        const head = JSON.stringify({ version: 1, address: icon.address, pageHost: icon.pageHost, savedAt: icon.savedAt })
-        await writeDurableFileAsync(`${path}.tmp`, Buffer.concat([Buffer.from(`${head}\n`, 'utf8'), icon.bytes]))
-        await renameOverAsync(`${path}.tmp`, path, () => true)
+        await this.put(join(folder, fileName(icon.address)), icon)
         const written = this.writes.get(profileId) ?? 0
         this.writes.set(profileId, written + 1)
         if (written % WRITES_PER_SWEEP === 0) await this.sweep(folder)
@@ -128,16 +125,27 @@ export class SiteIconStore {
     })
   }
 
-  /** Erases every copy of a profile but those `kept` says to keep; what cannot be read as a copy goes. Rejects like `erase`. */
-  keepOnly(profileId: string, kept: (saved: SavedIcon) => boolean): Promise<void> {
+  /**
+   * Erases every copy of a profile but those `keptUnder` gives a page host for, rewritten when it is not the one they had; what cannot be read
+   * as a copy goes. Rejects like `erase`.
+   */
+  keepOnly(profileId: string, keptUnder: (saved: SavedIcon) => string | null): Promise<void> {
     return this.queue(async () => {
       const folder = this.folderOf(profileId)
       if (folder === null) return
       for (const name of await this.list(folder)) {
         const saved = FILE_NAME.test(name) ? parse(await readFile(join(folder, name))) : null
-        if (!saved || !kept(saved)) await rm(join(folder, name), { force: true, recursive: true })
+        const pageHost = saved && keptUnder(saved)
+        if (!saved || pageHost === null) await rm(join(folder, name), { force: true, recursive: true })
+        else if (pageHost !== saved.pageHost) await this.put(join(folder, name), { ...saved, pageHost })
       }
     })
+  }
+
+  private async put(path: string, icon: SavedIcon): Promise<void> {
+    const head = JSON.stringify({ version: 1, address: icon.address, pageHost: icon.pageHost, savedAt: icon.savedAt })
+    await writeDurableFileAsync(`${path}.tmp`, Buffer.concat([Buffer.from(`${head}\n`, 'utf8'), icon.bytes]))
+    await renameOverAsync(`${path}.tmp`, path, () => true)
   }
 
   /** What nothing shows any more goes once it is old, then the oldest ones past the limits. */

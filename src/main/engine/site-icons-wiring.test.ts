@@ -90,7 +90,7 @@ describe('the blocker of the pages, asked about an icon', () => {
 })
 
 describe('what the copies are given of the engine', () => {
-  type Deps = { fetch(profileId: string, url: string, signal: AbortSignal, credentials: 'include' | 'omit', cacheOnly: boolean): unknown; blocked(iconUrl: string, pageUrl: string): boolean; owner(iconUrl: string): SiteIconOwner | null }
+  type Deps = { fetch(profileId: string, url: string, signal: AbortSignal, credentials: 'include' | 'omit', cacheOnly: boolean): unknown; blocked(iconUrl: string, pageUrl: string): boolean; owner(iconUrl: string, profileId?: string): SiteIconOwner | null }
 
   it('is the session of the profile, the blocker of the pages, and what the shell says of the state', () => {
     const calls: unknown[][] = []
@@ -109,7 +109,9 @@ describe('what the copies are given of the engine', () => {
     ])
     // Until the shell says who shows an icon, nobody does.
     expect(deps.owner(ICON)).toBeNull()
-    methods['setSiteIconOwners']!.call(engine, (iconUrl: string) => (iconUrl === ICON ? { profileId: 'travail', pageUrl: PAGE } : null))
+    methods['setSiteIconOwners']!.call(engine, (iconUrl: string, profileId = 'travail') => (iconUrl === ICON ? { profileId, pageUrl: PAGE } : null))
+    // The erasure of a history asks inside one profile.
+    expect(deps.owner(ICON, 'perso')).toEqual({ profileId: 'perso', pageUrl: PAGE })
     expect(deps.owner(ICON)).toEqual({ profileId: 'travail', pageUrl: PAGE })
     expect(deps.owner('https://ailleurs.example/a.png')).toBeNull()
     methods['setSiteIconOwners']!.call(engine, null)
