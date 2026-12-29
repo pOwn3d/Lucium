@@ -221,7 +221,9 @@ describe('off by default: nothing is read, written or listed', () => {
     expect(mac.timers.pending.size).toBe(0)
     // On, but the phrase is not given yet.
     mac.folder.forgetPassphrase()
+    expect(mac.folder.isOn()).toBe(false)
     mac.folder.setEnabled(true)
+    expect(mac.folder.isOn()).toBe(true)
     expect((await mac.read()).state).toBe('no-passphrase')
     // On, a phrase, no folder.
     await mac.folder.chooseFolder(async () => null)

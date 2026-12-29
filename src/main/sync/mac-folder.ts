@@ -283,6 +283,11 @@ export class MacFolderSync {
     return this.passphrase !== null
   }
 
+  /** Whether the switch is on; the keychain is not asked. */
+  isOn(): boolean {
+    return this.ports.store.macFolder().enabled
+  }
+
   /** What the page of the settings draws. */
   view(): FolderView {
     const config = this.ports.store.macFolder()

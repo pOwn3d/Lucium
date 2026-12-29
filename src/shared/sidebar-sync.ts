@@ -12,6 +12,8 @@
 //   - a Today tab (`todayTab`, §27) arrives asleep: it is made with the fields the patch gives and nothing else, and never becomes the tab or the space on screen; it
 //     leaves by the archive (source `sync`, the id of the tab as the id of the entry: §27.5, [Q11]), as it would if it were closed here; a removal of `todayTab/<id>` with a
 //     creation of `tab/<id>` in the same patch (or the other way round) is one tab changing list (`todayMoves`): it stays, and keeps its page;
+//   - a pinned tab the patch removes leaves by the archive too, with its folder and its page, so that a removal made by mistake on another device can be taken back here;
+//     the pinned tabs of a space the same patch removes go with the space, as they do when it is deleted here (a copy of the session is made first: sync/apply-snapshot.ts);
 //   - the settings are the closed list of docs/synchronisation.md §10.3, and nothing else;
 //   - a space the patch removes does not take its open tabs with it: they go to the archive first (source `sync`), because they are not synchronised, so the other device,
 //     which deleted the space, cannot have meant to close them (review n° 13).
@@ -318,9 +320,10 @@ export function applySyncPatch(state: SidebarState, patch: SyncPatch, ctx: Ctx):
   const archived = patch.upserts.some((change) => change.create && change.kind === TODAY_TAB_KIND && change.fields['url'] === undefined) ? new Map(state.archive.map((entry) => [entry.id, entry as unknown as Entity])) : undefined
   for (const change of patch.upserts) if (!(change.create && moved.has(`${change.kind}/${change.id}`))) upsert(open(COLLECTION[change.kind]), change, ctx.now, archived)
   if (archived !== undefined && archived.size < state.archive.length) draft['archive'] = state.archive.filter((entry) => archived.has(entry.id))
-  // An entity is removed when it is still as it was frozen; every entity of that id goes, as before, but the list is walked once. A Today tab is not removed: it is archived.
+  // An entity is removed when it is still as it was frozen; every entity of that id goes, as before, but the list is walked once. A tab is not removed: it is archived.
   const removed = new Map<(typeof COLLECTION)[PatchKind], Set<unknown>>()
   const closing = new Set<unknown>()
+  const pinnedClosing = new Set<unknown>()
   for (const removal of patch.removals) {
     if (moved.has(`${removal.kind}/${removal.id}`)) continue
     const name = COLLECTION[removal.kind]
@@ -334,6 +337,10 @@ export function applySyncPatch(state: SidebarState, patch: SyncPatch, ctx: Ctx):
       closing.add(removal.id)
       continue
     }
+    if (removal.kind === 'tab') {
+      pinnedClosing.add(removal.id)
+      continue
+    }
     const ids = removed.get(name) ?? new Set<unknown>()
     ids.add(removal.id)
     removed.set(name, ids)
@@ -342,7 +349,9 @@ export function applySyncPatch(state: SidebarState, patch: SyncPatch, ctx: Ctx):
   // A Today tab closed on the other device goes to the archive as it is here, with the page it is on (§27.5): nothing is lost. Those of a space the patch removes are taken by
   // `archiveOpenTabsOfRemovedSpaces` below, into the space the person is in.
   const goneSpaces = removed.get('spaces') ?? new Set<unknown>()
-  const leaving = lists().tabs.filter((tab) => closing.has(tab['id']) && !goneSpaces.has(tab['spaceId'])).map((tab) => tab['id'] as string)
+  // A pinned tab removed with its space is the space's deletion: it goes with it.
+  if (pinnedClosing.size > 0 && goneSpaces.size > 0) draft['tabs'] = lists().tabs.filter((tab) => !(pinnedClosing.has(tab['id']) && goneSpaces.has(tab['spaceId'])))
+  const leaving = lists().tabs.filter((tab) => (closing.has(tab['id']) || pinnedClosing.has(tab['id'])) && !goneSpaces.has(tab['spaceId'])).map((tab) => tab['id'] as string)
   if (leaving.length > 0) Object.assign(draft, archiveTabs(draft as unknown as SidebarState, leaving, 'sync', ctx))
   archiveOpenTabsOfRemovedSpaces(draft, goneSpaces, ctx)
   const positions = new Map<string, Map<string, number[]>>()

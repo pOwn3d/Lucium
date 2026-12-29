@@ -24,6 +24,14 @@ describe('handing a profile over before it is deleted', () => {
     expect(after.workViews.map((view) => view.profileId)).toEqual(['default'])
   })
 
+  it('drops the ranking of the command bar of a profile only its spaces named, as the next launch would', () => {
+    const base = createInitialState(ctx)
+    const spaces = base.spaces.map((space) => ({ ...space, profileId: 'work' }))
+    const state: SidebarState = { ...base, spaces, commandBarUsage: { work: { 'url:https://a.example/': 1 }, default: { 'url:https://b.example/': 2 } } }
+    const moved = reduce(state, { type: 'profile/hand-over', id: 'work', into: 'default' }, ctx)
+    expect(moved.commandBarUsage).toEqual({ default: { 'url:https://b.example/': 2 } })
+  })
+
   it('hands nothing over from the default profile', () => {
     const base = createInitialState(ctx)
     expect(reduce(base, { type: 'profile/hand-over', id: 'default', into: 'work' }, ctx)).toBe(base)

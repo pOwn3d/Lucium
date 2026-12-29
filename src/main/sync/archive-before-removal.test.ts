@@ -56,6 +56,52 @@ describe('the open tabs of a space another device deleted', () => {
   })
 })
 
+describe('a pinned tab another device removed', () => {
+  const pinned = { id: 'pin', spaceId: 'sp-a', pinned: true, anchorUrl: 'https://pinned.example/', url: 'https://pinned.example/page', title: 'Pinned', folderId: 'fo' }
+  const gone: SyncPatch['removals'][number] = { kind: 'tab', id: 'pin', expect: { anchorUrl: 'https://pinned.example/' } }
+  const state = (): ReturnType<typeof stateOf> =>
+    stateOf({ spaces: [spaceOf('sp-a'), spaceOf('sp-b')], folders: [{ id: 'fo', spaceId: 'sp-a', name: 'Folder' }] as never, tabs: [pinned, { id: 'other', spaceId: 'sp-a', pinned: true }] as never })
+
+  it('goes to the archive as `sync`, with its folder and its page, and can be reopened from there', () => {
+    const result = applySyncPatch(state(), patchOf(gone), ctx)
+    expect(result.tabs.map((tab) => tab.id)).toEqual(['other'])
+    expect(result.archive).toEqual([expect.objectContaining({ id: 'pin', spaceId: 'sp-a', url: 'https://pinned.example/page', source: 'sync', pinned: true, anchorUrl: 'https://pinned.example/', folderId: 'fo' })])
+    const back = reduce(result, { type: 'archive/restore', id: 'pin' }, { now: NOW, newId: () => 'back' })
+    expect(back.tabs.find((tab) => tab.anchorUrl === 'https://pinned.example/')).toMatchObject({ pinned: true, folderId: 'fo' })
+  })
+
+  it('stays when it was changed here since the session froze it, and the archive holds nothing', () => {
+    const result = applySyncPatch(state(), patchOf({ ...gone, expect: { anchorUrl: 'https://before.example/' } }), ctx)
+    expect(result.tabs.map((tab) => tab.id)).toContain('pin')
+    expect(result.archive).toEqual([])
+  })
+
+  it('goes with its space when the space is removed too, as when it is deleted here', () => {
+    const result = applySyncPatch({ ...state(), activeSpaceId: 'sp-b' }, patchOf(gone, removal('sp-a')), ctx)
+    expect(result.spaces.map((space) => space.id)).toEqual(['sp-b'])
+    expect(result.tabs.some((tab) => tab.id === 'pin')).toBe(false)
+    expect(result.archive.some((entry) => entry.id === 'pin')).toBe(false)
+  })
+
+  it('is archived once across a session between two devices, and the next session sends nothing back', async () => {
+    const both = { spaces: [spaceOf('sp-main')], tabs: [{ id: 'pin', spaceId: 'sp-main', pinned: true, anchorUrl: 'https://pinned.example/' }] as never }
+    const mac = new Device(MAC_ID, 'mac', both)
+    const phone = new Device(PHONE_ID, 'ios', { spaces: [spaceOf('sp-main')] })
+    mac.edit((s) => s)
+    phone.edit((s) => s)
+    await sync(mac, phone)
+    expect(phone.state.tabs.map((tab) => tab.id)).toEqual(['pin'])
+    phone.edit((s) => ({ ...s, tabs: [] }))
+    expect((await sync(mac, phone)).mac).toMatchObject({ ok: true })
+    expect(mac.state.tabs).toEqual([])
+    expect(mac.state.archive.map((entry) => [entry.id, entry.source, entry.pinned])).toEqual([['pin', 'sync', true]])
+    await sync(mac, phone)
+    expect(mac.state.tabs).toEqual([])
+    expect(phone.state.tabs).toEqual([])
+    expect(mac.state.archive).toHaveLength(1)
+  })
+})
+
 describe('the reducer alone', () => {
   const state = (): ReturnType<typeof stateOf> =>
     stateOf({

@@ -33,6 +33,7 @@ import { documentationFolder, gettingStartedPath } from './help-page'
 import { exportedCaptures, exportedNotes, finishRestore, openExportFile } from '../export-file'
 import { notesFile } from '../notes-store'
 import { getLockService } from '../lock-service'
+import { syncIsOn } from '../sync/registry'
 import { restoreRefusal } from '@shared/lock'
 import { getLanguage, t, tp } from '@shared/i18n'
 
@@ -307,6 +308,7 @@ export async function restoreData({ win, browser, store }: FocusedWindow): Promi
     detail:
       t('menu-actions.vos-espaces-onglets-dossiers-favoris-retouches') +
       `\n\n${t('menu-actions.surveiller-des-pages-les-commandes-par-adresse-et-la-recherche-des-mises-a-jour-restent')}` +
+      (syncIsOn() ? `\n\n${t('menu-actions.restaurer-synchro')}` : '') +
       (notes ? `\n\n${tp('menu-actions.restaurer-notes', notes.length)}` : '') +
       (scripts > 0 ? `\n\n${tp('menu-actions.javascript-de-retouches-restaure', scripts)}` : ''),
     // Not `menu.annuler`: its English wording is the Edit menu's “Undo”.

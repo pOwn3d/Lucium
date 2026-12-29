@@ -21,3 +21,6 @@ export const setMacFolderSync = (sync: MacFolderSync | null): void => {
 }
 
 export const getMacFolderSync = (): MacFolderSync | null => folder
+
+/** Whether what is removed here is removed from another device too: one of the two switches is on. */
+export const syncIsOn = (): boolean => current?.status().enabled === true || folder?.isOn() === true
