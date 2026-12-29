@@ -21,7 +21,7 @@ Ce que Lucium fait aujourd'hui, ce qui est prévu et ce qui est exclu. Le détai
 - **Variante DRM** pour les vidéos protégées : c'est elle que le mainteneur publie ; voir [`drm.md`](drm.md).
 - **Téléchargement signé et notarisé** : une image disque `.dmg`, signée avec un Developer ID et notarisée par Apple, publiée sur lucium.app.
 - **Mise à jour depuis l'application** (macOS) : Lucium lit le flux de lucium.app, propose la nouvelle version et l'installe après votre clic ; un canal de test est en option (« Recevoir les versions de test »). Voir [`drm.md`](drm.md), section 12.
-- **Clés d'accès (passkeys)**, état au 27 décembre 2026 : sur Mac, dans les builds signées depuis la 1.1.22, Lucium sert les clés créées avec Touch ID ; création et connexion ont réussi sur la 1.1.29 installée (`webauthn.io`, un Mac). Ces clés restent sur ce Mac. Une clé de sécurité, un téléphone, deux comptes pour un même site, la fenêtre privée à la main, Windows et Linux n'ont pas été essayés ([`cles-d-acces.md`](cles-d-acces.md)).
+- **Clés d'accès (passkeys)**, état au 27 décembre 2026 : sur Mac, dans les builds signées depuis la 1.1.22, Lucium sert les clés créées avec Touch ID ; création et connexion ont réussi sur la 1.1.29 installée (`webauthn.io`, un Mac). Ces clés restent sur ce Mac. Une clé de sécurité, un téléphone, deux comptes pour un même site, la fenêtre privée à la main et Windows n'ont pas été essayés ; sous Linux, pas d'authentificateur intégré (vu avec la 1.1.16 en machine virtuelle le 7 décembre 2026), clé de sécurité et téléphone non essayés ([`cles-d-acces.md`](cles-d-acces.md)).
 
 ## Prévu
 
