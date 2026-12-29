@@ -258,6 +258,29 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
     return null
   }
 
+  // « Infos et réglages du site » is part of the address: the shield, or for a page that is not safe the warning and « Non sécurisé » in words. Hidden by the person, the mark of the connection stands alone before the address.
+  const siteControl = shown('site') && (
+    <>
+      <button ref={reportShield} className="tb-button tb-control" data-insecure={insecure || undefined} aria-label={t('toolbar.infos-et-reglages-du-site')} aria-description={insecure ? t('toolbar.non-securise') : undefined} aria-describedby={bannerMark ? 'tb-cookie-mark' : undefined} {...tip(t('toolbar.infos-et-reglages-du-site'), 'siteInfo')} disabled={!current} onClick={() => act.openOverlay({ panel: 'site' })}>
+        {insecure ? (
+          <>
+            <span className="tb-conn warning" aria-hidden="true">
+              <UiIcon name="warning" />
+            </span>
+            {insecureWords}
+          </>
+        ) : (
+          <UiIcon name="shield" />
+        )}
+        {bannerMark && <span className={`tb-cookie-dot ${bannerMark}`} aria-hidden="true" />}
+      </button>
+      {bannerMark && (
+        <span id="tb-cookie-mark" className="tb-cookie-words">
+          {bannerMark === 'refused' ? t('cookie-banner.badge-refused') : t('cookie-banner.badge-hidden')}
+        </span>
+      )}
+    </>
+  )
   return (
     <div
       ref={rootRef}
@@ -275,7 +298,7 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
       </div>
 
       <div className="tb-address">
-        {/* The field of the address (design handoff § 6.2): from the left, the label of a private page, the mark of the connection, the host in bold then the path, and at the right the zoom and « Copier l'adresse ». `lu` gives it the tokens of the new interface. */}
+        {/* The field of the address (design handoff § 6.2): from the left, the label of a private page, the mark of the connection, the host in bold then the path, and at the right the zoom, « Copier l'adresse » and the shield. `lu` gives it the tokens of the new interface. */}
         {/* The whole field opens the entry, not the host alone: the click of « .tb-url » (the control of the keyboard) comes up to here, the other buttons keep theirs. */}
         <div
           data-slot="address"
@@ -291,35 +314,12 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
             <UiIcon name="mask" />
             {t('toolbar.navigation-privee')}
           </span>
-          {/* The padlock of a page that came over https, the warning of one that did not (`saysNotSecure`): the words « Non sécurisé » come after the address, the icon is never alone. */}
-          {/* « Infos et réglages du site » is part of the address: the shield, or for a page that is not safe the warning and « Non sécurisé » in words. Hidden by the person, the mark of the connection stands alone again. */}
-          {shown('site') ? (
-            <>
-              <button ref={reportShield} className="tb-button tb-control" data-insecure={insecure || undefined} aria-label={t('toolbar.infos-et-reglages-du-site')} aria-description={insecure ? t('toolbar.non-securise') : undefined} aria-describedby={bannerMark ? 'tb-cookie-mark' : undefined} {...tip(t('toolbar.infos-et-reglages-du-site'), 'siteInfo')} disabled={!current} onClick={() => act.openOverlay({ panel: 'site' })}>
-                {insecure ? (
-                  <>
-                    <span className="tb-conn warning" aria-hidden="true">
-                      <UiIcon name="warning" />
-                    </span>
-                    {insecureWords}
-                  </>
-                ) : (
-                  <UiIcon name="shield" />
-                )}
-                {bannerMark && <span className={`tb-cookie-dot ${bannerMark}`} aria-hidden="true" />}
-              </button>
-              {bannerMark && (
-                <span id="tb-cookie-mark" className="tb-cookie-words">
-                  {bannerMark === 'refused' ? t('cookie-banner.badge-refused') : t('cookie-banner.badge-hidden')}
-                </span>
-              )}
-            </>
-          ) : (
-            connection && (
-              <span className={`tb-conn ${connection}`} aria-hidden="true">
-                <UiIcon name={connection} />
-              </span>
-            )
+          {/* A page that is not safe keeps the button of the site before its address: the warning is read before the host. */}
+          {insecure && siteControl}
+          {!shown('site') && connection && (
+            <span className={`tb-conn ${connection}`} aria-hidden="true">
+              <UiIcon name={connection} />
+            </span>
           )}
           <button className="tb-url" aria-label={addressName ? t('toolbar.modify-address', { host: addressName }) : t('toolbar.saisir-une-adresse')}>
             {addressName ? (
@@ -332,7 +332,7 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
             )}
           </button>
           {!shown('site') && insecure && insecureWords}
-          {/* The zoom of the page when it is not at 100 % (a button that puts it back), then the star of the favourites and the link glyph: « Copier l'adresse ». They stay at the right of the field. */}
+          {/* The zoom of the page when it is not at 100 % (a button that puts it back), then the star of the favourites and the link glyph: « Copier l'adresse ». They stay at the right of the field, before the shield. */}
           {zoomMark && <ZoomMark mark={zoomMark} keys={keys.zoomReset} suffix={suffixes.zoomReset} />}
           {current && <PasswordKey tabId={current.id} />}
           {shown('star') && <FavoriteStar current={current} />}
@@ -345,6 +345,8 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
               )}
             </button>
           )}
+          {/* The shield ends the field, after every other button of it. */}
+          {!insecure && siteControl}
         </div>
       </div>
 
