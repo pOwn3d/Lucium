@@ -656,9 +656,13 @@ export abstract class BrowserReload extends BrowserSleep {
     leader.wakeAtLaunch(true)
   }
 
-  /** The held tabs that were closed or archived go; with the last one, what waited for them is done. */
-  protected forgetHeld(tabIds: ReadonlySet<string>): void {
+  /**
+   * The held tabs that were closed or archived go; with the last one, what waited for them is done. Read from the shared state: with windows of their own,
+   * this window's view lacks the tabs held in the others, whose pages would load without an answer.
+   */
+  protected forgetHeld(): void {
     if (this.leader !== this || this.heldTabs.size === 0) return
+    const tabIds = new Set(this.store.root().get().tabs.map((tab) => tab.id))
     for (const id of this.heldTabs) if (!tabIds.has(id)) this.heldTabs.delete(id)
     // Not in this sync: the wake makes pages.
     if (this.heldTabs.size === 0) queueMicrotask(() => this.releaseHeld())
