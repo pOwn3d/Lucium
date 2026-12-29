@@ -110,7 +110,8 @@ function windowWithWork(eraseFails = false) {
       if (eraseFails) throw new Error('disque plein')
     }),
     clearProfileData: vi.fn(async () => undefined),
-    removeRetiredProfiles: vi.fn((ids: readonly string[]) => ids.filter((id) => id === 'stuck'))
+    removeRetiredProfiles: vi.fn((ids: readonly string[]) => ids.filter((id) => id === 'stuck')),
+    forgetSiteIcons: vi.fn(async () => undefined)
   }
   const history = { erase: vi.fn(() => true) }
   const dispatched: string[] = []
@@ -130,7 +131,8 @@ function windowWithWork(eraseFails = false) {
       store.dispatch(action)
     },
     eraseProfileHistory: (id: string) => browserMethods['eraseProfileHistory']!.call(fake, id),
-    forgetClosedPages: (id: string, site?: unknown) => browserMethods['forgetClosedPages']!.call(fake, id, site)
+    forgetClosedPages: (id: string, site?: unknown) => browserMethods['forgetClosedPages']!.call(fake, id, site),
+    forgetSiteIcons: (id: string, before?: number) => browserMethods['forgetSiteIcons']!.call(fake, id, before)
   }
   return { fake, engine, history, dispatched, state: () => state }
 }
