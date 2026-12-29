@@ -268,3 +268,17 @@ describe('the application\'s scripts', () => {
     expect(existsSync(path)).toBe(true)
   })
 })
+
+describe('a kept script whose exclusion cannot be applied', () => {
+  it('cannot be switched on, is listed with its reason and survives the next save', () => {
+    const path = join(dir(), 'userscripts.json')
+    const source = header('Ancien', '// @exclude /bank/\n')
+    writeFileSync(path, JSON.stringify({ version: 1, scripts: [{ id: 'us-abcdef123456', source, enabled: true, allowPrivate: false, importedAt: 1 }] }))
+    const scripts = new UserScripts(path)
+    expect(scripts.list()[0]!.warnings.join(' ')).toContain('/bank/')
+    expect(scripts.setEnabled('us-abcdef123456', true)).toContain('/bank/')
+    expect(scripts.list()[0]!.enabled).toBe(false)
+    expect(scripts.add(header('Autre')).ok).toBe(true)
+    expect(new UserScripts(path).list().map((script) => script.name)).toEqual(['Ancien', 'Autre'])
+  })
+})

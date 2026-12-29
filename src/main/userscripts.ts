@@ -14,6 +14,7 @@ import {
   sameScript,
   storedForm,
   userScriptMatches,
+  whyNeverRuns,
   type UserScript,
   type UserScriptView
 } from '@shared/userscript'
@@ -92,7 +93,7 @@ export class UserScripts {
   list(): UserScriptView[] {
     this.load()
     return this.scripts.map((script) => {
-      const parsed = parseUserScript(script.source)
+      const parsed = parseUserScript(script.source, { kept: true })
       const failure = this.failures.get(script.id)
       return {
         id: script.id,
@@ -143,6 +144,10 @@ export class UserScripts {
 
   /** Turns a script on or off. Answers the reason it could not, or null. */
   setEnabled(id: string, enabled: boolean): string | null {
+    this.load()
+    const script = this.scripts.find((candidate) => candidate.id === id)
+    const refusal = enabled && script ? whyNeverRuns(script) : null
+    if (refusal) return refusal
     return this.change(id, (script) => ({ ...script, enabled }))
   }
 

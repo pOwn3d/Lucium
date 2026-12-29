@@ -6626,6 +6626,7 @@ export const fr = {
   'user-scripts-settings.voir-le-code': 'Voir le code',
   'userscript.aucun-grant-traite-comme-grant-none': 'Aucun @grant : traité comme « @grant none » (le script s’exécute dans la page, sans fonction GM_*).',
   'userscript.exclude-pattern-ne-peut-pas-etre-applique': '@exclude « {pattern} » ne peut pas être appliqué (expression régulière ou motif trop long) : le script n’est pas importé.',
+  'userscript.exclude-pattern-script-eteint': '@exclude « {pattern} » ne peut pas être appliqué : ce script reste éteint. Corrigez cette ligne et importez-le à nouveau.',
   'userscript.aucun-match-le-script-ne-s-appliquerait-a-aucune-page': 'Aucun @match : le script ne s’appliquerait à aucune page.',
   'userscript.caracteres-invisibles-a-la-ligne-line': 'Ce script contient des caractères invisibles (première ligne concernée : {line}). Relisez-la avec attention avant de l’activer.',
   'userscript.ce-n-est-pas-un-texte': 'Ce n’est pas un texte.',

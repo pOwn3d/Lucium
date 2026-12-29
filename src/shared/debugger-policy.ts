@@ -235,8 +235,8 @@ export class DebuggerGuard {
     const world = method === 'Page.createIsolatedWorld' || method === 'Page.addScriptToEvaluateOnNewDocument' ? body['worldName'] : undefined
     // The application's own world cannot be claimed by asking for its name.
     if (typeof world === 'string' && world.startsWith(APPLICATION_WORLD)) return 'Not allowed'
-    if (typeof world === 'string' && this.ownWorlds.size < KNOWN_CONTEXTS_MAX) this.ownWorlds.add(world)
-    if (method === 'Page.createIsolatedWorld' && typeof world !== 'string') this.ownWorlds.add('')
+    // Without a name, nothing tells this world from anybody else's: only the number the answer gives names it (`result`).
+    if (typeof world === 'string' && world !== '' && this.ownWorlds.size < KNOWN_CONTEXTS_MAX) this.ownWorlds.add(world)
     return null
   }
 

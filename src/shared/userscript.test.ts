@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
+import { whyNeverRuns,
   SENSITIVE_HOSTS,
   USER_SCRIPTS_MAX,
   USER_SCRIPT_MAX_BYTES,
@@ -486,5 +486,27 @@ describe('scriptFileName', () => {
   it('drops the folders of either system', () => {
     expect(scriptFileName('C:\\Users\\someone\\Downloads\\x.user.js')).toBe('x.user.js')
     expect(scriptFileName('/Users/someone/x.user.js')).toBe('x.user.js')
+  })
+})
+
+describe('a script kept by an earlier version with an exclusion that cannot be applied', () => {
+  // 29 December 2026: it was thrown out of the list as a whole.
+  const source = '// ==UserScript==\n// @name a\n// @match https://*/*\n// @exclude /bank/\n// @grant none\n// ==/UserScript==\n1'
+  const load = () => cleanUserScripts({ version: 1, scripts: [{ id: 'us-abcdef123456', source, enabled: true, allowPrivate: false, importedAt: 1 }] })
+
+  it('stays in the list, switched off, with its reason', () => {
+    const { scripts, dropped } = load()
+    expect([scripts.length, dropped]).toEqual([1, 0])
+    expect(scripts[0]).toMatchObject({ enabled: false, excludes: ['/bank/'], source })
+    expect(whyNeverRuns(scripts[0]!)).toContain('/bank/')
+    const parsed = parseUserScript(source, { kept: true })
+    expect(parsed.ok && parsed.warnings.some((warning) => warning.includes('/bank/'))).toBe(true)
+  })
+
+  it('runs on no page even when it says it is switched on, and a script with a glob that can be applied runs', () => {
+    expect(userScriptMatches({ ...load().scripts[0]!, enabled: true }, 'https://a.example/', false)).toBe(false)
+    const glob = { enabled: true, allowPrivate: false, matches: ['https://*/*'], excludes: ['*nowhere*'] }
+    expect(userScriptMatches(glob, 'https://a.example/', false)).toBe(true)
+    expect(whyNeverRuns(glob)).toBeNull()
   })
 })
