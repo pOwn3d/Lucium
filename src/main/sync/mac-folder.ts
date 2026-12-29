@@ -255,8 +255,8 @@ export class MacFolderSync {
   private failures = 0
   private last: FolderStatus = emptyStatus('off', null)
   private lastConflicts: FolderView['lastConflicts'] = null
-  /** What the reading in progress refused for a date too far ahead. */
-  private clockAhead = 0
+  /** Per Mac, how many entities of the file it last wrote are dated too far ahead of this clock to be taken. Kept as long as the file is. */
+  private readonly ahead = new Map<string, number>()
   /** The files opened only to be named (`describe`), by the hash of their bytes. */
   private readonly listed = new Map<string, { hash: string; report: FolderFileReport }>()
 
@@ -614,6 +614,7 @@ export class MacFolderSync {
     this.generation++
     this.failures = 0
     this.known.clear()
+    this.ahead.clear()
     this.listed.clear()
     this.ownBytesHash = null
     this.ownContentHash = null
@@ -728,7 +729,9 @@ export class MacFolderSync {
     const groupEmpty = others.length === 0 && own === null
     const wrote = this.stillAllowed(passphrase, generation) && (this.proven || (this.creating && groupEmpty)) ? await this.writeOwn(folder, me, passphrase, own, generation) : false
     if (this.stillAllowed(passphrase, generation)) this.keep()
+    const clockAhead = others.reduce((sum, id) => sum + (this.ahead.get(id) ?? 0), 0)
     this.last = {
+      ...(clockAhead > 0 ? { clockAhead } : {}),
       state: this.proven || (this.creating && groupEmpty) ? 'ok' : 'not-joined',
       read: count('read'),
       unreadable: count('unreadable') + count('wrong-passphrase'),
@@ -758,8 +761,7 @@ export class MacFolderSync {
     const files: FolderFileReport[] = []
     const generation = this.generation
     for (const id of [...ids].sort().slice(0, MAX_LISTED_FILES)) if (this.stillAllowed(passphrase, generation)) files.push(await this.describe(folder, id, passphrase))
-    this.last = { ...emptyStatus(state, now), files, ...(this.clockAhead > 0 ? { clockAhead: this.clockAhead } : {}) }
-    this.clockAhead = 0
+    this.last = { ...emptyStatus(state, now), files }
     return this.status()
   }
 
@@ -803,11 +805,13 @@ export class MacFolderSync {
     const read = this.readOther(folder, id, maxBytes)
     if (!read.ok) {
       this.known.delete(id)
+      this.ahead.delete(id)
       return { id, state: read.reason === 'not-downloaded' ? 'not-downloaded' : 'unreadable' }
     }
     const hash = sha(read.bytes)
     const known = this.known.get(id)
     if (known !== undefined && known.hash === hash) return { ...known.report }
+    this.ahead.delete(id)
     const { report, final } = await this.takeOne(me, id, read.bytes, passphrase, generation)
     // What is kept is the answer about these bytes. A file that was not taken for a reason of this Mac (the phrase forgotten meanwhile, the state or the base that could not
     // be written) is tried again at the next reading, without the file having to change.
@@ -837,6 +841,8 @@ export class MacFolderSync {
       return { report: { id, state: 'unreadable' }, final: true }
     }
     this.proven = true
+    // Already left out when the file was opened (inbound-filter): said all the same, or a change made on the other Mac just never shows.
+    this.ahead.set(id, file.refused.filter((one) => one.reason === 'future-mark').length)
     const said = { id, name: file.mac.name, sequence: file.sequence, writtenAt: file.writtenAt }
     const seen = this.ports.store.macFolder().seen[id]
     // §7 abuse 3: an older file put back (a copy of the folder, a version kept by a tool) would undo what the newer one said.
@@ -862,7 +868,7 @@ export class MacFolderSync {
         bases: this.ports.bases,
         now: this.ports.now,
         onRefused: (peer, refused) => {
-          this.clockAhead += refused.filter((one) => one.reason === 'future-mark').length
+          this.ahead.set(peer, (this.ahead.get(peer) ?? 0) + refused.filter((one) => one.reason === 'future-mark').length)
           console.warn(`[mac-folder] ${refused.length} entities of ${peer} were not taken (${[...new Set(refused.map((one) => one.reason))].join(', ')})`)
         }
       }

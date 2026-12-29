@@ -1543,3 +1543,20 @@ describe('the phrase kept in the keychain (off by default)', () => {
     expect(logged.join('\n')).toContain('the keychain did not seal the phrase')
   })
 })
+
+describe('a Mac whose clock is ahead', () => {
+  it('has the changes that are not taken counted, as long as its file says them', async () => {
+    const { folder } = sharedFolder()
+    const [a, b] = three(folder) as [Mac, Mac, Mac]
+    await a.join({ create: true })
+    await b.join({ create: false })
+    b.edit('tb', { customTitle: 'Demain' }, NOW + 30 * 86_400_000)
+    await b.read()
+    const first = await a.read(NOW + 10_000)
+    expect(first.clockAhead).toBeGreaterThan(0)
+    // The same file read again says the same.
+    expect((await a.read(NOW + 20_000)).clockAhead).toBe(first.clockAhead)
+    rmSync(b.file())
+    expect((await a.read(NOW + 30_000)).clockAhead).toBeUndefined()
+  })
+})
