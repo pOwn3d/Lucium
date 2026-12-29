@@ -82,6 +82,51 @@ describe('the settings of every site', () => {
   })
 })
 
+describe('the answers a container remembers', () => {
+  /** Two containers that each answered for some of the sites, one of them only for `a.example`. */
+  function withContainers(): SidebarState {
+    const state = withChoices()
+    const containers = [
+      { id: 'work', name: 'Work', color: 'blue', permissions: { 'https://a.example': { geolocation: 'allow' }, 'https://b.example': { camera: 'deny' } } },
+      { id: 'shop', name: 'Shop', color: 'red', permissions: { 'https://a.example': { camera: 'allow' } } },
+      { id: 'bare', name: 'Bare', color: 'green' }
+    ]
+    return { ...state, settings: { ...state.settings, containers } as never }
+  }
+  const answers = (state: SidebarState): unknown[] => state.settings.containers.map((container) => container.permissions)
+
+  it('go with the data of their site, from every container', () => {
+    const after = reduce(withContainers(), { type: 'site/forget-settings', host: 'a.example' }, ctx)
+    expect(answers(after)).toEqual([{ 'https://b.example': { camera: 'deny' } }, undefined, undefined])
+    expect(after.settings.containers.map((container) => container.name)).toEqual(['Work', 'Shop', 'Bare'])
+  })
+
+  it('go with « Tout effacer », but for the spared sites', () => {
+    expect(answers(reduce(withContainers(), { type: 'site/forget-settings', keepHosts: [] }, ctx))).toEqual([undefined, undefined, undefined])
+    expect(answers(reduce(withContainers(), { type: 'site/forget-settings', keepHosts: ['a.example'] }, ctx))).toEqual([{ 'https://a.example': { geolocation: 'allow' } }, { 'https://a.example': { camera: 'allow' } }, undefined])
+  })
+
+  it('are counted with the others', () => {
+    const plain = countSiteSettings(withChoices(), settingsOfSite('a.example', false))
+    expect(countSiteSettings(withContainers(), settingsOfSite('a.example', false))).toEqual({ choices: plain.choices + 2, sites: 1 })
+    const onlyThere = { settings: { containers: [{ permissions: { 'https://c.example': { camera: 'allow' } } }] } }
+    expect(countSiteSettings(onlyThere, settingsOfAllBut([]))).toEqual({ choices: 1, sites: 1 })
+  })
+
+  it('leave a copy of the state too', () => {
+    const outcome = stateCopyAfterErasing(JSON.stringify(withContainers()), { kind: 'site-settings', keepHosts: [] }, new Set())
+    if (outcome.kind !== 'changed') throw new Error(outcome.kind)
+    expect(answers(JSON.parse(outcome.text) as SidebarState)).toEqual([undefined, undefined, undefined])
+  })
+
+  it('leave the very same containers when none of their answers goes, and do not trip on a damaged copy', () => {
+    const containers = [{ permissions: { 'https://b.example': { camera: 'deny' } } }, null, 3]
+    const holder = { settings: { containers } }
+    expect(withoutSiteSettings(holder, settingsOfSite('c.example', false))).toBe(holder)
+    expect(countSiteSettings({ settings: { containers: 'damaged' } }, settingsOfAllBut([]))).toEqual({ choices: 0, sites: 0 })
+  })
+})
+
 describe('an erasure nobody confirmed (a tab that closes, the quit)', () => {
   const listed = (types: string[]): SidebarState => {
     const base = createInitialState(ctx)

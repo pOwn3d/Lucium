@@ -47,6 +47,27 @@ function without(table: unknown, goes: (key: string) => boolean): unknown {
   return kept.length === entries.length ? table : Object.fromEntries(kept)
 }
 
+/** The containers without the selected answers (each container keeps its own, containers.ts); the same list when none goes. */
+function withoutContainerAnswers(containers: unknown, selection: SiteSelection): unknown {
+  if (!Array.isArray(containers)) return containers
+  let changed = false
+  const next = containers.map((container: unknown) => {
+    if (!isTable(container)) return container
+    const answers = without(container['permissions'], selection.origin)
+    if (answers === container['permissions']) return container
+    changed = true
+    const { permissions: _gone, ...rest } = container
+    return Object.keys(answers as Table).length > 0 ? { ...rest, permissions: answers } : rest
+  })
+  return changed ? next : containers
+}
+
+/** The answers to permission prompts, by origin: those of the profiles, then those of each container. */
+function answerTables(state: SiteSettingsHolder): unknown[] {
+  const containers = isTable(state.settings) ? state.settings['containers'] : undefined
+  return [state.sitePermissions, ...(Array.isArray(containers) ? containers.map((container: unknown) => (isTable(container) ? container['permissions'] : undefined)) : [])]
+}
+
 /** The parts of a state (live, or read from a copy whose content is not trusted) that hold them. */
 export interface SiteSettingsHolder {
   settings?: unknown
@@ -63,6 +84,8 @@ export function withoutSiteSettings<S extends SiteSettingsHolder>(state: S, sele
       const next = without(settings[key], selection.table)
       if (next !== settings[key]) patch[key] = next
     }
+    const containers = withoutContainerAnswers(settings['containers'], selection)
+    if (containers !== settings['containers']) patch['containers'] = containers
   }
   const sitePermissions = without(state.sitePermissions, selection.origin)
   const siteVisits = without(state.siteVisits, selection.origin)
@@ -90,8 +113,9 @@ export function countSiteSettings(state: SiteSettingsHolder, selection: SiteSele
       }
     }
   }
-  if (isTable(state.sitePermissions)) {
-    for (const [origin, answers] of Object.entries(state.sitePermissions)) {
+  for (const table of answerTables(state)) {
+    if (!isTable(table)) continue
+    for (const [origin, answers] of Object.entries(table)) {
       if (!selection.origin(origin)) continue
       choices += isTable(answers) ? Object.keys(answers).length : 0
       sites.add(normalizeBlockHost(origin) ?? origin)

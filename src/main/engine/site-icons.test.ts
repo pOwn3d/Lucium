@@ -601,6 +601,37 @@ describe('the copies kept from one run to the next', () => {
     expect((await run({ answers: () => Promise.reject(new Error('no')) }).get(ICON)).status).toBe(404)
   })
 
+  it('goes with the history of its page unless the state still shows it there, and a purge leaves the recent ones', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'lucium-site-icons-'))
+    roots.push(root)
+    const disk = new SiteIconStore({ storageOf: (id) => join(root, id), shown: () => true, warn: () => undefined })
+    const bytes = PNG
+    const icon = (host: string, savedAt = 1000) => ({ address: `https://${host}/i.png`, pageHost: host, savedAt, bytes })
+    // Shown on its own page; named by the state, but for another page than the one the copy remembers; named by nothing; and recent.
+    for (const copy of [icon('shown.example'), { ...icon('cdn.example'), pageHost: 'visited.example' }, icon('closed.example'), icon('recent.example', 5000)]) await disk.write('travail', copy)
+    const owner = (url: string): SiteIconOwner | null => {
+      if (url === 'https://shown.example/i.png') return { profileId: 'travail', pageUrl: 'https://shown.example/page' }
+      return url === 'https://cdn.example/i.png' ? { profileId: 'travail', pageUrl: 'https://kept.example/' } : null
+    }
+    const left = async (): Promise<boolean[]> => Promise.all(['shown', 'cdn', 'closed', 'recent'].map(async (name) => (await disk.read('travail', `https://${name}.example/i.png`)) !== null))
+    const { copies } = world({ disk, owner })
+    await copies.forgetHistory('travail', 2000)
+    expect(await left()).toEqual([true, false, false, true])
+    await copies.forgetHistory('travail')
+    expect(await left()).toEqual([true, false, false, false])
+  })
+
+  it('that a download under way at the erasure of the history brings back is not written', async () => {
+    const { run, disk, settled } = runs()
+    let forget = (): void => {}
+    const { copies, get } = run({ answers: () => (forget(), answer(PNG)) })
+    forget = () => void copies.forgetHistory('travail')
+    copies.declare(ICON, OWNER)
+    expect((await get(ICON)).status).toBe(200)
+    await settled()
+    expect(await disk.read('travail', ICON)).toBeNull()
+  })
+
   it('what the cache or the disk was giving while the data were erased is not kept', async () => {
     const { run, disk, settled } = runs()
     const first = run()

@@ -128,6 +128,18 @@ export class SiteIconStore {
     })
   }
 
+  /** Erases every copy of a profile but those `kept` says to keep; what cannot be read as a copy goes. Rejects like `erase`. */
+  keepOnly(profileId: string, kept: (saved: SavedIcon) => boolean): Promise<void> {
+    return this.queue(async () => {
+      const folder = this.folderOf(profileId)
+      if (folder === null) return
+      for (const name of await this.list(folder)) {
+        const saved = FILE_NAME.test(name) ? parse(await readFile(join(folder, name))) : null
+        if (!saved || !kept(saved)) await rm(join(folder, name), { force: true, recursive: true })
+      }
+    })
+  }
+
   /** What nothing shows any more goes once it is old, then the oldest ones past the limits. */
   private async sweep(folder: string): Promise<void> {
     const now = (this.deps.now ?? Date.now)()

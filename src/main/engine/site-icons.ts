@@ -42,7 +42,7 @@ export interface SiteIconDeps {
   /** A GET through the session of the profile, with the cookies only when `credentials` is 'include'. With `cacheOnly` the network is not used: it rejects when the cache of the profile has no answer. It never follows a redirection (the copies judge each hop). It rejects when the signal aborts. */
   fetch(profileId: string, url: string, signal: AbortSignal, credentials: 'include' | 'omit', cacheOnly: boolean): Promise<Response>
   /** The copies kept from one run to the next; without it they live in memory only. */
-  disk?: Pick<SiteIconStore, 'read' | 'write' | 'erase'>
+  disk?: Pick<SiteIconStore, 'read' | 'write' | 'erase' | 'keepOnly'>
   /** Whether the blocker of the profile's pages would stop this picture on that page. */
   blocked(iconUrl: string, pageUrl: string): boolean
   /** Who the state says shows the icon (a tab restored and not loaded yet, a favourite, a bookmark), or null. */
@@ -157,12 +157,29 @@ export class SiteIconCopies {
    * The memory is emptied at once and whole; of the files of the profile, all go, or those on the hosts that `goes` when it is given. Rejects when a file stays.
    */
   async clear(profileId?: string, erased: { deleted?: boolean; goes?: (host: string) => boolean } = {}): Promise<void> {
+    this.forgetMemory()
+    if (erased.deleted) for (const [iconUrl, owner] of this.declared) if (owner.profileId === profileId) this.declared.delete(iconUrl)
+    if (profileId !== undefined) await this.deps.disk?.erase(profileId, erased.goes)
+  }
+
+  /**
+   * History was forgotten, and the files of a profile say which sites were visited: they go, but for those the state still shows on the page they
+   * remember (a tab, a favourite, a bookmark), which the state names anyway. With `before` (the automatic purge), those saved since then stay.
+   */
+  async forgetHistory(profileId: string, before?: number): Promise<void> {
+    this.forgetMemory()
+    await this.deps.disk?.keepOnly(profileId, (saved) => {
+      if (before !== undefined && saved.savedAt >= before) return true
+      const page = this.ownerInState(saved.address)?.pageUrl
+      return page !== undefined && URL.canParse(page) && new URL(page).host === saved.pageHost
+    })
+  }
+
+  private forgetMemory(): void {
     this.copies.clear()
     this.held = 0
     this.erasures += 1
     this.failed.clear()
-    if (erased.deleted) for (const [iconUrl, owner] of this.declared) if (owner.profileId === profileId) this.declared.delete(iconUrl)
-    if (profileId !== undefined) await this.deps.disk?.erase(profileId, erased.goes)
   }
 
   stats(): { copies: number; bytes: number; declared: number; failed: number; running: number; waiting: number } {
