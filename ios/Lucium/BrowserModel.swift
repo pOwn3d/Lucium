@@ -108,7 +108,13 @@ final class BrowserModel {
     /// What the privacy rules show and ask: a notice, a refused certificate, the settings sheet (`PrivacyNavigation.swift`).
     var privacyPrompts = PrivacyPrompts()
     /// The tabs whose last main-frame load failed and whose screen says why (`LoadFailureView`), by tab id. Set and cleared by `PrivacyNavigation`.
-    var loadFailures: [String: LoadFailure] = [:]
+    var loadFailures: [String: LoadFailure] = [:] {
+        // A screen that comes or goes changes what the bar speaks of, with no change of the web view to say so (« Go back » over a failed load).
+        didSet {
+            guard let id = activeTab?.id, oldValue[id] != loadFailures[id], let view = webViews[id] else { return }
+            syncFrom(view)
+        }
+    }
     /// The navigation delegate of every web view: the privacy rules of the Mac (docs/ios.md, "Vie privée").
     @ObservationIgnored let navigationPolicy = PrivacyNavigation()
     /// New windows, dialogs and the camera or microphone a page asks for (`PageUI.swift`).
@@ -429,9 +435,11 @@ final class BrowserModel {
         canGoBack = view?.canGoBack ?? false
         canGoForward = view?.canGoForward ?? false
         isLoading = view?.isLoading ?? false
-        let address = view?.url?.absoluteString ?? ""
+        let failed = LoadFailure.barAddress(of: view.flatMap(tabId(of:)).flatMap { loadFailures[$0] })
+        let address = failed ?? view?.url?.absoluteString ?? ""
         host = AddressResolver.host(of: address)
-        isInsecure = PageConnection.isInsecure(address: address, onlySecureContent: view?.hasOnlySecureContent ?? false, isLoading: isLoading)
+        // Nothing of a failed address arrived: only its scheme says whether the connection is one to mark.
+        isInsecure = PageConnection.isInsecure(address: address, onlySecureContent: failed != nil || view?.hasOnlySecureContent ?? false, isLoading: isLoading)
         addressText = address.hasPrefix("about:") ? "" : address
     }
 
