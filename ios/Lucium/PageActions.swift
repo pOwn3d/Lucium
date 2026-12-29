@@ -5,8 +5,12 @@ import WebKit
 
 /// What the person does with the page in front of them: share its address, save it as a PDF, open the downloads.
 extension BrowserModel {
-    /// The address that can be shared: a web page's, never the start page or a local file.
-    var shareURL: URL? { PageShare.shareableURL(webView?.url?.absoluteString) }
+    /// The address that can be shared: a web page's, never the start page or a local file. Nothing while the screen of a failed load is up: the page
+    /// under it is not the one the bar names, so it is not shared, saved, printed or searched.
+    var shareURL: URL? {
+        guard activeTab.map({ loadFailures[$0.id] == nil }) ?? true else { return nil }
+        return PageShare.shareableURL(webView?.url?.absoluteString)
+    }
 
     var pageTitle: String { webView?.title ?? "" }
 

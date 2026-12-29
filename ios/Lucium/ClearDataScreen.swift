@@ -26,6 +26,8 @@ extension BrowserModel {
     func sitesWithData() async -> [String] {
         guard !historyHidden else { return [] }
         let records = await dataStore(forProfile: activeSpace.profileId).dataRecords(ofTypes: WKWebsiteDataStore.allWebsiteDataTypes())
+        // The lock can have come down while WebKit was answering.
+        guard !historyHidden else { return [] }
         return records.map(\.displayName).sorted()
     }
 }
@@ -78,7 +80,8 @@ struct ClearDataScreen: View {
         }
         .navigationTitle("cleardata.title")
         .navigationBarTitleDisplayMode(.inline)
-        .task { sites = await model.sitesWithData() }
+        // Read again when a lock comes or goes: leaving Lucium locks a space again under this screen.
+        .task(id: model.historyHidden) { sites = await model.sitesWithData() }
     }
 
     private static func name(of kind: BrowsingDataKind) -> LocalizedStringKey {
