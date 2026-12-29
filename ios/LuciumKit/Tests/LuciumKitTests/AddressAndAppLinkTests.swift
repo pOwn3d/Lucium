@@ -29,6 +29,8 @@ final class AddressAndAppLinkTests: XCTestCase {
         let body = try pill().replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression)
         XCTAssertTrue(body.contains("ViewThatFits(in: .horizontal) { row(words: true) row(words: false) }"))
         XCTAssertTrue(body.contains("if words { Text(\"bar.insecure\")"))
+        // With no words left to drop, the name shrinks before it loses letters: at the largest sizes it kept six of them.
+        XCTAssertTrue(body.contains(".minimumScaleFactor(typeSize.isAccessibilitySize ? 0.5 : 1)"))
     }
 
     // MARK: The connection

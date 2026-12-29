@@ -176,7 +176,8 @@ struct AddressLabel: View {
             if model.host.isEmpty {
                 Text("bar.address.placeholder").foregroundStyle(.fieldHint)
             } else {
-                Text(verbatim: model.host).truncationMode(.head)
+                // At the largest sizes the name shrinks to stay whole before it is cut.
+                Text(verbatim: model.host).truncationMode(.head).minimumScaleFactor(typeSize.isAccessibilitySize ? 0.5 : 1)
             }
         }
     }
