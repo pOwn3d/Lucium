@@ -219,6 +219,31 @@ La barre latérale n'est pas virtualisée : chaque onglet est une rangée dans l
 - Non mesurés : glisser-déposer à 300 rangées, cartes au survol, ouverture d'un gros dossier, navigation au clavier, recherche dans la page.
 - Le script de mesure est un outil local, non suivi par Git : ces chiffres ne se relancent pas avec une commande `pnpm`.
 
+## Ce qui n'a pas été mesuré
+
+État au 29 décembre 2026. Ces manques ne sont pas corrigés : ce sont des limites connues, à lire avant de citer un chiffre.
+
+**Ce que le budget ne contrôle pas**
+
+- Aucun workflow de la CI ne lance `pnpm perf` ni les deux bancs sans fenêtre : une dérive n'est vue que si quelqu'un les lance.
+- `pnpm perf` mesure le build des sources lancé par le paquet `electron`, pas l'application empaquetée et signée : `readyMs` n'est pas le temps entre le clic sur l'icône et la première page lisible.
+- Les seuils sont larges sur les petites valeurs : le démarrage (référence 429,6 ms) passe jusqu'à 929,6 ms, soit plus du double, et le processeur au repos (0,4 %) jusqu'à 3,4 %.
+- La référence de `perf-budget.json` n'est pas d'un seul passage, et le fichier ne date pas les scénarios. `tabs-10`, `tabs-50` et `features-off` ont été remesurés (changement du 21 décembre 2026). `startup-cold`, `idle-empty` et `features-on` ont les mêmes valeurs que le 17 novembre 2026, sous Electron 45.2.1, alors que `reference` annonce la 45.5.0. L'écart entre `features-on` et `features-off` dans le fichier ne se lit donc pas comme un coût.
+
+**Ce qui n'a jamais été mesuré**
+
+- Une autre machine que la référence (Apple M4 Max, 36 Go) : ni Mac à 8 Go, ni Mac Intel, ni Windows, ni Linux.
+- 100 onglets et plus, la mise en veille, l'endurance sur des heures, des pages réelles avec scripts et images, l'énergie. `startup-profile` n'a jamais été lancé.
+- La comparaison avec un autre navigateur ([`comparatif-navigateurs.md`](comparatif-navigateurs.md)).
+- La latence du fil principal sous une rafale de requêtes ou de changements d'état (le temps du bloqueur et les bancs ci-dessus ne la donnent pas).
+- Le coût des écouteurs `input-event` et `before-mouse-event`, appelés dans le processus principal pendant les mouvements de souris et la frappe dans une page.
+- Le coût d'une vidéo de fond d'espace, sur le processeur et la batterie. La constante `LOAD_VIDEO_COST_MAX` (50 % d'un cœur) est une hypothèse.
+
+**Coût de base et poids connus**
+
+- D'après les références du budget (somme des `rss`, qui surestime) : environ 620 Mo pour une fenêtre sans onglet, environ 98 Mo par onglet de texte à 10 onglets, environ 5,2 Go à 50 onglets éveillés.
+- Chaque paquet de bureau embarque le moteur de traduction et les modèles français et anglais (78,9 Mo non compressés d'après `bundled.json`) et les vidéos de fond (dossier `resources/backgrounds`, 33 Mo). Toutes les langues de Chromium sont gardées (`electron-builder.yml` n'a pas `electronLanguages`). Aucun budget de taille, et la taille finale par système n'est pas mesurée ici.
+
 ## Pièces
 
 | Pièce | Fichier | Rôle |
