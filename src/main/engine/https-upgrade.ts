@@ -24,6 +24,8 @@ interface Pending {
   timer?: ReturnType<typeof setTimeout>
   /** An upgrade of « HTTPS seul »: its failure never goes back to http by itself. */
   only?: true
+  /** Questions of a login still open (see `suspend`): the delay runs again once there is none. */
+  questions: number
 }
 
 /** ERR_ABORTED: a navigation that was replaced, cancelled or became a download. It says nothing about the site. */
@@ -74,7 +76,7 @@ export class HttpsUpgrades {
     tried.add(httpUrl)
     this.tried.set(id, tried)
     this.clearPending(id)
-    this.pending.set(id, { http: httpUrl, https, timer: setTimeout(() => this.timedOut(id), this.timeoutMs) })
+    this.pending.set(id, { http: httpUrl, https, questions: 0, timer: this.delay(id) })
     return https
   }
 
@@ -98,7 +100,7 @@ export class HttpsUpgrades {
     tried.add(httpUrl)
     this.tried.set(id, tried)
     this.clearPending(id)
-    this.pending.set(id, { http: httpUrl, https, only: true })
+    this.pending.set(id, { http: httpUrl, https, questions: 0, only: true })
     return { redirect: https }
   }
 
@@ -125,6 +127,21 @@ export class HttpsUpgrades {
     const host = urlHostname(url)
     if (host !== urlHostname(pending.https) && (navigation === null || host !== urlHostname(navigation))) return
     this.clearPending(id)
+  }
+
+  /**
+   * A login is asked of the person (or of the extensions) for page `id` while its upgrade is under way, and nothing says yet whether the site
+   * answers: a proxy's 407 is not the site's, and the answer may take longer than the delay to type. The delay stops; the returned function, called
+   * once with the answer, gives it again in full when no other question is open. It has no effect on an upgrade that started since.
+   */
+  suspend(id: number): () => void {
+    const pending = this.pending.get(id)
+    if (!pending || pending.only === true) return () => {}
+    clearTimeout(pending.timer)
+    pending.questions++
+    return () => {
+      if (--pending.questions === 0 && this.pending.get(id) === pending) pending.timer = this.delay(id)
+    }
   }
 
   /**
@@ -162,6 +179,10 @@ export class HttpsUpgrades {
   /** Addresses with an upgrade under way, for the engine test. */
   pendingCount(): number {
     return this.pending.size
+  }
+
+  private delay(id: number): ReturnType<typeof setTimeout> {
+    return setTimeout(() => this.timedOut(id), this.timeoutMs)
   }
 
   private timedOut(id: number): void {
