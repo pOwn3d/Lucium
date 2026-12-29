@@ -5,7 +5,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createInitialState } from '@shared/sidebar'
 import { DEFAULT_OLLAMA_CONFIG } from '@shared/ollama'
-import { PAGE_TOGGLE_SHORTCUT } from '@shared/page-annotate'
+import { pageToggleShortcut } from '@shared/page-annotate'
+import { platformOf } from '@shared/platform'
 import { t } from '@shared/i18n'
 import type { Settings, SidebarState } from '@shared/model'
 
@@ -97,15 +98,17 @@ describe('the entries « Résumer… » of the File menu', () => {
 })
 
 describe('the entry « Annoter cette page »', () => {
+  // ⌥⌘M, with Shift added on Windows, where Ctrl+Alt is AltGr.
+  const toggle = pageToggleShortcut(platformOf(process.platform))
   const annotate = (patch: Partial<Settings>) => entries(patch).find((item) => item.label === t('menu.annoter-cette-page'))
 
   // Guard: by default ⌥⌘M is the menu's shortcut, heard only while Lucium is in front.
   it('binds ⌥⌘M itself by default', () => {
-    expect(annotate({})).toMatchObject({ accelerator: PAGE_TOGGLE_SHORTCUT, registerAccelerator: true })
+    expect(annotate({})).toMatchObject({ accelerator: toggle, registerAccelerator: true })
   })
 
   // Guard: with the system-wide shortcut on, the menu only shows it; binding it as well would start the annotation twice.
   it('only shows ⌥⌘M when the shortcut is held system-wide', () => {
-    expect(annotate({ annotateGlobalShortcut: true })).toMatchObject({ accelerator: PAGE_TOGGLE_SHORTCUT, registerAccelerator: false })
+    expect(annotate({ annotateGlobalShortcut: true })).toMatchObject({ accelerator: toggle, registerAccelerator: false })
   })
 })

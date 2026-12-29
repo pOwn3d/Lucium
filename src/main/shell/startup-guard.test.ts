@@ -1,3 +1,4 @@
+import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import { noteStart, noteStarted, offerRecovery, STARTS_FILE, type GuardIo, type RecoveryDeps } from './startup-guard'
 
@@ -6,7 +7,7 @@ function disk(): GuardIo & { files: Record<string, string>; warnings: string[] }
   const warnings: string[] = []
   return { files, warnings, read: (path) => files[path] ?? null, write: (path, text) => void (files[path] = text), warn: (line) => void warnings.push(line) }
 }
-const file = `/data/${STARTS_FILE}`
+const file = join('/data', STARTS_FILE)
 
 describe('the starts that never reached a window', () => {
   it('are counted while each run ends abnormally, and start again after a normal one', () => {

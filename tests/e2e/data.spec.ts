@@ -169,11 +169,13 @@ test('first launch: the first launch of a new profile opens the guide, once; a p
 })
 
 test('whats-new: the first launch of a new version shows its news while on; off, no sheet opens', async () => {
-  let overlay = await relaunchWith((settings) => Object.assign(settings, { lastSeenVersion: '0.0.1', welcomeDone: true, whatsNewSheet: true }))
+  // The questions and the guide of the first launch are over: they come before the news, at every launch until they are answered.
+  const used = { welcomeDone: true, firstLaunchDone: true, firstRunStep: 'done' }
+  let overlay = await relaunchWith((settings) => Object.assign(settings, { ...used, lastSeenVersion: '0.0.1', whatsNewSheet: true }))
   await expect.poll(() => sheetShown(overlay), { timeout: 15_000 }).toBe('news')
   await running!.close()
 
-  overlay = await relaunchWith((settings) => Object.assign(settings, { lastSeenVersion: '0.0.1', welcomeDone: true, whatsNewSheet: false }))
+  overlay = await relaunchWith((settings) => Object.assign(settings, { ...used, lastSeenVersion: '0.0.1', whatsNewSheet: false }))
   // With the function off the launch writes nothing and opens nothing: there is no sign to wait for. The sheet comes 600 ms after the layer is ready.
   await expectStays(() => sheetShown(overlay), 'none', 'no sheet opens while the function is off', 3000)
 })

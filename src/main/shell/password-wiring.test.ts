@@ -50,6 +50,7 @@ vi.mock('../vault-keychain', async (original) => ({
   stopKeychainHelpers: () => held.stopped()
 }))
 const { installPasswordVault } = await import('./password-wiring')
+const { concealMarkers } = await import('./password-clipboard')
 
 /** The vault installed as main() installs it: `smoke` is the engine test, `touchId` what the Mac offers. */
 function installed(options: { smoke?: boolean; touchId?: boolean } = {}) {
@@ -103,12 +104,17 @@ describe('the keychain of the password vault, as main() gives it its runner', ()
 })
 
 describe('the clipboard of the password vault, as main() gives it to the service', () => {
-  it('writes a password as one item that carries the text and the concealed marker, never through writeText', async () => {
+  it('writes a password as one item that carries the text and the concealed markers of the system, never through writeText', async () => {
     held.written.length = 0
     installed()
     await held.deps!.clipboard!.writeSecret!('the-text')
     expect(held.written).toHaveLength(1)
-    expect((held.written[0] as { entries: Record<string, string> }).entries).toMatchObject({ 'text/plain': 'the-text', 'electron application/osclipboard;format="org.nspasteboard.ConcealedType"': expect.any(String) })
+    const { entries } = held.written[0] as { entries: Record<string, unknown> }
+    expect(entries['text/plain']).toBe('the-text')
+    // What each system reads is password-clipboard.test.ts; here, that main() passes them on (three on Windows, one elsewhere).
+    const markers = Object.keys(concealMarkers(process.platform))
+    expect(markers.length).toBeGreaterThan(0)
+    expect(Object.keys(entries).sort()).toEqual(['text/plain', ...markers].sort())
   })
 })
 

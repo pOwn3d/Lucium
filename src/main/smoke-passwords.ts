@@ -25,6 +25,7 @@ import type { SidebarState } from '@shared/model'
 import type { SmokeContext } from './smoke'
 import { getPasswordService } from './shell/password-service'
 import { getWindowManager } from './shell/windows'
+import { t } from '@shared/i18n'
 import { anySpace, noteCheck, recorderOf, sleep, waiterOf, checkPrivateFile, onMac } from './smoke-kit'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
@@ -265,7 +266,7 @@ export async function smokePasswords(ctx: SmokeContext, check: Check): Promise<v
     await evaluate(seenWc, `document.getElementById('user').value = ${JSON.stringify(CAPTURED_USER)}; document.getElementById('pw').value = ${JSON.stringify(CAPTURED_SECRET)}; true`)
     check('bridge: a click on the submit button submits the form', await click(seenWc, '#go'))
     check('bridge: a notice offers to save, naming the site', await waitFor(() => anySpace(/^Enregistrer le mot de passe pour 127\.0\.0\.1:\d+ \?$/).test(toast()), 6000), toast())
-    check('bridge: the notice holds neither the username nor the password', !toast().includes(CAPTURED_USER) && !toast().includes(CAPTURED_SECRET) && browser.snapshot().toast?.action === 'Enregistrer…')
+    check('bridge: the notice holds neither the username nor the password', !toast().includes(CAPTURED_USER) && !toast().includes(CAPTURED_SECRET) && browser.snapshot().toast?.action === t('passwords-panel.enregistrer'))
     const pending = await ask({ kind: 'status' })
     check('bridge: nothing was saved yet, and the panel is told the login waits (username and host, no password)', pending.view.entries.length === 1 && pending.view.capture?.username === CAPTURED_USER && !JSON.stringify(pending).includes(CAPTURED_SECRET), JSON.stringify(pending.view.capture))
     const confirmed = await ask({ kind: 'capture', op: 'confirm', offer: pending.view.capture?.offer })
@@ -336,7 +337,7 @@ export async function smokePasswords(ctx: SmokeContext, check: Check): Promise<v
     check('lock: a wrong phrase is refused', (await ask({ kind: 'unlock', phrase: 'une mauvaise phrase du test' })).ok === false)
     if (touchOff) {
       const byTouch = await ask({ kind: 'unlock-touch-id' })
-      check('touch id: opening the vault with it is refused, the vault stays locked, and the phrase is asked', !byTouch.ok && byTouch.view.vault === 'locked' && /saisissez la phrase/.test(byTouch.message ?? ''), JSON.stringify(byTouch.message))
+      check('touch id: opening the vault with it is refused, the vault stays locked, and the phrase is asked', !byTouch.ok && byTouch.view.vault === 'locked' && /saisissez le mot de passe principal/.test(byTouch.message ?? ''), JSON.stringify(byTouch.message))
     }
     check('lock: the right phrase opens it again, with the logins it had', (await ask({ kind: 'unlock', phrase: PHRASE })).view.entries.length === 2)
 

@@ -90,6 +90,8 @@ export async function smokeClearData2(ctx: SmokeContext, check: Check): Promise<
         siteDataNotify: d.siteDataNotify,
         // The drawing on the page is a decoration this run does not look at.
         siteDataAnimation: 'none',
+        // Off by default: the list is one of the things checked here.
+        siteDataKeepRecents: true,
         siteDataRecents: d.siteDataRecents
       }
     })
@@ -479,6 +481,7 @@ export async function smokeClearData2(ctx: SmokeContext, check: Check): Promise<
   } finally {
     releaseSink()
     resetSettings()
+    browser.dispatch({ type: 'settings/update', patch: { siteDataKeepRecents: defaultSettings().siteDataKeepRecents } })
     browser.closeOverlay()
     for (const id of openedTabs) browser.dispatch({ type: 'tab/close', id })
     server.close()

@@ -347,7 +347,7 @@ export async function smokeSidebar(ctx: SmokeContext, check: (name: string, ok: 
     return zone + '|' + favorites
   })()`)
   check('while dragging, an empty pinned zone and an empty favourites row appear', pinZone === 'Épingler ici|Ajouter aux favoris', pinZone)
-  check('and go away at the end of the drag', await waitFor(() => evaluate<boolean>(`!document.querySelector('.pin-drop') && !document.querySelector('.favorites')`)))
+  check('and go away at the end of the drag', await waitFor(() => evaluate<boolean>(`!document.querySelector('.pin-drop') && !document.querySelector('.favorites:not(.hint)')`)))
   const favoritesBefore = store.get().favorites.length
   await dragFlow(rowEl('Charlie'), `document.querySelector('.pin-drop')`, 0.5, { drop: true, shotName: 'pin-zone' })
   check('dropping a tab on the empty pinned zone pins it', tabs().find((t) => t.customTitle === 'Charlie')?.pinned === true && !tabs().find((t) => t.customTitle === 'Charlie')?.folderId)

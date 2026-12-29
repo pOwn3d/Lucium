@@ -6,6 +6,7 @@
 // Real mouse and keyboard input (sendInputEvent) drives the clicks, the hover and the typing. The native drag session of the operating system
 // cannot be driven by synthetic input: the drag and drop events themselves are dispatched on the real elements (smoke-sidebar.ts does the same).
 
+import { t } from '@shared/i18n'
 import { createServer } from 'node:http'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -255,9 +256,11 @@ export async function smokeIsoSidebar(ctx: SmokeContext, check: Check): Promise<
   const pinnedCrossTitle = await evaluate<string>(`${row('Épinglé libre')}.querySelector('.tab-close').getAttribute('title')`)
   check('and that of a pinned tab makes it clear it is pinned and recoverable from the archive', pinnedCrossTitle.includes('épinglé') || pinnedCrossTitle.includes('pinned'), pinnedCrossTitle)
   const archivedBefore = store.get().archive.length
+  // It is said once a session: a tab closed by an earlier check had it.
+  browser.closeNoticeShown = false
   await clickAt(cross!.x + cross!.w / 2, cross!.y + cross!.h / 2)
   check('a click on the cross archives the tab', !tabsOf().some((t) => t.customTitle === 'Trois') && store.get().archive.length === archivedBefore + 1, String(store.get().archive.length - archivedBefore))
-  check('and shows the toast that undoes it', browser.snapshot().toast?.action === 'Annuler')
+  check('and shows the toast that undoes it', browser.snapshot().toast?.message === t('browser.onglet-archive') && browser.snapshot().toast?.action === 'Annuler', JSON.stringify(browser.snapshot().toast))
   // The notice is drawn by the view of the messages (§ 4.9), laid at the foot of the page area.
   const messages = () => (browser as unknown as { messagesView: { current(): WebContentsView | null } | null }).messagesView?.current() ?? null
   const laidOut = (): Electron.Rectangle | undefined => {

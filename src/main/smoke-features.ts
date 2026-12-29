@@ -379,17 +379,19 @@ export async function smokeFeatures(ctx: SmokeContext, check: Check): Promise<vo
       notify: () => true,
       remember: () => undefined
     })
+    // The two timers the gate of the function starts, whatever their callbacks look like.
+    const UPDATE_TIMERS = /^gate:auto-update\n(timeout|interval)\n/
     set({ [autoUpdateKey(process.platform)]: false })
     // No wait: the gate decides as it is made (feature-gate.ts), and the feed is asked only from the two timers it would start, counted here.
     gateAutoUpdate(gates, updater)
-    check('auto-update: with the setting off the feed is never asked and no timer exists', feed.hits.length === 0 && tracker.count(/this\.check\(\)/) === 0, `${feed.hits.length} ${tracker.describe(/this\.check\(\)/)}`)
+    check('auto-update: with the setting off the feed is never asked and no timer exists', feed.hits.length === 0 && tracker.count(UPDATE_TIMERS) === 0, `${feed.hits.length} ${tracker.describe(UPDATE_TIMERS)}`)
     set({ [autoUpdateKey(process.platform)]: true })
-    check('auto-update: switched on, it owns its two timers', tracker.count(/this\.check\(\)/) === 2, tracker.describe(/this\.check\(\)/))
+    check('auto-update: switched on, it owns its two timers', tracker.count(UPDATE_TIMERS) === 2, tracker.describe(UPDATE_TIMERS))
     check('auto-update: …and asks the feed soon, then again at each period', await waitFor(() => feed.hits.length >= 2, 4000), `${feed.hits.length} requests`)
     // No wait: switching off clears the two timers at once (auto-update.ts, `stop`), and they are the only way the feed is asked.
     set({ [autoUpdateKey(process.platform)]: false })
     const asks = feed.hits.length
-    check('auto-update: switched off, no timer is left and the feed is not asked again', tracker.count(/this\.check\(\)/) === 0 && feed.hits.length === asks, `${feed.hits.length}/${asks} ${tracker.describe(/this\.check\(\)/)}`)
+    check('auto-update: switched off, no timer is left and the feed is not asked again', tracker.count(UPDATE_TIMERS) === 0 && feed.hits.length === asks, `${feed.hits.length}/${asks} ${tracker.describe(UPDATE_TIMERS)}`)
     set({ [autoUpdateKey(process.platform)]: true })
     check('auto-update: switched on again, it asks again', await waitFor(() => feed.hits.length > asks, 4000), `${feed.hits.length}/${asks}`)
     set({ [autoUpdateKey(process.platform)]: false })
@@ -453,7 +455,7 @@ export async function smokeFeatures(ctx: SmokeContext, check: Check): Promise<vo
     const back = { sleep: madeBy('sleep', 'sleepSweep'), archive: madeBy('auto-archive', 'archiveSweepTick'), little: madeBy('little-archive', 'littleArcSweep'), cards: madeBy('hover-cards', 'Thumbnails'), favicons: madeBy('favicons', 'FaviconService'), backups: madeBy('auto-backup', 'SessionBackups') }
     check('all on again: the same features are back', Object.values(back).every((pattern) => tracker.count(pattern) >= 1), JSON.stringify(Object.fromEntries(Object.entries(back).map(([name, pattern]) => [name, tracker.count(pattern)]))))
     gates.disposeAll()
-    check('the exit of the application stops what the gates started', tracker.count(back.backups) === 0 && tracker.count(/this\.check\(\)/) === 0 && win.listenerCount('resize') === baseline.resize, tracker.describe(back.backups))
+    check('the exit of the application stops what the gates started', tracker.count(back.backups) === 0 && tracker.count(UPDATE_TIMERS) === 0 && win.listenerCount('resize') === baseline.resize, tracker.describe(back.backups))
 
     // ---- 9. the switches in the Settings window ----
     await smokePane(ctx, check, set)

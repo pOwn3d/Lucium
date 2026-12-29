@@ -3,7 +3,6 @@
 
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { replaceFileDurably } from './durable-write'
@@ -25,7 +24,10 @@ describe('the answer of icacls', () => {
 
 describe.runIf(onWindows)('a private file of the data folder, on Windows', () => {
   it('is readable by no other account (the writer of state.json, sync.json, the identity of the synchronisation and the vault)', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'lucium-acl-'))
+    // In the profile of the user, as the data folder is: the temporary folder of the runner is on another disk, open to every account.
+    const profile = process.env['LOCALAPPDATA']
+    expect(profile).toBeTruthy()
+    const dir = mkdtempSync(join(profile!, 'lucium-acl-'))
     try {
       const file = join(dir, 'sync.json')
       replaceFileDurably(file, '{}')

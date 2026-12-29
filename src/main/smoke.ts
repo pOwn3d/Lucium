@@ -34,6 +34,7 @@ import { menuItems } from './shell/context-menus'
 import type { LittleArc } from './shell/little'
 import type { StateStore } from './store'
 import { checkExtensionFolder, findMenuEntry, readSkips, recorderOf, reportFact, requestOf, requireProbes, skippedBecause, sleep, submenuLabels, waiterOf } from './smoke-kit'
+import { setDownloadUi } from './shell/download-ui'
 import { frenchSpaces } from '@shared/french-typography'
 import { SETTINGS_CATEGORIES } from '@shared/settings-catalog'
 
@@ -303,6 +304,8 @@ export async function runEngineSmoke(
   if (overlay?.panel === 'permission') browser.answerPermission(overlay.request.id, false, true)
   check('a refused permission is remembered for the origin', store.get().sitePermissions[base]?.geolocation === 'deny', JSON.stringify(store.get().sitePermissions))
 
+  // Several downloads of one site follow, with no click: the question the second one asks (shared/download-burst.ts) is answered yes, as a person would.
+  setDownloadUi({ confirmMultiple: async () => true })
   // Download: an attachment is saved without a dialog and listed.
   browser.dispatch({ type: 'tab/open', url: `${base}/download` })
   const downloaded = await waitFor(() => browser.snapshot().downloads.some((d) => d.state === 'completed'))
@@ -521,7 +524,7 @@ export async function runEngineSmoke(
   await sleep(300)
   await uiClick('Supprimer…')
   await sleep(200)
-  await uiClick('Confirmer la suppression')
+  await uiClick('Supprimer le profil')
   check('and deleting it removes it', await waitFor(() => store.get().settings.profileNames['profil-principal'] === undefined, 6000), JSON.stringify(store.get().settings.profileNames))
 
   browser.openOverlay({ panel: 'settings', pane: 'navigation', anchor: 'links' })

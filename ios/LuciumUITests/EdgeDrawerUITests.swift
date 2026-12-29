@@ -9,6 +9,8 @@ final class EdgeDrawerUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(\(language))", "-AppleLocale", language == "fr" ? "fr_FR" : "en_US"]
         app.launch()
+        // A drag sent before the first screen is drawn goes to nobody: the bar is there once its button is.
+        XCTAssertTrue(app.buttons[language == "fr" ? "Afficher la barre latérale" : "Show the sidebar"].firstMatch.waitForExistence(timeout: 30), "the first screen is drawn")
         return app
     }
 
@@ -104,9 +106,8 @@ final class EdgeDrawerUITests: XCTestCase {
 
     func testTheAccessibilityTreeOffersAButtonToOpenItAndTheSidebarIsAModalGroup() {
         let app = launch()
-        let opener = element(app, "edge-drawer-open")
+        let opener = app.buttons["Show the sidebar"].firstMatch
         XCTAssertTrue(opener.waitForExistence(timeout: 3), "a person who cannot drag from the edge finds a button")
-        XCTAssertEqual(opener.label, "Show the sidebar")
         dragFromTheEdge(app, to: 300)
         let drawer = element(app, "edge-drawer")
         XCTAssertTrue(drawer.waitForExistence(timeout: 3))

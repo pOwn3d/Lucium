@@ -54,7 +54,9 @@ describe('the commands of extensions in the Extensions menu', () => {
   })
 
   it('get no key when a command of Lucium holds it, and the entry still runs the command when clicked', () => {
-    const { item, ran } = menuWith([extension('aaa', 'Clipper', [['clip', 'Cmd+T'], ['other', 'Alt+Shift+9']])])
+    // An extension declares its keys for the system it runs on: ⌘T on a Mac, Ctrl+T elsewhere, both held by the new tab.
+    const newTab = process.platform === 'darwin' ? 'Cmd+T' : 'Ctrl+T'
+    const { item, ran } = menuWith([extension('aaa', 'Clipper', [['clip', newTab], ['other', 'Alt+Shift+9']])])
     const taken = item('clip of Clipper (Clipper)')
     expect(taken).toBeDefined()
     expect(taken?.accelerator).toBeUndefined()

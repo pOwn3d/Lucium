@@ -171,7 +171,7 @@ export async function smokeLibrary(ctx: SmokeContext, check: Check): Promise<voi
     await section('off', async () => {
       const page = await openTab('/page/off')
       await waitFor(() => menuItem('Page', 'Ajouter aux signets') !== undefined)
-      check('off: the Page and Tools entries are hidden (and the Tabs entry), with their shortcuts dead', ([['Page', 'Ajouter aux signets'], ['Page', 'Outils', 'Signets…'], ['Page', 'Ouvrir comme application']] as const).every(([menu, l]) => menuItem(menu, l)?.visible === false && menuItem(menu, l)?.enabled === false) && menuItem('Onglets', 'Nouveau dossier en direct…')?.visible === false)
+      check('off: the Page and Tools entries are hidden (and the Tabs entry), with their shortcuts dead', ([['Page', 'Ajouter aux signets'], ['Page', 'Outils', 'Signets…'], ['Page', 'Ouvrir comme application']] as const).every((path) => menuItem(...path)?.visible === false && menuItem(...path)?.enabled === false) && menuItem('Onglets', 'Nouveau dossier en direct…')?.visible === false)
       check('off: the menu of a tab has no entry for them', ['Ajouter aux signets', 'Ouvrir comme application'].every((label) => findMenuEntry(tabMenu(page.id), label) === undefined))
       browser.dispatch({ type: 'bookmark/add', tabId: page.id })
       browser.dispatch({ type: 'livefolder/create', source: { kind: 'feed', url: `${base}/feed.xml` } })

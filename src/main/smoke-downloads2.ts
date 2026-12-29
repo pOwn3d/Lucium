@@ -22,7 +22,7 @@ import { menuItems } from './shell/context-menus'
 import { setDownloadUi } from './shell/download-ui'
 import { getWindowManager } from './shell/windows'
 import type { SmokeContext } from './smoke'
-import { chooseInDropDown, noteCheck, OPEN_MORE_SETTINGS, skippedBecause, sleep, waiterOf, applicationOf, onMac } from './smoke-kit'
+import { chooseInDropDown, downloadAsClicked, noteCheck, OPEN_MORE_SETTINGS, skippedBecause, sleep, waiterOf, applicationOf, onMac } from './smoke-kit'
 import { frenchSpaces } from '@shared/french-typography'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
@@ -247,7 +247,7 @@ export async function smokeDownloads2(ctx: SmokeContext, check: Check): Promise<
   /** Starts a download from the page of the test and answers its id once the browser lists it. */
   const start = async (path: string, via: 'url' | 'menu' = 'url'): Promise<string | null> => {
     const known = new Set(downloadsNow().map((d) => d.id))
-    if (via === 'url') page.downloadURL(`${base}${path}`)
+    if (via === 'url') downloadAsClicked(browser, tab.id, `${base}${path}`)
     return (await waitFor(() => downloadsNow().some((d) => !known.has(d.id)), 8000)) ? downloadsNow().find((d) => !known.has(d.id))!.id : null
   }
   const finished = (id: string, timeout = 15_000) => waitFor(() => (dlById(id)?.state ?? 'progressing') !== 'progressing', timeout)
@@ -557,7 +557,7 @@ export async function smokeDownloads2(ctx: SmokeContext, check: Check): Promise<
       await waitFor(() => (record.browser.pageFor(privateTab.id) as unknown as { webContents?: WebContents } | undefined)?.webContents !== undefined)
       const privatePage = (record.browser.pageFor(privateTab.id) as unknown as { webContents: WebContents }).webContents
       await waitFor(() => !privatePage.isLoading())
-      privatePage.downloadURL(`${base}/doc.pdf`)
+      downloadAsClicked(record.browser, privateTab.id, `${base}/doc.pdf`)
       const privateDownload = await waitFor(() => record.browser.snapshot().downloads.some((d) => d.state === 'completed'), 8000)
       calls.openWith.length = 0
       await record.browser.openDownloadWith(record.browser.snapshot().downloads[0]!.id)

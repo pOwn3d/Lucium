@@ -257,7 +257,7 @@ export async function smokeGuard({ browser, store }: SmokeContext, check: Check)
     // ===================================================== off: nothing is registered, nothing is changed =====================================================
     // The tracking parameters of the addresses opened are taken off by the protection « Renforcée » of a new profile, before any rule of a list: set off
     // here, so that a navigation is cleaned by $removeparam alone, or not at all.
-    patch({ ...adsBlockingPatch(false), blockCookieBanners: false, blockScriptlets: false, reduceFingerprint: false, fingerprintStrict: false, fingerprintExceptions: [], blockExceptions: [], disabledFilterLists: [], blockMode: 'standard', customFilterLists: [], stripTrackingParams: false })
+    patch({ ...adsBlockingPatch(false), blockCookieBanners: false, blockScriptlets: false, reduceFingerprint: false, fingerprintStrict: false, fingerprintExceptions: [], blockExceptions: [], disabledFilterLists: [], blockMode: 'standard', customFilterLists: [], stripTrackingParams: false, sendGpc: false })
     await sleep(500)
     const baseline = await measure(origin)
     const base = baseline.measure

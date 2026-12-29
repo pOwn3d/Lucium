@@ -355,7 +355,7 @@ export async function smokeLittleArc(ctx: SmokeContext, check: Check): Promise<v
     check('guest: ...and shown once it is on', await waitFor(() => findMenuItem('Nouvelle fenêtre invité')?.visible === true))
 
     // something of the owner's in the main window, to look for in the guest's
-    patch({ blockExceptions: ['owner-secret.example'], siteDataRecents: ['owner-secret.example'] })
+    patch({ blockExceptions: ['owner-secret.example'], siteDataKeepRecents: true, siteDataRecents: ['owner-secret.example'] })
     const guest = manager.openGuest()
     check('guest: the window manager opens a guest window, a private one underneath', guest !== null && guest.guest === true && guest.kind === 'private' && guest.browser.isPrivate() && manager.guestWindows().length === 1)
     if (!guest) throw new Error('no guest window: the checks that follow cannot run')
@@ -455,6 +455,7 @@ export async function smokeLittleArc(ctx: SmokeContext, check: Check): Promise<v
       littleArcArchiveHours: originalSettings.littleArcArchiveHours,
       peekWithShift: originalSettings.peekWithShift,
       blockExceptions: originalSettings.blockExceptions,
+      siteDataKeepRecents: originalSettings.siteDataKeepRecents,
       siteDataRecents: originalSettings.siteDataRecents
     })
     rmSync(downloadsFolder, { recursive: true, force: true })

@@ -1042,7 +1042,7 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
 
   /** The commands of the video or the audio player that was right-clicked, then what can be done with its address. */
   /** « Enregistrer… » of a menu: noted before the download starts, which carries no gesture for the guard against bursts (electron-engine-downloads.ts). */
-  private downloadFromMenu(wc: WebContents, url: string): void {
+  downloadFromMenu(wc: WebContents, url: string): void {
     this.unsaved.expectFromMenu(wc.session, url)
     wc.downloadURL(url)
   }

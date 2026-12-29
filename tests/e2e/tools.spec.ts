@@ -4,6 +4,8 @@
 
 import { existsSync, readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
+import { pageToggleShortcut } from '../../src/shared/page-annotate'
+import { platformOf } from '../../src/shared/platform'
 import { launchLucium, type Running } from './launch'
 import {
   bindShortcut,
@@ -63,16 +65,16 @@ async function opensNothing(request: Record<string, unknown>): Promise<void> {
 
 test('qr-code: File › QR code of the page shows the code of the page while on; off, the entry is gone and nothing opens', async () => {
   await openTab(running, url('/a'), 'Page A')
-  await bindShortcut(running.page, 'qrCode', 'CmdOrCtrl+Alt+Shift+Q')
+  await bindShortcut(running.page, 'qrCode', 'CmdOrCtrl+Alt+Shift+K')
   await setSettings(running.page, { qrCode: true })
-  await expect.poll(() => menuEntryState(running.app, 'CmdOrCtrl+Alt+Shift+Q')).toBe('enabled')
-  await chooseMenuEntry(running.app, 'CmdOrCtrl+Alt+Shift+Q')
+  await expect.poll(() => menuEntryState(running.app, 'CmdOrCtrl+Alt+Shift+K')).toBe('enabled')
+  await chooseMenuEntry(running.app, 'CmdOrCtrl+Alt+Shift+K')
   const overlay = await waitForPanel(running.app, '.qr-panel')
   await expect(overlay.locator('.qr-panel .qr-code')).toBeVisible()
   await closePanel()
 
   await setSettings(running.page, { qrCode: false })
-  await expect.poll(() => menuEntryState(running.app, 'CmdOrCtrl+Alt+Shift+Q')).toBe('missing')
+  await expect.poll(() => menuEntryState(running.app, 'CmdOrCtrl+Alt+Shift+K')).toBe('missing')
   await opensNothing({ panel: 'qr', text: url('/a') })
 })
 
@@ -412,7 +414,7 @@ test('annotate-timer: the menu of the delays of the annotation bar sets each del
   await openTab(running, url('/a'), 'Page A')
   // The bar on the top edge: the row, where the room is the tightest (the column keeps its height).
   await setSettings(running.page, { annotateBar: { kind: 'edge', edge: 'top' } })
-  await chooseMenuEntry(running.app, 'Alt+CmdOrCtrl+M')
+  await chooseMenuEntry(running.app, pageToggleShortcut(platformOf(process.platform)))
   const bar = await waitForWindow(running.app, (address) => address.includes('page-annotate-command'))
   const timer = bar.locator('#page-annotate-grip')
   await expect(timer).toBeEnabled()

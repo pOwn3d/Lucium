@@ -13,7 +13,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { Menu, type WebContents } from 'electron'
+import { Menu, type MenuItem, type WebContents } from 'electron'
 import { createHash } from 'node:crypto'
 import { zstdCompressSync } from 'node:zlib'
 import { ATTACHMENTS_HOST, RUNTIME_CATALOGUE_URL, catalogueUrl, type TranslateView } from '@shared/translate-local'
@@ -100,7 +100,9 @@ export async function smokeTranslate(ctx: SmokeContext, check: Check): Promise<v
 
   const ask = <T>(request: unknown) => ui.executeJavaScript(`window.lucium.translate(${JSON.stringify(request)})`) as Promise<T>
   const wcOf = (id: string) => (browser.pageFor(id) as unknown as { webContents: WebContents } | undefined)?.webContents
-  const pageMenu = (): string[] => Menu.getApplicationMenu()?.items.find((item) => item.label === 'Page')?.submenu?.items.map((item) => item.label) ?? []
+  // Page and its submenus: the translation is under « Traduire ».
+  const labelsOf = (items: readonly MenuItem[]): string[] => items.flatMap((item) => [item.label, ...labelsOf(item.submenu?.items ?? [])])
+  const pageMenu = (): string[] => labelsOf(Menu.getApplicationMenu()?.items.find((item) => item.label === 'Page')?.submenu?.items ?? [])
   const topMenu = (): string[] => Menu.getApplicationMenu()?.items.map((item) => item.label) ?? []
   const chromeText = (js: string) => win.webContents.executeJavaScript(js) as Promise<string>
 
@@ -109,10 +111,10 @@ export async function smokeTranslate(ctx: SmokeContext, check: Check): Promise<v
     patch({ interfaceTranslated: false, language: 'auto', translateLocal: false })
     // The menu bar and the window follow the setting (an earlier suite may have left them in another language): waited for, not a fixed time.
     check('i18n: by default the menu bar is the French one, to the character', await waitFor(() => JSON.stringify(topMenu().slice(0, 6)) === JSON.stringify(['Lucium', 'Fichier', 'Édition', 'Affichage', 'Onglets', 'Page'])), topMenu().join('|'))
-    check('i18n: the sidebar and the toolbar are French too', await waitFor(async () => (await chromeText(`document.querySelector('.footer-downloads')?.getAttribute('aria-label') ?? ''`)) === 'Téléchargements' && (await chromeText(`document.querySelector('.tb-link')?.getAttribute('aria-label') ?? ''`)) === 'Copier l’adresse'))
+    check('i18n: the sidebar and the toolbar are French too', await waitFor(async () => (await chromeText(`document.querySelector('.footer-downloads')?.getAttribute('aria-label') ?? ''`)) === 'Téléchargements' && (await chromeText(`document.querySelector('.tb-link:not(.tb-key, .tb-star)')?.getAttribute('aria-label') ?? ''`)) === 'Copier l’adresse'))
     patch({ interfaceTranslated: true, language: 'en' })
     check('i18n: English on request: the menu bar is rebuilt in English', await waitFor(() => topMenu().includes('File') && topMenu().includes('Edit') && topMenu().includes('View')), topMenu().join('|'))
-    check('i18n: the sidebar and the toolbar follow', await waitFor(async () => (await chromeText(`document.querySelector('.footer-downloads')?.getAttribute('aria-label') ?? ''`)) === 'Downloads' && (await chromeText(`document.querySelector('.tb-link')?.getAttribute('aria-label') ?? ''`)) === 'Copy address'))
+    check('i18n: the sidebar and the toolbar follow', await waitFor(async () => (await chromeText(`document.querySelector('.footer-downloads')?.getAttribute('aria-label') ?? ''`)) === 'Downloads' && (await chromeText(`document.querySelector('.tb-link:not(.tb-key, .tb-star)')?.getAttribute('aria-label') ?? ''`)) === 'Copy address'))
     check('i18n: the document says which language it is in', (await chromeText(`document.documentElement.lang`)) === 'en')
     patch({ interfaceTranslated: false })
     check('i18n: with the function off the interface is French again whatever the language setting says', await waitFor(() => topMenu().includes('Fichier')) && (await waitFor(async () => (await chromeText(`document.querySelector('.footer-downloads')?.getAttribute('aria-label') ?? ''`)) === 'Téléchargements')))

@@ -191,7 +191,8 @@ describe('the update of a .deb from the menu: told, with the command, never inst
     expect(box(1).message).toBe(t('app-update.la-mise-a-jour-n-a-pas-pu-etre-telechargee'))
     expect(box(1).detail).toContain(t('windows-update.le-fichier-telecharge-ne-correspond-pas'))
     expect(box(1).detail).toContain('the SHA-256 differs')
-    expect(String(warned.mock.calls[0]![0])).toContain('was not kept (mismatch)')
+    // Not the first line on Windows, which cannot flush a folder and says so.
+    expect(warned.mock.calls.map((call) => String(call[0]))).toContainEqual(expect.stringContaining('was not kept (mismatch)'))
     expect(record.copied).toEqual([])
   })
 
