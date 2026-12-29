@@ -62,7 +62,7 @@ function engine() {
     containerScopes: new Map(),
     webStore: { uninstall: vi.fn(async () => undefined) },
     resume: { forgetProfile: vi.fn() },
-    siteIcons: { clear: vi.fn() }
+    siteIcons: { clear: vi.fn(), forgetHistory: vi.fn(async () => undefined) }
   })
   return fake as typeof fake & { webStore: { uninstall: ReturnType<typeof vi.fn> }; resume: { forgetProfile: ReturnType<typeof vi.fn> }; profiles: Map<string, unknown> }
 }
@@ -110,7 +110,8 @@ function windowWithWork(eraseFails = false) {
       if (eraseFails) throw new Error('disque plein')
     }),
     clearProfileData: vi.fn(async () => undefined),
-    removeRetiredProfiles: vi.fn((ids: readonly string[]) => ids.filter((id) => id === 'stuck'))
+    removeRetiredProfiles: vi.fn((ids: readonly string[]) => ids.filter((id) => id === 'stuck')),
+    forgetSiteIcons: vi.fn(async () => undefined)
   }
   const history = { erase: vi.fn(() => true) }
   const dispatched: string[] = []
@@ -129,7 +130,8 @@ function windowWithWork(eraseFails = false) {
       store.dispatch(action)
     },
     eraseProfileHistory: (id: string) => browserMethods['eraseProfileHistory']!.call(fake, id),
-    forgetClosedPages: (id: string, site?: unknown) => browserMethods['forgetClosedPages']!.call(fake, id, site)
+    forgetClosedPages: (id: string, site?: unknown) => browserMethods['forgetClosedPages']!.call(fake, id, site),
+    forgetSiteIcons: (id: string) => browserMethods['forgetSiteIcons']!.call(fake, id)
   }
   return { fake, engine, history, dispatched, state: () => state }
 }
@@ -158,6 +160,8 @@ describe('the window, for a deleted profile', () => {
     expect(history.erase).toHaveBeenCalledWith('travail')
     // The pages the closed tabs of the profile went through are history too.
     expect(dispatched).toContain('archive/forget-pages')
+    // The copies of the icons of its sites say where the profile went too.
+    expect(engine.forgetSiteIcons).toHaveBeenCalledWith('travail', undefined)
     expect(state().settings.profileNames).toEqual({})
     expect(state().settings.usedProfiles).toEqual([])
     expect(state().settings.retiredProfileIds).toEqual(['travail'])
