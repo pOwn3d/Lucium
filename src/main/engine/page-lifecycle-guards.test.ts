@@ -55,6 +55,8 @@ afterEach(() => {
   resetPlayedPlatform()
 })
 
+const { UnsavedRequests } = await import('./download-staging')
+
 describe('the engine and a page rebuilt under the same id', () => {
   it('forgets a page when it is destroyed only if it is still the one registered under its id', async () => {
     const { engine, create } = (await engineForPages())
@@ -497,7 +499,9 @@ describe('"Enregistrer l’image sous…"', () => {
   it('is offered only for an address a page can show as an image', async () => {
     const { wc } = await makePage()
     const save = itemLabelled(wc.rightClick({ mediaType: 'image', srcURL: 'https://site.example/photo.png' }), t('engine.enregistrer-l-image-sous'))
+    const noted = vi.spyOn(UnsavedRequests.prototype, 'expectFromMenu')
     save!.click!()
+    expect(noted).toHaveBeenCalledExactlyOnceWith(wc.session, 'https://site.example/photo.png')
     expect(wc.downloadURL).toHaveBeenCalledWith('https://site.example/photo.png')
     expect(itemLabelled(wc.rightClick({ mediaType: 'image', srcURL: 'file:///Users/moi/photo.png' }), t('engine.enregistrer-l-image-sous'))).toBeUndefined()
   })

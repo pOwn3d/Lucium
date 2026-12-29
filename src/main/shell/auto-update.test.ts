@@ -410,6 +410,21 @@ describe('an update already downloaded, then withdrawn from the feed', () => {
   })
 })
 
+describe('a version that brings security fixes', () => {
+  const fixesFile = (version: string, securityNotes: unknown): FeedAnswer => ({ ok: true, json: { ...(releaseFile(version) as { json: object }).json, securityNotes } })
+
+  it('is offered again after the three showings, in the ordinary words; a version without a fix the copy lacks is not', async () => {
+    for (const [notes, shown] of [['0.2.2', 1], ['0.2.1', 0], [true, 0]] as const) {
+      const p = profile({ updateNotices: { version: '0.2.2', shown: 3 } })
+      const run = launch(p, { answer: () => fixesFile('0.2.2', notes) })
+      await run.updater.check()
+      expect(run.shown, String(notes)).toHaveLength(shown)
+      if (shown) expect(run.shown[0]!.urgent).toBeUndefined()
+      run.updater.stop()
+    }
+  })
+})
+
 describe('an update that fixes a flaw the feed says is urgent', () => {
   const urgentFile = (version: string, security: unknown = version): FeedAnswer => {
     const file = releaseFile(version)

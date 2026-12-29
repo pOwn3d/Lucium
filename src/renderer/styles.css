@@ -63,6 +63,10 @@ button:disabled { opacity: 0.35; cursor: default; }
 .icon { width: 26px; height: 26px; border-radius: 7px; display: inline-grid; place-items: center; }
 .icon:hover:not(:disabled) { background: var(--hover); }
 
+/* A version waits (update-mark.ts): a dot on the button of the sidebar. */
+.update-waiting { position: relative; }
+.update-waiting::after { content: ''; position: absolute; top: 3px; right: 3px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+
 .favicon { width: 16px; height: 16px; border-radius: 4px; flex: none; }
 .favicon.emoji-icon { display: inline-grid; place-items: center; width: 18px; font-size: 14px; border-radius: 0; }
 .favicon.fallback { display: inline-grid; place-items: center; background: var(--active); font-size: 10px; font-weight: 600; }

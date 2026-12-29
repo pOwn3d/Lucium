@@ -67,7 +67,8 @@ export const GUIDE_QUESTIONS: readonly GuideQuestion[] = [
     topic: 'guide.mises-a-jour-sujet',
     title: 'guide.mises-a-jour',
     answers: [
-      { id: 'auto', label: 'guide.mises-a-jour-auto', effect: 'guide.mises-a-jour-auto-effet', patch: { autoUpdate: true }, recommended: true },
+      { id: 'auto', label: 'guide.mises-a-jour-auto', effect: 'guide.mises-a-jour-auto-effet', patch: { autoUpdate: true, autoInstallUpdates: false }, recommended: true },
+      { id: 'sans-clic', label: 'guide.mises-a-jour-sans-clic', effect: 'guide.mises-a-jour-sans-clic-effet', patch: { autoUpdate: true, autoInstallUpdates: true } },
       { id: 'demande', label: 'guide.mises-a-jour-demande', effect: 'guide.mises-a-jour-demande-effet', patch: { autoUpdate: false } }
     ]
   },
@@ -477,6 +478,7 @@ const flag = (label: MessageKey, key: GuideKey): GuideRow => ({ label, keys: [ke
 export const GUIDE_ROWS: Readonly<Record<string, GuideRow>> = {
   autoUpdate: flag('features.rechercher-les-mises-a-jour-automatiquement', 'autoUpdate'),
   windowsAutoUpdate: flag('features.rechercher-les-mises-a-jour-automatiquement', 'windowsAutoUpdate'),
+  autoInstallUpdates: flag('settings.installer-les-mises-a-jour-sans-clic', 'autoInstallUpdates'),
   whatsNewSheet: flag('features.nouveautes-apres-une-mise-a-jour', 'whatsNewSheet'),
   warnBeforeQuitting: flag('settings.avertir-avant-de-quitter', 'warnBeforeQuitting'),
   language: {
@@ -563,7 +565,10 @@ function askedOn(question: GuideQuestion, platform: unknown): GuideQuestion {
   // Windows and Linux read their own switch of the look for updates (platform.ts, `autoUpdateKey`).
   if (question.id === 'mises-a-jour') {
     const key = autoUpdateKey(platform)
-    return key === 'autoUpdate' ? question : { ...question, answers: question.answers.map((answer) => ({ ...answer, patch: { [key]: answer.patch.autoUpdate } })) }
+    return key === 'autoUpdate' ? question : { ...question, answers: question.answers.map((answer) => {
+      const { autoUpdate, ...others } = answer.patch
+      return { ...answer, patch: { [key]: autoUpdate, ...others } }
+    }) }
   }
   if (question.id !== 'traduction' || systemOffers('systemTranslation', platform)) return question
   const answers = question.answers

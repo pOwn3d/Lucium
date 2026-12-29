@@ -444,7 +444,7 @@ export interface Settings {
    * At UPDATE_NOTICE_MAX_TIMES that version is no longer offered by itself; the menu still finds it. `dropped`: a downloaded update dropped at the
    * quit because the feed had withdrawn it, told at the next launch.
    */
-  updateNotices: { version: string; shown: number; dropped?: string; read?: number }
+  updateNotices: { version: string; shown: number; dropped?: string; read?: number; waiting?: string }
   /** HTTPS first: a main-frame `http://` navigation is tried over `https://` first, and falls back with a notice (see privacy.ts). On for a new profile; a saved file keeps its own value. */
   httpsUpgrade: boolean
   /** « Ne plus me le dire » on the notice that Lucium draws without the graphics card (main/shell/software-rendering.ts). */

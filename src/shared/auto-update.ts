@@ -9,7 +9,8 @@
 // - one notice of a version at a time, and none again in the same run before UPDATE_NOTICE_PAUSE_MS: « Plus tard » (or a notice left to fade)
 //   brings it back at the next look a day later, or at the next launch;
 // - a version shown UPDATE_NOTICE_MAX_TIMES times without « Installer » never comes back by itself (`Settings.updateNotices`, kept in the profile):
-//   Lucium › Rechercher les mises à jour… still finds it, and the About window names the version that waits (main/shell/update-look.ts);
+//   Lucium › Rechercher les mises à jour… still finds it, and the About window and the sidebar's button say the version that waits (main/shell/update-look.ts);
+//   a version that brings security fixes (the feed's `securityNotes`) is not given up;
 // - an update already downloaded is offered as « Installer et relancer »;
 // - a running version the feed lists as withdrawn gets the same notice with other words (« Cette version a été retirée »), under the same rules; when
 //   the version to install is below the running one, the notice opens the download page (Squirrel.Mac installs no older version);
@@ -42,6 +43,8 @@ export interface UpdateNoticeMemory {
   dropped?: string
   /** When a feed was last read with success, in milliseconds since the epoch: a feed blocked for long is told. */
   read?: number
+  /** The newer version the last look found, not installed yet: the mark on the sidebar's button and the About window say it, restarts included. */
+  waiting?: string
 }
 
 /** A feed not read for this long, with the look switched on, is told as old information. */
@@ -55,7 +58,9 @@ export function cleanUpdateNotices(raw: unknown): UpdateNoticeMemory {
   const { version, shown } = raw as Record<string, unknown>
   const { dropped } = raw as Record<string, unknown>
   const { read } = raw as Record<string, unknown>
+  const { waiting } = raw as Record<string, unknown>
   const keptDrop = {
+    ...(typeof waiting === 'string' && VERSION.test(waiting) ? { waiting } : {}),
     ...(typeof dropped === 'string' && VERSION.test(dropped) ? { dropped } : {}),
     ...(typeof read === 'number' && Number.isSafeInteger(read) && read > 0 ? { read } : {})
   }
@@ -65,7 +70,8 @@ export function cleanUpdateNotices(raw: unknown): UpdateNoticeMemory {
 
 const VERSION = /^\d+(?:\.\d+){0,3}$/
 
-const keptRead = (memory: UpdateNoticeMemory): { read?: number } => (memory.read === undefined ? {} : { read: memory.read })
+/** What outlives the count of the showings: the day of the last read, and the version that waits. */
+const keptRead = (memory: UpdateNoticeMemory): { read?: number; waiting?: string } => ({ ...(memory.read === undefined ? {} : { read: memory.read }), ...(memory.waiting === undefined ? {} : { waiting: memory.waiting }) })
 
 /** The memory once the drop it kept was told. */
 export const withoutDrop = (memory: UpdateNoticeMemory): UpdateNoticeMemory => ({ version: memory.version, shown: memory.shown, ...keptRead(memory) })

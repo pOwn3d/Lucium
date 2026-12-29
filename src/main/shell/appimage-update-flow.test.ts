@@ -96,9 +96,11 @@ let files: ReturnType<typeof appImageFiles>
 let record: { prepared: number; quit: number; reported: string[]; beforeInstall: string[] }
 /** The switch « install with no click » of the run. */
 let withoutClick = false
+/** What the feed says of the withdrawn versions at the click; null: it does not answer. */
+let listed: readonly string[] | null
 const wire = () => {
   record = { prepared: 0, quit: 0, reported: [], beforeInstall: [] }
-  const installer = createAppImageUpdateInstaller(appImage, () => currentUpdateSources(settings).install, () => void (record.prepared += 1), () => false, async () => [], async () => void record.beforeInstall.push(readFileSync(appImage, 'utf8')), () => withoutClick)
+  const installer = createAppImageUpdateInstaller(appImage, () => currentUpdateSources(settings).install, () => void (record.prepared += 1), () => false, async () => listed, async () => void record.beforeInstall.push(readFileSync(appImage, 'utf8')), () => withoutClick)
   setUpdateInstaller(installer)
   electron.quit.mockImplementation(() => void (record.quit += 1))
   return installer
@@ -111,6 +113,7 @@ beforeEach(() => {
   files = appImageFiles(appImage)
   writeFileSync(appImage, 'the appimage that runs')
   withoutClick = false
+  listed = []
   electron.built = true
   feedJson = linuxFile()
   downloads = 0
@@ -184,6 +187,21 @@ describe('the update of an AppImage from the menu', () => {
     expect(readFileSync(appImage, 'utf8')).toBe('the appimage that runs')
     expect(relaunchDetached).not.toHaveBeenCalled()
     expect(record.quit).toBe(0)
+    expect(installer.isReady()).toBe(true)
+  })
+
+  it('asks before it installs when the feed does not answer at the second click, and swaps nothing on « Annuler »', async () => {
+    const installer = wire()
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    listed = null
+    // « Télécharger et installer » (0), « Installer et relancer » (0), then « Annuler » (0).
+    electron.showMessageBox.mockResolvedValue({ response: 0 })
+    await menu()
+    await untilBoxes(3)
+    await later()
+    expect(box(2)).toMatchObject({ message: t('windows-update.version-non-verifiee'), buttons: [t('confirm-box.annuler'), t('windows-update.installer-quand-meme')] })
+    expect(readFileSync(appImage, 'utf8')).toBe('the appimage that runs')
+    expect(relaunchDetached).not.toHaveBeenCalled()
     expect(installer.isReady()).toBe(true)
   })
 

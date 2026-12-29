@@ -254,9 +254,9 @@ export class UpdateInstaller implements Installer {
     try {
       if (!this.deps.discard) throw new Error('this run has no way to take back what Squirrel staged')
       await this.deps.discard()
-      this.deps.log?.(`[update] the installation with no click is off: ${version || 'the downloaded update'} will not be installed`)
+      this.deps.log?.(`[update] downloaded with no click, ${version || 'the update'} will not be installed`)
     } catch (error) {
-      this.deps.log?.(`[update] the installation with no click is off, but what Squirrel staged could not be removed, it may be installed when Lucium ends: ${error instanceof Error ? error.message : String(error)}`)
+      this.deps.log?.(`[update] downloaded with no click, the update is taken back, but what Squirrel staged could not be removed, it may be installed when Lucium ends: ${error instanceof Error ? error.message : String(error)}`)
     }
   }
 
@@ -547,7 +547,9 @@ async function askRestart(context: InstallContext, version: string, installer: I
     defaultId: 0,
     cancelId: 1
   })
-  if (response === 0) installer.restart()
+  if (response === 0) return void installer.restart()
+  // « À la prochaine fermeture » is a consent: an update that was downloaded by itself is from now on one the person asked for.
+  if (response === 1 && installer.installsAtQuit && installer.isReady()) void installer.download(version)
 }
 
 // ---- A .deb or a .rpm: told, never installed ----

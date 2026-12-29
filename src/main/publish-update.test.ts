@@ -58,8 +58,7 @@ import {
   type FuseWire,
   type OutputHash,
   type PublishDeps,
-  type PublishInput
-} from './publish-update'
+  type PublishInput, lastSecurityNotes } from './publish-update'
 import { dmgNameOf as makerDmgNameOf, imageRecordNameOf as makerImageRecordNameOf, imageRecordOf, sumNameOf as makerSumNameOf } from './make-dmg'
 import * as gate from './release-gate'
 import { TEST_FEED_KEYS, signedFeed, writtenFeed } from './update-feed-keys.test-support'
@@ -1907,6 +1906,24 @@ describe('the journal of the publications', () => {
 })
 
 // A copy believes a feed only when a key it carries signed it: the publication signs what it writes, and checks that the web answers those bytes.
+describe('the last version with security fixes named in the feed', () => {
+  const changelog = `# Changelog\n\n## [9.0.0]\n\n### Security\n\n## [1.1.0]\n\n### Fixed\n\n## [1.0.0]\n\n### Security\n\n- x\n\n## [0.9.0]\n\n### Security\n`
+
+  it('is the highest one up to the version published whose section has a Security heading, or none', () => {
+    expect(lastSecurityNotes(changelog, '1.1.0')).toBe('1.0.0')
+    expect(lastSecurityNotes(changelog, '9.0.0')).toBe('9.0.0')
+    expect(lastSecurityNotes(changelog, '0.8.0')).toBeNull()
+  })
+
+  it('is written in the signed feed', async () => {
+    const w = world()
+    const read = w.deps.readText
+    w.deps.readText = (path) => (path.endsWith('CHANGELOG.md') ? CHANGELOG.replace('### Fixed', '### Security') : read(path))
+    await publish(INPUT, w.deps)
+    expect(JSON.parse(TEST_FEED_KEYS.signedPart(w.written[FEED_FILE] as string) as string)).toMatchObject({ securityNotes: VERSION })
+  })
+})
+
 describe('the fix of an exploited flaw named in the feed', () => {
   const inPlace = (security: unknown): string =>
     signedFeed(writtenFeed({ currentRelease: '1.0.0', security, releases: [{ version: '1.0.0', updateTo: { version: '1.0.0', url: ARCHIVE_URL.replace(VERSION, '1.0.0'), sha256: OTHER_HASH, size: 7 } }] }))

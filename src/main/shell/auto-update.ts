@@ -19,7 +19,7 @@ import {
 import type { Settings } from '@shared/model'
 import { autoInstallOn, autoUpdateKey, autoUpdateOn } from '@shared/platform'
 import type { FeatureGates } from './feature-gate'
-import { feedAnswer, feedFetchInit, updateOutcome, urgentSecurityFix, withdrawnVersions, type FeedAnswer, type UpdateOffer, type UpdateOutcome } from '@shared/update-check'
+import { feedAnswer, feedFetchInit, updateOutcome, urgentSecurityFix, bringsSecurityFixes, withdrawnVersions, type FeedAnswer, type UpdateOffer, type UpdateOutcome } from '@shared/update-check'
 import { expiredSince } from '@shared/update-feed-date'
 import type { FeedTarget } from '@shared/update-target'
 import { currentFeedTarget } from './update-target'
@@ -80,7 +80,7 @@ export class AutoUpdater {
    * withdrawn, and `installable` says whether the offer is above it. `dropped`: the update downloaded in this run (or the last) was withdrawn
    * and dropped, to be told first; with no offer (the feed has nothing newer than the running version), it is all the notice says.
    */
-  private waiting: { offer: UpdateOffer | null; withdrawn: boolean; installable: boolean; urgent?: true; dropped?: DroppedUpdate } | null = null
+  private waiting: { offer: UpdateOffer | null; withdrawn: boolean; installable: boolean; urgent?: true; fixes?: true; dropped?: DroppedUpdate } | null = null
   /** The last notice shown in this run: the same version waits UPDATE_NOTICE_PAUSE_MS before it is shown again. */
   private lastShown: { version: string; at: number } | null = null
   /** The `expires` of the last feed read, when it is past; and whether this run already said so. */
@@ -104,7 +104,7 @@ export class AutoUpdater {
     // A feed that could not be read says nothing about the age of the one before.
     if (answer.ok && outcome.kind !== 'failed') this.expiredAt = expiredSince(answer.json, this.deps.now?.() ?? Date.now())
     this.noteRead(answer.ok && outcome.kind !== 'failed')
-    rememberUpdateLook(outcome.kind, true, this.expiredAt !== null, outcome.kind === 'available' ? outcome.offer.version : undefined)
+    rememberUpdateLook(outcome.kind, true, this.expiredAt !== null, outcome.kind === 'available' || (outcome.kind === 'withdrawn' && outcome.newer) ? outcome.offer.version : undefined)
     // Before anything is shown: the notice then offers the restart. A download that fails leaves the notice to offer « Installer ».
     const newer = outcome.kind === 'available' || (outcome.kind === 'withdrawn' && outcome.newer)
     if (newer && (outcome.kind === 'available' || outcome.kind === 'withdrawn') && outcome.offer.archive && this.deps.download && autoInstallOn(this.deps.settings(), this.deps.platform ?? process.platform)) {
@@ -115,7 +115,9 @@ export class AutoUpdater {
     if (outcome.kind === 'available') {
       // The feed says the flaw is exploited and this version fixes it (shared/update-check.ts): the notice is not held back by the cap.
       const urgent = urgentSecurityFix(answer.ok ? answer.json : null, this.deps.version, outcome.offer.version)
-      this.waiting = { offer: outcome.offer, withdrawn: false, installable: true, ...(urgent ? { urgent: true as const } : {}), ...told }
+      // A version that brings security fixes is offered again as long as it is not installed (once a day at most, like any other).
+      const fixes = bringsSecurityFixes(answer.ok ? answer.json : null, this.deps.version, outcome.offer.version)
+      this.waiting = { offer: outcome.offer, withdrawn: false, installable: true, ...(urgent ? { urgent: true as const } : {}), ...(fixes ? { fixes: true as const } : {}), ...told }
       this.offer()
     } else if (outcome.kind === 'withdrawn') {
       this.waiting = { offer: outcome.offer, withdrawn: true, installable: outcome.newer, ...told }
@@ -189,7 +191,7 @@ export class AutoUpdater {
       return true
     }
     // A drop is news, told whatever the count and the pause of the version offered with it.
-    if (!dropped && !waiting.urgent && noticeGivenUp(offer.version, memory)) {
+    if (!dropped && !waiting.urgent && !waiting.fixes && noticeGivenUp(offer.version, memory)) {
       this.waiting = null
       return false
     }

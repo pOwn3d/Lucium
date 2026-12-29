@@ -274,8 +274,11 @@ describe('the complete configuration', () => {
 
 describe('the answer « automatic updates » on each system', () => {
   it.each([['darwin', 'autoUpdate'], ['win32', 'windowsAutoUpdate'], ['linux', 'windowsAutoUpdate']])('writes the switch %s reads', (platform, key) => {
-    const [auto, asked] = guideQuestionsOf('general', platform).find((question) => question.id === 'mises-a-jour')!.answers
-    expect(auto!.patch).toEqual({ [key]: true })
+    const [auto, unasked, asked] = guideQuestionsOf('general', platform).find((question) => question.id === 'mises-a-jour')!.answers
+    expect(auto!.patch).toEqual({ [key]: true, autoInstallUpdates: false })
+    // The install with no click: the look it needs, and its own switch, whichever the system.
+    expect(unasked!.id).toBe('sans-clic')
+    expect(unasked!.patch).toEqual({ [key]: true, autoInstallUpdates: true })
     expect(asked!.patch).toEqual({ [key]: false })
   })
 })

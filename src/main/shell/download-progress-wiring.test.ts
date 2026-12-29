@@ -45,3 +45,34 @@ describe('the progress bar of the application icon', () => {
     expect(other.setProgressBar).not.toHaveBeenCalled()
   })
 })
+
+// The bytes of a download move four times a second: sending the whole state that often is the cost this avoids.
+describe('what a download report sends to the interface', () => {
+  function windowWithQueue() {
+    const publish = vi.fn()
+    const soon = vi.fn()
+    const fake = fakeBrowser({
+      win: { isDestroyed: () => false, setProgressBar: vi.fn() },
+      isPrivate: () => false,
+      isSecondary: () => false,
+      downloads: [],
+      dismissedDownloads: new Set(),
+      downloadSources: new Map(),
+      group: [{ publishQueue: { soon } }],
+      publish
+    })
+    return { note: (download: DownloadInfo) => shell['noteDownload']!.call(fake.self, download, undefined), publish, soon }
+  }
+
+  it('publishes at once when a download appears or changes state, and only soon for bytes', () => {
+    const w = windowWithQueue()
+    w.note(row())
+    expect(w.publish).toHaveBeenCalledTimes(1)
+    w.note(row({ receivedBytes: 60 }))
+    expect(w.publish).toHaveBeenCalledTimes(1)
+    expect(w.soon).toHaveBeenCalledTimes(1)
+    w.note(row({ state: 'completed', receivedBytes: 100 }))
+    expect(w.publish).toHaveBeenCalledTimes(2)
+    expect(w.soon).toHaveBeenCalledTimes(1)
+  })
+})

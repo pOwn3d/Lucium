@@ -30,6 +30,7 @@ import { currentPlatform } from './platform'
 import { createAutoUpdater, gateAutoUpdate, withdrawnInFeed } from './shell/auto-update'
 import { panelWindowBackground } from '@shared/panel-window'
 import { cleanUpdateNotices, noticeWindowAllowed } from '@shared/auto-update'
+import { followWaitingVersion } from './shell/update-look'
 import { FeatureGates } from './shell/feature-gate'
 import { LittleShortcut, gateLittleShortcut, reportLittleShortcutTaken } from './shell/little-shortcut'
 import { PRIVILEGED_SCHEMES } from '@shared/privileged-schemes'
@@ -620,6 +621,11 @@ async function main(): Promise<void> {
   // Settings › General › "Rechercher les mises à jour automatiquement": a background look for a newer version at the address built into the build,
   // said in a notice of the sidebar. The notice shows only in the normal window the user works in, while it has the focus: never in a private
   // window, during a share of a window, or behind the lock (it waits for the next focus).
+  // The version that waits outlives the run: the mark on the sidebar's button and the About window say it until that version runs.
+  followWaitingVersion(store.get().settings.updateNotices.waiting, app.getVersion(), (waiting) => {
+    const { waiting: _before, ...memory } = cleanUpdateNotices(store.get().settings.updateNotices)
+    store.dispatch({ type: 'settings/update', patch: { updateNotices: waiting === null ? memory : { ...memory, waiting } } })
+  })
   if ((!smoke || measuring) && !demo)
     gateAutoUpdate(
       gates,
@@ -839,7 +845,11 @@ async function main(): Promise<void> {
     installer: installerAtQuit,
     allowed: () => autoUpdateOn(store.get().settings, process.platform),
     withdrawn: () => withdrawnInFeed(currentUpdateSources(store.get().settings).install),
-    remember: (dropped) => store.dispatch({ type: 'settings/update', patch: { updateNotices: { ...cleanUpdateNotices(store.get().settings.updateNotices), dropped } } }),
+    // A version dropped here was withdrawn: it no longer waits.
+    remember: (dropped) => {
+      const { waiting, ...memory } = cleanUpdateNotices(store.get().settings.updateNotices)
+      store.dispatch({ type: 'settings/update', patch: { updateNotices: { ...memory, ...(waiting !== undefined && waiting !== dropped ? { waiting } : {}), dropped } } })
+    },
     system: () => systemQuit.isActive(),
     confirm: () => {
       quitConfirmed = true

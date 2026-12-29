@@ -10,19 +10,23 @@ import { PAGE_TOGGLE_SHORTCUT } from '@shared/page-annotate'
 import { Channel, type UiSnapshot } from '@shared/ipc'
 import { LAUNCH_SHEET_DELAY_MS } from './shell/launch-sheets'
 import { runMain, type MainRun } from './main-run.test-support'
+import { STARTED_AFTER_MS, STARTS_FILE } from './shell/startup-guard'
+import { t } from '@shared/i18n'
 import { posix } from './windows.test-support'
 
 vi.mock('electron', async () => (await import('./main-run.test-support')).mainElectron())
 vi.mock('electron-chrome-extensions', async () => ({ ElectronChromeExtensions: (await import('./profile-made.test-support')).realLibrary() }))
 vi.mock('electron-chrome-extensions/browser-action', () => ({ injectBrowserAction: () => {} }))
 vi.mock('electron-chrome-web-store', () => ({}))
+// The check of the files beside the archive reads with Electron's `original-fs`, which a test has not: it has its own tests (unpacked-integrity.test.ts).
+vi.mock('./unpacked-integrity', async (original) => ({ ...(await original<object>()), checkUnpackedFiles: () => [] }))
 // The blocker updates its lists at the start: nothing of it is looked at here.
 vi.mock('./blocking', async () => {
   const { soft } = await import('./main-run.test-support')
   return { blockingService: () => soft }
 })
 // The folder of the Macs is made for real; what it is given is kept, to ask it what the application answers.
-const macFolder = vi.hoisted(() => ({ given: undefined as undefined | { host: { isSpaceLocked(spaceId: string): boolean; isAppLocked(): boolean } } }))
+const macFolder = vi.hoisted(() => ({ given: undefined as undefined | { host: { isSpaceLocked(spaceId: string): boolean; isAppLocked(): boolean; state(): { spaces: unknown[] }; apply(patch: unknown): void } } }))
 vi.mock('./sync/sync-wiring', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./sync/sync-wiring')>()
   return { ...actual, createMacFolderSync: (options: Parameters<typeof actual.createMacFolderSync>[0]) => ((macFolder.given = options), actual.createMacFolderSync(options)) }
@@ -875,11 +879,62 @@ describe('the lock and the synchronisation at the launch (docs/synchronisation.m
     vi.spyOn(lock, 'isSpaceLocked').mockImplementation((spaceId) => spaceId === 'locked')
     expect(macFolder.given!.host.isSpaceLocked('locked')).toBe(true)
     expect(macFolder.given!.host.isSpaceLocked('open')).toBe(false)
+    // The exchange reads the shared state of the normal windows, and writes through the reducer's own action, so that what it closes or opens follows.
+    const { Browser } = await import('./shell/browser')
+    const dispatched = vi.spyOn(Browser.prototype, 'dispatch')
+    const before = macFolder.given!.host.state()
+    expect(before.spaces.length).toBeGreaterThan(0)
+    const patch = { upserts: [], removals: [], order: {}, settings: {} } as never
+    macFolder.given!.host.apply(patch)
+    expect(dispatched).toHaveBeenCalledWith({ type: 'sync/apply', patch })
     const changed = vi.spyOn(sync, 'lockChanged').mockResolvedValue(undefined)
     ;(lock as unknown as { emit(): void }).emit()
     expect(changed).toHaveBeenCalled()
     const closed = vi.spyOn(sync, 'dispose').mockResolvedValue(undefined)
     for (const listener of main.listeners('will-quit')) listener({ preventDefault: () => undefined })
     expect(closed).toHaveBeenCalled()
+  })
+})
+
+// The built application only: a start that reached its window is noted as one, and a copy opened from the disk image offers to move itself.
+describe('the first window of the built application (shell/startup-guard.ts, shell/applications-folder.ts)', { timeout: 30_000 }, () => {
+  const platform = Object.getOwnPropertyDescriptor(process, 'platform')!
+  afterEach(() => Object.defineProperty(process, 'platform', platform))
+
+  it('notes the start as done once the window has stayed up, and offers the move to a copy on a volume that cannot be written', async () => {
+    // The folder Electron says its resources are in: the icon of the application is looked for there.
+    const resources = mkdtempSync(join(tmpdir(), 'lucium-resources-'))
+    Object.defineProperty(process, 'resourcesPath', { value: resources, configurable: true })
+    const main = await run({ packaged: true })
+    const starts = join(main.world.userData, STARTS_FILE)
+    expect(readFileSync(starts, 'utf8')).toBe('1')
+    const electron = (await import('electron')) as unknown as { app: { getPath(name: string): string } }
+    const paths = electron.app.getPath
+    electron.app.getPath = (name) => (name === 'exe' ? '/Volumes/lucium-test-image/Lucium.app/Contents/MacOS/Lucium' : paths(name))
+    try {
+      Object.defineProperty(process, 'platform', { ...platform, value: 'darwin' })
+      const { windows } = await worlds()
+      const timers = vi.spyOn(globalThis, 'setTimeout')
+      windows.made[0]!.emit('ready-to-show')
+      const noted = timers.mock.calls.filter(([, delay]) => delay === STARTED_AFTER_MS)
+      timers.mockRestore()
+      expect(noted).toHaveLength(1)
+      ;(noted[0]![0] as () => void)()
+      expect(readFileSync(starts, 'utf8')).toBe('0')
+      await vi.waitFor(() => expect(main.world.boxes).toContainEqual(expect.objectContaining({ message: t('move-app.message') })))
+    } finally {
+      electron.app.getPath = paths
+    }
+  })
+})
+
+// The mark on the sidebar's button and the About window say a version waits after a restart too.
+describe('the version that waits (shell/update-look.ts)', { timeout: 30_000 }, () => {
+  it('is written in the profile as a look finds it', async () => {
+    await run()
+    const { rememberUpdateLook } = await import('./shell/update-look')
+    rememberUpdateLook('available', false, false, '9.9.9')
+    const state = macFolder.given!.host.state() as unknown as { settings: { updateNotices: { waiting?: string } } }
+    expect(state.settings.updateNotices.waiting).toBe('9.9.9')
   })
 })

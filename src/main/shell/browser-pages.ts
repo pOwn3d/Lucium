@@ -187,7 +187,12 @@ export abstract class BrowserPages extends BrowserTools {
     else if (this.posting && !this.posting.before.has(tab.id) && this.posting.url === tab.url) {
       page.loadURL(tab.url, this.posting.post)
       this.posting = null
-    } else page.loadURL(tab.url)
+    } else {
+      const later = this.laterLoads.get(tab.id)
+      if (later?.url === tab.url) page.loadURL(tab.url, later.post)
+      else page.loadURL(tab.url)
+    }
+    this.laterLoads.delete(tab.id)
     this.internalPages.reconcile()
     return page
   }

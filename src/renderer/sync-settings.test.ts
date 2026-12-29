@@ -14,7 +14,7 @@ import type { FolderView, SyncReply, SyncRequest, SyncStatus } from '@shared/syn
 import { MAC_SYNC_PASSPHRASE_MIN } from '../main/mac-sync-file'
 import { FOLDER_PASSPHRASE_MIN, groupedCode } from './MacFolderSettings'
 import { button, click, installBridge, mount, settle, type Mounted } from './dom.test-support'
-import { SettingsView } from './SettingsWindow'
+import { SettingsView, SettingsWindow } from './SettingsWindow'
 import { countdown } from './SyncSettings'
 
 let mounted: Mounted | null = null
@@ -107,6 +107,26 @@ describe('the row on the page of the files', () => {
       mounted?.unmount()
       const page = await openPage('#files', platform)
       expect(page.querySelectorAll('main [data-subpage-entry="sync"]')).toHaveLength(2)
+    }
+  })
+
+  // The window reads the system in the snapshot (api.ts) and draws the sentences kept for Windows and Linux: none of this page names a Mac there.
+  it.each(['fr', 'en', 'es'] as const)('names no Mac on Windows or Linux, on the row and on the page (%s)', async (language) => {
+    setLanguage(language)
+    for (const platform of ['win32', 'linux']) {
+      for (const hash of ['#files', '#files/sync']) {
+        mounted?.unmount()
+        const given = snapshot(platform)
+        given.state.settings = { ...given.state.settings, interfaceTranslated: true, language }
+        installBridge({ getSnapshot: async () => given, sync: async (): Promise<SyncReply> => ({ ok: true, status: { ...ON, available: false } }) })
+        location.hash = hash
+        await new Promise((resolve) => setTimeout(resolve, 0))
+        mounted = mount(createElement(SettingsWindow))
+        await settle()
+        const rows = [...mounted.container.querySelectorAll('main [data-subpage-entry="sync"], main .subpage-head ~ *')]
+        expect(rows.length).toBeGreaterThan(0)
+        for (const row of rows) expect(textOf(row)).not.toMatch(/\bMacs?\b/)
+      }
     }
   })
 

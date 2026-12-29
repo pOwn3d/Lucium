@@ -905,7 +905,7 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
     if (params.mediaType === 'image' && params.srcURL) {
       items.push({ label: t('engine.copier-l-image'), click: () => wc.copyImageAt(params.x, params.y) })
       // The address is the page's: only what a page can show as an image is downloaded (never a `file:` or an application scheme).
-      if (isSavableImageUrl(params.srcURL)) items.push({ label: t('engine.enregistrer-l-image-sous'), click: () => wc.downloadURL(params.srcURL) })
+      if (isSavableImageUrl(params.srcURL)) items.push({ label: t('engine.enregistrer-l-image-sous'), click: () => this.downloadFromMenu(wc, params.srcURL) })
       items.push({ label: t('engine.copier-l-adresse-de-l-image'), click: () => copyText(params.srcURL) })
       separator()
       const platform = platformOf(process.platform)
@@ -1015,6 +1015,12 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
   }
 
   /** The commands of the video or the audio player that was right-clicked, then what can be done with its address. */
+  /** « Enregistrer… » of a menu: noted before the download starts, which carries no gesture for the guard against bursts (electron-engine-downloads.ts). */
+  private downloadFromMenu(wc: WebContents, url: string): void {
+    this.unsaved.expectFromMenu(wc.session, url)
+    wc.downloadURL(url)
+  }
+
   private mediaEntries(params: Electron.ContextMenuParams, events: PageEvents): MenuEntry[] {
     const wc = this.webContents
     const video = params.mediaType === 'video'
@@ -1040,7 +1046,7 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
     if (/^(https?|data):/i.test(params.srcURL)) {
       items.push(
         { type: 'separator' },
-        { label: t(video ? 'media-menu.save-video' : 'media-menu.save-audio'), glyph: 'download', click: () => wc.downloadURL(params.srcURL) },
+        { label: t(video ? 'media-menu.save-video' : 'media-menu.save-audio'), glyph: 'download', click: () => this.downloadFromMenu(wc, params.srcURL) },
         { label: t(video ? 'media-menu.copy-video' : 'media-menu.copy-audio'), glyph: 'link', click: () => copyText(params.srcURL) }
       )
     }

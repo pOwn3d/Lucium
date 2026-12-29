@@ -15,10 +15,11 @@ function application(over: Partial<UpdateQuitCheckDeps> & { ready?: boolean; ins
   const remembered: string[] = []
   const logs: string[] = []
   const confirm = vi.fn()
+  const dropUnasked = vi.fn(async () => {})
   const drop = vi.fn(over.drop ?? (async (withdrawn: readonly string[]): Promise<DropOutcome> => (withdrawn.includes('0.2.2') ? { kind: 'dropped', version: '0.2.2' } : { kind: 'kept' })))
   installUpdateQuitCheck({
     app: { on: ((name: string, handler: (event: QuitEvent) => void) => (name === 'before-quit' && handlers.push(handler), undefined)) as never, quit: quits },
-    installer: () => ({ isReady: () => over.ready ?? true, isInstalling: () => over.installing ?? false, dropWithdrawn: drop }),
+    installer: () => ({ isReady: () => over.ready ?? true, isInstalling: () => over.installing ?? false, dropWithdrawn: drop, dropUnasked }),
     allowed: over.allowed ?? (() => true),
     withdrawn: over.withdrawn ?? (async () => ['0.2.2']),
     remember: (version) => void remembered.push(version),
@@ -34,7 +35,7 @@ function application(over: Partial<UpdateQuitCheckDeps> & { ready?: boolean; ins
     return event
   }
   const settled = () => vi.waitFor(() => expect(quits).toHaveBeenCalled())
-  return { quit, quits, remembered, logs, confirm, drop, settled }
+  return { quit, quits, remembered, logs, confirm, drop, dropUnasked, settled }
 }
 
 describe('the quit with a downloaded update that waits', () => {
@@ -55,6 +56,21 @@ describe('the quit with a downloaded update that waits', () => {
     app.quit()
     await app.settled()
     expect(app.remembered).toEqual([])
+  })
+
+  it('holds an update downloaded with no click when the feed is not read, late or not valid; not when it was read', async () => {
+    for (const withdrawn of [async () => null, async () => ['0.2.0']]) {
+      const app = application({ withdrawn })
+      app.quit()
+      await app.settled()
+      expect(app.dropUnasked).toHaveBeenCalledTimes((await withdrawn()) === null ? 1 : 0)
+    }
+    vi.useFakeTimers()
+    const late = application({ withdrawn: () => new Promise(() => undefined) })
+    late.quit()
+    await vi.advanceTimersByTimeAsync(UPDATE_QUIT_CHECK_MS)
+    expect(late.dropUnasked).toHaveBeenCalledOnce()
+    expect(late.quits).toHaveBeenCalledOnce()
   })
 
   it('quits with the update in place, and says why in the log, when the feed cannot be read, does not answer in time, or the check fails', async () => {
