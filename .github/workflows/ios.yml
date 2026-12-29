@@ -86,6 +86,25 @@ jobs:
           unzip -q "$dir/xcodegen.zip" -d "$RUNNER_TEMP/xcodegen-tool"
           echo "$RUNNER_TEMP/xcodegen-tool/xcodegen/bin" >> "$GITHUB_PATH"
           "$RUNNER_TEMP/xcodegen-tool/xcodegen/bin/xcodegen" --version
-      # The same script as on a Mac: package tests, project, simulator in the background, `xcodebuild test`, simulator deleted.
-      - name: Tests (LuciumKit, then the application on a simulator)
-        run: bash scripts/ios-check.sh
+      # TEMPORARY (LUC-1136): pictures and audit details only, removed before review.
+      - name: Diagnostic
+        run: |
+          set -uo pipefail
+          cd ios && xcodegen generate
+          out="$RUNNER_TEMP/diag"; mkdir -p "$out"
+          for device in iPhone-17-Pro iPad-Air-11-inch-M3; do
+            udid="$(xcrun simctl create diag "com.apple.CoreSimulator.SimDeviceType.$device" com.apple.CoreSimulator.SimRuntime.iOS-26-5)"
+            xcrun simctl boot "$udid"; xcrun simctl bootstatus "$udid" -b >/dev/null
+            for scheme in light dark; do
+              xcrun simctl ui "$udid" appearance "$scheme"
+              xcodebuild -project Lucium.xcodeproj -scheme LuciumUI -destination "id=$udid" -derivedDataPath "$RUNNER_TEMP/dd" \
+                -only-testing:LuciumUITests/ZZDiagUITests -resultBundlePath "$RUNNER_TEMP/$device-$scheme.xcresult" \
+                CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- -parallel-testing-enabled NO test 2>&1 | grep -E "DIAG|error:|Test Case|^ |TEST " | grep -vE "^ +(export|cd|/)" || true
+              xcrun xcresulttool export attachments --path "$RUNNER_TEMP/$device-$scheme.xcresult" --output-path "$out/$device-$scheme"
+            done
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: diag
+          path: ${{ runner.temp }}/diag
+          retention-days: 1
