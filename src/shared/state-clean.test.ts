@@ -123,6 +123,7 @@ describe('the text cut to a length (review n° 15 of the synchronisation)', () =
 describe('a file address of another machine', () => {
   it('is not one a tab holds: only a file of this machine', () => {
     expect(isLoadableUrl('file://attacker.example/share/x.html')).toBe(false)
+    expect(isLoadableUrl('file:////attacker.example/share/x.html')).toBe(false)
     expect(isLoadableUrl('file:///Users/me/notes.html')).toBe(true)
     expect(isLoadableUrl('file://localhost/Users/me/notes.html')).toBe(true)
   })

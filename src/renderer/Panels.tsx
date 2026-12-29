@@ -342,12 +342,14 @@ function siteTitle(title: string, site: string, full?: string): ReactNode {
 }
 
 /** The icon of a request (§ 10: 18 px, in the header of the popover): what the site asks for, at a glance. The others have the plain `info`. */
-const PERMISSION_ICON: Record<string, string> = { geolocation: 'location', media: 'video', notifications: 'bell', 'display-capture': 'screen-share', openExternal: 'external' }
+const PERMISSION_ICON: Record<string, string> = { geolocation: 'location', media: 'video', camera: 'video', microphone: 'mic', notifications: 'bell', 'display-capture': 'screen-share', openExternal: 'external' }
 
 /** The sentence under the title for the permissions that have one; every other permission has the title alone. */
 const PERMISSION_LEAD: Record<string, () => string> = {
   geolocation: () => t('permissions.explication-position'),
   media: () => t('permissions.explication-camera-micro'),
+  camera: () => t('permissions.explication-camera-micro'),
+  microphone: () => t('permissions.explication-camera-micro'),
   notifications: () => t('permissions.explication-notifications')
 }
 

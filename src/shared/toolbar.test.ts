@@ -65,6 +65,12 @@ describe('hostParts', () => {
     expect(hostParts('[::1]:3000')).toEqual({ sub: '', domain: '[::1]:3000' })
   })
 
+  it('cuts a host that ends with a dot at the same place, and keeps the dot with the domain', () => {
+    expect(hostParts('www.google.com.')).toEqual({ sub: 'www.', domain: 'google.com.' })
+    expect(hostParts('paypal.com.')).toEqual({ sub: '', domain: 'paypal.com.' })
+    expect(hostParts('login.bank.co.uk.:8443')).toEqual({ sub: 'login.', domain: 'bank.co.uk.:8443' })
+  })
+
   it('loses no character of the host', () => {
     for (const host of ['a.b.c.d.exemple.fr', 'alice.github.io', 'x.alice.github.io:81', 'exemple']) expect(Object.values(hostParts(host)).join(''), host).toBe(host)
   })

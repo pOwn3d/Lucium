@@ -102,7 +102,8 @@ const LOADABLE_PROTOCOLS = new Set(['http:', 'https:', 'file:', 'about:', 'chrom
 /** A `file:` address of another machine (`file://host/share/x.html`): Windows would open an SMB connection to it. Refused, as for a link another application hands over (local-documents.ts). */
 const isRemoteFile = (value: string): boolean => {
   const url = new URL(value)
-  return url.protocol === 'file:' && url.host !== ''
+  // `file:////host/share` names no host to the parser, and Windows reads its path as `\\host\share` all the same.
+  return url.protocol === 'file:' && (url.host !== '' || url.pathname.startsWith('//'))
 }
 export const isLoadableUrl = (value: unknown): value is string =>
   typeof value === 'string' && value.length <= TAB_URL_MAX && (isViewSourceUrl(value) || (URL.canParse(value) && LOADABLE_PROTOCOLS.has(new URL(value).protocol) && !isRemoteFile(value)))
