@@ -189,8 +189,8 @@ function MoveSpacesDialog({ snapshot, profileId, onCancel, onConfirm }: { snapsh
           <button className="button" onClick={onCancel}>
             {t('settings-profiles.annuler')}
           </button>
-          <button className="button primary" onClick={() => onConfirm(target)}>
-            {t('settings-profiles.confirmer-la-suppression')}
+          <button className="button danger" onClick={() => onConfirm(target)}>
+            {t('settings-profiles.supprimer-le-profil')}
           </button>
         </>
       }
@@ -225,6 +225,8 @@ export function ProfilesPane({ snapshot, update, goTo }: PaneProps & { goTo: (ta
   const spacesOf = (profile: string) => spaces.filter((s) => s.profileId === profile)
 
   const remove = async (profile: string, target?: string) => {
+    // Read before the main process forgets it.
+    const name = profileLabel(settings, profile)
     setDialog(null)
     setSelected('default')
     setMessage('')
@@ -250,7 +252,10 @@ export function ProfilesPane({ snapshot, update, goTo }: PaneProps & { goTo: (ta
     // could not all be erased: the message says why.
     await api()
       .deleteProfile(profile)
-      .catch((error: unknown) => setMessage(eraseFailureText(error)))
+      .then(
+        () => setMessage(t('settings-profiles.profil-supprime', { label: name })),
+        (error: unknown) => setMessage(eraseFailureText(error))
+      )
   }
 
   return (
@@ -372,7 +377,7 @@ export function ProfilesPane({ snapshot, update, goTo }: PaneProps & { goTo: (ta
         (spacesOf(dialog.id).length > 0 ? (
           <MoveSpacesDialog snapshot={snapshot} profileId={dialog.id} onCancel={() => setDialog(null)} onConfirm={(target) => void remove(dialog.id, target)} />
         ) : (
-          <ArcDialog title={t('settings-profiles.supprimer-le-profil-label', { label: profileLabel(settings, dialog.id) })} message={t('settings-profiles.ses-cookies-connexions-seront-effaces')} cancelLabel={t('settings-profiles.annuler')} confirmLabel={t('settings-profiles.confirmer-la-suppression')} onCancel={() => setDialog(null)} onConfirm={() => void remove(dialog.id)} />
+          <ArcDialog title={t('settings-profiles.supprimer-le-profil-label', { label: profileLabel(settings, dialog.id) })} message={t('settings-profiles.ses-cookies-connexions-seront-effaces')} cancelLabel={t('settings-profiles.annuler')} confirmLabel={t('settings-profiles.supprimer-le-profil')} onCancel={() => setDialog(null)} onConfirm={() => void remove(dialog.id)} />
         ))}
       {purging !== null && (
         <PurgeDialog

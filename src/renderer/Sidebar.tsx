@@ -642,16 +642,15 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
     // The floating copy is a view of its own: a place measured in it is not a place of the window, so its menu opens at the pointer.
     act.showMenu({ kind: 'part', id, ...(button && !FLOATING ? { anchor: rectOf(button) } : {}) })
   }
-  // The five buttons of the foot share one handler: the button under the pointer says which menu it is (a private window's « + » is a new tab, with no menu).
+  // The three buttons of the foot share one handler: the button under the pointer says which menu it is (a private window's « + » is a new tab, with no menu).
   const showFootMenu = (event: MouseEvent | ReactKeyEvent): void => {
-    const hit = (event.target as HTMLElement).closest('.footer-archive, .footer-history, .footer-library, .footer-downloads, .footer-new-space')
+    const hit = (event.target as HTMLElement).closest('.footer-library, .footer-downloads, .footer-new-space')
     if (!hit) return
     if (hit.classList.contains('footer-new-space') && snapshot.private) return
-    const part = (['archive', 'history', 'library', 'downloads'] as const).find((name) => hit.classList.contains(`footer-${name}`)) ?? 'newspace'
+    const part = (['library', 'downloads'] as const).find((name) => hit.classList.contains(`footer-${name}`)) ?? 'newspace'
     showPartMenu(event, part, hit)
   }
   const archiveKeys = key('archive')
-  const readLaterKeys = key('readLaterList')
   const hint = (accelerator: string | undefined): string => (accelerator ? formatAccelerator(accelerator, platform) : '')
   const tip = (label: string, accelerator: string | undefined): string => (accelerator ? `${label} · ${hint(accelerator)}` : label)
   // The footer's spaces are tabs of one list: the arrows move between them, the focus follows the one that is current.
@@ -822,6 +821,8 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
         <div
           ref={list}
           className="scroll"
+          // The card of a tab says its whole title: the capsule of a cut name (tip-delegate.ts) would repeat it.
+          data-carded={state.settings.tabCard ? 'yes' : undefined}
           onDragOver={(e) => hoverTarget(e, locateList(e.currentTarget, e.clientY))}
           onDrop={(e) => dropOn(e, locateList(e.currentTarget, e.clientY))}
           onClick={(e) => {
@@ -1106,25 +1107,12 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
             )}
           </div>
           )}
-          {/* Row 2 (§ 5.5): the tools, then « Nouvel espace » at the right. The archive had no button (only the menu and ⌥⌘A); the bubbles are immediate and name the shortcut. */}
-          <div className="footer-tools" onContextMenu={(event) => showFootMenu(event)} onKeyDown={(event) => opensMenu(event) && showFootMenu(event)}>
-            <button className="footer-side footer-archive" data-tip={tip(t('sidebar.bottom.archive'), archiveKeys)} aria-label={tip(t('sidebar.bottom.archive'), archiveKeys)} onClick={() => act.openOverlay({ panel: 'archive' })}>
-              <Icon name="archive" />
-            </button>
-            {/* A private window keeps no history and no file library: neither button. */}
+          {/* Row 2 (§ 5.5): the tools, then « Créer » at the right. Their capsules open over the row of the name of the space, which they leave readable. */}
+          <div className="footer-tools" data-tip-above="" onContextMenu={(event) => showFootMenu(event)} onKeyDown={(event) => opensMenu(event) && showFootMenu(event)}>
+            {/* « Bibliothèque »: one button for the places where Lucium keeps what was seen (the archive, the history, the reading list, the files); their names are read in its
+                menu, where five icons side by side had to be learnt. A private window keeps none of them. */}
             {!snapshot.private && (
-              <button className="footer-side footer-history" data-tip={tip(t('sidebar.bottom.history'), key('history'))} aria-label={tip(t('sidebar.bottom.history'), key('history'))} onClick={() => act.openOverlay({ panel: 'history' })}>
-                <Icon name="history" />
-              </button>
-            )}
-            {/* "Lire plus tard" had no way in but the menu: the list opens from here (a private window keeps none). */}
-            {!snapshot.private && (
-              <button className="footer-side footer-readlater" data-tip={tip(t('menu.lire-plus-tard'), readLaterKeys)} aria-label={tip(t('menu.lire-plus-tard'), readLaterKeys)} onClick={() => act.openOverlay({ panel: 'readlater' })}>
-                <Icon name="book" />
-              </button>
-            )}
-            {!snapshot.private && (
-              <button className="footer-side footer-library" data-tip={t('sidebar.bottom.library')} aria-label={t('sidebar.bottom.library')} onClick={() => act.openOverlay({ panel: 'filelibrary' })}>
+              <button className="footer-side footer-library" data-tip={t('sidebar.bottom.library')} aria-label={t('sidebar.bottom.library')} aria-haspopup="menu" onClick={(event) => showPartMenu(event, 'places', event.currentTarget)}>
                 <Icon name="library" />
               </button>
             )}

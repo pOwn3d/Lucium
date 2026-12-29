@@ -286,3 +286,12 @@ body.little { background: linear-gradient(155deg, hsl(250 42% 22%), hsl(290 46% 
 .results .hint { margin-left: auto; padding-left: 12px; flex: none; font-size: 12.5px; font-weight: 500; color: var(--text-3); }
 .results li.selected .hint { color: var(--on-accent); }
 .results .keycap { flex: none; margin-left: 8px; min-width: 24px; height: 22px; border-radius: 5px; display: grid; place-items: center; background: var(--tile-active); font-size: 13px; }
+
+/* The capsule of a name where the page draws it itself (tip-delegate.ts): the same box as the one of the shell (main/shell/tooltip.ts). */
+.page-tip {
+  position: fixed; inset: auto; margin: 0; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; column-gap: 10px; width: max-content; max-width: min(340px, calc(100vw - 8px)); min-height: 24px; padding: 3px 8px;
+  border: 1px solid var(--avis-contour); border-radius: 6px; background: var(--avis); color: var(--avis-texte); box-shadow: var(--ombre-petite); font-size: 12px; font-weight: 400; line-height: 16px; text-align: left; overflow: visible; overflow-wrap: anywhere; pointer-events: none; z-index: 2147483647;
+}
+.page-tip-keys, .page-tip-detail { color: var(--avis-discret); }
+.page-tip-keys { white-space: nowrap; }
+.page-tip-detail { flex-basis: 100%; }

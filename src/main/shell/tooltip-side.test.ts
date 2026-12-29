@@ -3,10 +3,12 @@
 import { describe, expect, it, vi } from 'vitest'
 import { TOOLTIP, type TooltipRequest } from '@shared/ipc'
 
+/** What the page answers: the size the capsule takes once written. */
+const drawn = vi.hoisted(() => ({ size: { width: 120, height: 24 } }))
 const placed = vi.hoisted(() => [] as Array<{ x: number; y: number; width: number; height: number }>)
 vi.mock('electron', () => {
   class FakeWindow {
-    readonly webContents = { setWindowOpenHandler: () => undefined, on: () => undefined, executeJavaScript: async () => 120 }
+    readonly webContents = { setWindowOpenHandler: () => undefined, on: () => undefined, executeJavaScript: async () => drawn.size }
     isDestroyed = (): boolean => false
     isMinimized = (): boolean => false
     isVisible = (): boolean => true
@@ -50,5 +52,20 @@ describe('the side the tooltip opens on', () => {
 
   it('opens above a control at the foot of the window, where it would fall off under it', async () => {
     expect((await placedFor({ side: 'under', x: 600, y: 790, top: 760 })).y).toBe(760 - 6 - TOOLTIP.height - TOOLTIP.shadow)
+  })
+
+  it('opens over the foot of the sidebar, centred on its button', async () => {
+    expect(await placedFor({ side: 'above', x: 600, y: 700 })).toMatchObject({ x: 600 - 60 - TOOLTIP.shadow, y: 700 - TOOLTIP.offsetY - TOOLTIP.height - TOOLTIP.shadow })
+  })
+
+  it('makes room for a text that goes on under itself, and still ends above its control', async () => {
+    drawn.size = { width: 340, height: 56 }
+    try {
+      const at = await placedFor({ side: 'above', x: 600, y: 700 })
+      expect(at).toMatchObject({ y: 700 - TOOLTIP.offsetY - 56 - TOOLTIP.shadow, width: 340 + TOOLTIP.shadow * 2, height: 56 + TOOLTIP.shadow * 2 })
+      expect((await placedFor({ side: 'left' })).y).toBe(60 - 28 - TOOLTIP.shadow)
+    } finally {
+      drawn.size = { width: 120, height: 24 }
+    }
   })
 })

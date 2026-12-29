@@ -20,6 +20,7 @@ import './little.css'
 import { Icon } from './ui/Icon'
 import { SizedIcon } from './ui/SizedIcon'
 import { lockDocumentDrops } from './surface'
+import { installTips } from './tip-delegate'
 import { setKeyPlatform, t } from '@shared/i18n'
 import { followLanguage, loadLanguageOf } from './document-language'
 import { InLanguage } from './InLanguage'
@@ -34,6 +35,7 @@ import { ExtensionsOfWindow, PlaceExtensions } from './PlaceExtensions'
 import { RoundedBands } from './RoundedBands'
 
 lockDocumentDrops()
+installTips({ inPage: true })
 
 /** The space ⌘O opens the page in: the one the main window is on, or failing that the first one. */
 function targetSpace(state: LittleState | null, snapshot: UiSnapshot | null) {

@@ -106,7 +106,7 @@ function GridDividers({ split, grid, room, linked }: { split: SplitView; grid: S
  * Drag handles in the gaps between the panes of a split view, and under the panes the layout bar of a split view of two. The panes
  * themselves are native views above this layer; the strip of the bar is the part of the stage they leave free.
  */
-export function SplitDividers({ split, tabs, activeId, runtime, draggable, stageLeft, lights = true, controls = false, menu = controls, scrollSync, synced, keys, suffixes, badges = false, uiScale = 100, spaceLocked = false }: { split: SplitView; tabs: TabItem[]; activeId: string | undefined; runtime: RuntimeState; draggable: boolean; stageLeft: number | null; lights?: boolean; controls?: boolean; /** The button ☰ is in the bar (not at the head of the sidebar): `sidebarHoldsMenu`. */ menu?: boolean; scrollSync: boolean; synced: boolean; keys?: ToolbarKeys | undefined; suffixes?: ToolbarSuffixes | undefined; /** Setting `tabStateBadges`: the line of a page that loads, at the foot of its bar. */ badges?: boolean; uiScale?: number; spaceLocked?: boolean }) {
+export function SplitDividers({ split, tabs, activeId, runtime, draggable, stageLeft, lights = true, controls = false, menu = controls, scrollSync, synced, keys, suffixes, uiScale = 100, spaceLocked = false }: { split: SplitView; tabs: TabItem[]; activeId: string | undefined; runtime: RuntimeState; draggable: boolean; stageLeft: number | null; lights?: boolean; controls?: boolean; /** The button ☰ is in the bar (not at the head of the sidebar): `sidebarHoldsMenu`. */ menu?: boolean; scrollSync: boolean; synced: boolean; keys?: ToolbarKeys | undefined; suffixes?: ToolbarSuffixes | undefined; /** Setting `tabStateBadges`: the line of a page that loads, at the foot of its bar. */ badges?: boolean; uiScale?: number; spaceLocked?: boolean }) {
   const act = api()
   const ref = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ width: 0, height: 0 })
@@ -154,7 +154,6 @@ export function SplitDividers({ split, tabs, activeId, runtime, draggable, stage
             runtime={runtime}
             focused={tab?.id === activeId}
             draggable={draggable}
-            badges={badges}
             // With the sidebar at the right the traffic lights are over the page card: the bar that starts under them keeps clear (a bar of a
             // lower row, in a stack or a grid, is not under them).
             leading={stageLeft === null || pane.y > 0 ? 0 : lightsRoom({ sidebarRight: true, x: stageLeft + pane.x, lights })}
@@ -431,10 +430,10 @@ function Shell({ snapshot, systemDark, systemLook }: { snapshot: UiSnapshot; sys
         {/* Windows, toolbar hidden: the strip above the card is bare, and it drags the window (window-controls.css). */}
         {controlsOnBar && !showToolbar && !activeSplit && <div className="stage-strip" aria-hidden="true" />}
         {showToolbar && !activeSplit && (
-          <Toolbar key={`toolbar:${getLanguage()}`} space={space} current={current} runtime={runtime} sidebarVisible={sidebarVisible} fullUrl={state.settings.fullUrlInToolbar} layout={state.settings.toolbarLayout} arrange={snapshot.private !== true} draggable={state.settings.dragWindowFromToolbar} zoomMark={zoomMark(state.settings, current?.url)} sidebarRight={right} leading={leading} menu={menuInBar} underControls={controlsOnBar} badges={state.settings.tabStateBadges} keys={keys} suffixes={suffixes} updateSaid={versionWaiting(snapshot)?.said} />
+          <Toolbar key={`toolbar:${getLanguage()}`} space={space} current={current} runtime={runtime} sidebarVisible={sidebarVisible} fullUrl={state.settings.fullUrlInToolbar} layout={state.settings.toolbarLayout} arrange={snapshot.private !== true} draggable={state.settings.dragWindowFromToolbar} zoomMark={zoomMark(state.settings, current?.url)} sidebarRight={right} leading={leading} menu={menuInBar} underControls={controlsOnBar} keys={keys} suffixes={suffixes} updateSaid={versionWaiting(snapshot)?.said} />
         )}
         {activeSplit && (
-          <SplitDividers split={activeSplit} tabs={state.tabs} activeId={current?.id} runtime={runtime} draggable={state.settings.dragWindowFromToolbar} stageLeft={stageLeft} lights={lights} controls={controlsOnBar} menu={menuInBar} scrollSync={state.settings.scrollSync} synced={snapshot.scrollSyncedSplits?.includes(activeSplit.id) === true} keys={keys} suffixes={suffixes} badges={state.settings.tabStateBadges} uiScale={state.settings.uiScale} spaceLocked={spaceLocked} />
+          <SplitDividers split={activeSplit} tabs={state.tabs} activeId={current?.id} runtime={runtime} draggable={state.settings.dragWindowFromToolbar} stageLeft={stageLeft} lights={lights} controls={controlsOnBar} menu={menuInBar} scrollSync={state.settings.scrollSync} synced={snapshot.scrollSyncedSplits?.includes(activeSplit.id) === true} keys={keys} suffixes={suffixes} uiScale={state.settings.uiScale} spaceLocked={spaceLocked} />
         )}
         {spaceLocked && <LockScreen snapshot={snapshot} kind="space" space={space} systemDark={systemDark} />}
         {/* The page of the tab is in Lucium's floating window: its place says so, and brings the video back or the window to the front. */}

@@ -10,7 +10,7 @@ vi.mock('electron', () => {
   class FakeWindow {
     visible = false
     destroyed = false
-    readonly webContents = { setWindowOpenHandler: () => undefined, on: () => undefined, executeJavaScript: async (script: string) => (scripts.push(script), 120) }
+    readonly webContents = { setWindowOpenHandler: () => undefined, on: () => undefined, executeJavaScript: async (script: string) => (scripts.push(script), { width: 120, height: 24 }) }
     constructor() {
       made.push(this)
     }
@@ -128,7 +128,7 @@ describe('the colours of the tooltip', () => {
   it('are those of the notices, in both schemes', () => {
     expect(TOOLTIP_PAGE).toContain(`background: ${token('avis')}`)
     expect(TOOLTIP_PAGE).toContain(`color: ${token('avis-texte')}`)
-    expect(TOOLTIP_PAGE).toContain(`#keys { display: flex; color: ${token('avis-discret')}`)
+    expect(TOOLTIP_PAGE).toContain(`#keys { display: flex; white-space: nowrap; color: ${token('avis-discret')}`)
   })
 
   // 12 px is small text: the label and the keys need 4.5:1 on the ground of each scheme.

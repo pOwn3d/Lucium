@@ -324,7 +324,7 @@ export function OverlayHost() {
       case 'history':
         return <HistoryPanel key={version} clearRange={request.clearRange === true} find={request.find} />
       case 'spaces':
-        return <SpacesPanel key={version} />
+        return <SpacesPanel key={version} remove={request.remove} />
       case 'capture':
         return <RegionCapture key={version} translate={request.translate === true} />
       case 'fileoffer':

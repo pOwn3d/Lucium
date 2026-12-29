@@ -40,6 +40,14 @@ describe('the Settings window the interface may open', () => {
   })
 })
 
+describe('« Gérer les espaces » opened to delete a space', () => {
+  it('takes the id of a space that is there, and no other', () => {
+    expect(validOverlay({ panel: 'spaces' }, store)).toBe(true)
+    expect(validOverlay({ panel: 'spaces', remove: store.get().spaces[0]!.id }, store)).toBe(true)
+    for (const remove of ['gone', '', 42, null]) expect(validOverlay({ panel: 'spaces', remove }, store), String(remove)).toBe(false)
+  })
+})
+
 describe('the Extensions page the interface may open', () => {
   const id = 'abcdefghijklmnopabcdefghijklmnop'
 

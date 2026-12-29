@@ -193,21 +193,24 @@ export function DockedSidebar({ snapshot, space, right }: { snapshot: UiSnapshot
             </span>
           </button>
         )}
-        <button className="dock-tool" aria-label={t('sidebar.bottom.archive')} {...tipProps(t('sidebar.bottom.archive'), keysOf(effectiveAccelerator('archive', state.settings.keyBindings, platform)), undefined, side)} onClick={() => act.openOverlay({ panel: 'archive' })}>
-          <Icon name="archive" />
-        </button>
         {!snapshot.private && (
-          <button className="dock-tool" aria-label={t('sidebar.bottom.history')} {...tipProps(t('sidebar.bottom.history'), keysOf(effectiveAccelerator('history', state.settings.keyBindings, platform)), undefined, side)} onClick={() => act.openOverlay({ panel: 'history' })}>
-            <Icon name="history" />
-          </button>
-        )}
-        {!snapshot.private && (
-          <button className="dock-tool" aria-label={t('menu.lire-plus-tard')} {...tipProps(t('menu.lire-plus-tard'), keysOf(effectiveAccelerator('readLaterList', state.settings.keyBindings, platform)), undefined, side)} onClick={() => act.openOverlay({ panel: 'readlater' })}>
-            <Icon name="book" />
-          </button>
-        )}
-        {!snapshot.private && (
-          <button className="dock-tool" aria-label={t('sidebar.bottom.library')} {...tipProps(t('sidebar.bottom.library'), undefined, undefined, side)} onClick={() => act.openOverlay({ panel: 'filelibrary' })}>
+          <button
+            className="dock-tool dock-library"
+            aria-haspopup="menu"
+            aria-label={t('sidebar.bottom.library')}
+            {...tipProps(t('sidebar.bottom.library'), undefined, undefined, side)}
+            onClick={(event) => act.showMenu({ kind: 'part', id: 'places', anchor: rectOf(event.currentTarget) })}
+            onContextMenu={(event) => {
+              event.preventDefault()
+              event.stopPropagation()
+              act.showMenu({ kind: 'part', id: 'library', anchor: rectOf(event.currentTarget) })
+            }}
+            onKeyDown={(event) => {
+              if (!opensMenu(event)) return
+              event.preventDefault()
+              act.showMenu({ kind: 'part', id: 'library', anchor: rectOf(event.currentTarget) })
+            }}
+          >
             <Icon name="library" />
           </button>
         )}
@@ -233,7 +236,7 @@ export function DockedSidebar({ snapshot, space, right }: { snapshot: UiSnapshot
           </button>
         )}
         {!snapshot.private && (
-          <button className="dock-tool" aria-label={t('sidebar.bottom.new-space')} {...tipProps(t('sidebar.bottom.new-space'), undefined, undefined, side)} onClick={(event) => act.openOverlay({ panel: 'plus', anchor: rectOf(event.currentTarget) })}>
+          <button className="dock-tool" aria-label={t('sidebar.bottom.create')} {...tipProps(t('sidebar.bottom.create'), undefined, undefined, side)} onClick={(event) => act.openOverlay({ panel: 'plus', anchor: rectOf(event.currentTarget) })}>
             <Icon name="space-new" />
           </button>
         )}

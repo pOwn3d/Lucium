@@ -23,6 +23,7 @@ vi.mock('./process-meter', () => ({
   processMeter: () => () => [11, 12, 13, 20, 21, 30].map((pid) => ({ pid, type: 'Tab', cpu: 0, memoryKb: pid * 1024 }))
 }))
 vi.mock('./renderer-hosts', () => ({
+  profileReader: () => () => undefined,
   rendererHosts: (input: { group: ReadonlyMap<number, readonly RendererHost[]>; tabOnOrigin: (origin: string) => string | undefined }) => {
     asked.tabOnOrigin = input.tabOnOrigin
     return Promise.resolve(new Map(input.group))

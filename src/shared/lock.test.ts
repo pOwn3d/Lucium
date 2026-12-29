@@ -340,6 +340,9 @@ describe('lockRefuses', () => {
     // The other panels that name a space change nothing of its look: they are the lock's other rules' to refuse.
     expect(editsLockedSpace({ panel: 'spacemenu', spaceId: 'work' }, ['work'])).toBe(false)
     expect(editsLockedSpace({ panel: 'spaces' }, ['work'])).toBe(false)
+    // Opened to delete one, it does.
+    expect(editsLockedSpace({ panel: 'spaces', remove: 'work' }, ['work'])).toBe(true)
+    expect(editsLockedSpace({ panel: 'spaces', remove: 'home' }, ['work'])).toBe(false)
   })
 
   it('makes « Appliquer ce thème à tous les espaces » leave the locked spaces as they are', () => {

@@ -200,7 +200,7 @@ describe('the column of a docked sidebar', () => {
   it('puts the domain in the bubble of a tile, after its name and states, and never cuts it (mock-up W01)', () => {
     expect(tileBubble({ title: 'Page d’essai', url: 'http://127.0.0.1:8799/index.html', dot: false })).toBe('Page d’essai · 127.0.0.1:8799')
     expect(tileBubble({ title: 'Carnet', url: 'https://www.exemple.fr/a', dot: false, asleep: true })).toBe('Carnet · En veille · exemple.fr')
-    const long = tileBubble({ title: 'x'.repeat(200), url: 'https://exemple.fr/', dot: false })
+    const long = tileBubble({ title: 'x'.repeat(TOOLTIP_TEXT_MAX), url: 'https://exemple.fr/', dot: false })
     expect(long).toHaveLength(TOOLTIP_TEXT_MAX)
     expect(long.endsWith('… · exemple.fr')).toBe(true)
     // A page without a title is named by its address already.

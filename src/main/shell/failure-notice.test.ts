@@ -1,3 +1,4 @@
+import { frenchSpaces } from '@shared/french-typography'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { setLanguage, t } from '@shared/i18n'
 import { Channel } from '@shared/ipc'
@@ -21,7 +22,7 @@ describe('noteFailure', () => {
     noteFailure('[menu] page watch failed:', cause, toast)
     expect(error).toHaveBeenCalledWith('[menu] page watch failed:', cause)
     expect(toast).toHaveBeenCalledWith(commandFailed())
-    expect(commandFailed()).toBe('La commande n’a pas pu être exécutée. Le détail est dans le journal.')
+    expect(commandFailed()).toBe(frenchSpaces('La commande n’a pas pu être exécutée. Le détail est dans Aide › Dépannage › État de Lucium.'))
   })
 
   it('says it in the language of the moment, not in the one the module was loaded in', () => {
@@ -33,7 +34,7 @@ describe('noteFailure', () => {
     } finally {
       setLanguage('fr')
     }
-    expect(toast).toHaveBeenCalledWith('The command couldn’t be run. The details are in the log.')
+    expect(toast).toHaveBeenCalledWith('The command couldn’t be run. The details are in Help › Troubleshooting › Lucium Status.')
   })
 
   it('says what a command chose to say', () => {

@@ -29,13 +29,11 @@ body.little { background: var(--fixed-17171c); }
 .la-field { position: relative; flex: 1; min-width: 96px; height: 28px; box-sizing: border-box; display: flex; align-items: center; gap: 6px; padding: 0 2px 0 8px; border-radius: 8px; background: var(--la-field); }
 .la-field .wa-icon { width: 16px; height: 16px; border-radius: 4px; }
 .la-field .wa-icon.fallback { font-size: 9px; }
-/* Back, forward and reload close the field, before the copy button; reload only shows while the pointer is on the field (its place is kept, so that nothing moves). */
+/* Back, forward and reload close the field, before the copy button, all three always in view. */
 .la-nav { display: flex; gap: 2px; flex: none; margin-left: auto; }
 .la-sq { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 6px; color: var(--la-glyph); flex: none; }
 .la-sq:hover { background: var(--la-hover); color: var(--la-fg); }
 .la-sq:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.la-reload { opacity: 0; }
-.la-field:hover .la-reload, .la-reload:focus-visible { opacity: 1; }
 /* The title leads and gives way first; the address (when the page has a title of its own) is a quieter word after it. A long host gives way by its
    subdomains, never by its domain (host-text.css). */
 .la-title { min-width: 24px; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }

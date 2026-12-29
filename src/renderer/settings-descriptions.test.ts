@@ -101,9 +101,8 @@ describe('the « i » of a row', () => {
     expect(tip).toContain('title="Une fois par jour."')
   })
 
-  it('shows its sentence and the ring of the focus when the keyboard reaches it', () => {
+  it('hands its sentence to the one tooltip (tip-delegate.ts) and shows the ring of the focus when the keyboard reaches it', () => {
     expect(tip).toContain('data-tip="Une fois par jour."')
-    expect(css).toMatch(/\.pref-info:focus-visible::after\s*\{[^}]*content:\s*attr\(data-tip\)/)
     expect(css).toMatch(/\.pref-info:focus-visible\s*\{[^}]*outline:\s*var\(--focus-width\) solid var\(--focus\)/)
   })
 })

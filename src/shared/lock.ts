@@ -452,7 +452,8 @@ export function newFolderRefusal(spaceId: string, lockedSpaces: readonly string[
 }
 
 /** Whether a panel is the editor of a locked space (its name and icon, or its theme): it would only collect changes that are refused. */
-export function editsLockedSpace(request: { panel: string; spaceId?: unknown }, lockedSpaces: readonly string[]): boolean {
+export function editsLockedSpace(request: { panel: string; spaceId?: unknown; remove?: unknown }, lockedSpaces: readonly string[]): boolean {
+  if (request.panel === 'spaces') return typeof request.remove === 'string' && lockedSpaces.includes(request.remove)
   return (request.panel === 'space' || request.panel === 'theme') && typeof request.spaceId === 'string' && lockedSpaces.includes(request.spaceId)
 }
 

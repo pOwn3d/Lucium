@@ -36,8 +36,6 @@ export interface PaneBarProps {
   underControls?: boolean
   /** The bar drags the window (Réglages › « Déplacer la fenêtre depuis la barre d'outils »). */
   draggable?: boolean
-  /** Setting `tabStateBadges`: a thin line at the foot of the bar while the page loads. */
-  badges?: boolean
   keys?: Pick<ToolbarKeys, 'closeSplitPane'> | undefined
   suffixes?: Pick<ToolbarSuffixes, 'closeSplitPane'> | undefined
   onSelect: () => void
@@ -45,7 +43,7 @@ export interface PaneBarProps {
   onExpand: () => void
 }
 
-export function PaneBar({ tab, runtime, focused, style, leading = 0, menu = false, underControls = false, draggable = false, badges = false, keys, suffixes, onSelect, onClose, onExpand }: PaneBarProps) {
+export function PaneBar({ tab, runtime, focused, style, leading = 0, menu = false, underControls = false, draggable = false, keys, suffixes, onSelect, onClose, onExpand }: PaneBarProps) {
   const info = tab ? runtime.tabs[tab.id] : undefined
   const address = tab ? toolbarAddress(tab.url, false) : { host: '', rest: '' }
   // What stands for the site is taken from the address alone, never from the title, which the page writes.
@@ -110,7 +108,7 @@ export function PaneBar({ tab, runtime, focused, style, leading = 0, menu = fals
         </button>
       </span>
       {underControls && <span className="tb-controls-room" aria-hidden="true" />}
-      {badges && info?.loading === true && <div className="tb-progress" role="progressbar" aria-label={t('tab-state.chargement')} />}
+      {info?.loading === true && <div className="tb-progress" role="progressbar" aria-label={t('tab-state.chargement')} />}
     </div>
   )
 }

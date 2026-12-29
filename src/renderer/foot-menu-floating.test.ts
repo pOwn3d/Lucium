@@ -45,7 +45,7 @@ const rightClick = (selector: string): void => {
 
 describe('the menus of the foot of the sidebar', () => {
   it('open at the pointer in the floating copy', () => {
-    for (const [selector, id] of [['.footer-archive', 'archive'], ['.footer-history', 'history'], ['.footer-library', 'library'], ['.footer-downloads', 'downloads'], ['.footer-new-space', 'newspace']] as const) {
+    for (const [selector, id] of [['.footer-library', 'library'], ['.footer-downloads', 'downloads'], ['.footer-new-space', 'newspace']] as const) {
       showMenu.mockClear()
       rightClick(selector)
       expect(showMenu).toHaveBeenCalledExactlyOnceWith({ kind: 'part', id })

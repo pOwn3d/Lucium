@@ -767,6 +767,8 @@ export abstract class BrowserCommands extends BrowserOverlay {
    * the new windows.
    */
   changeWindowSidebar(change: WindowSidebarChange): void {
+    // The column comes from the width of the window: the choice is not touched, and the full sidebar slides over the page, or goes when it is there.
+    if ((change.op === 'toggle-dock' || (change.op === 'dock' && !change.docked)) && this.sidebarNarrowed()) return this.hotEdge(!this.floatVisible)
     const { own, show } = changeWindowSidebar(this.sidebarChoice, change, this.store.get().settings)
     this.sidebarTrace.during(windowSidebarCause(change), () => {
       if (show) this.dispatch({ type: 'settings/update', patch: { sidebarVisible: true } })

@@ -1,3 +1,4 @@
+import { ipcErrorText } from '@shared/ipc-error'
 import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react'
 import { MenuButton } from './ui/MenuButton'
 import { Icon } from './ui/Icon'
@@ -227,8 +228,10 @@ function BoostForm({ normalized, id, existing, siblings, others, top, zap, shari
   }
   // Sharing: the shell shows its own sheets and says in a toast how it went. A Tweak that is sent is saved first, so that the file is what the editor shows;
   // one that was brought in is opened here, where its script, if it has one, waits to be read.
+  const [shareFailure, setShareFailure] = useState('')
   const share = async (request: BoostShareRequest) => {
     setMenu(false)
+    setShareFailure('')
     if (request.kind === 'export-file' || request.kind === 'copy-link') void persist(true)
     else void persist()
     try {
@@ -236,6 +239,7 @@ function BoostForm({ normalized, id, existing, siblings, others, top, zap, shari
       if (reply.ok && reply.boostId && (request.kind === 'import-file' || request.kind === 'import-link')) goTo(reply.boostId)
     } catch (error) {
       console.error('[boost] sharing failed:', error)
+      setShareFailure(t('boost-editor.partage-impossible', { error: ipcErrorText(error) }))
     }
   }
 
@@ -498,6 +502,11 @@ function BoostForm({ normalized, id, existing, siblings, others, top, zap, shari
             </>
           )}
 
+          {shareFailure && (
+            <p className="bx-warn" role="alert">
+              {shareFailure}
+            </p>
+          )}
           <footer className="bx-state">
             <label className="bx-switch">
               <input type="checkbox" role="switch" checked={draft.enabled} aria-label={t('boost-editor.retouche-active-sur-host', { host: normalized })} onChange={() => edit({ enabled: !draft.enabled })} />

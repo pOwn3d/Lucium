@@ -1279,17 +1279,14 @@ describe('« Fermer l’onglet » and the count of a space that is deleted', () 
     expect(selection.dispatched).toEqual([{ type: 'tab/close', id: f.d }, { type: 'tabs/archive-many', ids: [f.a, f.c] }])
   })
 
-  it('counts, before a space is deleted, the tabs the other windows have in it (windows with tabs of their own)', () => {
-    const independent = run(f.state, { type: 'settings/update', patch: { independentWindows: true } })
-    const inSpace = independent.tabs.filter((tab) => tab.spaceId === f.space).length
-    // This window lists every tab of the space but one, which belongs to another window.
-    const view = { ...independent, tabs: independent.tabs.filter((tab) => tab.id !== f.a) }
-    const shared = { ...independent, tabs: independent.tabs.map((tab) => (tab.id === f.a ? { ...tab, windowKey: 'window-1' } : tab)) }
-    const { browser } = fakeBrowser()
-    const items = menuItems({ kind: 'space', id: f.space }, browser, { get: () => view, root: () => ({ get: () => shared }) } as never, {} as never, WITH_HEADERS) as Item[]
+  it('deletes a space the one way there is: « Gérer les espaces » opens with it taken away, and « Annuler » for eight seconds; no box asks', () => {
+    const { browser, overlays, dispatched } = fakeBrowser()
+    const items = menuItems({ kind: 'space', id: f.space }, browser, { get: () => f.state, root: () => ({ get: () => f.state }) } as never, {} as never, WITH_HEADERS) as Item[]
     boxes.length = 0
     press(find(items, 'Supprimer l’espace…'))
-    expect((boxes[0] as { detail: string }).detail).toBe(frenchSpaces(`${inSpace} onglets seront fermés. Cette action est définitive.`))
+    expect(overlays).toEqual([{ panel: 'spaces', remove: f.space }])
+    expect(dispatched).toEqual([])
+    expect(boxes).toEqual([])
   })
 })
 

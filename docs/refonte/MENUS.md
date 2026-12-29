@@ -222,11 +222,11 @@ Rouvrir l'onglet fermé            ⇧⌘T
 
 ### 1.11 Boutons du bas (piste B)
 
-- **Archives** : Afficher l'archive ⌥⌘A · Vider l'archive… (danger)
-- **Historique** : Afficher l'historique ⌘Y · Effacer une période… · Tout effacer… (danger)
-- **Bibliothèque** : Ouvrir la bibliothèque · Ouvrir le dossier des captures
+- **Bibliothèque** : un seul bouton à la place de quatre (archive, historique, liste de lecture, fichiers), dont il fallait apprendre les icônes.
+  - clic : Archive ⌥⌘A · Historique ⌘Y · Liste de lecture · Fichiers · ── · Ouvrir le dossier des captures ;
+  - clic droit : les mêmes, puis Effacer une période… · Vider l'archive (danger) · Tout effacer… (danger).
 - **Téléchargements** : Afficher les téléchargements ⇧⌘J · Fichiers · ── · Réglages des téléchargements…
-- **Nouvel espace** : Nouvel espace… · Gérer les espaces…
+- **Créer** (le carré en pointillés) : clic droit Nouvel espace… · Gérer les espaces…
 - **Points d'espace** : le menu de l'espace visé (1.8), sans « Plus ».
 
 ---

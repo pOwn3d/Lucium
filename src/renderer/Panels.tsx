@@ -268,14 +268,13 @@ export function DownloadsPanel() {
               <FileTile download={d} {...drag} />
               <div className="dlpop-main" {...drag}>
                 {d.state === 'completed' ? (
-                  // « Ouvrir » without the menu of the row: a double click, Enter or Space (a click without a pointer, `detail` 0, is a screen reader pressing it).
+                  // « Ouvrir » without the menu of the row: a click, Enter or Space. The second click of a double click opens nothing more.
                   <div
                     className="dlpop-name"
                     role="button"
                     tabIndex={0}
-                    title={t('panels.ouvrir-au-double-clic', { name: displayFileName(d.filename) })}
-                    onDoubleClick={() => act.downloadAction(d.id, 'open')}
-                    onClick={(e) => e.detail === 0 && act.downloadAction(d.id, 'open')}
+                    title={t('panels.ouvrir-name', { name: displayFileName(d.filename) })}
+                    onClick={(e) => e.detail <= 1 && act.downloadAction(d.id, 'open')}
                     onKeyDown={(e) => {
                       if (e.key !== 'Enter' && e.key !== ' ') return
                       e.preventDefault()

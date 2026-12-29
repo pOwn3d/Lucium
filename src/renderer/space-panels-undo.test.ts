@@ -2,7 +2,7 @@
 // « Gérer les espaces »: the notice that follows « Mettre de côté » offers « Rouvrir » as long as every notice with an action (eight seconds), and waits
 // while the pointer or the focus is on it, as the notice of a deletion does.
 
-import { act, createElement } from 'react'
+import { act, createElement, StrictMode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setLanguage, t } from '@shared/i18n'
 import type { SidebarState } from '@shared/model'
@@ -74,5 +74,56 @@ describe('the notice of a space put aside', () => {
     expect(notice()).not.toBeNull()
     advance(1)
     expect(notice()).toBeNull()
+  })
+})
+
+describe('« Supprimer l’espace… » chosen elsewhere', () => {
+  const open = (id: string): void => {
+    mounted?.unmount()
+    holder.dispatched = []
+    // As the surfaces are mounted (root.tsx): in development the panel is unmounted and mounted again.
+    mounted = mount(createElement(StrictMode, null, createElement<{ remove?: string }>(SpacesPanel, { remove: id })))
+    advance(0)
+  }
+  const spaces = () => (holder.before as { state: SidebarState }).state.spaces
+
+  it('takes the space away with « Annuler », and deletes it only once the notice is over', async () => {
+    const perso = spaces()[1]!.id
+    open(perso)
+    await settle()
+    expect(mounted!.container.querySelector(`[data-id="${perso}"]`)).toBeNull()
+    expect(notice()?.textContent).toContain('Perso')
+    advance(ACTION_NOTICE_MS - 1)
+    expect(holder.dispatched).toEqual([])
+    advance(1)
+    expect(holder.dispatched).toEqual([{ type: 'space/delete', id: perso }])
+  })
+
+  it('gives it back on « Annuler », and does not take it away again', async () => {
+    const perso = spaces()[1]!.id
+    open(perso)
+    await settle()
+    await click(notice()!.querySelector('button')!)
+    advance(ACTION_NOTICE_MS * 2)
+    expect(mounted!.container.querySelector(`[data-id="${perso}"]`)).not.toBeNull()
+    expect(holder.dispatched).toEqual([])
+  })
+
+  it('deletes nothing when the panel goes before the space was taken away', () => {
+    mounted?.unmount()
+    holder.dispatched = []
+    mounted = mount(createElement<{ remove?: string }>(SpacesPanel, { remove: spaces()[1]!.id }))
+    mounted.unmount()
+    mounted = null
+    advance(ACTION_NOTICE_MS * 2)
+    expect(holder.dispatched).toEqual([])
+  })
+
+  it('does nothing for a space that is gone', async () => {
+    open('gone')
+    await settle()
+    advance(ACTION_NOTICE_MS)
+    expect(notice()).toBeNull()
+    expect(holder.dispatched).toEqual([])
   })
 })

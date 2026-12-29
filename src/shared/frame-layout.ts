@@ -187,7 +187,11 @@ export function shownPanelWidth(o: { wanted: number; windowWidth: number; sideWi
 
 /** Under these window widths (CSS pixels) the full sidebar is drawn at its narrowest, then as the column of icons (`narrowWindowSidebar`, window-sidebar.ts). */
 export const NARROW_SIDEBAR_BELOW = 900
-export const ICON_SIDEBAR_BELOW = 760
+export const ICON_SIDEBAR_BELOW = 800
+
+/** The smallest window of Lucium, in points: half of a 1366 px screen, a third of a 1920 px one. The column of icons leaves the page 428 px of it. */
+export const WINDOW_MIN_WIDTH = 480
+export const WINDOW_MIN_HEIGHT = 480
 
 /**
  * The width the full sidebar is drawn at: the chosen one, narrowed in a window too small to hold it with a docked panel and a strip of page, never under

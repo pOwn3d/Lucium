@@ -1,10 +1,11 @@
 // The right-click menus of three parts of the sidebar that had none (MENUS.md § 1.9 to 1.11): the header « Aujourd'hui », the row « Nouvel onglet », and the
-// buttons of the foot (archive, history, library, downloads, new space). The entries come from the main process's own state; the request names the part only.
+// buttons of the foot (library, downloads, new space). The entries come from the main process's own state; the request names the part only.
 // A line of the Settings is opened with its own anchor (`autoarchive`), and the Settings land on it and light it for a moment (renderer/settings-anchor.ts).
 
 import type { MenuItemConstructorOptions } from 'electron'
 import type { MenuTarget } from '@shared/ipc'
 import { t } from '@shared/i18n'
+import { currentPlatform } from '../platform'
 import { getLockService } from '../lock-service'
 import type { StateStore } from '../store'
 import type { Browser } from './browser'
@@ -42,6 +43,19 @@ export function partMenuItems(target: Extract<MenuTarget, { kind: 'part' }>, bro
   const state = store.get()
   const privateWindow = browser.isPrivate()
   const newTab: Item = { label: t('sidebar.nouvel-onglet'), click: () => browser.openOverlay({ panel: 'commandbar', mode: 'new', initial: '' }) }
+  /** An entry with the shortcut of its command, shown only: the menu bar answers the key. */
+  const shortcut = (id: string): Pick<Item, 'accelerator' | 'registerAccelerator'> => {
+    const accelerator = currentPlatform().accelerator(id, state.settings.keyBindings)
+    return accelerator ? { accelerator, registerAccelerator: false } : {}
+  }
+  const places = (): Item[] => [
+    { label: t('sidebar.bottom.archive'), ...shortcut('archive'), click: () => browser.openOverlay({ panel: 'archive' }) },
+    { label: t('sidebar.bottom.history'), ...shortcut('history'), click: () => browser.openOverlay({ panel: 'history' }) },
+    { label: t('sidebar.bottom.reading-list'), ...shortcut('readLaterList'), click: () => browser.openOverlay({ panel: 'readlater' }) },
+    { label: t('menu.bibliotheque-de-fichiers'), click: () => browser.openOverlay({ panel: 'filelibrary' }) },
+    SEPARATOR,
+    { label: t('file-library.ouvrir-le-dossier-des-captures'), click: () => showCapturesFolder(browser) }
+  ]
   switch (target.id) {
     case 'today': {
       return [
@@ -67,24 +81,18 @@ export function partMenuItems(target: Extract<MenuTarget, { kind: 'part' }>, bro
         SEPARATOR,
         { label: t('menu.rouvrir-le-dernier-onglet-ferme'), enabled: state.archive.length > 0, click: () => browser.dispatch({ type: 'archive/restore-last' }) }
       ]
-    case 'archive':
-      return [
-        { label: t('menu.afficher-l-archive'), click: () => browser.openOverlay({ panel: 'archive' }) },
-        // Greyed out in a private window, which keeps no archive (as in the menu Page).
-        // Read through the lock, as the menu Page is: what a locked space archived is neither counted nor erased.
-        entry('trash', { label: t('menu.vider-l-archive'), enabled: !privateWindow && shownState(state, getLockService()?.view()).archive.length > 0, click: () => startClearArchive() }, true)
-      ]
-    case 'history':
-      return [
-        { label: t('menu.afficher-l-historique'), click: () => browser.openOverlay({ panel: 'history' }) },
-        // The panel opens with the menu of the spans already open: the choice and its six seconds to undo are the panel's own.
-        { label: t('history-days.effacer-une-periode'), click: () => browser.openOverlay({ panel: 'history', clearRange: true }) },
-        entry('trash', { label: t('menu.tout-effacer'), enabled: !privateWindow, click: () => void startClearEverything('everything') }, true)
-      ]
+    // The button « Bibliothèque »: a press gives the places where Lucium keeps what was seen, a right click the same ones and what empties them.
+    case 'places':
+      return places()
     case 'library':
       return [
-        { label: t('menu.bibliotheque-de-fichiers'), click: () => browser.openOverlay({ panel: 'filelibrary' }) },
-        { label: t('file-library.ouvrir-le-dossier-des-captures'), click: () => showCapturesFolder(browser) }
+        ...places(),
+        SEPARATOR,
+        // The panel opens with the menu of the spans already open: the choice and its six seconds to undo are the panel's own.
+        { label: t('history-days.effacer-une-periode'), click: () => browser.openOverlay({ panel: 'history', clearRange: true }) },
+        // Greyed out in a private window, which keeps no archive. Read through the lock, as the menu bar is: what a locked space archived is neither counted nor erased.
+        entry('trash', { label: t('menu.vider-l-archive'), enabled: !privateWindow && shownState(state, getLockService()?.view()).archive.length > 0, click: () => startClearArchive() }, true),
+        entry('trash', { label: t('menu.tout-effacer'), enabled: !privateWindow, click: () => void startClearEverything('everything') }, true)
       ]
     case 'downloads':
       return [

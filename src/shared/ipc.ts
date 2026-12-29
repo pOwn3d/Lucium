@@ -186,9 +186,10 @@ export interface TooltipRequest {
   variant?: 'media'
   /**
    * Where it opens from the point. `under`: centred under it (the point is the middle of the bottom edge of the control). `left` and `right`: beside it,
-   * centred on its height (a tile of the collapsed sidebar: the point is the middle of the edge that faces the page). None: beside the pointer.
+   * centred on its height (a tile of the collapsed sidebar: the point is the middle of the edge that faces the page). `above`: centred over it (the foot of the sidebar: the point
+   * is the middle of its top edge). None: beside the pointer.
    */
-  side?: 'left' | 'right' | 'under'
+  side?: 'left' | 'right' | 'under' | 'above'
   /** `under` only: the top edge of the control, above which the capsule opens when there is no room for it under the window. */
   top?: number
 }
@@ -228,7 +229,8 @@ type OverlayPanelRequest =
   | { panel: 'archive' }
   /** `clearRange`: the panel opens with the menu of « Effacer une période… » already open (the right click on the history button). */
   | { panel: 'history'; clearRange?: true; /** Opens on « Texte des pages » with these words (« Tout l’historique » of the command bar). */ find?: string }
-  | { panel: 'spaces' }
+  /** `remove`: the panel opens with this space already taken away, as its own « Supprimer » does: eight seconds to undo, then it is deleted. */
+  | { panel: 'spaces'; remove?: string }
   /** « Conflit réglé » in the demonstration of the captures (`--demo-state=sync-conflict:settled`): made-up lines of the journal. Main-only: a surface of ours cannot ask for it. */
   | { panel: 'syncconflict'; entries: SettledConflict[]; now: number }
   | { panel: 'capture'; translate?: true }
@@ -429,7 +431,7 @@ export interface ExportRequest {
 export type ExportReply = { ok: true; path: string; encrypted: boolean } | { ok: false; message: string; reason?: PhraseConfirmationProblem } | null
 
 /** The parts of the sidebar with a menu of their own: the header of Today, the row of the new tab, and the five buttons of the foot. */
-export const SIDEBAR_PARTS = ['today', 'newtab', 'archive', 'history', 'library', 'downloads', 'newspace'] as const
+export const SIDEBAR_PARTS = ['today', 'newtab', 'places', 'library', 'downloads', 'newspace'] as const
 export type SidebarPart = (typeof SIDEBAR_PARTS)[number]
 
 export type MenuTarget =
@@ -546,6 +548,8 @@ export interface ProcessRow {
   tabId?: string
   /** A tab with no process: put to sleep, its memory is free. Its row has no pid of its own. */
   asleep?: boolean
+  /** The one extension this process runs: the task manager reloads it or switches it off. */
+  extension?: { id: string; profileId: string }
   /** What "Fermer l’onglet" does to this tab, the rule of the sidebar's cross (shared/tab-close.ts): a pinned tab is not archived. */
   closeAction?: TabCloseAction
 }

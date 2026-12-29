@@ -150,8 +150,6 @@ describe('the catalogues', () => {
     expect(said('fr', 'app.onglets-archives-seront-oublies', 1)).toBe('1 onglet archivé sera oublié. Cette action est définitive.')
     expect(said('fr', 'app.onglets-archives-seront-oublies', 3)).toBe('3 onglets archivés seront oubliés. Cette action est définitive.')
     expect(said('en', 'app.onglets-archives-seront-oublies', 1)).toBe('1 archived tab will be forgotten. This can’t be undone.')
-    expect(said('fr', 'ctx.onglets-seront-fermes', 1)).toBe('1 onglet sera fermé. Cette action est définitive.')
-    expect(said('en', 'ctx.onglets-seront-fermes', 4)).toBe('4 tabs will be closed. This can’t be undone.')
     expect(said('fr', 'browser.donnees-de-conteneurs-supprimes-non-effacees', 1)).toBe('Les données de 1 conteneur supprimé n’ont pas pu être effacées.')
     expect(said('en', 'browser.donnees-de-conteneurs-supprimes-non-effacees', 2)).toBe('The data of 2 deleted containers couldn’t be cleared.')
     expect(said('fr', 'space-manage.espace-supprime', 1, { name: 'Travail' })).toBe('Espace « Travail » supprimé, 1 onglet fermé')

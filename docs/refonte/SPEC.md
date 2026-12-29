@@ -304,7 +304,7 @@ Rangée 1, l'espace :
 - À droite : un point par espace (8 px, couleur `--espace-glyphe` de chaque espace), cible 14 × 28 px ; le point actif est une capsule de 18 × 8 en `--espace-plein`. Au-delà de **6 espaces**, les points sont remplacés par un compteur « 1 / 10 » qui ouvre la même liste.
 - Balayage à deux doigts, ⌃1…9 et ⌥⌘←/→ inchangés.
 
-Rangée 2, les outils : Archives · Historique · Bibliothèque · Téléchargements (boutons 26 px), un espace flexible, puis **Nouvel espace** (`space-new`, carré en pointillés, distinct du `+` d'onglet).
+Rangée 2, les outils : Bibliothèque (menu : Archive, Historique, Liste de lecture, Fichiers ; quatre boutons jusqu'à la 1.1.30) · Téléchargements (boutons 26 px), un espace flexible, puis **Nouvel espace** (`space-new`, carré en pointillés, distinct du `+` d'onglet).
 
 ### 5.6 Téléchargements, quatre états de l'icône
 | État | Icône | Couleur | Libellé VoiceOver |

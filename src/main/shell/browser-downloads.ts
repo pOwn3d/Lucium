@@ -435,7 +435,7 @@ export abstract class BrowserDownloads extends BrowserPanels {
 
   /** Whether the floating sidebar is currently slid over the page. Exposed for the engine smoke test. */
   isFloatingSidebarShown(): boolean {
-    return this.floatVisible && !this.store.get().settings.sidebarVisible
+    return this.floatVisible && this.sidebarFloats()
   }
 
   /** Tab ids attached to the window right now (more than one in a split view). */

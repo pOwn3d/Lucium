@@ -281,6 +281,14 @@ describe('the names of the renderers that are not tabs', () => {
     expect(many.name).toBe(frenchSpaces('Sous-cadre de : A, B, C, …'))
   })
 
+  it('carries the one extension of the process, and none when two share it or the profile is not known', () => {
+    const one = { kind: 'extension', name: 'A', id: 'a', profileId: 'default' } as const
+    expect(rendererRow([one, one]).extension).toEqual({ id: 'a', profileId: 'default' })
+    expect(rendererRow([one, { ...one, id: 'b' }]).extension).toBeUndefined()
+    expect(rendererRow([one, { ...one, profileId: 'work' }]).extension).toBeUndefined()
+    expect(rendererRow([{ kind: 'extension', name: 'A' }]).extension).toBeUndefined()
+  })
+
   it('lists what a process hosts, the strongest first, which gives the kind of the row', () => {
     const row = rendererRow([{ kind: 'subframe', tabId: 't1', tabName: 'Gmail' }, { kind: 'extension', name: 'Dashlane' }, { kind: 'worker' }])
     expect(row).toEqual({ kind: 'extension', name: frenchSpaces('Extension : Dashlane · Sous-cadre de : Gmail · Service worker d’un site') })

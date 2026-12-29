@@ -32,7 +32,7 @@ import { BlankTabWatch } from './blank-tab-watch'
 import { UnreadWatch } from './unread-watch'
 import type { DockBadge } from './dock-badge'
 import type { NamedWindow } from '@shared/window-names'
-import { NO_WINDOW_SIDEBAR, sidebarPlacement, narrowWindowSidebar, type SidebarPlacement, type WindowSidebar } from '@shared/window-sidebar'
+import { NO_WINDOW_SIDEBAR, columnFromWidth, sidebarPlacement, narrowWindowSidebar, type SidebarPlacement, type WindowSidebar } from '@shared/window-sidebar'
 import { SidebarTrace, sidebarFacts, type SidebarFacts } from './sidebar-trace'
 import { blockingService } from '../blocking'
 import { BlockerCss } from './blocker-css'
@@ -879,8 +879,24 @@ export abstract class BrowserBase {
 
   /** This window's choice as its width lets it apply (window-sidebar.ts `narrowWindowSidebar`). */
   protected drawnSidebarChoice(): WindowSidebar {
+    return narrowWindowSidebar(this.sidebarChoice, this.cssWidth())
+  }
+
+  /** The width of the window in the pixels of the interface; 0 when it is not known (closed). */
+  private cssWidth(): number {
     const bounds = this.win.isDestroyed() ? undefined : this.win.getContentBounds?.()
-    return narrowWindowSidebar(this.sidebarChoice, bounds ? bounds.width / uiFactor(this.store.get().settings.uiScale) : 0)
+    return bounds ? bounds.width / uiFactor(this.store.get().settings.uiScale) : 0
+  }
+
+  /** The window is too narrow for the full sidebar this person chose: « Déplier » slides it over the page. */
+  protected sidebarNarrowed(): boolean {
+    const { settings } = this.store.get()
+    return settings.sidebarVisible && this.sidebarChoice.docked !== true && columnFromWidth(settings, this.sidebarChoice, this.cssWidth())
+  }
+
+  /** Whether the full sidebar may slide over the page: it is hidden, or the window has no room for it. */
+  protected sidebarFloats(): boolean {
+    return !this.store.get().settings.sidebarVisible || this.sidebarNarrowed()
   }
 
   /** The journal of the changes of this window's sidebar and of the touches of its edge (sidebar-trace.ts: the report « Signaler un problème » carries it). */

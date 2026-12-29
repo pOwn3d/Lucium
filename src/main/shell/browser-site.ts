@@ -56,7 +56,8 @@ export abstract class BrowserSite extends BrowserCapture {
 
   hotEdge(inside: boolean): void {
     // Only a window with no sidebar on screen has an edge to touch: the column of a docked sidebar is one (shared/window-sidebar.ts).
-    if (!edgeOpensFloatingSidebar(this.store.get().settings, this.sidebarChoice) || this.fullscreenTab !== null) {
+    // (One too narrow for its full sidebar has it over the page as well, from « Déplier ».)
+    if ((!edgeOpensFloatingSidebar(this.store.get().settings, this.sidebarChoice) && !this.sidebarNarrowed()) || this.fullscreenTab !== null) {
       if (inside) this.sidebarTrace.edgeEvent('ignored', this.sidebarFacts())
       return
     }

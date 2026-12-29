@@ -498,8 +498,8 @@ export function LearnMore({ more, name, title, hasHint }: { more: MoreParagraphs
 }
 
 /**
- * The « i » of a row: a sentence more about the setting. The pointer reads it in the bubble of its `title`; the keyboard reaches it with Tab, and
- * the sentence is then drawn under it (settings.css, from `data-tip`). `id` lets the control of the row name it as its description.
+ * The « i » of a row: a sentence more about the setting. The pointer and the keyboard (Tab) read it in the one tooltip (tip-delegate.ts, from `data-tip`;
+ * the `title` is what the system draws of a text too long for it). `id` lets the control of the row name it as its description.
  */
 export function InfoTip({ text, id }: { text: string; id?: string }) {
   return (

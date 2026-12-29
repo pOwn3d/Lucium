@@ -10,6 +10,7 @@ import { elementsOf } from './render.test-support'
 vi.mock('./api', () => ({ api: () => ({}), useSnapshot: () => null }))
 vi.mock('./root', () => ({ mountRoot: () => undefined }))
 vi.mock('./surface', () => ({ lockDocumentDrops: () => undefined }))
+vi.mock('./tip-delegate', () => ({ installTips: () => undefined }))
 
 beforeAll(() => {
   vi.stubGlobal('window', { lucium: {} })
