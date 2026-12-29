@@ -28,6 +28,8 @@ extension BrowserModel {
         } else if activeSpaceCovered {
             closePagePrompts()
         }
+        // Outside the two cases above on purpose: the space that asks need not be the one on screen.
+        downloads.refuseCoveredQuestion()
         if isReady, let tab = activeTab { syncFrom(wake(tab)) } else { syncFrom(nil) }
         openPendingExternalLink()
     }

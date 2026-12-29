@@ -218,8 +218,12 @@ struct DownloadsKeptTests {
     }
 
     @Test func theQuestionSaysNoSizeWhenTheServerAnnouncedNone() {
-        #expect(DownloadQuestion(name: "a.zip", host: "files.example", expectedLength: -1).bytes == nil)
-        #expect(DownloadQuestion(name: "a.zip", host: "files.example", expectedLength: 42).bytes == 42)
+        #expect(DownloadQuestion(name: "a.zip", host: "files.example", expectedLength: -1, spaceId: "s").bytes == nil)
+        #expect(DownloadQuestion(name: "a.zip", host: "files.example", expectedLength: 42, spaceId: "s").bytes == 42)
+    }
+
+    @Test func theQuestionKeepsTheSpaceOfThePageThatAsked() {
+        #expect(DownloadQuestion(name: "a.zip", host: "files.example", expectedLength: 42, spaceId: "work").spaceId == "work")
     }
 }
 
