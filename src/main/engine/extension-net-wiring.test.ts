@@ -23,6 +23,7 @@ vi.mock('electron-chrome-web-store', () => ({}))
 
 const { ElectronEngine } = await import('./electron-engine')
 const { PendingReads } = await import('./local-file-guard')
+const { HttpsUpgrades } = await import('./https-upgrade')
 const { listenerLogins } = await import('./extension-net')
 const { BLOCKING_WAIT_MS } = await import('@shared/web-request-blocking')
 const methods = ElectronEngine.prototype as unknown as Record<string, (this: unknown, ...args: unknown[]) => unknown>
@@ -74,7 +75,7 @@ function profile(options: { blocker?: (request: { url: string }) => unknown; pri
     localPageReads: new PendingReads(),
     standInSessions: new WeakSet(),
     standInWords: new WeakMap(),
-    upgrades: { upgrade: (_id: number, _url: string): string | null => null },
+    upgrades: { upgrade: (_id: number, _url: string): string | null => null, loginAsked: (): void => undefined } as Pick<import('./https-upgrade').HttpsUpgrades, 'upgrade' | 'loginAsked'>,
     extensionLedger: () => ({ netChoices: (_profile: string, id: string) => kept.get(id), keepNetChoices: (_profile: string, id: string, value: string | undefined) => void (value === undefined ? kept.delete(id) : kept.set(id, value)) }),
     emitShimEvent: (extensionId: string, _api: string, event: string, args: unknown[]) => void sent.push({ extensionId, event, args }),
     deliverToWorker: async () => undefined,
@@ -137,7 +138,7 @@ describe('the request rules of extensions in the hooks of a profile session', ()
 
   it('never replace a redirect of the application (HTTPS first) by one of their own', async () => {
     const { ses, net, engine } = profile({ privacy: { httpsUpgrade: true, stripTrackingParams: false, globalPrivacyControl: false } })
-    engine['upgrades'] = { upgrade: (_id: number, url: string) => url.replace('http:', 'https:') }
+    engine['upgrades'] = { upgrade: (_id: number, url: string) => url.replace('http:', 'https:'), loginAsked: () => undefined }
     net.mirror('ext', { session: [{ id: 1, action: { type: 'redirect', redirect: { url: 'https://elsewhere.example/' } }, condition: { urlFilter: 'x.example', resourceTypes: ['main_frame'] } }], dynamic: [] })
     const asked = await answer(ses.hooks.onBeforeRequest, details('http://x.example/', { resourceType: 'mainFrame' }))
     expect(asked).toEqual({ redirectURL: 'https://x.example/' })
@@ -439,6 +440,47 @@ describe('the blocking listeners of a Manifest V2 extension in the hooks', () =>
     expect(await asked).toEqual({})
     expect(listenerLogins.take({}, url, Date.now())).toBeNull()
     expect(listenerLogins.take(ses, url, Date.now())).toEqual({ credentials: { username: 'u', password: 'p' } })
+  })
+
+  describe('while HTTPS first upgrades the page and a blocking listener is slow to answer', () => {
+    const HTTP = 'http://intranet.example/'
+    const HTTPS = 'https://intranet.example/'
+
+    /** Page 7 is being upgraded, then `url` answers `status` to a listener of `event` that stays mute until after the delay of the upgrade. */
+    const afterTheDelay = async (event: string, status: number, url = HTTPS, resourceType = 'mainFrame') => {
+      vi.useFakeTimers()
+      const { ses, engine } = classic(event)
+      const upgrades = new HttpsUpgrades()
+      engine['upgrades'] = upgrades
+      const target = { navigate: vi.fn(), isLoading: () => true, stop: vi.fn(), fellBack: vi.fn() }
+      upgrades.attach(7, target)
+      expect(upgrades.upgrade(7, HTTP)).toBe(HTTPS)
+      const header = status === 407 ? 'Proxy-Authenticate' : 'WWW-Authenticate'
+      const answered = answer(ses.hooks.onHeadersReceived, { ...details(url, { resourceType }), statusCode: status, statusLine: `HTTP/1.1 ${status} Login`, responseHeaders: { [header]: ['Basic realm="r"'] } })
+      await vi.advanceTimersByTimeAsync(60_000)
+      await answered
+      return target
+    }
+
+    it.each(['onAuthRequired', 'onHeadersReceived'])('a 401 over https never goes back to http, though the listener of %s does not answer', async (event) => {
+      const target = await afterTheDelay(event, 401)
+      expect(target.stop).not.toHaveBeenCalled()
+      expect(target.navigate).not.toHaveBeenCalled()
+    })
+
+    it('nor does a 401 of the host the navigation was redirected to', async () => {
+      const target = await afterTheDelay('onAuthRequired', 401, 'https://www.intranet.example/')
+      expect(target.stop).not.toHaveBeenCalled()
+      expect(target.navigate).not.toHaveBeenCalled()
+    })
+
+    it.each([
+      ['the 407 of a proxy', 407, HTTPS, 'mainFrame'],
+      ['the 401 of a file of another host', 401, 'https://other.example/a.js', 'script']
+    ])('%s says nothing about the site: the page still falls back', async (_what, status, url, resourceType) => {
+      const target = await afterTheDelay('onHeadersReceived', status, url, resourceType)
+      expect(target.navigate).toHaveBeenCalledWith(HTTP)
+    })
   })
 
   it('the 407 of a proxy is not asked at the headers: it is asked where the browser asks for the login', () => {

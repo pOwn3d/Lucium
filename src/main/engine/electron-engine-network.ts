@@ -968,6 +968,10 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
         if (cookieCut && details.resourceType !== 'mainFrame' && this.thirdPartyCookiesCut(details, privacyOf?.() ?? null)) headers = withoutSetCookie(headers)
         callback(fromExtensions.statusLine !== undefined ? { responseHeaders: headers, statusLine: fromExtensions.statusLine } : headers !== sent ? { responseHeaders: headers } : {})
       }
+      // HTTPS first: a 401 is the site answering over https. Told before the extensions are asked: their blocking listeners hold the answer, and the
+      // `login` event with it, for longer than the delay of the upgrade. A 407 is a proxy's, not the site's (see HttpsUpgrades.loginAsked).
+      const owner = details.webContents
+      if (details.statusCode === 401 && owner && !owner.isDestroyed()) this.upgrades.loginAsked(owner.id, details.url, details.resourceType === 'mainFrame' ? details.url : null)
       const fromExtensions = net && forExtensions ? this.answerForExtensions(ses, net, details, sent) : { headers: sent }
       if (fromExtensions instanceof Promise) return void fromExtensions.then(finish)
       finish(fromExtensions)
