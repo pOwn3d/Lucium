@@ -79,8 +79,15 @@ final class DownloadsModel: NSObject, WKDownloadDelegate {
         questionAnswer = nil
     }
 
+    /// The question on screen does not outlive the lock of its space (or of the application): it goes, and the answer is no.
+    func refuseCoveredQuestion() {
+        if let question, isCovered(question.spaceId) { answer(false) }
+    }
+
     /// One question at a time: a file that comes while another waits for its answer is refused, so a page cannot pile them up.
+    /// A file that answers once its space is covered is refused without a question: nobody is there to be asked.
     private func confirmed(_ next: DownloadQuestion) async -> Bool {
+        guard !isCovered(next.spaceId) else { return false }
         if let ask { return await ask(next) }
         guard question == nil else { return false }
         return await withCheckedContinuation { continuation in
@@ -236,7 +243,8 @@ final class DownloadsModel: NSObject, WKDownloadDelegate {
         // A resumption keeps the file it was writing.
         if let destination = entry.destination { return destination }
         let name = FileNames.suggested(suggestedFilename, fallback: String(localized: "download.fallback-name"))
-        let wanted = DownloadQuestion(name: name, host: AddressResolver.host(of: response.url?.absoluteString ?? ""), expectedLength: response.expectedContentLength)
+        let wanted = DownloadQuestion(name: name, host: AddressResolver.host(of: response.url?.absoluteString ?? ""), expectedLength: response.expectedContentLength,
+                                      spaceId: list.item(entry.id)?.spaceId ?? "")
         let accepted = await confirmed(wanted)
         // Cancelled or removed while the question was on screen: nothing is written.
         guard live[ObjectIdentifier(download)] != nil, list.item(entry.id)?.phase == .running else { return nil }
