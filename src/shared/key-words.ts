@@ -24,6 +24,12 @@ const KEY_SYMBOLS: Readonly<Record<string, keyof KeyWords | 'tab'>> = { '↩': '
  */
 const RUN = /([⌃⌥⇧⌘]+)(?:(?!-\p{L})([\p{L}\p{N}↑↓←→↩↵⌫⌦␣⇥;/[\]=+−\\'`-]))?/gu
 
+/**
+ * The fixed shortcuts Windows holds with Shift added, as a text spells them (the annotation: page-annotate.ts, `pageShortcut`, `pageToggleShortcut`; quitting with the
+ * windows kept: keybindings.ts, `keepWindowsShortcut`). A shortcut the person can change is a variable of its text, never spelled in it.
+ */
+const WINDOWS_SHIFTED: ReadonlySet<string> = new Set(['⌥⌘M', '⌥⌘P', '⌥⌘Q'])
+
 /** Whether a text holds a symbol of a modifier key: the cheap test that comes before the substitution. */
 export const hasMacKeys = (text: string): boolean => /[⌃⌥⇧⌘]/.test(text)
 
@@ -34,7 +40,8 @@ export const hasMacKeys = (text: string): boolean => /[⌃⌥⇧⌘]/.test(text)
 export function macKeysFor(text: string, platform: PlatformId, words: KeyWords): string {
   if (platform === 'darwin' || !hasMacKeys(text)) return text
   const read = text.replace(RUN, (_whole, modifiers: string, key: string | undefined) => {
-    const held = [modifiers.includes('⌃') || modifiers.includes('⌘') ? 'Ctrl' : '', modifiers.includes('⌥') ? 'Alt' : '', modifiers.includes('⇧') ? words.shift : ''].filter(Boolean)
+    const shift = modifiers.includes('⇧') || (platform === 'win32' && key !== undefined && WINDOWS_SHIFTED.has(`${modifiers}${key}`))
+    const held = [modifiers.includes('⌃') || modifiers.includes('⌘') ? 'Ctrl' : '', modifiers.includes('⌥') ? 'Alt' : '', shift ? words.shift : ''].filter(Boolean)
     if (key === undefined) return held.join('+')
     const symbol = KEY_SYMBOLS[key]
     const shown = symbol === undefined ? (key === '−' ? '-' : key) : symbol === 'tab' ? 'Tab' : words[symbol]

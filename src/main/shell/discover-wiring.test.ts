@@ -91,11 +91,10 @@ describe('Aide › Découvrir Lucium', () => {
     return { labels: submenu.map((entry) => entry.label ?? ''), item: submenu.find((entry) => entry.label === t('discover.titre')), opened }
   }
 
-  it('is an entry of the menu, right after « Premiers pas », that opens the panel', () => {
+  it('is an entry of the menu, the first one, that opens the panel', () => {
     const { item, opened, labels } = help()
     expect(item).toBeDefined()
-    expect(labels.indexOf(t('menu.premiers-pas'))).toBe(0)
-    expect(labels.indexOf(t('discover.titre'))).toBe(1)
+    expect(labels.indexOf(t('discover.titre'))).toBe(0)
     item!.click!()
     expect(opened).toEqual([DISCOVER_REQUEST])
   })
@@ -156,7 +155,7 @@ describe('the menu paths the cards announce', () => {
   it('refuse a path the menus do not have: the checker is not satisfied by a label that is a command and no entry', () => {
     setLanguage('fr')
     const tree = menuTree()
-    expect(leadsTo(tree, ['Édition', 'Rechercher', 'Rechercher'])).toBe(true)
+    expect(leadsTo(tree, ['Édition', 'Plus de recherche', 'Occurrence suivante'])).toBe(true)
     expect(leadsTo(tree, ['Édition', t('cmd.rechercher-dans-la-page')])).toBe(false)
     expect(leadsTo(tree, ['Fichier', 'Inconnu'])).toBe(false)
   })

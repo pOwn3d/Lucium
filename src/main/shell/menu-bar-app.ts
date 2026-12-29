@@ -15,19 +15,22 @@ import { menuSymbol } from './menu-icons'
 import { shareApp } from './page-commands'
 import type { MenuBarKit } from './menu-bar-kit'
 
-/** Lucium: About, Settings, the default browser, import and export, updates, and the system's entries, Quit and Quit and Keep Windows. */
-export function luciumMenu({ browser, actions, acc, alone, kept, platform }: MenuBarKit): MenuItemConstructorOptions {
+/** Lucium: About, the privacy policy, Settings, the default browser, updates, the lock, and the system's entries, Quit and Quit and Keep Windows. */
+export function luciumMenu({ browser, actions, options, acc, alone, platform }: MenuBarKit): MenuItemConstructorOptions {
   return {
     label: t('menu.lucium'),
     submenu: [
       { ...menuSymbol('info.circle'), label: t('menu.a-propos-d-lucium'), click: actions.showAbout },
+      { ...menuSymbol('hand.raised'), label: t('menu.politique-de-confidentialite'), click: actions.showPrivacyPolicy },
+      ...(platform.facts.shareSheet ? [{ ...menuSymbol('square.and.arrow.up'), label: t('menu.partager-lucium'), click: () => shareApp(actions.window()) }] : []),
       { type: 'separator' },
       { ...menuSymbol('gearshape'), label: t('menu.reglages'), accelerator: acc('settings'), click: alone(() => browser.openOverlay({ panel: 'settings' })) },
       { ...menuSymbol('globe'), label: t('menu.definir-comme-navigateur-par-defaut'), enabled: !actions.isDefaultBrowser(), click: actions.setDefaultBrowser },
-      { type: 'separator' },
-      { ...menuSymbol('square.and.arrow.down'), label: t('menu.importer-depuis-un-autre-navigateur'), accelerator: acc('importData'), ...kept, click: actions.importDialog },
-      { ...menuSymbol('square.and.arrow.up'), label: t('menu.exporter-les-signets-html'), ...kept, click: actions.exportBookmarks },
       { ...menuSymbol('arrow.triangle.2.circlepath'), label: t('menu.rechercher-les-mises-a-jour'), click: actions.checkForUpdates },
+      // Locks the application again, and the spaces that are set to be locked: there only while a lock is set.
+      ...(actions.lockNow && options.private !== true
+        ? ([{ type: 'separator' }, { ...menuSymbol('lock'), label: t('menu.verrouiller-maintenant'), accelerator: acc('lockNow'), click: actions.lockNow }] satisfies MenuItemConstructorOptions[])
+        : []),
       { type: 'separator' },
       { ...menuSymbol('gearshape.2'), role: 'services', label: t('menu.services') },
       { type: 'separator' },
@@ -90,6 +93,9 @@ export function windowMenu({ browser, actions, state, acc, alone }: MenuBarKit):
   const here = entries.find((entry) => entry.focused)
   return {
     label: t('menu.fenetre'),
+    // The role is what makes macOS add its own entries (tiling a window, the windows Lucium does not list). The named windows are kept out of the
+    // system's list (windows.ts), so each is there once, under its name.
+    role: 'window',
     submenu: [
       { role: 'minimize', label: t('menu.reduire') },
       { role: 'zoom', label: t('menu.zoom') },
@@ -105,56 +111,43 @@ export function windowMenu({ browser, actions, state, acc, alone }: MenuBarKit):
   }
 }
 
-/** Aide: the guides, the shortcuts, the news, the first launch, the quick setup, restoring data, the state of Lucium, a problem report, troubleshooting. */
-export function helpMenu({ browser, actions, state, platform, acc, alone, kept, withSecondKey, toggleOverlay }: MenuBarKit): MenuItemConstructorOptions {
-  // The file passed by hand goes from one Mac to another, and its sentences say « ce Mac »: macOS only.
-  const macFile: MenuItemConstructorOptions[] =
-    platform.id === 'darwin'
-      ? [
-          // Greyed out in a private window, which keeps nothing to hand over or to merge into.
-          { label: t('menu.exporter-pour-un-autre-mac'), ...kept, click: actions.exportForAnotherMac },
-          { label: t('menu.fusionner-depuis-un-fichier'), ...kept, click: actions.mergeFromMacFile }
-        ]
-      : []
+/** Aide: what Lucium does, the first steps, the shortcuts, the guides, the news, a problem report, troubleshooting. Data goes in and out by File › Importer et exporter. */
+export function helpMenu({ browser, actions, state, acc, alone, kept, withSecondKey, toggleOverlay }: MenuBarKit): MenuItemConstructorOptions {
   // Optional: the "Onglets" mode of the command bar (⌘⇧A) and the sheet of the shortcuts (⌘/). Their entries are hidden and their keys dead while the function is off.
   const shortcutHelpOn = state().settings.shortcutHelp
   return {
     label: t('menu.aide'),
     role: 'help',
     submenu: [
-      { label: t('menu.premiers-pas'), click: alone(() => actions.openDocumentation('start')) },
       // Greyed out in a private window: the panel leads to others that window does not open (shared/private-window.ts).
       { label: t('discover.titre'), ...kept, click: () => browser.openOverlay(DISCOVER_REQUEST) },
+      {
+        label: t('menu.prise-en-main'),
+        submenu: [
+          { label: t('menu.premiers-pas'), click: alone(() => actions.openDocumentation('start')) },
+          { label: t('menu.raccourcis-clavier-essentiels'), click: alone(() => browser.openOverlay({ panel: 'shortcuts', essentials: true })) },
+          { label: t('menu.premier-lancement'), click: actions.showFirstLaunch },
+          { label: t('menu.configuration-rapide'), click: () => browser.openOverlay(GUIDED_SETUP_REQUEST) },
+          { label: t('arc-guide.vous-venez-d-arc'), click: () => browser.openOverlay(ARC_GUIDE_REQUEST) }
+        ]
+      },
       ...withSecondKey('shortcutHelp', { label: t('menu.aide-des-raccourcis'), accelerator: acc('shortcutHelp'), visible: shortcutHelpOn, enabled: shortcutHelpOn, click: toggleOverlay({ panel: 'shortcuts' }) }),
-      { label: t('menu.raccourcis-clavier-essentiels'), click: alone(() => browser.openOverlay({ panel: 'shortcuts', essentials: true })) },
       { label: t('menu.documentation-d-lucium'), click: alone(() => actions.openDocumentation('folder')) },
       { label: t('menu.nouveautes'), click: actions.showWhatsNew },
-      { label: t('menu.premier-lancement'), click: actions.showFirstLaunch },
-      { label: t('menu.configuration-rapide'), click: () => browser.openOverlay(GUIDED_SETUP_REQUEST) },
-      { label: t('arc-guide.vous-venez-d-arc'), click: () => browser.openOverlay(ARC_GUIDE_REQUEST) },
-      { label: t('menu.restaurer-les-donnees'), ...kept, click: actions.restoreData },
-      // The synchronisation page (the iPhone, and the folder shared by the computers of one person), the same on every system. Greyed out in a private window, which has no part in it.
-      { label: t('menu.synchronisation-entre-appareils'), ...kept, click: () => browser.openOverlay({ panel: 'settings', pane: 'files', anchor: 'sync' }) },
-      ...macFile,
       { type: 'separator' },
-      { label: t('menu.etat-d-lucium'), click: alone(() => browser.openOverlay({ panel: 'settings', pane: 'about', anchor: 'status' })) },
       // Greyed out in a private window, which has no extension to list (shared/problem-report.ts): the report would say « aucune » where the profiles have some.
       { label: t('menu.signaler-un-probleme'), ...kept, click: () => browser.openOverlay(PROBLEM_REPORT_REQUEST) },
       {
         label: t('menu.depannage'),
         submenu: [
+          { label: t('menu.etat-d-lucium'), click: alone(() => browser.openOverlay({ panel: 'settings', pane: 'about', anchor: 'status' })) },
           { label: actions.isRecordingTrace() ? t('menu.arreter-et-enregistrer-la-trace') : t('menu.enregistrer-une-trace'), click: actions.recordTrace },
           { label: t('menu.redemarrer-sans-extensions'), click: actions.restartWithoutExtensions },
-          // Shown here with its shortcut, registered once (Outils holds the same entry).
-          { label: t('menu.ouvrir-le-gestionnaire-de-taches'), accelerator: acc('taskManager'), click: actions.openTaskManager },
           { type: 'separator' },
           { label: t('menu.afficher-les-donnees-d-lucium'), click: actions.showDataFolder },
           { label: t('menu.copier-les-infos-d-lucium'), click: actions.copyInfo }
         ]
-      },
-      { type: 'separator' },
-      ...(platform.facts.shareSheet ? [{ label: t('menu.partager-lucium'), click: () => shareApp(actions.window()) }] : []),
-      { label: t('menu.politique-de-confidentialite'), click: actions.showPrivacyPolicy }
+      }
     ]
   }
 }

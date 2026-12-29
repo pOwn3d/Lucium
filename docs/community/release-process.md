@@ -632,7 +632,7 @@ What the application does when a version is started over data another version wr
 
 - **Before it writes anything**, it copies `state.json` (spaces, tabs, folders, settings) to `state.json.version-change-<date>-from-<the version that wrote it>`, beside it. The three most recent such copies are kept. This holds for an update as for a way back.
 - **On the way back** (the running version is the older one), it tells the user so at launch, with the place of the copy. An older version reads the file, keeps the settings it does not know, but does not keep what it does not know inside a tab, a space or a folder: the copy is where that survives. If the copy cannot be made (a full disk), the older version writes nothing over the file for that run and says so. While such a copy is kept, the older version deletes nothing that the state no longer names (backgrounds, the storage of containers and of removed profiles).
-- **Back on the newer version**, it offers that copy once: Help › Restore Data… with the file named in the message puts it back (after a copy of the current state).
+- **Back on the newer version**, it offers that copy once: File › Import and Export › Restore Data… with the file named in the message puts it back (after a copy of the current state).
 - A state file of a newer **format** (not only a newer version) is not read at all: it is set aside whole (`state.json.future-<time>`), the older version starts with new data and says where the file is; the newer version restores it with Help › Restore Data….
 
 The other files of the profile (history, quick notes, the password vault, the copies of the session) keep their own rules and were not changed for this.

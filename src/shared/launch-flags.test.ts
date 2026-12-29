@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { launchWindowsFromArgv, noExtensionsFromArgv } from './launch-flags'
+import { launcherWindowFromArgv, launchWindowsFromArgv, noExtensionsFromArgv } from './launch-flags'
 
 describe('the windows a command line asks for', () => {
   it('reads --new-window and --private-window, in the order written, each once', () => {
@@ -43,5 +43,20 @@ describe('the switch that starts a session without extensions', () => {
   it('ignores the case on Windows only, where Chromium does', () => {
     expect(noExtensionsFromArgv(['lucium', '--No-Extensions'], true)).toBe(true)
     expect(noExtensionsFromArgv(['lucium', '--No-Extensions'], false)).toBe(false)
+  })
+})
+
+// The menu of the icon: the tasks of the Windows taskbar and the actions of the Linux launcher.
+describe('the window the menu of the icon asks for', () => {
+  it('reads the two values of --launcher-window, and no other', () => {
+    expect(launcherWindowFromArgv(['lucium', '--launcher-window=new'])).toBe('new')
+    expect(launcherWindowFromArgv(['lucium', '--no-sandbox', '--launcher-window=private'])).toBe('private')
+    expect(launcherWindowFromArgv(['lucium', '--launcher-window', '--launcher-window=', '--launcher-window=guest', 'launcher-window=new', 'https://example.org/?--launcher-window=new'])).toBeNull()
+  })
+
+  it('stops at a bare --, and ignores the case on Windows only', () => {
+    expect(launcherWindowFromArgv(['lucium', '--', '--launcher-window=new'])).toBeNull()
+    expect(launcherWindowFromArgv(['lucium', '--Launcher-Window=PRIVATE'], true)).toBe('private')
+    expect(launcherWindowFromArgv(['lucium', '--Launcher-Window=PRIVATE'])).toBeNull()
   })
 })

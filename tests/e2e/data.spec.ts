@@ -158,7 +158,7 @@ test('first launch: the first launch of a new profile opens the guide, once; a p
   await running.close({ keepData: true })
 
   // The same folder as a file written before the flags existed would leave it: nothing seen. A state file exists, so this is a profile
-  // that was used: neither the guide nor the welcome opens by itself (decision of 3 November 2026; Aide › Premier lancement opens the guide).
+  // that was used: neither the guide nor the welcome opens by itself (decision of 3 November 2026; Aide › Prise en main › Premier lancement opens the guide).
   // The launch notes the version once it has decided (a file with no version: nothing to tell): that note is the sign that it has decided.
   editStateOnDisk(dataDir, (state) => Object.assign(state.settings, { lastSeenVersion: '', welcomeDone: false, firstLaunchDone: false }))
   running = await launchLucium({ dataDir })

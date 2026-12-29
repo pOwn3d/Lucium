@@ -264,7 +264,7 @@ export async function smokeImport(ctx: SmokeContext, check: Check): Promise<void
       check('import: a private window refuses the import (it keeps no space, pin or history)', importAnswer?.ok === false && /fenêtre privée/.test(importAnswer.message) && brought() === before, JSON.stringify(importAnswer))
       check('export: a private window refuses the export: no dialog, no file, a sentence that says why', exportAnswer?.path === null && /fenêtre privée/.test(exportAnswer.message) && saveCalls.length === calls && readdirSync(tmp).length === filesBefore, JSON.stringify(exportAnswer))
       priv.win.emit('focus')
-      const entry = () => menuItem('Lucium', 'Exporter les signets (HTML)…')
+      const entry = () => menuItem('Fichier', 'Importer et exporter', 'Exporter les signets (HTML)…')
       await waitFor(() => entry()?.enabled === false)
       check('export: with a private window in front, the menu entry is greyed out', entry()?.enabled === false)
     } finally {
@@ -345,8 +345,8 @@ export async function smokeImport(ctx: SmokeContext, check: Check): Promise<void
     // ---- the menu ----
     ticked = true
     saveAt = join(outDir, 'menu.html')
-    const entry = menuItem('Lucium', 'Exporter les signets (HTML)…')
-    check('export: the Lucium menu has “Exporter les signets (HTML)…”, enabled in a normal window, right after the import entry', entry?.enabled === true && menuIndex('Lucium', 'Exporter les signets (HTML)…') === menuIndex('Lucium', 'Importer depuis un autre navigateur…') + 1)
+    const entry = menuItem('Fichier', 'Importer et exporter', 'Exporter les signets (HTML)…')
+    check('export: Fichier › Importer et exporter has “Exporter les signets (HTML)…”, enabled in a normal window, after the import entry', entry?.enabled === true && menuIndex('Fichier', 'Importer et exporter', 'Exporter les signets (HTML)…') > menuIndex('Fichier', 'Importer et exporter', 'Importer depuis un autre navigateur…'))
     entry?.click()
     check('export: the menu asks about the Today tabs, then writes the file and says so in a notice', (await waitFor(() => readdirSync(outDir).includes('menu.html'))) && asked.includes('Exporter les signets (HTML)') && (await waitFor(() => (browser.snapshot().toast?.message ?? '').includes('Enregistré dans'), 5000)))
     check('export: the box was ticked, so the Today tabs are in the file', readFileSync(join(outDir, 'menu.html'), 'utf8').includes('smoke-import-c.example'))
@@ -365,13 +365,16 @@ export async function smokeImport(ctx: SmokeContext, check: Check): Promise<void
   }
 }
 
-/** The item with this label under the menu of this name. */
-function menuItem(menu: string, label: string): MenuItem | undefined {
-  return Menu.getApplicationMenu()?.items.find((item) => item.label === menu)?.submenu?.items.find((item) => item.label === label)
+/** The items of the submenu `path` leads to. */
+const itemsUnder = (path: readonly string[]): MenuItem[] => path.reduce<MenuItem[]>((items, label) => items.find((item) => item.label === label)?.submenu?.items ?? [], Menu.getApplicationMenu()?.items ?? [])
+
+/** The item of the menu bar at this path. */
+function menuItem(...path: string[]): MenuItem | undefined {
+  return itemsUnder(path.slice(0, -1)).find((item) => item.label === path.at(-1))
 }
 
-function menuIndex(menu: string, label: string): number {
-  return Menu.getApplicationMenu()?.items.find((item) => item.label === menu)?.submenu?.items.findIndex((item) => item.label === label) ?? -1
+function menuIndex(...path: string[]): number {
+  return itemsUnder(path.slice(0, -1)).findIndex((item) => item.label === path.at(-1))
 }
 
 /** `LUCIUM_SMOKE_ONLY=import`: only these checks, with their own report. */

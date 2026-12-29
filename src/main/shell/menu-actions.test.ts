@@ -258,7 +258,7 @@ describe('Help › Restore Data, with the quick notes of the export', () => {
   })
 })
 
-describe('Lucium › Exporter les signets (HTML)…', () => {
+describe('Fichier › Importer et exporter › Exporter les signets (HTML)…', () => {
   const ctx = { now: 1_700_000_000_000, newId: (() => { let n = 0; return () => `e${++n}` })() }
   const pinned = () => {
     let state = createInitialState(ctx)
@@ -336,7 +336,7 @@ describe('Lucium › Exporter les signets (HTML)…', () => {
   })
 })
 
-describe('Fichier › Exporter l’historique…', () => {
+describe('Fichier › Importer et exporter › Exporter l’historique…', () => {
   const pages = [{ url: 'https://a.example/', title: 'Page A', visitCount: 2, lastVisitAt: Date.UTC(2026, 11, 6, 9, 0, 0) }]
   const historyWindow = (extra: { isPrivate?: boolean; entries?: typeof pages } = {}) => {
     const showToast = vi.fn()

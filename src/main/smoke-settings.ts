@@ -404,7 +404,7 @@ export async function smokeSettings(ctx: SmokeContext, check: Check): Promise<vo
     const landed = () => evaluate<{ inFold: boolean; open: boolean; lit: boolean }>(wc, `(() => { const g = document.getElementById('panelsize'); const body = g?.closest('.more-settings-body'); return { inFold: !!body, open: body ? !body.hidden : false, lit: g?.classList.contains('pref-flash') ?? false } })()`)
     check('a link to a group in the fold opens the fold by itself and lights the group (#appearance/panelsize)', await waitFor(async () => { const now = await landed(); return now.inFold && now.open && now.lit }), JSON.stringify(await landed()))
 
-    // Aide › État de Lucium…: « À propos et mises à jour », its fold opened, the focus on the title of « État de Lucium » (settings-links.test.ts).
+    // Aide › Dépannage › État de Lucium…: « À propos et mises à jour », its fold opened, the focus on the title of « État de Lucium » (settings-links.test.ts).
     browser.openOverlay({ panel: 'settings', pane: 'about', anchor: 'status' })
     const status = () => evaluate<{ open: boolean; focus: string }>(wc, `(() => { const g = document.getElementById('status'); const body = g?.closest('.more-settings-body'); const a = document.activeElement; return { open: body ? !body.hidden : false, focus: a?.matches('.pref-section > h3') ? (a.querySelector('.pref-title')?.textContent ?? '') : '' } })()`)
     check('the anchor of Aide › État de Lucium… opens « À propos et mises à jour », unfolds « Plus de réglages » and puts the focus on « État de Lucium »', await waitFor(async () => { const now = await status(); return now.open && now.focus === 'État de Lucium' }), JSON.stringify(await status()))

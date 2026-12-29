@@ -45,7 +45,7 @@ const NEW_COMMANDS: Array<[id: string, key: MessageKey]> = [
   ['reloadAll', 'menu.actualiser-tous-les-onglets-de-tous-les-espaces'],
   ['clearHistory', 'menu.effacer-l-historique-de-navigation'],
   ['importData', 'menu.importer-depuis-un-autre-navigateur'],
-  ['taskManager', 'menu.ouvrir-le-gestionnaire-de-taches'],
+  ['taskManager', 'menu.gestionnaire-de-taches'],
   ['addExtension', 'menu.ajouter-une-extension'],
   ['manageExtensions', 'menu.gerer-les-extensions'],
   ['nameWindow', 'menu.nommer-la-fenetre']

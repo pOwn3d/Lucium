@@ -68,7 +68,7 @@ export type SettingsPane = (typeof SETTINGS_PANES)[number]
  * The places inside a category that a link can scroll to (a group of its rows, `<section id="…">`): "#privacy/permissions". One per old category
  * that became a group of a larger one (the icon, "À propos", the search engine, the mini window, the shortcuts, the lock, the extensions), and the
  * two groups the panels have always linked to (the permissions, the downloads). `status` is « État de Lucium », in the fold of « À propos et mises à
- * jour » (Aide › État de Lucium…, the notice of an internal error). `guide` is no group: it opens the complete configuration
+ * jour » (Aide › Dépannage › État de Lucium…, the notice of an internal error). `guide` is no group: it opens the complete configuration
  * (« Régler en quelques questions » for every category, shared/settings-guide.ts), so that the menu and the sheets reach it the way they reach a group.
  */
 export const SETTINGS_ANCHORS = ['icon', 'about', 'status', 'engine', 'links', 'shortcuts', 'permissions', 'sitedata', 'lock', 'downloads', 'extensions', 'guide', 'panelsize', 'autoarchive', 'backups', 'pageindex', 'tabcard', 'luciumappearance', 'siteappearance'] as const
@@ -284,7 +284,7 @@ type OverlayPanelRequest =
   | { panel: 'readlater' }
   /** The file library: the downloads, captures and exports, read-only (shared/file-library.ts). Never in a private window. */
   | { panel: 'filelibrary'; kind?: 'capture' }
-  /** The bookmark library (Outils › Signets…, setting `bookmarkManager`): the list, search, tags, editing, import and export. */
+  /** The bookmark library (Page › Outils › Signets…, setting `bookmarkManager`): the list, search, tags, editing, import and export. */
   | { panel: 'bookmarks' }
   /** The sheet of a live folder (setting `liveFolders`): the source of a new one, or, with `folderId`, the source and name of one that exists. */
   | { panel: 'livefolder'; folderId?: string }
@@ -327,7 +327,7 @@ type OverlayPanelRequest =
   | { panel: 'launchchoices' }
   /** What changed in this version, read from the changelog shipped with the application. Main-only (an update, Aide › Nouveautés). */
   | { panel: 'whatsnew'; sheet: WhatsNewSheet }
-  /** « Vous venez d’Arc ? »: where the things known from Arc are in Lucium. Main-only (the end of an import from Arc, Aide › Vous venez d’Arc ?); `imported` is what that import brought. */
+  /** « Vous venez d’Arc ? »: where the things known from Arc are in Lucium. Main-only (the end of an import from Arc, Aide › Prise en main › Vous venez d’Arc ?); `imported` is what that import brought. */
   | { panel: 'arcguide'; imported?: ArcImported }
   /** « Découvrir Lucium » (Aide, the command bar, the welcome sheets): what Lucium can do by task, with where to find it, its shortcut and a button that tries it (shared/discover.ts). The interface may ask for it. */
   | { panel: 'discover' }
@@ -353,7 +353,7 @@ type OverlayPanelRequest =
   | { panel: 'passphrase'; request: PassphraseRequest }
   /** The QR code of an address (Page › Code QR de cette page, a link's menu); `text` is what the code holds. */
   | { panel: 'qr'; text: string }
-  /** Outils › Formateur JSON… (only while the function is on): validates, indents or minifies a pasted text on this computer. The text never crosses a channel. */
+  /** Page › Outils › Formateur JSON… (only while the function is on): validates, indents or minifies a pasted text on this computer. The text never crosses a channel. */
   | { panel: 'json' }
   /** « Certificat » of the site panel: the certificate of the page on screen, read by the main process (`pageCertificate`). Carries nothing: the interface names no address. */
   | { panel: 'certificate' }
@@ -368,7 +368,7 @@ type OverlayPanelRequest =
    * the page on screen or show its original, « Toujours traduire… », « Ne jamais traduire ce site », another language, the full panel.
    */
   | { panel: 'translatepop'; anchor: PlusAnchor }
-  /** Outils › Mots de passe… (only while the password manager is on, never in a private window): the vault, the logins, the import and the export. No password is ever in it. */
+  /** Page › Outils › Mots de passe… (only while the password manager is on, never in a private window): the vault, the logins, the import and the export. No password is ever in it. */
   | { panel: 'passwords' }
   /**
    * A tab dragged from the sidebar is over the page (main only): the veil that shows where a split view would put it. It covers the page card
@@ -385,8 +385,8 @@ type OverlayPanelRequest =
   /** ⌃Tab (main only): the panel of pictures, kept while ⌃ is held. `index` is the entry the selection is on; it then moves through `Channel.cycleIndex`. */
   | { panel: 'tabcycle'; cards: CycleCard[]; index: number }
   /**
-   * Outils › Notes… (setting `notes`, never in a private window): the notes of the page on screen, of the space, then all the others. Opened by the main
-   * process (the menu, its shortcut, the command bar's `notes({ kind: 'open' })`). `compose` (Outils › Nouvelle note, its shortcut, the command bar): the
+   * Page › Outils › Notes… (setting `notes`, never in a private window): the notes of the page on screen, of the space, then all the others. Opened by the main
+   * process (the menu, its shortcut, the command bar's `notes({ kind: 'open' })`). `compose` (Page › Outils › Nouvelle note, its shortcut, the command bar): the
    * panel opens on a new note tied to the page on screen, the cursor in it. `scope` (the toolbar's « Toutes les notes »): the list opens on « Toutes »
    * even when the page on screen has notes; absent, the panel picks its own choice (`defaultNotesScope`).
    */

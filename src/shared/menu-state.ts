@@ -85,7 +85,7 @@ export function menuKey(state: SidebarState, extensionIds: readonly string[], fa
     // The glyph, not the emoji: a space that wears letters is listed by its letters.
     spaces: state.spaces.map((s) => [s.id, spaceGlyph(s), s.name, s.profileId]),
     active: state.activeSpaceId,
-    // Espaces › Mettre l’espace de côté… (greyed out for the only space, or past the limit) and the spaces that are waiting to be reopened.
+    // Onglets › Espaces › Mettre l’espace de côté… (greyed out for the only space, or past the limit) and the spaces that are waiting to be reopened.
     aside: [asideRefusal(state, state.activeSpaceId), asideSessions(state).map((s) => [s.id, s.name, spaceGlyph(s.space!.space)])],
     // File › Nouvel onglet dans un conteneur: the containers it lists. Only while the function is on, so that the key of a browser that never uses it is unchanged.
     ...(state.settings.tabContainers ? { containers: state.settings.containers.map((c) => [c.id, c.name]) } : {}),
@@ -122,14 +122,14 @@ export function menuKey(state: SidebarState, extensionIds: readonly string[], fa
     ...(state.settings.cookieManager ? {} : { noCookieManager: true }),
     // The web tools that add menu entries: their entries come and go with their switches.
     tools: [state.settings.qrCode, state.settings.jsonFormatter, state.settings.pageWatch, state.settings.scrollSync, state.settings.batterySaver, state.settings.translateLocal],
-    // Outils › Mots de passe… and › Remplir…: visible only while the password manager is on. Absent otherwise, so the key of a browser that never uses it is unchanged.
+    // Page › Outils › Mots de passe… and › Remplir…: visible only while the password manager is on. Absent otherwise, so the key of a browser that never uses it is unchanged.
     ...(state.settings.passwordManager ? { passwordManager: true } : {}),
     // The library functions (bookmarks, live folders, sites as applications): their entries come and go with their switches.
     library: [state.settings.bookmarkManager, state.settings.liveFolders, state.settings.webAppWindows],
     // Historique › Rappels d’onglets lists what waits (the ids stand for their titles and times, which never change); absent with the function off or nothing waiting.
     ...(state.settings.tabReminders && state.tabReminders.length > 0 ? { reminders: state.tabReminders.map((r) => r.id) } : {}),
     ...(state.settings.tabReminders ? {} : { noReminders: true }),
-    // Outils › Notes… comes and goes with its switch. On by default, so the key says so only when it is off.
+    // Page › Outils › Notes… comes and goes with its switch. On by default, so the key says so only when it is off.
     ...(state.settings.notes ? {} : { noNotes: true }),
     // Page › Résumer la page… comes once the local model is ready; Page › Annoter cette page binds ⌥⌘M in the menu unless the shortcut is system-wide.
     // With Ollama on another computer they are greyed out while a private tab is on screen: the key says so only then.

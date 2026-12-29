@@ -166,7 +166,7 @@ export async function smokeAbout(ctx: SmokeContext, check: Check): Promise<void>
     {
       const lucium = Menu.getApplicationMenu()?.items.find((item) => item.label === 'Lucium')
       const first = lucium?.submenu?.items[0]
-      check('the first entry of the Lucium menu is the About, labelled “À propos de Lucium” (it opens the small window of E27-P A; Arc’s order is untouched)', typeof first?.click === 'function' && first.label === 'À propos de Lucium' && lucium?.submenu?.items[1]?.type === 'separator' && lucium.submenu.items[2]?.label === 'Réglages…', `${first?.role} / ${first?.label}`)
+      check('the first entry of the Lucium menu is the About, labelled “À propos de Lucium” (it opens the small window of E27-P A; Arc’s order is untouched)', typeof first?.click === 'function' && first.label === 'À propos de Lucium' && lucium?.submenu?.items[1]?.label === 'Politique de confidentialité', `${first?.role} / ${first?.label}`)
       const applied = appliedAboutPanel()
       check('the panel was given its options at start-up', applied !== null)
       check('they carry the version the main process reads (package.json)', applied?.applicationVersion === app.getVersion() && /^\d+\.\d+\.\d+/.test(app.getVersion()), `${applied?.applicationVersion} / ${app.getVersion()}`)

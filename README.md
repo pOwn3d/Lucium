@@ -259,7 +259,7 @@ Five of these commands have a second shortcut, for keyboards where the first can
 
 Every shortcut can be changed in *Settings › Keyboard and mouse › Keyboard shortcuts*. Right-click a tab, a space or a folder for its options. **Command line**: web addresses, one or several, given to the program open each as a link from another application would, whether Lucium is running or not (on a Mac: `open -a Lucium https://example.org https://example.com`, or `/Applications/Lucium.app/Contents/MacOS/Lucium` followed by the addresses). With *Commands by lucium:// address* on (off by default), `--new-window` opens a window and `--private-window` a private one.
 
-To receive the links of other applications, choose *Lucium › Make Default Browser* (from the installed application only). *Lucium › Import from Another Browser…* brings your data over at any time.
+To receive the links of other applications, choose *Lucium › Make Default Browser* (from the installed application only). *File › Import and Export › Import from Another Browser…* brings your data over at any time.
 
 ## Building from the sources
 
@@ -357,7 +357,7 @@ In the official build, yes for Netflix, which is checked before every version. T
 
 ### Can I synchronize my tabs between two Macs?
 
-Yes, with no server and no account. In *Settings › Downloads and files › Synchronization*, “Synchronize my Macs through a folder” (off by default): each Mac writes an encrypted file into the folder you choose and reads the others. By hand too: *Help › Export for Another Mac…* then *Merge from File…*. Both carry spaces, folders, favorites and pinned tabs, nothing else: no history, no passwords, no cookies or sessions, no library bookmarks, no Read later. The folder links four Macs at most. There is no complete copy of a profile: the encrypted export of your data, read with *Help › Restore Data…* on the other Mac, does not contain history, cookies, passwords, the lock, user scripts, your filter lists or your pictures and backgrounds (the export sheet says so). On the new Mac, expect to sign in to sites again; passwords go through their own export from the vault.
+Yes, with no server and no account. In *Settings › Downloads and files › Synchronization*, “Synchronize my Macs through a folder” (off by default): each Mac writes an encrypted file into the folder you choose and reads the others. By hand too: *File › Import and Export › Export for Another Mac…* then *Merge from File…*. Both carry spaces, folders, favorites and pinned tabs, nothing else: no history, no passwords, no cookies or sessions, no library bookmarks, no Read later. The folder links four Macs at most. There is no complete copy of a profile: the encrypted export of your data, read with *File › Import and Export › Restore Data…* on the other Mac, does not contain history, cookies, passwords, the lock, user scripts, your filter lists or your pictures and backgrounds (the export sheet says so). On the new Mac, expect to sign in to sites again; passwords go through their own export from the vault.
 
 ## Known limitations
 

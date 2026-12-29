@@ -13,7 +13,7 @@ import { settingsPath } from '@shared/settings-path'
 /**
  * "Sessions…": the tabs of a space saved under a name, and restored in one click (Chrome Toolkit's "Sessions d'onglets").
  * Saving asks only for a name (blank: the date); restoring opens the pages as tabs of the current space, or of a new one.
- * A space put aside (Espaces › Mettre l’espace de côté…) is a session of its own kind: "Rouvrir" brings the space back as it was.
+ * A space put aside (Onglets › Espaces › Mettre l’espace de côté…) is a session of its own kind: "Rouvrir" brings the space back as it was.
  * Below the list, the automatic copies of the session (Réglages › Téléchargements et fichiers › Copies automatiques): the date and the tabs of each, and one click, confirmed, puts one back.
  * The frame is the template of the panels of a list (templates/ListPanel.tsx): a session deleted leaves the list at once and can be taken back
  * ("Annuler", ⌘Z), and the arrows go from one session to the next.

@@ -43,13 +43,14 @@ function helpMenu(options: { private?: boolean } = {}): { entries: Item[]; opene
 }
 
 describe('the Aide menu', () => {
-  it('has « Signaler un problème… », after « État de Lucium… » and before the troubleshooting submenu, that opens the sheet', () => {
+  it('has « Signaler un problème… », just before the troubleshooting submenu, which has « État de Lucium… », that opens the sheet', () => {
     const { entries, opened } = helpMenu()
     const labels = entries.map((entry) => entry.label)
     const at = labels.indexOf(t('menu.signaler-un-probleme'))
     expect(at).toBeGreaterThan(-1)
     expect(labels[at]).toBe('Signaler un problème…')
-    expect(labels.slice(at - 1, at + 2)).toEqual([t('menu.etat-d-lucium'), t('menu.signaler-un-probleme'), t('menu.depannage')])
+    expect(labels[at + 1]).toBe(t('menu.depannage'))
+    expect(entries[at + 1]!.submenu?.map((entry) => entry.label)).toContain(t('menu.etat-d-lucium'))
     expect(entries[at]!.enabled).toBe(true)
     entries[at]!.click!()
     expect(opened).toEqual([PROBLEM_REPORT_REQUEST])

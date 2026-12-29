@@ -244,7 +244,7 @@ describe('the whole French text of every notice', () => {
       ---
       Le fichier « state.json » est illisible (R). Il n’a pas été supprimé, mais mis de côté ici : « B ». Lucium a démarré avec des données neuves.
 
-      Le fichier mis de côté peut être réparé à la main ; Aide › Restaurer les données… accepte une sauvegarde au bon format. Lucium ne garde que les trois mises de côté les plus récentes de chaque fichier.",
+      Le fichier mis de côté peut être réparé à la main ; Fichier › Importer et exporter › Restaurer les données… accepte une sauvegarde au bon format. Lucium ne garde que les trois mises de côté les plus récentes de chaque fichier.",
         "Données d’une version plus récente de Lucium
       ---
       Le fichier « state.json » (vos espaces, onglets et réglages) a été écrit par une version plus récente de Lucium que celle-ci (R). Il n’est ni abîmé ni supprimé, mais mis de côté tel quel ici : « B ». Cette version démarre avec des données neuves.

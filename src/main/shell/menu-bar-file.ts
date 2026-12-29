@@ -1,18 +1,53 @@
 // The File menu of the bar (Fichier): new tabs and windows, sessions, closing (MENUS.md § 3, 18 entries). Everything about the page on screen is in the menu
-// Page (menu-bar-page.ts), the data and the tools of the user in Historique and Outils. Built from what menu-bar-kit.ts reads once for the whole bar.
+// Page (menu-bar-page.ts), what the person has been through in Historique. Built from what menu-bar-kit.ts reads once for the whole bar.
 
 import type { MenuItemConstructorOptions } from 'electron'
 import { activeTab } from '@shared/sidebar'
 import { t } from '@shared/i18n'
+import { spaceTransferRefusal } from '@shared/space-transfer'
+import { withEveryWindowsTabs } from './space-aside'
+import { exportSpace, importSpace } from './space-transfer'
 import type { MenuBarKit } from './menu-bar-kit'
 
-export function fileMenu({ browser, options, state, acc, alone, kept, actions, dispatch, archiveTab, onTab }: MenuBarKit): MenuItemConstructorOptions {
+/**
+ * Fichier › Importer et exporter: everything that brings data into Lucium or takes it out, in one place (it was spread over five menus): what comes from
+ * another browser or another computer, what goes out, then the copy of the whole and the synchronization.
+ */
+function transferMenu({ browser, store, actions, options, state, platform, acc, kept }: MenuBarKit): MenuItemConstructorOptions {
+  const refusal = spaceTransferRefusal(withEveryWindowsTabs(store), state().activeSpaceId, options.lockedSpaces ?? [])
+  // The file passed by hand goes from one Mac to another, and its sentences say « ce Mac »: macOS only.
+  const mac = platform.id === 'darwin'
+  return {
+    label: t('menu.importer-et-exporter'),
+    submenu: [
+      // Greyed out in a private window, which keeps nothing to hand over or to merge into.
+      { label: t('menu.importer-depuis-un-autre-navigateur'), accelerator: acc('importData'), ...kept, click: actions.importDialog },
+      { label: t('space-transfer.importer-un-espace'), ...kept, click: () => void importSpace(browser, store, actions.window()) },
+      ...(mac ? [{ label: t('menu.fusionner-depuis-un-fichier'), ...kept, click: actions.mergeFromMacFile }] : []),
+      { type: 'separator' },
+      { label: t('menu.exporter-les-signets-html'), ...kept, click: actions.exportBookmarks },
+      // One space with its tabs to another Mac, as a file (no cookies, no passwords): see space-transfer.ts.
+      // Greyed out, with the reason under the pointer, while the space on screen is locked (it would leave in the clear) or too large.
+      { label: t('space-transfer.exporter-cet-espace'), enabled: options.private !== true && refusal === null, ...(refusal === null ? {} : { toolTip: refusal }), click: () => void exportSpace(browser, store, actions.window(), state().activeSpaceId) },
+      // The person names the file in the save dialog (history-export.ts).
+      { label: t('menu.exporter-l-historique'), ...kept, click: actions.exportHistory },
+      ...(mac ? [{ label: t('menu.exporter-pour-un-autre-mac'), ...kept, click: actions.exportForAnotherMac }] : []),
+      { type: 'separator' },
+      { label: t('menu.restaurer-les-donnees'), ...kept, click: actions.restoreData },
+      // The synchronisation page (the iPhone, and the folder shared by the computers of one person), the same on every system.
+      { label: t('menu.synchronisation-entre-appareils'), ...kept, click: () => browser.openOverlay({ panel: 'settings', pane: 'files', anchor: 'sync' }) }
+    ]
+  }
+}
+
+export function fileMenu(kit: MenuBarKit): MenuItemConstructorOptions {
+  const { browser, options, state, acc, alone, kept, actions, dispatch, archiveTab, onTab } = kit
   // A private window is never kept (shared/closed-windows.ts), and it is not told the titles of the owner's windows.
   const closed = options.private === true ? [] : actions.closedWindows()
   return {
     label: t('menu.fichier'),
-    // MENUS.md § 3: new tabs and windows, the bar of commands, what comes back, sessions and profile, then archiving and closing. What is about the page on screen
-    // is in « Page », what is about the data of the user in « Historique » and « Outils ».
+    // MENUS.md § 3: new tabs and windows, the bar of commands, what comes back, sessions and profile, what comes in and goes out, then closing. What is about the page on screen
+    // is in « Page », what the person has been through in « Historique ».
     submenu: [
       { label: t('menu.nouvel-onglet'), accelerator: acc('newTab'), click: () => browser.openOverlay({ panel: 'commandbar', mode: 'new', initial: '' }) },
       { label: t('menu.nouvelle-fenetre'), accelerator: acc('newWindow'), click: actions.newWindow },
@@ -55,6 +90,7 @@ export function fileMenu({ browser, options, state, acc, alone, kept, actions, d
       { label: t('menu.enregistrer-la-session'), accelerator: acc('saveSession'), ...kept, click: () => browser.openOverlay({ panel: 'sessions', focus: 'save' }) },
       { type: 'separator' },
       { label: t('menu.nouveau-profil'), accelerator: acc('newProfile'), ...kept, click: () => browser.openOverlay({ panel: 'space', spaceId: state().activeSpaceId, focus: 'profile' }) },
+      transferMenu(kit),
       { type: 'separator' },
       { label: t('menu.archiver-l-onglet'), accelerator: acc('closeTab'), ...onTab, click: archiveTab },
       { label: t('menu.fermer-la-fenetre'), accelerator: acc('closeWindow'), click: actions.closeWindow }

@@ -335,7 +335,7 @@ export interface SessionTab {
 }
 
 /**
- * A space put aside (Espaces › Mettre l’espace de côté…): everything that makes it the space it was, kept inside the session it became.
+ * A space put aside (Onglets › Espaces › Mettre l’espace de côté…): everything that makes it the space it was, kept inside the session it became.
  * The space is gone from the sidebar meanwhile, so nothing else refers to it but the link rules and the profile it browses with.
  */
 export interface AsideSpace {

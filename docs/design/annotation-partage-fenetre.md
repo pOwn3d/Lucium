@@ -87,7 +87,7 @@ En mode passage, un clic gauche sur la fenêtre annotée est envoyé à la fenê
 
 **Compromis du focus.** La vue peut recouvrir la source ; pour que le clic l'atteigne, la source est activée juste avant le clic, puis Lucium revient devant. La source est donc visible sur l'écran du présentateur pendant une fraction de seconde (le partage ne montre que la vue), le curseur réel se déplace au point cliqué et le clavier passe brièvement à la source. Depuis macOS 14, l'activation d'une application par une autre est coopérative : si macOS la refuse, le clic peut tomber sur la vue. Placer la vue à côté de la source évite ce cas.
 
-**Raccourci ⌥⌘P** (`PASS_SHORTCUT`, `Alt+CmdOrCtrl+P`) : bascule dessin et passage, même quand Lucium n'est pas au premier plan. Il est tenu par `globalShortcut` **uniquement pendant un partage**, et seulement si la case « Raccourci ⌥⌘P… » de la commande est cochée (cochée par défaut, non enregistrée). Si une autre application le tient, la commande affiche « Raccourci ⌥⌘P déjà pris ».
+**Raccourci ⌥⌘P** (`pageShortcut`, `Alt+CmdOrCtrl+P` ; Maj en plus sous Windows) : bascule dessin et passage, même quand Lucium n'est pas au premier plan. Il est tenu par `globalShortcut` **uniquement pendant un partage**, et seulement si la case « Raccourci ⌥⌘P… » de la commande est cochée (cochée par défaut, non enregistrée). Si une autre application le tient, la commande affiche « Raccourci ⌥⌘P déjà pris ».
 
 **Arrêt.** Le mode passage s'arrête (retour au dessin, raccourci libéré) quand le partage s'arrête, à la fermeture de la vue et au verrouillage de l'application. Un changement de fenêtre source le garde actif.
 

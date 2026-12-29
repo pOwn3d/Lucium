@@ -771,7 +771,7 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
       }
       return found
     }
-    item('Aide', 'Dépannage', 'Ouvrir le gestionnaire de tâches')?.click()
+    item('Page', 'Outils', 'Gestionnaire de tâches')?.click()
     const taskWindow = () => ElectronWindow.getAllWindows().find((w) => w.getTitle() === 'Gestionnaire de tâches')
     check('the task manager opens in a window of its own', await waitFor(() => !!taskWindow(), 5000))
     const wc = taskWindow()!.webContents

@@ -20,7 +20,8 @@ import {
   type WindowExclusions
 } from '@shared/window-share'
 import { DEFAULT_BRUSH, isBrush, isEditCommand, type Brush, type DrawAction } from '@shared/window-share-draw'
-import { PASS_SHORTCUT, isPassClick, sourcePoint, type PassClick, type PassNote } from '@shared/window-share-pass'
+import { pageShortcut } from '@shared/page-annotate'
+import { isPassClick, sourcePoint, type PassClick, type PassNote } from '@shared/window-share-pass'
 import { shortcutUncertainHere } from './shortcut-delivery'
 import type { NativeAccess } from './window-share-native'
 import { t } from '@shared/i18n'
@@ -103,6 +104,8 @@ export class WindowShare {
   private shortcutHeld = false
   /** ⌥⌘P is not held because the annotation of a page, which has the same shortcut, holds it. */
   private shortcutOwn = false
+  /** ⌥⌘P as this system holds it. */
+  private readonly passKeys = pageShortcut(currentPlatform().id)
   /** A click is being sent: the next one waits for it (and for CLICK_QUIET_MS after it). */
   private clicking = false
   private quietUntil = 0
@@ -391,10 +394,10 @@ export class WindowShare {
   private syncShortcut(): void {
     const wanted = this.source !== null && this.shortcutWanted && this.offersPass()
     if (wanted && !this.shortcutHeld) {
-      this.shortcutOwn = globalShortcut.isRegistered(PASS_SHORTCUT)
-      this.shortcutHeld = !this.shortcutOwn && globalShortcut.register(PASS_SHORTCUT, () => void this.setPass(!this.pass))
+      this.shortcutOwn = globalShortcut.isRegistered(this.passKeys)
+      this.shortcutHeld = !this.shortcutOwn && globalShortcut.register(this.passKeys, () => void this.setPass(!this.pass))
     } else if (!wanted && this.shortcutHeld) {
-      globalShortcut.unregister(PASS_SHORTCUT)
+      globalShortcut.unregister(this.passKeys)
       this.shortcutHeld = false
     }
   }

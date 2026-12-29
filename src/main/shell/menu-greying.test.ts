@@ -74,10 +74,10 @@ const TAB_ENTRIES = [
   'Édition › Copier l’adresse',
   'Édition › Copier l’adresse en Markdown',
   'Édition › Copier l’adresse en citation',
-  'Édition › Rechercher › Rechercher…',
-  'Édition › Rechercher › Trouver et remplacer',
-  'Édition › Rechercher › Utiliser la sélection pour rechercher',
-  'Édition › Rechercher › Aller à la sélection',
+  'Édition › Rechercher…',
+  'Édition › Trouver et remplacer',
+  'Édition › Plus de recherche › Utiliser la sélection pour rechercher',
+  'Édition › Plus de recherche › Aller à la sélection',
   'Affichage › Actualiser la page',
   'Affichage › Actualisation forcée',
   'Affichage › Plus d’actualisation › Vider le cache du site et actualiser',
@@ -90,12 +90,12 @@ const TAB_ENTRIES = [
   'Affichage › Développeur › Inspecter les éléments',
   'Affichage › Développeur › Console JavaScript',
   'Affichage › Développeur › Inspecteur réseau',
-  'Outils › Infos et réglages du site',
-  'Outils › Retoucher ce site…',
+  'Page › Infos et réglages du site',
+  'Page › Retoucher ce site…',
   'Onglets › Épingler l’onglet',
   'Onglets › Révéler l’onglet dans la barre latérale',
-  'Outils › Effacer les données du site…',
-  'Outils › Effacer les données du site maintenant'
+  'Page › Données du site › Effacer les données du site…',
+  'Page › Données du site › Effacer les données du site maintenant'
 ]
 
 describe('the menu bar greys out what has nothing to act on', () => {
@@ -109,7 +109,7 @@ describe('the menu bar greys out what has nothing to act on', () => {
 
   it('keeps what does not depend on a tab available without one', () => {
     const menu = menuOf(withoutTab())
-    for (const path of ['Fichier › Nouvel onglet…', 'Fichier › Nouvelle fenêtre', 'Fichier › Ouvrir la barre de commandes', 'Lucium › Réglages…', 'Historique › Afficher l’historique', 'Espaces › Nouvel espace…']) {
+    for (const path of ['Fichier › Nouvel onglet…', 'Fichier › Nouvelle fenêtre', 'Fichier › Ouvrir la barre de commandes', 'Lucium › Réglages…', 'Historique › Afficher l’historique', 'Onglets › Espaces › Nouvel espace…']) {
       expect(entry(menu, path)?.enabled, path).not.toBe(false)
     }
   })
@@ -149,7 +149,7 @@ describe('the menu bar greys out what has nothing to act on', () => {
   // Outils already offers under its own name, and « Afficher sur un autre écran… » could only say that Electron has no Cast router.
   it('offers the clearing of a site in Outils only, and nothing in View that would send the page to another screen', () => {
     const menu = menuOf(withTab())
-    expect(menu.filter((item) => item.visible !== false && /^Effacer les données/.test(item.label ?? '')).map((item) => item.path)).toEqual(['Outils › Effacer les données du site…', 'Outils › Effacer les données du site maintenant'])
+    expect(menu.filter((item) => item.visible !== false && /^Effacer les données/.test(item.label ?? '')).map((item) => item.path)).toEqual(['Page › Données du site › Effacer les données du site…', 'Page › Données du site › Effacer les données du site maintenant'])
     expect(menu.filter((item) => item.path.startsWith('Extensions › ') && /données|domaine/i.test(item.label ?? '')).map((item) => item.path)).toEqual([])
     expect(menu.filter((item) => /autre écran|caster/i.test(item.label ?? '')).map((item) => item.path)).toEqual([])
     // No separator is left doubled, or at an end, where an entry went.
@@ -167,10 +167,10 @@ describe('the menu bar greys out what has nothing to act on', () => {
     const copies = (state: SidebarState) => menuOf(state).filter((item) => item.visible === false && typeof item.accelerator === 'string' && item.accelerator.startsWith('Ctrl+CmdOrCtrl+'))
     const menu = menuOf(withTab())
     expect(copies(withTab()).map((item) => `${item.path} ${item.accelerator}`)).toEqual([
-      `Espaces › ${menu.find((item) => item.accelerator === 'Ctrl+1')!.label} Ctrl+CmdOrCtrl+1`,
+      `Onglets › Espaces › ${menu.find((item) => item.accelerator === 'Ctrl+1')!.label} Ctrl+CmdOrCtrl+1`,
+      'Page › Données du site › Effacer les données du site… Ctrl+CmdOrCtrl+X',
       'Historique › Page précédente Ctrl+CmdOrCtrl+Left',
-      'Historique › Page suivante Ctrl+CmdOrCtrl+Right',
-      'Outils › Effacer les données du site… Ctrl+CmdOrCtrl+X'
+      'Historique › Page suivante Ctrl+CmdOrCtrl+Right'
     ])
     for (const copy of copies(withTab())) {
       const shown = menu.find((item) => item.path === copy.path && item.visible !== false)!

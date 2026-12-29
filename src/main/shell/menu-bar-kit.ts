@@ -15,21 +15,21 @@ import { noteFailure } from './failure-notice'
 import { sharablePage } from './page-commands'
 
 export interface MenuActions {
-  /** Lucium › Import from Another Browser… */
+  /** File › Import and Export › Import from Another Browser… */
   importDialog: () => void
   /** Fichier › Ouvrir un fichier…: the system's open box, then the file in a tab. */
   openFile: () => void
-  /** Aide › Premier lancement…: the first-launch guide sheet. */
+  /** Aide › Prise en main › Premier lancement…: the first-launch guide sheet. */
   showFirstLaunch: () => void
   /** Aide › Nouveautés: what the version changed, from the changelog shipped with the application. */
   showWhatsNew: () => void
-  /** Lucium › Exporter les signets (HTML)…: the bookmarks file of the pinned tabs, folders and favourites. */
+  /** Fichier › Importer et exporter › Exporter les signets (HTML)…: the bookmarks file of the pinned tabs, folders and favourites. */
   exportBookmarks: () => void
-  /** Fichier › Exporter l'historique…: the pages of the profile in this window, as a CSV file the person names. */
+  /** Fichier › Importer et exporter › Exporter l'historique…: the pages of the profile in this window, as a CSV file the person names. */
   exportHistory: () => void
   loadExtension: () => void
   clearHistory: () => void
-  /** Outils › Tout effacer… and Nouvelle identité…: the question, then the erasure (clear-everything.ts). */
+  /** Historique › Tout effacer… and Nouvelle identité…: the question, then the erasure (clear-everything.ts). */
   clearEverything: () => void
   newIdentity: () => void
   setDefaultBrowser: () => void
@@ -65,11 +65,11 @@ export interface MenuActions {
   showPrivacyPolicy: () => void
   /** Lucium › Quitter et garder les fenêtres (⌥⌘Q): a quit after which the next launch brings the windows back, whatever the setting (shell/keep-windows-once.ts). */
   quitKeepingWindows: () => void
-  /** Espaces › Verrouiller maintenant: set only while the lock is on (the settings of « Verrouillage »). */
+  /** Lucium › Verrouiller maintenant: set only while the lock is on (the settings of « Verrouillage »). */
   lockNow?: () => void
-  /** Help › Restore Data… */
+  /** File › Import and Export › Restore Data… */
   restoreData: () => void
-  /** Help › Export for Another Mac… and Help › Merge from File…: a file passed by hand between two Macs (shell/mac-sync-menu.ts). */
+  /** File › Import and Export › Export for Another Mac… and Merge from File…: a file passed by hand between two Macs (shell/mac-sync-menu.ts). */
   exportForAnotherMac: () => void
   mergeFromMacFile: () => void
   /** Help › Troubleshooting › Record Trace: starts a recording, or stops the one under way and saves it. */

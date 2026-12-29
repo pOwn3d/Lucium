@@ -16,7 +16,7 @@ export const JOURNAL_TAGS: readonly string[] = [
   'resources', 'restore', 'retired-files', 'safe-browsing', 'scroll bars', 'scroll-memory', 'search', 'session', 'sessions', 'settings', 'share',
   'share-picker', 'shell', 'shortcuts', 'side panel', 'sidebar', 'sidebar background', 'site', 'site panel', 'site-data', 'sleep', 'smoke', 'space',
   'space icon', 'space image', 'space media', 'space-transfer', 'spaces', 'split-drag', 'spotlight', 'startup', 'state', 'status', 'store', 'styles',
-  'suggest', 'surface', 'sync', 'tab card', 'tab-capture', 'tab-cycle', 'tab-groups', 'tab-history', 'tabindex', 'tabs', 'task manager', 'temp-dir',
+  'suggest', 'surface', 'sync', 'tab card', 'tab-capture', 'tab-cycle', 'tab-groups', 'tab-history', 'tabindex', 'tabs', 'task manager', 'taskbar', 'temp-dir',
   'theme', 'thumbnails', 'toolbar', 'tooltip', 'translate', 'tts', 'ui', 'unload', 'update', 'userscripts', 'video', 'video-space', 'web panel',
   'web-app', 'web-hardware', 'webstore', 'widevine', 'window', 'window-share', 'windows', 'x', 'zoom'
 ]

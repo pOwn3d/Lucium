@@ -53,8 +53,8 @@ function resize(titles: number, room: number): void {
 }
 
 describe('the menu bar of the window', () => {
-  it('has the twelve titles, one of them reachable by Tab', () => {
-    expect(titles().map((button) => button.textContent)).toEqual(['Lucium', 'Fichier', 'Édition', 'Affichage', 'Espaces', 'Onglets', 'Page', 'Historique', 'Outils', 'Extensions', 'Fenêtre', 'Aide'])
+  it('has the ten titles, one of them reachable by Tab', () => {
+    expect(titles().map((button) => button.textContent)).toEqual(['Lucium', 'Fichier', 'Édition', 'Affichage', 'Onglets', 'Page', 'Historique', 'Extensions', 'Fenêtre', 'Aide'])
     expect(titles().filter((button) => button.tabIndex === 0)).toHaveLength(1)
   })
 
@@ -74,9 +74,9 @@ describe('the menu bar of the window', () => {
 
   it('goes round with the arrows', () => {
     act(() => void titles()[0]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true })))
-    expect(document.activeElement).toBe(titles()[11])
-    expect(menuBarMove('ArrowRight', 11, 12)).toBe(0)
-    expect(menuBarMove('a', 3, 12)).toBeNull()
+    expect(document.activeElement).toBe(titles()[9])
+    expect(menuBarMove('ArrowRight', 9, 10)).toBe(0)
+    expect(menuBarMove('a', 3, 10)).toBeNull()
   })
 
   it('marks the title whose menu is open, until the menu closes', async () => {

@@ -356,7 +356,7 @@ function HistoryList({ profileId, clearRange, find }: { profileId: string; clear
   )
 }
 
-// ---------- Manage Spaces (Espaces › Gérer les espaces…) ----------
+// ---------- Manage Spaces (Onglets › Espaces › Gérer les espaces…) ----------
 // A list panel (templates): one row per space with its icon, profile and tabs; drag a row (or ⌥↑↓) to change the order of the sidebar; ↩ personalizes, ⌫ deletes.
 // Deleting waits eight seconds with an "Annuler" (and ⌘Z), archiving is the space put aside and "Restaurer" gives it back at its place: nothing is lost by a click.
 

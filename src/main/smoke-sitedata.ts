@@ -408,7 +408,7 @@ export async function smokeSiteData(ctx: SmokeContext, check: Check): Promise<vo
       return find(Menu.getApplicationMenu()?.items ?? [])
     }
     const entry = menuItem('Effacer les données du site…')
-    check('the Outils menu lists it with ⇧⌘X', entry !== undefined && entry.accelerator === 'CmdOrCtrl+Shift+X' && Menu.getApplicationMenu()!.items.find((m) => m.label === 'Outils')?.submenu?.items.includes(entry) === true, String(entry?.accelerator))
+    check('Page › Données du site lists it with ⇧⌘X', entry !== undefined && entry.accelerator === 'CmdOrCtrl+Shift+X' && Menu.getApplicationMenu()!.items.find((m) => m.label === 'Page')?.submenu?.items.find((m) => m.label === 'Données du site')?.submenu?.items.includes(entry) === true, String(entry?.accelerator))
     entry?.click()
     check('and choosing it opens the panel', await waitFor(() => browser.currentPanel() === 'sitedata'))
     browser.closeOverlay()

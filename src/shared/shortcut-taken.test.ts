@@ -5,7 +5,6 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { frenchSpaces } from './french-typography'
 import { COMMANDS, FIXED_SHORTCUTS, effectiveAccelerator, extensionMenuCommands, keyOffLayout, otherUseOf, samePress, takenBy } from './keybindings'
 import { PAGE_SHORTCUT, PAGE_TOGGLE_SHORTCUT } from './page-annotate'
-import { PASS_SHORTCUT } from './window-share-pass'
 import { setLanguage } from './i18n'
 import { assignShortcut, commandLabel, recordingStep, takenNote, otherUseNotes } from './shortcut-view'
 
@@ -36,7 +35,6 @@ describe('the fixed shortcuts of the menus', () => {
   it('carry the two keys of the annotation, one of which the annotated share has too', () => {
     expect(takenBy(PAGE_TOGGLE_SHORTCUT, FIXED_SHORTCUTS)?.label).toBe('Annoter cette page')
     expect(takenBy(PAGE_SHORTCUT, FIXED_SHORTCUTS)).toBeDefined()
-    expect(PASS_SHORTCUT).toBe(PAGE_SHORTCUT)
   })
 
   it('each have a name in both languages', () => {

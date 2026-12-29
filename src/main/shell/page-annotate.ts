@@ -45,8 +45,8 @@ import {
   PAGE_ANNOTATE_CHANNEL,
   barHue,
   canAnnotateHere,
-  PAGE_SHORTCUT,
-  PAGE_TOGGLE_SHORTCUT,
+  pageShortcut,
+  pageToggleShortcut,
   injectableUrl,
   isBarDrag,
   isBarMenuAnchor,
@@ -240,6 +240,13 @@ export class PageAnnotate {
   private shortcutHeld = false
   /** ⌥⌘M starts and stops the annotation from any application: held only while the setting asks for it (`syncToggleShortcut`). */
   private toggleHeld = false
+  /** ⌥⌘M and ⌥⌘P as this system holds them. */
+  private get toggleKeys(): string {
+    return pageToggleShortcut(this.platform())
+  }
+  private get modeKeys(): string {
+    return pageShortcut(this.platform())
+  }
   /** What the setting asked for at the last `syncToggleShortcut`. */
   private toggleWanted = false
   private stopWatching: (() => void) | null = null
@@ -372,7 +379,7 @@ export class PageAnnotate {
     this.stopShares()
     this.stopRequests()
     this.stopShareDocuments()
-    if (this.toggleHeld) globalShortcut.unregister(PAGE_TOGGLE_SHORTCUT)
+    if (this.toggleHeld) globalShortcut.unregister(this.toggleKeys)
     this.toggleHeld = false
     toggleTaken = false
   }
@@ -387,14 +394,14 @@ export class PageAnnotate {
     if (wanted === this.toggleWanted) return
     this.toggleWanted = wanted
     if (!wanted) {
-      if (this.toggleHeld) globalShortcut.unregister(PAGE_TOGGLE_SHORTCUT)
+      if (this.toggleHeld) globalShortcut.unregister(this.toggleKeys)
       this.toggleHeld = false
       toggleTaken = false
       return
     }
-    this.toggleHeld = globalShortcut.register(PAGE_TOGGLE_SHORTCUT, () => this.toggle())
+    this.toggleHeld = globalShortcut.register(this.toggleKeys, () => this.toggle())
     toggleTaken = !this.toggleHeld
-    if (toggleTaken) console.warn(`[page-annotate] ${PAGE_TOGGLE_SHORTCUT} is taken by another application: the annotation starts from the File menu only.`)
+    if (toggleTaken) console.warn(`[page-annotate] ${this.toggleKeys} is taken by another application: the annotation starts from the File menu only.`)
   }
 
   /** The sharing of `sharedWindow` is over: any window may start the annotation again. */
@@ -537,7 +544,7 @@ export class PageAnnotate {
     this.stopWatching = null
     this.stopDocuments?.()
     this.stopDocuments = null
-    if (this.shortcutHeld) globalShortcut.unregister(PAGE_SHORTCUT)
+    if (this.shortcutHeld) globalShortcut.unregister(this.modeKeys)
     this.shortcutHeld = false
     const command = this.command
     this.command = null
@@ -993,11 +1000,11 @@ export class PageAnnotate {
    * registration that fails is another application.
    */
   private holdShortcut(): void {
-    if (globalShortcut.isRegistered(PAGE_SHORTCUT)) {
+    if (globalShortcut.isRegistered(this.modeKeys)) {
       this.shortcutTaken = 'own'
       return
     }
-    this.shortcutHeld = globalShortcut.register(PAGE_SHORTCUT, () => this.setMode(this.mode === 'draw' ? 'pass' : 'draw'))
+    this.shortcutHeld = globalShortcut.register(this.modeKeys, () => this.setMode(this.mode === 'draw' ? 'pass' : 'draw'))
     this.shortcutTaken = this.shortcutHeld ? null : 'other'
   }
 

@@ -27,6 +27,8 @@ import { whatsNewRequest } from './launch-sheets'
 import { lockedMenu } from './lock-menu'
 import { KEEP_WINDOWS_MARKER, markKeepWindows } from './keep-windows-once'
 import { openFileInTab } from './open-file'
+import { taskbarTasksKeeper } from './taskbar-tasks'
+import { currentPlatform } from '../platform'
 import { noteFailure } from './failure-notice'
 import { lockedView, shownState } from './lock-state'
 import type { ElectronEngine } from '../engine/electron-engine'
@@ -73,7 +75,9 @@ export function installAppMenus(deps: AppMenuDeps): { refreshMenu: () => void } 
   // The menu of the Dock (right click on the icon): two entries for windows, the work views of the profile shown, and two for the mini window. The list
   // of the windows above them (each is titled by its page or its name, see WindowManager) and what is below (Options, Show All Windows, Hide, Quit) are
   // the system's own.
+  const giveTasks = taskbarTasksKeeper({ platform: process.platform, packaged: app.isPackaged, program: process.execPath, setUserTasks: (tasks) => app.setUserTasks(tasks) })
   const installDockMenu = (): void => {
+    giveTasks(lock.isAppLocked())
     if (process.platform !== 'darwin' || !app.dock) return
     // Locked, the Dock offers no window, as the menu bar offers nothing (lockedMenu): a new window would be a way round the lock screen.
     if (lock.isAppLocked()) return app.dock.setMenu(Menu.buildFromTemplate([]))
@@ -134,6 +138,10 @@ export function installAppMenus(deps: AppMenuDeps): { refreshMenu: () => void } 
     })
   }
   setClearArchiveStarter(clearArchive)
+  /** Linux: the bar of the system must not come back under Alt above the one Lucium draws; every rebuild says it again, for the windows opened since. */
+  const sealMenus = (): void => {
+    for (const { win } of windowManager.list()) if (!win.isDestroyed()) currentPlatform().sealWindowMenu(win)
+  }
   // The help is a tab of an ordinary window: asked from a private window, which has no such page, it opens in the main one.
   menuDialogs.setHelpOpener((section) => {
     const front = windowManager.focused()
@@ -237,6 +245,7 @@ export function installAppMenus(deps: AppMenuDeps): { refreshMenu: () => void } 
     )
   }
   installMenu()
+  sealMenus()
   installDockMenu()
   little.onCountChange(installDockMenu)
   // The menu shows shortcuts, spaces, profiles, extensions and the archive of the focused window: rebuild it only when one of them changed.
@@ -269,6 +278,7 @@ export function installAppMenus(deps: AppMenuDeps): { refreshMenu: () => void } 
         if (key === shownMenu) return
         shownMenu = key
         installMenu()
+        sealMenus()
         installDockMenu()
         if (!askedAgain) return
         if (pass === REBUILD_PASSES_MAX) {

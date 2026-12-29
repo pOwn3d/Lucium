@@ -259,7 +259,7 @@ Cinq de ces commandes ont un second raccourci, pour les claviers où le premier 
 
 Chaque raccourci se change dans *Réglages › Clavier et souris › Raccourcis clavier*. Un clic droit sur un onglet, un espace ou un dossier montre ses options. **Ligne de commande** : une ou plusieurs adresses web données au programme s’ouvrent chacune comme un lien venu d’une autre application, que Lucium soit lancé ou non (sur Mac : `open -a Lucium https://example.org https://example.com`, ou `/Applications/Lucium.app/Contents/MacOS/Lucium` suivi des adresses). Avec *Commandes par adresse lucium://* allumé (éteint par défaut), `--new-window` ouvre une fenêtre et `--private-window` une fenêtre privée.
 
-Pour recevoir les liens des autres applications, choisissez *Lucium › Définir comme navigateur par défaut* (depuis l'application installée seulement). *Lucium › Importer depuis un autre navigateur…* reprend vos données à tout moment.
+Pour recevoir les liens des autres applications, choisissez *Lucium › Définir comme navigateur par défaut* (depuis l'application installée seulement). *Fichier › Importer et exporter › Importer depuis un autre navigateur…* reprend vos données à tout moment.
 
 ## Compiler depuis les sources
 
@@ -361,7 +361,7 @@ Dans la version officielle, oui pour Netflix, vérifié avant chaque version. Le
 
 ### Puis-je synchroniser mes onglets entre deux Mac ?
 
-Oui, sans serveur ni compte. Dans *Réglages › Téléchargements et fichiers › Synchronisation*, « Synchroniser mes Mac par un dossier » (désactivé par défaut) : chaque Mac écrit un fichier chiffré dans le dossier que vous choisissez et lit ceux des autres. À la main aussi : *Aide › Exporter pour un autre Mac…* puis *Fusionner depuis un fichier…*. Les deux portent les espaces, dossiers, favoris et onglets épinglés, rien d'autre : ni l'historique, ni les mots de passe, ni les cookies et sessions, ni les signets de la bibliothèque, ni « Lire plus tard ». Le dossier relie quatre Mac au plus. Il n'existe pas de copie complète d'un profil : l'export chiffré de vos données, relu par *Aide › Restaurer les données…* sur l'autre Mac, ne contient ni l'historique, ni les cookies, ni les mots de passe, ni le verrou, ni les scripts utilisateur, ni vos listes de filtres, ni vos images et arrière-plans (la feuille d'export le dit). Sur le nouveau Mac, comptez vous reconnecter aux sites ; les mots de passe passent par leur propre export depuis le coffre.
+Oui, sans serveur ni compte. Dans *Réglages › Téléchargements et fichiers › Synchronisation*, « Synchroniser mes Mac par un dossier » (désactivé par défaut) : chaque Mac écrit un fichier chiffré dans le dossier que vous choisissez et lit ceux des autres. À la main aussi : *Fichier › Importer et exporter › Exporter pour un autre Mac…* puis *Fusionner depuis un fichier…*. Les deux portent les espaces, dossiers, favoris et onglets épinglés, rien d'autre : ni l'historique, ni les mots de passe, ni les cookies et sessions, ni les signets de la bibliothèque, ni « Lire plus tard ». Le dossier relie quatre Mac au plus. Il n'existe pas de copie complète d'un profil : l'export chiffré de vos données, relu par *Fichier › Importer et exporter › Restaurer les données…* sur l'autre Mac, ne contient ni l'historique, ni les cookies, ni les mots de passe, ni le verrou, ni les scripts utilisateur, ni vos listes de filtres, ni vos images et arrière-plans (la feuille d'export le dit). Sur le nouveau Mac, comptez vous reconnecter aux sites ; les mots de passe passent par leur propre export depuis le coffre.
 
 ## Limites connues
 

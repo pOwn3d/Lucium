@@ -28,7 +28,8 @@ describe('the keys the bar names', () => {
 
   it.each(['linux', 'win32'])('are those of %s once the address says it, in the button, the tooltips and the sentences', async (platform) => {
     await languageFromAddress(root, `?lang=fr&platform=${platform}`)
-    expect(cursorKeys()).toBe('Ctrl+Alt+P')
+    // Ctrl+Alt is AltGr on Windows: the press has Shift there.
+    expect(cursorKeys()).toBe(platform === 'win32' ? 'Ctrl+Alt+Maj+P' : 'Ctrl+Alt+P')
     const said = [modeButtonTitle('draw'), modeButtonTitle('pass'), clearKeys(true).page.join(', '), clearKeys(false).all.join(', ')]
     for (const text of said) expect(text).not.toMatch(/[⌘⌥⇧⌃⌫]/)
     expect(clearKeys(true).page).toEqual([`Ctrl+Alt+${t('platform.retour-arriere')}`, 'E'])

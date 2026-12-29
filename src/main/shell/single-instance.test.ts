@@ -113,6 +113,18 @@ describe('a second launch of the program, in the instance that runs', () => {
     expect(launch(['/opt/Lucium/lucium', '--no-sandbox'], true)).toEqual(['focus'])
   })
 
+  // The menu of the icon (taskbar-tasks.ts, electron-builder.yml): Lucium's own words, so it does not wait for the setting of the commands by address.
+  describe('from the menu of the icon', () => {
+    it('opens the window asked for, whatever the setting, and only that one', () => {
+      expect(launch(['lucium', '--launcher-window=new'], false, false)).toEqual(['launch new'])
+      expect(launch(['lucium', '--launcher-window=private'], false, false)).toEqual(['launch private'])
+    })
+
+    it('opens nothing while the application is locked: the lock screen comes forward', () => {
+      expect(launch(['lucium', '--launcher-window=private'], true, true)).toEqual(['focus'])
+    })
+  })
+
   // --new-window and --private-window (shared/launch-flags.ts): the switch is the setting of the commands by address.
   describe('with --new-window and --private-window', () => {
     it('opens the windows asked for, in the order written, when the setting is on, and nothing else', () => {
@@ -199,5 +211,22 @@ describe('a second launch with a Tweak file', () => {
 
   it('hands nothing over for a file that is not a Tweak file', () => {
     expect(run(['lucium', '/home/a/calme.exe'])).toEqual(['window'])
+  })
+})
+
+describe('the first launch, from the menu of the icon', () => {
+  const first = (kind: string, locked: boolean) => {
+    const opened: string[] = []
+    const done = handleFirstLaunchSwitches(['lucium', `--launcher-window=${kind}`], { isAppLocked: () => locked, windowSwitchesAllowed: () => false, openLaunchWindow: (window) => void opened.push(window) })
+    return { done, opened }
+  }
+
+  it('opens the private window asked for; « Nouvelle fenêtre » is the one that opens anyway', () => {
+    expect(first('private', false)).toEqual({ done: true, opened: ['private'] })
+    expect(first('new', false)).toEqual({ done: false, opened: [] })
+  })
+
+  it('opens none over the lock screen', () => {
+    expect(first('private', true)).toEqual({ done: false, opened: [] })
   })
 })

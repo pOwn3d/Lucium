@@ -1509,7 +1509,7 @@ Quatre Mac au plus. Un tiers qui peut écrire dans le dossier peut arrêter la s
 
 | Point | Ce que fait le code | Preuve |
 |---|---|---|
-| Entrée de menu | Aide › « Synchronisation entre appareils… » ouvre *Réglages › Téléchargements et fichiers › Synchronisation* sur macOS, Windows et Linux (grisée en fenêtre privée). Les deux entrées du fichier passé à la main (§32) restent à macOS seul : leurs phrases disent « ce Mac » | `src/main/shell/sync-menu-entry.test.ts` |
+| Entrée de menu | Fichier › Importer et exporter › « Synchronisation entre appareils… » ouvre *Réglages › Téléchargements et fichiers › Synchronisation* sur macOS, Windows et Linux (grisée en fenêtre privée). Les deux entrées du fichier passé à la main (§32) restent à macOS seul : leurs phrases disent « ce Mac » | `src/main/shell/sync-menu-entry.test.ts` |
 | Chemin du dossier | `isFolderPath(chemin, plateforme)` : sous Windows, seuls une lettre de lecteur (`C:\…`, `C:/…`) ou un partage réseau (`\\serveur\partage\…`) sont pris ; `\dir`, `/dir` (lecteur courant) et `C:dir` (relatif au lecteur) sont refusés, comme toute partie `..` ou `.` et tout caractère de contrôle. Un chemin de macOS est refusé sous Windows, un chemin de lecteur l'est ailleurs | `sync-store.test.ts`, `mac-folder.test.ts` (« a folder on a Windows PC ») |
 | Écriture | le fichier est écrit à côté puis renommé sur place ; sous Windows, un refus `EPERM`, `EACCES` ou `EBUSY` (antivirus, client d'un dossier infonuagique) est retenté après 10, 50, 100, 200 et 400 ms, puis l'erreur est journalisée par son code et la lecture suivante réessaie (`durable-write.ts`, `renameOver`) | `held-rename.test.ts` (le fichier du dossier y est ajouté) |
 

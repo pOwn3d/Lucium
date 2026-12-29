@@ -14,6 +14,13 @@ import { DRAW_COLORS, DRAW_WIDTHS, type Brush } from './window-share-draw'
 /** The shortcut that switches between drawing and passing through the page (⌥⌘P), held while a page is annotated. */
 export const PAGE_SHORTCUT = 'Alt+CmdOrCtrl+P'
 
+/** On Windows Ctrl+Alt is the AltGr key: AltGr+P and AltGr+M type a character on some keyboards (« µ » in German), so Shift is added there. */
+const withoutAltGr = (accelerator: string, platform: PlatformId): string => (platform === 'win32' ? accelerator.replace('Alt+CmdOrCtrl+', 'Alt+CmdOrCtrl+Shift+') : accelerator)
+/** `PAGE_SHORTCUT` on this system. */
+export const pageShortcut = (platform: PlatformId): string => withoutAltGr(PAGE_SHORTCUT, platform)
+/** `PAGE_TOGGLE_SHORTCUT` on this system. */
+export const pageToggleShortcut = (platform: PlatformId): string => withoutAltGr(PAGE_TOGGLE_SHORTCUT, platform)
+
 /** The two presses that clear, as macOS spells them (shared/key-words.ts reads them for the other systems). `pageKeyAction` below is what hears them. */
 export const PAGE_CLEAR_PRESS = '⌥⌘⌫'
 export const PAGE_CLEAR_ALL_PRESS = '⇧⌥⌘⌫'

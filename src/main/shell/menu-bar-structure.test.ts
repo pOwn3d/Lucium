@@ -3,8 +3,8 @@ import { createInitialState } from '@shared/sidebar'
 import type { SidebarState } from '@shared/model'
 import { DEFAULT_OLLAMA_CONFIG } from '@shared/ollama'
 
-// docs/refonte/MENUS.md § 3: twelve menus (Page, Historique and Outils are new, Archive is gone), none past 22 entries, and every action of the old File,
-// View and Archive menus still reachable, now in the menu MENUS.md names. The menu is the real one, with Electron's `Menu` replaced by a function that
+// docs/refonte/MENUS.md § 3: ten menus (the spaces are in Onglets, the tools and the data of the site in Page), none past 22 entries, and every action
+// of the older bars still reachable, now in the menu MENUS.md names. The menu is the real one, with Electron's `Menu` replaced by a function that
 // hands the template back.
 vi.mock('electron', () => {
   const inert = (prop: string | symbol): boolean => typeof prop === 'symbol' || prop === 'then' || prop === '__esModule'
@@ -72,12 +72,11 @@ const menu = (state: SidebarState, label: string): Item[] => bar(state).find((it
 const leafLabels = (items: Item[] | undefined): string[] => shown(items).flatMap((item) => (item.submenu ? leafLabels(item.submenu) : item.label ? [item.label] : []))
 
 describe('the menu bar of MENUS.md § 3', () => {
-  it('has the twelve menus, in order: Page and Outils are new, Archive is Historique', () => {
+  it('has the ten menus, in order: Espaces is in Onglets, Outils in Page', () => {
     const labels = bar(stateWith()).map((item) => item.label)
     // The titles the interface draws where the system's bar is not used (Linux) open the menu at the same place.
     expect(labels).toEqual(APP_MENU_TITLES.map((title) => t(title)))
-    expect(labels).toEqual(['Lucium', 'Fichier', 'Édition', 'Affichage', 'Espaces', 'Onglets', 'Page', 'Historique', 'Outils', 'Extensions', 'Fenêtre', 'Aide'])
-    expect(labels).not.toContain('Archive')
+    expect(labels).toEqual(['Lucium', 'Fichier', 'Édition', 'Affichage', 'Onglets', 'Page', 'Historique', 'Extensions', 'Fenêtre', 'Aide'])
   })
 
   it('keeps every menu within 22 entries, whatever is switched on', () => {
@@ -90,7 +89,7 @@ describe('the menu bar of MENUS.md § 3', () => {
     }
   })
 
-  it('has a File menu of new tabs and windows, sessions and closing only (19 entries)', () => {
+  it('has a File menu of new tabs and windows, sessions, what goes in and out, and closing', () => {
     expect(entries(menu(stateWith(), 'Fichier'))).toEqual([
       'Nouvel onglet…',
       'Nouvelle fenêtre',
@@ -105,6 +104,7 @@ describe('the menu bar of MENUS.md § 3', () => {
       'Sessions…',
       'Enregistrer la session…',
       'Nouveau profil…',
+      'Importer et exporter',
       'Fermer l’onglet',
       'Fermer la fenêtre'
     ])
@@ -124,14 +124,27 @@ describe('the menu bar of MENUS.md § 3', () => {
   it('names the history of the person in Historique, back and forward first', () => {
     const history = entries(menu(stateWith(), 'Historique'))
     expect(history.slice(0, 2)).toEqual(['Page précédente', 'Page suivante'])
-    expect(history).toEqual(expect.arrayContaining(['Afficher l’historique', 'Afficher l’archive…', 'Afficher les téléchargements', 'Fichiers', 'Vider l’archive', 'Effacer l’historique de navigation…', 'Exporter l’historique…']))
+    expect(history).toEqual(expect.arrayContaining(['Afficher l’historique', 'Afficher l’archive…', 'Afficher les téléchargements', 'Fichiers', 'Vider l’archive', 'Effacer l’historique de navigation…', 'Tout effacer…', 'Nouvelle identité…']))
   })
 
-  it('gathers the notes, the passwords and the data of the site in Outils', () => {
-    const tools = leafLabels(menu(stateWith(EVERYTHING), 'Outils'))
-    for (const label of ['Notes', 'Nouvelle note', 'Signets', 'Mots de passe', 'Infos et réglages du site', 'Retoucher ce site…', 'Cookies par site', 'Effacer les données du site…', 'Effacer les données du site maintenant', 'Tout effacer…', 'Nouvelle identité…', 'Formateur JSON', 'Gestionnaire de tâches']) {
+  it('gathers the site, its data and the tools at the end of Page', () => {
+    const tools = leafLabels(menu(stateWith(EVERYTHING), 'Page'))
+    for (const label of ['Notes', 'Nouvelle note', 'Signets', 'Mots de passe', 'Infos et réglages du site', 'Retoucher ce site…', 'Cookies par site', 'Effacer les données du site…', 'Effacer les données du site maintenant', 'Formateur JSON', 'Gestionnaire de tâches']) {
       expect(tools.some((entry) => entry.startsWith(label)), label).toBe(true)
     }
+  })
+
+  it('has one entry for each way in and out of the data, in File › Importer et exporter', () => {
+    const inOut = menu(stateWith(EVERYTHING), 'Fichier').find((item) => item.label === 'Importer et exporter')?.submenu
+    expect(leafLabels(inOut)).toEqual(expect.arrayContaining(['Importer depuis un autre navigateur…', 'Importer un espace…', 'Exporter cet espace…', 'Exporter les signets (HTML)…', 'Exporter l’historique…', 'Restaurer les données…']))
+  })
+
+  it('names no action twice across the bar (« Nouvel onglet » aside, shown in Fichier and in Onglets)', () => {
+    // The choices of a setting (« Clair », « Sombre ») are read under the name of their submenu: only the actions count.
+    const actionsOf = (items: Item[] | undefined): Item[] => shown(items).filter((item) => item.type !== 'radio' && !item.submenu?.some((child) => child.type === 'radio')).map((item) => (item.submenu ? { ...item, submenu: actionsOf(item.submenu) } : item))
+    const labels = bar(stateWith(EVERYTHING)).filter((top) => !top.role || top.role === 'help').flatMap((top) => leafLabels(actionsOf(top.submenu)))
+    const twice = [...new Set(labels.filter((label, at) => labels.indexOf(label) !== at))]
+    expect(twice).toEqual(['Nouvel onglet…'])
   })
 
   it('leaves no action of the old File, View and Archive menus out, and names the window in Fenêtre', () => {
@@ -176,5 +189,26 @@ describe('the two reload entries of Affichage', () => {
   it('reloads the tabs of the space on screen from « de cet espace », and those of every space from the other', () => {
     expect(clicked('Actualiser les onglets de cet espace')).toEqual([[undefined, undefined, true]])
     expect(clicked('Actualiser tous les onglets de tous les espaces')).toEqual([[]])
+  })
+})
+
+describe('⌃Tab and ⇧⌃Tab in Onglets', () => {
+  type Clickable = Item & { accelerator?: string; registerAccelerator?: boolean; click?: (item: unknown, window: unknown, event: { triggeredByAccelerator: boolean }) => void }
+  const NEXT = 'Onglet suivant (utilisation récente)'
+  const tabs = (state: SidebarState, on: unknown = browser): Clickable[] => (buildMenu(on as never, { get: () => state } as never, actions as never) as unknown as Item[]).find((item) => item.label === 'Onglets')!.submenu as Clickable[]
+
+  it('shows the two keys while the setting is on, and leaves them to the page while it is off', () => {
+    expect(tabs(stateWith({ tabCycleRecent: true })).filter((item) => item.label?.includes('utilisation récente')).map((item) => item.accelerator)).toEqual(['Ctrl+Tab', 'Ctrl+Shift+Tab'])
+    expect(tabs(stateWith({ tabCycleRecent: false })).some((item) => item.label?.includes('utilisation récente'))).toBe(false)
+  })
+
+  it('answers a click, not the key: the key events of the window have it, and would go one tab too far', () => {
+    const steps: number[] = []
+    const spied = new Proxy({ goToRecentTab: (step: number) => void steps.push(step) } as Record<string, unknown>, { get: (target, prop: string) => (prop in target ? target[prop] : (browser as Record<string, unknown>)[prop]) })
+    const next = tabs(stateWith({ tabCycleRecent: true }), spied).find((item) => item.label === NEXT)!
+    next.click!(next, null, { triggeredByAccelerator: true })
+    expect(steps).toEqual([])
+    next.click!(next, null, { triggeredByAccelerator: false })
+    expect(steps).toEqual([1])
   })
 })

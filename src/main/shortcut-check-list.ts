@@ -5,5 +5,5 @@
 /** The optional features whose menu entry exists only while they are on: switched on for the check. */
 export const SHORTCUT_CHECK_FEATURES = { qrCode: true, pageWatch: true, scrollSync: true, batterySaver: true, pdfWithSource: true, compactMode: true, tabTree: true, translateLocal: true, jsonFormatter: true, nameWindows: true }
 
-/** The commands with no menu entry by design: ⌃Tab and ⇧⌃Tab are taken from the key events (a menu accelerator never sees ⌃ released), "Verrouiller maintenant" exists only with a lock set. */
-export const NO_MENU_ENTRY: ReadonlySet<string> = new Set(['recentTab', 'recentTabBack', 'lockNow'])
+/** The commands with no menu entry by design: "Verrouiller maintenant" exists only with a lock set. */
+export const NO_MENU_ENTRY: ReadonlySet<string> = new Set(['lockNow'])

@@ -1,7 +1,7 @@
 // Remappable keyboard shortcuts. Accelerators use Electron's syntax ("CmdOrCtrl+Shift+J").
 
 import { canonicalAccelerator as platformAccelerator, defaultAcceleratorFor, formatAcceleratorFor, NON_MAC_SECONDS, type PlatformId } from './platform'
-import { PAGE_SHORTCUT, PAGE_TOGGLE_SHORTCUT } from './page-annotate'
+import { PAGE_SHORTCUT, PAGE_TOGGLE_SHORTCUT, pageShortcut, pageToggleShortcut } from './page-annotate'
 import { t } from './i18n'
 import { TOOLTIP_KEY_MAX } from './tooltip'
 
@@ -178,7 +178,7 @@ export const COMMANDS: readonly CommandDef[] = [
   { id: 'downloads', get label() { return t('sidebar.telechargements') }, get group() { return t('menu.fenetre') }, accelerator: 'CmdOrCtrl+Shift+J' },
   // No default shortcut, the user can give one.
   { id: 'nameWindow', get label() { return t('menu.nommer-la-fenetre') }, get group() { return t('menu.fenetre') }, accelerator: '' },
-  { id: 'taskManager', get label() { return t('menu.ouvrir-le-gestionnaire-de-taches') }, get group() { return t('menu.outils') }, accelerator: '' },
+  { id: 'taskManager', get label() { return t('menu.gestionnaire-de-taches') }, get group() { return t('menu.outils') }, accelerator: '' },
   // The sheet of the shortcuts by context. ⌘/ is free; the entry is dead while the function is off.
   { id: 'shortcutHelp', get label() { return t('menu.aide-des-raccourcis') }, get group() { return t('menu.fenetre') }, accelerator: 'CmdOrCtrl+/', second: 'CmdOrCtrl+Alt+K' },
   { id: 'addExtension', get label() { return t('menu.ajouter-une-extension') }, get group() { return t('settings.extensions') }, accelerator: '' },
@@ -499,8 +499,10 @@ export const FIXED_SHORTCUTS: readonly FixedShortcut[] = [
   { role: 'paste', accelerator: 'CmdOrCtrl+V', get label() { return t('menu.coller') } },
   { role: 'pasteAndMatchStyle', accelerator: 'CmdOrCtrl+Alt+Shift+V', get label() { return t('menu.coller-et-adapter-le-style') } },
   { role: 'selectAll', accelerator: 'CmdOrCtrl+A', get label() { return t('menu.tout-selectionner') } },
-  { accelerator: PAGE_TOGGLE_SHORTCUT, get label() { return t('menu.annoter-cette-page') } },
-  { accelerator: PAGE_SHORTCUT, get label() { return t('settings-shortcuts.dessin-ou-passage') } }
+  { accelerator: PAGE_TOGGLE_SHORTCUT, platforms: ['darwin', 'linux'], get label() { return t('menu.annoter-cette-page') } },
+  { accelerator: PAGE_SHORTCUT, platforms: ['darwin', 'linux'], get label() { return t('settings-shortcuts.dessin-ou-passage') } },
+  { accelerator: pageToggleShortcut('win32'), platforms: ['win32'], get label() { return t('menu.annoter-cette-page') } },
+  { accelerator: pageShortcut('win32'), platforms: ['win32'], get label() { return t('settings-shortcuts.dessin-ou-passage') } }
 ]
 
 const MODIFIER_NAMES: Record<string, string> = {
@@ -668,7 +670,7 @@ export function toolbarKeys(bindings: KeyBindings | undefined, platform: Platfor
     zoomReset: keys('zoomReset'),
     boost: keys('boost'),
     share: keys('share'),
-    annotate: acceleratorKeys(PAGE_TOGGLE_SHORTCUT, platform)
+    annotate: acceleratorKeys(pageToggleShortcut(platform), platform)
   }
 }
 
@@ -697,7 +699,7 @@ export function toolbarSuffixes(bindings: KeyBindings | undefined, platform: Pla
     share: suffix('share'),
     notes: suffix('notes'),
     // The fixed shortcut of « Annoter » is not a command of the Settings: there is no binding to read.
-    annotate: platform === 'darwin' || acceleratorKeys(PAGE_TOGGLE_SHORTCUT, platform).length > 0 ? '' : ` (${formatAccelerator(PAGE_TOGGLE_SHORTCUT, platform)})`
+    annotate: platform === 'darwin' || acceleratorKeys(pageToggleShortcut(platform), platform).length > 0 ? '' : ` (${formatAccelerator(pageToggleShortcut(platform), platform)})`
   }
 }
 

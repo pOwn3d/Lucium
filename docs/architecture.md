@@ -233,7 +233,7 @@ src/main/
   shell/space-aside.ts  « Mettre l'espace de côté… » : la question, puis l'action `space/aside`
   shell/space-transfer.ts  « Exporter cet espace… » / « Importer un espace… » : les boîtes, la phrase secrète, puis l'action `space/import` (le fichier : `main/space-transfer-file.ts`, son contenu : `shared/space-transfer.ts`)
   shell/space-images.ts / space-image-sweep.ts / space-images-electron.ts  image d'un espace : le dossier `space-images/` (importer, lire, balayer ; `runSpaceImageRequest`), ce que le balayage garde pour les copies de la session, puis le décodeur (page sandboxée sans réseau), la boîte de dialogue et le magasin créé au premier usage
-  shell/web-panel-menu.ts  les entrées « Volets web » des menus (menu de l'espace, menu Espaces)
+  shell/web-panel-menu.ts  les entrées « Volets web » des menus (menu de l'espace, Onglets › Espaces)
   shell/ipc-scope.ts un seul handler IPC par canal, routé vers la fenêtre de l'expéditeur ; un expéditeur qu'aucune fenêtre ne reconnaît n'est pas répondu (`undefined`) avant tout handler, `guard()` des handlers restant une seconde ligne
   shell/settings-window.ts  la fenêtre Réglages (surface de confiance dynamique)
   shell/panel-scaling.ts  taille des fenêtres à part (Réglages, Extensions, gestionnaire de tâches, À propos) : leur taille × le facteur de l'écran où elles s'ouvrent, leur page zoomée, suivies tant qu'elles sont ouvertes (choix changé, fenêtre déplacée vers un autre écran) ; sans Electron, `electronDisplays(screen)` adapte l'écran ; aucun abonnement tant qu'aucune n'est ouverte

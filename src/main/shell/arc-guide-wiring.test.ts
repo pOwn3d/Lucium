@@ -1,5 +1,5 @@
 // The guide « Vous venez d’Arc ? » (shared/arc-guide.ts) in the main process: it opens by itself when the sheet that ran an import from Arc is left,
-// once; Aide › Vous venez d’Arc ? opens it again; the interface cannot ask for it, and every place its buttons lead to is one the interface may open.
+// once; Aide › Prise en main › Vous venez d’Arc ? opens it again; the interface cannot ask for it, and every place its buttons lead to is one the interface may open.
 
 import { describe, expect, it, vi } from 'vitest'
 import { ARC_GUIDE_PLACES, ARC_GUIDE_REQUEST, type ArcImported } from '@shared/arc-guide'
@@ -178,17 +178,17 @@ describe('opening the guide from the Help menu', () => {
     const actions = new Proxy({ windows: () => [], extensions: () => [], closedWindows: () => [], sessionStart: 0, window: () => ({}) } as Record<string, unknown>, { get: (target, prop: string) => (prop in target ? target[prop] : () => {}) })
     const state = { ...createInitialState({ now: 0, newId: () => 'x' }), settings: defaultSettings() }
     const template = buildMenu(browser as never, { get: () => state } as never, actions as never) as unknown as Item[]
-    const submenu = template.find((entry) => entry.role === 'help')?.submenu ?? []
+    const submenu = template.find((entry) => entry.role === 'help')?.submenu?.find((entry) => entry.label === t('menu.prise-en-main'))?.submenu ?? []
     return { item: submenu.find((entry) => entry.label === t('arc-guide.vous-venez-d-arc')), opened, labels: submenu.map((entry) => entry.label ?? '') }
   }
 
-  it('is an entry of the Aide menu, next to the other guides, that opens the guide with no import', () => {
+  it('is an entry of Aide › Prise en main, next to the other guides, that opens the guide with no import', () => {
     const { item, opened, labels } = help()
     expect(item).toBeDefined()
     item!.click!()
     expect(opened).toEqual([ARC_GUIDE_REQUEST])
-    const at = labels.indexOf(t('arc-guide.vous-venez-d-arc'))
-    expect(labels.slice(at - 3, at)).toEqual([t('menu.nouveautes'), t('menu.premier-lancement'), t('menu.configuration-rapide')])
+    expect(labels.at(-1)).toBe(t('arc-guide.vous-venez-d-arc'))
+    expect(labels).toEqual(expect.arrayContaining([t('menu.premiers-pas'), t('menu.premier-lancement')]))
   })
 })
 

@@ -133,13 +133,13 @@ describe('what the interface asks of the menu of the application', () => {
   const window = { width: 800, height: 600 }
   const at = { x: 10, y: 20 }
 
-  it('is the whole bar, or one of its twelve menus, and whether a field has the keyboard', () => {
+  it('is the whole bar, or one of its ten menus, and whether a field has the keyboard', () => {
     expect(appMenuRequest(at, window)).toEqual({ ...at, field: false })
-    expect(appMenuRequest({ ...at, menu: 11, field: true }, window)).toEqual({ ...at, menu: 11, field: true })
+    expect(appMenuRequest({ ...at, menu: 9, field: true }, window)).toEqual({ ...at, menu: 9, field: true })
   })
 
   // Guard: the interface is not trusted.
   it('is nothing for a menu that is not one, a field that is not a yes or no, or a point outside the window', () => {
-    for (const bad of [{ ...at, menu: 12 }, { ...at, menu: -1 }, { ...at, menu: 1.5 }, { ...at, menu: '1' }, { ...at, field: 'yes' }, { ...at, title: 'yes' }, { x: 900, y: 1, menu: 1 }, null]) expect(appMenuRequest(bad, window), JSON.stringify(bad)).toBeNull()
+    for (const bad of [{ ...at, menu: 10 }, { ...at, menu: -1 }, { ...at, menu: 1.5 }, { ...at, menu: '1' }, { ...at, field: 'yes' }, { ...at, title: 'yes' }, { x: 900, y: 1, menu: 1 }, null]) expect(appMenuRequest(bad, window), JSON.stringify(bad)).toBeNull()
   })
 })

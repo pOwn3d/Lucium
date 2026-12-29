@@ -447,7 +447,7 @@ export interface LuciumApi {
   restoreBackup(id: string): Promise<BackupRestoreResult>
   /** Makes a copy of the session now; resolves to the sentence that says how it went. */
   backUpNow(): Promise<{ ok: boolean; message: string }>
-  /** Espaces › Mettre l’espace de côté… for the space on screen (the command bar's route): the shell asks before it closes the pages. */
+  /** Onglets › Espaces › Mettre l’espace de côté… for the space on screen (the command bar's route): the shell asks before it closes the pages. */
   asideSpace(): void
   /** What the page on screen came over (« Certificat » of the site panel): the main process reads it from the active page, this names no address. */
   pageCertificate(): Promise<CertificateReport>

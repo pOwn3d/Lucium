@@ -1,6 +1,6 @@
 // Settings › Téléchargements et fichiers › Plus de réglages › « Exporter les données »: the file of the state, plain as before or sealed with a passphrase (AES-256-GCM, key from scrypt: see
 // main/export-crypto.ts). The passphrase lives in this component only: it goes to the main process with the request and is wiped as soon as the
-// export has answered; it is not logged, stored or shown again. Restoring (Aide › Restaurer les données…) asks for it in a panel.
+// export has answered; it is not logged, stored or shown again. Restoring (Fichier › Importer et exporter › Restaurer les données…) asks for it in a panel.
 
 import { useState, type ReactNode } from 'react'
 import { PASSPHRASE_MAX_LENGTH } from '@shared/ipc'

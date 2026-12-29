@@ -38,6 +38,7 @@ describe.each(['win32', 'linux'] as const)('the switcher of recent tabs of a win
     const tab = (tabId: string) => ({ id: tabId, spaceId: space, url: `https://${tabId}.example`, title: tabId })
     own['store'] = { get: () => ({ ...state, tabs: [tab('a'), tab('b')], today: { [space]: ['a', 'b'] } }) }
     const fake = fakeBrowser(own)
+    own['recentCards'] = () => shell['recentCards']!.call(fake.self)
     shell['startCycle']!.call(fake.self, 1, 'CmdOrCtrl+Tab')
     // The panel lasts as long as these are held: the Command key does not exist here.
     expect(own['cycle']).toMatchObject({ hold: ['control'] })

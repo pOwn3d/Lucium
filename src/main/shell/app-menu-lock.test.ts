@@ -57,6 +57,7 @@ function application(startsLocked = false) {
   const browser = new Proxy({ activePageTitle: () => 'Une page', menuFacts: () => ({ canGoBack: false, canGoForward: false, loading: false, finding: false, scrollSynced: false, saverAsked: false }) } as Record<string, unknown>, { get: (target, prop: string) => (prop in target ? target[prop] : () => false) })
   const target = { id: 'main', kind: 'main', win: { isDestroyed: () => false, isAlwaysOnTop: () => false }, store, browser }
   const windowManager = {
+    list: () => [target],
     focused: () => target,
     isMainAway: () => false,
     namesKey: () => '',
@@ -84,6 +85,15 @@ function application(startsLocked = false) {
 
 /** Every label of a menu, its submenus included. */
 const labels = (items: Item[] | null): string[] => (items ?? []).flatMap((item) => [...(item.label ? [item.label] : []), ...labels(item.submenu ?? null)])
+
+/** The entry with this label, whatever menu or submenu holds it. */
+const entryIn = (items: Item[] | null, label: string): Item | undefined => {
+  for (const item of items ?? []) {
+    const found = item.label === label ? item : entryIn(item.submenu ?? null, label)
+    if (found) return found
+  }
+  return undefined
+}
 
 const realPlatform = process.platform
 beforeEach(() => {
@@ -181,7 +191,7 @@ describe('the menu bar', () => {
 
   it('greys out « Exporter cet espace… » while the space on screen is locked, with the reason, and gives it back once it is unlocked', () => {
     const app = application()
-    const exportEntry = (): Item | undefined => (installed.menu ?? []).flatMap((item) => item.submenu ?? []).find((item) => item.label === t('space-transfer.exporter-cet-espace'))
+    const exportEntry = (): Item | undefined => entryIn(installed.menu, t('space-transfer.exporter-cet-espace'))
     expect(exportEntry()?.enabled).toBe(true)
     app.lockState.spaces = [app.state.activeSpaceId]
     app.refreshMenu()
@@ -248,14 +258,11 @@ describe('Page › Enregistrer sous › « Enregistrer la page sous… »', () =
   })
 })
 
-describe('Aide › Premiers pas', () => {
-  /** The entry of the menu bar with this label, whatever submenu holds it. */
-  const entry = (items: Item[] | null, label: string): Item | undefined => (items ?? []).flatMap((item) => [item, ...(item.submenu ?? [])]).find((item) => item.label === label)
-
+describe('Aide › Prise en main › Premiers pas', () => {
   it('opens the help page in the main window', async () => {
     const app = application()
     app.browser['openHelpTab'] = (section: string) => void app.opened.push(`help ${section}`)
-    entry(installed.menu, t('menu.premiers-pas'))!.click!()
+    entryIn(installed.menu, t('menu.premiers-pas'))!.click!()
     await vi.waitFor(() => expect(app.opened).toEqual(['help start']))
   })
 
@@ -264,7 +271,7 @@ describe('Aide › Premiers pas', () => {
     const main = { ...app.target, browser: { openHelpTab: () => void app.opened.push('help in main') } }
     app.windowManager.focused = () => ({ ...app.target, kind: 'private', browser: { openHelpTab: () => void app.opened.push('help in private') } }) as never
     app.windowManager.revealMain = () => main as never
-    entry(installed.menu, t('menu.premiers-pas'))!.click!()
+    entryIn(installed.menu, t('menu.premiers-pas'))!.click!()
     await vi.waitFor(() => expect(app.opened).toEqual(['help in main']))
   })
 })

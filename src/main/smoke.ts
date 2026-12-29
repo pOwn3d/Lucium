@@ -641,7 +641,7 @@ export async function runEngineSmoke(
 
   // The application menu bar: the expected structure, one shortcut per item, and entries that do what they say.
   const bar = Menu.getApplicationMenu()!
-  check('the menu bar has the twelve menus of the application, in order', JSON.stringify(bar.items.map((m) => m.label)) === JSON.stringify(['Lucium', 'Fichier', 'Édition', 'Affichage', 'Espaces', 'Onglets', 'Page', 'Historique', 'Outils', 'Extensions', 'Fenêtre', 'Aide']), bar.items.map((m) => m.label).join(' | '))
+  check('the menu bar has the ten menus of the application, in order', JSON.stringify(bar.items.map((m) => m.label)) === JSON.stringify(['Lucium', 'Fichier', 'Édition', 'Affichage', 'Onglets', 'Page', 'Historique', 'Extensions', 'Fenêtre', 'Aide']), bar.items.map((m) => m.label).join(' | '))
   const walk = (items: MenuItem[]): MenuItem[] => items.flatMap((item) => [item, ...(item.submenu ? walk(item.submenu.items) : [])])
   const everyItem = walk(bar.items)
   const registered = everyItem.filter((item) => item.accelerator && item.registerAccelerator !== false).map((item) => String(item.accelerator))
@@ -801,7 +801,7 @@ export async function runEngineSmoke(
   }
 
   // The task manager lists the processes, naming tabs after their pages.
-  choose('Aide', 'Dépannage', 'Ouvrir le gestionnaire de tâches')
+  choose('Page', 'Outils', 'Gestionnaire de tâches')
   const taskWindow = () => ElectronWindow.getAllWindows().find((w) => w.getTitle() === 'Gestionnaire de tâches')
   check('the task manager opens in a window of its own', await waitFor(() => !!taskWindow(), 5000))
   // « Processus », the third view, lists every process with its type; the view by tab folds Lucium's own.
@@ -844,18 +844,18 @@ export async function runEngineSmoke(
     browser.dispatch({ type: 'split/remove', tabId: store.get().splits.at(-1)!.tabIds[0]! })
   }
 
-  choose('Espaces', 'Gérer les espaces…')
+  choose('Onglets', 'Espaces', 'Gérer les espaces…')
   check('"Gérer les espaces…" opens the space manager', browser.currentPanel() === 'spaces')
   browser.closeOverlay()
-  choose('Espaces', 'Nouvel espace…')
+  choose('Onglets', 'Espaces', 'Nouvel espace…')
   check('"Nouvel espace…" opens the space creation sheet', browser.currentOverlay()?.panel === 'spacecreate')
   browser.closeOverlay()
   browser.dispatch({ type: 'space/create', name: 'Espace 2', emoji: '✨', hue: 297 })
   const secondSpace = must(store.get().spaces.at(-1), 'the second space')
   browser.dispatch({ type: 'space/select', id: store.get().spaces[0]!.id })
-  choose('Espaces', 'Espace suivant')
+  choose('Onglets', 'Espaces', 'Espace suivant')
   check('"Espace suivant" selects the next space', store.get().activeSpaceId === store.get().spaces[1]!.id)
-  choose('Espaces', 'Espace précédent')
+  choose('Onglets', 'Espaces', 'Espace précédent')
   check('and "Espace précédent" goes back', store.get().activeSpaceId === store.get().spaces[0]!.id)
   browser.dispatch({ type: 'space/delete', id: secondSpace.id })
 

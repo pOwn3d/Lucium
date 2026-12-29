@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { setLanguage } from './i18n'
-import { acceleratorFromKeyEvent, COMMANDS, effectiveAccelerator, formatAccelerator, isValidAccelerator } from './keybindings'
+import { acceleratorFromKeyEvent, COMMANDS, effectiveAccelerator, FIXED_SHORTCUTS, formatAccelerator, isValidAccelerator } from './keybindings'
+import { PAGE_SHORTCUT, PAGE_TOGGLE_SHORTCUT, pageShortcut, pageToggleShortcut } from './page-annotate'
 import { checkHostManifest, nativeHostDirs } from './native-messaging'
 import {
   canonicalAccelerator,
@@ -18,6 +19,7 @@ import {
   platformOf,
   revealLabel,
   settingsLink,
+  type PlatformId,
   splitPathList,
   trashLabel,
   autoUpdateKey,
@@ -347,6 +349,14 @@ describe('shortcuts', () => {
   it('has a witness: the macOS defaults of 10 commands are such a press, which is what Windows replaces', () => {
     const typed = COMMANDS.filter((command) => command.accelerator && bareAltGrPress(command.accelerator)).map((command) => command.id)
     expect(typed.sort()).toEqual(['archive', 'captureVisible', 'clearSiteCache', 'devTools', 'findReplace', 'inspectElement', 'jsConsole', 'newLittleArc', 'newNote', 'viewSource'].sort())
+  })
+
+  it('has no fixed shortcut on Windows that AltGr would type either: « Annoter » is Ctrl+Alt+Shift+M there, AltGr+M being « µ » in German', () => {
+    const typed = (system: PlatformId) => FIXED_SHORTCUTS.filter((fixed) => (fixed.platforms ?? [system]).includes(system) && bareAltGrPress(fixed.accelerator)).map((fixed) => fixed.accelerator)
+    expect(typed('win32')).toEqual([])
+    expect(typed('darwin')).toEqual(expect.arrayContaining([PAGE_SHORTCUT, PAGE_TOGGLE_SHORTCUT]))
+    expect([pageToggleShortcut('win32'), pageShortcut('win32')].map((accelerator) => formatAccelerator(accelerator, 'win32'))).toEqual(['Ctrl+Alt+Maj+M', 'Ctrl+Alt+Maj+P'])
+    expect([pageToggleShortcut('linux'), pageShortcut('darwin')]).toEqual([PAGE_TOGGLE_SHORTCUT, PAGE_SHORTCUT])
   })
 
   it('adds Shift to the Ctrl+Alt+letter shortcuts on Windows, and leaves macOS and Linux with Ctrl+Alt', () => {

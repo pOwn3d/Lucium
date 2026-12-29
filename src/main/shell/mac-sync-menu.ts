@@ -1,4 +1,4 @@
-// Aide › Exporter pour un autre Mac… and Aide › Fusionner depuis un fichier… (docs/synchronisation.md, « Entre deux Mac, par un fichier »): the dialogs around the rules of
+// Fichier › Importer et exporter › Exporter pour un autre Mac… and Aide › Fusionner depuis un fichier… (docs/synchronisation.md, « Entre deux Mac, par un fichier »): the dialogs around the rules of
 // main/mac-sync-exchange.ts. By hand only: the person names where the file is written and which file is read; nothing here watches a folder, reads on a timer or opens a
 // connection. A merge reaches the state as a patch of the synchronisation (`sync/apply`), never as `state/restore`, which would replace every space.
 
@@ -111,7 +111,7 @@ async function chooseSealPhrase(browser: Browser): Promise<string | null> {
 
 const day = (when: Date): string => when.toISOString().slice(0, 10)
 
-/** Aide › Exporter pour un autre Mac… : the passphrase twice, then where the file is written. Nothing is read or written before the person has chosen both. */
+/** Fichier › Importer et exporter › Exporter pour un autre Mac… : the passphrase twice, then where the file is written. Nothing is read or written before the person has chosen both. */
 export async function exportForAnotherMacFromMenu(target: FocusedWindow): Promise<void> {
   const { win, browser } = target
   if (browser.isPrivate()) {
@@ -143,7 +143,7 @@ export async function exportForAnotherMacFromMenu(target: FocusedWindow): Promis
 }
 
 /**
- * Aide › Fusionner depuis un fichier… : refused in a private window, with a space locked or the application locked (as « Restaurer les données… » is); then the file, its
+ * Fichier › Importer et exporter › Fusionner depuis un fichier… : refused in a private window, with a space locked or the application locked (as « Restaurer les données… » is); then the file, its
  * passphrase (five tries), the summary and the question; only after « Fusionner » is the state copied and the patch written.
  */
 export async function mergeFromMacFileFromMenu(target: FocusedWindow): Promise<void> {
