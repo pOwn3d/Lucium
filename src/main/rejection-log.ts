@@ -37,14 +37,25 @@ export function describeReason(reason: unknown): string {
 }
 
 /**
- * What the nets hand to the log: an Error as it is, so that the journal of the disk can read where it was thrown without reading a text
- * (error-journal.ts); anything else as text. Never throws.
+ * What the nets hand to the log: an error as an Error, so that the journal of the disk can read where it was thrown without reading a text
+ * (error-journal.ts), anything else as text. The Error is a copy of the message, the stack, the name and the code only: whatever else was hung on the
+ * original (a request, a token) would be printed with it, and reach the log of État de Lucium and its report. Never throws.
  */
 function logged(reason: unknown): Error | string {
   try {
-    if (reason instanceof Error) return reason
+    if (reason instanceof Error) {
+      // The same built-in class, so that the head of the printed stack stays « TypeError: … ».
+      const Kind = [TypeError, RangeError, SyntaxError, ReferenceError].find((kind) => reason instanceof kind) ?? Error
+      const copy = new Kind()
+      for (const key of ['message', 'name', 'code', 'stack'] as const) {
+        const value = (reason as NodeJS.ErrnoException)[key]
+        // Not enumerable: the console then prints the stack alone.
+        if (value !== undefined) Object.defineProperty(copy, key, { value, configurable: true, writable: true, enumerable: false })
+      }
+      return copy
+    }
   } catch {
-    // A revoked proxy refuses `instanceof`: `describeReason` says what it can of it.
+    // A revoked proxy, a getter that throws: `describeReason` says what it can of it.
   }
   return describeReason(reason)
 }

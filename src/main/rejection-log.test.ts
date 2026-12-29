@@ -1,4 +1,5 @@
 import { EventEmitter } from 'node:events'
+import { format } from 'node:util'
 import { describe, expect, it, vi } from 'vitest'
 import { EXCEPTIONS_LOGGED_MAX, REJECTIONS_LOGGED_MAX, describeReason, logUncaughtExceptions, logUnhandledRejections } from './rejection-log'
 
@@ -22,8 +23,16 @@ describe('the net for a promise nobody handles', () => {
     expect(line).toContain('12 s after launch')
     // The error itself, not its text: the journal of the disk reads the places from it (error-journal.ts), never from a text.
     expect(String(detail)).toContain('the disk is gone')
-    expect(detail).toBe(error)
+    expect((detail as Error).stack).toBe(error.stack)
     expect(seen()).toBe(1)
+  })
+
+  it('hands on the message, the stack and the code of an error, and none of what else was hung on it', () => {
+    const { reject, log } = rig()
+    reject(Object.assign(new TypeError('boom'), { code: 'EACCES', token: 'mot-bidon', hostname: 'shop.example' }))
+    const detail = log.mock.calls[0]![1] as Error & { code?: string }
+    expect([detail.name, detail.message, detail.code]).toEqual(['TypeError', 'boom', 'EACCES'])
+    expect(format(detail)).toBe(detail.stack)
   })
 
   it('takes whatever was thrown: a text, an object, nothing, an object that cannot be written', () => {
@@ -89,7 +98,7 @@ describe('the net for an exception nothing caught', () => {
     const [line, detail] = log.mock.calls[0]!
     expect(line).toContain('[main] an exception was not caught')
     expect(line).toContain('30 s after launch')
-    expect(detail).toBe(error)
+    expect((detail as Error).stack).toBe(error.stack)
     expect(seen()).toBe(1)
   })
 
