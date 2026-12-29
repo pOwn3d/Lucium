@@ -22,10 +22,6 @@ Demandés au moteur, pour la page, ses cadres et ses workers dédiés. Les heure
 
 Un coffre chiffré sur ce Mac (mot de passe principal de 12 caractères au moins, AES-256 et scrypt), ni compte ni synchronisation. Un mot de passe n’est rempli que si vous le demandez (Page › Outils › Remplir l’identifiant et le mot de passe, la barre de commandes ou le panneau), sur une page de l’adresse exacte de l’identifiant, en https (ou http sur ce Mac), jamais dans un cadre et jamais dans une fenêtre ou un onglet privé. Lucium propose d’enregistrer un mot de passe saisi, sans jamais le faire seul. Le coffre se verrouille après {minutes} minutes sans usage, à la mise en veille, au verrouillage de l’écran et avec le verrou de Lucium ; il reste hors de l’export et des copies de la session. Les pages déjà ouvertes quand vous activez la fonction doivent être actualisées pour que la proposition d’enregistrement apparaisse.
 
-## Revenir à un export
-
-Vos espaces, onglets, dossiers, favoris, Retouches et réglages actuels sont remplacés. Les extensions chargées au démarrage, les hôtes de messagerie native d’un autre navigateur, l’adresse des mises à jour, le verrouillage, les dossiers de téléchargement, le proxy et le DNS restent ceux de cette installation : un fichier venu d’ailleurs ne les modifie pas. Il n’accorde pas non plus d’autorisation à un site (caméra, micro, position…) : seuls ses refus sont repris. L’historique, les cookies, les mots de passe et les scripts utilisateur ne sont pas dans un export : ils restent tels qu’ils sont ici. Les règles de vos listes de filtres, les images et les fonds des espaces n’y sont pas non plus : un fichier venu d’un autre Mac revient sans eux. Une copie de l’état actuel est gardée à côté du fichier d’état.
-
 ## Ce que contient l’export
 
 L’export contient vos espaces, onglets, dossiers, favoris, sessions enregistrées, archive, signets, liste de lecture, notes (si la fonction est activée), Retouches, autorisations des sites et réglages. Il ne contient pas l’historique, les cookies, les mots de passe, le verrouillage, les scripts utilisateur, vos listes de filtres, ni les images et les fonds de vos espaces. Les réglages y mettent aussi des chemins de votre dossier personnel (extensions, modèles de traduction), les adresses que vous avez saisies (Ollama, proxy, DNS chiffré, flux de mises à jour) et les noms des sites que vous avez réglés (zoom, exceptions du bloqueur, traduction, recherche dans un site) : chiffrez le fichier avant de le partager.
@@ -85,10 +81,6 @@ Désactivé par défaut. Quand le dernier onglet d’un site de la liste se ferm
 ## Masquer les emplacements publicitaires
 
 Cache ce que les listes désignent (emplacements publicitaires, bannières), en plus d’annuler leurs requêtes. Les scripts que certaines listes demandent (scriptlets, toujours ceux de Lucium) ne s’appliquent que si l’option « Règles étendues du bloqueur » (plus bas) est activée. Seule exception : sur YouTube, Lucium retire les publicités que le lecteur reçoit avec la vidéo par ses propres scripts dans la page, dès que le blocage des publicités est actif.
-
-## Enregistrer une trace
-
-La trace couvre toutes les catégories d’événements du moteur, sans filtre. Elle peut contenir les adresses des pages ouvertes, des titres d’onglets, des noms de fichiers et des informations sur ce Mac. Elle est enregistrée dans le fichier que vous choisirez en arrêtant l’enregistrement, et Lucium ne l’envoie nulle part : relisez-la avant de la partager. L’enregistrement peut ralentir le navigateur ; arrêtez-le dès que vous avez fait ce que vous voulez examiner.
 
 ## Nombre d’onglets éveillés
 

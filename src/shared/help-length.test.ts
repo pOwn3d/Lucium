@@ -9,8 +9,8 @@ import { fr } from './i18n-fr'
 /** The longest a text of the interface may be. */
 const LONGEST = 420
 
-/** Said whole before a choice is made, not beside a switch: what goes to the network, and who sees the traffic of a profile. */
-const WHOLE = new Set(['menu-actions.sans-action-de-votre-part-partent-du-reseau', 'menu-actions.a-votre-demande-seulement-le-chrome-web-store', 'extpage.tout-le-trafic-de-ce-profil-passera'])
+/** Said whole before a choice is made, not beside a switch: what goes to the network, what a restored file replaces, what a trace holds, who sees the traffic of a profile. */
+const WHOLE = new Set(['menu-actions.sans-action-de-votre-part-partent-du-reseau', 'menu-actions.a-votre-demande-seulement-le-chrome-web-store', 'menu-actions.vos-espaces-onglets-dossiers-favoris-retouches', 'menu-actions.la-trace-couvre-toutes-les-categories-d', 'extpage.tout-le-trafic-de-ce-profil-passera'])
 
 describe('the texts of the interface', () => {
   it.each(Object.entries({ fr, en, es }))('hold in a few sentences, in %s', (_language, catalogue) => {

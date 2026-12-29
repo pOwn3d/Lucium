@@ -1,6 +1,7 @@
 /* The fixed palette of the windows that are not on the roles (what is drawn over a video or a page, and a few marks): each colour is
    named by its value (the channels, then the opacity in per cent); a stylesheet takes a role of the system first. Imported by the sheets that use it,
-   not by tokens.css: the error page inlines tokens.css and does not need these. */
+   not by tokens.css: the error page inlines tokens.css and does not need these.
+   A few are read by no sheet: the drawing of an erasure in a page writes the same values (shared/site-data-overlay.ts, held together by its test). */
 :root {
   --fixed-000000: #000;
   --fixed-000000-20: rgb(0 0 0 / 0.2);
@@ -15,14 +16,21 @@
   --fixed-141622-86: rgb(20 22 34 / 0.86);
   --fixed-24203f: #24203f;
   --fixed-4d7af6: #4d7af6;
+  --fixed-4fc47f: #4fc47f;
   --fixed-7d7e89: #7d7e89;
   --fixed-ce2c31: #ce2c31;
   --fixed-e53935: #e53935;
   --fixed-e53935-50: rgb(229 57 53 / 0.5);
+  --fixed-e5484d: #e5484d;
+  --fixed-f5a524: #f5a524;
+  --fixed-ffe082: #ffe082;
   --fixed-ffffff: #fff;
+  --fixed-ffffff-08: rgb(255 255 255 / 0.08);
+  --fixed-ffffff-12: rgb(255 255 255 / 0.12);
   --fixed-ffffff-16: rgb(255 255 255 / 0.16);
   --fixed-ffffff-20: rgb(255 255 255 / 0.2);
   --fixed-ffffff-40: rgb(255 255 255 / 0.4);
+  --fixed-ffffff-70: rgb(255 255 255 / 0.7);
   /* The pill over a video of a page (shared/video-pill.ts writes the same values in the page: its ground is the video). */
   --fixed-video-pill-ground: rgba(0, 0, 0, 0.72);
   --fixed-video-pill-hover: rgba(0, 0, 0, 0.9);

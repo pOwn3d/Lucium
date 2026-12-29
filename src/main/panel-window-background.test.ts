@@ -21,16 +21,16 @@ function mainSources(): Map<string, string> {
 describe('the windows of their own, when they are created', () => {
   const sources = mainSources()
 
-  it('are given the background of the appearance: Réglages, the task manager, the About window, the call mini window « Traduire du texte », and the browsing windows', () => {
+  it('are given the background of the appearance: Réglages, the task manager, the About window, the call mini window « Traduire du texte », the browsing windows and the mini window', () => {
     const given = [...sources.values()].flatMap((source) => source.match(/backgroundColor: panelWindowBackground\(nativeTheme\.shouldUseDarkColors\)/g) ?? [])
-    expect(given).toHaveLength(7)
+    expect(given).toHaveLength(8)
   })
 
   it('keep no fixed dark ground of the old palette, and Réglages is not given one by its own module', () => {
     for (const [path, source] of sources) {
       expect(source, path).not.toContain("backgroundColor: '#202122'")
-      // The browsing windows opened dark in the light appearance (UX-58); the mini window is dark by design and keeps its own two values.
-      if (path !== join('shell', 'own-windows-wiring.ts')) expect(source, path).not.toContain("'#17171c'")
+      // The browsing windows (UX-58) and the mini window (UX-56) opened dark in the light appearance.
+      expect(source, path).not.toMatch(/'#1[78]171[bc]'/)
     }
     const settingsWindow = sources.get(join('shell', 'settings-window.ts'))
     expect(settingsWindow).toBeDefined()

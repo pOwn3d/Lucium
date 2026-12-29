@@ -3,14 +3,14 @@ import { downloadsAfterForgetting, keptDownloads, keptOrigin, readKeptDownloads 
 import { setLanguage } from './i18n'
 import type { DownloadInfo } from './model'
 
-const row = (patch: Partial<DownloadInfo> = {}): DownloadInfo => ({ id: 'dl-1', profileId: 'default', filename: 'a.pdf', url: 'https://www.files.example/get/a.pdf?token=SECRET#x', path: '/home/a.pdf', state: 'completed', receivedBytes: 20, totalBytes: 0, startedAt: 1000, ...patch })
+const row = (patch: Partial<DownloadInfo> = {}): DownloadInfo => ({ id: 'dl-1', profileId: 'default', filename: 'a.pdf', url: 'https://www.files.example/get/a.pdf?token=SECRET#x', path: '/downloads/a.pdf', state: 'completed', receivedBytes: 20, totalBytes: 0, startedAt: 1000, ...patch })
 const always = () => true
 const isPath = (path: string) => path.startsWith('/')
 
 describe('the finished downloads kept for the next launch', () => {
   it('keeps the name, the place, the date and the origin, and never what follows the path of the address', () => {
     const [kept] = keptDownloads([row({ mimeType: 'application/pdf', unmarked: true })], always)
-    expect(kept).toEqual({ profileId: 'default', filename: 'a.pdf', path: '/home/a.pdf', url: 'https://www.files.example/get/a.pdf', totalBytes: 20, startedAt: 1000, mimeType: 'application/pdf', unmarked: true })
+    expect(kept).toEqual({ profileId: 'default', filename: 'a.pdf', path: '/downloads/a.pdf', url: 'https://www.files.example/get/a.pdf', totalBytes: 20, startedAt: 1000, mimeType: 'application/pdf', unmarked: true })
   })
 
   it.each([
@@ -30,7 +30,7 @@ describe('the finished downloads kept for the next launch', () => {
 
   it('gives the rows back finished, under ids of their own', () => {
     const [back] = readKeptDownloads(JSON.parse(JSON.stringify(keptDownloads([row()], always))), isPath, 50)
-    expect(back).toMatchObject({ id: 'kept-1', kept: true, state: 'completed', filename: 'a.pdf', path: '/home/a.pdf', totalBytes: 20, startedAt: 1000 })
+    expect(back).toMatchObject({ id: 'kept-1', kept: true, state: 'completed', filename: 'a.pdf', path: '/downloads/a.pdf', totalBytes: 20, startedAt: 1000 })
   })
 
   it('leaves out a line of the file that is not one of ours, and stops at the size of the list', () => {
