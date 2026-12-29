@@ -67,6 +67,7 @@ import { reloadButtonBusy } from '@shared/reload-all'
 import { proxyMarkedTabs } from '@shared/proxy-mark'
 import { menuBarShown, menuButtonNeeded, sidebarHoldsMenu } from '@shared/window-controls'
 import { ProxyPilotMark } from './ProxyPilotMark'
+import { versionWaiting } from './update-mark'
 import './sidebar.css'
 import './sidebar-interactions.css'
 import './sidebar-states.css'
@@ -309,6 +310,7 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
   const isMac = snapshot.platform === 'darwin'
   // The keys of ⌃⌘S (« Coller ou déplier la barre latérale »), as the user set them, for the bubble of « Plier la barre ».
   const platform = platformOf(snapshot.platform)
+  const waitingMark = versionWaiting(snapshot)
   const dockKeys = acceleratorKeys(effectiveAccelerator('dockSidebar', state.settings.keyBindings, platform), platform)
   // The tab tree (off: none of this is computed and the rows are the default ones): how the Today rows are drawn, and the ones a folded branch hides.
   const tree = state.settings.tabTree
@@ -693,8 +695,9 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
           {/* Windows: the button ☰ starts this row while the sidebar is on screen, or when there is no toolbar to hold it (spec § 14; the menu bar is not there). */}
           {!menuBarShown(PLATFORM_FACTS[platformOf(snapshot.platform)], state.settings) && (controls || menuButtonNeeded(PLATFORM_FACTS[platformOf(snapshot.platform)], state.settings)) && sidebarHoldsMenu({ sidebarVisible, docked: false, showToolbar }) && <AppMenuButton className="icon sidebar-menu" word={showToolbar} />}
           <button
-            className="icon sidebar-toggle"
-            title={tip(t('sidebar.masquer-la-barre-laterale'), key('toggleSidebar'))}
+            className={waitingMark ? 'icon sidebar-toggle update-waiting' : 'icon sidebar-toggle'}
+            aria-description={waitingMark?.said}
+            title={[tip(t('sidebar.masquer-la-barre-laterale'), key('toggleSidebar')), waitingMark?.said].filter(Boolean).join('\n')}
             aria-label={t('sidebar.masquer-la-barre-laterale')}
             onClick={() => void act.dispatch({ type: 'settings/update', patch: { sidebarVisible: false } })}
           >

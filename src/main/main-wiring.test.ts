@@ -927,3 +927,14 @@ describe('the first window of the built application (shell/startup-guard.ts, she
     }
   })
 })
+
+// The mark on the sidebar's button and the About window say a version waits after a restart too.
+describe('the version that waits (shell/update-look.ts)', { timeout: 30_000 }, () => {
+  it('is written in the profile as a look finds it', async () => {
+    await run()
+    const { rememberUpdateLook } = await import('./shell/update-look')
+    rememberUpdateLook('available', false, false, '9.9.9')
+    const state = macFolder.given!.host.state() as unknown as { settings: { updateNotices: { waiting?: string } } }
+    expect(state.settings.updateNotices.waiting).toBe('9.9.9')
+  })
+})

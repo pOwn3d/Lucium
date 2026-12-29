@@ -41,6 +41,8 @@ export const ReloadAllIcon = () => <UiIcon name="reload-all" />
 export const ReloadSpaceIcon = () => <UiIcon name="reload-space" />
 
 interface ToolbarProps {
+  /** A version waits (update-mark.ts): the button that shows the sidebar carries its mark. */
+  updateSaid?: string
   space: Space
   current: TabItem | undefined
   runtime: RuntimeState
@@ -87,7 +89,7 @@ const armsLongPress = (e: { button: number; ctrlKey: boolean }): boolean => e.bu
  * The bar above the page (the toolbar): navigation on the left, the address in the middle, extensions and page
  * controls on the right. Its height is TOOLBAR_BAR_HEIGHT; the page view sits right below it.
  */
-function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggable, zoomMark = null, sidebarRight = false, leading = 0, badges = false, keys = DEFAULT_KEYS, suffixes = DEFAULT_SUFFIXES, menu = false, underControls = false, moreActions = true, layout: saved = DEFAULT_LAYOUT, arrange = false }: ToolbarProps) {
+function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggable, zoomMark = null, sidebarRight = false, leading = 0, badges = false, keys = DEFAULT_KEYS, suffixes = DEFAULT_SUFFIXES, menu = false, underControls = false, moreActions = true, layout: saved = DEFAULT_LAYOUT, arrange = false, updateSaid }: ToolbarProps) {
   const act = api()
   // A tooltip with the keys of its command as they are set now; a command the user left without a shortcut shows its text alone.
   // Where the keys do not fit the capsules (away from macOS) the shortcut follows the text in words: « Actualiser (Ctrl+R) ». The label read aloud stays the name alone.
@@ -265,7 +267,7 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
       <div className="tb-left" ref={leftRef}>
         {menu && <AppMenuButton className="tb-button" />}
         {!sidebarVisible && !sidebarRight && shown('sidebar') && (
-          <button data-fixed="" className="tb-button" aria-label={t('toolbar.afficher-la-barre-laterale')} {...tip(t('toolbar.afficher-la-barre-laterale'), 'toggleSidebar')} onClick={() => void act.dispatch({ type: 'settings/update', patch: { sidebarVisible: true } })}>
+          <button data-fixed="" className={updateSaid ? 'tb-button update-waiting' : 'tb-button'} aria-description={updateSaid} aria-label={t('toolbar.afficher-la-barre-laterale')} {...tip(t('toolbar.afficher-la-barre-laterale'), 'toggleSidebar')} onClick={() => void act.dispatch({ type: 'settings/update', patch: { sidebarVisible: true } })}>
             <UiIcon name="sidebar" />
           </button>
         )}
@@ -356,7 +358,7 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
           </BarEnd>
           {/* With the sidebar at the right, its button stands on that side: it ends the bar. */}
           {!sidebarVisible && sidebarRight && shown('sidebar') && (
-            <button data-fixed="" className="tb-button show-sidebar" aria-label={t('toolbar.afficher-la-barre-laterale')} {...tip(t('toolbar.afficher-la-barre-laterale'), 'toggleSidebar')} onClick={() => void act.dispatch({ type: 'settings/update', patch: { sidebarVisible: true } })}>
+            <button data-fixed="" className={updateSaid ? 'tb-button show-sidebar update-waiting' : 'tb-button show-sidebar'} aria-description={updateSaid} aria-label={t('toolbar.afficher-la-barre-laterale')} {...tip(t('toolbar.afficher-la-barre-laterale'), 'toggleSidebar')} onClick={() => void act.dispatch({ type: 'settings/update', patch: { sidebarVisible: true } })}>
               <SidebarIcon />
             </button>
           )}

@@ -135,10 +135,21 @@ export function withdrawnVersions(raw: unknown): string[] {
  * `publish-update.mjs --security-version` before it is signed, carried by the later publications; Squirrel ignores it). A plain version, or nothing: any other value (a flag, a number, a text) means the file was not
  * written by the publication, so nothing of it is believed. The file is signed as a whole: the key cannot be added on the way.
  */
-export function securityFixVersion(raw: unknown): string | null {
+export const securityFixVersion = (raw: unknown): string | null => versionKey(raw, 'security')
+
+function versionKey(raw: unknown, key: string): string | null {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null
-  const fix = (raw as Record<string, unknown>)['security']
-  return typeof fix === 'string' && SQUIRREL_VERSION.test(fix) ? fix : null
+  const version = (raw as Record<string, unknown>)[key]
+  return typeof version === 'string' && SQUIRREL_VERSION.test(version) ? version : null
+}
+
+/**
+ * Whether the version offered brings security fixes the running one lacks: the feed names the last version whose notes carry a « Security »
+ * section (`securityNotes`, written by publish-update.mjs from CHANGELOG.md). Not the urgency of `security`: the notice keeps its words.
+ */
+export function bringsSecurityFixes(raw: unknown, current: string, offered: string): boolean {
+  const last = versionKey(raw, 'securityNotes')
+  return last !== null && compareVersions(current, last) < 0 && compareVersions(offered, last) >= 0
 }
 
 /** Whether the update is urgent: the running version is below the fix the feed names, and the version offered carries it. */
