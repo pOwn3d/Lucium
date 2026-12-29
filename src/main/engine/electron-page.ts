@@ -492,13 +492,19 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
         const own = mayTakeListenerLogin(request, wc.getURL()) ? loginOfListeners(listenerLogins.take(wc.session, details.url, Date.now()), details.firstAuthAttempt) : null
         return void setImmediate(() => (own !== null && own !== 'cancel' ? callback(own.username, own.password) : callback()))
       }
+      // HTTPS first: its delay waits while the login is asked (of a proxy above all, which says nothing of the site: see HttpsUpgrades.suspend).
+      const answered = upgrades.suspend(wc.id)
+      const reply = (...login: [username?: string, password?: string]): void => {
+        answered()
+        callback(...login)
+      }
       const askUser = (): void => {
         ask({ host: info.host, port: info.port, scheme: info.scheme, realm: info.realm, isProxy: info.isProxy, url: details.url, ...(info.isProxy && isEncryptedProxy(wc.session, info.host, info.port) ? { encryptedProxy: true } : {}), ...(details.firstAuthAttempt === false ? { refused: true } : {}) }).then(
-          (credentials) => (credentials ? callback(credentials.username, credentials.password) : callback()),
+          (credentials) => (credentials ? reply(credentials.username, credentials.password) : reply()),
           (error: unknown) => {
             // Never the credentials: the message of the error alone.
             console.error('[engine] cannot ask for a login:', error instanceof Error ? error.message : String(error))
-            callback()
+            reply()
           }
         )
       }
@@ -506,8 +512,8 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
       // credentials are given once, at the first attempt (a second challenge means they were wrong: the user is asked).
       const answerWith = (kept: AuthAnswer | null, first = details.firstAuthAttempt): void => {
         const fromListeners = loginOfListeners(kept, first)
-        if (fromListeners === 'cancel') return void setImmediate(() => callback())
-        if (fromListeners !== null) return void setImmediate(() => callback(fromListeners.username, fromListeners.password))
+        if (fromListeners === 'cancel') return void setImmediate(() => reply())
+        if (fromListeners !== null) return void setImmediate(() => reply(fromListeners.username, fromListeners.password))
         askUser()
       }
       // A server's answer is already held (its listeners were asked as it arrived); a proxy's listeners are asked now, those of this session only.

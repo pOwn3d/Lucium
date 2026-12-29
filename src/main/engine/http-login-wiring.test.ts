@@ -215,6 +215,32 @@ describe('a login asked by a page HTTPS first is upgrading', () => {
     expect(page.wc.loadURL).not.toHaveBeenCalled()
   })
 
+  it('waits for the answer to the question of a proxy, then gives the upgrade its whole delay again', async () => {
+    // Answered, cancelled, or a question that failed: the delay starts again in every case.
+    for (const outcome of [{ username: 'ada', password: 'the password' }, null, new Error('the panel is gone')]) {
+      const page = await upgrading()
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      let close = (): void => {}
+      page.authenticate.mockReturnValueOnce(
+        new Promise((resolve, reject) => {
+          close = () => (outcome instanceof Error ? reject(outcome) : resolve(outcome))
+        })
+      )
+      expect((await page.login({ url: HTTPS, isRequestForNavigation: true }, { isProxy: true, host: 'proxy.example' })).answered).toEqual([])
+      page.wait()
+      expect(page.stop).not.toHaveBeenCalled()
+      expect(page.wc.loadURL).not.toHaveBeenCalled()
+      close()
+      await settle()
+      vi.advanceTimersByTime(4999)
+      expect(page.wc.loadURL).not.toHaveBeenCalled()
+      vi.advanceTimersByTime(2)
+      expect(page.stop).toHaveBeenCalledTimes(1)
+      expect(page.wc.loadURL).toHaveBeenCalledWith(HTTP)
+      vi.useRealTimers()
+    }
+  })
+
   it('still falls back after the login of a proxy or of another site, which say nothing of the site', async () => {
     for (const [url, info] of [[HTTPS, { isProxy: true, host: 'proxy.example' }], ['https://evil.example/401', {}]] as const) {
       const page = await upgrading()
