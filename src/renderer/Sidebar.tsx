@@ -632,7 +632,7 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
   // Tabs of another window only show the zone to pin while the pointer is over this list: nothing here moves for a drag that never comes this way.
   const showPinZone = draggingTabs || (foreign !== null && foreignOver)
 
-  // Today has a line of its own, "Aujourd’hui · 5" with "Tout archiver" always in view (it was the broom that showed at the pointer on the line between the pinned tabs and Today).
+  // Today has a line of its own, "Aujourd’hui · 5" with "Tout fermer" always in view (it was the broom that showed at the pointer on the line between the pinned tabs and Today).
   const key = (command: string): string | undefined => effectiveAccelerator(command, state.settings.keyBindings, platform)
   const newTabKeys = key('newTab')
   // The right click on a part of the sidebar that has a menu of its own (MENUS.md § 1.9 to 1.11): the page of the part is the main process's to build.
@@ -671,7 +671,7 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
   const systemReduceMotion = useSystemReducedMotion()
   // The count of Today, the tabs of its folders included.
   const todayTotals = todayCount(today, folders, listed, [...startFolders, ...bottomFolders].map((folder) => folder.id), snapshot.private === true)
-  // « Tout archiver » is its icon when its words do not fit in the header (measured, not a width of the sidebar), and the count is then the bare number.
+  // « Tout fermer » is its icon when its words do not fit in the header (measured, not a width of the sidebar), and the count is then the bare number.
 
   return (
     <SidebarUiContext.Provider value={rowsUi}>

@@ -243,7 +243,7 @@ describe('what the categories draw', () => {
 
   it('keeps the words of the rows: the labels the panes had are still on screen', () => {
     const all = SETTINGS_PAGES.map((pane) => markup(pane, variants()[1]!)).join('\n')
-    for (const label of ['Rechercher les mises à jour automatiquement', 'Mettre en veille les onglets inactifs', 'Bloquer les publicités et les traqueurs', 'Protection contre l’empreinte numérique', 'Épurer le nom des téléchargements', 'Afficher les aperçus au survol des onglets', 'Modifier les raccourcis clavier', 'Moteur de recherche', 'Archiver les onglets du jour inactifs', 'Dossier de téléchargement', 'Effacer les données de navigation']) {
+    for (const label of ['Rechercher les mises à jour automatiquement', 'Mettre en veille les onglets inactifs', 'Bloquer les publicités et les traqueurs', 'Protection contre l’empreinte numérique', 'Épurer le nom des téléchargements', 'Afficher les aperçus au survol des onglets', 'Modifier les raccourcis clavier', 'Moteur de recherche', 'Archiver les onglets d’Aujourd’hui inactifs', 'Dossier de téléchargement', 'Effacer les données de navigation']) {
       expect(all, label).toContain(label)
     }
   })

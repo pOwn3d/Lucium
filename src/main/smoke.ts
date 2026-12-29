@@ -667,8 +667,8 @@ export async function runEngineSmoke(
   const openTab = () => store.get().tabs.find((t) => t.id === store.get().activeTabBySpace[store.get().activeSpaceId])
   await waitFor(() => openTab()?.title === 'smoke /one')
   const tabsBefore = store.get().tabs.length
-  choose('Fichier', 'Archiver l’onglet')
-  check('"Archiver l’onglet" archives a Today tab instead of closing it for good', store.get().tabs.length === tabsBefore - 1 && store.get().archive[0]?.url.endsWith('/one') === true, store.get().archive[0]?.url)
+  choose('Fichier', 'Fermer l’onglet')
+  check('"Fermer l’onglet" archives a Today tab instead of closing it for good', store.get().tabs.length === tabsBefore - 1 && store.get().archive[0]?.url.endsWith('/one') === true, store.get().archive[0]?.url)
   check('"Rouvrir le dernier onglet fermé" is available once something is archived', itemByPath('Fichier', 'Rouvrir le dernier onglet fermé')?.enabled === true)
   choose('Fichier', 'Rouvrir le dernier onglet fermé')
   check('and brings it back', store.get().tabs.length === tabsBefore && store.get().tabs.some((t) => t.url.endsWith('/one')) && !store.get().archive.some((a) => a.url.endsWith('/one')))
@@ -726,14 +726,14 @@ export async function runEngineSmoke(
   choose('Onglets', 'Onglet suivant')
   check('and "Onglet suivant" comes back', openTab()?.id === activeBefore)
 
-  // The tab menu: its entries, set in blocks (Ouvrir, Copier et partager, Organiser, Personnaliser, Archiver et fermer), the rest in « Plus » (MENUS.md § 1.1). The titles are asked as section headers whatever the system.
+  // The tab menu: its entries, set in blocks (Ouvrir, Copier et partager, Organiser, Personnaliser, Fermer), the rest in « Plus » (MENUS.md § 1.1). The titles are asked as section headers whatever the system.
   const menuTab = openTab()!
   const tabMenu = menuItems({ kind: 'tab', id: menuTab.id }, browser, store, win, { headers: true })
   const tabLabels = tabMenu.map((item) => item.label ?? '——')
-  check('the tab menu is in blocks, and the one that closes comes last', JSON.stringify(tabMenu.filter((item) => item.type === 'header').map((item) => item.label)) === JSON.stringify(['Ouvrir', 'Copier et partager', 'Organiser', 'Personnaliser', 'Archiver et fermer']) && JSON.stringify(tabLabels.slice(-2)) === JSON.stringify(['Fermer les autres onglets du jour', 'Plus']), tabLabels.join(' | '))
+  check('the tab menu is in blocks, and the one that closes comes last', JSON.stringify(tabMenu.filter((item) => item.type === 'header').map((item) => item.label)) === JSON.stringify(['Ouvrir', 'Copier et partager', 'Organiser', 'Personnaliser', 'Fermer']) && JSON.stringify(tabLabels.slice(-2)) === JSON.stringify(['Fermer les autres onglets d’Aujourd’hui', 'Plus']), tabLabels.join(' | '))
   // « Couper le son » is hidden while the page is silent (MENUS.md, rule 3), and the icon is chosen from « Plus ».
   const tabEntry = (label: string) => findMenuEntry(tabMenu, label)
-  check('its "Personnaliser" block holds rename alone for a silent page, the icon is in « Plus »', JSON.stringify(tabLabels.slice(tabLabels.indexOf('Personnaliser') + 1, tabLabels.indexOf('Archiver et fermer'))) === JSON.stringify(['Renommer…']) && submenuLabels(tabMenu, 'Plus').includes('Changer l’icône…') && !tabEntry('Couper le son'), `${tabLabels.join(' | ')} // ${submenuLabels(tabMenu, 'Plus').join(' | ')}`)
+  check('its "Personnaliser" block holds rename alone for a silent page, the icon is in « Plus »', JSON.stringify(tabLabels.slice(tabLabels.indexOf('Personnaliser') + 1, tabLabels.indexOf('Fermer'))) === JSON.stringify(['Renommer…']) && submenuLabels(tabMenu, 'Plus').includes('Changer l’icône…') && !tabEntry('Couper le son'), `${tabLabels.join(' | ')} // ${submenuLabels(tabMenu, 'Plus').join(' | ')}`)
   ;(tabEntry('Renommer…')?.click as () => void)()
   // On the row itself when the sidebar draws it (planche A13); Escape leaves the field, so that leaving it later does not give the old name back.
   check('"Renommer…" types the name on the row of the tab', await waitFor(async () => (await win.webContents.executeJavaScript(`!!document.querySelector('.tab.editing input')`)) === true))
@@ -745,19 +745,21 @@ export async function runEngineSmoke(
   check('"Changer l’icône…" opens it on the icons', (browser.currentOverlay() as { focus?: string } | null)?.focus === 'icon')
   browser.closeOverlay()
   browser.dispatch({ type: 'tab/rename', id: menuTab.id, title: '' })
-  // The menu offers "Archive Tabs Above" only when there is a tab above: the first Today tab has no such entry, the others do.
-  check('"Archiver les onglets au-dessus" is offered for every Today tab but the first', (() => {
+  // The menu offers "Close Tabs Above" only when there is a tab above: the first Today tab has no such entry, the others do.
+  check('"Fermer les onglets au-dessus" is offered for every Today tab but the first', (() => {
     const today = store.get().tabs.filter((t) => t.spaceId === menuTab.spaceId && !t.pinned)
-    const entry = (id: string) => findMenuEntry(menuItems({ kind: 'tab', id }, browser, store, win), 'Archiver les onglets au-dessus')
+    const entry = (id: string) => findMenuEntry(menuItems({ kind: 'tab', id }, browser, store, win), 'Fermer les onglets au-dessus')
     return today.length > 1 && !entry(today[0]!.id) && today.slice(1).every((t) => { const found = entry(t.id); return !!found && found.enabled !== false })
   })())
 
   // Toasts: archiving says so and offers to undo; a stale click on an old toast does nothing.
+  // It is said once a session: the tabs closed above had it.
+  browser.closeNoticeShown = false
   browser.dispatch({ type: 'tab/open', url: `${base}/two` })
   const toastTab = must(store.get().tabs.at(-1), 'the tab opened for the toast')
   browser.dispatch({ type: 'tab/archive', id: toastTab.id })
   const shownToast = browser.snapshot().toast
-  check('archiving a tab shows a toast with an undo button', shownToast?.message === 'Onglet archivé' && shownToast.action === 'Annuler', JSON.stringify(shownToast))
+  check('archiving a tab shows a toast with an undo button', shownToast?.message === 'Onglet fermé, rangé dans l’archive' && shownToast.action === 'Annuler', JSON.stringify(shownToast))
   const toast = must(shownToast, 'the toast of the archived tab')
   browser.runToastAction(toast.id + 99)
   check('a click on a toast that is not the current one does nothing', !store.get().tabs.some((t) => t.url === toastTab.url) && browser.snapshot().toast?.id === toast.id)
@@ -949,7 +951,7 @@ export async function runEngineSmoke(
   check('"Nouveau dossier" creates a folder in the space', store.get().folders.length === foldersBefore + 1 && store.get().folders.some((f) => f.spaceId === spaceId && f.name === 'Nouveau dossier'))
   const madeFolder = store.get().folders.find((f) => f.name === 'Nouveau dossier')!
   const folderMenu = menuItems({ kind: 'folder', id: madeFolder.id }, browser, store, win, { headers: true })
-  check('the folder menu copies links, duplicates and deletes, in blocks', JSON.stringify(folderMenu.map((i) => i.label ?? '——')) === JSON.stringify(['Ouvrir', 'Nouveau sous-dossier', 'Copier et partager', 'Copier tous les liens', 'Copier tous les liens en Markdown', 'Organiser', 'Mettre au début d’Aujourd’hui', frenchSpaces('Transformer « Nouveau dossier » en espace'), 'Personnaliser', 'Renommer…', 'Changer l’icône…', 'Archiver et fermer', 'Archiver le dossier', 'Supprimer le dossier…', 'Plus']) && JSON.stringify(submenuLabels(folderMenu, 'Plus')) === JSON.stringify(['Dupliquer', 'Mettre en bas de la liste', 'Ne jamais réveiller automatiquement']), `${folderMenu.map((i) => i.label ?? '——').join(' | ')} // ${submenuLabels(folderMenu, 'Plus').join(' | ')}`)
+  check('the folder menu copies links, duplicates and deletes, in blocks', JSON.stringify(folderMenu.map((i) => i.label ?? '——')) === JSON.stringify(['Ouvrir', 'Nouveau sous-dossier', 'Copier et partager', 'Copier tous les liens', 'Copier tous les liens en Markdown', 'Organiser', 'Mettre au début d’Aujourd’hui', frenchSpaces('Transformer « Nouveau dossier » en espace'), 'Personnaliser', 'Renommer…', 'Changer l’icône…', 'Fermer', 'Archiver le dossier', 'Supprimer le dossier…', 'Plus']) && JSON.stringify(submenuLabels(folderMenu, 'Plus')) === JSON.stringify(['Dupliquer', 'Mettre en bas de la liste', 'Ne jamais réveiller automatiquement']), `${folderMenu.map((i) => i.label ?? '——').join(' | ')} // ${submenuLabels(folderMenu, 'Plus').join(' | ')}`)
   check('"Copier tous les liens" (plain and Markdown) is greyed out for an empty folder', folderMenu.find((i) => i.label === 'Copier tous les liens')?.enabled === false && folderMenu.find((i) => i.label === 'Copier tous les liens en Markdown')?.enabled === false)
   ;(findMenuEntry(folderMenu, 'Dupliquer')?.click as () => void)()
   check('"Dupliquer" makes a copy of the folder', store.get().folders.some((f) => f.name === 'Nouveau dossier (copie)'))

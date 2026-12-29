@@ -122,7 +122,7 @@ describe('unlocking with the phrase', () => {
     const { service } = setup({ lockEnabled: true, lockApp: true })
     service.start()
     const reply = await service.unlock({ target: { scope: 'app' }, phrase: 'pas la bonne phrase' })
-    expect(reply).toMatchObject({ ok: false, message: expect.stringMatching(/incorrecte.*2 essais/) })
+    expect(reply).toMatchObject({ ok: false, message: expect.stringMatching(/incorrect.*2 essais/) })
     expect(service.isAppLocked()).toBe(true)
   })
 
@@ -201,7 +201,7 @@ describe('wrong phrases slow down (this fails if the delay is removed)', () => {
     const { service, files } = setup({ lockEnabled: true, lockApp: true })
     service.start()
     files.verify.mockRejectedValueOnce(new Error('disk on fire'))
-    expect(await service.unlock({ target: { scope: 'app' }, phrase: PHRASE })).toMatchObject({ ok: false, message: expect.stringMatching(/n’a pas pu être vérifiée/) })
+    expect(await service.unlock({ target: { scope: 'app' }, phrase: PHRASE })).toMatchObject({ ok: false, message: expect.stringMatching(/n’a pas pu être vérifié/) })
     expect(logged.some((line) => line.includes('[lock] the phrase could not be checked'))).toBe(true)
     expect(service.isAppLocked()).toBe(true)
   })
@@ -223,7 +223,7 @@ describe('Touch ID (simulated: no prompt of the system)', () => {
     const { service, touchId } = setup({ lockEnabled: true, lockApp: true })
     service.start()
     touchId.accept = false
-    expect(await service.unlock(app)).toMatchObject({ ok: false, message: expect.stringMatching(/Touch ID n’a pas abouti.*phrase/) })
+    expect(await service.unlock(app)).toMatchObject({ ok: false, message: expect.stringMatching(/Touch ID n’a pas abouti.*code de verrouillage/) })
     expect(logged.some((line) => line.includes('Touch ID did not unlock'))).toBe(true)
     expect(service.isAppLocked()).toBe(true)
     // A refused fingerprint is not a wrong phrase: the phrase is not slowed down.
@@ -297,8 +297,8 @@ describe('changing the lock', () => {
   it('changes the phrase only with the current one (this fails if the current phrase is not asked)', async () => {
     const { service, files } = setup({ lockEnabled: true })
     service.start()
-    expect(await service.configure({ op: 'set-phrase', phrase: 'une nouvelle phrase' })).toMatchObject({ ok: false, message: expect.stringMatching(/phrase actuelle/) })
-    expect(await service.configure({ op: 'set-phrase', phrase: 'une nouvelle phrase', current: 'pas la bonne phrase' })).toMatchObject({ ok: false, message: expect.stringMatching(/incorrecte/) })
+    expect(await service.configure({ op: 'set-phrase', phrase: 'une nouvelle phrase' })).toMatchObject({ ok: false, message: expect.stringMatching(/code de verrouillage actuel/) })
+    expect(await service.configure({ op: 'set-phrase', phrase: 'une nouvelle phrase', current: 'pas la bonne phrase' })).toMatchObject({ ok: false, message: expect.stringMatching(/incorrect/) })
     expect(files.phrase).toBe(PHRASE)
     expect(await service.configure({ op: 'set-phrase', phrase: 'une nouvelle phrase', current: PHRASE })).toEqual({ ok: true })
     expect(files.phrase).toBe('une nouvelle phrase')
@@ -355,8 +355,8 @@ describe('changing the lock', () => {
     withPhrase.service.start()
     expect(await withPhrase.service.configure({ op: 'space', spaceId: 'ghost', locked: true })).toMatchObject({ ok: false, message: expect.stringMatching(/n’existe pas/) })
     const without = setup({}, false)
-    expect(await without.service.configure({ op: 'space', spaceId: 'work', locked: true })).toMatchObject({ ok: false, message: expect.stringMatching(/phrase/) })
-    expect(await without.service.configure({ op: 'app', value: true })).toMatchObject({ ok: false, message: expect.stringMatching(/phrase/) })
+    expect(await without.service.configure({ op: 'space', spaceId: 'work', locked: true })).toMatchObject({ ok: false, message: expect.stringMatching(/code de verrouillage/) })
+    expect(await without.service.configure({ op: 'app', value: true })).toMatchObject({ ok: false, message: expect.stringMatching(/code de verrouillage/) })
     expect(without.update).not.toHaveBeenCalled()
   })
 
@@ -374,7 +374,7 @@ describe('changing the lock', () => {
   it('tells the user, and logs, when the phrase could not be saved', async () => {
     const { service, files, settings } = setup({}, false)
     files.setPhrase.mockRejectedValueOnce(new Error('read-only volume'))
-    expect(await service.configure({ op: 'set-phrase', phrase: PHRASE })).toMatchObject({ ok: false, message: expect.stringMatching(/n’a pas pu être enregistrée/) })
+    expect(await service.configure({ op: 'set-phrase', phrase: PHRASE })).toMatchObject({ ok: false, message: expect.stringMatching(/n’a pas pu être enregistré/) })
     expect(logged.some((line) => line.includes('[lock] the phrase could not be saved'))).toBe(true)
     expect(settings.lockEnabled).toBe(false)
   })
@@ -399,23 +399,23 @@ describe('what the lock screen says follows the language of the interface', () =
     touch.service.start()
     touch.touchId.accept = false
     const refused = await touch.service.unlock({ target: { scope: 'app' } })
-    expect(refused).toMatchObject({ ok: false, message: 'Touch ID didn’t go through: enter the passphrase.' })
+    expect(refused).toMatchObject({ ok: false, message: 'Touch ID didn’t go through: enter the lock code.' })
     touch.touchId.on = false
-    expect(await touch.service.unlock({ target: { scope: 'app' } })).toMatchObject({ ok: false, message: 'Touch ID isn’t available: enter the passphrase.' })
+    expect(await touch.service.unlock({ target: { scope: 'app' } })).toMatchObject({ ok: false, message: 'Touch ID isn’t available: enter the lock code.' })
 
     const { service } = setup({ lockEnabled: true, lockApp: true })
     service.start()
-    expect(await service.unlock({ target: { scope: 'app' }, phrase: 'wrong phrase one' })).toMatchObject({ ok: false, message: 'Wrong passphrase (2 attempts left before a waiting period).' })
-    expect(await service.unlock({ target: { scope: 'app' }, phrase: 'wrong phrase two' })).toMatchObject({ ok: false, message: 'Wrong passphrase (1 attempt left before a waiting period).' })
+    expect(await service.unlock({ target: { scope: 'app' }, phrase: 'wrong phrase one' })).toMatchObject({ ok: false, message: 'Wrong lock code (2 attempts left before a waiting period).' })
+    expect(await service.unlock({ target: { scope: 'app' }, phrase: 'wrong phrase two' })).toMatchObject({ ok: false, message: 'Wrong lock code (1 attempt left before a waiting period).' })
     const third = await service.unlock({ target: { scope: 'app' }, phrase: 'wrong phrase three' })
-    expect(third).toMatchObject({ ok: false, message: 'Wrong passphrase. Try again in 1 s.' })
+    expect(third).toMatchObject({ ok: false, message: 'Wrong lock code. Try again in 1 s.' })
   })
 
   it('tells in the language of the interface that the file of the phrase went missing', () => {
     setLanguage('en')
     const { service, notify } = setup({ lockEnabled: true, lockApp: true }, false)
     service.start()
-    expect(notify).toHaveBeenCalledWith('The lock passphrase file is missing or unreadable: the lock has been turned off.')
+    expect(notify).toHaveBeenCalledWith('The lock code file is missing or unreadable: the lock has been turned off.')
   })
 })
 

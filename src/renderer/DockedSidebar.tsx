@@ -1,5 +1,5 @@
 // The docked sidebar (« barre collée », shared/window-sidebar.ts): the sidebar of one window folded into a column of icons, at the side of the
-// sidebar. At the top, the button of the sidebar and the commands of Today (« Ranger les onglets… », the reloads, « Tout archiver »); then the pinned tabs of the space, or its
+// sidebar. At the top, the button of the sidebar and the commands of Today (« Ranger les onglets… », the reloads, « Tout fermer »); then the pinned tabs of the space, or its
 // favourites when it has none (shared/docked-sidebar.ts), and the Today tabs; a click shows the site. The site on screen is raised, as its row is in the
 // full sidebar (the ring of the accent is left to the keyboard focus); the unread count and the dot are those of the rows. The bubble of a tile says its
 // name, its unread count and its shortcut. At the foot, the tools in the order of the full sidebar, « Nouvel onglet » and « Déplier ».

@@ -35,7 +35,7 @@ export function lockPhraseProblem(phrase: unknown): string | null {
   if (typeof phrase !== 'string') return t('lock.la-phrase-du-verrou-est-invalide')
   if ([...phrase.normalize('NFKC')].length < LOCK_PHRASE_MIN) return t('lock.la-phrase-du-verrou-doit-faire-au-moins-lock', { LOCK_PHRASE_MIN })
   if (phrase.length > LOCK_PHRASE_MAX) return t('lock.la-phrase-du-verrou-est-trop-longue')
-  if (isTrivialPhrase(phrase)) return t('passwords.la-phrase-est-trop-courante')
+  if (isTrivialPhrase(phrase)) return t('lock-settings.code-trop-courant')
   return null
 }
 

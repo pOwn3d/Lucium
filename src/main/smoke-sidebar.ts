@@ -161,7 +161,7 @@ export async function smokeSidebar(ctx: SmokeContext, check: (name: string, ok: 
   const groupLabels = await rightClickRow('Delta')
   check(
     'a right click inside the selection opens the group menu',
-    groupLabels.includes('Archiver 3 onglets') && groupLabels.includes('Nouveau dossier avec la sélection') && groupLabels.includes('Copier les liens en Markdown') && groupLabels.includes('Épingler 3 onglets') && groupLabels.includes('Fermer 3 onglets') && !groupLabels.includes('Renommer…'),
+    groupLabels.includes('Fermer 3 onglets') && groupLabels.includes('Nouveau dossier avec la sélection') && groupLabels.includes('Copier les liens en Markdown') && groupLabels.includes('Épingler 3 onglets') && groupLabels.includes('Fermer 3 onglets') && !groupLabels.includes('Renommer…'),
     groupLabels.join(' | ')
   )
   check('and the selection is still there', (await titles('.tab.selected')).length === 3)
@@ -183,9 +183,9 @@ export async function smokeSidebar(ctx: SmokeContext, check: (name: string, ok: 
   check('and so are unknown ids', menu(idOf('Foxtrot'), ['nope', 'nada', idOf('Foxtrot')]).some((i) => i.label === 'Renommer…'))
 
   const archiveBefore = store.get().archive.length
-  click(groupMenu, 'Archiver 3 onglets')
-  check('"Archiver 3 onglets" archives them together', store.get().archive.length === archiveBefore + 3 && tabs().length === 3, `${store.get().archive.length - archiveBefore} archived, ${tabs().length} left`)
-  check('and shows a toast with an undo', browser.snapshot().toast?.message === '3 onglets archivés' && browser.snapshot().toast?.action === 'Annuler', JSON.stringify(browser.snapshot().toast))
+  click(groupMenu, 'Fermer 3 onglets')
+  check('"Fermer 3 onglets" archives them together', store.get().archive.length === archiveBefore + 3 && tabs().length === 3, `${store.get().archive.length - archiveBefore} archived, ${tabs().length} left`)
+  check('and shows a toast with an undo', browser.snapshot().toast?.message === '3 onglets fermés, rangés dans l’archive' && browser.snapshot().toast?.action === 'Annuler', JSON.stringify(browser.snapshot().toast))
   browser.runToastAction(browser.snapshot().toast!.id)
   check('"Annuler" brings the three tabs back', tabs().length === 6 && store.get().archive.length === archiveBefore, `${tabs().length} tabs`)
   // The restored tabs are new tabs (the archive keeps the title, not a name the user gave): find them by address and name them again.
@@ -209,7 +209,7 @@ export async function smokeSidebar(ctx: SmokeContext, check: (name: string, ok: 
   // ======== nested folders ========
   const subMenu = menuItems({ kind: 'folder', id: newFolder!.id }, browser, store, win, { headers: true })
   const folderLabels = subMenu.map((i) => i.label ?? '——')
-  check('the folder menu offers a sub-folder, the links, a copy, archiving and deletion, in blocks', JSON.stringify(folderLabels) === JSON.stringify(['Ouvrir', 'Nouveau sous-dossier', 'Copier et partager', 'Copier tous les liens', 'Copier tous les liens en Markdown', 'Organiser', 'Mettre au début d’Aujourd’hui', frenchSpaces('Transformer « Nouveau dossier » en espace'), 'Personnaliser', 'Renommer…', 'Changer l’icône…', 'Archiver et fermer', 'Archiver le dossier', 'Supprimer le dossier…', 'Plus']) && JSON.stringify(submenuLabels(subMenu, 'Plus')) === JSON.stringify(['Dupliquer', 'Mettre en bas de la liste', 'Ne jamais réveiller automatiquement']), `${folderLabels.join(' | ')} // ${submenuLabels(subMenu, 'Plus').join(' | ')}`)
+  check('the folder menu offers a sub-folder, the links, a copy, archiving and deletion, in blocks', JSON.stringify(folderLabels) === JSON.stringify(['Ouvrir', 'Nouveau sous-dossier', 'Copier et partager', 'Copier tous les liens', 'Copier tous les liens en Markdown', 'Organiser', 'Mettre au début d’Aujourd’hui', frenchSpaces('Transformer « Nouveau dossier » en espace'), 'Personnaliser', 'Renommer…', 'Changer l’icône…', 'Fermer', 'Archiver le dossier', 'Supprimer le dossier…', 'Plus']) && JSON.stringify(submenuLabels(subMenu, 'Plus')) === JSON.stringify(['Dupliquer', 'Mettre en bas de la liste', 'Ne jamais réveiller automatiquement']), `${folderLabels.join(' | ')} // ${submenuLabels(subMenu, 'Plus').join(' | ')}`)
   click(subMenu, 'Nouveau sous-dossier')
   const child = store.get().folders.find((f) => f.parentId === newFolder!.id)
   check('"Nouveau sous-dossier" creates a folder inside it', !!child && child.spaceId === spaceId)

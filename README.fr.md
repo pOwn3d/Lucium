@@ -123,7 +123,7 @@ La référence est [docs/fonctions.md](docs/fonctions.md) : chaque fonction opt
 
 **La fenêtre**
 
-- Une fenêtre sans cadre avec une **barre latérale verticale** : une grille de favoris, des onglets épinglés, des dossiers imbriqués et les onglets du jour, archivés d'eux-mêmes après 12 heures sans usage (c'est un réglage) et retrouvés dans l'Archive.
+- Une fenêtre sans cadre avec une **barre latérale verticale** : une grille de favoris, des onglets épinglés, des dossiers imbriqués et les onglets d'Aujourd'hui, archivés d'eux-mêmes après 12 heures sans usage (c'est un réglage) et retrouvés dans l'Archive.
 - Des **espaces** ; un espace peut avoir son propre profil (cookies, stockage et historique séparés), et partage le profil commun tant que vous ne le choisissez pas et son thème, composé dans un éditeur de thème ou choisi parmi des thèmes tout prêts.
 - Une **barre de commandes** (⌘T, ⌘L) : adresses, recherche, onglets ouverts et archivés, actions, recherche dans un site par mot-clé, et une calculatrice.
 - La **vue scindée**, de 2 à 4 pages côte à côte, aussi en glissant un onglet sur la page.
@@ -242,7 +242,7 @@ L'interface est en **français**, en **anglais** ou en **espagnol** : elle suit
 | Raccourci | Action |
 |---|---|
 | ⌘T · ⌘L | Barre de commandes (nouvel onglet · adresse courante) |
-| ⌘W · ⇧⌘T | Archiver l'onglet · rouvrir le dernier onglet fermé |
+| ⌘W · ⇧⌘T | Fermer l'onglet (il est rangé dans l'archive) · rouvrir le dernier onglet fermé |
 | ⌘D · ⌘S | Épingler ou désépingler l'onglet · masquer ou afficher la barre latérale |
 | ⌥⌘↓ / ⌥⌘↑ · ⌥⌘→ / ⌥⌘← | Onglet suivant ou précédent · espace suivant ou précédent |
 | ⌃Tab · ⇧⌃Tab | Onglets dans l'ordre d'utilisation |
@@ -268,7 +268,7 @@ Tout le monde peut compiler Lucium, sans aucun compte. Ce que vous compilez est 
 - **Les vidéos protégées ne se lisent pas.** Netflix et les autres services qui exigent le DRM Widevine refusent d'y lire. La version officielle est la **variante DRM** : construite sur l'Electron de castLabs, signée par le service de castLabs avec le compte du mainteneur, puis avec son Developer ID Apple. Personne d'autre ne peut produire cette build ; [docs/drm.md](docs/drm.md) décrit comment elle est faite.
 - **Elle n'est ni signée avec un Developer ID ni notarisée.** Compilée sur votre Mac, elle s'ouvre normalement. Copiée sur un autre Mac, macOS bloque son premier lancement, parce que la signature manque et non parce qu'un problème a été détecté : ouvrez *Réglages Système › Confidentialité et sécurité* et cliquez sur **Ouvrir quand même** (macOS 15 et plus récent), ou faites Contrôle + clic sur l'application puis **Ouvrir** (macOS 14 et plus ancien).
 - **Elle ne se met pas à jour toute seule.** Elle ne porte aucune adresse de mise à jour : pour la mettre à jour, récupérez les sources et compilez de nouveau.
-- **Touch ID n'est pas disponible pour le coffre de mots de passe** : l'auxiliaire du trousseau a besoin d'un profil d'approvisionnement de l'équipe de développement du mainteneur. Le coffre s'ouvre avec sa phrase secrète.
+- **Touch ID n'est pas disponible pour le coffre de mots de passe** : l'auxiliaire du trousseau a besoin d'un profil d'approvisionnement de l'équipe de développement du mainteneur. Le coffre s'ouvre avec son mot de passe principal.
 
 **Prérequis**
 

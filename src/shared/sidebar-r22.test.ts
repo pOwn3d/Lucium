@@ -319,8 +319,8 @@ describe('the menu of a selection of tabs is in the language of the interface', 
 
   it('French by default, with the plural of the count', () => {
     applyLanguage({ interfaceTranslated: false, language: 'auto' }, 'fr')
-    expect(groupLabels(summary(0, 3))).toMatchObject({ archive: 'Archiver 3 onglets', pin: 'Épingler 3 onglets', close: 'Fermer 3 onglets' })
-    expect(groupLabels(summary(0, 1))).toMatchObject({ archive: 'Archiver 1 onglet', pin: 'Épingler 1 onglet', close: 'Fermer 1 onglet' })
+    expect(groupLabels(summary(0, 3))).toMatchObject({ pin: 'Épingler 3 onglets', close: 'Fermer 3 onglets' })
+    expect(groupLabels(summary(0, 1))).toMatchObject({ pin: 'Épingler 1 onglet', close: 'Fermer 1 onglet' })
     // All pinned: the entry unpins, and counts what it unpins.
     expect(groupLabels(summary(2, 2)).pin).toBe('Désépingler 2 onglets')
   })
@@ -328,7 +328,7 @@ describe('the menu of a selection of tabs is in the language of the interface', 
   it('English when the interface is translated: no entry is left in French', () => {
     try {
       applyLanguage({ interfaceTranslated: true, language: 'en' }, 'en')
-      expect(groupLabels(summary(1, 3))).toMatchObject({ archive: 'Archive 2 tabs', pin: 'Pin 2 tabs', close: 'Close 3 tabs', copyLinks: 'Copy Links as Markdown' })
+      expect(groupLabels(summary(1, 3))).toMatchObject({ pin: 'Pin 2 tabs', close: 'Close 3 tabs', copyLinks: 'Copy Links as Markdown' })
       expect(groupLabels(summary(2, 2)).pin).toBe('Unpin 2 tabs')
       expect(groupLabels(summary(0, 1)).close).toBe('Close 1 tab')
     } finally {

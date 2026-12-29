@@ -217,10 +217,10 @@ export async function smokeRuntime(ctx: SmokeContext, check: Check): Promise<voi
     check('...and the prompt offers to remember the answer', await hasRemember())
     answer(browser, false, false)
     const refused = await settled(first.wc)
-    check('share: "Refuser" leaves the page with a NotAllowedError, and nothing was offered to pick', refused === 'NotAllowedError' && reached.length === 0 && !askedPanel(), `${refused} / ${reached.length}`)
+    check('share: "Bloquer" leaves the page with a NotAllowedError, and nothing was offered to pick', refused === 'NotAllowedError' && reached.length === 0 && !askedPanel(), `${refused} / ${reached.length}`)
     check('...and, not asked to remember, nothing is kept', remembered() === undefined, JSON.stringify(state().sitePermissions))
 
-    // ---- "Refuser" + remember: refused at once next time; the site panel names it and takes it back ----
+    // ---- "Bloquer" + remember: refused at once next time; the site panel names it and takes it back ----
     await reset(first.wc)
     await click(first.wc)
     await waitFor(askedPanel)
@@ -242,7 +242,7 @@ export async function smokeRuntime(ctx: SmokeContext, check: Check): Promise<voi
       overlayView.webContents.executeJavaScript(`(() => { const row = [...document.querySelectorAll('.scc-perm')].find((r) => r.querySelector('strong')?.textContent === 'Partage d’écran'); if (!row) return null; row.scrollIntoView({ block: 'center' }); const forget = row.querySelector('.scc-perm-forget'); const r = (forget ?? row).getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, text: row.innerText, forget: !!forget } })()`) as Promise<(Box & { text: string; forget: boolean }) | null>
     await waitFor(async () => (await siteRow()) !== null)
     const row = await siteRow()
-    check('share: the site panel lists the remembered answer by its French name, with the answer', !!row && row.text.includes('Refusé') && row.forget, row ? `${row.text} / forget ${row.forget}` : 'absent')
+    check('share: the site panel lists the remembered answer by its French name, with the answer', !!row && row.text.includes('Bloqué') && row.forget, row ? `${row.text} / forget ${row.forget}` : 'absent')
     if (row?.forget) {
       for (const type of ['mouseMove', 'mouseDown', 'mouseUp'] as const) overlayView.webContents.sendInputEvent({ type, x: Math.round(row.x + row.w / 2), y: Math.round(row.y + row.h / 2), button: 'left', clickCount: 1 } as Electron.MouseInputEvent)
     }

@@ -209,7 +209,7 @@ function rich(): SidebarState {
     hoverCards: false,
     tabCard: false,
     tabCardImage: false,
-    tabCardActions: ['archive', 'copy'],
+    tabCardActions: ['share', 'copy'],
     allowScreenShare: false,
     showTabMemory: true,
     dockUnreadBadge: true,

@@ -280,7 +280,7 @@ describe('Lucium › Exporter les signets (HTML)…', () => {
     dialogs.showSaveDialog.mockResolvedValue({ canceled: false, filePath: target() })
     const { showToast, window } = exportWindow()
     await exportBookmarksFromMenu(window, [])
-    expect(dialogs.showMessageBox).toHaveBeenCalledWith(window.win, expect.objectContaining({ checkboxLabel: 'Inclure aussi les onglets du jour', checkboxChecked: false }))
+    expect(dialogs.showMessageBox).toHaveBeenCalledWith(window.win, expect.objectContaining({ checkboxLabel: 'Inclure aussi les onglets d’Aujourd’hui', checkboxChecked: false }))
     const html = readFileSync(target(), 'utf8')
     expect(html).toContain('https://epingle.example/')
     expect(html).not.toContain('aujourdhui.example')
@@ -414,7 +414,7 @@ describe('Help › Restore Data, from an export sealed with a passphrase', () =>
     const { dispatch, window, askPassphrase } = setup(() => true, { askPassphrase: vi.fn().mockResolvedValueOnce('une mauvaise phrase ici').mockResolvedValueOnce(PHRASE) })
     await restoreData(window)
     expect(askPassphrase).toHaveBeenCalledTimes(2)
-    expect(askPassphrase).toHaveBeenLastCalledWith(expect.any(String), expect.any(String), expect.stringMatching(/incorrecte/))
+    expect(askPassphrase).toHaveBeenLastCalledWith(expect.any(String), expect.any(String), expect.stringMatching(/incorrect/))
     expect(dispatch).toHaveBeenCalledTimes(1)
   })
 

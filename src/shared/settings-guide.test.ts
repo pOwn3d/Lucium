@@ -176,7 +176,7 @@ describe('« Ce qui va changer »', () => {
   it('leaves out a question whose answer changes nothing, or that has no answer', () => {
     const plan = guidePlan(guideQuestionsOf('tabs'), defaults(), { veille: 'equilibre', 'veille-mode': null, archivage: '7-jours' })
     expect(plan.items.map((item) => item.question.id)).toEqual(['archivage'])
-    expect(plan.items[0]!.changes).toEqual([{ row: 'autoArchiveHours', label: 'Archiver les onglets du jour inactifs', before: frenchSpaces('12 h'), after: '7 jours' }])
+    expect(plan.items[0]!.changes).toEqual([{ row: 'autoArchiveHours', label: 'Archiver les onglets d’Aujourd’hui inactifs', before: frenchSpaces('12 h'), after: '7 jours' }])
     expect(plan.patch).toEqual({ autoArchiveHours: 168 })
     expect(guidePlan(guideQuestionsOf('tabs'), defaults(), {}).count).toBe(0)
   })

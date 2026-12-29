@@ -7,6 +7,13 @@ Un mot par chose, dans les trois catalogues. `src/shared/i18n-glossary.test.ts` 
 | barre de commandes | barre de commande |
 | Archive (le lieu) | Archives |
 | actualiser (une page, un onglet, l'interface) ; recharger seulement pour une extension relue depuis son dossier | recharger une page |
+| fermer (ce que la personne fait à un onglet : il va dans l'archive) ; archiver seulement pour ce que Lucium fait seul (« Archiver les onglets d'Aujourd'hui inactifs ») | archiver l'onglet |
+| les onglets d'Aujourd'hui | les onglets du jour |
+| code de verrouillage (le verrou de Lucium) ; mot de passe principal (le coffre) ; mot de passe du fichier (une copie ou un export chiffré) ; phrase secrète seulement pour la synchronisation | phrase du verrou, phrase du coffre |
+| bloquer (une autorisation demandée par un site) | refuser |
+| vider le cache ; « du site » ou « tout le cache », toujours dit | effacer le cache |
+| Fichiers (le panneau des fichiers reçus et des captures) | bibliothèque de fichiers |
+| Liste de lecture (le lieu), Lire plus tard (l'action) | les deux mots pour la même chose |
 | cliquer | toucher (réservé à l'iPhone et au capteur Touch ID) |
 | fonction activée / désactivée | allumée / coupée (filtre des fonctions) |
 | vous | tu |

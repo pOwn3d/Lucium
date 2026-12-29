@@ -215,7 +215,7 @@ export function discoverActions(inPrivateWindow: boolean): Candidate[] {
   return [{ kind: 'action', id: 'action:discover', label: t('discover.titre'), detail: '', action: 'discover' }]
 }
 
-/** « Bibliothèque de fichiers »: offered when typed, except in a private window, which does not open the panel. */
+/** « Fichiers »: offered when typed, except in a private window, which does not open the panel. */
 export function fileLibraryActions(inPrivateWindow: boolean): Candidate[] {
   if (inPrivateWindow) return []
   return [{ kind: 'action', id: 'action:file-library', label: t('file-library.titre'), detail: '', action: 'file-library' }]

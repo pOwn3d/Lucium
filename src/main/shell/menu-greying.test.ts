@@ -64,7 +64,7 @@ const withoutTab = (): SidebarState => createInitialState({ now: 1, newId: () =>
 
 /** The entries that act on the tab on screen: nothing to act on, nothing to click (they are greyed out, and their shortcuts do nothing). */
 const TAB_ENTRIES = [
-  'Fichier › Archiver l’onglet',
+  'Fichier › Fermer l’onglet',
   'Page › Capturer › Capturer…',
   'Page › Capturer › Capturer la page entière',
   'Page › Capturer › Capturer la partie visible',
@@ -80,9 +80,9 @@ const TAB_ENTRIES = [
   'Édition › Rechercher › Aller à la sélection',
   'Affichage › Actualiser la page',
   'Affichage › Actualisation forcée',
-  'Affichage › Plus d’actualisation › Vider le cache et actualiser',
+  'Affichage › Plus d’actualisation › Vider le cache du site et actualiser',
   'Affichage › Plus d’actualisation › Effacer les cookies et actualiser',
-  'Affichage › Plus d’actualisation › Effacer le cache et actualiser',
+  'Affichage › Plus d’actualisation › Vider tout le cache et actualiser',
   'Affichage › Taille réelle',
   'Affichage › Zoom avant',
   'Affichage › Zoom arrière',
@@ -141,7 +141,7 @@ describe('the menu bar greys out what has nothing to act on', () => {
     expect(view.slice(at('Actualiser la page'), at('Actualisation forcée') + 1)).toEqual(['Actualiser la page', 'Actualiser les onglets de cet espace', 'Actualiser tous les onglets de tous les espaces', 'Actualisation forcée'])
     // The rarer reloads and stopping are in « Plus d’actualisation » (MENUS.md § 3).
     const more = menuOf(withTab()).filter((item) => item.path.startsWith('Affichage › Plus d’actualisation › ')).map((item) => item.label)
-    expect(more).toEqual(['Vider le cache et actualiser', 'Effacer les cookies et actualiser', 'Effacer le cache et actualiser', 'Arrêter le chargement'])
+    expect(more).toEqual(['Vider le cache du site et actualiser', 'Effacer les cookies et actualiser', 'Vider tout le cache et actualiser', 'Arrêter le chargement'])
     expect(at('Notifications récentes')).toBeLessThan(at('Actualiser la page'))
   })
 
@@ -205,12 +205,12 @@ describe('the menu bar greys out what has nothing to act on', () => {
   })
 })
 
-describe('« Vider le cache et actualiser » of View', () => {
+describe('« Vider le cache du site et actualiser » of View', () => {
   it('asks for the same command as the button of the toolbar', () => {
     const asked: string[] = []
     const spy = new Proxy({ nav: (command: string) => void asked.push(command) } as Record<string, unknown>, { get: (target, prop: string) => target[prop] ?? (browser as Record<string, unknown>)[prop] })
     const state = withTab()
-    const entry = leaves(buildMenu(spy as never, { get: () => state } as never, actions as never) as unknown as Item[]).find((item) => item.path.endsWith('› Vider le cache et actualiser'))!
+    const entry = leaves(buildMenu(spy as never, { get: () => state } as never, actions as never) as unknown as Item[]).find((item) => item.path.endsWith('› Vider le cache du site et actualiser'))!
     ;(entry as unknown as { click: () => void }).click()
     expect(asked).toEqual(['purge'])
   })

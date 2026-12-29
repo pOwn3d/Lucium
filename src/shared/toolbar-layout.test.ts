@@ -13,7 +13,7 @@ describe('the layout of the toolbar', () => {
     expect(createInitialState(ctx).settings.toolbarLayout).toEqual({ order: ['nav', 'reload', 'purge', 'address', 'downloads', 'extensions', 'capture', 'split', 'reader', 'floating', 'translate', 'annotate', 'share'], hidden: ['purge', 'capture', 'downloads', 'split', 'reader', 'floating', 'translate', 'annotate', 'share'] })
   })
 
-  it('gives a bar saved before « Vider le cache et recharger » existed that button, beside « Actualiser »', () => {
+  it('gives a bar saved before « Vider le cache du site et actualiser » existed that button, beside « Actualiser »', () => {
     expect(cleanToolbarLayout({ order: ['nav', 'address', 'reload', 'site', 'extensions', 'capture', 'downloads', 'split', 'reader', 'floating', 'translate', 'annotate', 'share'], hidden: [] }).order).toEqual(['nav', 'address', 'reload', 'purge', 'extensions', 'capture', 'downloads', 'split', 'reader', 'floating', 'translate', 'annotate', 'share'])
   })
 

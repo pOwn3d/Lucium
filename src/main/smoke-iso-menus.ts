@@ -35,7 +35,7 @@ const waitFor = waiterOf(8000, 80)
 /** The entries each menu must have, in this order, in French. Lucium may add entries of its own, never reorder these. */
 const MENU_ENTRIES: Record<string, string[]> = {
   Lucium: ['À propos de Lucium', 'Réglages…', 'Définir comme navigateur par défaut', 'Importer depuis un autre navigateur…', 'Exporter les signets (HTML)…', 'Rechercher les mises à jour…', 'Services', 'Masquer Lucium', 'Masquer les autres', 'Tout afficher', 'Quitter Lucium', 'Quitter et garder les fenêtres'],
-  Fichier: ['Nouvel onglet…', 'Nouvelle fenêtre', 'Nouvelle fenêtre privée', `Nouvelle ${littleForms('fr').s}`, 'Plus de fenêtres', 'Ouvrir la barre de commandes', 'Ouvrir un fichier…', 'Rouvrir le dernier onglet fermé', 'Nouveau profil…', 'Archiver l’onglet', 'Fermer la fenêtre'],
+  Fichier: ['Nouvel onglet…', 'Nouvelle fenêtre', 'Nouvelle fenêtre privée', `Nouvelle ${littleForms('fr').s}`, 'Plus de fenêtres', 'Ouvrir la barre de commandes', 'Ouvrir un fichier…', 'Rouvrir le dernier onglet fermé', 'Nouveau profil…', 'Fermer l’onglet', 'Fermer la fenêtre'],
   'Fichier › Plus de fenêtres': ['Fenêtre vierge'],
   Page: ['Partager…', 'Capturer', 'Enregistrer sous', 'Exporter la page en Markdown…', 'Imprimer…', 'Ajouter aux signets'],
   'Page › Capturer': ['Capturer…', 'Capturer la page entière', 'Capturer en mode portrait'],
@@ -48,12 +48,12 @@ const MENU_ENTRIES: Record<string, string[]> = {
   'Édition › Parole': ['Commencer la lecture à voix haute', 'Arrêter la lecture à voix haute'],
   'Édition › Format › Police': ['Gras', 'Italique', 'Souligné'],
   Affichage: ['Apparence', 'Masquer la barre latérale', 'Masquer la barre d’outils', 'Replier les dossiers épinglés', 'Actualiser la page', 'Actualisation forcée', 'Plus d’actualisation', 'Vue scindée', 'Taille réelle', 'Zoom avant', 'Zoom arrière', 'Développeur', 'Activer le mode plein écran'],
-  'Affichage › Plus d’actualisation': ['Vider le cache et actualiser', 'Effacer les cookies et actualiser', 'Effacer le cache et actualiser', 'Arrêter le chargement'],
+  'Affichage › Plus d’actualisation': ['Vider le cache du site et actualiser', 'Effacer les cookies et actualiser', 'Vider tout le cache et actualiser', 'Arrêter le chargement'],
   'Affichage › Vue scindée': ['Ajouter une vue scindée', 'Fermer ce volet scindé', 'Séparer la page de la vue scindée', 'Agrandir la vue scindée actuelle'],
   'Affichage › Apparence': ['Automatique', 'Clair', 'Sombre'],
   'Affichage › Développeur': ['Afficher la source', 'Outils de développement', 'Inspecter les éléments', 'Console JavaScript', 'Inspecteur réseau'],
   Espaces: ['Nouvel espace…', 'Modifier le thème…', 'Personnaliser l’espace…', 'Changer de profil', 'Espace suivant', 'Espace précédent', 'Gérer les espaces…'],
-  Onglets: ['Nouvel onglet…', 'Nouveau dossier…', 'Onglet suivant', 'Onglet précédent', 'Révéler l’onglet dans la barre latérale', 'Aller à un élément', 'Tout archiver', 'Réinitialiser tous les onglets épinglés de cet espace'],
+  Onglets: ['Nouvel onglet…', 'Nouveau dossier…', 'Onglet suivant', 'Onglet précédent', 'Révéler l’onglet dans la barre latérale', 'Aller à un élément', 'Fermer les onglets d’Aujourd’hui', 'Réinitialiser tous les onglets épinglés de cet espace'],
   'Onglets › Aller à un élément': ['Aller à l’élément 1 de la barre latérale', 'Aller à l’élément 9 de la barre latérale'],
   Historique: ['Page précédente', 'Page suivante', 'Afficher l’historique', 'Afficher l’archive…', 'Vider l’archive'],
   Outils: ['Notes…', 'Signets…', 'Infos et réglages du site', 'Tout effacer…', 'Gestionnaire de tâches'],
@@ -378,9 +378,9 @@ export async function smokeIsoMenus({ browser, store, engine, history, win, over
     browser.dispatch({ type: 'tab/open', url: `${base}/iso-undo` })
     await waitFor(() => state().tabs.find((t) => t.id === activeId())?.title === 'iso /iso-undo')
     check('Undo is plain "Annuler" while nothing was archived in this session', itemByPath('Édition', 'Annuler') !== undefined)
-    choose('Fichier', 'Archiver l’onglet')
-    check('after archiving a tab the entry offers to undo that', await waitFor(() => itemByPath('Édition', 'Annuler l’archivage de l’onglet') !== undefined))
-    choose('Édition', 'Annuler l’archivage de l’onglet')
+    choose('Fichier', 'Fermer l’onglet')
+    check('after archiving a tab the entry offers to undo that', await waitFor(() => itemByPath('Édition', 'Annuler la fermeture de l’onglet') !== undefined))
+    choose('Édition', 'Annuler la fermeture de l’onglet')
     check('choosing it brings the tab back', await waitFor(() => state().tabs.some((t) => t.url.endsWith('/iso-undo'))) && ours() === first + 1, JSON.stringify({ first, tabs: state().tabs.map((t) => t.url) }))
     check('…and the entry goes back to "Annuler"', await waitFor(() => itemByPath('Édition', 'Annuler') !== undefined))
     closeTabs((url) => url.endsWith('/iso-undo'))

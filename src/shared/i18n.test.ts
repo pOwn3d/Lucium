@@ -193,9 +193,9 @@ describe('the catalogues', () => {
     expect([...stale]).toEqual([])
   })
 
-  it('call the « onglets du jour » by one English name, « Today tabs », in every text that speaks of them', () => {
+  it('call the « onglets d’Aujourd’hui » by one English name, « Today tabs », in every text that speaks of them', () => {
     // They were also « tabs of the day » and « tabs of today »: three names made three things of the one list of the sidebar.
-    const named = Object.keys(fr).filter((key) => /onglets? du jour/.test(fr[key as keyof typeof fr]))
+    const named = Object.keys(fr).filter((key) => /onglets? d’Aujourd’hui/.test(fr[key as keyof typeof fr]))
     expect(named.length).toBeGreaterThan(10)
     expect(named.filter((key) => !/today tabs?\b/i.test(en[key as keyof typeof en]))).toEqual([])
     expect(Object.keys(en).filter((key) => /tabs? of (the day|today)/i.test(en[key as keyof typeof en]))).toEqual([])

@@ -128,7 +128,7 @@ describe('sealed export: a wrong passphrase, a damaged file', () => {
     const sealed = JSON.parse(await seal('content')) as unknown
     expect(await kindOf(() => decryptExport(sealed, 'another passphrase'))).toBe('wrong-passphrase')
     expect(await kindOf(() => decryptExport(sealed, ''))).toBe('wrong-passphrase')
-    expect(exportErrorMessage(new ExportCryptoError('wrong-passphrase', ''))).toMatch(/phrase secrète est incorrecte/)
+    expect(exportErrorMessage(new ExportCryptoError('wrong-passphrase', ''))).toMatch(/mot de passe du fichier est incorrect/)
   })
 
   it('says "tampered" when one bit of the content changed, and never hands back a byte of it (this fails if the tag is not verified)', async () => {

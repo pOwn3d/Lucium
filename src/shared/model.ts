@@ -625,7 +625,7 @@ export interface TabRuntime {
   capturedBy?: string
   /** This tab is being shared with a call (tab sharing): the site of the call and its tab, where the sharing is stopped. Absent otherwise. */
   sharedWith?: { site: string; tabId: string }
-  /** « Vider le cache et recharger » is at work on the site of this tab: the button shows it, another press is ignored. Absent otherwise. */
+  /** « Vider le cache du site et actualiser » is at work on the site of this tab: the button shows it, another press is ignored. Absent otherwise. */
   cacheClearing?: true
   /** When that command last emptied the caches of this tab's site (ms since the epoch): the bar says it aloud. Absent until it did. */
   cacheCleared?: number

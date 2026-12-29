@@ -242,7 +242,7 @@ The interface is in **French**, in **English** or in **Spanish**: it follows the
 | Shortcut | Action |
 |---|---|
 | ⌘T · ⌘L | Command bar (new tab · current address) |
-| ⌘W · ⇧⌘T | Archive the tab · reopen the last closed tab |
+| ⌘W · ⇧⌘T | Close the tab (it goes to the archive) · reopen the last closed tab |
 | ⌘D · ⌘S | Pin or unpin the tab · hide or show the sidebar |
 | ⌥⌘↓ / ⌥⌘↑ · ⌥⌘→ / ⌥⌘← | Next or previous tab · next or previous space |
 | ⌃Tab · ⌃⇧Tab | Tabs in the order of use |
@@ -268,7 +268,7 @@ Anyone can build Lucium, with no account of any kind. What you build is the **st
 - **Protected videos do not play.** Netflix and the other services that require the Widevine DRM refuse to play in it. The official build is the **DRM variant**: built on castLabs' Electron, signed through castLabs' service with the maintainer's account, then with the maintainer's Apple Developer ID. Nobody else can produce that build; [docs/drm.md](docs/drm.md) (in French) describes how it is made.
 - **It is not signed with a Developer ID and not notarized.** Built on your Mac, it opens normally. Copied to another Mac, macOS blocks its first launch, because the signature is missing and not because something was detected: open *System Settings › Privacy & Security* and click **Open Anyway** (macOS 15 and later), or Control-click the application and choose **Open** (macOS 14 and earlier).
 - **It does not update itself.** It carries no update address: to update it, pull and build again.
-- **Touch ID for the password vault is unavailable**: the keychain helper needs a provisioning profile of the maintainer's developer team. The vault opens with its passphrase.
+- **Touch ID for the password vault is unavailable**: the keychain helper needs a provisioning profile of the maintainer's developer team. The vault opens with its primary password.
 
 **Prerequisites**
 

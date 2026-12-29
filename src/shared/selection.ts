@@ -83,7 +83,7 @@ export function markdownLinks(tabs: Array<Pick<TabItem, 'url' | 'title' | 'custo
 
 export interface GroupSummary {
   count: number
-  /** Today tabs: the ones "Archive" takes (a pinned tab is only put to sleep). */
+  /** Today tabs: the ones closing sends to the archive (a pinned tab is only put to sleep). */
   archivable: number
   pinned: number
   allPinned: boolean
@@ -95,9 +95,8 @@ export function groupSummary(tabs: Array<Pick<TabItem, 'pinned'>>): GroupSummary
 }
 
 /** The wording of the group menu for a selection. */
-export function groupLabels(summary: GroupSummary): { archive: string; pin: string; close: string; copyLinks: string; newFolder: string } {
+export function groupLabels(summary: GroupSummary): { pin: string; close: string; copyLinks: string; newFolder: string } {
   return {
-    archive: tp('selection.archiver-count-onglets', summary.archivable),
     pin: summary.allPinned ? tp('selection.desepingler-count-onglets', summary.count) : tp('selection.epingler-count-onglets', summary.count - summary.pinned),
     close: tp('selection.fermer-count-onglets', summary.count),
     copyLinks: t('selection.copier-les-liens-en-markdown'),

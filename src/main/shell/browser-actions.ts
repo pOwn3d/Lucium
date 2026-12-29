@@ -256,7 +256,11 @@ export abstract class BrowserActions extends BrowserNetwork {
       const tab = this.store.get().tabs.find((t) => t.id === action.id)
       if (tab) this.pages.get(tab.id)?.loadURL(tab.url)
     }
-    if ((action.type === 'tab/archive' || action.type === 'tab/remove-pinned' || action.type === 'tab/back-to-origin') && this.store.get().archive.length > state.archive.length) {
+    // One tab closed: the first ⌘W of a session says where the page went; the next ones say nothing (⇧⌘T, ⌘Z and the archive bring it back). A pinned tab
+    // taken out, and a tab the back button closed, are said each time: the person may not have meant it.
+    const closedOne = action.type === 'tab/archive' && !this.closeNoticeShown
+    if ((closedOne || action.type === 'tab/remove-pinned' || action.type === 'tab/back-to-origin') && this.store.get().archive.length > state.archive.length) {
+      this.closeNoticeShown = true
       this.showToast(t('browser.onglet-archive'), { label: t('menu.annuler'), run: () => this.dispatch({ type: 'archive/restore-last' }) })
     }
     // Several tabs at once (Vider Aujourd'hui, the tabs above, below or around one, a selection or a branch): the notice says how many, and "Annuler" brings exactly those back.

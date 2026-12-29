@@ -258,7 +258,7 @@ const sidebarCrop: CropTarget = { page: 'shell', selectors: ['.sidebar'], minWid
 export const FEATURE_SCENARIOS: readonly FeatureScenario[] = [
   // ---- Onglets et pages ----
   shot('fn-barre-laterale', undefined, t('Barre latérale', 'Sidebar'), 'main-window', t(
-    'La fenêtre de Lucium : l’espace Travail avec ses favoris, ses onglets épinglés, ses dossiers et ses onglets du jour, le carnet de notes à l’écran',
+    'La fenêtre de Lucium : l’espace Travail avec ses favoris, ses onglets épinglés, ses dossiers et ses onglets d’Aujourd’hui, le carnet de notes à l’écran',
     'The Lucium window: the Work Space with its favorites, pinned tabs, folders and today’s tabs, the notebook on screen'
   )),
   shot('fn-espaces', undefined, t('Espaces', 'Spaces'), 'space-switch', t(
@@ -304,7 +304,7 @@ export const FEATURE_SCENARIOS: readonly FeatureScenario[] = [
     'The resource panel right after “Put every other tab to sleep”: 18 tabs put to sleep, their icons faded, memory lower'
   )),
   // The demonstration turns archiving off (demo.ts); the row shows the default of the application.
-  setting('fn-auto-archive', 'auto-archive', t('Archiver les onglets du jour inactifs', 'Archive inactive tabs of the day'), 'tabs', 'autoArchiveHours', { label: t('Archiver les onglets du jour inactifs', 'Archive inactive Today tabs'), patch: { autoArchiveHours: 12 }, why: background }),
+  setting('fn-auto-archive', 'auto-archive', t('Archiver les onglets d’Aujourd’hui inactifs', 'Archive inactive tabs of the day'), 'tabs', 'autoArchiveHours', { label: t('Archiver les onglets d’Aujourd’hui inactifs', 'Archive inactive Today tabs'), patch: { autoArchiveHours: 12 }, why: background }),
   // At the foot of the image, the rows of the split view above it: under it comes the group of the extension tab groups, whose row names the API of
   // the extensions by its name in code, which the site does not show.
   setting('fn-auto-pip', 'auto-pip', t('Image dans l’image en quittant un onglet vidéo', 'Picture in Picture when leaving a video tab'), 'tabs', 'autoPictureInPicture', { fold: true, why: needsMedia, place: 'bottom' }),

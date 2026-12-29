@@ -90,7 +90,7 @@ describe('the texts of the command bar', () => {
 })
 
 describe('the lines of the space and of Today', () => {
-  it('shows the key of « Tout archiver », in the list the bar opens with and when it is typed', () => {
+  it('shows the key of « Fermer les onglets d’Aujourd’hui », in the list the bar opens with and when it is typed', () => {
     for (const query of ['', 'tout archiver']) expect(detailOf(withTab(), query, 'clear-today'), query).toBe('⇧⌘K')
     expect(detailOf(bound(withTab(), { clearToday: 'CmdOrCtrl+Alt+K' }), 'tout archiver', 'clear-today')).toBe('⌥⌘K')
   })

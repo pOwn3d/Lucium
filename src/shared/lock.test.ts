@@ -170,17 +170,17 @@ describe('cleanLockedSpaces and lockPhraseProblem', () => {
     expect(lockPhraseProblem('river lamp stone'.slice(0, LOCK_PHRASE_MIN))).toBeNull()
     expect(lockPhraseProblem('日本語中文漢字한국어ไทย')).toBeNull()
     expect(lockPhraseProblem('river lamp '.padEnd(LOCK_PHRASE_MAX, 'stone and water '))).toBeNull()
-    for (const bad of ['', 'court', 'x'.repeat(LOCK_PHRASE_MIN - 1), 'x'.repeat(LOCK_PHRASE_MAX + 1), 42, null, undefined]) expect(lockPhraseProblem(bad), String(bad)).toMatch(/phrase/i)
+    for (const bad of ['', 'court', 'x'.repeat(LOCK_PHRASE_MIN - 1), 'x'.repeat(LOCK_PHRASE_MAX + 1), 42, null, undefined]) expect(lockPhraseProblem(bad), String(bad)).toMatch(/code/i)
   })
 
   it('counts what the user typed, not the units of its encoding: four emoji or four accented letters are four characters', () => {
     // Each of these is eight UTF-16 units but four characters once composed: counted by `.length` they would pass the minimum.
-    const short = frenchSpaces(`La phrase du verrou doit faire au moins ${LOCK_PHRASE_MIN} caractères.`)
+    const short = frenchSpaces(`Le code de verrouillage doit faire au moins ${LOCK_PHRASE_MIN} caractères.`)
     expect(lockPhraseProblem('🔒🔑🔐🔏')).toBe(short)
     expect(lockPhraseProblem('e\u0301'.repeat(4))).toBe(short)
-    expect(lockPhraseProblem('x'.repeat(LOCK_PHRASE_MAX + 1))).toBe(frenchSpaces('La phrase du verrou est trop longue.'))
-    expect(lockPhraseProblem(42)).toBe(frenchSpaces('La phrase du verrou est invalide.'))
-    expect(lockPhraseProblem('motdepasse123')).toMatch(/trop courante/)
+    expect(lockPhraseProblem('x'.repeat(LOCK_PHRASE_MAX + 1))).toBe(frenchSpaces('Le code de verrouillage est trop long.'))
+    expect(lockPhraseProblem(42)).toBe(frenchSpaces('Le code de verrouillage n’est pas valide.'))
+    expect(lockPhraseProblem('motdepasse123')).toMatch(/trop courant/)
   })
 })
 

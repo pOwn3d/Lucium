@@ -530,19 +530,19 @@ async function smokePane(ctx: SmokeContext, check: Check, set: (patch: Partial<S
   check('Vie privée et sécurité is shown', await show('protection'), JSON.stringify(await current()))
   const lockRow = await run<{ switches: number; button: boolean } | null>(
     wc,
-    `(() => { const group = document.querySelector('.pref-section#lock'); const row = group?.querySelector('.pref-row[data-setting~="lockEnabled"]'); return row ? { switches: group.querySelectorAll('input[role=switch]').length, button: [...row.querySelectorAll('button')].some((b) => b.textContent.trim() === 'Choisir une phrase…') } : null })()`
+    `(() => { const group = document.querySelector('.pref-section#lock'); const row = group?.querySelector('.pref-row[data-setting~="lockEnabled"]'); return row ? { switches: group.querySelectorAll('input[role=switch]').length, button: [...row.querySelectorAll('button')].some((b) => b.textContent.trim() === 'Choisir un code de verrouillage…') } : null })()`
   )
   check('the lock has its row in the group “Verrouillage”, with a button that asks for a phrase and no switch', lockRow?.switches === 0 && lockRow.button === true, JSON.stringify(lockRow))
   const pressIn = (scope: string, text: string) => run<boolean>(wc, `(() => { const b = [...document.querySelectorAll(${JSON.stringify(`${scope} button`)})].find((x) => x.textContent.trim() === ${JSON.stringify(text)}); if (!b || b.disabled) return false; b.click(); return true })()`)
   // The phrase is asked by a sheet of its own (§ 12.2), next to the group and not inside it.
   const phraseSheet = '[data-sheet="lock-phrase"]'
-  const asksPhrase = `[...document.querySelectorAll('${phraseSheet} label')].some((l) => l.textContent === 'Nouvelle phrase' && l.control?.type === 'password')`
-  const asked = (await pressIn('.pref-section#lock', 'Choisir une phrase…')) && (await waitFor(() => run<boolean>(wc, asksPhrase), 3000))
+  const asksPhrase = `[...document.querySelectorAll('${phraseSheet} label')].some((l) => l.textContent === 'Nouveau code de verrouillage' && l.control?.type === 'password')`
+  const asked = (await pressIn('.pref-section#lock', 'Choisir un code de verrouillage…')) && (await waitFor(() => run<boolean>(wc, asksPhrase), 3000))
   // The witness: what the click sent, it sent while it ran; a question asked after it on the same channel is answered once the main process has handled it.
   await run(wc, 'window.lucium.getSnapshot().then(() => 0)')
   check('…a click on it asks for the phrase and changes nothing by itself', asked && settings().lockEnabled === lockBefore)
   await pressIn(phraseSheet, 'Annuler')
-  check('…and “Annuler” puts the button back', await waitFor(() => run<boolean>(wc, `!document.querySelector('${phraseSheet}') && [...document.querySelectorAll('.pref-section#lock button')].some((b) => b.textContent.trim() === 'Choisir une phrase…')`), 3000))
+  check('…and “Annuler” puts the button back', await waitFor(() => run<boolean>(wc, `!document.querySelector('${phraseSheet}') && [...document.querySelectorAll('.pref-section#lock button')].some((b) => b.textContent.trim() === 'Choisir un code de verrouillage…')`), 3000))
 
   // Each control writes the setting of its feature. The sleep is a preset (PresetSettings.tsx): a group of radio buttons named as the feature, one
   // button per level, at the top of its group.

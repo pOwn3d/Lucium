@@ -34,7 +34,7 @@ describe('the permissions of a site in the site panel', () => {
     expect(dropDowns(html)).toHaveLength(3)
     expect(html).toContain('Caméra et micro')
     expect(html).toContain('Autorisé')
-    expect(html).toContain('Refusé')
+    expect(html).toContain('Bloqué')
     expect(html.match(/<span class="lu-menu-label">Demander<\/span>/g)).toHaveLength(2)
     const camera = dropDown(html, 'Réponse pour ce site\u00a0: Caméra et micro')
     expect(camera?.options.map(({ value, label, selected }) => [value, label, selected])).toEqual([

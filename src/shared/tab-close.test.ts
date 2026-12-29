@@ -60,6 +60,6 @@ describe('menuCloseAction', () => {
 describe('the card of a hovered tab', () => {
   it('closes through the same rule as the menu of the tab: it runs that entry', () => {
     const source = readFileSync(fileURLToPath(new URL('../main/shell/context-menu-tab.ts', import.meta.url)), 'utf8')
-    expect(source).toContain("forCard('close', firstLevel(entry('close', { label: t('ctx.fermer-l-onglet'), click: act(menuCloseAction(tab)) })))")
+    expect(source).toContain("forCard('close', firstLevel(entry('close', { label: t('ctx.fermer-l-onglet'), ...key('closeTab'), click: act(menuCloseAction(tab)) })))")
   })
 })

@@ -279,7 +279,7 @@ describe('the band of the call mini window', () => {
 })
 
 describe('the shortcuts of the menus pressed in the mini window', () => {
-  it('keeps ⌘R from the menus without ending the window, and closes on the shortcut given to « Archiver l’onglet »', () => {
+  it('keeps ⌘R from the menus without ending the window, and closes on the shortcut given to « Fermer l’onglet »', () => {
     const w = world({ bindings: { closeTab: 'CmdOrCtrl+E' } })
     const { page, press } = fakePage()
     w.call.open(w.owner, 'tab', page as never)

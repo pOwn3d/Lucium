@@ -425,6 +425,8 @@ export abstract class BrowserBase {
   protected followedFullscreen = false
   protected runtime: RuntimeState = { tabs: {}, canGoBack: false, canGoForward: false }
   protected downloads: DownloadInfo[] = []
+  /** The notice of a closed tab was shown in this session (browser-actions.ts): it is not repeated at each ⌘W. Public for the engine checks, which ask for it again. */
+  closeNoticeShown = false
   /** The files opened without keeping that were already handed to their application: a download reports its end once, but the guard is cheap. */
   protected readonly openedTemporary = new Set<string>()
   /** The rows the user removed while their download was alive (an interrupted one that is cancelled for it): the last word of such a download does not bring the row back. */

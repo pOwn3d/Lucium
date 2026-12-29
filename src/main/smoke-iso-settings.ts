@@ -519,7 +519,7 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     const details = await evaluate<string[]>(wc, `[...document.querySelectorAll('.profile-details .pref-section h3 .pref-title')].map((t) => t.textContent.trim())`)
     check('the settings of the profile picked, then its data', JSON.stringify(details) === JSON.stringify([frenchSpaces('Réglages du profil « Profil par défaut »'), 'Données de ce profil']), details.join('|'))
     const labels = (await labelsOf(wc, '.profile-details')).join('|')
-    const order = ['Moteur de recherche', 'Suggestions du moteur pendant la frappe', 'Archiver les onglets du jour inactifs', 'Dossier de téléchargement', 'Effacer les données de navigation', 'Effacer les données des profils inutilisés']
+    const order = ['Moteur de recherche', 'Suggestions du moteur pendant la frappe', 'Archiver les onglets d’Aujourd’hui inactifs', 'Dossier de téléchargement', 'Effacer les données de navigation', 'Effacer les données des profils inutilisés']
     const where = order.map((t) => labels.indexOf(t))
     check('the rows are there in this order: search engine, suggestions, archiving, downloads, clearing', where.every((p, i) => p >= 0 && (i === 0 || p > where[i - 1]!)), labels.slice(0, 400))
 
@@ -538,8 +538,8 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     check('…and the engine menu says “Personnalisé”', (await evaluate<string | null>(wc, dropDownValueOf('.profile-details [role="combobox"][aria-label="Moteur de recherche"]'))) === '__custom__')
     await pressKey(wc, 'Escape')
     await waitFor(async () => (await count(wc, '.dialog')) === 0, 3000)
-    await chooseIn(wc, '.profile-details [role="combobox"][aria-label="Archiver les onglets du jour inactifs"]', '24')
-    check('“Archiver les onglets du jour inactifs” changes the delay', await waitFor(() => settings().autoArchiveHours === 24, 3000), String(settings().autoArchiveHours))
+    await chooseIn(wc, '.profile-details [role="combobox"][aria-label="Archiver les onglets d’Aujourd’hui inactifs"]', '24')
+    check('“Archiver les onglets d’Aujourd’hui inactifs” changes the delay', await waitFor(() => settings().autoArchiveHours === 24, 3000), String(settings().autoArchiveHours))
     const notice = '.profile-details .pref-message[role="status"]'
     check('and says what it does', (await waitFor(async () => (await textOf(wc, notice)).includes('après 1 jour'), 3000)), await textOf(wc, notice))
     patch({ autoArchiveHours: 12 })

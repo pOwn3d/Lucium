@@ -218,7 +218,7 @@ const FILE_CHOOSER = 'le sélecteur de fichiers est répondu dans le processus p
 export const SHOTS: readonly Shot[] = [
   {
     id: 'main-window',
-    description: 'Fenêtre principale : l’espace Travail avec ses favoris, ses onglets épinglés, ses dossiers et ses onglets du jour, le carnet de notes à l’écran.',
+    description: 'Fenêtre principale : l’espace Travail avec ses favoris, ses onglets épinglés, ses dossiers et ses onglets d’Aujourd’hui, le carnet de notes à l’écran.',
     session: 'demo',
     window: 'main',
     size: MAIN_SIZE,

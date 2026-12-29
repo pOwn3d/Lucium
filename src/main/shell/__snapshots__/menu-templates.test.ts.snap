@@ -61,7 +61,7 @@ exports[`the context menus of the sidebar, as built > of a folder and of a live 
 - label="Personnaliser" type="header"
 - label="Renommer…" icon=rename(template) click
 - enabled=true label="Changer l’icône…" icon=icon(template) click
-- label="Archiver et fermer" type="header"
+- label="Fermer" type="header"
 - label="Archiver le dossier" icon=archive(template) click
 - label="Supprimer le dossier…" icon=red:trash click
 - label="Plus" icon=grid(template)
@@ -85,7 +85,7 @@ exports[`the context menus of the sidebar, as built > of a folder and of a live 
 - label="Personnaliser" type="header"
 - label="Renommer…" icon=rename(template) click
 - enabled=true label="Changer l’icône…" icon=icon(template) click
-- label="Archiver et fermer" type="header"
+- label="Fermer" type="header"
 - label="Archiver le dossier" icon=archive(template) click
 - label="Supprimer le dossier…" icon=red:trash click
 - label="Plus" icon=grid(template)
@@ -106,7 +106,7 @@ exports[`the context menus of the sidebar, as built > of a folder and of a live 
 - label="Personnaliser" type="header"
 - label="Renommer…" icon=rename(template) click
 - enabled=false label="Changer l’icône…" icon=icon(template) click
-- label="Archiver et fermer" type="header"
+- label="Fermer" type="header"
 - label="Archiver le dossier" icon=archive(template) click
 - label="Supprimer le dossier…" icon=red:trash click
 - label="Plus" icon=grid(template)
@@ -143,8 +143,8 @@ exports[`the context menus of the sidebar, as built > of a space: on screen with
 - enabled=true label="Nouveau dossier" icon=folder(template) click
 - label="Nouvel espace…" icon=space(template) click
 - label="Gérer les espaces…" icon=grid(template) click
-- label="Archiver et fermer" type="header"
-- accelerator="CmdOrCtrl+Shift+K" label="Tout archiver" registerAccelerator=false icon=broom(template) click
+- label="Fermer" type="header"
+- accelerator="CmdOrCtrl+Shift+K" label="Fermer les onglets d’Aujourd’hui" registerAccelerator=false icon=broom(template) click
 - label="Plus" icon=grid(template)
   - label="Copier le thème" icon=copy(template) click
   - enabled=true label="Coller le thème" icon=import(template) click
@@ -185,8 +185,8 @@ exports[`the context menus of the sidebar, as built > of a space: on screen with
   - checked=false label="À gauche" type="checkbox" click
   - checked=true label="À droite" type="checkbox" click
   - checked=false label="Comme les nouvelles fenêtres" type="checkbox" click
-- label="Archiver et fermer" type="header"
-- accelerator="CmdOrCtrl+Shift+K" label="Tout archiver" registerAccelerator=false icon=broom(template) click
+- label="Fermer" type="header"
+- accelerator="CmdOrCtrl+Shift+K" label="Fermer les onglets d’Aujourd’hui" registerAccelerator=false icon=broom(template) click
 - label="Plus" icon=grid(template)
   - label="Copier le thème" icon=copy(template) click
   - enabled=false label="Coller le thème" icon=import(template) click
@@ -221,8 +221,8 @@ exports[`the context menus of the sidebar, as built > of a space: on screen with
 - enabled=false label="Nouveau dossier" toolTip="Cet espace est verrouillé : déverrouillez-le d’abord." icon=folder(template) click
 - label="Nouvel espace…" icon=space(template) click
 - label="Gérer les espaces…" icon=grid(template) click
-- label="Archiver et fermer" type="header"
-- label="Tout archiver" icon=broom(template) click
+- label="Fermer" type="header"
+- label="Fermer les onglets d’Aujourd’hui" icon=broom(template) click
 - label="Plus" icon=grid(template)
   - label="Copier le thème" icon=copy(template) click
   - enabled=false label="Coller le thème" toolTip="Cet espace est verrouillé : déverrouillez-le d’abord." icon=import(template) click
@@ -273,12 +273,10 @@ exports[`the context menus of the sidebar, as built > of a tab in a private wind
 - label="Personnaliser" type="header"
 - label="Couper le son" icon=mute(template) click
 - label="Renommer…" icon=rename(template) click
-- label="Archiver et fermer" type="header"
-- accelerator="CmdOrCtrl+W" label="Archiver l’onglet" registerAccelerator=false icon=archive(template) click
-- label="Fermer l’onglet" icon=close(template) click
+- label="Fermer" type="header"
+- accelerator="CmdOrCtrl+W" label="Fermer l’onglet" registerAccelerator=false icon=close(template) click
+- label="Fermer les autres onglets d’Aujourd’hui" icon=red:close click
 - label="Plus" icon=grid(template)
-  - label="Fermer les autres onglets du jour" icon=red:close click
-  - type="separator"
   - label="Mettre en veille" icon=sleep(template)
     - enabled=false label="Mettre en veille" icon=sleep(template) click
     - enabled=false label="Geler (garde la page en mémoire)" icon=freeze(template) click
@@ -307,10 +305,10 @@ exports[`the context menus of the sidebar, as built > of a tab in a private wind
   - accelerator="CmdOrCtrl+Alt+Shift+Up" enabled=false label="Déplacer vers le haut" registerAccelerator=false icon=up(template) click
   - accelerator="CmdOrCtrl+Alt+Shift+Down" enabled=true label="Déplacer vers le bas" registerAccelerator=false icon=down(template) click
   - type="separator"
-  - label="Archiver" icon=archive(template)
-    - enabled=true label="Archiver les onglets en dessous" icon=archive(template) click
-    - label="Archiver les autres onglets" icon=archive(template) click
-    - label="Archiver l’onglet et ses onglets enfants" icon=archive(template) click"
+  - label="Fermer plusieurs onglets" icon=archive(template)
+    - enabled=true label="Fermer les onglets en dessous" icon=archive(template) click
+    - label="Fermer les autres onglets" icon=archive(template) click
+    - label="Fermer l’onglet et ses onglets enfants" icon=archive(template) click"
 `;
 
 exports[`the context menus of the sidebar, as built > of a tab in a private window, and with every optional setting off 2`] = `
@@ -331,12 +329,10 @@ exports[`the context menus of the sidebar, as built > of a tab in a private wind
 - label="Personnaliser" type="header"
 - label="Couper le son" icon=mute(template) click
 - label="Renommer…" icon=rename(template) click
-- label="Archiver et fermer" type="header"
-- accelerator="CmdOrCtrl+W" label="Archiver l’onglet" registerAccelerator=false icon=archive(template) click
-- label="Fermer l’onglet" icon=close(template) click
+- label="Fermer" type="header"
+- accelerator="CmdOrCtrl+W" label="Fermer l’onglet" registerAccelerator=false icon=close(template) click
+- label="Fermer les autres onglets d’Aujourd’hui" icon=red:close click
 - label="Plus" icon=grid(template)
-  - label="Fermer les autres onglets du jour" icon=red:close click
-  - type="separator"
   - label="Mettre en veille" icon=sleep(template)
     - enabled=false label="Mettre en veille" icon=sleep(template) click
     - enabled=false label="Geler (garde la page en mémoire)" icon=freeze(template) click
@@ -377,9 +373,9 @@ exports[`the context menus of the sidebar, as built > of a tab in a private wind
   - accelerator="CmdOrCtrl+Alt+Shift+Up" enabled=false label="Déplacer vers le haut" registerAccelerator=false icon=up(template) click
   - accelerator="CmdOrCtrl+Alt+Shift+Down" enabled=true label="Déplacer vers le bas" registerAccelerator=false icon=down(template) click
   - type="separator"
-  - label="Archiver" icon=archive(template)
-    - enabled=true label="Archiver les onglets en dessous" icon=archive(template) click
-    - label="Archiver les autres onglets" icon=archive(template) click
+  - label="Fermer plusieurs onglets" icon=archive(template)
+    - enabled=true label="Fermer les onglets en dessous" icon=archive(template) click
+    - label="Fermer les autres onglets" icon=archive(template) click
   - checked=false label="Effacer les données du site à la fermeture" type="checkbox" click"
 `;
 
@@ -401,12 +397,10 @@ exports[`the context menus of the sidebar, as built > of a tab: on screen with a
 - label="Personnaliser" type="header"
 - label="Couper le son" icon=mute(template) click
 - label="Renommer…" icon=rename(template) click
-- label="Archiver et fermer" type="header"
-- accelerator="CmdOrCtrl+W" label="Archiver l’onglet" registerAccelerator=false icon=archive(template) click
-- label="Fermer l’onglet" icon=close(template) click
+- label="Fermer" type="header"
+- accelerator="CmdOrCtrl+W" label="Fermer l’onglet" registerAccelerator=false icon=close(template) click
+- label="Fermer les autres onglets d’Aujourd’hui" icon=red:close click
 - label="Plus" icon=grid(template)
-  - label="Fermer les autres onglets du jour" icon=red:close click
-  - type="separator"
   - label="Mettre en veille" icon=sleep(template)
     - enabled=false label="Mettre en veille" icon=sleep(template) click
     - enabled=false label="Geler (garde la page en mémoire)" icon=freeze(template) click
@@ -458,10 +452,10 @@ exports[`the context menus of the sidebar, as built > of a tab: on screen with a
   - accelerator="CmdOrCtrl+Alt+Shift+Up" enabled=false label="Déplacer vers le haut" registerAccelerator=false icon=up(template) click
   - accelerator="CmdOrCtrl+Alt+Shift+Down" enabled=true label="Déplacer vers le bas" registerAccelerator=false icon=down(template) click
   - type="separator"
-  - label="Archiver" icon=archive(template)
-    - enabled=true label="Archiver les onglets en dessous" icon=archive(template) click
-    - label="Archiver les autres onglets" icon=archive(template) click
-    - label="Archiver l’onglet et ses onglets enfants" icon=archive(template) click
+  - label="Fermer plusieurs onglets" icon=archive(template)
+    - enabled=true label="Fermer les onglets en dessous" icon=archive(template) click
+    - label="Fermer les autres onglets" icon=archive(template) click
+    - label="Fermer l’onglet et ses onglets enfants" icon=archive(template) click
   - checked=false label="Effacer les données du site à la fermeture" type="checkbox" click"
 `;
 
@@ -482,9 +476,8 @@ exports[`the context menus of the sidebar, as built > of a tab: on screen with a
 - type="separator"
 - label="Renommer…" icon=rename(template) click
 - type="separator"
-- label="Archiver l’onglet" icon=archive(template) click
 - label="Fermer l’onglet" icon=close(template) click
-- label="Fermer les autres onglets du jour" icon=red:close click
+- label="Fermer les autres onglets d’Aujourd’hui" icon=red:close click
 - label="Plus" icon=grid(template)
   - label="Mettre en veille" icon=sleep(template)
     - enabled=false label="Mettre en veille" icon=sleep(template) click
@@ -537,10 +530,10 @@ exports[`the context menus of the sidebar, as built > of a tab: on screen with a
   - enabled=false label="Déplacer vers le haut" icon=up(template) click
   - enabled=true label="Déplacer vers le bas" icon=down(template) click
   - type="separator"
-  - label="Archiver" icon=archive(template)
-    - enabled=true label="Archiver les onglets en dessous" icon=archive(template) click
-    - label="Archiver les onglets au-dessus" icon=archive(template) click
-    - label="Archiver les autres onglets" icon=archive(template) click
+  - label="Fermer plusieurs onglets" icon=archive(template)
+    - enabled=true label="Fermer les onglets en dessous" icon=archive(template) click
+    - label="Fermer les onglets au-dessus" icon=archive(template) click
+    - label="Fermer les autres onglets" icon=archive(template) click
   - checked=false label="Effacer les données du site à la fermeture" type="checkbox" click"
 `;
 
@@ -562,7 +555,7 @@ exports[`the context menus of the sidebar, as built > of a tab: on screen with a
   - label="🎨 Autre" click
 - label="Personnaliser" type="header"
 - label="Renommer…" icon=rename(template) click
-- label="Archiver et fermer" type="header"
+- label="Fermer" type="header"
 - label="Fermer l’onglet" icon=close(template) click
 - label="Plus" icon=grid(template)
   - label="Mettre en veille" icon=sleep(template)
@@ -642,13 +635,12 @@ exports[`the context menus of the sidebar, as built > of a tab: on screen with a
   - label="🎨 Autre" click
 - label="Personnaliser" type="header"
 - label="Renommer…" icon=rename(template) click
-- label="Archiver et fermer" type="header"
-- label="Archiver l’onglet" icon=archive(template) click
+- label="Fermer" type="header"
 - label="Fermer l’onglet" icon=close(template) click
+- label="Fermer les autres onglets d’Aujourd’hui" icon=red:close click
 - label="Plus" icon=grid(template)
   - enabled=true label="Ajouter une vue scindée" icon=split(template) click
   - label="Dupliquer" icon=dup(template) click
-  - label="Fermer les autres onglets du jour" icon=red:close click
   - type="separator"
   - label="Mettre en veille" icon=sleep(template)
     - enabled=true label="Mettre en veille" icon=sleep(template) click
@@ -700,10 +692,10 @@ exports[`the context menus of the sidebar, as built > of a tab: on screen with a
   - enabled=true label="Déplacer vers le haut" icon=up(template) click
   - enabled=true label="Déplacer vers le bas" icon=down(template) click
   - type="separator"
-  - label="Archiver" icon=archive(template)
-    - enabled=true label="Archiver les onglets en dessous" icon=archive(template) click
-    - label="Archiver les onglets au-dessus" icon=archive(template) click
-    - label="Archiver les autres onglets" icon=archive(template) click
+  - label="Fermer plusieurs onglets" icon=archive(template)
+    - enabled=true label="Fermer les onglets en dessous" icon=archive(template) click
+    - label="Fermer les onglets au-dessus" icon=archive(template) click
+    - label="Fermer les autres onglets" icon=archive(template) click
   - checked=false label="Effacer les données du site à la fermeture" type="checkbox" click"
 `;
 
@@ -715,8 +707,7 @@ exports[`the context menus of the sidebar, as built > of a tab: on screen with a
 - label="Épingler 2 onglets" icon=pin(template) click
 - label="Déplacer vers l’espace" icon=move(template)
   - label="🎨 Autre" click
-- label="Archiver et fermer" type="header"
-- enabled=true label="Archiver 2 onglets" icon=archive(template) click
+- label="Fermer" type="header"
 - label="Fermer 2 onglets" icon=close(template) click"
 `;
 
@@ -831,7 +822,7 @@ exports[`the menu bar, as built > for a first launch: one space, no tab, every o
   - type="separator"
   - accelerator=undefined enabled=true label="Nouveau profil…" click
   - type="separator"
-  - accelerator="CmdOrCtrl+W" enabled=false label="Archiver l’onglet" click
+  - accelerator="CmdOrCtrl+W" enabled=false label="Fermer l’onglet" click
   - accelerator="CmdOrCtrl+Shift+W" label="Fermer la fenêtre" click
 - label="Édition"
   - accelerator="CmdOrCtrl+Z" label="Annuler" click
@@ -919,9 +910,9 @@ exports[`the menu bar, as built > for a first launch: one space, no tab, every o
     - type="separator"
     - checked=false enabled=false label="Seulement si l’onglet est visible" type="checkbox" click
   - label="Plus d’actualisation"
-    - accelerator="CmdOrCtrl+Alt+R" enabled=false label="Vider le cache et actualiser" click
+    - accelerator="CmdOrCtrl+Alt+R" enabled=false label="Vider le cache du site et actualiser" click
     - accelerator=undefined enabled=false label="Effacer les cookies et actualiser" click
-    - accelerator=undefined enabled=false label="Effacer le cache et actualiser" click
+    - accelerator=undefined enabled=false label="Vider tout le cache et actualiser" click
     - accelerator="CmdOrCtrl+;" enabled=false label="Arrêter le chargement" click
   - type="separator"
   - label="Vue scindée"
@@ -1003,7 +994,7 @@ exports[`the menu bar, as built > for a first launch: one space, no tab, every o
     - accelerator="CmdOrCtrl+8" label="Aller à l’élément 8 de la barre latérale" click
     - accelerator="CmdOrCtrl+9" label="Aller à l’élément 9 de la barre latérale" click
   - type="separator"
-  - accelerator="CmdOrCtrl+Shift+K" label="Tout archiver" click
+  - accelerator="CmdOrCtrl+Shift+K" label="Fermer les onglets d’Aujourd’hui" click
   - accelerator=undefined enabled=true label="Réinitialiser tous les onglets épinglés de cet espace" click
 - label="Page"
   - accelerator=undefined enabled=false label="Partager…" click
@@ -1044,7 +1035,7 @@ exports[`the menu bar, as built > for a first launch: one space, no tab, every o
   - accelerator="CmdOrCtrl+Y" enabled=true label="Afficher l’historique" click
   - accelerator="CmdOrCtrl+Alt+A" enabled=true label="Afficher l’archive…" click
   - accelerator="CmdOrCtrl+Shift+J" label="Afficher les téléchargements" click
-  - enabled=true label="Bibliothèque de fichiers" click
+  - enabled=true label="Fichiers" click
   - accelerator=undefined enabled=true label="Liste de lecture…" click
   - enabled=true label="Rappels d’onglets" visible=true
     - enabled=false label="Aucun rappel en attente"
@@ -1152,10 +1143,10 @@ exports[`the menu bar, as built > for a main window put away, with the space on 
   - type="separator"
   - accelerator=undefined enabled=true label="Nouveau profil…" click(brings back)
   - type="separator"
-  - accelerator="CmdOrCtrl+W" enabled=false label="Archiver l’onglet" click(brings back)
+  - accelerator="CmdOrCtrl+W" enabled=false label="Fermer l’onglet" click(brings back)
   - accelerator="CmdOrCtrl+Shift+W" label="Fermer la fenêtre" click
 - label="Édition"
-  - accelerator="CmdOrCtrl+Z" label="Annuler l’archivage de l’onglet" click(brings back)
+  - accelerator="CmdOrCtrl+Z" label="Annuler la fermeture de l’onglet" click(brings back)
   - label="Rétablir" role="redo"
   - type="separator"
   - label="Couper" role="cut"
@@ -1240,9 +1231,9 @@ exports[`the menu bar, as built > for a main window put away, with the space on 
     - type="separator"
     - checked=false enabled=false label="Seulement si l’onglet est visible" type="checkbox" click(brings back)
   - label="Plus d’actualisation"
-    - accelerator="CmdOrCtrl+Alt+R" enabled=false label="Vider le cache et actualiser" click(brings back)
+    - accelerator="CmdOrCtrl+Alt+R" enabled=false label="Vider le cache du site et actualiser" click(brings back)
     - accelerator=undefined enabled=false label="Effacer les cookies et actualiser" click(brings back)
-    - accelerator=undefined enabled=false label="Effacer le cache et actualiser" click(brings back)
+    - accelerator=undefined enabled=false label="Vider tout le cache et actualiser" click(brings back)
     - accelerator="CmdOrCtrl+;" enabled=true label="Arrêter le chargement" click(brings back)
   - type="separator"
   - label="Vue scindée"
@@ -1339,7 +1330,7 @@ exports[`the menu bar, as built > for a main window put away, with the space on 
     - accelerator="CmdOrCtrl+8" label="Aller à l’élément 8 de la barre latérale" click(brings back)
     - accelerator="CmdOrCtrl+9" label="Aller à l’élément 9 de la barre latérale" click(brings back)
   - type="separator"
-  - accelerator="CmdOrCtrl+Shift+K" label="Tout archiver" click(brings back)
+  - accelerator="CmdOrCtrl+Shift+K" label="Fermer les onglets d’Aujourd’hui" click(brings back)
   - accelerator=undefined enabled=true label="Réinitialiser tous les onglets épinglés de cet espace" click(brings back)
 - label="Page"
   - accelerator=undefined enabled=true label="Partager…" click(brings back)
@@ -1387,7 +1378,7 @@ exports[`the menu bar, as built > for a main window put away, with the space on 
   - accelerator="CmdOrCtrl+Y" enabled=true label="Afficher l’historique" click(brings back)
   - accelerator="CmdOrCtrl+Alt+A" enabled=true label="Afficher l’archive…" click(brings back)
   - accelerator="CmdOrCtrl+Shift+J" label="Afficher les téléchargements" click(brings back)
-  - enabled=true label="Bibliothèque de fichiers" click(brings back)
+  - enabled=true label="Fichiers" click(brings back)
   - accelerator=undefined enabled=true label="Liste de lecture…" click(brings back)
   - enabled=true label="Rappels d’onglets" visible=true
     - enabled=false label="Aucun rappel en attente"
@@ -1504,10 +1495,10 @@ exports[`the menu bar, as built > in a private window 1`] = `
   - type="separator"
   - accelerator=undefined enabled=false label="Nouveau profil…" click
   - type="separator"
-  - accelerator="CmdOrCtrl+W" enabled=true label="Archiver l’onglet" click
+  - accelerator="CmdOrCtrl+W" enabled=true label="Fermer l’onglet" click
   - accelerator="CmdOrCtrl+Shift+W" label="Fermer la fenêtre" click
 - label="Édition"
-  - accelerator="CmdOrCtrl+Z" label="Annuler l’archivage de l’onglet" click
+  - accelerator="CmdOrCtrl+Z" label="Annuler la fermeture de l’onglet" click
   - label="Rétablir" role="redo"
   - type="separator"
   - label="Couper" role="cut"
@@ -1592,9 +1583,9 @@ exports[`the menu bar, as built > in a private window 1`] = `
     - type="separator"
     - checked=false enabled=true label="Seulement si l’onglet est visible" type="checkbox" click
   - label="Plus d’actualisation"
-    - accelerator="CmdOrCtrl+Alt+R" enabled=true label="Vider le cache et actualiser" click
+    - accelerator="CmdOrCtrl+Alt+R" enabled=true label="Vider le cache du site et actualiser" click
     - accelerator=undefined enabled=true label="Effacer les cookies et actualiser" click
-    - accelerator=undefined enabled=true label="Effacer le cache et actualiser" click
+    - accelerator=undefined enabled=true label="Vider tout le cache et actualiser" click
     - accelerator="CmdOrCtrl+;" enabled=true label="Arrêter le chargement" click
   - type="separator"
   - label="Vue scindée"
@@ -1681,7 +1672,7 @@ exports[`the menu bar, as built > in a private window 1`] = `
     - accelerator="CmdOrCtrl+8" label="Aller à l’élément 8 de la barre latérale" click
     - accelerator="CmdOrCtrl+9" label="Aller à l’élément 9 de la barre latérale" click
   - type="separator"
-  - accelerator="CmdOrCtrl+Shift+K" label="Tout archiver" click
+  - accelerator="CmdOrCtrl+Shift+K" label="Fermer les onglets d’Aujourd’hui" click
   - accelerator=undefined enabled=false label="Réinitialiser tous les onglets épinglés de cet espace" click
 - label="Page"
   - accelerator=undefined enabled=true label="Partager…" click
@@ -1728,7 +1719,7 @@ exports[`the menu bar, as built > in a private window 1`] = `
   - accelerator="CmdOrCtrl+Y" enabled=false label="Afficher l’historique" click
   - accelerator="CmdOrCtrl+Alt+A" enabled=false label="Afficher l’archive…" click
   - accelerator="CmdOrCtrl+Shift+J" label="Afficher les téléchargements" click
-  - enabled=false label="Bibliothèque de fichiers" click
+  - enabled=false label="Fichiers" click
   - accelerator=undefined enabled=false label="Liste de lecture…" click
   - enabled=false label="Rappels d’onglets" visible=false
     - enabled=false label="Aucun rappel en attente"
@@ -1845,10 +1836,10 @@ exports[`the menu bar, as built > with every optional entry, a Today tab on scre
   - type="separator"
   - accelerator=undefined enabled=true label="Nouveau profil…" click
   - type="separator"
-  - accelerator="CmdOrCtrl+W" enabled=true label="Archiver l’onglet" click
+  - accelerator="CmdOrCtrl+W" enabled=true label="Fermer l’onglet" click
   - accelerator="CmdOrCtrl+Shift+W" label="Fermer la fenêtre" click
 - label="Édition"
-  - accelerator="CmdOrCtrl+Z" label="Annuler l’archivage de l’onglet" click
+  - accelerator="CmdOrCtrl+Z" label="Annuler la fermeture de l’onglet" click
   - label="Rétablir" role="redo"
   - type="separator"
   - label="Couper" role="cut"
@@ -1933,9 +1924,9 @@ exports[`the menu bar, as built > with every optional entry, a Today tab on scre
     - type="separator"
     - checked=false enabled=true label="Seulement si l’onglet est visible" type="checkbox" click
   - label="Plus d’actualisation"
-    - accelerator="CmdOrCtrl+Alt+R" enabled=true label="Vider le cache et actualiser" click
+    - accelerator="CmdOrCtrl+Alt+R" enabled=true label="Vider le cache du site et actualiser" click
     - accelerator=undefined enabled=true label="Effacer les cookies et actualiser" click
-    - accelerator=undefined enabled=true label="Effacer le cache et actualiser" click
+    - accelerator=undefined enabled=true label="Vider tout le cache et actualiser" click
     - accelerator="CmdOrCtrl+;" enabled=true label="Arrêter le chargement" click
   - type="separator"
   - label="Vue scindée"
@@ -2032,7 +2023,7 @@ exports[`the menu bar, as built > with every optional entry, a Today tab on scre
     - accelerator="CmdOrCtrl+8" label="Aller à l’élément 8 de la barre latérale" click
     - accelerator="CmdOrCtrl+9" label="Aller à l’élément 9 de la barre latérale" click
   - type="separator"
-  - accelerator="CmdOrCtrl+Shift+K" label="Tout archiver" click
+  - accelerator="CmdOrCtrl+Shift+K" label="Fermer les onglets d’Aujourd’hui" click
   - accelerator=undefined enabled=true label="Réinitialiser tous les onglets épinglés de cet espace" click
 - label="Page"
   - accelerator=undefined enabled=true label="Partager…" click
@@ -2083,7 +2074,7 @@ exports[`the menu bar, as built > with every optional entry, a Today tab on scre
   - accelerator="CmdOrCtrl+Y" enabled=true label="Afficher l’historique" click
   - accelerator="CmdOrCtrl+Alt+A" enabled=true label="Afficher l’archive…" click
   - accelerator="CmdOrCtrl+Shift+J" label="Afficher les téléchargements" click
-  - enabled=true label="Bibliothèque de fichiers" click
+  - enabled=true label="Fichiers" click
   - accelerator=undefined enabled=true label="Liste de lecture…" click
   - enabled=true label="Rappels d’onglets" visible=true
     - enabled=false label="Aucun rappel en attente"
@@ -2200,10 +2191,10 @@ exports[`the menu bar, as built > with every optional entry, a pinned tab of a f
   - type="separator"
   - accelerator=undefined enabled=true label="Nouveau profil…" click
   - type="separator"
-  - accelerator="CmdOrCtrl+W" enabled=true label="Archiver l’onglet" click
+  - accelerator="CmdOrCtrl+W" enabled=true label="Fermer l’onglet" click
   - accelerator="CmdOrCtrl+Shift+W" label="Fermer la fenêtre" click
 - label="Édition"
-  - accelerator="CmdOrCtrl+Z" label="Annuler l’archivage de l’onglet" click
+  - accelerator="CmdOrCtrl+Z" label="Annuler la fermeture de l’onglet" click
   - label="Rétablir" role="redo"
   - type="separator"
   - label="Couper" role="cut"
@@ -2288,9 +2279,9 @@ exports[`the menu bar, as built > with every optional entry, a pinned tab of a f
     - type="separator"
     - checked=false enabled=false label="Seulement si l’onglet est visible" type="checkbox" click
   - label="Plus d’actualisation"
-    - accelerator="CmdOrCtrl+Alt+R" enabled=true label="Vider le cache et actualiser" click
+    - accelerator="CmdOrCtrl+Alt+R" enabled=true label="Vider le cache du site et actualiser" click
     - accelerator=undefined enabled=true label="Effacer les cookies et actualiser" click
-    - accelerator=undefined enabled=true label="Effacer le cache et actualiser" click
+    - accelerator=undefined enabled=true label="Vider tout le cache et actualiser" click
     - accelerator="CmdOrCtrl+;" enabled=true label="Arrêter le chargement" click
   - type="separator"
   - label="Vue scindée"
@@ -2387,7 +2378,7 @@ exports[`the menu bar, as built > with every optional entry, a pinned tab of a f
     - accelerator="CmdOrCtrl+8" label="Aller à l’élément 8 de la barre latérale" click
     - accelerator="CmdOrCtrl+9" label="Aller à l’élément 9 de la barre latérale" click
   - type="separator"
-  - accelerator="CmdOrCtrl+Shift+K" label="Tout archiver" click
+  - accelerator="CmdOrCtrl+Shift+K" label="Fermer les onglets d’Aujourd’hui" click
   - accelerator=undefined enabled=true label="Réinitialiser tous les onglets épinglés de cet espace" click
 - label="Page"
   - accelerator=undefined enabled=true label="Partager…" click
@@ -2438,7 +2429,7 @@ exports[`the menu bar, as built > with every optional entry, a pinned tab of a f
   - accelerator="CmdOrCtrl+Y" enabled=true label="Afficher l’historique" click
   - accelerator="CmdOrCtrl+Alt+A" enabled=true label="Afficher l’archive…" click
   - accelerator="CmdOrCtrl+Shift+J" label="Afficher les téléchargements" click
-  - enabled=true label="Bibliothèque de fichiers" click
+  - enabled=true label="Fichiers" click
   - accelerator=undefined enabled=true label="Liste de lecture…" click
   - enabled=true label="Rappels d’onglets" visible=true
     - enabled=false label="Aucun rappel en attente"
@@ -2554,10 +2545,10 @@ exports[`the menu bar, as built > with every optional setting off and windows th
   - type="separator"
   - accelerator=undefined enabled=true label="Nouveau profil…" click
   - type="separator"
-  - accelerator="CmdOrCtrl+W" enabled=true label="Archiver l’onglet" click
+  - accelerator="CmdOrCtrl+W" enabled=true label="Fermer l’onglet" click
   - accelerator="CmdOrCtrl+Shift+W" label="Fermer la fenêtre" click
 - label="Édition"
-  - accelerator="CmdOrCtrl+Z" label="Annuler l’archivage de l’onglet" click
+  - accelerator="CmdOrCtrl+Z" label="Annuler la fermeture de l’onglet" click
   - label="Rétablir" role="redo"
   - type="separator"
   - label="Couper" role="cut"
@@ -2642,9 +2633,9 @@ exports[`the menu bar, as built > with every optional setting off and windows th
     - type="separator"
     - checked=false enabled=true label="Seulement si l’onglet est visible" type="checkbox" click
   - label="Plus d’actualisation"
-    - accelerator="CmdOrCtrl+Alt+R" enabled=true label="Vider le cache et actualiser" click
+    - accelerator="CmdOrCtrl+Alt+R" enabled=true label="Vider le cache du site et actualiser" click
     - accelerator=undefined enabled=true label="Effacer les cookies et actualiser" click
-    - accelerator=undefined enabled=true label="Effacer le cache et actualiser" click
+    - accelerator=undefined enabled=true label="Vider tout le cache et actualiser" click
     - accelerator="CmdOrCtrl+;" enabled=true label="Arrêter le chargement" click
   - type="separator"
   - label="Vue scindée"
@@ -2729,7 +2720,7 @@ exports[`the menu bar, as built > with every optional setting off and windows th
     - accelerator="CmdOrCtrl+8" label="Aller à l’élément 8 de la barre latérale" click
     - accelerator="CmdOrCtrl+9" label="Aller à l’élément 9 de la barre latérale" click
   - type="separator"
-  - accelerator="CmdOrCtrl+Shift+K" label="Tout archiver" click
+  - accelerator="CmdOrCtrl+Shift+K" label="Fermer les onglets d’Aujourd’hui" click
   - accelerator=undefined enabled=true label="Réinitialiser tous les onglets épinglés de cet espace" click
 - label="Page"
   - accelerator=undefined enabled=true label="Partager…" click
@@ -2773,7 +2764,7 @@ exports[`the menu bar, as built > with every optional setting off and windows th
   - accelerator="CmdOrCtrl+Y" enabled=true label="Afficher l’historique" click
   - accelerator="CmdOrCtrl+Alt+A" enabled=true label="Afficher l’archive…" click
   - accelerator="CmdOrCtrl+Shift+J" label="Afficher les téléchargements" click
-  - enabled=true label="Bibliothèque de fichiers" click
+  - enabled=true label="Fichiers" click
   - accelerator=undefined enabled=true label="Liste de lecture…" click
   - enabled=true label="Rappels d’onglets" visible=true
     - enabled=false label="Aucun rappel en attente"

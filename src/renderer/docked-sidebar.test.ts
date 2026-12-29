@@ -106,15 +106,15 @@ describe('the column of a docked sidebar', () => {
     expect(markup.indexOf('role="separator"')).toBeLessThan(markup.indexOf('aria-label="Drive, onglet 3 sur 3"'))
   })
 
-  it('has at its head the button that hides the sidebar, the two reloads once their setting is on, and « Tout archiver », which empties Today', () => {
+  it('has at its head the button that hides the sidebar, the two reloads once their setting is on, and « Tout fermer », which empties Today', () => {
     const { state } = fixture()
     const on = run(state, { type: 'settings/update', patch: { showReloadAllButton: true } })
     const markup = markupOf(snapshotOf(on, { docked: true }))
-    const at = ['Masquer la barre latérale', 'Actualiser les onglets de tous les espaces', 'Actualiser les onglets de cet espace seulement', 'Tout archiver', 'Slack, onglet 1 sur 3'].map((label) => markup.indexOf(`aria-label="${frenchSpaces(label)}"`))
+    const at = ['Masquer la barre latérale', 'Actualiser les onglets de tous les espaces', 'Actualiser les onglets de cet espace seulement', 'Tout fermer', 'Slack, onglet 1 sur 3'].map((label) => markup.indexOf(`aria-label="${frenchSpaces(label)}"`))
     expect(at.every((index) => index > 0), JSON.stringify(at)).toBe(true)
     expect([...at].sort((a, b) => a - b)).toEqual(at)
     expect(markupOf(snapshotOf(state, { docked: true }))).not.toContain('sidebar-reload-all')
-    const clear = elements(snapshotOf(state, { docked: true })).find((element) => element.props['aria-label'] === 'Tout archiver')!
+    const clear = elements(snapshotOf(state, { docked: true })).find((element) => element.props['aria-label'] === 'Tout fermer')!
     ;(clear.props['onClick'] as () => void)()
     expect(holder.calls).toEqual([['dispatch', { type: 'today/clear' }]])
   })

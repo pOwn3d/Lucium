@@ -46,14 +46,14 @@ beforeEach(() => {
 })
 
 describe('« Changer le délai d’archivage… » (the header « Aujourd’hui »)', () => {
-  it('opens Réglages › Profils on the line « Archiver les onglets du jour inactifs »', () => {
+  it('opens Réglages › Profils on the line « Archiver les onglets d’Aujourd’hui inactifs »', () => {
     const { labels, click, opened } = menu('today')
     expect(labels).toContain('Changer le délai d’archivage…')
     click('Changer le délai d’archivage…')
     expect(opened).toEqual([{ panel: 'settings', pane: 'profiles', anchor: 'autoarchive' }])
   })
   it('also keeps the actions of the header: new tab, new folder, tidy, archive all', () => {
-    expect(menu('today').labels).toEqual(['Nouvel onglet', 'Nouveau dossier', '—', 'Actualiser les onglets de cet espace', 'Actualiser tous les onglets de tous les espaces', '—', 'Ranger les onglets…', 'Tout archiver', '—', 'Changer le délai d’archivage…'])
+    expect(menu('today').labels).toEqual(['Nouvel onglet', 'Nouveau dossier', '—', 'Actualiser les onglets de cet espace', 'Actualiser tous les onglets de tous les espaces', '—', 'Ranger les onglets…', 'Fermer les onglets d’Aujourd’hui', '—', 'Changer le délai d’archivage…'])
   })
   it('reloads this space, or every space, waking the sleeping tabs as the buttons of the header do', () => {
     const reloadAllTabs = vi.fn(async () => undefined)
@@ -201,7 +201,7 @@ describe('« Ouvrir le dossier des captures » (the library button)', () => {
 describe('« Réglages des téléchargements… » (the downloads button)', () => {
   it('opens Réglages › Téléchargements, after the panel and the library', () => {
     const { labels, click, opened } = menu('downloads')
-    expect(labels).toEqual(['Afficher les téléchargements', 'Bibliothèque de fichiers', '—', 'Réglages des téléchargements…'])
+    expect(labels).toEqual(['Afficher les téléchargements', 'Fichiers', '—', 'Réglages des téléchargements…'])
     click('Réglages des téléchargements…')
     expect(opened).toEqual([{ panel: 'settings', pane: 'files', anchor: 'downloads' }])
   })

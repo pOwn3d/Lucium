@@ -12,7 +12,7 @@ Ce fichier remplace la liste « Toutes les actions et tous les menus » du docum
    2. Copier et partager
    3. Organiser (épingler, favori, déplacer)
    4. Personnaliser (renommer, icône, son)
-   5. Archiver et fermer (toujours en dernier, avant « Plus »)
+   5. Fermer (toujours en dernier, avant « Plus »)
 3. **Une entrée qui ne s'applique pas est masquée, pas grisée.** Exceptions grisées : « Coller » et « Annuler » dans un champ, car l'utilisateur les cherche à leur place.
 4. **Pas d'emoji.** Un espace est désigné par son nom, précédé d'une pastille de sa couleur (8 px). Exception : la liste des espaces (changement d'espace) montre l'icône choisie de l'espace (16 px) avant le nom, la pastille suivant le nom ; un espace sans icône garde la pastille seule avant le nom.
 5. **Les raccourcis** sont affichés à droite, en `--texte-3`, 12 px. Sous Windows et Linux : `Ctrl`, `Maj`, `Alt` en toutes lettres.
@@ -44,8 +44,8 @@ Déplacer vers l'espace          ›   (pastille + nom de chaque espace, « Nouv
 Couper le son                       [si l'onglet joue du son ; « Réactiver le son » s'il est coupé]
 Renommer…
 ──
-Archiver l'onglet               ⌘W
-Fermer les autres onglets du jour
+Fermer l'onglet               ⌘W
+Fermer les autres onglets d'Aujourd'hui
 Plus                            ›
 ```
 
@@ -72,11 +72,11 @@ Séparer de l'onglet épinglé                          [onglet épinglé dont l
 Déplacer vers le haut
 Déplacer vers le bas
 ──
-Archiver                        ›   Archiver les onglets en dessous · Archiver les onglets au-dessus · Archiver les autres onglets · Archiver l'onglet et ses onglets enfants
+Fermer plusieurs onglets        ›   Fermer les onglets en dessous · Fermer les onglets au-dessus · Fermer les autres onglets · Fermer l'onglet et ses onglets enfants
 Effacer les données du site à la fermeture
 ```
 
-Pourquoi : les 12 entrées gardées sont celles qu'on utilise plusieurs fois par semaine. « Fermer l'onglet » disparaît du premier niveau : dans Lucium, archiver est le geste normal ; « Fermer » reste dans la barre de commandes et sur la croix de la ligne.
+Pourquoi : les 12 entrées gardées sont celles qu'on utilise plusieurs fois par semaine. Un seul geste, un seul mot (1.1.31) : « Fermer l'onglet » range l'onglet dans l'archive, d'où il se rouvre ; « Archive » est le nom du lieu. L'ancienne paire « Archiver » / « Fermer » n'existe plus.
 
 ### 1.2 Onglet épinglé
 
@@ -84,7 +84,7 @@ Même structure que 1.1, avec ces différences :
 - « Épingler » devient « Désépingler » (⌘D).
 - Ajout dans le groupe Organiser : « Revenir à l'adresse épinglée » [si l'adresse a changé].
 - Dans « Plus » : « Remplacer l'adresse épinglée par la page actuelle » [si l'adresse a changé], « Séparer de l'onglet épinglé ».
-- « Fermer les autres onglets du jour » est retiré (sans rapport avec un onglet épinglé).
+- « Fermer les autres onglets d'Aujourd'hui » est retiré (sans rapport avec un onglet épinglé).
 
 ### 1.3 Onglet affiché en vue scindée
 
@@ -108,7 +108,6 @@ Copier les liens en Markdown
 Déplacer vers l'espace              ›
 Enregistrer comme session…
 ──
-Archiver 3 onglets
 Fermer 3 onglets
 ```
 Le nombre est toujours écrit dans le libellé.
@@ -175,7 +174,7 @@ Gérer les espaces…
 ──
 Barre de cette fenêtre            ›   À gauche · À droite · Icônes seules
 ──
-Tout archiver                     ⇧⌘K
+Fermer les onglets d'Aujourd'hui                     ⇧⌘K
 Plus                              ›
 ```
 **Plus ›**
@@ -205,7 +204,7 @@ Actualiser les onglets de cet espace          [si les boutons d'actualisation so
 Actualiser tous les onglets de tous les espaces  [de même]
 ──
 Ranger les onglets…
-Tout archiver                     ⇧⌘K
+Fermer les onglets d'Aujourd'hui                     ⇧⌘K
 ──
 Changer le délai d'archivage…     (ouvre Réglages › Onglets et fenêtres, à la bonne ligne)
 ```
@@ -226,7 +225,7 @@ Rouvrir l'onglet fermé            ⇧⌘T
 - **Archives** : Afficher l'archive ⌥⌘A · Vider l'archive… (danger)
 - **Historique** : Afficher l'historique ⌘Y · Effacer une période… · Tout effacer… (danger)
 - **Bibliothèque** : Ouvrir la bibliothèque · Ouvrir le dossier des captures
-- **Téléchargements** : Afficher les téléchargements ⇧⌘J · Bibliothèque de fichiers · ── · Réglages des téléchargements…
+- **Téléchargements** : Afficher les téléchargements ⇧⌘J · Fichiers · ── · Réglages des téléchargements…
 - **Nouvel espace** : Nouvel espace… · Gérer les espaces…
 - **Points d'espace** : le menu de l'espace visé (1.8), sans « Plus ».
 
@@ -357,7 +356,7 @@ Douze menus au lieu de onze : un menu **Page** est créé, **Archive** devient *
 « Partager Lucium » et « Politique de confidentialité » passent dans Aide.
 
 ### Fichier
-Nouvel onglet ⌘T · Nouvelle fenêtre ⌘N · Nouvelle fenêtre privée ⇧⌘N · Nouvel onglet privé · Nouvelle mini-fenêtre ⌥⌘N · Plus de fenêtres › (Fenêtre vierge ⌃⌘N, Nouvelle fenêtre invité) · ── · Ouvrir la barre de commandes ⌘L · ── · Rouvrir l'onglet fermé ⇧⌘T · Rouvrir la fenêtre fermée · Sessions… · Enregistrer la session… · ── · Nouveau profil… · Importer… · ── · Archiver l'onglet ⌘W · Fermer la fenêtre ⇧⌘W
+Nouvel onglet ⌘T · Nouvelle fenêtre ⌘N · Nouvelle fenêtre privée ⇧⌘N · Nouvel onglet privé · Nouvelle mini-fenêtre ⌥⌘N · Plus de fenêtres › (Fenêtre vierge ⌃⌘N, Nouvelle fenêtre invité) · ── · Ouvrir la barre de commandes ⌘L · ── · Rouvrir l'onglet fermé ⇧⌘T · Rouvrir la fenêtre fermée · Sessions… · Enregistrer la session… · ── · Nouveau profil… · Importer… · ── · Fermer l'onglet ⌘W · Fermer la fenêtre ⇧⌘W
 
 Total : 18 entrées (l'actuel en a 51).
 
@@ -373,7 +372,7 @@ Apparence › · ── · Masquer la barre latérale ⌘S · Barre latérale �
 Nouvel espace… · Personnaliser l'espace… · Modifier le thème… · Changer de profil › · ── · Espace suivant ⌥⌘→ · Espace précédent ⌥⌘← · (liste des espaces : icône 16 px de chaque espace, nom, pastille de couleur 8 px, ⌃1 à ⌃9 ; sans icône, la pastille seule avant le nom) · Gérer les espaces… · ── · Volets web › · Mettre l'espace de côté… · Rouvrir un espace mis de côté › · Exporter cet espace… · Importer un espace… · ── · Verrouiller maintenant
 
 ### Onglets
-Nouvel onglet… ⌘T · Rechercher un onglet… ⇧⌘A · Vue d'ensemble des onglets ⇧⌘O · ── · Épingler l'onglet ⌘D · Dupliquer l'onglet · Couper le son de l'onglet · Révéler l'onglet dans la barre latérale · ── · Nouveau dossier… · Nouveau dossier en direct… · Ranger les onglets… · ── · Onglet suivant ⌥⌘↓ · Onglet précédent ⌥⌘↑ · Déplacer l'onglet › (vers le haut ⌥⇧⌘↑, vers le bas ⌥⇧⌘↓, vers l'espace suivant, vers l'espace précédent, sortir de son parent) · Aller à un élément › (1 à 9 : ⌘1 à ⌘9) · ── · Tout archiver ⇧⌘K · Réinitialiser les onglets épinglés de cet espace…
+Nouvel onglet… ⌘T · Rechercher un onglet… ⇧⌘A · Vue d'ensemble des onglets ⇧⌘O · ── · Épingler l'onglet ⌘D · Dupliquer l'onglet · Couper le son de l'onglet · Révéler l'onglet dans la barre latérale · ── · Nouveau dossier… · Nouveau dossier en direct… · Ranger les onglets… · ── · Onglet suivant ⌥⌘↓ · Onglet précédent ⌥⌘↑ · Déplacer l'onglet › (vers le haut ⌥⇧⌘↑, vers le bas ⌥⇧⌘↓, vers l'espace suivant, vers l'espace précédent, sortir de son parent) · Aller à un élément › (1 à 9 : ⌘1 à ⌘9) · ── · Fermer les onglets d'Aujourd'hui ⇧⌘K · Réinitialiser les onglets épinglés de cet espace…
 
 Les neuf « Aller à l'élément n » passent dans un sous-menu.
 
@@ -381,7 +380,7 @@ Les neuf « Aller à l'élément n » passent dans un sous-menu.
 Partager › · Ouvrir dans un autre navigateur… · ── · Capturer › (Une zone… ⇧⌘2, La partie visible ⌥⌘S, La page entière ⌥⇧⌘S, En mode portrait) · Annoter la page ⌥⌘M · Partager une fenêtre annotée… · ── · Enregistrer sous › (Page web… ⇧⌘S, Markdown…, PDF avec l'adresse…) · Exporter en Markdown… · Imprimer… ⌘P · ── · Traduire la page… · Code QR de cette page · Image dans l'image · Surveiller › (Cette page, Une zone de la page…) · ── · Lire plus tard · Me le rappeler › · Ajouter aux signets (sans raccourci : ⌘D reste « Épingler ») · Ouvrir comme application
 
 ### Historique (ancien « Archive »)
-Page précédente ⌘[ · Page suivante ⌘] · ── · Afficher l'historique ⌘Y · Afficher l'archive ⌥⌘A · Afficher les téléchargements ⇧⌘J · Bibliothèque de fichiers · Liste de lecture… · Rappels d'onglets › · ── · Vider l'archive… · Effacer l'historique… · Exporter l'historique…
+Page précédente ⌘[ · Page suivante ⌘] · ── · Afficher l'historique ⌘Y · Afficher l'archive ⌥⌘A · Afficher les téléchargements ⇧⌘J · Fichiers · Liste de lecture… · Rappels d'onglets › · ── · Vider l'archive… · Effacer l'historique… · Exporter l'historique…
 
 ### Outils (nouveau)
 Notes… ⇧⌘E · Nouvelle note ⌥⌘E · Signets… · Mots de passe… · Remplir l'identifiant et le mot de passe · ── · Infos et réglages du site ⇧⌘I · Retoucher ce site… ⇧⌘B · Cookies par site… · ── · Effacer les données du site… ⇧⌘X · Effacer les données du site maintenant ⌥⇧⌘X · Tout effacer… · Nouvelle identité… · ── · Formateur JSON · Gestionnaire de tâches

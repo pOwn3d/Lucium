@@ -105,7 +105,7 @@ describe('the menu bar of MENUS.md § 3', () => {
       'Sessions…',
       'Enregistrer la session…',
       'Nouveau profil…',
-      'Archiver l’onglet',
+      'Fermer l’onglet',
       'Fermer la fenêtre'
     ])
     expect(leafLabels(menu(stateWith(EVERYTHING), 'Fichier').filter((item) => item.label === 'Plus de fenêtres'))).toEqual(['Fenêtre vierge', 'Nouvelle fenêtre invité'])
@@ -124,7 +124,7 @@ describe('the menu bar of MENUS.md § 3', () => {
   it('names the history of the person in Historique, back and forward first', () => {
     const history = entries(menu(stateWith(), 'Historique'))
     expect(history.slice(0, 2)).toEqual(['Page précédente', 'Page suivante'])
-    expect(history).toEqual(expect.arrayContaining(['Afficher l’historique', 'Afficher l’archive…', 'Afficher les téléchargements', 'Bibliothèque de fichiers', 'Vider l’archive', 'Effacer l’historique de navigation…', 'Exporter l’historique…']))
+    expect(history).toEqual(expect.arrayContaining(['Afficher l’historique', 'Afficher l’archive…', 'Afficher les téléchargements', 'Fichiers', 'Vider l’archive', 'Effacer l’historique de navigation…', 'Exporter l’historique…']))
   })
 
   it('gathers the notes, the passwords and the data of the site in Outils', () => {

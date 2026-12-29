@@ -198,7 +198,7 @@ describe('bookmarksExportSummary', () => {
   it('counts what the file holds, with the Today tabs only when asked for, and what was left aside', () => {
     const counts = { spaces: 2, links: 12, folders: 3, favorites: 1, today: 5, skipped: 0 }
     expect(bookmarksExportSummary(counts, false)).toBe('12 onglets épinglés, 3 dossiers, 1 favori dans 2 espaces.')
-    expect(bookmarksExportSummary(counts, true)).toBe('12 onglets épinglés, 3 dossiers, 1 favori, 5 onglets du jour dans 2 espaces.')
+    expect(bookmarksExportSummary(counts, true)).toBe('12 onglets épinglés, 3 dossiers, 1 favori, 5 onglets d’Aujourd’hui dans 2 espaces.')
     expect(bookmarksExportSummary({ ...counts, skipped: 2 }, false)).toContain(frenchSpaces('2 éléments laissés de côté : ce n’est ni une page web ni un fichier.'))
   })
 })

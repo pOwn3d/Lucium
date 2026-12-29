@@ -183,7 +183,7 @@ describe('the panel "Ranger les onglets"', () => {
 describe('the Today header', () => {
   const header = (markup: string): string => /<div class="today-head">([\s\S]*?)<\/div>/.exec(markup)![1]!
 
-  it('has a small button "Ranger les onglets…" before "Tout archiver" when two tabs can be put in order', () => {
+  it('has a small button "Ranger les onglets…" before "Tout fermer" when two tabs can be put in order', () => {
     const markup = header(sidebar(fixture()))
     expect(markup).toMatch(/<button class="today-tidy" title="Ranger les onglets…" aria-label="Ranger les onglets…">/)
     // First of the tools of the header, with its own drawing; the reloads are at the top of the sidebar, not here.
@@ -191,10 +191,10 @@ describe('the Today header', () => {
     expect(reloads).not.toContain('sidebar-reload')
     expect(reloads.slice(reloads.indexOf('today-actions')).match(/<button class="([^"]*)"/)![1]).toBe('today-tidy')
     expect(markup).toContain('d="M2.25 3.75h5.5M2.25 8h7.5M2.25 12.25h9.5"')
-    expect(markup).toContain('Tout archiver')
+    expect(markup).toContain('Tout fermer')
   })
 
-  it('is not there when fewer than two tabs can be put in order: « Tout archiver » and « Archives » alone', () => {
+  it('is not there when fewer than two tabs can be put in order: « Tout fermer » and « Archives » alone', () => {
     const one = run(createInitialState(ctx), { type: 'tab/open', url: 'https://a.example/', background: true })
     const markup = header(sidebar(one))
     expect(markup).not.toContain('today-tidy')

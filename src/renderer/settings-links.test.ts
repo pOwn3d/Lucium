@@ -170,7 +170,7 @@ describe('the links that open the Settings at a place', () => {
   it('a link to one line of the Settings lights that line, with the soft accent, for 1.5 s, and keeps the colour with reduced motion', async () => {
     const window = await openAt('profiles', 'autoarchive')
     const row = window.querySelector('.pref-row[data-setting~="autoArchiveHours"]')
-    expect(row, 'the line « Archiver les onglets du jour inactifs »').not.toBeNull()
+    expect(row, 'the line « Archiver les onglets d’Aujourd’hui inactifs »').not.toBeNull()
     expect(row!.classList.contains('pref-flash')).toBe(true)
     expect(FLASH_MS).toBe(1500)
     const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'settings.css'), 'utf8')

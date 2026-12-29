@@ -288,7 +288,7 @@ export async function smokeSettings(ctx: SmokeContext, check: Check): Promise<vo
   }
   const clickText = (wc: WebContents, text: string, scope = 'button') =>
     evaluate<string>(wc, `(() => { const el = [...document.querySelectorAll(${JSON.stringify(scope)})].find((e) => e.textContent.trim().includes(${JSON.stringify(text)})); if (!el) return 'missing'; el.click(); return 'ok' })()`)
-  const setArchive = (wc: WebContents, hours: number) => chooseIn(wc, '[role="combobox"][aria-label="Archiver les onglets du jour inactifs"]', String(hours))
+  const setArchive = (wc: WebContents, hours: number) => chooseIn(wc, '[role="combobox"][aria-label="Archiver les onglets d’Aujourd’hui inactifs"]', String(hours))
 
   // The editor of the shortcuts is on its subpage of Clavier et souris (`#keyboard/shortcuts`; `#navigation/shortcuts` leads there too).
   await section('the shortcuts pane', async () => {

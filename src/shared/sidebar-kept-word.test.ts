@@ -99,7 +99,7 @@ describe('a page separated from its pinned tab', () => {
   })
 })
 
-describe('« Fermer les autres onglets du jour »', () => {
+describe('« Fermer les autres onglets d’Aujourd’hui »', () => {
   it('spares the page of a favourite and the other panes of the split view of the tab that stays', () => {
     const ctx = makeCtx()
     let s = createInitialState(ctx)
