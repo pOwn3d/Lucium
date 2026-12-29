@@ -39,6 +39,7 @@ import { liveCtx } from '../store'
 import { getOfflineCopies } from '../offline-copies'
 import { getKeptCopies } from '../kept-copies'
 import { getSessionBackups } from './backups'
+import { livingSpacesOf, type LivingSpaces } from '@shared/session-backups'
 import { OfflineCopyTaker } from './offline-copy-taker'
 import { getLockService } from '../lock-service'
 import { sweepSpaceImages } from './space-images-electron'
@@ -61,11 +62,14 @@ class TabsLeftInCopies extends Error {
   }
 }
 
-/** The tabs and archive of whole profiles leave the copies of the session and of the state. Answers false when one of them still holds them. */
-function forgetKeptProfiles(profileIds: readonly string[], spaces: ReadonlySet<string>): boolean {
+/**
+ * The tabs and archive of whole profiles leave the copies of the session and of the state, and with `livingSpaces` (the profiles are deleted) their
+ * favourites and pinned tabs too. Answers false when one of them still holds them.
+ */
+function forgetKeptProfiles(profileIds: readonly string[], spaces: ReadonlySet<string>, livingSpaces?: LivingSpaces): boolean {
   const profiles = new Set(profileIds)
-  const sessions = (getSessionBackups()?.forgetProfiles?.(profiles, spaces)?.left ?? 0) === 0
-  const states = getKeptCopies()?.forget({ kind: 'profiles', profileIds: profiles }, spaces) ?? true
+  const sessions = (getSessionBackups()?.forgetProfiles?.(profiles, spaces, livingSpaces)?.left ?? 0) === 0
+  const states = getKeptCopies()?.forget({ kind: 'profiles', profileIds: profiles, ...(livingSpaces ? { livingSpaces } : {}) }, spaces) ?? true
   return sessions && states
 }
 
@@ -614,7 +618,7 @@ export abstract class BrowserActions extends BrowserNetwork {
       if (!(error instanceof EngineSilentError)) throw error
       silent = true
     }
-    if (!forgetKeptProfiles([profileId], spacesOfProfiles(this.store.get(), [profileId]))) throw new Error(t('profile-erase.des-onglets-restent-dans-des-copies'))
+    if (!forgetKeptProfiles([profileId], spacesOfProfiles(this.store.get(), [profileId]), livingSpacesOf(this.store.get()))) throw new Error(t('profile-erase.des-onglets-restent-dans-des-copies'))
     this.store.dispatch({ type: 'settings/update', patch: retiredSettings(this.store.get().settings, profileId) })
     if (silent) throw new Error(t('profile-erase.supprime-effacement-au-demarrage'))
   }
