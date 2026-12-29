@@ -379,12 +379,7 @@ export class Browser extends BrowserLayout {
         now: () => Date.now(),
         setTimer: (run, ms) => setTimeout(run, ms),
         clearTimer: (timer) => clearTimeout(timer as NodeJS.Timeout),
-        notify: (reminder) => {
-          if (!Notification.isSupported()) return
-          const lock = getLockService()
-          const body = reminderNotificationBody(reminder, { appLocked: lock?.isAppLocked() === true, lockedSpaces: lock?.lockedSpaces() ?? [] })
-          new Notification({ title: t('reminder.onglet-rappele'), body, silent: false }).show()
-        },
+        notify: (reminder) => this.showReminderNotification(reminder),
         fire: () => this.dispatch({ type: 'reminder/fire' })
       })
     }
@@ -404,6 +399,14 @@ export class Browser extends BrowserLayout {
     // The launch loads what the windows show (this sync, and the sync of each window restored) and the tabs the user keeps alive, not every tab
     // at once: index.ts calls `wakeAtLaunch` of the main window once the windows are restored, so that what they show is known.
     this.sync()
+  }
+
+  /** The system's notification of a tab reminder: the title of the page, or nothing of a tab a lock hides. */
+  private showReminderNotification(reminder: { spaceId: string; title: string }): void {
+    if (!Notification.isSupported()) return
+    const lock = getLockService()
+    const body = reminderNotificationBody(reminder, { appLocked: lock?.isAppLocked() === true, lockedSpaces: lock?.lockedSpaces() ?? [] })
+    new Notification({ title: t('reminder.onglet-rappele'), body, silent: false }).show()
   }
 
   /** A download changed (any context): kept in the list the downloads panel shows. */

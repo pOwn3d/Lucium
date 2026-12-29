@@ -1055,7 +1055,7 @@ export const es: Record<MessageKey, string> = {
   'clear-all.les-onglets-de-ce-profil-se-ferment-et-une-nouvelle': 'Las pestañas de este perfil se cierran (una pestaña fijada vuelve a su dirección original) y se abre una ventana nueva.',
   'clear-all.les-onglets-ouverts-se-rechargent': 'Las pestañas abiertas se recargan.',
   'clear-all.les-conteneurs-ne-sont-pas-effaces': 'Los contenedores del perfil también se borran; un contenedor compartido con un perfil que no se borra conserva sus inicios de sesión.',
-  'clear-all.l-archive-est-effacee': 'El archivo de pestañas cerradas se borra, y las copias de seguridad pierden sus pestañas y su archivo: nada podrá restaurarlas.',
+  'clear-all.l-archive-est-effacee': 'El archivo de pestañas cerradas se borra, y las copias de seguridad pierden sus pestañas y su archivo: estas copias ya no podrán restaurarlas. Las sesiones guardadas y los espacios apartados no se borran.',
   'clear-all.ce-qui-reste': 'Se conservan: los ajustes propios de cada sitio (zoom, permisos).',
   'clear-all.les-copies-du-profil-sont-supprimees': 'Las copias del perfil hechas antes de las actualizaciones también se eliminan.',
   'clear-all.les-copies-illisibles-sont-supprimees': 'Las copias del estado que ya no se pueden leer también se eliminan.',

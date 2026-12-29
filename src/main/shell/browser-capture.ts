@@ -275,6 +275,7 @@ export abstract class BrowserCapture extends BrowserReload {
     let aside = false
     if (undoable) aside = log.removeKept(url)
     else log.remove(url)
+    tabHistory().forgetUrls(id, [url])
     if (aside) forgottenRanking.keep(id, url, count)
     else forgottenRanking.drop(id, url)
     if (count > 0) this.dispatch({ type: 'commandbar/forget', profileId: id, urls: [url] })
@@ -291,6 +292,7 @@ export abstract class BrowserCapture extends BrowserReload {
       return false
     }
     const back = this.history.of(profileId).putBack(url)
+    if (back) tabHistory().recallUrl(profileId, url)
     // Taken in every case: a page the history no longer gives back (the time is up, a wider erasure took it) does not come back in the ranking.
     const count = forgottenRanking.take(profileId, url)
     if (back && count > 0) this.dispatch({ type: 'commandbar/put-back', profileId, url, count })

@@ -1059,7 +1059,7 @@ export const fr = {
   'clear-all.les-onglets-de-ce-profil-se-ferment-et-une-nouvelle': 'Les onglets de ce profil se ferment (un onglet épinglé revient à son adresse d’origine) et une nouvelle fenêtre s’ouvre.',
   'clear-all.les-onglets-ouverts-se-rechargent': 'Les onglets ouverts s’actualisent.',
   'clear-all.les-conteneurs-ne-sont-pas-effaces': 'Les conteneurs du profil sont effacés aussi ; un conteneur partagé avec un profil non effacé garde ses connexions.',
-  'clear-all.l-archive-est-effacee': 'L’archive des onglets fermés est effacée, et les copies de sauvegarde perdent leurs onglets et leur archive : rien ne pourra les restaurer.',
+  'clear-all.l-archive-est-effacee': 'L’archive des onglets fermés est effacée, et les copies de sauvegarde perdent leurs onglets et leur archive : ces copies ne pourront plus les restaurer. Les sessions enregistrées et les espaces mis de côté ne sont pas effacés.',
   'clear-all.ce-qui-reste': 'Restent : les réglages propres à un site (zoom, autorisations).',
   'clear-all.les-copies-du-profil-sont-supprimees': 'Les copies du profil faites avant les mises à jour sont supprimées aussi.',
   'clear-all.les-copies-illisibles-sont-supprimees': 'Les copies de l’état devenues illisibles sont supprimées aussi.',

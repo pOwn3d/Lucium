@@ -3,6 +3,7 @@
 
 import { erasesSharedContainers } from '@shared/private-route'
 import { liveTokenStore } from './live-tokens-electron'
+import { foldersOutsideProfiles, mineHosts } from './live-tokens'
 import type { ClosedHistory, SidebarState } from '@shared/model'
 import { newlyArchived } from '@shared/archive'
 import { javascriptHostOf } from '@shared/site-javascript'
@@ -53,6 +54,13 @@ const closedPlaces = new WeakMap<object, Map<string, { window: unknown; index: n
 const spacesOfProfiles = (state: SidebarState, profileIds: readonly string[]): ReadonlySet<string> =>
   new Set(state.spaces.filter((space) => profileIds.includes(space.profileId)).map((space) => space.id))
 
+/** Everything was erased but a copy of the session or of the state still holds tabs. */
+class TabsLeftInCopies extends Error {
+  constructor() {
+    super(t('profile-erase.des-onglets-restent-dans-des-copies'))
+  }
+}
+
 /** The tabs and archive of whole profiles leave the copies of the session and of the state. Answers false when one of them still holds them. */
 function forgetKeptProfiles(profileIds: readonly string[], spaces: ReadonlySet<string>): boolean {
   const profiles = new Set(profileIds)
@@ -84,10 +92,12 @@ export abstract class BrowserActions extends BrowserNetwork {
       return
     }
     if (action.type === 'tab/archive' || action.type === 'tab/remove-pinned') this.notePlace(action.id)
+    // The interface never decides which spaces « Vider l'archive » spares.
+    const asked: Action = action.type === 'archive/clear' ? { type: 'archive/clear' } : action
     // An empty tab the user asked for (⌘T, the command bar): it is closed once left unused (shell/blank-tab-watch.ts).
-    this.blankTabs.applyFromInterface(action, () =>
+    this.blankTabs.applyFromInterface(asked, () =>
       // The Developer Mode row of the site panel, switched on, shows the page's developer tools too.
-      applyWithDeveloperTools(action, { developerHosts: () => this.store.get().settings.developerHosts, apply: (each) => this.dispatch(each), showTools: () => this.devTools('tools') })
+      applyWithDeveloperTools(asked, { developerHosts: () => this.store.get().settings.developerHosts, apply: (each) => this.dispatch(each), showTools: () => this.devTools('tools') })
     )
   }
 
@@ -169,7 +179,7 @@ export abstract class BrowserActions extends BrowserNetwork {
     if (action.type === 'tabs/try-dead') return void this.retryDeadTabs(action.ids).catch((error: unknown) => console.warn('[dead-tabs] the tabs could not be tried again:', (error as Error).message))
     // « Lire plus tard » with an offline copy: the entry is made now, the tab is closed once its page has been read.
     if (action.type === 'readlater/add' && action.keepOpen !== true && this.saveWithOfflineCopy(action.tabId)) return
-    // The interface never decides which spaces « Vider l'archive » spares, nor gives a theme to a locked space: that is set from the lock, or removed.
+    // What a lock hides is spared by « Vider l'archive » and keeps its theme: added to the action, or removed from it, from the lock alone.
     action = sparingLockedSpaces(action, lock?.lockedSpaces() ?? [])
     // The archive sweep and « Vider Aujourd'hui » spare what every window of the group shows, not only this one (each window's view has its own
     // selection): the tabs selected in their spaces, whatever the interface sent.
@@ -506,10 +516,10 @@ export abstract class BrowserActions extends BrowserNetwork {
       return erased.length
     }
     const what = request ? { history: request.history, siteData: request.siteData, cache: request.cache } : CLEAR_EVERYTHING
-    // « Tout effacer » takes the tokens of the live folders with the data of the sites.
+    // « Tout effacer » takes the tokens of the live folders with the data of the sites: those no folder of another profile uses.
     if (what.siteData) {
       try {
-        liveTokenStore().keepOnly(new Set())
+        liveTokenStore().keepOnly(mineHosts(foldersOutsideProfiles(state, erased)))
       } catch (error) {
         console.error('[clear-all] the tokens of the live folders could not be removed:', error)
       }
@@ -536,7 +546,7 @@ export abstract class BrowserActions extends BrowserNetwork {
     const state = this.store.get()
     const spaces = spacesOfProfiles(state, profileIds)
     this.dispatch({ type: 'archive/clear', keepSpaces: state.spaces.map((space) => space.id).filter((id) => !spaces.has(id)) })
-    if (!forgetKeptProfiles(profileIds, spaces)) throw new Error(t('profile-erase.des-onglets-restent-dans-des-copies'))
+    if (!forgetKeptProfiles(profileIds, spaces)) throw new TabsLeftInCopies()
   }
 
   /** What the sheet of « Tout effacer » shows for the profiles of a scope. The pages of a period are counted as `forgetHistoryRange` forgets them. */
@@ -567,11 +577,16 @@ export abstract class BrowserActions extends BrowserNetwork {
   async newIdentity(scope: ClearAllScope, onUnreadableKept?: () => void, announced?: readonly string[]): Promise<void> {
     const before = this.store.get()
     const profiles = announced ?? profilesToClear(before, activeProfileId(before), scope)
-    await this.clearEverything(scope, onUnreadableKept, undefined, profiles)
+    try {
+      await this.clearEverything(scope, onUnreadableKept, undefined, profiles)
+    } catch (error) {
+      // All the rest is erased and only a copy still holds tabs: the tabs are closed all the same, and the check below says it.
+      if (!(error instanceof TabsLeftInCopies)) throw error
+    }
     const spaces = spacesOfProfiles(this.store.get(), profiles)
     for (const action of identityActions(this.store.get(), profiles)) this.dispatch(action)
     // The tabs just closed are still in what Lucium keeps aside: the copies of the session and of the state.
-    if (!forgetKeptProfiles(profiles, spaces)) throw new Error(t('profile-erase.des-onglets-restent-dans-des-copies'))
+    if (!forgetKeptProfiles(profiles, spaces)) throw new TabsLeftInCopies()
   }
 
   /**

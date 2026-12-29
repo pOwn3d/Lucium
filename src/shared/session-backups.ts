@@ -3,7 +3,7 @@
 // that decides when to copy (main/shell/backups.ts) and the panel: what a copy holds, how a file is read back, how copies are named and
 // pruned, and what replaces what when one is restored. The reducer's `backup/restore` does the replacing.
 
-import { STATE_REVISION, STATE_VERSION, type ArchivedTab, type Folder, type SidebarState, type Space, type SplitView, type TabItem } from './model'
+import { STATE_REVISION, STATE_VERSION, type ArchivedTab, type Favorite, type Folder, type SidebarState, type Space, type SplitView, type TabItem } from './model'
 import { slimTab } from './sessions'
 import { isRecord } from './state-clean'
 import { readRestoredState } from './sidebar'
@@ -19,7 +19,7 @@ export const COPY_BYTES_MAX = 32 * 1024 * 1024
 export const COPY_REASONS = ['auto', 'quit', 'manual', 'before-restore'] as const
 export type CopyReason = (typeof COPY_REASONS)[number]
 
-/** What a copy holds: the spaces with their tabs and folders, the split views, the archive and what was on screen. Not the favourites, Tweaks, sessions or settings. */
+/** What a copy holds: the spaces with their tabs and folders, the split views, the archive, what was on screen and the favourites. Not the Tweaks, sessions or settings. */
 export interface SessionCopyData {
   spaces: Space[]
   tabs: TabItem[]
@@ -28,6 +28,8 @@ export interface SessionCopyData {
   activeTabBySpace: Record<string, string | null>
   splits: SplitView[]
   archive: ArchivedTab[]
+  /** Absent from a copy written before copies held them. A restoration only adds back the missing ones: it never removes a favourite. */
+  favorites?: Favorite[]
 }
 
 export interface SessionCopy {
@@ -45,7 +47,8 @@ export function copyDataOf(state: SidebarState): SessionCopyData {
     activeSpaceId: state.activeSpaceId,
     activeTabBySpace: state.activeTabBySpace,
     splits: state.splits,
-    archive: state.archive
+    archive: state.archive,
+    favorites: state.favorites.map(({ faviconUrl, ...favorite }) => (faviconUrl?.startsWith('data:') ? favorite : { ...favorite, ...(faviconUrl ? { faviconUrl } : {}) }))
   }
 }
 
@@ -56,8 +59,8 @@ export const hasSessionContent = (state: Pick<SidebarState, 'tabs'>): boolean =>
  * Whether there is anything a restoration would replace that is worth a copy first (and a manual copy keeps): a tab, but also a folder, the
  * archive or a second space, which a session with no open tab can hold. A scheduled copy still asks for a tab (`hasSessionContent`).
  */
-export const holdsRestorableContent = (state: Pick<SidebarState, 'tabs' | 'folders' | 'archive' | 'spaces'>): boolean =>
-  hasSessionContent(state) || state.folders.length > 0 || state.archive.length > 0 || state.spaces.length > 1
+export const holdsRestorableContent = (state: Pick<SidebarState, 'tabs' | 'folders' | 'archive' | 'spaces' | 'favorites'>): boolean =>
+  hasSessionContent(state) || state.folders.length > 0 || state.archive.length > 0 || state.spaces.length > 1 || state.favorites.length > 0
 
 /**
  * What changes when the session changes in a way worth a copy: the spaces and what is in them. Not the time a tab was last used, nor a
@@ -71,7 +74,8 @@ export function copyFingerprint(data: SessionCopyData): string {
     data.activeSpaceId,
     data.activeTabBySpace,
     data.splits,
-    data.archive.map((a) => a.id)
+    data.archive.map((a) => a.id),
+    (data.favorites ?? []).map((f) => [f.profileId, f.url, f.title])
   ])
 }
 
@@ -106,7 +110,8 @@ export function parseCopy(text: string): SessionCopy {
     archive: data['archive'],
     activeSpaceId: data['activeSpaceId'],
     activeTabBySpace: data['activeTabBySpace'],
-    splits: data['splits']
+    splits: data['splits'],
+    favorites: data['favorites']
   })
   // A repair that failed is not a copy without spaces: the reason goes with the error, which the caller logs or shows.
   if (!read.ok && 'error' in read) throw new Error(`the copy could not be repaired (${read.error instanceof Error ? read.error.message : String(read.error)})`, { cause: read.error })

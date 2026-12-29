@@ -32,7 +32,9 @@ function windowOver(initial: SidebarState, locked: string[]) {
   setLockService({ lockedSpaces: () => locked, isAppLocked: () => false, isSpaceLocked: (id: string) => locked.includes(id), view: () => ({ appLocked: false, lockedSpaces: locked }) } as never)
   const store = { get: () => state, dispatch: (action: Action) => void (state = reduce(state, action, ctx)), root: () => store }
   const fake = fakeBrowser({ store, pages: new Map(), group: new Set(), showToast: (text: unknown) => void toasts.push(text) })
-  return { send: (action: Action) => shell['dispatch']!.call(fake.self, action), state: () => state, toasts }
+  // `ask` is the entry of the interface, which leads to `send`.
+  Object.assign(fake.self, { namesLockedTarget: () => false, blankTabs: { applyFromInterface: (_action: Action, apply: () => void) => apply() }, dispatch: shell['dispatch'] })
+  return { send: (action: Action) => shell['dispatch']!.call(fake.self, action), ask: (action: Action) => shell['dispatchFromInterface']!.call(fake.self, action), state: () => state, toasts }
 }
 
 afterEach(() => setLockService(null))
@@ -48,7 +50,7 @@ describe('Browser.dispatch while a space is locked', () => {
   it('empties the whole archive when nothing is locked, whatever the sender asked to keep', () => {
     const { state, work } = twoSpaces()
     const win = windowOver(state, [])
-    win.send({ type: 'archive/clear', keepSpaces: [work] })
+    win.ask({ type: 'archive/clear', keepSpaces: [work] })
     expect(win.state().archive).toEqual([])
   })
 

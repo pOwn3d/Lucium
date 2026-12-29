@@ -7,7 +7,7 @@
 
 import { existsSync } from 'node:fs'
 import { isHeld, readTextBounded, writeFileAtomic } from './persist'
-import { cleanClosedHistory, closedHistoryAfter, closedHistoryOf, type ClosedPagesScope } from '@shared/closed-history'
+import { cleanClosedHistory, closedHistoryAfter, closedHistoryOf, isOnSite, type ClosedPagesScope } from '@shared/closed-history'
 import { setBounded } from '@shared/bounded'
 import type { ClosedHistory } from '@shared/model'
 
@@ -51,6 +51,11 @@ export class TabHistoryStore {
    * the tab is on again is visited again, and leaves the set. In memory only.
    */
   private readonly forgotten = new Map<string, Set<string>>()
+  /**
+   * Every address of the last reading of each page: the file keeps 20 of them at most, the engine lists more, and an erasure reaches them all.
+   * In memory only.
+   */
+  private readonly seen = new Map<string, { profileId: string; urls: string[] }>()
   private loaded = false
   private dirty = false
   private timer: ReturnType<typeof setTimeout> | null = null
@@ -90,6 +95,7 @@ export class TabHistoryStore {
       return
     }
     let { entries, index } = pages
+    setBounded(this.seen, tab.id, { profileId: where.profileId, urls: entries.map((entry) => entry.url) }, TAB_HISTORY_MAX)
     const gone = this.forgotten.get(tab.id)
     if (gone) {
       gone.delete(entries[index]?.url ?? '')
@@ -98,7 +104,8 @@ export class TabHistoryStore {
       index = current ? entries.indexOf(current) : -1
     }
     const history = closedHistoryOf(entries, index, tab.url)
-    if (!history) return this.drop(tab.id)
+    // Nothing to write, but the page lives on: what it listed is still remembered.
+    if (!history) return this.unwrite(tab.id)
     this.waiting.delete(tab.id)
     const before = this.kept.get(tab.id)
     const next: Kept = { ...where, url: tab.url, history }
@@ -109,6 +116,11 @@ export class TabHistoryStore {
 
   /** The page of a tab ended for good (the tab closed, another session): its list goes. */
   drop(tabId: string): void {
+    this.seen.delete(tabId)
+    this.unwrite(tabId)
+  }
+
+  private unwrite(tabId: string): void {
     this.load()
     this.waiting.delete(tabId)
     if (this.kept.delete(tabId)) this.markDirty()
@@ -119,18 +131,20 @@ export class TabHistoryStore {
     this.load()
     for (const [id, kept] of [...this.kept]) if (!live.has(id) || !records(kept.profileId)) this.drop(id)
     for (const id of [...this.forgotten.keys()]) if (!live.has(id)) this.forgotten.delete(id)
+    for (const [id, page] of [...this.seen]) if (!live.has(id) || !records(page.profileId)) this.seen.delete(id)
   }
 
   /** The history of a profile, or of one of its sites, is forgotten. Written at once: an erasure does not wait. */
   forgetPages(scope: ClosedPagesScope): void {
-    this.cut(scope.profileId, (kept) => closedHistoryAfter(kept.history, kept.url, scope.site))
+    const { site } = scope
+    this.cut(scope.profileId, (url) => site === undefined || isOnSite(url, site), (kept) => closedHistoryAfter(kept.history, kept.url, site))
   }
 
   /** These addresses left the history of a profile (a span erased, the automatic purge): they leave the lists too. */
   forgetUrls(profileId: string, urls: readonly string[]): void {
     if (urls.length === 0) return
     const gone = new Set(urls)
-    this.cut(profileId, (kept) => {
+    this.cut(profileId, (url) => gone.has(url), (kept) => {
       const { entries, index } = kept.history
       if (!entries.some((page) => gone.has(page.url))) return kept.history
       const left = entries.filter((page) => !gone.has(page.url))
@@ -138,16 +152,27 @@ export class TabHistoryStore {
     })
   }
 
-  private cut(profileId: string, after: (kept: Kept) => ClosedHistory | undefined): void {
+  /** An erasure that was undone: the next reading of a live page may write this address again. */
+  recallUrl(profileId: string, url: string): void {
+    for (const [id, page] of this.seen) if (page.profileId === profileId) this.forgotten.get(id)?.delete(url)
+  }
+
+  private remember(tabId: string, urls: readonly string[]): void {
+    if (urls.length === 0) return
+    const gone = this.forgotten.get(tabId) ?? new Set<string>()
+    for (const url of urls) gone.add(url)
+    this.forgotten.set(tabId, gone)
+  }
+
+  private cut(profileId: string, erased: (url: string) => boolean, after: (kept: Kept) => ClosedHistory | undefined): void {
     this.load()
+    for (const [id, page] of this.seen) if (page.profileId === profileId) this.remember(id, page.urls.filter(erased))
     for (const [id, kept] of [...this.kept]) {
       if (kept.profileId !== profileId) continue
       const history = after(kept)
       if (history === kept.history) continue
       const left = new Set(history?.entries.map((page) => page.url))
-      const gone = this.forgotten.get(id) ?? new Set<string>()
-      for (const page of kept.history.entries) if (!left.has(page.url)) gone.add(page.url)
-      this.forgotten.set(id, gone)
+      this.remember(id, kept.history.entries.map((page) => page.url).filter((url) => !left.has(url)))
       if (history) this.kept.set(id, { ...kept, history })
       else this.kept.delete(id)
       this.markDirty()

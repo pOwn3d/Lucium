@@ -54,7 +54,7 @@ const copyOf = (state: SidebarState, createdAt = 1_700_000_000_000, reason: Sess
 describe('what a copy holds', () => {
   it('is the spaces, tabs, folders, split views, archive and what is on screen, and nothing else', () => {
     const { state } = session()
-    expect(Object.keys(copyDataOf(state)).sort()).toEqual(['activeSpaceId', 'activeTabBySpace', 'archive', 'folders', 'spaces', 'splits', 'tabs'])
+    expect(Object.keys(copyDataOf(state)).sort()).toEqual(['activeSpaceId', 'activeTabBySpace', 'archive', 'favorites', 'folders', 'spaces', 'splits', 'tabs'])
   })
 
   it('keeps an icon only as an address, so that no copy swells with pictures', () => {
@@ -368,5 +368,31 @@ describe('the settings of the copies', () => {
 
   it('are written in words for the settings window', () => {
     expect(BACKUP_MINUTES_CHOICES.map(minutesLabel)).toEqual(['5 minutes', '15 minutes', '30 minutes', '1 heure', '2 heures', '6 heures'])
+  })
+})
+
+describe('the favourites in a copy', () => {
+  const ctx = makeCtx()
+  const before = run(ctx, createInitialState(ctx), { type: 'tab/open', url: 'https://a.example/' }, { type: 'favorite/add', url: 'https://kept.example/', title: 'Kept' })
+
+  it('come back after they were removed, without taking away those added since', () => {
+    const copy = parseCopy(serializeCopy(copyOf(before)))
+    const after = run(ctx, before, { type: 'favorite/remove', id: before.favorites.at(-1)!.id }, { type: 'favorite/add', url: 'https://new.example/', title: 'New' })
+    const restored = run(ctx, after, { type: 'backup/restore', copy: copy.data })
+    expect(restored.favorites.map((f) => f.url)).toEqual(expect.arrayContaining(['https://kept.example/', 'https://new.example/']))
+    expect(restored.favorites).toHaveLength(after.favorites.length + 1)
+  })
+
+  it('are left as they are by a copy written before copies held them', () => {
+    const raw = JSON.parse(serializeCopy(copyOf(before))) as { data: Record<string, unknown> }
+    delete raw.data['favorites']
+    const restored = run(ctx, before, { type: 'backup/restore', copy: parseCopy(JSON.stringify(raw)).data })
+    expect(restored.favorites).toEqual(before.favorites)
+  })
+
+  it('are worth a copy when one changes, and alone', () => {
+    const more = run(ctx, before, { type: 'favorite/add', url: 'https://more.example/', title: 'More' })
+    expect(copyFingerprint(copyDataOf(more))).not.toBe(copyFingerprint(copyDataOf(before)))
+    expect(holdsRestorableContent({ tabs: [], folders: [], archive: [], spaces: before.spaces.slice(0, 1), favorites: before.favorites })).toBe(true)
   })
 })
