@@ -270,7 +270,10 @@ export class SiteIconCopies {
         const bytes = await readBounded(response, FAVICON_FILE_MAX)
         // The cache was being read while its data were erased: what it said is erased too.
         if (!shown && erasures !== this.erasures) return null
-        return bytes === null ? null : this.store(address, bytes, response.headers.get('content-type'))
+        if (bytes === null) return null
+        const type = response.headers.get('content-type')
+        // Asked before an erasure and answered after it: drawn for the row that waits, and kept nowhere.
+        return erasures === this.erasures ? this.store(address, bytes, type) : this.pictureOf(bytes, type, this.now(), false)
       }
     } catch (error) {
       // No answer in the cache is the ordinary case of a tab not loaded yet, and nothing failed.

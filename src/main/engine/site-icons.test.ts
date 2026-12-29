@@ -619,6 +619,17 @@ describe('the copies kept from one run to the next', () => {
     expect(await disk.read('travail', ICON)).toBeNull()
   })
 
+  it('a site that answers after the erasure leaves no copy, neither in memory nor on the disk', async () => {
+    const { run, disk, settled } = runs()
+    let erase = (): void => {}
+    const { copies, get } = run({ answers: () => (erase(), answer(PNG)) })
+    erase = () => void copies.clear('travail')
+    copies.declare(ICON, OWNER)
+    expect((await get(ICON)).status).toBe(200)
+    await settled()
+    expect([copies.stats().copies, await disk.read('travail', ICON)]).toEqual([0, null])
+  })
+
   it('takes the bytes of a lookup once the state names who shows them', async () => {
     const { run, disk, settled } = runs()
     let owner: SiteIconOwner | null = null
