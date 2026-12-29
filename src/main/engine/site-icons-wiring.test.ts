@@ -139,6 +139,15 @@ describe('what the copies are given of the engine', () => {
   })
 })
 
+describe('the copies of the icons when history is forgotten', () => {
+  it('are asked of the engine, with the limit of the purge', async () => {
+    const asked: unknown[][] = []
+    const engine = standIn('engine', { siteIcons: { forgetHistory: async (...args: unknown[]) => void asked.push(args) } })
+    await (methods['forgetSiteIcons']!.call(engine, 'travail', 2000) as Promise<void>)
+    expect(asked).toEqual([['travail', 2000]])
+  })
+})
+
 describe('the scheme of the copies', () => {
   it('is served in the session of the interface, from the copies of the engine, by the address of the request', async () => {
     handled.length = 0
@@ -159,5 +168,6 @@ describe('a private context', () => {
     const scope = standIn('scope', {})
     expect(scopeMethods['setSiteIconOwners']!.call(scope, () => ({ profileId: 'default', pageUrl: PAGE }))).toBeUndefined()
     expect(scopeMethods['keepSiteIcon']!.call(scope, ICON, Uint8Array.from([1]), 'image/png')).toBe(false)
+    expect(scopeMethods['forgetSiteIcons']!.call(scope, 'default')).toBeInstanceOf(Promise)
   })
 })

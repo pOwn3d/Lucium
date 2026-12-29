@@ -363,6 +363,8 @@ export class EphemeralScope implements EphemeralEngine {
     return false
   }
 
+  async forgetSiteIcons(): Promise<void> {}
+
   listCookies(): Promise<CookieEntry[]> {
     return listJarCookies(this.scope.session)
   }

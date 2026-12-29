@@ -324,6 +324,7 @@ export const KEPT_ON_RESET = {
   passwordNeverSaveHosts: 'a list of sites',
   translateAlways: 'a list of languages',
   siteDataClearOnClose: 'a list of sites',
+  siteDataKeepRecents: 'switching it off empties the list of cleared sites, which « Annuler » cannot give back',
   clearAllKeepHosts: 'a list of sites',
   siteJavascriptOff: 'a list of sites',
   siteCopyUnblock: 'a list of sites',

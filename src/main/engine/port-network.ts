@@ -77,6 +77,11 @@ export interface EngineNetwork {
    * the icon is not asked a second time. False when they are not a picture an icon may be.
    */
   keepSiteIcon(iconUrl: string, bytes: Uint8Array, contentType: string | null): boolean
+  /**
+   * History of the profile was forgotten: the copies of icons kept on the disk go, but for those the state still shows (`setSiteIconOwners`); with
+   * `before` (milliseconds), those saved since then stay. Rejects when one that had to go is still there.
+   */
+  forgetSiteIcons(profileId: string, before?: number): Promise<void>
 }
 
 /**

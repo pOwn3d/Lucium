@@ -247,6 +247,10 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
     return this.siteIcons.keep(iconUrl, bytes, contentType)
   }
 
+  forgetSiteIcons(profileId: string, before?: number): Promise<void> {
+    return this.siteIcons.forgetHistory(profileId, before)
+  }
+
   setPrivacy(options: PrivacyOptions | null): void {
     this.privacy = options
     // What the application asks for itself says what the pages say (own-requests.ts).

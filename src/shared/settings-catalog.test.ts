@@ -5,7 +5,7 @@ import { SUBPAGES } from './settings-subpages'
 import { LOCK_SETTING_KEYS } from './lock'
 import { defaultSettings, type Settings } from './model'
 import { PROTECTION_OF_EARLIER_PROFILES, PROTECTION_OF_NEW_PROFILES } from './model-defaults'
-import { reduce, createInitialState } from './sidebar'
+import { reduce, createInitialState, normalize } from './sidebar'
 import { FEATURES, featureById, featureDefault } from './features'
 import {
   ANCHOR_PANE,
@@ -292,6 +292,22 @@ describe('"Rétablir" of a category', () => {
     const keys = new Set(Object.keys(defaultSettings()))
     for (const pane of SETTINGS_PAGES) for (const key of SETTINGS_KEYS[pane]) expect(keys.has(key), `${pane}.${key}`).toBe(true)
     for (const key of Object.keys(KEPT_ON_RESET)) expect(keys.has(key), key).toBe(true)
+  })
+})
+
+describe('« Rétablir » and the list of cleared sites', () => {
+  // A profile made before the switch: its file does not say, so it is read with the list kept, while a new profile starts with it off.
+  const created = createInitialState(ctx)
+  const { siteDataKeepRecents: _absent, ...earlier } = { ...created.settings, siteDataRecents: ['a.example'] }
+  const existing = normalize({ ...created, settings: earlier as Settings })
+
+  it('neither marks the switch of that profile nor turns it off, which would empty a list « Annuler » cannot give back', () => {
+    expect(modifiedKeys('protection', existing.settings)).not.toContain('siteDataKeepRecents')
+    const plan = resetPlanOf(allModifiedKeys(existing.settings), existing.settings)
+    const reset = plan ? reduce(existing, { type: 'settings/update', patch: plan.patch }, ctx) : existing
+    const back = plan ? reduce(reset, { type: 'settings/update', patch: plan.undo }, ctx) : reset
+    for (const state of [reset, back]) expect(state.settings).toMatchObject({ siteDataKeepRecents: true, siteDataRecents: ['a.example'] })
+    expect(resetPlanOf(['siteDataKeepRecents'], existing.settings)).toBeNull()
   })
 })
 
