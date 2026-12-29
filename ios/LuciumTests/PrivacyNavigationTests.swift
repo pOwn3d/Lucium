@@ -263,8 +263,8 @@ final class PrivacyNavigationTests: BrowserCoreTestCase {
     }
 
     /// Fails a load of the page on screen, as WebKit tells it: the screen comes up over the page, which stays where it was.
-    private func failOverThePage(_ view: WKWebView, of model: BrowserModel) {
-        let userInfo: [String: Any] = [NSURLErrorFailingURLErrorKey: URL(string: "https://example.org/x")!]
+    private func failOverThePage(_ view: WKWebView, of model: BrowserModel, at failed: URL? = URL(string: "https://example.org/x")) {
+        let userInfo: [String: Any] = failed.map { [NSURLErrorFailingURLErrorKey: $0] } ?? [:]
         model.navigationPolicy.webView(view, didFailProvisionalNavigation: nil, withError: NSError(domain: NSURLErrorDomain, code: NSURLErrorTimedOut, userInfo: userInfo))
     }
 
@@ -313,6 +313,58 @@ final class PrivacyNavigationTests: BrowserCoreTestCase {
         model.show(panel(), in: view)
         XCTAssertNotNil(model.pagePanels[tab], "once the page is on screen again it may ask")
         model.answerPanel(tab: tab, nil)
+    }
+
+    /// The web view is still on the page before: « Reload » (bars, sidebar, command bar, ⌘R) tries the address the screen names, not that page.
+    func testReloadOnTheScreenOfAFailureTriesTheAddressThatFailed() async throws {
+        let model = await makeModel()
+        let view = try XCTUnwrap(model.webView)
+        let tab = try XCTUnwrap(model.activeTab).id
+        try await go("/a.html", in: model)
+        failOverThePage(view, of: model, at: address("/b.html"))
+        XCTAssertEqual(model.loadFailures[tab]?.retryAddress, address("/b.html").absoluteString)
+
+        model.reloadOrStop()
+        try await eventually("the address that failed is loaded", timeout: .seconds(20), { view.url == address("/b.html") && !view.isLoading })
+        XCTAssertNil(model.loadFailures[tab])
+    }
+
+    /// A failure with no address to try again: « Reload » does not fall back on the page under the screen.
+    func testReloadOnAFailureWithNothingToTryLoadsNothing() async throws {
+        let model = await makeModel()
+        let view = try XCTUnwrap(model.webView)
+        let tab = try XCTUnwrap(model.activeTab).id
+        try await go("/a.html", in: model)
+        failOverThePage(view, of: model, at: nil)
+        XCTAssertNotNil(model.loadFailures[tab])
+        XCTAssertNil(model.loadFailures[tab]?.retryAddress)
+
+        model.reloadOrStop()
+        XCTAssertFalse(view.isLoading)
+        try await Task.sleep(for: .milliseconds(500))  // a reload would have started by now, and taken the screen away
+        XCTAssertNotNil(model.loadFailures[tab])
+        XCTAssertEqual(server.requestedPaths.filter { $0 == "/a.html" }.count, 1)
+    }
+
+    /// The page under the screen is alive and may still ask: it gets neither the camera, nor the microphone, nor a window.
+    func testThePageUnderTheScreenOfAFailureGetsNoCameraMicrophoneNorWindow() async throws {
+        let model = await makeModel()
+        let view = try XCTUnwrap(model.webView)
+        let tab = try XCTUnwrap(model.activeTab).id
+        try await go("/a.html", in: model)
+        XCTAssertEqual(model.capturePermission(for: view), .prompt)
+        let tabs = model.state.tabs.count
+
+        failOverThePage(view, of: model)
+        XCTAssertEqual(model.capturePermission(for: view), .deny)
+        XCTAssertNil(model.openWindow(of: view, configuration: WKWebViewConfiguration(), address: address("/b.html")))
+        XCTAssertEqual(model.state.tabs.count, tabs)
+        XCTAssertEqual(model.activeTab?.id, tab)
+
+        model.navigationPolicy.goBack(tab: tab)
+        XCTAssertEqual(model.capturePermission(for: view), .prompt, "once the page is on screen again it may ask")
+        XCTAssertNotNil(model.openWindow(of: view, configuration: WKWebViewConfiguration(), address: address("/b.html")))
+        XCTAssertEqual(model.state.tabs.count, tabs + 1)
     }
 
     /// No screen, or a screen with no address to name, changes nothing in the bar; an https address that never answered is not « Not secure » for what
