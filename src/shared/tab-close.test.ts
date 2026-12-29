@@ -17,6 +17,11 @@ describe('splitCloseActions', () => {
     ])
   })
 
+  it('closes the selected pinned tab first, so that the view leaves the screen before its other panes are closed', () => {
+    const closed = splitCloseActions([{ id: 'a', pinned: true }, { id: 'b', pinned: true }, { id: 'c', pinned: true }], awake, 'b')
+    expect(closed.map((action) => 'id' in action && action.id)).toEqual(['b', 'a', 'c'])
+  })
+
   it('archives the tabs of a private window one by one, since a private window keeps no shared archive', () => {
     expect(splitCloseActions([{ id: 'a', private: true }, { id: 'b', private: true }], awake)).toEqual([
       { type: 'tab/archive', id: 'a' },

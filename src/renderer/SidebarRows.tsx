@@ -539,7 +539,7 @@ function SplitRowView({ tabs, anchor, activeId, holdsActive, runtime, view }: { 
   const closeLabel = archives ? t('sidebar.archiver-les-onglets-de-la-vue-scindee', { count: tabs.length }) : t('sidebar.fermer-les-onglets-de-la-vue-scindee', { count: tabs.length })
   const closeAll = () => {
     ui.hoverEnd()
-    for (const action of splitCloseActions(tabs, (id) => !runtime.tabs[id]?.awake)) void act.dispatch(action)
+    for (const action of splitCloseActions(tabs, (id) => !runtime.tabs[id]?.awake, activeId)) void act.dispatch(action)
   }
   // The row stands where `anchor` (the first of its tabs in the list) is: a mark before or after the row is one before or after that tab.
   return (
@@ -624,6 +624,8 @@ function SplitRowView({ tabs, anchor, activeId, holdsActive, runtime, view }: { 
         aria-label={closeLabel}
         onClick={(e) => {
           e.stopPropagation()
+          // The row of pinned tabs stays under the pointer: the second click of a double click would unpin what the first only closed.
+          if (e.detail > 1 && tabs.some((tab) => tab.pinned)) return
           closeAll()
         }}
       >
