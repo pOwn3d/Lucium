@@ -180,4 +180,12 @@ describe('forgetting whole profiles in the copies', () => {
     expect(service.forgetProfiles(new Set(['work']), new Set()).left).toBe(0)
     for (const id of files.ids()) expect(files.read(id).data.archive.map((entry) => entry.id)).toEqual(['home-1'])
   })
+
+  it('for a deleted profile, takes its favourites out of the files', () => {
+    const { service, files, texts } = setup()
+    const state = { ...sessionState(), favorites: [{ id: 'f', url: 'https://fav-private.example/', title: 'F', profileId: 'work' }] }
+    files.write({ createdAt: 1_700_000_200_000, reason: 'manual', data: copyDataOf(state) }, 10)
+    expect(service.forgetProfiles(new Set(['work']), new Set(), new Map([['sp', 'default']])).left).toBe(0)
+    expect(texts().join('')).not.toContain('fav-private.example')
+  })
 })

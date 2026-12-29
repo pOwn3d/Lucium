@@ -9,6 +9,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { t } from '@shared/i18n'
 import { createInitialState, reduce, type Action } from '@shared/sidebar'
 import type { SidebarState } from '@shared/model'
+import type { SessionBackups } from './backups'
+import type { KeptCopies } from '../kept-copies'
 
 const holder = vi.hoisted(() => ({ userData: '', sessions: new Map<string, { clearData: ReturnType<typeof vi.fn>; clearAuthCache: ReturnType<typeof vi.fn>; closeAllConnections: ReturnType<typeof vi.fn>; getStoragePath: () => string | null }>() }))
 vi.mock('electron', async () =>
@@ -28,6 +30,8 @@ vi.mock('electron-chrome-web-store', () => ({}))
 
 const { ElectronEngine } = await import('../engine/electron-engine')
 const { Browser } = await import('./browser')
+const { setSessionBackups } = await import('./backups')
+const { setKeptCopies } = await import('../kept-copies')
 const { ERASE_LIMIT_MS } = await import('./profile-erase')
 const engineMethods = ElectronEngine.prototype as unknown as Record<string, (this: unknown, ...args: unknown[]) => unknown>
 const browserMethods = Browser.prototype as unknown as Record<string, (this: unknown, ...args: unknown[]) => unknown>
@@ -131,6 +135,21 @@ function windowWithWork(eraseFails = false) {
 }
 
 describe('the window, for a deleted profile', () => {
+  it('has the copies kept aside drop its favourites, telling them which spaces live on', async () => {
+    const asked: unknown[] = []
+    setSessionBackups({ forgetPages: () => ({ rewritten: 0, left: 0 }), forgetProfiles: (...args: unknown[]) => (asked.push(args[2]), { rewritten: 0, left: 0 }) } as unknown as SessionBackups)
+    setKeptCopies({ forget: (erasure: { kind: string; livingSpaces?: unknown }) => (erasure.kind === 'profiles' && asked.push(erasure.livingSpaces), true) } as unknown as KeptCopies)
+    try {
+      const { fake, state } = windowWithWork()
+      await browserMethods['deleteProfile']!.call(fake, 'travail')
+      const living = new Map(state().spaces.map((space) => [space.id, space.profileId]))
+      expect(asked).toEqual([living, living])
+    } finally {
+      setSessionBackups(null)
+      setKeptCopies(null)
+    }
+  })
+
   it('erases everything through the engine, then forgets the name and retires the id', async () => {
     const { fake, engine, history, dispatched, state } = windowWithWork()
     await browserMethods['deleteProfile']!.call(fake, 'travail')

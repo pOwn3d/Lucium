@@ -26,7 +26,9 @@ import {
   serializeCopy,
   stampOfBackupId,
   toPrune,
-  type SessionCopy
+  type SessionCopy,
+  copyAfterErasingProfiles,
+  stateCopyAfterErasing
 } from './session-backups'
 import { createInitialState, normalize, reduce, type Action, type Ctx } from './sidebar'
 
@@ -394,5 +396,51 @@ describe('the favourites in a copy', () => {
     const more = run(ctx, before, { type: 'favorite/add', url: 'https://more.example/', title: 'More' })
     expect(copyFingerprint(copyDataOf(more))).not.toBe(copyFingerprint(copyDataOf(before)))
     expect(holdsRestorableContent({ tabs: [], folders: [], archive: [], spaces: before.spaces.slice(0, 1), favorites: before.favorites })).toBe(true)
+  })
+})
+
+describe('a deleted profile in what was kept aside', () => {
+  const ctx = makeCtx()
+  let state = run(ctx, createInitialState(ctx), { type: 'favorite/add', url: 'https://home.example/', title: 'Home' }, { type: 'space/create', name: 'Work', emoji: '💼', hue: 200 }, { type: 'space/create', name: 'Moved', emoji: '📦', hue: 100 })
+  const [home, work, moved] = state.spaces.map((s) => s.id) as [string, string, string]
+  state = { ...state, spaces: state.spaces.map((s) => (s.id === home ? s : { ...s, profileId: 'work' })) }
+  for (const [spaceId, host] of [[work, 'private.example'], [moved, 'moved.example']] as const) {
+    state = run(ctx, state, { type: 'space/select', id: spaceId }, { type: 'tab/open', url: `https://pinned-${host}/` })
+    state = run(ctx, state, { type: 'tab/pin', id: state.tabs.at(-1)!.id })
+  }
+  state = run(ctx, state, { type: 'space/select', id: work }, { type: 'favorite/add', url: 'https://fav-private.example/', title: 'Private' })
+  // Since that copy: « Work » was deleted, « Moved » went to the default profile, and the profile « work » is now being deleted.
+  const living = new Map([[home, 'default'], [moved, 'default']])
+  const workOnly = new Set(['work'])
+  const restoredFrom = (text: string) => {
+    const now = { ...state, spaces: state.spaces.filter((s) => s.id !== work).map((s) => ({ ...s, profileId: 'default' })), tabs: [], favorites: [] }
+    return run(ctx, now, { type: 'backup/restore', copy: parseCopy(text).data })
+  }
+
+  it('brings back neither its favourites, nor its pinned addresses, nor the profile', () => {
+    const edit = copyAfterErasingProfiles(serializeCopy(copyOf(state)), workOnly, new Set(), living)
+    if (edit.kind !== 'changed') throw new Error(edit.kind)
+    expect(edit.text).not.toContain('private.example')
+    const restored = restoredFrom(edit.text)
+    expect(restored.favorites.map((f) => f.url)).toEqual(['https://home.example/'])
+    // A space that lives on elsewhere keeps its pinned tabs.
+    expect(restored.tabs.map((tab) => tab.url)).toEqual(['https://pinned-moved.example/'])
+    expect(restored.spaces.map((s) => s.profileId)).toEqual(['default', 'default', 'default'])
+  })
+
+  it('leaves a copy of the state without its favourites, work views and pinned addresses', () => {
+    const file = JSON.stringify({ ...state, workViews: [{ id: 'v', profileId: 'work', url: 'https://view-private.example/' }] })
+    const edit = stateCopyAfterErasing(file, { kind: 'profiles', profileIds: workOnly, livingSpaces: living }, new Set())
+    if (edit.kind !== 'changed') throw new Error(edit.kind)
+    expect(edit.text).not.toContain('private.example')
+    expect(edit.text).toContain('https://home.example/')
+  })
+
+  // « Tout effacer » and « Nouvelle identité » keep the profile: its favourites and pinned tabs are still its own.
+  it('is not what an erasure of the data of a profile does', () => {
+    const edit = copyAfterErasingProfiles(serializeCopy(copyOf(state)), workOnly, new Set())
+    const text = edit.kind === 'changed' ? edit.text : serializeCopy(copyOf(state))
+    expect(text).toContain('https://fav-private.example/')
+    expect(text).toContain('https://pinned-private.example/')
   })
 })

@@ -205,8 +205,47 @@ function forgetProfilesIn(data: Record<string, unknown>, profileIds: ReadonlySet
   return changed
 }
 
-/** `copyAfterForgetting` for whole profiles: their tabs and archive leave the copy. */
-export function copyAfterErasingProfiles(text: string, profileIds: ReadonlySet<string>, currentSpaces: ReadonlySet<string>): CopyEdit {
+/** The profile of every space there is today, those put aside included. */
+export type LivingSpaces = ReadonlyMap<string, string>
+
+export const livingSpacesOf = (state: Pick<SidebarState, 'spaces' | 'sessions'>): LivingSpaces =>
+  new Map([...state.spaces, ...state.sessions.flatMap((session) => (session.space ? [session.space.space] : []))].map((space) => [space.id, space.profileId]))
+
+/**
+ * What only the deletion of a profile takes, after `forgetProfilesIn`: its favourites and work views, the pinned tabs of its spaces that are gone,
+ * and the link of its spaces to it, so that no restoration brings the profile back. A space that lives on under another profile keeps its pinned
+ * tabs and takes that profile; a gone one comes back empty of tabs, on the default profile. Answers whether something changed.
+ */
+function forgetDeletedProfilesIn(data: Record<string, unknown>, profileIds: ReadonlySet<string>, living: LivingSpaces): boolean {
+  const deleted = (entry: unknown): entry is Record<string, unknown> => isRecord(entry) && typeof entry['profileId'] === 'string' && profileIds.has(entry['profileId'])
+  let changed = false
+  for (const key of ['favorites', 'workViews']) {
+    const list = data[key]
+    if (!Array.isArray(list)) continue
+    const kept = list.filter((entry) => !deleted(entry))
+    if (kept.length === list.length) continue
+    data[key] = kept
+    changed = true
+  }
+  const spaces = Array.isArray(data['spaces']) ? data['spaces'].filter(deleted) : []
+  const gone = new Set(spaces.map((space) => space['id']).filter((id) => typeof id === 'string' && !living.has(id)))
+  if (Array.isArray(data['tabs'])) {
+    const tabs = data['tabs'].filter((tab) => !isRecord(tab) || !gone.has(tab['spaceId']))
+    if (tabs.length !== data['tabs'].length) changed = true
+    data['tabs'] = tabs
+  }
+  for (const space of spaces) {
+    space['profileId'] = living.get(String(space['id'])) ?? 'default'
+    changed = true
+  }
+  return changed
+}
+
+/**
+ * `copyAfterForgetting` for whole profiles: their tabs and archive leave the copy. `livingSpaces` is given only when the profiles themselves are
+ * deleted (see `forgetDeletedProfilesIn`): an erasure of their data leaves them their favourites and pinned tabs.
+ */
+export function copyAfterErasingProfiles(text: string, profileIds: ReadonlySet<string>, currentSpaces: ReadonlySet<string>, livingSpaces?: LivingSpaces): CopyEdit {
   if (text.length > COPY_BYTES_MAX) return { kind: 'left', why: 'too big' }
   let raw: unknown
   try {
@@ -217,11 +256,13 @@ export function copyAfterErasingProfiles(text: string, profileIds: ReadonlySet<s
   if (!isRecord(raw) || raw['format'] !== COPY_FORMAT || raw['version'] !== COPY_VERSION) return { kind: 'left', why: 'not a copy of this version' }
   const data = raw['data']
   if (!isRecord(data)) return { kind: 'unchanged' }
-  return forgetProfilesIn(data, profileIds, currentSpaces) ? { kind: 'changed', text: JSON.stringify(raw) } : { kind: 'unchanged' }
+  let changed = forgetProfilesIn(data, profileIds, currentSpaces)
+  if (livingSpaces && forgetDeletedProfilesIn(data, profileIds, livingSpaces)) changed = true
+  return changed ? { kind: 'changed', text: JSON.stringify(raw) } : { kind: 'unchanged' }
 }
 
 /** What an erasure takes from a copy of the state file: the history of a profile, or everything whole profiles held. */
-export type StateErasure = { kind: 'history'; profileId: string } | { kind: 'profiles'; profileIds: ReadonlySet<string> }
+export type StateErasure = { kind: 'history'; profileId: string } | { kind: 'profiles'; profileIds: ReadonlySet<string>; livingSpaces?: LivingSpaces }
 
 /** The lists of the settings that name visited sites (see `eraseBrowsingHistory`). */
 const VISITED_LISTS = ['siteDataRecents', 'searchDiscoverySeen', 'miniWindowAsked'] as const
@@ -275,7 +316,10 @@ export function stateCopyAfterErasing(text: string, erasure: StateErasure, curre
   for (const profileId of erasure.kind === 'profiles' ? erasure.profileIds : [erasure.profileId]) {
     if (forgetHistoryIn(raw, profileId, currentSpaces)) changed = true
   }
-  if (erasure.kind === 'profiles' && forgetProfilesIn(raw, erasure.profileIds, currentSpaces)) changed = true
+  if (erasure.kind === 'profiles') {
+    if (forgetProfilesIn(raw, erasure.profileIds, currentSpaces)) changed = true
+    if (erasure.livingSpaces && forgetDeletedProfilesIn(raw, erasure.profileIds, erasure.livingSpaces)) changed = true
+  }
   return changed ? { kind: 'changed', text: JSON.stringify(raw) } : { kind: 'unchanged' }
 }
 
