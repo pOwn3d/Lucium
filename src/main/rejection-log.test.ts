@@ -20,8 +20,9 @@ describe('the net for a promise nobody handles', () => {
     const [line, detail] = log.mock.calls[0]!
     expect(line).toContain('[main]')
     expect(line).toContain('12 s after launch')
-    expect(detail).toContain('the disk is gone')
-    expect(detail).toBe(error.stack)
+    // The error itself, not its text: the journal of the disk reads the places from it (error-journal.ts), never from a text.
+    expect(String(detail)).toContain('the disk is gone')
+    expect(detail).toBe(error)
     expect(seen()).toBe(1)
   })
 
@@ -88,7 +89,7 @@ describe('the net for an exception nothing caught', () => {
     const [line, detail] = log.mock.calls[0]!
     expect(line).toContain('[main] an exception was not caught')
     expect(line).toContain('30 s after launch')
-    expect(detail).toBe(error.stack)
+    expect(detail).toBe(error)
     expect(seen()).toBe(1)
   })
 

@@ -36,12 +36,25 @@ export function describeReason(reason: unknown): string {
   return text.length > REASON_MAX_CHARS ? `${text.slice(0, REASON_MAX_CHARS)}…` : text
 }
 
+/**
+ * What the nets hand to the log: an Error as it is, so that the journal of the disk can read where it was thrown without reading a text
+ * (error-journal.ts); anything else as text. Never throws.
+ */
+function logged(reason: unknown): Error | string {
+  try {
+    if (reason instanceof Error) return reason
+  } catch {
+    // A revoked proxy refuses `instanceof`: `describeReason` says what it can of it.
+  }
+  return describeReason(reason)
+}
+
 /** Writes each unhandled rejection to the log and keeps going. Answers how many were seen so far (for the tests). */
 export function logUnhandledRejections(source: RejectionSource = process, log: (...args: unknown[]) => void = consoleError, uptime: () => number = () => process.uptime()): () => number {
   let seen = 0
   source.on('unhandledRejection', (reason) => {
     seen++
-    if (seen <= REJECTIONS_LOGGED_MAX) log(`[main] a promise was rejected and nothing handled it (n° ${seen}, ${Math.round(uptime())} s after launch); the application goes on:`, describeReason(reason))
+    if (seen <= REJECTIONS_LOGGED_MAX) log(`[main] a promise was rejected and nothing handled it (n° ${seen}, ${Math.round(uptime())} s after launch); the application goes on:`, logged(reason))
     else if (seen === REJECTIONS_LOGGED_MAX + 1) log(`[main] more than ${REJECTIONS_LOGGED_MAX} unhandled rejections: the next ones are not written`)
   })
   return () => seen
@@ -62,13 +75,13 @@ export function logUncaughtExceptions(source: ExceptionSource = process, log: (.
   let seen = 0
   source.on('uncaughtException', (error) => {
     seen++
-    if (seen <= EXCEPTIONS_LOGGED_MAX) log(`[main] an exception was not caught (n° ${seen}, ${Math.round(uptime())} s after launch); the application goes on:`, describeReason(error))
+    if (seen <= EXCEPTIONS_LOGGED_MAX) log(`[main] an exception was not caught (n° ${seen}, ${Math.round(uptime())} s after launch); the application goes on:`, logged(error))
     else if (seen === EXCEPTIONS_LOGGED_MAX + 1) log(`[main] more than ${EXCEPTIONS_LOGGED_MAX} uncaught exceptions: the next ones are not written`)
     if (seen !== 1 || !first) return
     try {
       first()
     } catch (failure) {
-      log('[main] the notice of an uncaught exception could not be shown:', describeReason(failure))
+      log('[main] the notice of an uncaught exception could not be shown:', logged(failure))
     }
   })
   return () => seen
