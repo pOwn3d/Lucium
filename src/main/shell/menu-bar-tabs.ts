@@ -78,7 +78,7 @@ function spacesMenu({ browser, store, actions, options, state, acc, kept, withSe
 
 /** Onglets: the tabs, their folders, and the spaces they live in. */
 export function tabsMenu(kit: MenuBarKit): MenuItemConstructorOptions {
-  const { browser, store, actions, options, state, platform, acc, kept, onTab, facts, tabNow, dispatch, withTab, toggleOverlay } = kit
+  const { browser, store, actions, options, state, platform, acc, kept, onTab, facts, tabNow, dispatch, withTab, toggleOverlay, withSecondKey } = kit
   // The functions of the library are optional: their entries are hidden (and their shortcuts dead) while the function is off, and in a private window, which keeps nothing.
   const liveFoldersOn = options.private !== true && state().settings.liveFolders
   // A new folder (a live one too) lands in the space on screen: while that space is locked, the lock refuses it, so its entries are greyed out
@@ -140,8 +140,8 @@ export function tabsMenu(kit: MenuBarKit): MenuItemConstructorOptions {
       { label: t('menu.nouveau-dossier'), accelerator: acc('newFolder'), enabled: options.private !== true && folderRefusal === null, ...newFolder, click: dispatch({ type: 'folder/create', name: t('menu.nouveau-dossier-2') }) },
       { label: t('menu.nouveau-dossier-en-direct'), accelerator: acc('newLiveFolder'), visible: liveFoldersOn, enabled: liveFoldersOn && folderRefusal === null, ...newFolder, click: () => browser.openOverlay({ panel: 'livefolder' }) },
       { type: 'separator' },
-      { label: t('menu.onglet-suivant'), accelerator: acc('nextTab'), click: () => browser.stepTab(1) },
-      { label: t('menu.onglet-precedent'), accelerator: acc('previousTab'), click: () => browser.stepTab(-1) },
+      ...withSecondKey('nextTab', { label: t('menu.onglet-suivant'), accelerator: acc('nextTab'), click: () => browser.stepTab(1) }),
+      ...withSecondKey('previousTab', { label: t('menu.onglet-precedent'), accelerator: acc('previousTab'), click: () => browser.stepTab(-1) }),
       ...recentTabs,
       { label: t('menu.reveler-l-onglet-dans-la-barre-laterale'), accelerator: acc('revealTab'), ...onTab, click: () => browser.revealActiveTab() },
       { label: t('menu.dupliquer-l-onglet'), accelerator: acc('duplicateTab'), enabled: tabNow !== undefined, click: withTab((tab) => browser.dispatch({ type: 'tab/duplicate', id: tab.id })) },

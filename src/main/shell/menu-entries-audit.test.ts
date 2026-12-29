@@ -12,6 +12,8 @@ vi.mock('electron', () => {
 })
 vi.mock('../platform', async (original) => (await import('../platform/platform.test-support')).playedPlatform(await original()))
 
+import { NON_MAC_SECONDS } from '@shared/platform'
+import { secondAccelerator } from '@shared/keybindings'
 import { buildMenu } from './menu'
 import { played } from '../platform/platform.test-support'
 
@@ -37,7 +39,8 @@ function build(state: SidebarState) {
   const menu = buildMenu(browser as never, { get: () => state } as never, actions as never) as unknown as Item[]
   const flat = (items: Item[]): Item[] => items.flatMap((item) => [item, ...flat(Array.isArray(item.submenu) ? item.submenu : [])])
   const find = (label: string) => flat(menu).find((item) => item.label === label)
-  return { menu, find, dispatched, openFile }
+  const keys = flat(menu).flatMap((item) => item.accelerator ?? [])
+  return { menu, find, keys, dispatched, openFile }
 }
 
 describe('the entries added to the menu bar', () => {
@@ -63,6 +66,19 @@ describe('the entries added to the menu bar', () => {
     const { find } = build(createInitialState(ctx))
     for (const top of ['Orthographe et grammaire', 'Substitutions']) {
       expect(find(top)!.submenu!.filter((item) => item.enabled === false), top).toEqual([])
+    }
+  })
+
+  // A second press that no entry carries is announced by the sheet of the shortcuts and answers nothing: F5 and Alt+D did so.
+  it.each(['win32', 'linux'] as const)('carries the second press of every command that has one (%s)', (system) => {
+    played.id = system
+    try {
+      const { keys } = build(run(createInitialState(ctx), { type: 'tab/open', url: 'https://example.org/' }))
+      const seconds = Object.keys(NON_MAC_SECONDS).flatMap((id) => secondAccelerator(id, undefined, system) ?? [])
+      expect(seconds).toEqual(expect.arrayContaining(['F5', 'Alt+D', 'CmdOrCtrl+Shift+J']))
+      expect(seconds.filter((press) => !keys.includes(press))).toEqual([])
+    } finally {
+      played.id = 'darwin'
     }
   })
 

@@ -18,7 +18,7 @@ import type { MenuBarKit } from './menu-bar-kit'
 
 const appearances = (): Array<[Settings['interfaceAppearance'], string]> => [['auto', t('menu.automatique')], ['light', t('menu.clair')], ['dark', t('menu.sombre')]]
 
-export function viewMenu({ browser, store, actions, options, state, acc, kept, onTab, page, tabNow, facts, report, dispatch, withTab, archiveTab, toolsMenu }: MenuBarKit): MenuItemConstructorOptions {
+export function viewMenu({ browser, store, actions, options, state, acc, kept, onTab, page, tabNow, facts, report, dispatch, withTab, archiveTab, toolsMenu, withSecondKey }: MenuBarKit): MenuItemConstructorOptions {
   const devToolsKey = devToolsExtraAccelerator(state().settings.keyBindings)
   const inSplit = tabNow ? splitFor(state(), tabNow.id) !== undefined : false
   /** View › the sidebar of this window: docked, at the right (checked as they are on screen), and the side of the new windows. */
@@ -91,7 +91,7 @@ export function viewMenu({ browser, store, actions, options, state, acc, kept, o
       // A panel of the window, beside the other things the window shows: not one of the reload commands below.
       { label: t('menu.notifications-recentes'), click: () => browser.openOverlay({ panel: 'notices' }) },
       { type: 'separator' },
-      { label: t('menu.actualiser-la-page'), accelerator: acc('reload'), ...onTab, click: () => browser.nav('reload') },
+      ...withSecondKey('reload', { label: t('menu.actualiser-la-page'), accelerator: acc('reload'), ...onTab, click: () => browser.nav('reload') }),
       // The two reload buttons of the sidebar, under their names: the tabs of the space on screen, then every space (the one with the shortcut).
       { label: t('menu.actualiser-les-onglets-de-cet-espace'), click: () => void browser.reloadAllTabs(undefined, undefined, true).catch(report('reload the tabs of the space')) },
       { label: t('menu.actualiser-tous-les-onglets-de-tous-les-espaces'), accelerator: acc('reloadAll'), click: () => void browser.reloadAllTabs().catch(report('reload all tabs')) },

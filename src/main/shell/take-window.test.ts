@@ -2,7 +2,7 @@
 // The real methods of the shell run over the real state of the sidebar.
 
 import { describe, expect, it, vi } from 'vitest'
-import { createInitialState, reduce, type Action } from '@shared/sidebar'
+import { activeTab, createInitialState, reduce, type Action } from '@shared/sidebar'
 import type { SidebarState } from '@shared/model'
 import type { OpenedWindow, PageEvents } from '../engine/types'
 import { fakeBrowser, methodsOf } from './browser-fake.test-support'
@@ -22,17 +22,21 @@ function shopTab({ settings = {}, little = false, session = 'profile:default', c
   const opener = state.tabs.at(-1)!
   const window = { taken: false }
   const loadURL = vi.fn()
-  const createPage = vi.fn((opts: { adopt?: OpenedWindow }) => {
+  const createPage = vi.fn((opts: { id?: string; adopt?: OpenedWindow }) => {
     if (opts.adopt === window) window.taken = true
+    // As the extension runtime does: each page it is given is the active one, and the shell selects its tab.
+    if (fake.self['quietPages'] !== true) state = reduce(state, { type: 'tab/select', id: opts.id! }, ctx)
     return { loadURL, restoreHistory: () => false, watchKeys: () => undefined }
   })
   const littleOpener = vi.fn()
+  const activatePage = vi.fn()
   const fake = fakeBrowser({
     store: { get: () => state },
     dispatch: (action: Action) => void (state = reduce(state, action, ctx)),
     isPrivate: () => false,
     options: { windowId: 'main' },
-    engine: { createPage },
+    engine: { createPage, activatePage },
+    quietPages: false,
     containerContext: () => ({ createPage }),
     opening: null,
     creating: new Set(),
@@ -59,6 +63,7 @@ function shopTab({ settings = {}, little = false, session = 'profile:default', c
     inheritedContainer: shell['inheritedContainer'],
     openTabFromPage: shell['openTabFromPage'],
     openTabOfWindow: shell['openTabOfWindow'],
+    ensurePageOf: shell['ensurePageOf'],
     takeWindow: shell['takeWindow'],
     destinationOf: shell['destinationOf'],
     sessionKeyOf: shell['sessionKeyOf'],
@@ -67,7 +72,7 @@ function shopTab({ settings = {}, little = false, session = 'profile:default', c
     ensurePage: shell['ensurePage']
   })
   const events = shell['pageEvents']!.call(fake.self, opener, () => current) as PageEvents
-  return { events, window: window as OpenedWindow, createPage, loadURL, fake, littleOpener, state: () => state, opener }
+  return { events, window: window as OpenedWindow, createPage, activatePage, loadURL, fake, littleOpener, state: () => state, opener }
 }
 
 describe('the tab of a window taken for a link', () => {
@@ -82,6 +87,18 @@ describe('the tab of a window taken for a link', () => {
       // Chromium is loading it: the row shows it, where an empty window held by a script shows nothing to load.
       expect((w.fake.self['runtime'] as { tabs: Record<string, { loading: boolean }> }).tabs[made.id]!.loading).toBe(true)
     }
+  })
+
+  it('stays behind when the links that open a tab do (Settings › Liens), though its page is made at once', () => {
+    const behind = shopTab({ settings: { blankLinkBackground: true } })
+    behind.events.takeWindow!(request('https://boutique.example/releve'))!.take(behind.window)
+    expect(behind.createPage).toHaveBeenCalledOnce()
+    expect(activeTab(behind.state())?.id).toBe(behind.opener.id)
+    // The runtime took the new page for the active one: it is told which one is.
+    expect(behind.activatePage).toHaveBeenCalledExactlyOnceWith(behind.opener.id)
+    const front = shopTab()
+    front.events.takeWindow!(request('https://boutique.example/releve'))!.take(front.window)
+    expect(activeTab(front.state())?.url).toBe('https://boutique.example/releve')
   })
 
   it('goes to the mini window a link to another site opens, which is made of that very window', () => {

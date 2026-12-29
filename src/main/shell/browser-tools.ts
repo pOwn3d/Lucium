@@ -205,10 +205,26 @@ export abstract class BrowserTools extends BrowserMedia {
     try {
       send()
       const made = this.store.get().tabs.find((item) => !before.has(item.id))
-      if (made) this.ensurePage(made)
+      if (made) this.ensurePageOf(made)
     } finally {
       this.posting = null
     }
+  }
+
+  /**
+   * Makes the page of a tab a page just opened, which may be behind. The extension runtime calls each new page "active", which selected the tab in
+   * spite of « ouvrir en arrière-plan »: it is not listened to meanwhile, then it is told which tab really is on screen.
+   */
+  protected ensurePageOf(tab: TabItem): void {
+    const active = activeTab(this.store.get())
+    if (!active || active.id === tab.id) return void this.ensurePage(tab)
+    this.quietPages = true
+    try {
+      this.ensurePage(tab)
+    } finally {
+      this.quietPages = false
+    }
+    this.engine.activatePage(active.id)
   }
 
   /** The form under way to the tab being made (see `openTabFromPage`); `before` are the tabs that were there, none of which is that one. */

@@ -4,6 +4,7 @@
 // page of an extension), so the document itself is asked, at the moment the script runs.
 
 import { compileFunction } from 'node:vm'
+import { startsStrict } from '@shared/active-tab-script'
 import { urlHostname } from '@shared/url'
 
 const webHost = (url: string): string => (/^https?:/i.test(url) ? urlHostname(url) : '')
@@ -17,9 +18,6 @@ export function isDocumentOf(siteUrl: string, documentUrl: string): boolean {
 /** The fields of a sign-in or of a payment. */
 const SECRET_FIELDS = 'input[type=password], input[autocomplete*="cc-"]'
 
-/** A script that asked for strict mode keeps it: its directive would be lost inside the block of the guard. */
-const STRICT_DIRECTIVE = /^(?:\s|\/\/[^\n]*\n|\/\*[\s\S]*?\*\/)*(['"])use strict\1/
-
 /**
  * `code` as it may be handed to a page: it does nothing in a document that is not a web page of the host of `siteUrl`. `source` is what the
  * person wrote (and `code` wraps): it has to be a whole program of its own, or its braces could close the block of the guard and leave the
@@ -28,7 +26,8 @@ const STRICT_DIRECTIVE = /^(?:\s|\/\/[^\n]*\n|\/\*[\s\S]*?\*\/)*(['"])use strict
 export function guardedScript(siteUrl: string, source: string, code: string = source, { noSecretFields = false } = {}): string {
   compileFunction(source)
   const host = JSON.stringify(webHost(siteUrl))
-  const strict = STRICT_DIRECTIVE.test(source) ? "'use strict';\n" : ''
+  // A script that asked for strict mode keeps it: its directive would be lost inside the block of the guard.
+  const strict = startsStrict(source) ? "'use strict';\n" : ''
   return `${strict}if ((location.protocol === 'https:' || location.protocol === 'http:') && location.hostname === ${host}${noSecretFields ? ` && !document.querySelector(${JSON.stringify(SECRET_FIELDS)})` : ''}) {
 ${code}
 }`

@@ -76,7 +76,7 @@ export abstract class BrowserPages extends BrowserTools {
     try {
       open()
       const made = this.store.get().tabs.find((item) => !before.has(item.id))
-      if (made) this.ensurePage(made)
+      if (made) this.ensurePageOf(made)
     } finally {
       this.opening = null
     }

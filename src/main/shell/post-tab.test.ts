@@ -25,7 +25,7 @@ function rig() {
     },
     isPrivate: () => false,
     options: { windowId: 'main' },
-    engine: { createPage: () => ({ loadURL, restoreHistory: () => false, watchKeys: () => undefined }) },
+    engine: { createPage: () => ({ loadURL, restoreHistory: () => false, watchKeys: () => undefined }), activatePage: () => undefined },
     littleOpener: null,
     opening: null,
     posting: null,
@@ -53,6 +53,7 @@ function rig() {
     tabNow: shell['tabNow'],
     inheritedContainer: shell['inheritedContainer'],
     openTabFromPage: shell['openTabFromPage'],
+    ensurePageOf: shell['ensurePageOf'],
     ensurePage: shell['ensurePage']
   })
   const events = shell['pageEvents']!.call(fake.self, opener, () => true) as PageEvents

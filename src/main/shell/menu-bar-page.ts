@@ -114,7 +114,7 @@ export function historyMenu({ browser, actions, options, state, acc, kept, facts
       { type: 'separator' },
       { label: t('menu.afficher-l-historique'), accelerator: acc('history'), ...kept, click: () => browser.openOverlay({ panel: 'history' }) },
       { label: t('menu.afficher-l-archive'), accelerator: acc('archive'), ...kept, click: () => browser.openOverlay({ panel: 'archive' }) },
-      { label: t('menu.afficher-les-telechargements'), accelerator: acc('downloads'), click: () => browser.openOverlay({ panel: 'downloads' }) },
+      ...withSecondKey('downloads', { label: t('menu.afficher-les-telechargements'), accelerator: acc('downloads'), click: () => browser.openOverlay({ panel: 'downloads' }) }),
       { label: t('menu.bibliotheque-de-fichiers'), ...kept, click: () => browser.openOverlay({ panel: 'filelibrary' }) },
       { label: t('menu.liste-de-lecture'), accelerator: acc('readLaterList'), ...kept, click: () => browser.openOverlay({ panel: 'readlater' }) },
       // Optional: the tab reminders (setting `tabReminders`). Visible only while the function is on and not in a private window.

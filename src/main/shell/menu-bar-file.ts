@@ -41,7 +41,7 @@ function transferMenu({ browser, store, actions, options, state, platform, acc, 
 }
 
 export function fileMenu(kit: MenuBarKit): MenuItemConstructorOptions {
-  const { browser, options, state, acc, alone, kept, actions, dispatch, archiveTab, onTab } = kit
+  const { browser, options, state, acc, alone, kept, actions, dispatch, archiveTab, onTab, withSecondKey } = kit
   // A private window is never kept (shared/closed-windows.ts), and it is not told the titles of the owner's windows.
   const closed = options.private === true ? [] : actions.closedWindows()
   return {
@@ -71,11 +71,11 @@ export function fileMenu(kit: MenuBarKit): MenuItemConstructorOptions {
         ]
       },
       { type: 'separator' },
-      {
+      ...withSecondKey('openLocation', {
         label: t('menu.ouvrir-la-barre-de-commandes'),
         accelerator: acc('openLocation'),
         click: () => browser.openOverlay({ panel: 'commandbar', mode: 'current', initial: activeTab(state())?.url ?? '' })
-      },
+      }),
       { label: t('menu.ouvrir-un-fichier'), accelerator: acc('openFile'), click: actions.openFile },
       { type: 'separator' },
       { label: t('menu.rouvrir-le-dernier-onglet-ferme'), accelerator: acc('restoreClosed'), enabled: state().archive.length > 0, click: dispatch({ type: 'archive/restore-last' }) },
