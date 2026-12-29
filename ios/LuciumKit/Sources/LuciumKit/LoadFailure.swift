@@ -101,6 +101,13 @@ public struct LoadFailure: Equatable, Sendable {
         return canGoBack ? .goBack : nil
     }
 
+    /// The failed address the bar speaks of while the screen of `failure` is up (the web view is still on the page before), nil when the bar keeps to
+    /// the page: no screen, or a failure that names no site (the system gave no address, or one with no host), which would leave the pill empty.
+    public static func barAddress(of failure: LoadFailure?) -> String? {
+        guard let failure, !AddressResolver.host(of: failure.address).isEmpty else { return nil }
+        return failure.address
+    }
+
     /// The name of the site for the sentence: the host without its "www.", or the address itself when it has none.
     public var site: String {
         let host = AddressResolver.host(of: address)
