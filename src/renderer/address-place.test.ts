@@ -108,6 +108,16 @@ describe('the place of the address', () => {
     for (const url of ['about:blank', 'file:///Users/moi/page.html', 'http://localhost:3000/']) expect(bar(tabOn(url)), url).not.toContain('tb-conn')
   })
 
+  // A private page in a narrow field has no room for the mask, the zoom and the shield: the zoom gives way (⌘0 and the menu keep it). Measured: they need 129 px.
+  it('takes the mark of the zoom out of a narrow field before the shield can be pushed out of it, in the stylesheet', () => {
+    const sheet = readFileSync(new URL('./toolbar.css', import.meta.url), 'utf8')
+    expect(sheet).toMatch(/@container address \(max-width: 140px\) \{\s*html\.private \.tb-address-inner \.tb-zoom, \.tb-address-inner:has\(\.tb-chip\.on\) \.tb-zoom \{ display: none; \}\s*\}/)
+    // Without the mask the zoom stays, down to the width where it no longer fits either.
+    expect(sheet).toMatch(/@container address \(max-width: 100px\) \{\s*\.tb-address-inner \.tb-zoom \{ display: none; \}\s*\}/)
+    // Narrower still (the menu button of Windows and Linux takes its room), the mask and the shield do not fit: the mask leaves the eye, not the screen reader.
+    expect(sheet).toMatch(/@container address \(max-width: 80px\) \{\s*\.tb-address-inner \.tb-chip \{ position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset\(50%\); \}\s*\}/)
+  })
+
   it('says « Non sécurisé » in words in the toolbar for a page that came over http, and for no other', () => {
     const chip = `<span class="tb-insecure" title="${t('toolbar.connexion-http-sans-chiffrement')}">${t('toolbar.non-securise')}</span>`
     for (const url of ['http://exemple.fr/', 'HTTP://EXEMPLE.FR/', 'view-source:http://exemple.fr/']) expect(bar(tabOn(url)), url).toContain(chip)
