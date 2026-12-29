@@ -145,6 +145,24 @@ describe('Windows and AppImage: the installer that waits, as Lucium ends', () =>
     expect(run.discardNow).toHaveBeenCalledOnce()
   })
 
+  it('takes back an installer downloaded by itself, and keeps one a click asked for', async () => {
+    const run = setup()
+    await run.installer.download('0.2.2', offer, true)
+    await run.installer.dropUnasked()
+    expect(run.installer.isReady()).toBe(false)
+    run.installer.leave()
+    expect(run.launch).not.toHaveBeenCalled()
+
+    for (const unasked of [false, true]) {
+      const asked = setup()
+      await asked.installer.download('0.2.2', offer, unasked)
+      // The click that follows takes over, as « À la prochaine fermeture » does.
+      await asked.installer.download('0.2.2', offer)
+      await asked.installer.dropUnasked()
+      expect(asked.installer.isReady()).toBe(true)
+    }
+  })
+
   it('runs nothing when the quit was not prepared (a quit the system asks for)', async () => {
     const run = setup()
     await run.installer.download('0.2.2', offer)

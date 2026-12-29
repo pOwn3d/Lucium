@@ -114,6 +114,8 @@ export class WindowsUpdateInstaller implements Installer {
   /** The installer that was downloaded and checked, and waits for « Installer et relancer ». */
   private ready: { offer: UpdateOffer; file: string } | null = null
   private installing = false
+  /** The download that runs or waits was started by the background look, and no click asked for it since. */
+  private unasked = false
   /** The installer is being started: its file must stay even though the application is about to quit. */
   private launching = false
 
@@ -172,7 +174,10 @@ export class WindowsUpdateInstaller implements Installer {
    * Downloads the installer `offer` names, and keeps it only when it is the signed one. A second call while one runs gets the same answer, never a second
    * download; an installer that is ready already is not downloaded again.
    */
-  download(_version: string, offer?: UpdateOffer): Promise<DownloadOutcome> {
+  download(_version: string, offer?: UpdateOffer, unasked = false): Promise<DownloadOutcome> {
+    // A click takes over a download that started by itself.
+    if (!unasked) this.unasked = false
+    else if (this.pending === null && !this.ready) this.unasked = true
     if (this.deps.feed() === null) return Promise.resolve({ kind: 'failed', reason: installFailureReason(null) })
     if (this.ready) return Promise.resolve({ kind: 'downloaded' })
     if (this.pending) return this.pending
@@ -276,6 +281,19 @@ export class WindowsUpdateInstaller implements Installer {
     const version = this.readyVersion()
     if (!version || !withdrawn.some((listed) => compareVersions(listed, version) === 0)) return { kind: 'kept' }
     return (await this.drop(version)) ? { kind: 'dropped', version } : { kind: 'failed', version }
+  }
+
+  /** Takes back an installer downloaded by itself: it will not be run. One the person asked for stays. */
+  async dropUnasked(): Promise<void> {
+    if (!this.ready || !this.unasked || this.installing) return
+    const { version } = this.ready.offer
+    this.ready = null
+    try {
+      await this.deps.discard()
+      this.deps.log?.(`[update] ${version} was downloaded with no click: it will not be installed`)
+    } catch (error) {
+      this.deps.log?.(`[update] ${version} was downloaded with no click and will not be run, but its file could not be removed: ${error instanceof Error ? error.message : String(error)}`)
+    }
   }
 
   /**

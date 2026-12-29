@@ -17,6 +17,7 @@ import { relaunchAppImageDetached } from './appimage-relaunch'
 import { canReplaceAppImage, discardAppImageUpdate, discardAppImageUpdateNow, downloadAppImage, swapAppImage, undoSwapAppImage, verifyStagedAppImage, verifyStagedAppImageNow, swapAppImageNow } from '../update-appimage-file'
 import type { InstallerFetch } from '../update-installer-file'
 import { WindowsUpdateInstaller, type InstallerTexts } from './windows-update'
+import { confirmUnverifiedVersion } from './windows-update-real'
 
 const TEXTS: InstallerTexts = {
   diskFailed: () => t('appimage-update.le-fichier-n-a-pas-pu-etre-enregistre'),
@@ -58,6 +59,7 @@ export function createAppImageUpdateInstaller(file: string, feed: () => string |
       withdrawn,
       prepareQuit,
       quit: () => app.quit(),
+      confirmUnverified: confirmUnverifiedVersion,
       report: (reason) =>
         void dialog.showMessageBox({ type: 'warning', message: t('app-update.la-mise-a-jour-n-a-pas-pu-etre-installee'), detail: reason }).catch((error: unknown) => console.error('[update] the failure could not be shown:', error)),
       log: (line) => console.warn(line)

@@ -41,13 +41,16 @@ export function createWindowsUpdateInstaller(feed: () => string | null, prepareQ
     quit: () => app.quit(),
     report: (reason) =>
       void dialog.showMessageBox({ type: 'warning', message: t('app-update.la-mise-a-jour-n-a-pas-pu-etre-installee'), detail: reason }).catch((error: unknown) => console.error('[update] the failure could not be shown:', error)),
-    confirmUnverified: (version) =>
-      dialog
-        .showMessageBox({ type: 'warning', message: t('windows-update.version-non-verifiee'), detail: t('windows-update.version-non-verifiee-detail', { version }), buttons: [t('confirm-box.annuler'), t('windows-update.installer-quand-meme')], defaultId: 0, cancelId: 0 })
-        .then((answer) => answer.response === 1),
+    confirmUnverified: confirmUnverifiedVersion,
     log: (line) => console.warn(line)
   })
 }
+
+/** The feed did not answer before an installation that was asked: whether to install all the same (the AppImage asks the same, appimage-update.ts). */
+export const confirmUnverifiedVersion = (version: string): Promise<boolean> =>
+  dialog
+    .showMessageBox({ type: 'warning', message: t('windows-update.version-non-verifiee'), detail: t('windows-update.version-non-verifiee-detail', { version }), buttons: [t('confirm-box.annuler'), t('windows-update.installer-quand-meme')], defaultId: 0, cancelId: 0 })
+    .then((answer) => answer.response === 1)
 
 /**
  * At launch: the installer of the update that was run (Windows) is still in the temporary folder, because Lucium quit for it while the system held the file.

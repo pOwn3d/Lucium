@@ -436,6 +436,17 @@ describe('offerInstall: what the user sees', () => {
     expect((electron.showMessageBox.mock.calls.at(-1)![1] as { message: string }).message).toBe('Lucium 0.2.1 est prêt')
   })
 
+  it('takes « À la prochaine fermeture » as a consent: an update downloaded by itself is then one the person asked for', async () => {
+    const { updater, installer } = setup()
+    void installer.download('0.2.1', undefined, true)
+    updater.emit('update-downloaded')
+    await flush()
+    electron.showMessageBox.mockResolvedValueOnce({ response: 1 })
+    await offerInstall({ win: win as never }, offer, '0.2.0', installer)
+    await installer.dropUnasked()
+    expect(installer.isReady()).toBe(true)
+  })
+
   it('says why a download failed, and offers the download page', async () => {
     const { updater, installer } = setup()
     electron.showMessageBox.mockResolvedValueOnce({ response: 0 }).mockResolvedValueOnce({ response: 0 })
