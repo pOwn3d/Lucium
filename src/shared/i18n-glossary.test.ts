@@ -32,6 +32,10 @@ describe('the vocabulary of the French catalogue', () => {
     expect(having(/[Pp]hrase (secrète|du verrou|du coffre)/).filter((key) => !key.startsWith('sync.'))).toEqual([])
   })
 
+  it('never asks for « la phrase » of the vault: its secret is « mot de passe principal » in every sentence about it', () => {
+    expect(having(/\bphrases?\b/i).filter((key) => /^(pwd|pwd-touch|passwords|passwords-panel|passwords-settings)\./.test(key))).toEqual([])
+  })
+
   it('says « Fermer » for what the person does to a tab, « Archive » for the place it goes to', () => {
     expect(having(/Archiver (l’onglet|cet onglet|les onglets au-dessus|les onglets en dessous|les autres|\{count\}|«)/)).toEqual([])
     expect(new Set(['menu.archiver-l-onglet', 'ctx.fermer-l-onglet'].map((key) => fr[key as keyof typeof fr])).size).toBe(1)

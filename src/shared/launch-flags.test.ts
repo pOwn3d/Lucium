@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { launcherWindowFromArgv, launchWindowsFromArgv, noExtensionsFromArgv } from './launch-flags'
+import { launcherWindowFromArgv, launchWindowsFromArgv, noExtensionsFromArgv, tabsAsleepFromArgv } from './launch-flags'
 
 describe('the windows a command line asks for', () => {
   it('reads --new-window and --private-window, in the order written, each once', () => {
@@ -58,5 +58,13 @@ describe('the window the menu of the icon asks for', () => {
     expect(launcherWindowFromArgv(['lucium', '--', '--launcher-window=new'])).toBeNull()
     expect(launcherWindowFromArgv(['lucium', '--Launcher-Window=PRIVATE'], true)).toBe('private')
     expect(launcherWindowFromArgv(['lucium', '--Launcher-Window=PRIVATE'])).toBeNull()
+  })
+})
+
+describe('the switch of a launch where every tab sleeps', () => {
+  it('reads --tabs-asleep as an exact argument, by the same rules', () => {
+    expect(tabsAsleepFromArgv(['lucium', '--tabs-asleep'])).toBe(true)
+    expect(tabsAsleepFromArgv(['lucium', '--Tabs-Asleep'], true)).toBe(true)
+    expect(tabsAsleepFromArgv(['lucium', '--no-extensions', '--tabs-asleep=1', '--', '--tabs-asleep'])).toBe(false)
   })
 })

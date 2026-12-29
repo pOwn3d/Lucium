@@ -1237,3 +1237,46 @@ describe.each(['linux', 'win32'] as const)('a wrong master phrase on %s', (platf
     expect(s.vault.isUnlocked()).toBe(false)
   })
 })
+
+describe('a vault that no longer opens', () => {
+  /** A vault of two logins, locked, whose file was cut short. */
+  async function damaged() {
+    const s = setup()
+    const window = new FakeWindow()
+    await s.service.handle({ kind: 'create', phrase: PHRASE }, window)
+    await s.vault.save({ origin: SITE, username: USER, password: SECRET })
+    await s.vault.save({ origin: SITE, username: 'second', password: SECRET })
+    await s.service.handle({ kind: 'lock' }, window)
+    writeFileSync(s.path, readFileSync(s.path, 'utf8').slice(0, -40))
+    return { ...s, window }
+  }
+
+  it('says that a copy is there, opens it on request and says what may be missing', async () => {
+    const { service, window } = await damaged()
+    const failed = await service.handle({ kind: 'unlock', phrase: PHRASE }, window)
+    expect(failed).toMatchObject({ ok: false, view: { vault: 'locked', previous: true } })
+    const opened = await service.handle({ kind: 'unlock-previous', phrase: PHRASE }, window)
+    expect(opened).toMatchObject({ ok: true, message: t('pwd.copie-precedente-remise'), view: { vault: 'unlocked' } })
+    expect(opened.view.previous).toBeUndefined()
+    expect(opened.view.entries.map((entry) => entry.username)).toEqual([USER])
+  })
+
+  it('is put aside on request, by the name of its file, and the panel offers a new vault', async () => {
+    const { service, window, path } = await damaged()
+    const reply = await service.handle({ kind: 'set-aside' }, window)
+    expect(reply).toMatchObject({ ok: true, view: { vault: 'none' } })
+    const name = /passwords\.vault\.aside-\d+/.exec(reply.message ?? '')?.[0]
+    expect(name && existsSync(join(dir, name))).toBe(true)
+    expect(existsSync(path)).toBe(false)
+  })
+
+  it('is not put aside while it is open, nor by a private window', async () => {
+    const { service, window, path } = await damaged()
+    const hidden = new FakeWindow()
+    hidden.privateWindow = true
+    expect((await service.handle({ kind: 'set-aside' }, hidden)).ok).toBe(false)
+    await service.handle({ kind: 'unlock-previous', phrase: PHRASE }, window)
+    expect(await service.handle({ kind: 'set-aside' }, window)).toMatchObject({ ok: false, message: t('pwd.coffre-ouvert-pas-de-mise-de-cote'), view: { vault: 'unlocked' } })
+    expect(existsSync(path)).toBe(true)
+  })
+})

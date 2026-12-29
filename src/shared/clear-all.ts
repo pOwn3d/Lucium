@@ -42,6 +42,12 @@ export function profilesToClear(state: SidebarState, currentProfile: string, sco
   return scope === 'all' ? profilesInUse(state) : [currentProfile]
 }
 
+/**
+ * Whether an erasure may take the settings of the sites (site-own-settings.ts): they are common to every profile, so they go only when every profile a space
+ * uses is erased, never from under a profile the person did not name.
+ */
+export const takesSiteSettings = (state: SidebarState, erased: readonly string[]): boolean => profilesInUse(state).every((id) => erased.includes(id))
+
 /** One button of the confirmation: the scope it answers (null for « Annuler »). */
 export interface ClearAllChoice {
   scope: ClearAllScope | null
@@ -74,7 +80,7 @@ export function clearAllPrompt(state: SidebarState, profileId: string, kind: Cle
   else parts.push(t('clear-all.les-onglets-ouverts-se-rechargent'))
   parts.push(t('clear-all.les-conteneurs-ne-sont-pas-effaces'))
   parts.push(t('clear-all.l-archive-est-effacee'))
-  if (kind === 'everything') parts.push(t('clear-all.ce-qui-reste'))
+  parts.push(!takesSiteSettings(state, [profileId]) ? t('clear-all.ce-qui-reste') : spared === 0 ? t('clear-all.reglages-des-sites-effaces') : t('clear-all.reglages-des-sites-effaces-sauf'))
   parts.push(t('clear-all.les-copies-du-profil-sont-supprimees'))
   parts.push(t('clear-all.les-copies-illisibles-sont-supprimees'))
   if (several) parts.push(t('clear-all.effacer-tous-les-profils-etend-l-effacement'))
@@ -91,19 +97,20 @@ export function identityActions(state: SidebarState, profileIds: readonly string
   return [...state.tabs.filter((tab) => spaces.has(tab.spaceId) && tab.private !== true).map((tab): Action => ({ type: 'tab/close', id: tab.id })), { type: 'archive/clear', keepSpaces: spared }]
 }
 
-// ---------- the sheet of « Effacer les données de navigation »: a period and three boxes ----------
+// ---------- the sheet of « Effacer les données de navigation »: a period and the boxes ----------
 
 /** The spans the sheet offers: some of those of « Effacer l’historique » (shared/history-range.ts). */
 export const CLEAR_PERIODS = ['hour', 'today', 'week', 'all'] as const
 export type ClearPeriod = (typeof CLEAR_PERIODS)[number]
 
-/** The three boxes. */
+/** The boxes. `siteSettings` counts only where the sheet offers it (`takesSiteSettings`). */
 export interface ClearWhat {
   history: boolean
   siteData: boolean
   cache: boolean
+  siteSettings: boolean
 }
-export const CLEAR_EVERYTHING: ClearWhat = { history: true, siteData: true, cache: true }
+export const CLEAR_EVERYTHING: ClearWhat = { history: true, siteData: true, cache: true, siteSettings: true }
 
 export interface ClearChoice extends ClearWhat {
   scope: ClearAllScope
@@ -118,6 +125,8 @@ export interface ClearCounts {
   /** Sites whose cookies go. */
   cookieSites: number
   cacheBytes: number
+  /** Sites that have settings of their own; null when this erasure leaves them (`takesSiteSettings`): the box is not offered. */
+  settingSites: number | null
 }
 
 export interface ClearSheetScope extends ClearCounts {
@@ -134,16 +143,18 @@ export interface ClearSheet {
 
 /**
  * The choice the interface sent, or null when it is not one the sheet may answer. The engine has no time bound for cookies nor for the cache
- * (`clearData` takes none): over a period only the history can go, else more than the period shown would be erased.
+ * (`clearData` takes none), and the settings of a site have no date: over a period only the history can go, else more than the period shown would be
+ * erased. `withSettings`: the scopes where the box of the settings is offered.
  */
-export function cleanClearChoice(raw: unknown, offered: readonly ClearAllScope[]): ClearChoice | null {
+export function cleanClearChoice(raw: unknown, offered: readonly ClearAllScope[], withSettings: readonly ClearAllScope[]): ClearChoice | null {
   if (typeof raw !== 'object' || raw === null) return null
-  const { scope, period, history, siteData, cache } = raw as Record<string, unknown>
+  const { scope, period, history, siteData, cache, siteSettings } = raw as Record<string, unknown>
   const named = offered.find((known) => known === scope)
   const span = CLEAR_PERIODS.find((known) => known === period)
   if (named === undefined || span === undefined) return null
-  if (typeof history !== 'boolean' || typeof siteData !== 'boolean' || typeof cache !== 'boolean') return null
-  if (!history && !siteData && !cache) return null
-  if (span !== 'all' && (siteData || cache)) return null
-  return { scope: named, period: span, history, siteData, cache }
+  if (typeof history !== 'boolean' || typeof siteData !== 'boolean' || typeof cache !== 'boolean' || typeof siteSettings !== 'boolean') return null
+  if (!history && !siteData && !cache && !siteSettings) return null
+  if (span !== 'all' && (siteData || cache || siteSettings)) return null
+  if (siteSettings && !withSettings.includes(named)) return null
+  return { scope: named, period: span, history, siteData, cache, siteSettings }
 }

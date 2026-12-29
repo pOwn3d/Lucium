@@ -49,14 +49,15 @@ describe('menuKey', () => {
     expect(key(run(on, { type: 'settings/update', patch: { guestProfile: false } }))).toBe(key())
   })
 
-  // Page › Résumer… is greyed out for a private tab on screen once Ollama is on another computer: moving Ollama there, with that tab on
-  // screen, has to rebuild the menu, and nothing else of the summary does.
-  it('changes when the address of Ollama moves to another computer while a private tab is on screen, and not for an ordinary tab', () => {
+  // Page › Résumer… exists only with Ollama on this computer: an address of another one takes the entries away, and brings them back.
+  it('changes when the address of Ollama moves to another computer, for a private tab on screen like for any other', () => {
     const ollama = (url: string) => ({ type: 'settings/update', patch: { aiSummary: true, ollamaConfig: { ...base.settings.ollamaConfig, enabled: true, url } } }) as Action
     const priv = run(base, { type: 'tab/open', url: 'https://prive.fr/', private: true })
     expect(priv.tabs.find((t) => t.id === priv.activeTabBySpace[priv.activeSpaceId])?.private).toBe(true)
-    expect(key(run(priv, ollama('http://mon-mac.local:11434')))).not.toBe(key(run(priv, ollama('http://localhost:11434'))))
-    expect(key(run(base, ollama('http://mon-mac.local:11434')))).toBe(key(run(base, ollama('http://localhost:11434'))))
+    for (const state of [base, priv]) {
+      expect(key(run(state, ollama('http://localhost:11434')))).not.toBe(key(run(state, ollama('http://mon-mac.local:11434'))))
+      expect(key(run(state, ollama('http://127.0.0.1:11434')))).toBe(key(run(state, ollama('http://localhost:11434'))))
+    }
   })
 
   it('changes when the private tabs or the cookie view are switched off (their menu entries are hidden), and is the same as before while they are on', () => {

@@ -43,4 +43,32 @@ struct SyncOpenTabsKeptTests {
         #expect(outcome.state.archive.isEmpty)
         #expect(outcome.state.tabs.count == 5)
     }
+
+    // MARK: A pinned tab the other device removed
+
+    private func pinnedRemoval(expecting url: String = "https://pinned.example/") -> SyncPatch.Removal {
+        SyncPatch.Removal(kind: .tab, id: "pinned-work", expect: ["anchorUrl": .string(url)])
+    }
+
+    @Test func aPinnedTabRemovedThereGoesToTheArchiveHereAsSync() {
+        var patch = SyncPatch()
+        patch.removals = [pinnedRemoval()]
+        let outcome = SyncApply.apply(patch, to: twoSpaces(), now: Double(now))
+        #expect(!outcome.state.tabs.contains { $0.id == "pinned-work" })
+        let entry = outcome.state.archive.first
+        #expect(outcome.state.archive.count == 1 && entry?.id == "pinned-work" && entry?.source == "sync" && entry?.spaceId == "sp-work")
+        #expect(entry?.pinned == true && entry?.anchorUrl == "https://pinned.example/")
+        #expect(outcome.removedTabIDs == ["pinned-work"])
+    }
+
+    @Test func aPinnedTabChangedMeanwhileStaysAndOneWhoseSpaceIsRemovedTooGoesWithIt() {
+        var changed = SyncPatch()
+        changed.removals = [pinnedRemoval(expecting: "https://before.example/")]
+        let kept = SyncApply.apply(changed, to: twoSpaces(), now: Double(now)).state
+        #expect(kept.tabs.contains { $0.id == "pinned-work" } && kept.archive.isEmpty)
+        var both = SyncPatch()
+        both.removals = [pinnedRemoval(), SyncPatch.Removal(kind: .space, id: "sp-work", expect: ["name": .string("Travail")])]
+        let gone = SyncApply.apply(both, to: twoSpaces(), now: Double(now)).state
+        #expect(!gone.tabs.contains { $0.id == "pinned-work" } && !gone.archive.contains { $0.id == "pinned-work" })
+    }
 }

@@ -31,13 +31,15 @@ afterAll(() => rmSync(held.userData, { recursive: true, force: true }))
 beforeEach(() => (held.asked.length = 0))
 
 const forgetProfile = vi.fn()
+const clearIcons = vi.fn()
 const erase = async (what: { siteData: boolean; cache: boolean }, keep: string[] = ['exemple.org']) => {
   forgetProfile.mockClear()
+  clearIcons.mockClear()
   const engine = Object.assign(Object.create(ElectronEngine.prototype) as Record<string, unknown>, {
     containerScopes: new Map(),
     loaded: new Map([['b:ext', { id: 'ext' }]]),
     resume: { forgetProfile },
-    siteIcons: { clear: () => undefined }
+    siteIcons: { clear: clearIcons }
   })
   await methods['clearProfileData']!.call(engine, 'b', keep, false, what)
   const of = (session: string) => held.asked.filter((entry) => entry.session === session)
@@ -54,6 +56,14 @@ describe('« Cache » alone', () => {
     expect(container.map(({ call, options }) => ({ call, options }))).toEqual([{ call: 'clearData', options: { excludeOrigins: spared, dataTypes: ['cache'] } }])
     expect(ui.map((entry) => typesOf(entry))).toEqual([['cache']])
     expect(forgetProfile).not.toHaveBeenCalled()
+  })
+
+  it('spares the icons of the listed sites with their cache, whichever box is ticked', async () => {
+    for (const what of [{ siteData: false, cache: true }, { siteData: true, cache: false }]) {
+      await erase(what)
+      const [profileId, { goes }] = clearIcons.mock.calls[0] as [string, { goes: (host: string) => boolean }]
+      expect([profileId, goes('www.exemple.org'), goes('autre.example')]).toEqual(['b', false, true])
+    }
   })
 })
 

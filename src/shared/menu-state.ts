@@ -7,7 +7,7 @@ import { siteReadableOf } from './readable-mode'
 import { isAutoReloadable } from './auto-reload'
 import { spaceGlyph } from './space-icon'
 import { asideRefusal, asideSessions } from './sessions'
-import { summaryAvailable, summaryGreyed } from './ollama'
+import { summaryAvailable } from './ollama'
 
 /** What the menu greys out depending on the page on screen (it is not in the saved state). */
 export interface MenuFacts {
@@ -110,7 +110,7 @@ export function menuKey(state: SidebarState, extensionIds: readonly string[], fa
     ...(state.settings.tabTree ? { tree: tab ? [tab.parentId !== undefined, state.tabs.some((t) => t.parentId === tab.id), tab.treeCollapsed === true] : null } : {}),
     // View › Recharger automatiquement: greyed out for a page that cannot be reloaded, checks the interval of the tab on screen.
     autoReload: tab ? [tab.autoReload?.seconds ?? null, isAutoReloadable(tab.url)] : null,
-    // A private tab on screen: what would keep or send its page (watching it, a summary that leaves the Mac) is greyed out or hidden.
+    // A private tab on screen: what would keep or send its page (watching it) is greyed out or hidden.
     ...(tab?.private === true ? { privateTab: true } : {}),
     // The page: shareable (a web page), and in Developer Mode (the entry says which of the two it does).
     web: tab ? /^https?:\/\//i.test(tab.url) : false,
@@ -137,7 +137,6 @@ export function menuKey(state: SidebarState, extensionIds: readonly string[], fa
     // Page › Résumer la page… comes once the local model is ready; Page › Annoter cette page binds ⌥⌘M in the menu unless the shortcut is system-wide.
     // With Ollama on another computer they are greyed out while a private tab is on screen: the key says so only then.
     ...(summaryAvailable(state.settings) ? { summary: true } : {}),
-    ...(summaryGreyed(state.settings, tab?.private === true) ? { summaryGreyed: true } : {}),
     ...(state.settings.annotateGlobalShortcut ? { annotateGlobal: true } : {}),
     extensions: extensionIds,
     extra

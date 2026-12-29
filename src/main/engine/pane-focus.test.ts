@@ -109,7 +109,7 @@ describe('the presses that make a page the focused pane', () => {
   it('are a click the page draws, and a key whichever frame of the page has it, before the menu hears it', () => {
     expect(engine).toMatch(/wc\.on\('input-event', \(_e, input\) => \{[^}]*if \(input\.type === 'mouseDown'\) events\.focused\(\)/)
     // Guard: a key in a frame of another site (a click in it is not told), before the menu runs ⌘+, ⌘F or ⌘P on the selected tab.
-    expect(engine).toMatch(/wc\.on\('before-input-event', \(_e, input\) => \{\s*if \(input\.type === 'keyDown'\) events\.focused\(\)\s*\}\)/)
+    expect(engine).toMatch(/wc\.on\('before-input-event', \(_e, input\) => \{\s*if \(input\.type !== 'keyDown'\) return\s*this\.handled = true\s*events\.focused\(\)\s*\}\)/)
   })
 
   it('include a press in the reader and in the page of a crash', () => {

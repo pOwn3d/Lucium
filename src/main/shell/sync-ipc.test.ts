@@ -222,6 +222,17 @@ describe('the folder of the Macs, on the same channel', () => {
     expect(asked).toEqual([])
   })
 
+  it('answers the settled conflicts to the two requests that show them, and says it when one cannot be undone any more', async () => {
+    const { service } = fakeService()
+    const LINES = [{ id: 'left' }]
+    const order: string[] = []
+    const { folder } = fakeFolder({ conflicts: () => LINES, restoreConflict: (id: string) => (order.push(id), id === 'known'), readNow: async () => void order.push('readNow') })
+    expect(await handleSyncRequest(service, { kind: 'folder-conflicts' }, folder)).toEqual({ ok: true, status: STATUS, folder: VIEW, conflicts: LINES })
+    expect(await handleSyncRequest(service, { kind: 'folder-conflict-restore', id: 'known' }, folder)).toEqual({ ok: true, status: STATUS, folder: VIEW, conflicts: LINES })
+    expect(order).toEqual(['known', 'readNow'])
+    expect(await handleSyncRequest(service, { kind: 'folder-conflict-restore', id: 'gone' }, folder)).toEqual({ ok: false, message: t('sync.folder-conflict-gone'), status: STATUS, folder: VIEW })
+  })
+
   it('says a short phrase in the person’s words, and never writes the phrase in a log', async () => {
     const logged: string[] = []
     vi.spyOn(console, 'error').mockImplementation((...args: unknown[]) => void logged.push(args.map(String).join(' ')))

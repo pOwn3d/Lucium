@@ -35,6 +35,8 @@ export interface SiteDataEnvironment {
   closedPages: { removeSite(host: string, subdomains: boolean): void }
   /** The day of last visit kept for the site (for the permissions of sites not visited): it goes with the site's history. */
   visits: { forgetSite(host: string, subdomains: boolean): void }
+  /** What was chosen for the site from its pages (zoom, permissions…: shared/site-own-settings.ts); answers how many choices went. */
+  siteSettings: { forget(host: string, subdomains: boolean): number }
   /** The tabs of this profile that have a live page. sessionStorage belongs to a page, not to the profile. */
   tabs: Array<{ url: string; page: { evaluate(js: string): Promise<unknown> } }>
   /** The tab the user is looking at, if it has a page. */
@@ -90,6 +92,14 @@ export async function clearSiteFor(env: SiteDataEnvironment, request: SiteDataRe
       env.visits.forgetSite(site.host, request.subdomains)
     } catch (error) {
       byType.set('history', { type: 'history', ok: false, error: errorText(error) })
+    }
+  }
+
+  if (request.types.includes('siteSettings')) {
+    try {
+      byType.set('siteSettings', { type: 'siteSettings', ok: true, count: env.siteSettings.forget(site.host, request.subdomains) })
+    } catch (error) {
+      byType.set('siteSettings', { type: 'siteSettings', ok: false, error: errorText(error) })
     }
   }
 

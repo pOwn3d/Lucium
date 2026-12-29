@@ -1,7 +1,7 @@
 // « Tout effacer » and « Nouvelle identité »: the question, then the erasure. One flow for the menu (app-menu-wiring.ts) and for the command bar
 // (ipc.ts), with the box, the erasure, the notice and the new window handed in so that each rule is tested without Electron (clear-everything.test.ts).
 
-import { cleanClearChoice, clearAllChoices, clearAllPrompt, profilesToClear, type ClearAllKind, type ClearAllScope, type ClearChoice, type ClearCounts, type ClearRequest, type ClearSheet } from '@shared/clear-all'
+import { cleanClearChoice, clearAllChoices, clearAllPrompt, profilesToClear, takesSiteSettings, type ClearAllKind, type ClearAllScope, type ClearChoice, type ClearCounts, type ClearRequest, type ClearSheet } from '@shared/clear-all'
 import { HISTORY_RANGE_TEXTS } from '@shared/history-range'
 import { t } from '@shared/i18n'
 import type { SidebarState } from '@shared/model'
@@ -38,12 +38,19 @@ async function clearSheet(state: SidebarState, scopes: ClearAllScope[], profiles
   try {
     return {
       scopes: await Promise.all(
-        scopes.map(async (scope) => ({
-          scope,
-          label: scope === 'all' ? t('clear-all.portee-tous') : t('clear-all.portee-profil', { name }),
-          note: [scope === 'all' ? t('clear-all.note-tous') : t('clear-all.note-profil', { name }), ...(spared ? [t('clear-all.note-sites-gardes')] : [])].join(' '),
-          ...(await counts(profilesOf(scope), now))
-        }))
+        scopes.map(async (scope) => {
+          const counted = await counts(profilesOf(scope), now)
+          return {
+            scope,
+            label: scope === 'all' ? t('clear-all.portee-tous') : t('clear-all.portee-profil', { name }),
+            note: [
+              scope === 'all' ? t('clear-all.note-tous') : t('clear-all.note-profil', { name }),
+              ...(spared ? [t('clear-all.note-sites-gardes')] : []),
+              ...(counted.settingSites === null ? [t('clear-all.note-reglages-des-sites-communs')] : [])
+            ].join(' '),
+            ...counted
+          }
+        })
       )
     }
   } catch (error) {
@@ -71,7 +78,7 @@ export async function askAndClear(kind: ClearAllKind, deps: ClearEverythingDeps)
   const sheet = kind === 'everything' && deps.counts ? await clearSheet(state, offered, profilesOf, deps.counts.bind(deps), now) : undefined
   const answer = await deps.ask({ type: 'warning', buttons: choices.map((choice) => choice.label), defaultId: cancel, cancelId: cancel, ...prompt }, sheet)
   // What the interface chose is checked again here: nothing is erased on an answer the sheet could not give.
-  const picked = typeof answer === 'number' ? null : cleanClearChoice(answer.choice, offered)
+  const picked = typeof answer === 'number' ? null : cleanClearChoice(answer.choice, offered, offered.filter((scope) => takesSiteSettings(state, profilesOf(scope))))
   const scope = typeof answer === 'number' ? (choices[answer]?.scope ?? null) : (picked?.scope ?? null)
   if (scope === null) return 'cancelled'
   const request = picked ? { ...picked, now } : undefined

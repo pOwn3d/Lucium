@@ -80,6 +80,7 @@ import { initTabHistory } from './tab-history-store'
 import { initDownloadHistory } from './download-history-store'
 import { scheduleLaunchSheet, showLaunchSheet, watchFirstLoad } from './shell/launch-sheets'
 import { noteCleanExit, noteLaunch } from './shell/clean-exit'
+import { ClockWatch, LAST_SEEN_EVERY_MS, LAST_SEEN_FILE, diskClockIo, setClockWatch } from './shell/clock-watch'
 import { shownState } from './shell/lock-state'
 import { offerableTabCount } from '@shared/session-restore'
 import { SessionBackups, gateBackups, setSessionBackups } from './shell/backups'
@@ -105,7 +106,7 @@ import { installQuitFlow, prepareQuitForUpdate } from './shell/quit-flow'
 import { KEEP_WINDOWS_MARKER, keepWindowsAsked, takeKeepWindows } from './shell/keep-windows-once'
 import { RenderingWatch, setRenderingWatch } from './shell/rendering-watch'
 import { installSoftwareRendering, setSettingsRestart, SoftwareRestart } from './shell/software-rendering'
-import { noExtensionsFromArgv } from '@shared/launch-flags'
+import { noExtensionsFromArgv, tabsAsleepFromArgv } from '@shared/launch-flags'
 import { createUpdatePreparation, flushForCopy } from './shell/update-prepare'
 import { copyProfile, copiesDirBeside } from './profile-copy'
 import { KeptCopies, setKeptCopies } from './kept-copies'
@@ -391,6 +392,13 @@ async function main(): Promise<void> {
   if (demo) sharedStore.dispatch({ type: 'settings/update', patch: { ...demoSettingsPatch(demo), welcomeDone: true } })
   // The sign of a clean exit (shell/clean-exit.ts): still there from the last run means that run ended abnormally. The engine test runs in a data folder of its own (and opens no launch sheet).
   const lastRun = noteLaunch(app.getPath('userData'))
+  // When Lucium last ran, so that a clock set ahead does not archive or purge everything at once (shell/clock-watch.ts).
+  if (!smoke && !demo) {
+    const clockWatch = new ClockWatch(diskClockIo(join(app.getPath('userData'), LAST_SEEN_FILE)))
+    setClockWatch(clockWatch)
+    setInterval(() => clockWatch.note(), LAST_SEEN_EVERY_MS)
+    app.on('will-quit', () => clockWatch.note())
+  }
   // Two starts that never reached a window: the built application asks before it loads anything (shell/startup-guard.ts).
   const guarded = isBuiltApp() && !smoke && !demo
   const unfinishedStarts = guarded ? noteStart(app.getPath('userData'), lastRun.abnormal) : 0
@@ -967,6 +975,10 @@ async function main(): Promise<void> {
   const extensionPaths = withoutExtensions ? [] : [...new Set([...store.get().settings.extensionPaths, ...fromEnv])]
   // Before the first page: it waits for these folders (shell/launch-extensions.ts).
   const loadLaunchFolders = holdForLaunchFolders(engine, extensionPaths, (paths) => browser.loadExtensions(paths, (path, error) => console.error(`[extensions] ${path} failed to load:`, error)))
+  // The pages on screen wait for the user after an abnormal exit (one of them may be what brought Lucium down), and when `--tabs-asleep` asks for it.
+  const tabsAsleep = tabsAsleepFromArgv(process.argv, process.platform === 'win32')
+  const holdsPages = tabsAsleep || (lastRun.abnormal && !smoke && !demo)
+  if (holdsPages) browser.holdShownTabs()
   browser.start()
 
   if (restoreWindows) {
@@ -975,12 +987,12 @@ async function main(): Promise<void> {
     windowManager.setName(MAIN_WINDOW_ID, session.mainName)
     browser.setWindowSidebar(session.mainSidebar)
     for (const saved of session.windows) {
-      windowManager.openWindow({ commandBar: false, restore: { bounds: saved.bounds, selection: selectionOfSaved(saved, store.get()), name: saved.name, ...(saved.sidebar ? { sidebar: saved.sidebar } : {}) } })
+      windowManager.openWindow({ commandBar: false, restore: { bounds: saved.bounds, selection: selectionOfSaved(saved, store.get()), name: saved.name, ...(saved.own ? { own: saved.own } : {}), ...(saved.sidebar ? { sidebar: saved.sidebar } : {}), ...(holdsPages ? { held: true as const } : {}) } })
     }
   }
   // Every window shows its tab now (each one's sync gave it its page): the tabs the user keeps alive wake behind, one per site never put to
   // sleep that no window shows (shared/sleep.ts, `tabsToWakeAtLaunch`), the tabs that reload themselves with their countdowns.
-  browser.wakeAtLaunch()
+  if (!tabsAsleep) browser.wakeAtLaunch()
 
   // The links other applications send, the commands by address, the links that wait for the unlocking and a second launch of the program
   // (shell/external-links-wiring.ts): the two functions are held here before the first link is opened.

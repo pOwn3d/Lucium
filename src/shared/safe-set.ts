@@ -2,8 +2,8 @@
 // binary search. 392,000 phishing hosts are 3.1 MB instead of 11 MB of text, and nothing is parsed or allocated per host when the set is read.
 // A host is a 64-bit hash: two different hosts meet with a chance of about 1 in 10^13 for a list of that size, and a meeting only means that a warning
 // page (with « Continue anyway ») shows for a harmless site. The hash is not cryptographic: someone who got a host listed whose hash equals the one of a
-// target site would make the warning show there, which takes about 2^64 tries and costs a click. No import here: scripts/build-safe-browsing.mjs reads
-// this file with Node directly.
+// target site would make the warning show there, which takes about 2^64 tries and costs a click. The HSTS preload list is packed
+// the same way (shared/hsts-preload.ts). No import here: scripts/build-safe-browsing.mjs and scripts/build-hsts-preload.mjs read this file with Node directly.
 
 /** The first bytes of a packed set: « Lucium Safe Browsing », version 2 (8 bytes a host). */
 const MAGIC = [0x4c, 0x53, 0x42, 0x32] as const

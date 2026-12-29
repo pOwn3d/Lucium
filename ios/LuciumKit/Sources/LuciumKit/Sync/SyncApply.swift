@@ -335,6 +335,12 @@ public enum SyncApply {
         return removal.id
     }
 
+    /// The pinned tab the other device removed, if it is still as the session froze it.
+    private static func unpinning(_ list: [Slot<TabItem>], _ places: Positions, _ removal: SyncPatch.Removal) -> String? {
+        guard let at = places[Array(removal.id.utf8)], unchanged(list[at].fields, expect: removal.expect, names: removal.expect.keys) else { return nil }
+        return removal.id
+    }
+
     /// Marks an entity removed when it is still as it was frozen: it is dropped from the list once, after all the removals (`dropping`), not shifted out of it one by one.
     private static func remove<T>(_ list: [Slot<T>], _ places: inout Positions, dead: inout Set<Int>, _ removal: SyncPatch.Removal) {
         let key = Array(removal.id.utf8)
@@ -464,7 +470,7 @@ public enum SyncApply {
             }
         }
         let spacesBefore = Set(lists.spaces.map(\.id))
-        var dead = (spaces: Set<Int>(), folders: Set<Int>(), tabs: Set<Int>(), favorites: Set<Int>(), archive: Set<Int>())
+        var dead = (spaces: Set<Int>(), folders: Set<Int>(), favorites: Set<Int>(), archive: Set<Int>())
         var closed: [String] = []
         for removal in patch.removals {
             switch removal.kind {
@@ -472,7 +478,8 @@ public enum SyncApply {
                 // A state is never left with no space: the last one stays, whatever the merge says.
                 if lists.spaces.count - dead.spaces.count > 1 { remove(lists.spaces, &places.spaces, dead: &dead.spaces, removal) }
             case .folder: remove(lists.folders, &places.folders, dead: &dead.folders, removal)
-            case .tab: if !detachedThere.contains(removal.id) { remove(lists.tabs, &places.tabs, dead: &dead.tabs, removal) }
+            // A pinned tab removed there goes to the archive here, so that a removal made by mistake can be taken back; one of a space that is removed too goes with it (`finish` keeps no tab of a space that went).
+            case .tab: if !detachedThere.contains(removal.id), let id = unpinning(lists.tabs, places.tabs, removal) { closed.append(id) }
             // A tab the other device pinned is also removed from "Today" in the same patch (`pinnedThere`): it is pinned here by now (the upserts came first), which `closing` refuses.
             case .todayTab: if let id = closing(lists.tabs, places.tabs, removal) { closed.append(id) }
             case .favorite: remove(lists.favorites, &places.favorites, dead: &dead.favorites, removal)
@@ -481,7 +488,6 @@ public enum SyncApply {
         }
         lists.spaces = dropping(lists.spaces, dead: dead.spaces)
         lists.folders = dropping(lists.folders, dead: dead.folders)
-        lists.tabs = dropping(lists.tabs, dead: dead.tabs)
         lists.favorites = dropping(lists.favorites, dead: dead.favorites)
         lists.archive = dropping(lists.archive, dead: dead.archive)
         keepOpenTabsOfRemovedSpaces(&lists, removed: spacesBefore.subtracting(lists.spaces.map(\.id)), active: state.activeSpaceId, now: now)
@@ -563,7 +569,8 @@ public enum SyncApply {
         if favorites != state.favorites { next.favorites = favorites }
         if archive != state.archive { next.archive = archive }
         // The tabs the other device closed go to the archive by the path of a tab archived by hand (source `sync`); the space that showed one shows the most recently used one left.
-        let closedHere = closing.filter { id in next.tabs.contains { $0.id == id } }
+        let tabsHere = Set(next.tabs.map(\.id))
+        let closedHere = closing.filter { tabsHere.contains($0) }
         if !closedHere.isEmpty { next.archive(tabIds: closedHere, source: .sync, now: now) }
         applySettings(patch.settings, to: &next, rejected: &rejected, rejections: &rejections)
         for id in spaceIDs where next.activeTabBySpace[id] == nil { next.activeTabBySpace[id] = .some(nil) }

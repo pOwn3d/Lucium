@@ -5,6 +5,7 @@ import { defaultTheme } from './theme'
 import type { SidebarState } from './model'
 import type { Ctx } from './sidebar-actions'
 import { normalize } from './sidebar-state'
+import { archiveTabs } from './sidebar-helpers'
 import { SYNCED_SETTING_KEYS, archiveOpenTabsOfRemovedSpaces, type PatchKind, type PatchUpsert, type SyncPatch } from './sidebar-sync'
 
 type Entity = Record<string, unknown>
@@ -94,15 +95,23 @@ export function referenceApplySyncPatch(state: SidebarState, patch: SyncPatch, c
     draft[name] = upsert(lists()[name], change, ctx.now)
   }
   const removedSpaces = new Set<unknown>()
+  const removedTabs = new Set<unknown>()
   for (const removal of patch.removals) {
     const name = COLLECTION[removal.kind]
     const entity = lists()[name].find((one) => one['id'] === removal.id)
     if (entity !== undefined && unchanged(entity, removal.expect, Object.keys(removal.expect))) {
+      if (removal.kind === 'tab') {
+        removedTabs.add(removal.id)
+        continue
+      }
       draft[name] = lists()[name].filter((one) => one['id'] !== removal.id)
       if (removal.kind === 'space') removedSpaces.add(removal.id)
     }
   }
-  // The open tabs of a removed space go to the archive (review n° 13): the one rule the slow reducer shares with the fast one.
+  // A pinned tab that is removed is archived, unless its space goes with it.
+  draft['tabs'] = lists().tabs.filter((tab) => !(removedTabs.has(tab['id']) && removedSpaces.has(tab['spaceId'])))
+  Object.assign(draft, archiveTabs(draft as unknown as SidebarState, [...removedTabs] as string[], 'sync', ctx))
+  // The open tabs of a removed space go to the archive (review n° 13): with the archive of a tab, the rules the slow reducer shares with the fast one.
   archiveOpenTabsOfRemovedSpaces(draft, removedSpaces, ctx)
   for (const [key, ids] of Object.entries(patch.order)) {
     const collection = collectionOf(key)

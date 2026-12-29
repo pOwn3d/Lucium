@@ -66,7 +66,7 @@ In scope, the code of this repository and what it ships:
 - the **state file** and other files read at start-up: loading a modified or corrupted file;
 - **web permissions**, certificate exceptions and error pages, HTTP authentication, site-data clearing (it must never reach another site's data), the private window (nothing written to disk);
 - the **blocker and its list downloads**, the **reader mode** document, and the **update check**;
-- the **page summary by a local model** (`src/shared/ollama.ts`, `src/shared/summary-prompt.ts`, `src/shared/summary-html.ts`): the rule that the page text only goes to Ollama at an address of the user's own computer (a loopback address) or of another computer of their local network (a private IP address, or a `.local` name that resolves to one at the time of the request), with no redirect followed and no proxy, what the model is given (the page text and the page address without its query and fragment), and the display of the model's answer (no HTML of the model is interpreted);
+- the **page summary by a local model** (`src/shared/ollama.ts`, `src/shared/summary-prompt.ts`, `src/shared/summary-html.ts`): the rule that the page text only goes to Ollama at an address of the user's own computer (a loopback address), with no redirect followed, what the model is given (the page text and the page address without its query and fragment), and the display of the model's answer (no HTML of the model is interpreted);
 - the **packaging and the publication**: Electron fuses, what the build contains, the signature and the notarization of the published application, the update feed and what an installed copy accepts from it, the scripts that build and publish (`scripts/`) and the workflows (`.github/workflows/`).
 
 Out of scope:

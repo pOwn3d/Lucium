@@ -72,6 +72,7 @@ export const GUEST_INHERITED = [
   'stripTrackingParams',
   'stripCopiedLinks',
   'blockThirdPartyCookies',
+  'thirdPartyCookieBaseline',
   'unwrapRedirects',
   'safeBrowsing',
   'safeBrowsingBaseline',

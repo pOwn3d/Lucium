@@ -49,7 +49,7 @@ export const INTERFACE_SETTING_KEYS = [
   'sitePictureInPictureInLucium', 'mediaPlayer', 'autoArchiveHours', 'sleepAfterMinutes', 'sleepAwakeMax', 'sleepFreezeAfterMinutes', 'sleepMode',
   'sleepExcludedHosts', 'sleepExcludedKeepAll', 'miniWindowSites', 'sleepSkipAudible', 'sleepSkipPinned', 'sleepNotify', 'loadAllTabsAtLaunch', 'webStoreInstall',
   'webStoreUpdates', 'siteDataTypes', 'siteDataSubdomains', 'siteDataReload', 'siteDataHttp', 'siteDataConfirm', 'siteDataAutoClose', 'siteDataNotify',
-  'siteDataAnimation', 'siteDataRecents', 'developerHosts', 'localSiteStrip', 'restoreWindows', 'usedProfiles', 'historyOff', 'historyKeepDays', 'dohCustom',
+  'siteDataAnimation', 'siteDataKeepRecents', 'siteDataRecents', 'developerHosts', 'localSiteStrip', 'restoreWindows', 'usedProfiles', 'historyOff', 'historyKeepDays', 'dohCustom',
   'dohMode', 'dohProvider', 'dohCustomUrl', 'proxyEnabled', 'proxy', 'cookieManager', 'cookieKeepHosts', 'privateTabs', 'tabContainers', 'independentWindows',
   'updateNotices', 'httpsUpgrade', 'softwareNoticeMuted', 'softwareDrawing', 'protectedVideos', 'gpuChoice', 'sendGpc', 'stripTrackingParams', 'stripCopiedLinks', 'resolveFavicons', 'siteZoom',
   'autoplayPolicy', 'spellCheck', 'siteAutoplay', 'siteLanguage', 'siteUnreadOff', 'siteMuted', 'autoplayPerSite', 'siteDataClearOnCloseEnabled', 'siteDataClearOnClose',

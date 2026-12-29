@@ -1,6 +1,5 @@
 // The page summary by a local model (Settings › Outils web): what happens to the page with the settings as they are, the switch of the summary,
-// and the configuration of Ollama. The address is one of this Mac or a private one of the local network, or it is refused; another computer is
-// said in words as soon as its address is in the field.
+// and the configuration of Ollama. The address is one of this computer, or it is refused, and the row says so as soon as it is in the field.
 
 import { useState } from 'react'
 import {
@@ -8,7 +7,6 @@ import {
   OLLAMA_TEMPERATURE_MAX,
   OLLAMA_TOKENS_MAX,
   OLLAMA_TOKENS_MIN,
-  isLocalOllamaAddress,
   isOllamaAddress,
   ollamaModelField,
   ollamaModelOptions,
@@ -31,32 +29,16 @@ export function connectedText(models: readonly string[]): string {
   return models.length > 5 ? `${listed} ${tp('ollama-settings.test-autres-modeles', models.length - 5)}` : listed
 }
 
-/**
- * The sentence at the head of the section: what happens to a page with the settings as they are. With Ollama on another computer it names that
- * computer and says that the page leaves this Mac.
- */
+/** The sentence at the head of the section: what happens to a page with the settings as they are. */
 export function summaryDataText(settings: SummarySettings): string {
-  const destination = summaryDestination(settings)
-  switch (destination.kind) {
+  switch (summaryDestination(settings)) {
     case 'off':
       return t('ollama-settings.donnees-off')
     case 'none':
       return t('ollama-settings.donnees-aucun')
     case 'local':
       return t('ollama-settings.donnees-local')
-    case 'network':
-      return t('ollama-settings.donnees-reseau', { host: destination.host })
   }
-}
-
-/**
- * What the row of the address says of the address in it, or null for an address of this Mac: that it is refused, or that it is the one of another
- * computer and that the text of the page leaves this Mac, in clear over http. Said for the address as typed, whether or not Ollama answers there.
- */
-export function addressNote(url: string): string | null {
-  if (!isOllamaAddress(url)) return t('ollama-settings.adresse-refusee')
-  if (isLocalOllamaAddress(url)) return null
-  return new URL(url).protocol === 'http:' ? t('ollama-settings.reseau-en-clair') : t('ollama-settings.reseau-chiffre')
 }
 
 interface AiProps {
@@ -75,7 +57,6 @@ export function AISettings({ settings, update }: AiProps) {
   const listed = models?.url === config.url ? models : null
   // A refused address is never asked anything: the row says so, and the buttons that would reach it are disabled.
   const refused = !isOllamaAddress(config.url)
-  const note = addressNote(config.url)
 
   const readModels = async (url: string) => {
     setModels({ url, status: 'loading' })
@@ -142,9 +123,9 @@ export function AISettings({ settings, update }: AiProps) {
               onChange={(e) => update({ ollamaConfig: { ...config, url: e.target.value } })}
             />
           </Row>
-          {note !== null && (
+          {refused && (
             <div className="pref-row pref-message" role="status">
-              {note}
+              {t('ollama-settings.adresse-refusee')}
             </div>
           )}
 

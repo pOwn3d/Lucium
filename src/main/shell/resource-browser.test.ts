@@ -77,6 +77,7 @@ function windowOf(spec: WindowSpec, all: WindowSpec[]) {
     ownsPage: (id: string) => pages.has(id),
     destroyPage: vi.fn((id: string) => void pages.delete(id)),
     dispatch: vi.fn(),
+    closeByUser: vi.fn(),
     publish: vi.fn(),
     setAwake: vi.fn(),
     autoReloader: null,
@@ -575,14 +576,14 @@ describe('the buttons of a row', () => {
     const [main] = group({ tabs: [tab('today'), tab('pin', { pinned: true })], pages: { today: 1, pin: 2 } })
     expect(shell['closeTabAnywhere']!.call(main!.self, 'today')).toBe(true)
     expect(shell['closeTabAnywhere']!.call(main!.self, 'pin')).toBe(true)
-    expect((main!.fields['dispatch'] as ReturnType<typeof vi.fn>).mock.calls).toEqual([[{ type: 'tab/archive', id: 'today' }], [{ type: 'tab/close', id: 'pin' }]])
+    expect((main!.fields['closeByUser'] as ReturnType<typeof vi.fn>).mock.calls).toEqual([[{ type: 'tab/archive', id: 'today' }], [{ type: 'tab/close', id: 'pin' }]])
   })
 
   it('✕ goes through the window that holds the tab when this one does not list it (windows of their own), and the notice comes there', () => {
     const [main, second] = group({ tabs: [], own: { independent: true } }, { tabs: [tab('far')], pages: { far: 3 }, own: { independent: true } })
     expect(shell['closeTabAnywhere']!.call(main!.self, 'far')).toBe(true)
-    expect(main!.fields['dispatch']).not.toHaveBeenCalled()
-    expect(second!.fields['dispatch']).toHaveBeenCalledWith({ type: 'tab/archive', id: 'far' })
+    expect(main!.fields['closeByUser']).not.toHaveBeenCalled()
+    expect(second!.fields['closeByUser']).toHaveBeenCalledWith({ type: 'tab/archive', id: 'far' })
   })
 
   it('a click shows the tab in its window, which comes to the front', () => {
@@ -605,6 +606,7 @@ describe('the buttons of a row', () => {
       expect(await shell['sleepTabAnywhere']!.call(main!.self, id), id).toBe(false)
     }
     expect(main!.fields['dispatch']).not.toHaveBeenCalled()
+    expect(main!.fields['closeByUser']).not.toHaveBeenCalled()
   })
 })
 

@@ -24,13 +24,17 @@ import { closedHistoryOf } from '@shared/closed-history'
 import { confirmedPurge, unusedProfileIds } from '@shared/profile-purge'
 import { profileDeletionRefusal, retiredSettings, retiredToSweep } from '@shared/profile-retire'
 import { activeTab, type Action } from '@shared/sidebar'
+import type { TabCloseByUser } from '@shared/tab-close'
+import { hostOf } from '@shared/url'
+import type { Page } from '../engine/types'
+import { askToLeave } from '../engine/unload-guard'
 import { readerUnavailableNotice } from '@shared/reader'
 import { applyWithDeveloperTools } from './devtools-command'
 import { EngineSilentError, eraseProfile, eraseProfiles } from './profile-erase'
 import { WHOLE_STATE_ACTIONS } from '@shared/site-clear'
 import { errorJournal } from '../error-journal'
 import { errorLog } from '../error-log'
-import { CLEAR_EVERYTHING, CLEAR_PERIODS, identityActions, profilesToClear, type ClearAllScope, type ClearCounts, type ClearRequest, type ClearWhat } from '@shared/clear-all'
+import { CLEAR_EVERYTHING, CLEAR_PERIODS, identityActions, profilesToClear, takesSiteSettings, type ClearAllScope, type ClearCounts, type ClearRequest, type ClearWhat } from '@shared/clear-all'
 import { historyRangeBounds } from '@shared/history-range'
 import { changesSession } from '@shared/tab-transfer'
 import { windowsAreIndependent } from '@shared/window-tabs'
@@ -42,6 +46,7 @@ import { getOfflineCopies } from '../offline-copies'
 import { getKeptCopies } from '../kept-copies'
 import { getSessionBackups } from './backups'
 import { livingSpacesOf, type LivingSpaces } from '@shared/session-backups'
+import { countSiteSettings, settingsOfAllBut } from '@shared/site-own-settings'
 import { OfflineCopyTaker } from './offline-copy-taker'
 import { getLockService } from '../lock-service'
 import { sweepSpaceImages } from './space-images-electron'
@@ -53,6 +58,9 @@ import { isListedTab } from '@shared/model'
 
 /** Where each tab the interface closed was, by group of windows: what the task manager's « Annuler » needs to put it back (kept in memory only). */
 const closedPlaces = new WeakMap<object, Map<string, { window: unknown; index: number; parentId: string | undefined }>>()
+
+/** A page the user clicked or typed in is asked before its tab closes; any other goes at once. */
+const asksBeforeClosing = (page: Page | undefined): boolean => page?.release !== undefined && page.touched?.() === true
 
 const spacesOfProfiles = (state: SidebarState, profileIds: readonly string[]): ReadonlySet<string> =>
   new Set(state.spaces.filter((space) => profileIds.includes(space.profileId)).map((space) => space.id))
@@ -98,13 +106,82 @@ export abstract class BrowserActions extends BrowserNetwork {
       return
     }
     if (action.type === 'tab/archive' || action.type === 'tab/remove-pinned') this.notePlace(action.id)
+    // A click on a tab asks for its page, whatever this launch held (`holdShownTabs`). It is also the button of the waiting page.
+    if (action.type === 'tab/select') this.releaseHeld(action.id)
     // The interface never decides which spaces « Vider l'archive » spares.
     const asked: Action = action.type === 'archive/clear' ? { type: 'archive/clear' } : action
     // An empty tab the user asked for (⌘T, the command bar): it is closed once left unused (shell/blank-tab-watch.ts).
     this.blankTabs.applyFromInterface(asked, () =>
       // The Developer Mode row of the site panel, switched on, shows the page's developer tools too.
-      applyWithDeveloperTools(asked, { developerHosts: () => this.store.get().settings.developerHosts, apply: (each) => this.dispatch(each), showTools: () => this.devTools('tools') })
+      applyWithDeveloperTools(asked, { developerHosts: () => this.store.get().settings.developerHosts, apply: (each) => (each.type === 'tab/archive' || each.type === 'tab/close' || each.type === 'tab/remove-pinned' ? this.closeByUser(each) : this.dispatch(each)), showTools: () => this.devTools('tools') })
     )
+  }
+
+  /**
+   * The user closes one tab (⌘W, its cross, its menu, a gesture). A page the user clicked or typed in may ask to confirm leaving it (its `beforeunload`:
+   * a draft, a form it guards): it is asked before the tab goes, and the answer is the user's. Any other page cannot hold the close (Chromium's own
+   * rule), so its tab goes at once, as it always did. A tab closed by the shell or by a page goes through `dispatch`, without a question.
+   */
+  closeByUser(action: TabCloseByUser): void {
+    const owner = this.ownerOf(action.id)
+    const page = owner?.pages.get(action.id)
+    if (!owner || page === undefined || !asksBeforeClosing(page)) return this.dispatch(action)
+    const { leader } = this
+    // ⌘W again while the page is being asked, or its question is open: one question for one tab.
+    if (leader.closeAsked.has(action.id)) return
+    leader.closeAsked.add(action.id)
+    // One tab after the other: « Tout fermer » must not open several questions at once.
+    leader.closeQueue = leader.closeQueue
+      .then(() => owner.mayClosePage(action.id, page))
+      // A question that cannot be asked keeps the tab: closing it again asks again, and nothing typed is lost meanwhile.
+      .catch((error: unknown) => {
+        console.error('[tabs] a page could not be asked whether its tab may close; the tab stays:', error instanceof Error ? error.message : String(error))
+        return false
+      })
+      .then((close) => {
+        leader.closeAsked.delete(action.id)
+        if (close) this.dispatch(action)
+      })
+      .catch((error: unknown) => console.error('[tabs] a tab could not be closed after its page was asked:', error instanceof Error ? error.message : String(error)))
+  }
+
+  /**
+   * The user closes several Today tabs at once (« Fermer 3 onglets »). They leave together, so that one « Annuler » brings them all back; the pages the
+   * user touched are asked first, one after the other (`closeByUser`), and the others wait for the answers, so that the notice counts every tab that left.
+   */
+  closeTogetherByUser(ids: readonly string[]): void {
+    // A private window only knows the single-tab action (it has no archive to keep).
+    if (this.isPrivate()) return ids.forEach((id) => this.closeByUser({ type: 'tab/archive', id }))
+    const asked = ids.filter((id) => asksBeforeClosing(this.ownerOf(id)?.pages.get(id)))
+    const rest = ids.filter((id) => !asked.includes(id))
+    if (asked.length === 0) return this.dispatch({ type: 'tabs/archive-many', ids: rest })
+    const before = this.store.get().archive
+    for (const id of asked) this.closeByUser({ type: 'tab/archive', id })
+    const { leader } = this
+    leader.closeQueue = leader.closeQueue
+      .then(() => {
+        if (rest.length > 0) this.dispatch({ type: 'tabs/archive-many', ids: rest })
+        const n = newlyArchived(before, this.store.get().archive)
+        if (n > rest.length) this.showToast(tp('ctx.onglets-archives', n), { label: t('menu.annuler'), run: () => this.dispatch({ type: 'archive/restore-last', count: n }) })
+      })
+      .catch((error: unknown) => console.error('[tabs] a group of tabs could not be closed after its pages were asked:', error instanceof Error ? error.message : String(error)))
+  }
+
+  /** Whether the tab of a page may close: the page lets itself go, or the user leaves it all the same. */
+  private async mayClosePage(id: string, page: Page): Promise<boolean> {
+    if (this.fullscreenTab === id) await this.leaveHtmlFullscreen(id)
+    // A frozen page answers nothing: it runs again first, as for a sleep.
+    if (this.frozen.has(id)) await this.thawPage(id)
+    if (this.pages.get(id) !== page) return false
+    if (await page.release!({ keepShown: true })) return true
+    const tab = this.store.get().tabs.find((each) => each.id === id)
+    if (this.pages.get(id) !== page || !tab) return false
+    // The question is about a page the user sees: a tab behind comes to the front first.
+    if (!this.visible.has(id)) this.dispatch({ type: 'tab/select', id })
+    const site = hostOf(tab.url) || tab.url
+    // The sheet of Lucium; the box of the system when a panel is already open over the window (the list of tabs, the command bar).
+    const leave = this.overlayRequest ? await askToLeave(this.win, site) : await this.askLeave(id, site)
+    return leave && this.pages.get(id) === page
   }
 
   private notePlace(id: string): void {
@@ -317,6 +394,13 @@ export abstract class BrowserActions extends BrowserNetwork {
     if (String(this.store.get().settings.siteMuted) !== String(state.settings.siteMuted)) for (const browser of this.group) browser.applySiteMutes()
     // A site's readable mode changed (from its panel, the menu or the command bar): the pages of that site, in every window, are looked at again.
     if (action.type === 'readable/site' && this.store.get().settings.siteReadableMode !== state.settings.siteReadableMode) this.refreshDark()
+    // The settings of a site were erased with its data: its pages, in every window, go back to the general ones at once (`refreshPageFont` gives each page its zoom again).
+    if (action.type === 'site/forget-settings') {
+      this.configureBlocker()
+      this.configureAutoplay()
+      this.refreshDark()
+      this.refreshPageFont()
+    }
     // A restored session opens its pages in the background: the notice says how many came back (the command bar has no other feedback).
     if (action.type === 'session/restore') {
       const restored = this.store.get().tabs.length - state.tabs.length
@@ -528,7 +612,7 @@ export abstract class BrowserActions extends BrowserNetwork {
       for (const id of erased) this.forgetHistoryRange(request.period, id, request.now)
       return erased.length
     }
-    const what = request ? { history: request.history, siteData: request.siteData, cache: request.cache } : CLEAR_EVERYTHING
+    const what = request ? { history: request.history, siteData: request.siteData, cache: request.cache, siteSettings: request.siteSettings } : CLEAR_EVERYTHING
     // The error journal of this machine and the lines in memory, which may name a site, go with the history. What fails during the erasure is written after.
     let journalKept = false
     if (what.history) {
@@ -557,10 +641,19 @@ export abstract class BrowserActions extends BrowserNetwork {
       if (unreadable) onUnreadableKept?.()
       throw error
     }
-    // Only once the whole erasure went through: what was closed cannot be brought back afterwards.
+    // Only once the whole erasure went through: neither what was closed nor what was chosen for a site can be brought back afterwards.
+    // An unreadable copy is said here only when the history stays: it goes with the archive just below otherwise.
+    const settingsKept = what.siteSettings && takesSiteSettings(state, erased) && !this.forgetSettingsOfSites(keep, what.history ? undefined : onUnreadableKept)
     if (what.history) this.forgetClosedTabs(erased)
+    if (settingsKept) throw new Error(t('profile-erase.des-copies-gardent-encore-ce-qui-est-efface'))
     if (journalKept) throw new Error(t('clear-all.journal-non-efface'))
     return count
+  }
+
+  /** What was chosen for the sites, but the spared ones, leaves the state and its copies. Answers false when a copy still holds it. */
+  private forgetSettingsOfSites(keepHosts: readonly string[], onUnreadableKept?: () => void): boolean {
+    this.dispatch({ type: 'site/forget-settings', keepHosts })
+    return getKeptCopies()?.forgetSiteSettings(keepHosts, onUnreadableKept) ?? true
   }
 
   /**
@@ -592,7 +685,8 @@ export abstract class BrowserActions extends BrowserNetwork {
       for (const site of data.cookieSites) sites.add(site)
       cacheBytes += data.cacheBytes
     }
-    return { pages, cookieSites: sites.size, cacheBytes }
+    const settingSites = takesSiteSettings(state, erased) ? countSiteSettings(state, settingsOfAllBut(state.settings.clearAllKeepHosts)).sites : null
+    return { pages, cookieSites: sites.size, cacheBytes, settingSites }
   }
 
   /**

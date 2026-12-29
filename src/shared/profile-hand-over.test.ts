@@ -24,6 +24,13 @@ describe('handing a profile over before it is deleted', () => {
     expect(after.workViews.map((view) => view.profileId)).toEqual(['default'])
   })
 
+  // Guard: without the pruning, the addresses learnt in a profile nobody lists any more stay in the state file.
+  it('drops the addresses the command bar learnt in a profile that only its spaces kept known', () => {
+    const base = createInitialState(ctx)
+    const state: SidebarState = { ...base, spaces: base.spaces.map((space) => ({ ...space, profileId: 'work' })), commandBarUsage: { default: { 'url:https://a.example/': 1 }, work: { 'url:https://b.example/': 2 } } }
+    expect(reduce(state, { type: 'profile/hand-over', id: 'work', into: 'default' }, ctx).commandBarUsage).toEqual({ default: { 'url:https://a.example/': 1 } })
+  })
+
   it('hands nothing over from the default profile', () => {
     const base = createInitialState(ctx)
     expect(reduce(base, { type: 'profile/hand-over', id: 'default', into: 'work' }, ctx)).toBe(base)

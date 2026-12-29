@@ -193,6 +193,21 @@ Ce qui se refait à chaque changement de l'état ne dépend pas d'Electron et se
 
 **Non mesuré ici** : le dessin des rangées par React (mesuré pour la barre latérale, plus bas). « Rangées comparées » est la comparaison par valeur qui décide quelles rangées redessiner (`sameTabRow`), et « Instantané copié » la copie de l'instantané d'un processus à l'autre (sérialisation dans le processus principal et lecture dans l'interface, comme `webContents.send`). Avec un espace de 5 000 onglets, chaque instantané coûte donc au moins 6 ms de copie, partagés entre les deux processus, puis 2,6 ms de calcul et 1,5 ms de comparaison dans l'interface, avant que React ne dessine quoi que ce soit. Une liste virtualisée ne réduirait que le dessin et la comparaison des rangées, pas la copie ni le calcul.
 
+## L'enregistrement de l'état et la lecture d'un autre navigateur
+
+Mesuré le 29 décembre 2026 hors de l'application (Vitest, Node, médiane de 7 passes, Mac du responsable) ; dans l'application, à mesurer. Le texte de `state.json` se fait sur le fil principal ; l'écriture ordinaire ne le retient pas, celle de la fermeture oui.
+
+| État | Fichier | Texte (fil principal) | Écriture de la fermeture |
+|---|---|---|---|
+| 1 000 onglets et 5 000 épinglés, sans icône | 1,5 Mo | 6 ms | 61 ms |
+| les mêmes, icônes de 2 Ko | 17 Mo | 63 ms | 136 ms |
+| les mêmes, icônes de 9 Ko (cas extrême) | 53 Mo | 178 ms | 319 ms |
+| trop gros pour être relu (180 000 onglets) | aucun | 397 ms, pour rien | 414 ms |
+
+Le format reste donc en un fichier. Le dernier cas revenait toutes les 5 secondes et à chaque changement : il ne revient plus qu'une fois par minute (`TOO_LARGE_RETRY_MS`), et à la fermeture.
+
+La base d'un autre navigateur (110 Mo, 3 passes) est copiée sans retenir le fil principal et lue dans un `worker_threads` : le plus long blocage passe de 508 à 838 ms à 61 à 77 ms.
+
 ## Le rendu de la barre latérale
 
 La barre latérale n'est pas virtualisée : chaque onglet est une rangée dans le DOM. Son rendu a été mesuré une fois, sur la build des sources de la 1.1.2, le 17 novembre 2026.

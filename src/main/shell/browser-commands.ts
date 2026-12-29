@@ -62,6 +62,8 @@ export abstract class BrowserCommands extends BrowserOverlay {
     // In a split view: the pane the user is in (see `followPaneFocus`), as for every command of the page below.
     this.followPaneFocus()
     const page = this.activePage()
+    // ⌘R on a page that waits for the user since the launch: it is loaded.
+    if (!page && command === 'reload') return this.releaseHeld(activeTab(this.store.get())?.id ?? '')
     if (!page) return
     if (command === 'back') {
       // A tab opened from a link, still on its first page: Back closes it and returns to the tab it came from.
@@ -70,8 +72,9 @@ export abstract class BrowserCommands extends BrowserOverlay {
       else page.goBack()
     } else if (command === 'forward') page.goForward()
     // A site in Developer Mode reloads without the HTTP cache: what a developer wants after editing a file.
-    else if (command === 'reload') this.isDeveloperPage() ? page.reloadIgnoringCache() : page.reload()
-    else if (command === 'purge') void this.clearSiteCacheAndReload()
+    else if (command === 'reload') {
+      if (page.tellFormKept?.() !== true) this.isDeveloperPage() ? page.reloadIgnoringCache() : page.reload()
+    } else if (command === 'purge') void this.clearSiteCacheAndReload()
     else if (command === 'reader') void this.toggleReader().catch((error: unknown) => console.error('[toolbar] reader mode failed:', error instanceof Error ? error.message : String(error)))
     else if (command === 'float') this.floatActivePage()
     else page.stop()

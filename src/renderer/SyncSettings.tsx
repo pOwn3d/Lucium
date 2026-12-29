@@ -12,7 +12,7 @@ import type { UiSnapshot } from '@shared/ipc'
 import { formatComparisonCode } from '@shared/pairing-code-format'
 import { encodeQr, qrPath } from '@shared/qr'
 import { syncSummary } from '@shared/settings-subpages'
-import { NEEDS_STRUCTURE, SYNC_CATEGORIES, type FolderView, type SyncCategory, type SyncRequest, type SyncStatus } from '@shared/sync-ipc'
+import { NEEDS_STRUCTURE, SYNC_CATEGORIES, type FolderConflict, type FolderView, type SyncCategory, type SyncRequest, type SyncStatus } from '@shared/sync-ipc'
 import { api } from './api'
 import { MacFolderSettings } from './MacFolderSettings'
 import { Dialog } from './ui/surfaces'
@@ -64,6 +64,7 @@ function useSync(watch: boolean) {
   const [message, setMessage] = useState('')
   // The refusal of a request of the folder is kept apart: the reading of the state every second must not wipe it before the person has read it.
   const [folderMessage, setFolderMessage] = useState('')
+  const [conflicts, setConflicts] = useState<readonly FolderConflict[]>([])
   const live = useRef(true)
 
   const ask = useCallback(async (request: SyncRequest): Promise<string | null> => {
@@ -72,6 +73,9 @@ function useSync(watch: boolean) {
       if (!live.current) return null
       if (reply.status !== null) setStatus(reply.status)
       if (reply.folder !== undefined) setFolder(reply.folder)
+      if (reply.ok && reply.conflicts !== undefined) setConflicts(reply.conflicts)
+      // A line that is gone: the sheet closes, and the sentence on the page says why.
+      else if (request.kind === 'folder-conflict-restore') setConflicts([])
       if (request.kind.startsWith('folder-')) setFolderMessage(reply.ok ? '' : reply.message)
       // The reading of every second must not wipe the refusal of an action before it has been read.
       else if (request.kind !== 'status' || !reply.ok) setMessage(reply.ok ? '' : reply.message)
@@ -100,7 +104,7 @@ function useSync(watch: boolean) {
     }
   }, [ask, watch])
 
-  return { status, folder, message, folderMessage, ask }
+  return { status, folder, message, folderMessage, conflicts, closeConflicts: () => setConflicts([]), ask }
 }
 
 /** The QR as a drawing, from the encoder of the project: nothing is sent to a service. A white square whatever the theme: a reader needs a light margin. */
@@ -140,7 +144,7 @@ function SyncRows({ snapshot }: { snapshot: UiSnapshot }) {
 }
 
 function Panel() {
-  const { status, folder, message, folderMessage, ask } = useSync(true)
+  const { status, folder, message, folderMessage, conflicts, closeConflicts, ask } = useSync(true)
   // The box « Partager aussi les onglets d'Aujourd'hui » of the question (§27.8, [Q9]): unticked every time a question opens.
   const [shareToday, setShareToday] = useState(false)
   const questionOpen = status?.confirm != null
@@ -275,7 +279,7 @@ function Panel() {
           )}
         </>
       )}
-      {folder !== null && <MacFolderSettings folder={folder} ask={ask} message={folderMessage} />}
+      {folder !== null && <MacFolderSettings folder={folder} ask={ask} message={folderMessage} conflicts={conflicts} onConflictsClosed={closeConflicts} />}
     </>
   )
 }

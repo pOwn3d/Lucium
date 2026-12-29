@@ -31,6 +31,9 @@ class FakeBrowser {
   started = false
   readonly givenBeforeStart: boolean[] = []
   joinGroup(): void {}
+  unsentSites(): Promise<string[]> | null {
+    return null
+  }
   onPublish(): void {}
   setLittleOpener(): void {}
   setSettingsOpener(): void {}

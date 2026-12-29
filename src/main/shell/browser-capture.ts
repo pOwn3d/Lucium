@@ -35,7 +35,7 @@ import { getLockService } from '../lock-service'
 import { historyRangeBounds, purgeCutoff, type HistoryRange } from '@shared/history-range'
 
 /** The pages of a profile last visited from `from` to `to` forgotten, with their trace in the page index and in the ranking of the command bar. */
-function forgetSpan(browser: BrowserCapture, from: number, to: number, profileId: string, what: string): number {
+function forgetSpan(browser: BrowserCapture, from: number, to: number, profileId: string, what: string, iconsBefore?: number): number {
   if (!knownProfiles(browser['store'].get()).includes(profileId)) {
     console.warn(`[history] ${what} was to be forgotten in the profile ${JSON.stringify(profileId.slice(0, 64))}, which does not exist: nothing is forgotten`)
     return 0
@@ -48,6 +48,8 @@ function forgetSpan(browser: BrowserCapture, from: number, to: number, profileId
   browser['forgetDownloads']({ profileId, from, to })
   for (const url of urls) getPageIndex()?.of(profileId).remove(url)
   if (urls.length > 0) browser['dispatch']({ type: 'commandbar/forget', profileId, urls })
+  // Whatever the span held: a profile that keeps no history has copies of icons all the same.
+  browser['forgetSiteIcons'](profileId, iconsBefore)
   return gone
 }
 
@@ -278,6 +280,7 @@ export abstract class BrowserCapture extends BrowserReload {
     if (undoable) aside = log.removeKept(url)
     else log.remove(url)
     tabHistory().forgetUrls(id, [url])
+    this.forgetSiteIcons(id)
     if (aside) forgottenRanking.keep(id, url, count)
     else forgottenRanking.drop(id, url)
     if (count > 0) this.dispatch({ type: 'commandbar/forget', profileId: id, urls: [url] })
@@ -320,7 +323,7 @@ export abstract class BrowserCapture extends BrowserReload {
     const cutoff = purgeCutoff(state.settings.historyKeepDays, now)
     if (cutoff === null) return 0
     let gone = 0
-    for (const profileId of knownProfiles(state)) gone += forgetSpan(this, 0, cutoff, profileId, 'old pages')
+    for (const profileId of knownProfiles(state)) gone += forgetSpan(this, 0, cutoff, profileId, 'old pages', cutoff)
     return gone
   }
 
@@ -385,6 +388,7 @@ export abstract class BrowserCapture extends BrowserReload {
     tabHistory().forgetPages(scope)
     this.forgetDownloads(scope)
     this.dispatch({ type: 'archive/forget-pages', ...scope })
+    this.forgetSiteIcons(profileId)
     // The hosts held to strict transport security are a record of visits too.
     const name = site?.host.replace(/:\d+$/, '')
     void (async () => this.engine.forgetStrictHosts(profileId, name === undefined ? undefined : [name, `www.${name}`]))().catch((error: unknown) => {
@@ -397,6 +401,15 @@ export abstract class BrowserCapture extends BrowserReload {
     }
     this.showToast(t('profile-erase.des-copies-gardent-encore-ce-qui-est-efface'))
     return false
+  }
+
+  /** The copies of the icons of sites on the disk, after history was forgotten (see `Engine.forgetSiteIcons`). A private window has none. Never throws. */
+  protected forgetSiteIcons(profileId: string, before?: number): void {
+    if (this.isPrivate()) return
+    void (async () => this.engine.forgetSiteIcons(profileId, before))().catch((error: unknown) => {
+      console.error('[history] the copies of the icons of sites could not be erased:', error)
+      this.showToast(t('profile-erase.des-copies-gardent-encore-ce-qui-est-efface'))
+    })
   }
 
   // ---- overlay panels ----

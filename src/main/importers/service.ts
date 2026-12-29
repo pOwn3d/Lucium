@@ -37,7 +37,7 @@ import { desktopAppNames } from './desktop-names'
 import { convertFirefoxBookmarks } from './firefox'
 import { parseBoundedJson } from './json-depth'
 import { convertNetscapeBookmarks } from './netscape'
-import type { BookmarkImport } from './bookmark-tree'
+import { followMoved, type BookmarkImport } from './bookmark-tree'
 import { toHistoryEntries } from './history'
 import { ImportReadError, readFailureMessage } from './read-error'
 import { decodeFileText } from './text-encoding'
@@ -604,7 +604,7 @@ export class ImportService {
       const path = picked ?? this.fileFor(def, profile, category)
       if (picked && !this.matches(def, category, picked)) continue
       try {
-        if (category === 'history') entries = toHistoryEntries(this.historyRows(def, path))
+        if (category === 'history') entries = toHistoryEntries(await this.historyRows(def, path))
         else {
           // A file the person picked is not "the profile": it may be a copy, or another profile's, so it is told apart by its place.
           const imported = await this.bookmarksOf(def, this.spaceNameOf(entry), path, picked ? undefined : profile, picked ? undefined : profileName)
@@ -878,7 +878,7 @@ export class ImportService {
   private async bookmarksOf(def: ImportSourceDef, spaceName: string, path: string, profile?: string, profileName?: string): Promise<Imported> {
     const ctx = this.deps.ctx()
     const fromTree = (imported: BookmarkImport): Imported => ({
-      ...imported,
+      ...followMoved(imported, this.deps.state()),
       favorites: [],
       skipped: imported.report.skipped,
       overLimit: imported.report.overLimit,
@@ -900,7 +900,7 @@ export class ImportService {
         return fromTree(convertSafariBookmarks(parsePlist(await toXml(readBounded(path))), ctx, identity, spaceName))
       }
       case 'firefox':
-        return fromTree(convertFirefoxBookmarks(readFirefoxBookmarks(path), ctx, named(spaceName), identity))
+        return fromTree(convertFirefoxBookmarks(await readFirefoxBookmarks(path), ctx, named(spaceName), identity))
       case 'html':
         return fromTree(convertNetscapeBookmarks(decodeFileText(readBounded(path)), ctx, undefined, identity))
     }

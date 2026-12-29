@@ -8,6 +8,7 @@ import type { Boost, SidebarState, TabItem } from '@shared/model'
 import { boostRunsScript, scriptPreview, scriptPreviewMessage, scriptSwitchedOff, type ScriptPreviewReply, bundledFaceName, bundledFontsOf, fontById, combineBoosts, missingFacesScript, zapScript, zapSelectors, zapStopName, zapStopScript, type BoostFont } from '@shared/boost'
 import { activeProfileId } from '@shared/profiles'
 import { PRIVATE_BACKGROUND } from '@shared/private-window'
+import { countSiteSettings, settingsOfSite } from '@shared/site-own-settings'
 import { chosenZoomOf } from '@shared/site-zoom'
 import { DARK_PROBE_SCRIPT, applyReadable, probePage, readableKey, readablePlan, type ReadablePlan } from '@shared/dark-sites'
 import { readableInUse, readableModeFor } from '@shared/readable-mode'
@@ -270,7 +271,7 @@ export abstract class BrowserSite extends BrowserCapture {
     })
     // The sites of a private tab are not written to the settings.
     const asked = tabId ? this.store.get().tabs.find((t) => t.id === tabId) : activeTab(this.store.get())
-    if (asked?.private === true) return sites
+    if (asked?.private === true || !this.store.get().settings.siteDataKeepRecents) return sites
     const recents = this.store.get().settings.siteDataRecents
     const next = rememberSiteHosts(recents, request.hosts)
     if (next.join(' ') !== recents.join(' ')) this.dispatch({ type: 'settings/update', patch: { siteDataRecents: next } })
@@ -425,9 +426,17 @@ export abstract class BrowserSite extends BrowserCapture {
       // As for the history above: the data of a private tab or of a container is not the profile's, and neither are its pages in the Back lists.
       closedPages: { removeSite: (host, subdomains) => (isolated || container !== '' ? undefined : this.forgetClosedPages(profileId, { host, subdomains })) },
       visits: { forgetSite: (host, subdomains) => (isolated || container !== '' ? undefined : this.dispatch({ type: 'permission/forget-visits', host, subdomains })) },
+      // Common to every profile and to the containers. A private window has a state of its own, and a private tab writes nothing there: neither erases them.
+      siteSettings: { forget: (host, subdomains) => (isolated || this.isPrivate() ? 0 : this.forgetSettingsOfSite(host, subdomains)) },
       tabs,
       active: current && currentPage ? { url: current.url, page: currentPage } : null
     }
+  }
+
+  private forgetSettingsOfSite(host: string, subdomains: boolean): number {
+    const { choices } = countSiteSettings(this.store.get(), settingsOfSite(host, subdomains))
+    this.dispatch({ type: 'site/forget-settings', host, subdomains })
+    return choices
   }
 
   /** The history of a profile for « Effacer les données du site »: erasing a site's pages from it erases their text from the full-text index too. */

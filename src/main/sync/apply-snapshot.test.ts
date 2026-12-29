@@ -201,4 +201,16 @@ describe('many removals at once', () => {
     expect(result.ok).toBe(written)
     expect(d.patches).toHaveLength(applied)
   })
+
+  it('are copied from the first one when it is a space, whose pinned tabs go with it, and not for one other removal', async () => {
+    for (const [kind, copies] of [['space', 1], ['favorite', 0]] as const) {
+      const d = device()
+      const keepCopy = vi.fn(() => true)
+      const one = { ...read(renamed.local), entities: { [kind]: { only: { fields: { name: 'Only' }, stamps: {} } } } } as unknown as SyncSnapshot
+      const gone: typeof mergeSnapshots = () => ({ snapshot: { ...one, entities: {} }, conflicts: [] })
+      await applyRemoteSnapshot(inputOf(renamed, { local: one }), { ...d.deps, host: { ...d.deps.host, keepCopy }, merge: gone })
+      expect(d.patches, kind).toHaveLength(1)
+      expect(keepCopy, kind).toHaveBeenCalledTimes(copies)
+    }
+  })
 })

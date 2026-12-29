@@ -10,7 +10,7 @@ import { es } from '@shared/i18n-es'
 import { fr } from '@shared/i18n-fr'
 import type { UiSnapshot } from '@shared/ipc'
 import { createInitialState } from '@shared/sidebar'
-import type { FolderView, SyncReply, SyncRequest, SyncStatus } from '@shared/sync-ipc'
+import type { FolderConflict, FolderView, SyncReply, SyncRequest, SyncStatus } from '@shared/sync-ipc'
 import { MAC_SYNC_PASSPHRASE_MIN } from '../main/mac-sync-file'
 import { FOLDER_PASSPHRASE_MIN, groupedCode } from './MacFolderSettings'
 import { button, click, installBridge, mount, settle, type Mounted } from './dom.test-support'
@@ -868,6 +868,39 @@ describe('between the Macs, through a folder', () => {
     expect(page.textContent).toContain('lucium-sync-a.json')
     expect(page.textContent).toContain('2 éléments')
     expect(field(page, 'passphrase')).toBeNull()
+  })
+
+  it('shows the versions that were set aside on « Voir et rétablir », puts one back by its line alone, and closes when none is left or it is gone', async () => {
+    const line: FolderConflict = {
+      id: '["tab","t","customTitle"]', settledAt: 5, peer: 'mac', kind: 'tab', entityId: 't', field: 'customTitle', reason: 'newer', winner: 'remote', label: 'Route',
+      kept: { t: 'text', text: 'Route' }, lost: { t: 'text', text: 'Bureau' }, keptAt: 4, lostAt: 3, restore: { type: 'set', kind: 'tab', id: 't', field: 'customTitle', value: 'Bureau' }, from: 'Portable'
+    }
+    const folder = view({ enabled: true, path: '/d', hasPassphrase: true, lastConflicts: { count: 1, at: 5 } }, { state: 'ok', at: 1 })
+    let gone = false
+    const b = bridge(() => OFF, (request) =>
+      request.kind === 'folder-conflicts' ? { ok: true, status: OFF, folder, conflicts: [line] }
+      : request.kind === 'folder-conflict-restore' ? (gone ? { ok: false, message: 'partie', status: OFF, folder } : { ok: true, status: OFF, folder, conflicts: [] })
+      : { ok: true, status: OFF, folder })
+    const page = await openPage('#files/sync')
+    const sheet = () => document.querySelector('.sync-conflict')
+    const open = async () => {
+      await click(button(page, t('sync.folder-conflicts-show')))
+      await click(button(sheet()!, t('sync-conflict.compare')))
+    }
+    await open()
+    // Each computer beside its own change: « Bureau » was typed here, « Route » on the other one.
+    expect([...sheet()!.querySelectorAll('.sc-rows li')].map((row) => [row.querySelector('.sc-device')?.textContent, /Bureau|Route/.exec(row.querySelector('.sc-text')?.textContent ?? '')?.[0]])).toEqual([[t('sync.folder-conflict-here'), 'Bureau'], ['Portable', 'Route']])
+    expect(textOf(sheet()!)).toContain(t('sync.folder-conflict-newer'))
+    expect(textOf(sheet()!)).not.toContain('iPhone')
+    expect(textOf(sheet()!)).toContain('Bureau')
+    await click(button(sheet()!, t('sync-conflict.restore')))
+    expect(b.requests).toContainEqual({ kind: 'folder-conflict-restore', id: line.id })
+    expect(sheet()).toBeNull()
+    gone = true
+    await open()
+    await click(button(sheet()!, t('sync-conflict.restore')))
+    expect(sheet()).toBeNull()
+    expect(textOf(page)).toContain('partie')
   })
 
   it('offers a new identity when this Mac cannot open its own, and not when the folder is merely too full', async () => {

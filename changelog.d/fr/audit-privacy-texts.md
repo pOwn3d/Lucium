@@ -5,5 +5,5 @@
 ### Corrections
 
 - **Politique de confidentialité de l’application** : elle nomme désormais la synchronisation entre vos appareils et toutes les connexions du README, et ne range plus les suggestions de recherche parmi ce qui part sans action de votre part.
-- **Résumé de page et verrouillage de l’écran** : les textes disent que rien ne quitte l’ordinateur seulement tant qu’Ollama tourne dessus, et que Linux ne signale pas le verrouillage de l’écran.
+- **Verrouillage de l’écran** : les textes disent que Linux ne le signale pas.
 - **`chrome://settings/syncSetup`** : elle mène aux réglages de synchronisation.

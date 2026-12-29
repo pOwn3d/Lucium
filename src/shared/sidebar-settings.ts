@@ -22,6 +22,7 @@ import { setDeveloperHost } from './developer-mode'
 import { withThemeStyle, withThemeStyleName } from './theme-styles'
 import { boundSitePermissions, isRecordKey } from './state-clean'
 import { cleanUnusedPermissionDays, forgetVisits, sweepUnused, withVisit } from './unused-permissions'
+import { settingsOfAllBut, settingsOfSite, withoutSiteSettings } from './site-own-settings'
 import { readScreen, withNoticed, withPanelSize } from './panel-scale'
 import type { Ctx, Action } from './sidebar-actions'
 import { BOOST_ID, uniqueBoostName, cleanBoost, clampSettings } from './sidebar-state'
@@ -322,6 +323,8 @@ export function reduceSettings(state: SidebarState, action: Action, ctx: Ctx): S
       const visits = forgetVisits(state.siteVisits, action.host, action.subdomains === true)
       return visits === state.siteVisits ? state : { ...state, siteVisits: visits }
     }
+    case 'site/forget-settings':
+      return withoutSiteSettings(state, action.host === undefined ? settingsOfAllBut(action.keepHosts) : settingsOfSite(action.host, action.subdomains === true))
     case 'permission/sweep': {
       const swept = sweepUnused(state.sitePermissions, state.siteVisits, action.day, cleanUnusedPermissionDays(state.settings.forgetUnusedPermissionsDays))
       return swept.sitePermissions === state.sitePermissions && swept.siteVisits === state.siteVisits ? state : { ...state, sitePermissions: swept.sitePermissions, siteVisits: swept.siteVisits }

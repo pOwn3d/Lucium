@@ -464,6 +464,12 @@ export type Action =
   | { type: 'permission/visit'; origin: string; day: number }
   /** Forgets the days of last visit of `host` (and its subdomains when asked), or all of them without a host: sent with « Effacer l'historique » (the main process only). */
   | { type: 'permission/forget-visits'; host?: string; subdomains?: boolean }
+  /**
+   * Forgets what was chosen for a site from its pages (zoom, language, permissions… site-own-settings.ts): for `host` (and its subdomains when asked), or for
+   * every site but `keepHosts` without a host. Sent by an erasure the person confirmed (the main process only).
+   */
+  | { type: 'site/forget-settings'; host: string; subdomains?: boolean }
+  | { type: 'site/forget-settings'; host?: undefined; keepHosts: readonly string[] }
   /** Takes back the answers of the sites not visited for `forgetUnusedPermissionsDays` days as of `day`; nothing while that setting is 0. */
   | { type: 'permission/sweep'; day: number }
   /**

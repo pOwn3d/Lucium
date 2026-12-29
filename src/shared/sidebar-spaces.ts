@@ -336,7 +336,8 @@ export function reduceSpaces(state: SidebarState, action: Action, ctx: Ctx, agai
     case 'profile/hand-over': {
       const { id, into } = action
       if (!isProfileId(id) || !isProfileId(into) || id === 'default' || id === into) return state
-      return {
+      // A profile that only its spaces kept known is gone with them: the addresses the command bar learnt there go too.
+      return pruneUsageProfiles({
         ...state,
         spaces: state.spaces.map((space) => (space.profileId === id ? { ...space, profileId: into } : space)),
         // An address the receiving profile already keeps as a favourite stays once: two tiles for one page would break the rule of one per profile.
@@ -344,7 +345,7 @@ export function reduceSpaces(state: SidebarState, action: Action, ctx: Ctx, agai
           .filter((favorite) => favoriteProfile(favorite) !== id || !state.favorites.some((other) => favoriteProfile(other) === into && other.url === favorite.url))
           .map((favorite) => (favoriteProfile(favorite) === id ? { ...favorite, profileId: into } : favorite)),
         workViews: state.workViews.map((view) => (view.profileId === id ? { ...view, profileId: into } : view))
-      }
+      })
     }
     case 'space/update': {
       // The fields below are each checked like the one `space/create` takes: the patch comes from the interface and is never copied whole. A profile id names

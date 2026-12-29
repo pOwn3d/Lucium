@@ -75,6 +75,7 @@ function window(options: Options = {}) {
     ownerOf: () => (options.elsewhere ? { pages: new Map([[tabId, { readArticle: read }]]) } : fake.self),
     takesSharedContainers: () => false,
     eraseHistory: () => true,
+    forgetSettingsOfSites: () => true,
     eraseProfileHistory: () => true,
     clearProfile: (...args: unknown[]) => shell.clearProfile!.call(fake.self, ...args),
     clearEverything: (scope: unknown) => shell.clearEverything!.call(fake.self, scope),

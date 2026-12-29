@@ -99,8 +99,8 @@ describe('the sheet as it opens', () => {
   it('has the extension’s defaults: every type but the history, HTTP for an http page, subdomains off, the reload and the auto-close on', () => {
     const markup = sheet('http://localhost:3000/')
     const ticked = [...markup.matchAll(/<input type="checkbox" class="sd-check"(?: aria-description="[^"]*")?( checked="")?[^>]*\/><strong class="sd-tile-label">([^<]+)</g)].map(([, on, label]) => `${on ? '✓' : '·'} ${label}`)
-    expect(ticked).toEqual(['✓ Cache du réseau', '✓ Cookies', '✓ Stockage local', '✓ Bases IndexedDB', '✓ Service workers', '✓ Cache Storage', '✓ sessionStorage', '· Historique du site'])
-    expect(markup).toContain('<span class="sd-count">7/8</span>')
+    expect(ticked).toEqual(['✓ Cache du réseau', '✓ Cookies', '✓ Stockage local', '✓ Bases IndexedDB', '✓ Service workers', '✓ Cache Storage', '✓ sessionStorage', '· Historique du site', '✓ Réglages du site'])
+    expect(markup).toContain('<span class="sd-count">8/9</span>')
     const pill = (label: string) => markup.split(`<span>${label}</span>`)[0]!.split('<label class="sd-scope"').at(-1)!
     expect(pill('Inclure HTTP')).toContain('checked=""')
     expect(pill('Sous-domaines')).not.toContain('checked=""')
@@ -139,13 +139,13 @@ describe('the sheet as it opens', () => {
   })
 
   it('offers the domains erased before, one click each, and a button to forget them', () => {
-    const markup = sheet('https://example.com/', { siteDataRecents: ['example.com', 'localhost:3000', 'a.example'] })
+    const markup = sheet('https://example.com/', { siteDataKeepRecents: true, siteDataRecents: ['example.com', 'localhost:3000', 'a.example'] })
     expect([...markup.matchAll(/<button type="button" class="sd-recent"[^>]*>([^<]+)</g)].map(([, host]) => host)).toEqual(['localhost:3000', 'a.example'])
     expect(markup).toContain('title="Effacer la liste des domaines récents">Effacer</button>')
   })
 
   it('in a private window: no history to forget, no recent domain', () => {
-    const markup = sheet('https://example.com/', { siteDataRecents: ['a.example'] }, {}, { private: true })
+    const markup = sheet('https://example.com/', { siteDataKeepRecents: true, siteDataRecents: ['a.example'] }, {}, { private: true })
     expect(markup).not.toContain('Historique du site')
     expect(markup).not.toContain('sd-recent')
     expect(markup).toContain('<span class="sd-count">7/7</span>')
@@ -176,8 +176,8 @@ describe('what the sheet asks of the main process', () => {
   it('runs the sites with the scopes, the types, the reload and the auto-close, and remembers the choices', async () => {
     click(byClass(elements('http://localhost:3000/', { siteDataSubdomains: true, siteDataReload: false }), 'sd-cta'))
     await settle()
-    expect(runs()).toEqual([{ hosts: ['localhost:3000'], types: ['cache', 'cookies', 'localStorage', 'indexedDB', 'serviceWorkers', 'cacheStorage', 'sessionStorage'], subdomains: true, http: true, reload: false, detached: true }])
-    expect(holder.asked[0]).toEqual({ call: 'dispatch', request: { type: 'settings/update', patch: { siteDataTypes: ['cache', 'cookies', 'localStorage', 'indexedDB', 'serviceWorkers', 'cacheStorage', 'sessionStorage'], siteDataSubdomains: true, siteDataReload: false, siteDataAutoClose: true, siteDataHttp: false } } })
+    expect(runs()).toEqual([{ hosts: ['localhost:3000'], types: ['cache', 'cookies', 'localStorage', 'indexedDB', 'serviceWorkers', 'cacheStorage', 'sessionStorage', 'siteSettings'], subdomains: true, http: true, reload: false, detached: true }])
+    expect(holder.asked[0]).toEqual({ call: 'dispatch', request: { type: 'settings/update', patch: { siteDataTypes: ['cache', 'cookies', 'localStorage', 'indexedDB', 'serviceWorkers', 'cacheStorage', 'sessionStorage', 'siteSettings'], siteDataSubdomains: true, siteDataReload: false, siteDataAutoClose: true, siteDataHttp: false } } })
     // « Fermeture auto »: the sheet closes as soon as the run is handed over.
     expect(holder.asked.at(-1)).toEqual({ call: 'closeOverlay' })
   })
@@ -224,7 +224,7 @@ describe('the confirmation', () => {
     const dialog = markup.split('data-dialog="site-data-confirm"')[1]!
     expect(dialog).toContain('role="alertdialog" aria-modal="true"')
     expect(dialog).toContain(frenchSpaces('Effacer les données\u202f?'))
-    expect(dialog).toContain(frenchSpaces('Suppression définitive de 7 types de données pour :'))
+    expect(dialog).toContain(frenchSpaces('Suppression définitive de 8 types de données pour :'))
     expect([...dialog.matchAll(/<li title="[^"]+">([^<]+)<\/li>/g)].map(([, host]) => host)).toEqual(['example.com', 'b.example'])
     expect(dialog.indexOf('data-action="cancel"')).toBeLessThan(dialog.indexOf('data-action="confirm"'))
     expect(dialog).toMatch(/data-action="confirm"[^>]*>Effacer</)

@@ -1,12 +1,15 @@
 // Reads the SQLite files other browsers keep (history, Firefox bookmarks) with the SQLite that comes with Node. The browser may be
 // running and holding its file: the file is copied first (with its write-ahead log), and only the copy is opened, never the original.
+// The copy is made by the system's own threads and read in a worker: a big profile (hundreds of megabytes) froze every window for the time of both.
 // The copy is removed when the read ends; one that a killed process left behind is removed at the next launch, and again before the next
 // import (`sweepStaleCopies`).
 
-import { copyFileSync, lstatSync, mkdtempSync, readdirSync, rmSync, statSync } from 'node:fs'
+import { lstatSync, readdirSync, rmSync } from 'node:fs'
+import { copyFile, mkdtemp, rm, stat } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
-import { DatabaseSync } from 'node:sqlite'
+import type { DatabaseSync } from 'node:sqlite'
+import { Worker } from 'node:worker_threads'
 import type { FirefoxBookmarkRow } from './firefox'
 import type { HistoryRow } from './history'
 import { MAX_URL_LENGTH } from './limits'
@@ -75,13 +78,16 @@ export function sweepStaleCopiesSoon(dir: string, delayMs = STALE_SWEEP_DELAY_MS
   return timer
 }
 
+const DISTRUST_SQL = 'PRAGMA trusted_schema = OFF; PRAGMA cell_size_check = ON'
+const STOP_WRITES_SQL = 'PRAGMA query_only = ON'
+
 /**
  * What SQLite asks of an application that opens a database it did not write, set before the first query: the functions a view, a trigger, a
  * default value or a computed column of the file may call are the harmless ones only, and a row whose size does not fit its page is an error
  * instead of a read past the end of it.
  */
 export function distrustDatabase(db: DatabaseSync): void {
-  db.exec('PRAGMA trusted_schema = OFF; PRAGMA cell_size_check = ON')
+  db.exec(DISTRUST_SQL)
 }
 
 /**
@@ -89,16 +95,74 @@ export function distrustDatabase(db: DatabaseSync): void {
  * the journal of a transaction the browser was in the middle of, which it cannot do to a database it may not write (see `withCopy`).
  */
 export function stopWrites(db: DatabaseSync): void {
-  db.exec('PRAGMA query_only = ON')
+  db.exec(STOP_WRITES_SQL)
+}
+
+/** One read of a copy: the tables the query uses, the query, and its parameters. */
+interface ReadJob {
+  path: string
+  tables: readonly string[]
+  sql: string
+  params: readonly number[]
 }
 
 /**
- * Opens a copy of the database and hands it to `read`. The file is hostile input: it must be an ordinary file of a bounded
+ * What the worker runs on the copy (kept as text: it is the worker's source, and the tests run the same text on their own thread). The copy is ours, so it is opened
+ * for writing: a browser that was in the middle of a transaction leaves a "hot" journal, which SQLite rolls back before it reads, and it cannot do
+ * that to a database opened read-only (the error was "attempt to write a readonly database", for a file that was only being written). The queries
+ * are fixed SELECTs, and only the copy is ever opened. Answers the rows, or the name of the table that is missing: a virtual table (fts5, rtree…) has
+ * the type `table` too, and only the statement tells an ordinary one, which loads no module.
+ */
+export const READ_ROWS = `
+function readRows(DatabaseSync, job) {
+  const db = new DatabaseSync(job.path)
+  try {
+    db.exec(${JSON.stringify(DISTRUST_SQL)})
+    for (const table of job.tables) {
+      const found = db.prepare('SELECT type, sql FROM sqlite_master WHERE name = ?').get(table)
+      if (!found || found.type !== 'table' || typeof found.sql !== 'string' || !/^\\s*CREATE\\s+TABLE\\b/i.test(found.sql)) return { missing: table }
+    }
+    // The journal a browser left is rolled back by now: the rest only reads.
+    db.exec(${JSON.stringify(STOP_WRITES_SQL)})
+    return { rows: db.prepare(job.sql).all(...job.params) }
+  } finally {
+    db.close()
+  }
+}
+`
+
+const READ_WORKER = `${READ_ROWS}
+const { parentPort, workerData } = require('node:worker_threads')
+let answer
+try {
+  answer = readRows(require('node:sqlite').DatabaseSync, workerData)
+} catch (error) {
+  // An error loses its fields on the way to the other thread: the ones the sentence for the person is chosen by go beside it.
+  answer = { failed: { message: String((error && error.message) || error), code: error && error.code, errcode: error && error.errcode } }
+}
+parentPort.postMessage(answer)
+`
+
+type ReadAnswer = { rows: unknown[] } | { missing: string } | { failed: { message: string; code?: unknown; errcode?: unknown } }
+
+/** The rows of the copy, read in a worker that ends with the read. Its memory is bounded: the file is somebody else's. */
+function rowsOfCopy(job: ReadJob): Promise<ReadAnswer> {
+  return new Promise((resolve, reject) => {
+    const worker = new Worker(READ_WORKER, { eval: true, workerData: job, resourceLimits: { maxOldGenerationSizeMb: 1024 } })
+    worker.once('message', resolve)
+    worker.once('error', reject)
+    // After an answer this changes nothing: the promise is settled.
+    worker.once('exit', (code) => reject(new Error(`the reader ended without an answer (${code})`)))
+  })
+}
+
+/**
+ * Runs a query on a copy of the database. The file is hostile input: it must be an ordinary file of a bounded
  * size, and the tables the query uses must be real tables (a view of that name could run a computation of any length).
  */
-function withCopy<T>(path: string, tables: readonly string[], read: (db: DatabaseSync) => T): T {
+async function rowsOf<T>(path: string, tables: readonly string[], sql: string, params: readonly number[] = []): Promise<T[]> {
   // Throws EPERM/EACCES/ENOENT: the caller tells those apart.
-  const info = statSync(path)
+  const info = await stat(path)
   // A pipe or a device reports a size of zero and would never end.
   if (!info.isFile()) throw new ImportReadError(t('import.ce-n-est-pas-un-fichier-ordinaire'))
   // The log and the other side files that sit next to the database. A browser that closes folds its log into the database and removes it,
@@ -107,7 +171,7 @@ function withCopy<T>(path: string, tables: readonly string[], read: (db: Databas
   let total = info.size
   for (const suffix of SIDE_FILES) {
     try {
-      const side = statSync(path + suffix)
+      const side = await stat(path + suffix)
       if (!side.isFile()) continue
       sides.push(suffix)
       total += side.size
@@ -119,38 +183,25 @@ function withCopy<T>(path: string, tables: readonly string[], read: (db: Databas
 
   // What an import cut short left goes first (the launch looks too, src/main/index.ts: this is the moment a copy is made).
   sweepStaleCopies(tmpdir())
-  const dir = mkdtempSync(join(tmpdir(), COPY_PREFIX))
+  const dir = await mkdtemp(join(tmpdir(), COPY_PREFIX))
   try {
     const target = join(dir, basename(path))
-    copyFileSync(path, target)
+    await copyFile(path, target)
     // The most recent visits live in the log until the browser folds them in.
     for (const suffix of sides) {
       try {
-        copyFileSync(path + suffix, target + suffix)
+        await copyFile(path + suffix, target + suffix)
       } catch (error) {
         // Removed between the check and the copy: the browser folded it in, and the database now holds what it held.
         if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
       }
     }
-    // The copy is ours, so it is opened for writing: a browser that was in the middle of a transaction leaves a "hot" journal, which SQLite
-    // rolls back before it reads, and it cannot do that to a database opened read-only (the error was "attempt to write a readonly
-    // database", for a file that was only being written). The queries below are fixed SELECTs, and only the copy is ever opened.
-    const db = new DatabaseSync(target)
-    try {
-      distrustDatabase(db)
-      for (const table of tables) {
-        const found = db.prepare('SELECT type, sql FROM sqlite_master WHERE name = ?').get(table) as { type?: unknown; sql?: unknown } | undefined
-        // A virtual table (fts5, rtree…) has the type `table` too: only the statement tells an ordinary one, which loads no module.
-        if (found?.type !== 'table' || typeof found.sql !== 'string' || !/^\s*CREATE\s+TABLE\b/i.test(found.sql)) throw new ImportReadError(t('sqlite.la-table-table-manque-ce-n-est-pas-le-fichier', { table }))
-      }
-      // The journal a browser left is rolled back by now: the rest only reads.
-      stopWrites(db)
-      return read(db)
-    } finally {
-      db.close()
-    }
+    const answer = await rowsOfCopy({ path: target, tables, sql, params })
+    if ('missing' in answer) throw new ImportReadError(t('sqlite.la-table-table-manque-ce-n-est-pas-le-fichier', { table: answer.missing }))
+    if ('failed' in answer) throw Object.assign(new Error(answer.failed.message), { code: answer.failed.code, errcode: answer.failed.errcode })
+    return answer.rows as T[]
   } finally {
-    rmSync(dir, { recursive: true, force: true })
+    await rm(dir, { recursive: true, force: true })
   }
 }
 
@@ -163,49 +214,42 @@ const VISITS_SQL = (column: string) => `MIN(MAX(${column}, 0), 1000000000)`
 const MAX_MICROS = 32_503_680_000_000_000
 
 /** Chromium browsers: `urls`, with dates in microseconds since 1601-01-01. */
-export function readChromiumHistory(path: string): HistoryRow[] {
+export function readChromiumHistory(path: string): Promise<HistoryRow[]> {
   // `hidden` marks the addresses Chromium keeps for itself (frames loaded inside a page): they are not in its history page, nor here.
-  return withCopy(path, ['urls'], (db) =>
-    db
-      .prepare(
-        `SELECT ${URL_SQL('url')} AS url, ${TITLE_SQL('title')} AS title, ${VISITS_SQL('visit_count')} AS visits, (last_visit_time / 1000 - 11644473600000) AS ms
-         FROM urls WHERE last_visit_time > 11644473600000000 AND last_visit_time < ${MAX_MICROS + 11_644_473_600_000_000} AND hidden = 0 ORDER BY last_visit_time DESC LIMIT ${ROW_LIMIT}`
-      )
-      .all() as unknown as HistoryRow[]
+  return rowsOf<HistoryRow>(
+    path,
+    ['urls'],
+    `SELECT ${URL_SQL('url')} AS url, ${TITLE_SQL('title')} AS title, ${VISITS_SQL('visit_count')} AS visits, (last_visit_time / 1000 - 11644473600000) AS ms
+     FROM urls WHERE last_visit_time > 11644473600000000 AND last_visit_time < ${MAX_MICROS + 11_644_473_600_000_000} AND hidden = 0 ORDER BY last_visit_time DESC LIMIT ${ROW_LIMIT}`
   )
 }
 
 /** Safari: one row per page in `history_items`, one per visit in `history_visits` (dates in seconds since 2001-01-01). */
-export function readSafariHistory(path: string): HistoryRow[] {
-  return withCopy(path, ['history_items', 'history_visits'], (db) =>
-    db
-      .prepare(
-        `SELECT ${URL_SQL('i.url')} AS url, ${TITLE_SQL('v.title')} AS title, ${VISITS_SQL('i.visit_count')} AS visits, CAST((MAX(v.visit_time) + 978307200) * 1000 AS INTEGER) AS ms
-         FROM history_items i JOIN history_visits v ON v.history_item = i.id WHERE v.visit_time > -978307200 AND v.visit_time < ${MAX_MICROS / 1_000_000 - 978_307_200} GROUP BY i.id ORDER BY ms DESC LIMIT ${ROW_LIMIT}`
-      )
-      .all() as unknown as HistoryRow[]
+export function readSafariHistory(path: string): Promise<HistoryRow[]> {
+  return rowsOf<HistoryRow>(
+    path,
+    ['history_items', 'history_visits'],
+    `SELECT ${URL_SQL('i.url')} AS url, ${TITLE_SQL('v.title')} AS title, ${VISITS_SQL('i.visit_count')} AS visits, CAST((MAX(v.visit_time) + 978307200) * 1000 AS INTEGER) AS ms
+     FROM history_items i JOIN history_visits v ON v.history_item = i.id WHERE v.visit_time > -978307200 AND v.visit_time < ${MAX_MICROS / 1_000_000 - 978_307_200} GROUP BY i.id ORDER BY ms DESC LIMIT ${ROW_LIMIT}`
   )
 }
 
 /** Firefox: `moz_places`, with dates in microseconds since the epoch. */
-export function readFirefoxHistory(path: string): HistoryRow[] {
-  return withCopy(path, ['moz_places'], (db) =>
-    db
-      .prepare(
-        `SELECT ${URL_SQL('url')} AS url, ${TITLE_SQL('title')} AS title, ${VISITS_SQL('visit_count')} AS visits, (last_visit_date / 1000) AS ms
-         FROM moz_places WHERE visit_count > 0 AND last_visit_date > 0 AND last_visit_date < ${MAX_MICROS} ORDER BY last_visit_date DESC LIMIT ${ROW_LIMIT}`
-      )
-      .all() as unknown as HistoryRow[]
+export function readFirefoxHistory(path: string): Promise<HistoryRow[]> {
+  return rowsOf<HistoryRow>(
+    path,
+    ['moz_places'],
+    `SELECT ${URL_SQL('url')} AS url, ${TITLE_SQL('title')} AS title, ${VISITS_SQL('visit_count')} AS visits, (last_visit_date / 1000) AS ms
+     FROM moz_places WHERE visit_count > 0 AND last_visit_date > 0 AND last_visit_date < ${MAX_MICROS} ORDER BY last_visit_date DESC LIMIT ${ROW_LIMIT}`
   )
 }
 
-export function readFirefoxBookmarks(path: string, limit = BOOKMARK_ROW_LIMIT): FirefoxBookmarkRow[] {
-  return withCopy(path, ['moz_bookmarks', 'moz_places'], (db) =>
-    db
-      .prepare(
-        `SELECT b.id AS id, b.type AS type, b.parent AS parent, b.position AS position, ${TITLE_SQL('b.title')} AS title, ${URL_SQL('p.url')} AS url
-         FROM moz_bookmarks b LEFT JOIN moz_places p ON p.id = b.fk ORDER BY b.id LIMIT ?`
-      )
-      .all(limit) as unknown as FirefoxBookmarkRow[]
+export function readFirefoxBookmarks(path: string, limit = BOOKMARK_ROW_LIMIT): Promise<FirefoxBookmarkRow[]> {
+  return rowsOf<FirefoxBookmarkRow>(
+    path,
+    ['moz_bookmarks', 'moz_places'],
+    `SELECT b.id AS id, b.type AS type, b.parent AS parent, b.position AS position, ${TITLE_SQL('b.title')} AS title, ${URL_SQL('p.url')} AS url
+     FROM moz_bookmarks b LEFT JOIN moz_places p ON p.id = b.fk ORDER BY b.id LIMIT ?`,
+    [limit]
   )
 }

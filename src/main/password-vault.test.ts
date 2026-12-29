@@ -616,3 +616,108 @@ describe('the contact details', () => {
     logged.mockRestore()
   })
 })
+
+// A vault that no longer opens (damaged, or its phrase lost) had no way out but to rename files by hand.
+describe('a vault that no longer opens', () => {
+  const OTHER = { origin: 'https://other.example', username: 'bob', password: 'an0ther-p4ss' }
+  const names = () => readdirSync(dir).sort()
+  /** A vault of two logins, the second one added by the last change, then locked. */
+  async function closed(): Promise<PasswordVault> {
+    const v = vault()
+    await v.create(PHRASE)
+    await v.save(LOGIN)
+    await v.save(OTHER)
+    v.lock()
+    return v
+  }
+  const damage = (): string => {
+    const text = readFileSync(path, 'utf8').slice(0, -40)
+    writeFileSync(path, text)
+    return text
+  }
+
+  it('opens from its previous copy with the same phrase; the damaged file is kept, private, and the vault can be written again', async () => {
+    const v = await closed()
+    const damaged = damage()
+    expect(v.hasPrevious()).toBe(true)
+    expect(await v.unlockPrevious(PHRASE)).toBe('previous')
+    expect(v.rows().map((row) => row.username)).toEqual([LOGIN.username])
+    const kept = names().filter((name) => name.startsWith('passwords.vault.corrupt-'))
+    expect(kept).toHaveLength(1)
+    expect(readFileSync(join(dir, kept[0]!), 'utf8')).toBe(damaged)
+    expectMode(join(dir, kept[0]!), 0o600)
+    expectMode(path, 0o600)
+    await v.save(OTHER)
+    v.lock()
+    const again = vault()
+    await again.unlock(PHRASE)
+    expect(again.count()).toBe(2)
+  })
+
+  it('is opened as it is when it does open: the copy replaces nothing', async () => {
+    const v = await closed()
+    const before = readFileSync(path, 'utf8')
+    expect(await v.unlockPrevious(PHRASE)).toBe('current')
+    expect(v.count()).toBe(2)
+    expect(readFileSync(path, 'utf8')).toBe(before)
+    expect(names()).toEqual(['passwords.vault', 'passwords.vault.bak'])
+  })
+
+  it('counts a wrong phrase tried on the copy, holds to the wait, and changes nothing', async () => {
+    const v = await closed()
+    const damaged = damage()
+    for (let i = 0; i < 3; i++) expect(await errorOf(v.unlockPrevious('not the right phrase'))).toMatchObject({ kind: 'wrong-passphrase' })
+    expect(v.retryInMs()).toBeGreaterThan(0)
+    expect(await errorOf(v.unlockPrevious(PHRASE))).toMatchObject({ kind: 'wait' })
+    expect(readFileSync(path, 'utf8')).toBe(damaged)
+    expect(names().some((name) => name.includes('.corrupt-'))).toBe(false)
+  })
+
+  it('stays as it was when its previous copy is damaged too, or is not there', async () => {
+    const v = await closed()
+    const damaged = damage()
+    writeFileSync(`${path}.bak`, 'nothing readable')
+    expect(await errorOf(v.unlockPrevious(PHRASE))).toBeDefined()
+    expect(v.isUnlocked()).toBe(false)
+    expect(readFileSync(path, 'utf8')).toBe(damaged)
+    rmSync(`${path}.bak`)
+    expect(v.hasPrevious()).toBe(false)
+    expect(await errorOf(v.unlockPrevious(PHRASE))).toMatchObject({ kind: 'missing' })
+    expect(names()).toEqual(['passwords.vault'])
+  })
+
+  it('is put aside whole, with its copy and its bytes as they were, and a new vault can be made; the old one still opens with its phrase', async () => {
+    const v = await closed()
+    const [file, copy] = [readFileSync(path, 'utf8'), readFileSync(`${path}.bak`, 'utf8')]
+    await errorOf(v.unlock('not the right phrase'))
+    const name = await v.setAside()
+    expect(name).toMatch(/^passwords\.vault\.aside-\d+$/)
+    expect(names()).toEqual([name, `${name}.bak`])
+    expect(readFileSync(join(dir, name), 'utf8')).toBe(file)
+    expect(readFileSync(join(dir, `${name}.bak`), 'utf8')).toBe(copy)
+    await v.create('another long enough phrase')
+    await v.save(OTHER)
+    // The new vault never touches what was put aside, not even when it is deleted.
+    await v.destroy('another long enough phrase')
+    expect(names()).toEqual([name, `${name}.bak`])
+    const old = new PasswordVault({ path: join(dir, name), params: PARAMS })
+    await old.unlock(PHRASE)
+    expect(old.count()).toBe(2)
+  })
+
+  it('is not put aside while it is open, nor when there is none', async () => {
+    const v = vault()
+    expect(await errorOf(v.setAside())).toMatchObject({ kind: 'missing' })
+    await v.create(PHRASE)
+    expect(await errorOf(v.setAside())).toMatchObject({ kind: 'invalid' })
+    expect(names()).toEqual(['passwords.vault'])
+  })
+
+  it('leaves nothing of itself once deleted with its phrase, the damaged file included', async () => {
+    const v = await closed()
+    damage()
+    await v.unlockPrevious(PHRASE)
+    await v.destroy(PHRASE)
+    expect(names()).toEqual([])
+  })
+})

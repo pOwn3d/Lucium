@@ -17,6 +17,7 @@ import { encryptExport } from '../export-crypto'
 import { exportBookmarksFromMenu, exportHistoryFromMenu, isRecordingTrace, openDocumentation, recordTrace, restoreData, setHelpOpener, showPrivacyPolicy } from './menu-actions'
 import { gettingStartedFile, gettingStartedPath } from './help-page'
 import { configureNotes } from '../notes-store'
+import { setMacFolderSync, setSyncService } from '../sync/registry'
 import { png } from '../note-capture.test-support'
 import { frenchSpaces } from '@shared/french-typography'
 import { tempDir } from '../temp-dir'
@@ -148,6 +149,30 @@ describe('Help › Restore Data', () => {
     // The names are the ones Réglages shows for these three switches.
     for (const label of ['web-tools-settings.surveiller-des-pages', 'features.rechercher-les-mises-a-jour-automatiquement'] as const) expect(detail).toContain(`« ${plain(t(label))} »`)
     expect(detail).toContain(`« ${plain(t('features.commandes-par-adresse-lucium-applescript')).replace(/ \(.*$/, '')} »`)
+  })
+
+  it('says in the question, only while a synchronization is on, that what is not in the copy also goes from the other devices', async () => {
+    writeFileSync(join(userData.dir, 'state.json'), 'current')
+    const asked = async (): Promise<string> => {
+      dialogs.showMessageBox.mockClear()
+      await restoreData(setup(() => true).window)
+      return dialogs.showMessageBox.mock.calls[0]![1].detail as string
+    }
+    const line = t('menu-actions.restaurer-synchro')
+    try {
+      expect(await asked()).not.toContain(line)
+      setMacFolderSync({ isOn: () => false } as never)
+      setSyncService({ status: () => ({ enabled: false }) } as never)
+      expect(await asked()).not.toContain(line)
+      setMacFolderSync({ isOn: () => true } as never)
+      expect(await asked()).toContain(line)
+      setMacFolderSync(null)
+      setSyncService({ status: () => ({ enabled: true }) } as never)
+      expect(await asked()).toContain(line)
+    } finally {
+      setMacFolderSync(null)
+      setSyncService(null)
+    }
   })
 
   it('says in the question that the Tweak scripts of the file come back switched off, and only then', async () => {

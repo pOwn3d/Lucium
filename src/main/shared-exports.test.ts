@@ -80,10 +80,8 @@ const KNOWN: readonly string[] = [
   'settings-catalog.ts HOME_MIRROR_KEYS',
   'settings-guide.ts RECOMMENDED_AWAY_FROM_DEFAULTS',
   // The journal of the settled conflicts (card 446): the page « Synchronisation » of the Mac (card 444) and the session of the iPhone (card 445) call these.
-  'sync-conflicts.ts addToJournal',
   'sync-conflicts.ts lastSession',
   'sync-conflicts.ts parseJournal',
-  'sync-conflicts.ts removeFromJournal',
   'sync-conflicts.ts serializeJournal',
   'tab-tree.ts TREE_INDENT',
   'tab-tree.ts treeDepth',

@@ -348,11 +348,11 @@ export abstract class BrowserTools extends BrowserMedia {
       case 'forward':
         return page?.goForward()
       case 'reload':
-        return page?.reload()
+        return page?.tellFormKept?.() === true ? undefined : page?.reload()
       case 'new-tab':
         return this.openOverlay({ panel: 'commandbar', mode: 'new', initial: '' })
       case 'close-tab':
-        return this.dispatch(tab.pinned ? { type: 'tab/close', id: tabId } : { type: 'tab/archive', id: tabId })
+        return this.closeByUser({ type: tab.pinned ? 'tab/close' : 'tab/archive', id: tabId })
       case 'reopen-tab':
         if (state.archive.length > 0) this.dispatch({ type: 'archive/restore-last' })
         return
@@ -376,7 +376,7 @@ export abstract class BrowserTools extends BrowserMedia {
       readAloud: settings.readAloud,
       // The same rule as the File menu: the entry shows only while the model is switched on, at an accepted address. With Ollama on this Mac
       // the page text stays here, so a private page gets the entry too; with Ollama on another computer it does not.
-      summary: summaryAvailable(settings, tab?.private === true || this.isPrivate()),
+      summary: summaryAvailable(settings),
       // The page menu offers the translation of a page in another language only while it is on: off, no page has its language read.
       translate: settings.translateLocal,
       translateTarget: targetLanguage(settings, getLanguage()),

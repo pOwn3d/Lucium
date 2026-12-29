@@ -231,6 +231,6 @@ describe('a profile made before « Renforcée »', () => {
   it('is told apart from a profile made since, which began at « Renforcée » and shows the Standard it chose as changed', async () => {
     const window = await open('#protection', snapshotWith({ ...PROTECTION_OF_EARLIER_PROFILES, protectionBaseline: 'renforcee' }))
     expect(rowOf(window, 'blockCookieBanners').querySelector('.pref-changed')).not.toBeNull()
-    expect(dotsOf(window)).toEqual([['protection', '4 réglages modifiés']])
+    expect(dotsOf(window)).toEqual([['protection', '5 réglages modifiés']])
   })
 })

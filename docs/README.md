@@ -4,6 +4,7 @@ Les documents de ce dossier sont en français. Pour installer, construire et uti
 
 ## Fonctionner et utiliser
 
+- [venir-d-une-0-2.md](venir-d-une-0-2.md) : passer d'une 0.2.x à la 1.x : ce qui n'est pas repris, ce qui reste sur le disque, comment repartir.
 - [reglages.md](reglages.md) : la fenêtre des Réglages en une page (« Pour commencer », la recherche, les préréglages, « Plus de réglages », « Réglages modifiés », les sous-pages, « Fonctions en option »).
 - [reglages-en-detail.md](reglages-en-detail.md) : ce que les aides courtes des Réglages ne disent pas : limites, cas à part, ce qui part vers le réseau.
 - [fonctions.md](fonctions.md) : chaque fonction optionnelle, son réglage, sa valeur par défaut, ce qu'elle coûte et ce que libère sa désactivation.
@@ -62,6 +63,7 @@ Chacun est écrit à une date et n'est pas remis à jour : à lire comme l'état
 ## Communauté (en anglais)
 
 - [community/index.md](community/index.md) : les façons de contribuer et où en parler.
+- [community/coming-from-0-2.md](community/coming-from-0-2.md) : la même page en anglais que [venir-d-une-0-2.md](venir-d-une-0-2.md).
 - [community/maintainers.md](community/maintainers.md) : la relecture, l'intégration, les réglages du dépôt et son adresse.
 - [community/public-repository.md](community/public-repository.md) : comment le dépôt public a été créé, par un seul commit, et ce qui a été contrôlé avant.
 - [community/release-process.md](community/release-process.md) : la publication d'une version, la signature et la notarisation.

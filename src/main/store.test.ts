@@ -3,10 +3,10 @@ import { join } from 'node:path'
 import { readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { STATE_REVISION } from '@shared/model'
-import { activeTab } from '@shared/sidebar'
+import { activeTab, createInitialState } from '@shared/sidebar'
 import { blankSelection, selectionOf } from '@shared/window-selection'
 import { takePersistenceNotices } from './persistence-notices'
-import { SAVE_MAX_WAIT_MS, StateStore, WindowView, loadState, readState } from './store'
+import { SAVE_MAX_WAIT_MS, StateStore, TOO_LARGE_RETRY_MS, WindowView, loadState, readState } from './store'
 import { tempDir } from './temp-dir'
 
 const dir = () => tempDir('lucium-store-')
@@ -363,6 +363,41 @@ describe('a state bigger than the next launch reads', () => {
     expect(read.state.tabs.map((tab) => tab.faviconUrl)).toEqual(['https://site0.example/favicon.ico', undefined, undefined, undefined])
     // The state in memory keeps them.
     expect(store.get().tabs.filter((tab) => tab.faviconUrl === picture)).toHaveLength(3)
+  })
+
+  it('is not made again at every change once it is too big, and is written at the next try when the person closed what it takes', () => {
+    vi.useFakeTimers()
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const path = join(dir(), 'state.json')
+    // Room for an empty state and one tab, not for the four.
+    const empty = createInitialState({ now: 1, newId: () => 's' })
+    const store = withIcons(path, JSON.stringify(empty).length + 500)
+    const made = vi.spyOn(store as unknown as { text(): string }, 'text')
+    store.flush()
+    expect(made).toHaveBeenCalledTimes(1)
+    for (let i = 0; i < 5; i++) {
+      store.replace({ ...store.get(), tabs: store.get().tabs.map((tab) => ({ ...tab, title: `title ${i}` })) })
+      vi.advanceTimersByTime(TOO_LARGE_RETRY_MS / 6)
+    }
+    expect(made).toHaveBeenCalledTimes(1)
+    expect(existsSync(path)).toBe(false)
+    store.replace(empty)
+    vi.advanceTimersByTime(TOO_LARGE_RETRY_MS)
+    expect(existsSync(path)).toBe(true)
+    // Back to the ordinary delay.
+    store.dispatch({ type: 'tab/open', url: 'https://after.example/' })
+    vi.advanceTimersByTime(1000)
+    expect(readFileSync(path, 'utf8')).toContain('after.example')
+    // A write asked for before the end of the wait ends it too.
+    const big = store.get()
+    store.replace({ ...big, tabs: Array.from({ length: 9 }, (_, i) => ({ ...big.tabs[0]!, id: `big${i}` })) })
+    expect(store.flush()).toBe(false)
+    store.replace(big)
+    expect(store.flush()).toBe(true)
+    store.dispatch({ type: 'tab/open', url: 'https://b.example/' })
+    vi.advanceTimersByTime(1000)
+    expect(readFileSync(path, 'utf8')).toContain('b.example')
+    vi.useRealTimers()
   })
 
   it('leaves the last good file in place, and says so, when even that is too big', () => {

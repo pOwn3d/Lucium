@@ -150,7 +150,7 @@ export function menuBarKit(browser: Browser, store: StateStore, actions: MenuAct
     if (tab) run(tab)
   }
   const dispatch = (action: Parameters<Browser['dispatch']>[0]) => () => browser.dispatch(action)
-  const archiveTab = withTab((tab) => browser.dispatch(tab.pinned ? { type: 'tab/close', id: tab.id } : { type: 'tab/archive', id: tab.id }))
+  const archiveTab = withTab((tab) => browser.closeByUser({ type: tab.pinned ? 'tab/close' : 'tab/archive', id: tab.id }))
   const toolsMenu = { browser, store, acc, page, facts, private: options.private === true, report }
   return { browser, store, actions, options, state, platform, kept, acc, withSecondKey, report, facts, page, tabNow, standalone, alone, onTab, toggleOverlay, withTab, dispatch, archiveTab, toolsMenu }
 }

@@ -110,12 +110,12 @@ describe('the answer to « Tout effacer » asked by the menus', () => {
     const front = windowWith('main', 0)
     const asked: Array<{ buttons: string[]; defaultId: number; cancelId: number; clear?: unknown }> = []
     const erased: unknown[][] = []
-    front.browser['clearCounts'] = async () => ({ pages: { hour: 0, today: 0, week: 0, all: 1 }, cookieSites: 1, cacheBytes: 1 })
+    front.browser['clearCounts'] = async () => ({ pages: { hour: 0, today: 0, week: 0, all: 1 }, cookieSites: 1, cacheBytes: 1, settingSites: 1 })
     front.browser['clearEverything'] = async (...args: unknown[]) => void erased.push(args)
     front.browser['showToast'] = () => {}
     front.browser['askSheet'] = (content: (typeof asked)[number]) => {
       asked.push(content)
-      return Promise.resolve({ response: 0, checked: false, choice: { scope: 'profile', period: 'all', history: true, siteData: true, cache: true } })
+      return Promise.resolve({ response: 0, checked: false, choice: { scope: 'profile', period: 'all', history: true, siteData: true, cache: true, siteSettings: true } })
     }
     entry(front)
     startClearEverything('everything')
@@ -130,7 +130,7 @@ describe('« Nouvelle identité » asked by the menus', () => {
   it('hands the new identity the profiles the question announced', async () => {
     const front = windowWith('main', 0)
     const renewed = vi.fn(async (..._args: unknown[]) => {})
-    front.browser['clearCounts'] = async () => ({ pages: { hour: 0, today: 0, week: 0, all: 1 }, cookieSites: 1, cacheBytes: 1 })
+    front.browser['clearCounts'] = async () => ({ pages: { hour: 0, today: 0, week: 0, all: 1 }, cookieSites: 1, cacheBytes: 1, settingSites: 1 })
     front.browser['newIdentity'] = renewed
     front.browser['showToast'] = () => {}
     front.browser['askSheet'] = () => Promise.resolve({ response: 0, checked: false })

@@ -1,5 +1,6 @@
 import { useAppMenuKey } from './AppMenuButton'
 import { RoundedBands } from './RoundedBands'
+import { HeldPage } from './HeldPage'
 import { CallAway } from './CallAway'
 import { useSidebarWidth, useWindowWidth } from './window-width'
 import { activeTab } from '@shared/sidebar'
@@ -454,6 +455,8 @@ function Shell({ snapshot, systemDark, systemLook }: { snapshot: UiSnapshot; sys
         {current && !spaceLocked && !activeSplit && runtime.tabs[current.id]?.callOut !== undefined && (
           <CallAway tabId={current.id} onTop={runtime.tabs[current.id]!.callOut!.onTop} page={runtime.tabs[current.id]!.callOut!.page} />
         )}
+        {/* The page waits for the user since the launch (an abnormal exit, or sleeping tabs asked for). */}
+        {current && !spaceLocked && runtime.tabs[current.id]?.held === true && <HeldPage tabId={current.id} />}
         {/* « Aperçu mobile »: the page has the room of a phone in the middle of the card, under the bar that chooses the phone and gives the way out. */}
         {current && !activeSplit && phoneNoteZoom(runtime.tabs[current.id], spaceLocked) !== undefined && (
           <PhoneBar

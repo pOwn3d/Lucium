@@ -1,3 +1,4 @@
+import type { TabCloseByUser } from '@shared/tab-close'
 import { PrintSheet, type PrintTarget } from './print-sheet'
 import { createPdfPreview } from './pdf-preview'
 import { uiFactor } from '@shared/ui-scale'
@@ -342,6 +343,12 @@ export abstract class BrowserBase {
    * meanwhile (see `planSweep`). Kept by the leader, for the whole group.
    */
   protected readonly sleepKept = new Map<string, number>()
+  /** The tabs whose page waits for the user at this launch (browser-reload.ts, `holdShownTabs`), and whether `wakeAtLaunch` waits with them. Kept by the leader. */
+  protected readonly heldTabs = new Set<string>()
+  protected wakeOwed = false
+  /** The tabs the user is closing whose page is being asked (browser-actions.ts, `closeByUser`), and the queue that asks one at a time. Kept by the leader. */
+  protected readonly closeAsked = new Set<string>()
+  protected closeQueue: Promise<void> = Promise.resolve()
   /** The "reload all tabs" run going on (browser-sleep.ts): another request does not start a second one, it says how far this one is. */
   protected reloadRun: ReloadRun | null = null
   /** The run that just ended, for as long as its last rows keep their mark « Actualisé » (`RELOAD_ALL_DONE_MARK_MS`). */
@@ -955,6 +962,8 @@ export abstract class BrowserBase {
   protected abstract destroyPeek(): void
   protected abstract leaveHtmlFullscreen(tabId: string): Promise<void>
   abstract dispatch(action: Action): void
+  abstract closeByUser(action: TabCloseByUser): void
+  abstract closeTogetherByUser(ids: readonly string[]): void
   protected abstract endCycle(commit: boolean): void
   protected abstract ensurePage(tab: TabItem): Page
   abstract evaluateInPage(js: string): Promise<unknown>

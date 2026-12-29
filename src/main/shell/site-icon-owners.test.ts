@@ -53,7 +53,7 @@ function start(kind: Kind, state: SidebarState, others: SidebarState[] = []) {
   fake.self['viewsFromThisWindow'] = () => shell['viewsFromThisWindow']!.call(fake.self)
   shell['start']!.call(fake.self)
   const asked = fake.calls.filter((call) => call.name === 'engine.setSiteIconOwners')
-  return { fake, gates, asked, owner: asked[0]?.args[0] as ((iconUrl: string) => SiteIconOwner | null) | undefined }
+  return { fake, gates, asked, owner: asked[0]?.args[0] as ((iconUrl: string, profileId?: string) => SiteIconOwner | null) | undefined }
 }
 
 describe('who shows an icon, as the engine is told', () => {
@@ -62,6 +62,8 @@ describe('who shows an icon, as the engine is told', () => {
     expect(asked).toHaveLength(1)
     expect(owner?.(ICON)).toEqual({ profileId: 'default', pageUrl: 'https://journal.example/article' })
     expect(owner?.('https://ailleurs.example/a.png')).toBeNull()
+    // Asked inside a profile that does not show it: nobody.
+    expect(owner?.(ICON, 'travail')).toBeNull()
   })
 
   it('is never answered by a private window, nor by a second window over the same tabs', () => {
