@@ -115,6 +115,8 @@ test('a launch loads the tab on screen only: the other 29 tabs sleep, with their
   await launchOnManyTabs()
   const counted = await afterLaunch('defaults', ['/s0/t3'])
   expect(counted.pages).toBe(1)
+  // Nor is a site asked for the icon of a sleeping tab: it would learn that Lucium just started.
+  expect(site.requests.slice(asked0).filter((request) => request.path.startsWith('/favicon-'))).toEqual([])
 
   // A tab never loaded since the launch is asleep exactly as one the delay put to sleep: the state's title and icon, the entry of a sleeping tab.
   const snapshot = (await snapshotOf(running!.page)) as WithRuntime
