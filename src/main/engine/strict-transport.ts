@@ -46,9 +46,12 @@ export function parseStrictTransport(value: string): StrictTransportPolicy | nul
   return maxAge === null ? null : { maxAge, includeSubDomains }
 }
 
-/** A host name HSTS applies to: a name, never an IP address (RFC 6797, 8.3.4). */
+/** The form a host name is compared in: lower case, no final dot. */
+const normalizedHost = (hostname: string): string => hostname.toLowerCase().replace(/\.$/, '')
+
+/** A host name a header can make strict: a name, never an IP address (RFC 6797, 8.3.4). The preload list is not bound by this. */
 function hostOfPolicy(hostname: string): string {
-  const host = hostname.toLowerCase().replace(/\.$/, '')
+  const host = normalizedHost(hostname)
   if (!host || host.startsWith('[') || /^\d{1,3}(\.\d{1,3}){3}$/.test(host)) return ''
   return host
 }
@@ -114,9 +117,10 @@ export class StrictTransportHosts {
 
   /** Whether a certificate error on `hostname` may not be clicked through in this session: the name is preloaded, or it (or a parent that covers its subdomains) asked for it. */
   isStrict(session: object, hostname: string): boolean {
+    // The list of Chromium comes first: it holds an IP address (1.0.0.1), which a header never could.
+    if (isPreloadedStrictHost(normalizedHost(hostname))) return true
     const host = hostOfPolicy(hostname)
     if (!host) return false
-    if (isPreloadedStrictHost(host)) return true
     const hosts = this.bySession.get(session)
     if (!hosts) return false
     const labels = host.split('.')

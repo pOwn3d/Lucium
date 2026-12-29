@@ -82,13 +82,13 @@ describe('an answer that asks for strict transport security', () => {
 describe('the hosts held as strict', () => {
   const session = {}
 
-  it.each(['mon-app.dev', 'a.b.exemple.app', 'docs.page', 'ma.bank', 'EXEMPLE.DEV.', 'www.paypal.com'])('knows a name of the preload list before any visit (%s)', (host) => {
+  it.each(['mon-app.dev', 'a.b.exemple.app', 'docs.page', 'ma.bank', 'EXEMPLE.DEV.', 'www.paypal.com', '1.0.0.1'])('knows a name of the preload list before any visit (%s)', (host) => {
     // The list is asked with the name as the policy reads it: lower case, no final dot.
     expect(isPreloadedStrictHost(host.toLowerCase().replace(/\.$/, ''))).toBe(true)
     expect(new StrictTransportHosts().isStrict(session, host)).toBe(true)
   })
 
-  it.each(['exemple.fr', 'dev.exemple.com', 'localhost', 'app.local', '192.168.1.20', '[::1]', ''])('holds nothing against a name that never asked (%s)', (host) => {
+  it.each(['exemple.fr', 'dev.exemple.com', 'localhost', 'app.local', '127.0.0.1', '1.1.1.2', '192.168.1.20', '[::1]', ''])('holds nothing against a name that never asked (%s)', (host) => {
     expect(isPreloadedStrictHost(host)).toBe(false)
     expect(new StrictTransportHosts().isStrict(session, host)).toBe(false)
   })
@@ -245,7 +245,7 @@ describe('the page of a certificate error', () => {
     expect(written).not.toContain(`${ERROR_SCHEME}proceed?n=`)
   })
 
-  it.each(['https://paypal.com/', 'https://x.accounts.google.com/', 'https://proton.me/'])('offers no way through for a name of the preload list of Chromium never visited (%s)', (url) => {
+  it.each(['https://paypal.com/', 'https://x.accounts.google.com/', 'https://proton.me/', 'https://1.0.0.1/'])('offers no way through for a name of the preload list of Chromium never visited (%s)', (url) => {
     const { wc, host, written } = page(url)
     expect(written).toContain('exige une connexion sécurisée')
     expect(written).not.toContain(`${ERROR_SCHEME}proceed?n=`)
