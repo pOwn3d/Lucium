@@ -65,7 +65,7 @@ export interface ClosedPagesScope {
   site?: { host: string; subdomains: boolean }
 }
 
-const onSite = (url: string, site: { host: string; subdomains: boolean }): boolean => URL.canParse(url) && hostBelongsToSite(new URL(url).host, site.host, site.subdomains)
+export const isOnSite = (url: string, site: { host: string; subdomains: boolean }): boolean => URL.canParse(url) && hostBelongsToSite(new URL(url).host, site.host, site.subdomains)
 
 /**
  * The Back list of a closed tab at `tabUrl` after a site's pages were forgotten (the whole list when `site` is undefined): undefined when nothing
@@ -74,9 +74,9 @@ const onSite = (url: string, site: { host: string; subdomains: boolean }): boole
  */
 export function closedHistoryAfter(history: ClosedHistory, tabUrl: string, site: ClosedPagesScope['site']): ClosedHistory | undefined {
   if (site === undefined) return undefined
-  if (!history.entries.some((page) => onSite(page.url, site))) return history
-  const kept = history.entries.filter((page) => !onSite(page.url, site))
-  const index = history.entries.slice(0, history.index).filter((page) => !onSite(page.url, site)).length
+  if (!history.entries.some((page) => isOnSite(page.url, site))) return history
+  const kept = history.entries.filter((page) => !isOnSite(page.url, site))
+  const index = history.entries.slice(0, history.index).filter((page) => !isOnSite(page.url, site)).length
   return cleanClosedHistory({ entries: kept, index }, tabUrl)
 }
 

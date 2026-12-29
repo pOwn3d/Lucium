@@ -17,6 +17,7 @@ const electron = vi.hoisted(() => {
 vi.mock('electron', () => electron.module as Record<string, unknown>)
 
 const { Browser } = await import('./browser')
+const { tabHistory } = await import('../tab-history-store')
 const { setSessionBackups } = await import('./backups')
 type Method = (this: unknown, ...args: unknown[]) => unknown
 const method = (name: string): Method => (Browser.prototype as unknown as Record<string, Method>)[name]!
@@ -231,6 +232,16 @@ describe('the history panel names the profile it lists', () => {
     expect(logs.work.putBack).not.toHaveBeenCalled()
     logs.default.putBack.mockReturnValue(false)
     expect(method('putBackHistory').call(self, 'https://a.example/', 'default')).toBe(false)
+  })
+
+  it('takes the page out of the Back / Forward lists kept on the disk too, and lets an undone removal be written again', () => {
+    const { self } = window()
+    const forget = vi.spyOn(tabHistory(), 'forgetUrls')
+    const recall = vi.spyOn(tabHistory(), 'recallUrl')
+    method('forgetHistory').call(self, 'https://a.example/', 'default', true)
+    expect(forget).toHaveBeenCalledWith('default', ['https://a.example/'])
+    method('putBackHistory').call(self, 'https://a.example/', 'default')
+    expect(recall).toHaveBeenCalledWith('default', 'https://a.example/')
   })
 
   describe('and the ranking of the command bar follows', () => {

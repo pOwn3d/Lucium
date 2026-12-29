@@ -165,3 +165,44 @@ describe('forgetting history', () => {
     expect(urlsOf(relaunch().take(tab, where.session))).toEqual([A, B, C])
   })
 })
+
+describe('forgetting history reaches what the live page lists beyond the file', () => {
+  const many = Array.from({ length: 30 }, (_, n) => `https://p${n}.example/`)
+  const last = { id: 't', url: many[29]! }
+
+  it('does not write back the oldest pages of a list longer than the file keeps', () => {
+    const store = new TabHistoryStore(path)
+    store.record(last, where, read(many))
+    store.forgetPages({ profileId: 'default' })
+    store.record(last, where, read(many))
+    const next = 'https://next.example/'
+    store.record({ id: 't', url: next }, where, read([...many, next]))
+    store.flush()
+    // The page on screen at the erasure is visited again by staying on it; none of the others comes back.
+    expect(written().match(/p\d+\.example/g)?.filter((host) => host !== 'p29.example')).toEqual([])
+  })
+
+  it('does the same for a span of addresses, and for a tab that had no list written', () => {
+    const early = { id: 't', url: many[2]! }
+    const store = new TabHistoryStore(path)
+    store.record(early, where, read(many, 2))
+    store.forgetUrls('default', [many[0]!])
+    // A page outside the web: nothing is written, the live page still lists the others.
+    store.record({ id: 't', url: 'about:blank' }, where, read([...many, 'about:blank']))
+    store.forgetPages({ profileId: 'default', site: { host: 'p1.example', subdomains: false } })
+    store.record(early, where, read(many, 2))
+    store.flush()
+    expect(written()).toContain(many[3]!)
+    expect(written()).not.toContain(many[0]!)
+    expect(written()).not.toContain(many[1]!)
+  })
+
+  it('writes an address again when its erasure was undone', () => {
+    const store = recorded()
+    store.forgetUrls('default', [A])
+    store.recallUrl('default', A)
+    store.record(tab, where, read([A, B, C]))
+    store.flush()
+    expect(urlsOf(relaunch().take(tab, where.session))).toEqual([A, B, C])
+  })
+})
