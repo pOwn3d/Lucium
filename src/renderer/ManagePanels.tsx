@@ -272,19 +272,6 @@ function HistoryList({ profileId, clearRange, find }: { profileId: string; clear
         label: t('manage-panels.rechercher-dans-l-historique'),
         onSubmit: (behind) => !searchesText && rows[0] && open(rows[0].url, behind)
       }}
-      action={
-        snapshot?.state.settings.pageContentIndex && (
-          <Segmented<'titles' | 'text'>
-            label={t('page-text.chercher-dans')}
-            options={[
-              { value: 'titles', label: t('page-text.titres-et-adresses') },
-              { value: 'text', label: t('page-text.texte-des-pages') }
-            ]}
-            value={mode}
-            onChange={setMode}
-          />
-        )
-      }
       state={entries !== null ? 'ready' : readFailed ? 'error' : 'loading'}
       statusText={entries === null && readFailed ? t('history-days.lecture-echec') : undefined}
       onRetry={() => {
@@ -295,6 +282,18 @@ function HistoryList({ profileId, clearRange, find }: { profileId: string; clear
       filtersLabel={t('page-text.filtres')}
       filters={
         <>
+          {/* Under the header (SPEC § 4.6): beside the title, it left no room to a search field of 220 px (§ 20.5). */}
+          {snapshot?.state.settings.pageContentIndex && (
+            <Segmented<'titles' | 'text'>
+              label={t('page-text.chercher-dans')}
+              options={[
+                { value: 'titles', label: t('page-text.titres-et-adresses') },
+                { value: 'text', label: t('page-text.texte-des-pages') }
+              ]}
+              value={mode}
+              onChange={setMode}
+            />
+          )}
           {spaces.length > 1 && (
             <Select<string>
               label={t('page-text.espace')}

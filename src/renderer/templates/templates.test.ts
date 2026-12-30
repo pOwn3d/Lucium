@@ -155,13 +155,6 @@ describe('ListPanel', () => {
     expect(rule('.lp-head h2')).toContain('max-width: calc(100% - 16px - var(--e-2))')
   })
 
-  // Measured in Chromium: beside the title, the counter and the choice of the history, a sheet of 640 px leaves less than 220 px to the search, and more than 160.
-  it('lets its search shrink to 160 px before the header takes a second line', () => {
-    const rule = listPanelCss.split('\n').find((line) => line.startsWith('.lp-head .tk-search {')) ?? ''
-    expect(rule).toContain('min-width: 160px')
-    expect(rule).toContain('max-width: 240px')
-  })
-
   it('names its filters as a group, and its rows with a main button each', () => {
     const markup = list({ filters: createElement('button', { className: 'tk-chip', 'aria-pressed': true }, 'Tout'), filtersLabel: 'Origine' }, createElement(ListGroup, { title: 'Hier', children: createElement(ListRow, { title: 'Page', onOpen: noop }) }))
     expect(markup).toContain('role="group" aria-label="Origine"')
