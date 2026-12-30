@@ -1370,6 +1370,7 @@ Un module `src/main/sync/` (écoute TLS, appairage, fusion), une page de Réglag
 | Émojis des trois espaces : « texte coupé » | la pastille grandit avec l'émoji : rien n'est coupé sur les captures au plus grand texte |
 | Premier écran : contraste d'« Aucun favori… », de l'indication d'adresse et d'éléments que l'audit ne nomme pas | fond en dégradé ; mesurés sur les captures du simulateur entre 5:1 et 12,6:1, et tenus à 4,5:1 par `InterfaceRolesContrastTests` |
 | Réglages : « Terminé », « Dynamic Type partiel » | bouton de la barre de navigation, dessiné par le système : UIKit arrête de l'agrandir et le montre en grand sous un appui long |
+| Réglages : contraste du titre « Navigation » | 4,7:1 sur les captures du simulateur (seuil 4,5:1) ; l'audit le refusait encore avec une encre à 8:1 |
 | Réglages : un contraste sur un élément que l'audit ne nomme pas | les encres de l'écran mesurent au moins 4,5:1 sur les captures du simulateur |
 
 La règle « élément non nommé » (les deux écrans) est la plus large : un vrai défaut de contraste sur un élément sans nom y passerait. **Non vérifié** : VoiceOver et un vrai appareil.

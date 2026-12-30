@@ -22,7 +22,7 @@ struct SettingsScreen: View {
                     Section {
                         ForEach(group.rows) { row in rowView(row) }
                     } header: {
-                        if let title = Self.title(of: group.section) { Text(title).foregroundStyle(.tintedSecondaryText) }
+                        if let title = Self.title(of: group.section) { Text(title).foregroundStyle(.secondaryText) }
                     } footer: {
                         footer(of: group.section)
                     }

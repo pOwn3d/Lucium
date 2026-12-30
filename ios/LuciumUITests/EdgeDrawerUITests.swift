@@ -106,7 +106,8 @@ final class EdgeDrawerUITests: XCTestCase {
     func testHidingTheSidebarAndOpeningANewTabPutItAway() {
         let app = launch()
         openTheSidebar(app)
-        app.buttons["Hide the sidebar"].firstMatch.tap()
+        // The one of the sidebar: the button of the bar, under it, takes the same name.
+        element(app, "edge-drawer").buttons["Hide the sidebar"].firstMatch.tap()
         XCTAssertTrue(waitForGone(element(app, "edge-drawer")), "the button of the sidebar that hides it")
 
         openTheSidebar(app)
