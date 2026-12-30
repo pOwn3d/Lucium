@@ -83,7 +83,7 @@ struct SettingsSplitScreen: View {
                             }
                         } header: {
                             if let title = header(of: group.section, hasSync: groups.contains { $0.section == .sync }) {
-                                Text(title).foregroundStyle(.secondaryText)
+                                Text(title).foregroundStyle(.tintedSecondaryText)
                             }
                         }
                     }
