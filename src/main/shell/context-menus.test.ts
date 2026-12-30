@@ -1281,7 +1281,7 @@ describe('« Fermer l’onglet » and the count of a space that is deleted', () 
     expect(selection.dispatched).toEqual([{ type: 'tab/close', id: f.d }, { type: 'tabs/archive-many', ids: [f.a, f.c] }])
   })
 
-  it('deletes a space the one way there is: « Gérer les espaces » opens with it taken away, and « Annuler » for eight seconds; no box asks', () => {
+  it('deletes a space the one way there is: « Gérer les espaces » opens with it taken away, and « Annuler » for ten seconds; no box asks', () => {
     const { browser, overlays, dispatched } = fakeBrowser()
     const items = menuItems({ kind: 'space', id: f.space }, browser, { get: () => f.state, root: () => ({ get: () => f.state }) } as never, {} as never, WITH_HEADERS) as Item[]
     boxes.length = 0

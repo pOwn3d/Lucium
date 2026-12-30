@@ -88,7 +88,7 @@ export function partMenuItems(target: Extract<MenuTarget, { kind: 'part' }>, bro
       return [
         ...places(),
         SEPARATOR,
-        // The panel opens with the menu of the spans already open: the choice and its six seconds to undo are the panel's own.
+        // The panel opens with the menu of the spans already open: the choice and its ten seconds to undo are the panel's own.
         { label: t('history-days.effacer-une-periode'), click: () => browser.openOverlay({ panel: 'history', clearRange: true }) },
         // Greyed out in a private window, which keeps no archive. Read through the lock, as the menu bar is: what a locked space archived is neither counted nor erased.
         entry('trash', { label: t('menu.vider-l-archive'), enabled: !privateWindow && shownState(state, getLockService()?.view()).archive.length > 0, click: () => startClearArchive() }, true),
