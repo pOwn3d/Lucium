@@ -7,7 +7,9 @@ final class EdgeDrawerUITests: XCTestCase {
 
     /// The sidebar that slides out is the iPhone's: the iPad has its own, which none of these gestures drive.
     override func setUpWithError() throws {
-        try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "the sliding sidebar is the iPhone's")
+        // XCTest sets a test up on the main thread.
+        let pad = MainActor.assumeIsolated { UIDevice.current.userInterfaceIdiom == .pad }
+        try XCTSkipIf(pad, "the sliding sidebar is the iPhone's")
     }
 
     private func launch(language: String = "en") -> XCUIApplication {
