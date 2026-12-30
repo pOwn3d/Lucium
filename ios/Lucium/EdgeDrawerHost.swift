@@ -50,8 +50,7 @@ struct EdgeDrawerHost<Page: View>: View {
     var body: some View {
         ZStack(alignment: .leading) {
             page
-                // The page is not read while the sidebar is out: the sidebar is the modal group. As one container, so that the bar's buttons go with it.
-                .accessibilityElement(children: .contain)
+                // The page is not read while the sidebar is out: the sidebar is the modal group.
                 .accessibilityHidden(model.drawerShown)
             if progress > 0 {
                 ZStack(alignment: .leading) {
