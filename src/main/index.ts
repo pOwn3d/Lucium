@@ -1,5 +1,5 @@
 import { existsSync, realpathSync } from 'node:fs'
-import { WINDOW_MIN_HEIGHT, WINDOW_MIN_WIDTH } from '@shared/frame-layout'
+import { BROWSER_WINDOW_MIN } from '@shared/ui-scale'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 // First: how the catalogues of the interface are read, before any module can ask for a text.
@@ -457,8 +457,8 @@ async function main(): Promise<void> {
     width: 1360,
     height: 860,
     ...(restoreWindows && session.main ? session.main : {}),
-    minWidth: WINDOW_MIN_WIDTH,
-    minHeight: WINDOW_MIN_HEIGHT,
+    minWidth: BROWSER_WINDOW_MIN.width,
+    minHeight: BROWSER_WINDOW_MIN.height,
     show: false,
     backgroundColor: panelWindowBackground(nativeTheme.shouldUseDarkColors),
     ...smokeWindowOptions(smoke),

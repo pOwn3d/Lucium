@@ -104,12 +104,12 @@ describe('findLayerBounds: the layer of the find panel', () => {
 describe('the smallest browser window at a zoom of the interface', () => {
   const area = { x: 0, y: 25, width: 1440, height: 850 }
 
-  it('stays 720 x 480 at 100 % and keeps 600 x 400 CSS pixels above it, never past the screen', () => {
-    expect(browserWindowMin(1, area)).toEqual({ width: 720, height: 480 })
-    expect(browserWindowMin(1.5, area)).toEqual({ width: 900, height: 600 })
-    expect(browserWindowMin(2, area)).toEqual({ width: 1200, height: 800 })
-    expect(browserWindowMin(2, { width: 1024, height: 640 })).toEqual({ width: 1024, height: 640 })
-    expect(browserWindowMin(2, { width: 640, height: 400 })).toEqual({ width: 720, height: 480 })
+  it('is 480 x 480 at 100 % and keeps 480 x 400 CSS pixels above it, never past the screen', () => {
+    expect(browserWindowMin(1, area)).toEqual({ width: 480, height: 480 })
+    expect(browserWindowMin(1.5, area)).toEqual({ width: 720, height: 600 })
+    expect(browserWindowMin(2, area)).toEqual({ width: 960, height: 800 })
+    expect(browserWindowMin(2, { width: 800, height: 640 })).toEqual({ width: 800, height: 640 })
+    expect(browserWindowMin(2, { width: 400, height: 400 })).toEqual({ width: 480, height: 480 })
   })
 
   it('grows a window that is under it and keeps it on the screen; leaves one that holds it', () => {

@@ -3,6 +3,7 @@
 
 import type { SidebarState } from './model'
 import type { Rect } from './window-layout'
+import { BROWSER_WINDOW_MIN } from './ui-scale'
 import { blankSelection, type Selection } from './window-selection'
 import { cleanWindowName } from './window-names'
 import { cleanWindowSidebar, type WindowSidebar } from './window-sidebar'
@@ -10,8 +11,6 @@ import { cleanWindowSidebar, type WindowSidebar } from './window-sidebar'
 export const SESSION_WINDOWS_MAX = 8
 /** At most this many tabs of its own are written for a window (the others go to the first window at the next launch): the file stays under what a launch reads. */
 export const OWN_TABS_MAX = 2000
-/** The smallest window the application allows (see the window options in index.ts). */
-export const WINDOW_MIN = { width: 720, height: 480 } as const
 /** A window is restored only if at least this much of it is on a screen: enough to grab and drag back. */
 const VISIBLE_MIN = 120
 
@@ -68,8 +67,8 @@ export function fitToDisplays(bounds: Rect, displays: readonly Rect[]): Rect | n
     return Math.max(0, seen.width) * Math.max(0, seen.height)
   }
   const first = displays.reduce((best, display) => (shown(display) > shown(best) ? display : best))
-  const width = Math.min(Math.max(Math.round(bounds.width), WINDOW_MIN.width), Math.max(first.width, WINDOW_MIN.width))
-  const height = Math.min(Math.max(Math.round(bounds.height), WINDOW_MIN.height), Math.max(first.height, WINDOW_MIN.height))
+  const width = Math.min(Math.max(Math.round(bounds.width), BROWSER_WINDOW_MIN.width), Math.max(first.width, BROWSER_WINDOW_MIN.width))
+  const height = Math.min(Math.max(Math.round(bounds.height), BROWSER_WINDOW_MIN.height), Math.max(first.height, BROWSER_WINDOW_MIN.height))
   const placed = { x: Math.round(bounds.x), y: Math.round(bounds.y), width, height }
   const visible = displays.some((display) => {
     const seen = overlap(placed, display)

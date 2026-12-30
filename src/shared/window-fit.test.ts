@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { DOCK_WIDTH, WINDOW_MIN_WIDTH, cardLeftUnderLights, drawnSidebarWidth, stageTop, toolbarLeading, trafficLightsAt } from './frame-layout'
+import { DOCK_WIDTH, cardLeftUnderLights, drawnSidebarWidth, stageTop, toolbarLeading, trafficLightsAt } from './frame-layout'
 import { permissionLayerX } from './permissions'
 import { roundedBounds } from './rounded-window'
+import { BROWSER_WINDOW_MIN } from './ui-scale'
 import { columnFromWidth, narrowWindowSidebar } from './window-sidebar'
 import { appMenuRequest, menuBarShown, menuButtonNeeded } from './window-controls'
 
@@ -46,8 +47,8 @@ describe('the column of icons that comes from the width alone', () => {
 
 describe('the smallest window', () => {
   it('is half of a 1366 px screen or less, a third of a 1920 px one or less, and keeps a page beside the column', () => {
-    expect(WINDOW_MIN_WIDTH).toBeLessThanOrEqual(1920 / 3)
-    expect(WINDOW_MIN_WIDTH - DOCK_WIDTH).toBeGreaterThanOrEqual(400)
+    expect(BROWSER_WINDOW_MIN.width).toBeLessThanOrEqual(1920 / 3)
+    expect(BROWSER_WINDOW_MIN.width - DOCK_WIDTH).toBeGreaterThanOrEqual(400)
   })
 })
 

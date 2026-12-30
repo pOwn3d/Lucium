@@ -67,7 +67,7 @@ Les corrections d’un audit complet : la barre d’adresse, les autorisations d
 - **Raccourcis sous Windows** : « Annoter » passe à Ctrl+Alt+Maj+M, car AltGr+M écrit un caractère sur certains claviers.
 - **Pied de la barre latérale** : Un bouton « Bibliothèque » réunit l’archive, l’historique, la liste de lecture et les fichiers.
 - **Info-bulles** : La même partout, immédiate au clavier. Elle montre aussi les titres coupés.
-- **Supprimer un espace** : D’où que vous le fassiez, vous avez huit secondes pour annuler.
+- **Supprimer un espace** : D’où que vous le fassiez, vous avez dix secondes pour annuler.
 - **Téléchargements** : Un clic sur le nom d’un fichier terminé l’ouvre.
 - **Petites fenêtres** : La fenêtre descend à 480 pixels de large. « Déplier la barre » fait alors glisser la barre par-dessus la page.
 - **Vie privée** : La page s’ouvre sur un sommaire et « Effacer les données… ». Les mots de passe ont leur page.

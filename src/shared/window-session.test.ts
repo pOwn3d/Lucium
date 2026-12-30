@@ -19,7 +19,8 @@ describe('fitToDisplays', () => {
   })
 
   it('never makes a window smaller than the minimum or bigger than the screen', () => {
-    expect(fitToDisplays({ x: 0, y: 0, width: 100, height: 100 }, [screen])).toMatchObject({ width: 720, height: 480 })
+    expect(fitToDisplays({ x: 0, y: 0, width: 100, height: 100 }, [screen])).toMatchObject({ width: 480, height: 480 })
+    expect(fitToDisplays({ x: 0, y: 0, width: 500, height: 600 }, [screen])).toMatchObject({ width: 500, height: 600 })
     expect(fitToDisplays({ x: 0, y: 0, width: 9000, height: 9000 }, [screen])).toMatchObject({ width: 1920, height: 1080 })
   })
 

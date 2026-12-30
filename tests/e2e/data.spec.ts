@@ -93,10 +93,10 @@ test('restore-windows: the window opens again where it was left while on; off, i
   const dataDir = running.dataDir
   // A place inside the screen of the machine, whatever its size: macOS shortens a window that would go past the bottom of the screen and moves it under
   // the menu bar, so a place written for a large screen is not the place the window takes on a small one (the screen of a CI runner). Smaller than the
-  // default window (1360 × 860) and never smaller than the smallest window (720 × 480), so it is a place of its own on any screen.
+  // default window (1360 × 860) and never smaller than the smallest window (480 × 480), so it is a place of its own on any screen.
   const placed = await running.app.evaluate(({ screen }) => {
     const area = screen.getPrimaryDisplay().workArea
-    return { x: area.x + 60, y: area.y + 40, width: Math.max(720, Math.min(1000, area.width - 120)), height: Math.max(480, Math.min(600, area.height - 80)) }
+    return { x: area.x + 60, y: area.y + 40, width: Math.max(480, Math.min(1000, area.width - 120)), height: Math.max(480, Math.min(600, area.height - 80)) }
   })
   await setSettings(running.page, { restoreWindows: true })
   await running.app.evaluate(({ BrowserWindow }, bounds) => BrowserWindow.getAllWindows().find((window) => window.webContents.getURL().endsWith('/index.html'))!.setBounds(bounds), placed)

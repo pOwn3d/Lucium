@@ -189,10 +189,6 @@ export function shownPanelWidth(o: { wanted: number; windowWidth: number; sideWi
 export const NARROW_SIDEBAR_BELOW = 900
 export const ICON_SIDEBAR_BELOW = 800
 
-/** The smallest window of Lucium, in points: half of a 1366 px screen, a third of a 1920 px one. The column of icons leaves the page 428 px of it. */
-export const WINDOW_MIN_WIDTH = 480
-export const WINDOW_MIN_HEIGHT = 480
-
 /**
  * The width the full sidebar is drawn at: the chosen one, narrowed in a window too small to hold it with a docked panel and a strip of page, never under
  * the narrowest sidebar. A panel open or not, so that opening one does not move the sidebar. `margin` is the window border that is set, on both sides of

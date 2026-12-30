@@ -220,3 +220,30 @@ test('ui-scale: the size of the interface zooms the window of the interface, and
   await setSettings(running.page, { uiScale: 100 })
   await expect.poll(zoom).toBeCloseTo(1, 2)
 })
+
+test('small window: it goes down to 480 px, with the column of icons and a toolbar that is not cut, and « Expand the sidebar » slides the sidebar over the page', async () => {
+  await openTab(running, url('/a'), 'Page A')
+  const resize = (size: { width: number; height: number }) =>
+    running.app.evaluate(({ BrowserWindow }, wanted) => {
+      const window = BrowserWindow.getAllWindows().find((one) => one.webContents.getURL().endsWith('/index.html'))!
+      window.setBounds({ ...window.getBounds(), ...wanted })
+      return window.getMinimumSize()
+    }, size)
+  expect(await resize({ width: 480, height: 600 })).toEqual([480, 480])
+  await expect.poll(() => running.page.evaluate(() => window.innerWidth)).toBeLessThanOrEqual(480)
+  await expect(running.page.locator('.docked-sidebar')).toBeVisible()
+  // Every control of the toolbar that is drawn is inside the window, and the address keeps some room.
+  const outside = () =>
+    running.page.evaluate(() =>
+      [...document.querySelectorAll('.page-toolbar button')]
+        .map((button) => ({ name: button.getAttribute('aria-label') ?? button.className, box: button.getBoundingClientRect() }))
+        .filter(({ box }) => box.width > 0 && (box.left < 0 || box.right > window.innerWidth))
+        .map(({ name }) => name)
+    )
+  await expect.poll(outside).toEqual([])
+  expect((await running.page.locator('.page-toolbar .tb-address').boundingBox())!.width).toBeGreaterThan(80)
+  await running.page.screenshot({ path: test.info().outputPath('small-window.png'), animations: 'disabled' })
+  const sliding = () => running.app.windows().find((page) => page.url().endsWith('/index.html#float'))
+  await running.page.locator('.dock-unfold').click()
+  await expect.poll(async () => (await sliding()?.locator('.sidebar').count()) ?? 0, { message: 'the sidebar slides over the page' }).toBeGreaterThan(0)
+})

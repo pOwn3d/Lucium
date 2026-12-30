@@ -170,16 +170,16 @@ describe('the zoom of the layer of panels', () => {
   it('raises the smallest size of the window with the zoom of the interface, and grows a window that is under it', () => {
     const plain = window(null)
     plain.sync()
-    expect(plain.room).toEqual({ minimum: [[720, 480]], bounds: [] })
+    expect(plain.room).toEqual({ minimum: [[480, 480]], bounds: [] })
     const zoomed = window(null, { k: 2 })
     zoomed.sync()
-    expect(zoomed.room.minimum).toEqual([[1200, 800]])
+    expect(zoomed.room.minimum).toEqual([[960, 800]])
     // The window of the stand-in is 1360 x 860: it holds the minimum already.
     expect(zoomed.room.bounds).toEqual([])
     const small = window(null, { k: 2 })
     ;(small.fake.self as unknown as { win: { getBounds: () => unknown } }).win.getBounds = () => ({ x: 100, y: 100, width: 720, height: 480 })
     small.sync()
-    expect(small.room.bounds).toEqual([{ x: 100, y: 100, width: 1200, height: 800 }])
+    expect(small.room.bounds).toEqual([{ x: 100, y: 100, width: 960, height: 800 }])
   })
 
   it('leaves a surface that is gone alone, and a window that is closed', () => {

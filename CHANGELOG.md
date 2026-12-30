@@ -73,7 +73,7 @@ The fixes of a full audit: the address bar, site permissions, scripts, imported 
 - **Shortcuts on Windows**: “Annotate” is now Ctrl+Alt+Shift+M, since AltGr+M types a character on some keyboards.
 - **Foot of the sidebar**: One “Library” button holds the archive, the history, the reading list and the files.
 - **Tooltips**: The same everywhere, and immediate from the keyboard. They also show titles that are cut.
-- **Deleting a Space**: Wherever you do it from, you have eight seconds to undo.
+- **Deleting a Space**: Wherever you do it from, you have ten seconds to undo.
 - **Downloads**: One click on the name of a finished file opens it.
 - **Small windows**: The window goes down to 480 pixels wide. “Expand the sidebar” then slides the sidebar over the page.
 - **Privacy**: The page opens on a summary and “Clear data…”. Passwords have a page of their own.
