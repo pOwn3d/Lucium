@@ -19,7 +19,9 @@ import XCTest
             // Every text of this screen is written in an ink measured against the ground it lies on, the pale colours of the space included
             // (`InterfaceRolesContrastTests`, at 4.5:1 and more); on a picture of the simulator they read from 5:1 to 12.6:1. The audit takes the
             // gradient behind them for a failure, and names no element for some of them.
-            issue.auditType == .contrast && (label == nil || label?.hasPrefix("Aucun favori") == true)
+            // The hint of the address is the field's and the pill's: the whole sentence, or one word when the pill has no room for it.
+            let hints: Set<String> = ["Rechercher", "Rechercher ou saisir une adresse"]
+            return issue.auditType == .contrast && (label.map { hints.contains($0) || $0.hasPrefix("Aucun favori") } ?? true)
         }
     }
 
@@ -39,7 +41,7 @@ import XCTest
     /// The emojis of the three spaces of a first launch, as the pastilles of the bar draw them.
     private static let spaceEmojis: Set<String> = ["💼", "🏠", "🧩"]
 
-    /// Runs the audit and sets aside only what is a limit of the tool, each with its reason; every finding set aside is written in the log.
+    /// Runs the audit and sets aside only what is a limit of the tool, each with its reason; every finding is written in the log, with what names it.
     private func audit(_ app: XCUIApplication, isToolLimit: @escaping (XCUIAccessibilityAuditIssue, String?) -> Bool) throws {
         try app.performAccessibilityAudit { issue in
             let label = issue.element?.label
@@ -47,7 +49,8 @@ import XCTest
             // the bars (1.5 times), which the audit calls partial, and its circle grows with it, so nothing is cut.
             let emoji = label.map(Self.spaceEmojis.contains) == true && [.contrast, .dynamicType, .textClipped].contains(issue.auditType)
             let setAside = emoji || isToolLimit(issue, label)
-            if setAside { print("Audit finding set aside: \(issue.compactDescription) — \(label ?? "unnamed element")") }
+            let frame = issue.element?.frame ?? .zero
+            print("Audit finding\(setAside ? " set aside" : ""): \(issue.compactDescription) — \(label ?? "unnamed element") \(frame)")
             return setAside
         }
     }

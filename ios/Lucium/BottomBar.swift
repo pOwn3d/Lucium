@@ -62,6 +62,8 @@ struct BottomBar: View {
                 withAnimation(reduceMotion ? nil : .snappy(duration: 0.3)) { model.toggleDrawer() }
             }
             .accessibilityIdentifier("bar-sidebar")
+            // A new button for each state: the old one kept its former name in the accessibility tree while the page was hidden behind the sidebar.
+            .id(model.drawerShown)
         }
     }
 
