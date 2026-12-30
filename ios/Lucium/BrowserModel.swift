@@ -343,6 +343,7 @@ final class BrowserModel {
     func drawerEvent(_ event: EdgeDrawerEvent) {
         let open = EdgeDrawer.isOpen(after: event, wasOpen: drawerShown)
         guard open != drawerShown, !open || isPhone else { return }
+        NSLog("DIAGPAN drawerShown=%d", open ? 1 : 0)
         drawerShown = open
     }
 

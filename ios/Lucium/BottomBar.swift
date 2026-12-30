@@ -44,6 +44,7 @@ struct BottomBar: View {
         .padding(.top, singleRow ? Gap.hair : Gap.s)
         .padding(.bottom, singleRow ? Gap.hair : Gap.xs)
         .background(.bar)
+        .accessibilityHidden(diagVariant == 4 && model.drawerShown)
         .overlay(alignment: .top) { Divider() }
         // Pull the bar up: the tabs come out (card 679). Simultaneous, so that a tap on a button still works; `BarPull` decides which drags count.
         .simultaneousGesture(
@@ -58,12 +59,13 @@ struct BottomBar: View {
     /// The sidebar button (card 664): the iPhone's only (the iPad has its own toggle).
     @ViewBuilder private var sidebarButton: some View {
         if EdgeDrawer.isAvailable(layout: .bottomBar, isPhone: model.isPhone) {
+            let _ = NSLog("DIAGPAN bar body drawerShown=%d", model.drawerShown ? 1 : 0)
+            if diagVariant == 4 && model.drawerShown { Color.clear.frame(width: 44, height: 44) } else {
             barButton(.sidebar, label: model.drawerShown ? "sidebar.hide" : "sidebar.show", enabled: true) {
                 withAnimation(reduceMotion ? nil : .snappy(duration: 0.3)) { model.toggleDrawer() }
             }
             .accessibilityIdentifier("bar-sidebar")
-            .opacity(model.drawerShown ? 0 : 1)
-            .accessibilityHidden(model.drawerShown)
+            }
         }
     }
 

@@ -51,7 +51,7 @@ struct EdgeDrawerHost<Page: View>: View {
         ZStack(alignment: .leading) {
             page
                 // The page is not read while the sidebar is out: the sidebar is the modal group.
-                .accessibilityHidden(model.drawerShown)
+                .accessibilityHidden(diagVariant != 1 && model.drawerShown)
             if progress > 0 {
                 ZStack(alignment: .leading) {
                     scrim
@@ -61,7 +61,7 @@ struct EdgeDrawerHost<Page: View>: View {
             }
         }
         .gesture(edgePan)
-        .animation(settle, value: model.drawerShown)
+        .animation(diagVariant == 3 ? nil : settle, value: model.drawerShown)
         // VoiceOver moves to the new screen: into the sidebar when it opens, back to the page when it closes.
         .onChange(of: model.drawerShown) { UIAccessibility.post(notification: .screenChanged, argument: nil) }
     }
@@ -88,7 +88,7 @@ struct EdgeDrawerHost<Page: View>: View {
             .offset(x: -(1 - progress) * (width + 24))
             .accessibilityElement(children: .contain)
             .accessibilityLabel(Text("sidebar.title"))
-            .accessibilityAddTraits(.isModal)
+            .accessibilityAddTraits(diagVariant == 2 ? [] : .isModal)
             .accessibilityAction(.escape) { put(.dismissed) }
             .accessibilityIdentifier("edge-drawer")
     }
@@ -111,7 +111,8 @@ struct EdgeDrawerHost<Page: View>: View {
     private func finish(translation: Double, velocity: Double) {
         let wasOpen = drag?.wasOpen ?? model.drawerShown
         let open = EdgeDrawer.settlesOpen(wasOpen: wasOpen, translation: translation, velocity: velocity, width: width)
-        withAnimation(settle) {
+        NSLog("DIAGPAN finish open=%d translation=%f velocity=%f", open ? 1 : 0, translation, velocity)
+        withAnimation(diagVariant == 3 ? nil : settle) {
             drag = nil
             model.drawerEvent(open ? .pulledOpen : .pushedClosed)
         }
@@ -218,3 +219,5 @@ final class DiagEdgePan: UIScreenEdgePanGestureRecognizer {
         return answer
     }
 }
+
+let diagVariant = UserDefaults.standard.integer(forKey: "diagVariant")
