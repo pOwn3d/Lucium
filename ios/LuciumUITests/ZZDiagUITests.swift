@@ -14,8 +14,8 @@ final class ZZDiagUITests: XCTestCase {
     }
 
     func testVariants() {
-        for round in 0..<10 {
-            let variant = 0
+        for round in 0..<44 {
+            let variant = round % 4
             let app = XCUIApplication()
             app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-diagVariant", "\(variant)"]
             app.launch()
@@ -27,7 +27,7 @@ final class ZZDiagUITests: XCTestCase {
             let found = drawer.waitForExistence(timeout: 3)
             let after = brightness(x: 390, y: 400)
             let sidebar = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'sidebar'")).allElementsBoundByIndex.map { "\($0.label)[\($0.identifier)]" }
-            let settings = app.buttons["Settings"].firstMatch.exists
+            let settings = app.buttons["Settings"].firstMatch.exists && !app.descendants(matching: .any).matching(identifier: "edge-drawer").buttons["Settings"].firstMatch.exists
             var later = found
             if !found { sleep(5); later = drawer.exists }
             print("DIAG r=\(round) v=\(variant) found=\(found) later=\(later) light=\(before)->\(after) settings=\(settings) sidebar=\(sidebar)")

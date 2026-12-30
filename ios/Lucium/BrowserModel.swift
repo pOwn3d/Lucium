@@ -346,6 +346,7 @@ final class BrowserModel {
         guard open != drawerShown, !open || isPhone else { return }
         NSLog("DIAGPAN set model=%p drawerShown=%d", unsafeBitCast(self, to: Int.self), open ? 1 : 0)
         drawerShown = open
+        NSLog("DIAGPAN stored %d", drawerShown ? 1 : 0)
     }
 
     // MARK: Spaces and tabs

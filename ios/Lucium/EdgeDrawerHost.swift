@@ -52,7 +52,7 @@ struct EdgeDrawerHost<Page: View>: View {
         ZStack(alignment: .leading) {
             page
                 // The page is not read while the sidebar is out: the sidebar is the modal group.
-                .accessibilityHidden(diagVariant != 1 && model.drawerShown)
+                .accessibilityHidden(model.drawerShown)
             if progress > 0 {
                 ZStack(alignment: .leading) {
                     scrim
@@ -62,7 +62,7 @@ struct EdgeDrawerHost<Page: View>: View {
             }
         }
         .gesture(edgePan)
-        .animation(diagVariant == 3 ? nil : settle, value: model.drawerShown)
+        .animation(settle, value: model.drawerShown)
         // VoiceOver moves to the new screen: into the sidebar when it opens, back to the page when it closes.
         .onChange(of: model.drawerShown) { UIAccessibility.post(notification: .screenChanged, argument: nil) }
     }
@@ -89,7 +89,7 @@ struct EdgeDrawerHost<Page: View>: View {
             .offset(x: -(1 - progress) * (width + 24))
             .accessibilityElement(children: .contain)
             .accessibilityLabel(Text("sidebar.title"))
-            .accessibilityAddTraits(diagVariant == 2 ? [] : .isModal)
+            .accessibilityAddTraits(.isModal)
             .accessibilityAction(.escape) { put(.dismissed) }
             .accessibilityIdentifier("edge-drawer")
     }
@@ -113,10 +113,14 @@ struct EdgeDrawerHost<Page: View>: View {
         let wasOpen = drag?.wasOpen ?? model.drawerShown
         let open = EdgeDrawer.settlesOpen(wasOpen: wasOpen, translation: translation, velocity: velocity, width: width)
         NSLog("DIAGPAN finish model=%p open=%d drag=%d", unsafeBitCast(model, to: Int.self), open ? 1 : 0, drag == nil ? 0 : 1)
-        withAnimation(diagVariant == 3 ? nil : settle) {
-            drag = nil
-            model.drawerEvent(open ? .pulledOpen : .pushedClosed)
+        let apply = {
+            if diagVariant == 3 { model.drawerEvent(open ? .pulledOpen : .pushedClosed) }
+            withAnimation(settle) {
+                drag = nil
+                if diagVariant != 3 { model.drawerEvent(open ? .pulledOpen : .pushedClosed) }
+            }
         }
+        if diagVariant == 2 { Task { @MainActor in apply() } } else { apply() }
     }
 
     private func cancel() {
@@ -160,10 +164,20 @@ struct DrawerPan: UIGestureRecognizerRepresentable {
         }
         recognizer.maximumNumberOfTouches = 1
         recognizer.delegate = context.coordinator
+        if diagVariant == 1 {
+            context.coordinator.owner = self
+            recognizer.addTarget(context.coordinator, action: #selector(Coordinator.diagPanned(_:)))
+        }
         return recognizer
     }
 
+    func updateUIGestureRecognizer(_ recognizer: UIPanGestureRecognizer, context: Context) { context.coordinator.owner = self }
+
     func handleUIGestureRecognizerAction(_ recognizer: UIPanGestureRecognizer, context: Context) {
+        if diagVariant != 1 { diagHandle(recognizer) }
+    }
+
+    func diagHandle(_ recognizer: UIPanGestureRecognizer) {
         if kind == .fromEdge { NSLog("DIAGPAN action state=%d x=%f", recognizer.state.rawValue, recognizer.translation(in: recognizer.view).x) }
         let translation = EdgeDrawer.inward(Double(recognizer.translation(in: recognizer.view).x), rightToLeft: rightToLeft)
         switch recognizer.state {
@@ -182,6 +196,8 @@ struct DrawerPan: UIGestureRecognizerRepresentable {
     }
 
     final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        var owner: DrawerPan?
+        @objc func diagPanned(_ recognizer: UIPanGestureRecognizer) { owner?.diagHandle(recognizer) }
         let kind: Kind
         let rightToLeft: Bool
         init(kind: Kind, rightToLeft: Bool) { self.kind = kind; self.rightToLeft = rightToLeft }
