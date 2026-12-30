@@ -48,7 +48,6 @@ struct EdgeDrawerHost<Page: View>: View {
     private var settle: Animation? { reduceMotion ? nil : .snappy(duration: 0.3) }
 
     var body: some View {
-        let _ = NSLog("DIAGPAN host body shown=%d drag=%@", model.drawerShown ? 1 : 0, drag.map { "\($0.translation)" } ?? "none")
         ZStack(alignment: .leading) {
             page
                 // The page is not read while the sidebar is out: the sidebar is the modal group.
@@ -120,9 +119,7 @@ struct EdgeDrawerHost<Page: View>: View {
     /// model is still announcing the change (`willSet`): they read the old value and are not told a second time, so the sidebar stayed away after a full
     /// drag, or the bar kept its button under it (seen on the iOS 26.5 simulator, about one drag in two).
     private func comeToRest(open: Bool) {
-        NSLog("DIAGPAN rest open=%d", open ? 1 : 0)
         Task {
-            NSLog("DIAGPAN apply open=%d", open ? 1 : 0)
             withAnimation(settle) {
                 drag = nil
                 model.drawerEvent(open ? .pulledOpen : .pushedClosed)
@@ -167,7 +164,6 @@ struct DrawerPan: UIGestureRecognizerRepresentable {
     }
 
     func handleUIGestureRecognizerAction(_ recognizer: UIPanGestureRecognizer, context: Context) {
-        NSLog("DIAGPAN action edge=%d state=%d x=%f v=%f", kind == .fromEdge ? 1 : 0, recognizer.state.rawValue, recognizer.translation(in: recognizer.view).x, recognizer.velocity(in: recognizer.view).x)
         let translation = EdgeDrawer.inward(Double(recognizer.translation(in: recognizer.view).x), rightToLeft: rightToLeft)
         switch recognizer.state {
         case .began:
@@ -194,13 +190,12 @@ struct DrawerPan: UIGestureRecognizerRepresentable {
         func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
             guard kind == .closing, let pan = recognizer as? UIPanGestureRecognizer, let view = pan.view else { return true }
             let velocity = pan.velocity(in: view)
-            NSLog("DIAGPAN shouldBegin vx=%f vy=%f x=%f tx=%f", velocity.x, velocity.y, pan.location(in: view).x, pan.translation(in: view).x)
             guard EdgeDrawer.inward(velocity.x, rightToLeft: rightToLeft) < 0, abs(velocity.x) > abs(velocity.y) else { return false }
             let location = pan.location(in: view)
             let moved = pan.translation(in: view)
             var hit = view.hitTest(CGPoint(x: location.x - moved.x, y: location.y - moved.y), with: nil)
             while let current = hit, current !== view {
-                if current is UICollectionViewCell || current is UITableViewCell { NSLog("DIAGPAN refused on %@", String(describing: type(of: current))); return false }
+                if current is UICollectionViewCell || current is UITableViewCell { return false }
                 hit = current.superview
             }
             return true
