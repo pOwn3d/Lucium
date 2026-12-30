@@ -35,6 +35,9 @@ import {
   recorderOf,
   reportFact,
   steadyValue,
+  settledValue,
+  openedSince,
+  noBlankTab,
   requireProbes,
   runChain,
   runReportOf,
@@ -104,6 +107,40 @@ describe('the waits of the engine checks', () => {
     const result = steadyValue(async () => ({ y: ++y }), 200, 50)
     await vi.advanceTimersByTimeAsync(300)
     expect(await result).toEqual({ y: 5 })
+  })
+
+  it('settledValue waits for the move to end, not for two looks alike taken during it', async () => {
+    // A move that has not started to show yet: the same value twice, but still under way.
+    const reads = [
+      { moving: true, value: { x: 41 } },
+      { moving: true, value: { x: 41 } },
+      { moving: false, value: { x: 10 } },
+      { moving: false, value: { x: 0 } },
+      { moving: false, value: { x: 0 } }
+    ]
+    let looks = 0
+    const result = settledValue(async () => reads[looks++]!, 1000, 50)
+    await vi.advanceTimersByTimeAsync(300)
+    expect(await result).toEqual({ settled: true, value: { x: 0 } })
+    expect(looks).toBe(5)
+  })
+
+  it('settledValue gives up after its time on a move that never ends, and says it did not settle', async () => {
+    const result = settledValue(async () => ({ moving: true, value: { x: 0 } }), 200, 50)
+    await vi.advanceTimersByTimeAsync(300)
+    expect(await result).toEqual({ settled: false, value: { x: 0 } })
+  })
+
+  it('openedSince names the tab a page opened, not the blank one a probe of the run made meanwhile', () => {
+    const tabs = [
+      { id: 'a', url: 'http://x/a' },
+      { id: 'probe', url: 'about:blank' },
+      { id: 'b', url: 'http://x/b' }
+    ]
+    expect(openedSince(tabs, new Set(['a']))?.id).toBe('b')
+    expect(openedSince(tabs, new Set(['a', 'b']))).toBeUndefined()
+    expect(noBlankTab(tabs)).toBe(false)
+    expect(noBlankTab([tabs[0]!, tabs[2]!])).toBe(true)
   })
 
   it('pollUntil gives the answer of one last look once the time is up', async () => {

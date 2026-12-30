@@ -18,7 +18,7 @@ import { Channel, PANE_BAR_HEIGHT } from '@shared/ipc'
 import type { SmokeContext } from './smoke'
 import { getWindowManager } from './shell/windows'
 import { SHOT_DELAYS_MS } from './shell/thumbnails'
-import { noteCheck, recorderOf, sleep, veilReady, waiterOf, primaryModifier } from './smoke-kit'
+import { noBlankTab, noteCheck, openedSince, recorderOf, settledValue, sleep, veilReady, waiterOf, primaryModifier } from './smoke-kit'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
 
@@ -120,10 +120,10 @@ export async function smokeNavigation(ctx: SmokeContext, check: Check): Promise<
   const wcOf = (id: string) => (browser.pageFor(id) as unknown as { webContents: WebContents } | undefined)?.webContents
   const loaded = (id: string) => waitFor(() => runtimeOf(id)?.loading === false && wcOf(id)?.getURL().startsWith('http') === true)
   const openTab = async (path: string): Promise<string> => {
-    const before = tabsHere().length
+    const before = idsNow()
     browser.dispatch({ type: 'tab/open', url: `${base}${path}` })
-    await waitFor(() => tabsHere().length === before + 1)
-    const id = tabsHere().at(-1)!.id
+    await waitFor(() => openedSince(tabsHere(), before) !== undefined)
+    const id = openedSince(tabsHere(), before)!.id
     await loaded(id)
     await sleep(120)
     return id
@@ -140,8 +140,8 @@ export async function smokeNavigation(ctx: SmokeContext, check: Check): Promise<
   }
   /** Waits for a tab opened by a click, and for its page when it is on screen. */
   const newTabSince = async (before: Set<string>, show = true): Promise<string | null> => {
-    const found = await waitFor(() => tabsHere().some((t) => !before.has(t.id)))
-    const tab = tabsHere().find((t) => !before.has(t.id))
+    const found = await waitFor(() => openedSince(tabsHere(), before) !== undefined)
+    const tab = openedSince(tabsHere(), before)
     if (!found || !tab) return null
     if (show) await loaded(tab.id)
     return tab.id
@@ -212,6 +212,8 @@ export async function smokeNavigation(ctx: SmokeContext, check: Check): Promise<
       await clickIn(wcA, '#blank')
       const b1 = await newTabSince(before)
       check('back-closes: a click on a target=_blank link opens a tab, on screen, that remembers its origin', !!b1 && activeId() === b1 && originOf(b1!) === a, JSON.stringify({ b1, active: activeId(), origin: b1 ? originOf(b1) : null }))
+      // A blank tab of the probe stands after the new one until the probe removes it (run 52732620394, this suite alone).
+      await waitFor(() => noBlankTab(tabsHere()))
       check('back-closes: the new tab is at the end of Today, not next to its origin (Arc)', tabsHere().at(-1)?.id === b1)
       await waitFor(async () => (await backButtonDisabled()) === false)
       check('back-closes: the Back button is enabled on its first page, and so is the entry of the Historique menu (⌘[)', (await backButtonDisabled()) === false && backItem()?.enabled === true && backItem()?.accelerator === 'CmdOrCtrl+[', JSON.stringify({ button: await backButtonDisabled(), menu: backItem()?.enabled, accelerator: backItem()?.accelerator }))
@@ -645,16 +647,30 @@ export async function smokeNavigation(ctx: SmokeContext, check: Check): Promise<
       const veilEvent = (type: 'dragenter' | 'dragover' | 'drop' | 'dragleave', x: number, y: number, foreign = false) =>
         evaluate<boolean>(ui, `(() => { const root = document.querySelector('.split-drop'); if (!root) return false; const dt = new DataTransfer(); dt.setData(${JSON.stringify(foreign ? 'text/uri-list' : DRAG_TYPE)}, ${JSON.stringify(foreign ? 'http://example.com/' : pb)}); const e = new DragEvent(${JSON.stringify(type)}, { bubbles: true, cancelable: true, dataTransfer: dt, clientX: ${x}, clientY: ${y} }); root.dispatchEvent(e); return true })()`)
       const veilParts = () =>
-        evaluate<{ box: Rect | null; page: Rect | null; ring: boolean; boxStyle: Record<string, string> | null; pageStyle: Record<string, string> | null; ringStyle: Record<string, string> | null; image: boolean }>(
+        evaluate<{ moving: boolean; box: Rect | null; page: Rect | null; ring: boolean; boxStyle: Record<string, string> | null; pageStyle: Record<string, string> | null; ringStyle: Record<string, string> | null; image: boolean }>(
           ui,
           `(() => { const rect = (el) => { if (!el) return null; const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height } }
             const style = (el, props) => { if (!el) return null; const s = getComputedStyle(el); const o = {}; for (const p of props) o[p] = s.getPropertyValue(p); return o }
             const box = document.querySelector('.sd-box'), page = document.querySelector('.sd-page'), ring = document.querySelector('.sd-ring')
-            return { box: rect(box), page: rect(page), ring: !!ring, image: !!page?.querySelector('img'),
+            const moving = (document.querySelector('.split-drop')?.getAnimations({ subtree: true }).length ?? 0) > 0
+            return { moving, box: rect(box), page: rect(page), ring: !!ring, image: !!page?.querySelector('img'),
               boxStyle: style(box, ['background-color', 'border-top-width', 'border-top-color', 'border-top-left-radius', 'opacity']),
               pageStyle: style(page, ['transition-duration', 'transition-timing-function', 'border-top-left-radius']),
               ringStyle: style(ring, ['border-top-width', 'border-top-color']) } })()`
         )
+      /**
+       * The veil once it has come to rest. The zone shows DROP_VEIL.appearMs after the pointer came onto the page (§ 13): the page waits that long
+       * itself, on a timer set after the veil's, then its transitions are waited for. A veil that never rests is a failed check of its own.
+       */
+      const restedParts = async (label: string) => {
+        await evaluate(ui, `new Promise((done) => setTimeout(done, ${DROP_VEIL.appearMs}))`)
+        const rested = await settledValue(async () => {
+          const { moving, ...value } = await veilParts()
+          return { moving, value }
+        }, 5000, 50)
+        if (!rested.settled) check(`split-drag: ${label}: the veil comes to rest`, false, JSON.stringify(rested.value))
+        return rested.value
+      }
       // The accent and its 8 % tint, read back from probes painted with the very tokens of split-drop.css (a hue or a scheme changes them): the box and the ring must match.
       const accentProbe = () =>
         evaluate<{ accent: string; tint: string }>(ui, `(() => { const root = document.querySelector('.split-drop'); const paint = (c) => { const p = document.createElement('div'); p.style.backgroundColor = c; root.appendChild(p); const v = getComputedStyle(p).backgroundColor; p.remove(); return v }; return { accent: paint('var(--accent)'), tint: paint('color-mix(in srgb, var(--accent) 8%, transparent)') } })()`)
@@ -682,17 +698,14 @@ export async function smokeNavigation(ctx: SmokeContext, check: Check): Promise<
       check('split-drag: starting to drag a tab row opens the veil over the page, with a picture of the page', veilOpen && request?.tabId === pb && typeof request.snapshot === 'string' && request.snapshot.startsWith('data:image/jpeg;base64,'), JSON.stringify({ panel: browser.currentPanel(), snapshot: request?.snapshot?.slice(0, 24) }))
       check('split-drag: the veil covers the page card exactly (the overlay\'s bounds are the page\'s)', request !== null && sameRect(stage, { x: stage.x, y: stage.y, width: request.size.width, height: request.size.height }) && stage.width > 400, `${show(stage)} vs ${JSON.stringify(request?.size)}`)
       check('split-drag: the page itself is put away while the veil shows its picture', !pageAttached(pa))
-      await sleep(100)
-      let parts = await veilParts()
+      let parts = await restedParts('the veil just opened')
       check('split-drag: in the middle of nothing yet the page is whole (the picture fills the card) and no box, no ring', sameRect(parts.page, { x: 0, y: 0, width: stage.width, height: stage.height }) && parts.image && !parts.ring && parts.boxStyle?.['opacity'] === '0', JSON.stringify(parts))
       // The zones, each checked against the layout model (shared/split-drop.ts) once the 0.2 s move is over.
       const W = stage.width
       const H = stage.height
       const zoneAt = async (fx: number, fy: number, expected: BoxSide | 'ring' | 'none', label: string) => {
         await veilEvent('dragover', Math.round(W * fx), Math.round(H * fy))
-        // The zone shows DROP_VEIL.appearMs after the pointer came onto the page (§ 13), then moves for moveMs.
-        await sleep(DROP_VEIL.appearMs + DROP_VEIL.moveMs + 120)
-        parts = await veilParts()
+        parts = await restedParts(label)
         if (expected === 'none') return check(`split-drag: ${label}: nothing is armed`, !parts.ring && parts.boxStyle?.['opacity'] === '0' && sameRect(parts.page, { x: 0, y: 0, width: W, height: H }), JSON.stringify(parts))
         if (expected === 'ring') return check(`split-drag: ${label}: the page is whole inside a ring`, parts.ring && parts.ringStyle?.['border-top-width'] === '2px' && parts.ringStyle['border-top-color'] === (await accentProbe()).accent && sameRect(parts.page, { x: 0, y: 0, width: W, height: H }) && parts.boxStyle?.['opacity'] === '0', JSON.stringify(parts))
         const expectedLayout = dropLayout(expected, { width: W, height: H })
@@ -722,14 +735,12 @@ export async function smokeNavigation(ctx: SmokeContext, check: Check): Promise<
       await zoneAt(0.1, 0.5, 'none', 'pointer close to the sidebar')
       // A drag that is not one of ours is not accepted: the veil stays as it was, where a drag of a tab row would have opened a box on the right.
       const sent = await veilEvent('dragover', Math.round(W * 0.7), Math.round(H * 0.5), true)
-      await sleep(DROP_VEIL.moveMs + 120)
-      parts = await veilParts()
+      parts = await restedParts('a link or a file over the veil')
       check('split-drag: a link or a file dragged over the veil does not move it', sent && !parts.ring && parts.boxStyle?.['opacity'] === '0' && sameRect(parts.page, { x: 0, y: 0, width: W, height: H }), JSON.stringify(parts))
       // Leaving the page ends the zone.
       await zoneAt(0.8, 0.5, 'right', 'again on the right')
       await veilEvent('dragleave', -5, 10)
-      await sleep(DROP_VEIL.moveMs + 120)
-      parts = await veilParts()
+      parts = await restedParts('the pointer leaving the veil')
       check('split-drag: the pointer leaving the veil folds the box up', parts.boxStyle?.['opacity'] === '0' && sameRect(parts.page, { x: 0, y: 0, width: W, height: H }), JSON.stringify(parts))
       // Drop on the ring: nothing.
       // (Coming in from the sidebar's side the left box is kept up to just past the middle: the ring is a little further.)
@@ -870,8 +881,7 @@ export async function smokeNavigation(ctx: SmokeContext, check: Check): Promise<
       await sleep(100)
       const cornerSize = (browser.currentOverlay() as { size?: { width: number; height: number } } | null)?.size ?? { width: W, height: H }
       await veilEvent('dragover', Math.round(W * 0.8), Math.round(H * 0.9))
-      await sleep(DROP_VEIL.appearMs + DROP_VEIL.moveMs + 80)
-      const corner = await veilParts()
+      const corner = await restedParts('the bottom right corner of a row of three')
       const cell = joinLayout('bottom-right', cornerSize, { orientation: 'horizontal', ratios: [1 / 3, 1 / 3, 1 / 3] }, PANE_BAR_HEIGHT).box
       check('split-drag: in the bottom right corner of a row of three the box is the bottom right cell of a 2 x 2 grid, outlined in the accent', cell !== null && sameRect(corner.box, cell) && corner.boxStyle?.['opacity'] === '1' && corner.boxStyle['border-top-color'] === (await accentProbe()).accent, JSON.stringify({ box: corner.box, cell, style: corner.boxStyle }))
       await veilEvent('drop', Math.round(W * 0.8), Math.round(H * 0.9))
