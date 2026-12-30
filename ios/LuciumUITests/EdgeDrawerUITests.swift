@@ -127,7 +127,9 @@ final class EdgeDrawerUITests: XCTestCase {
         openTheSidebar(app)
         let drawer = element(app, "edge-drawer")
         XCTAssertEqual(drawer.label, "Sidebar")
-        XCTAssertTrue(waitForGone(opener), "the button is for the closed sidebar: with it out, the page is not read")
+        // Only the sidebar button is asked to be gone: it is not drawn. XCUITest still finds the other buttons of the bar, hidden with the page as they
+        // are, so their presence here says nothing of what VoiceOver reads; that is tried on a device.
+        XCTAssertTrue(waitForGone(opener), "the button is for the closed sidebar: with it out, it is not drawn")
         XCTAssertTrue(waitForGone(element(app, "bar-sidebar")), "nor is it there under another name")
     }
 
