@@ -35,7 +35,7 @@ struct SpacePastille: View {
 
     var body: some View {
         let size = size * min(factor, 1.5)
-        Text(UserDefaults.standard.string(forKey: "diag") == "emoji" ? "" : space.emoji)
+        Text(space.emoji)
             .font(.system(size: size * 0.5))
             .frame(width: size, height: size)
             .background(LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing), in: Circle())

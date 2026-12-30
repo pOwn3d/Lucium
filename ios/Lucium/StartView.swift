@@ -15,14 +15,14 @@ struct StartView: View {
         GeometryReader { geometry in
             ScrollView {
                 VStack(spacing: Gap.xl) {
-                    if UserDefaults.standard.string(forKey: "diag") != "search" { searchField }
-                    if UserDefaults.standard.string(forKey: "diag") != "favorites" { favorites }
+                    searchField
+                    favorites
                     Spacer(minLength: 24)
-                    if UserDefaults.standard.string(forKey: "diag") != "note" { Text(privacyNote)
+                    Text(privacyNote)
                         .font(.footnote)
                         .foregroundStyle(.tintedSecondaryText)
                         .multilineTextAlignment(.center)
-                        .frame(maxWidth: .infinity) }
+                        .frame(maxWidth: .infinity)
                 }
                 .padding(.horizontal, Gap.l)
                 .padding(.top, Gap.xl)

@@ -40,31 +40,6 @@ import XCTest
         }
     }
 
-    func testDiagnosticOfThePad() throws {
-        for variant in ["none", "emoji", "hint", "search", "favorites", "note", "toolbar"] {
-            let app = XCUIApplication()
-            app.launchArguments = ["-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR", "-diag", variant]
-            app.launch()
-            _ = app.buttons["Actions sur la page"].firstMatch.waitForExistence(timeout: 30)
-            try app.performAccessibilityAudit { issue in
-                print("DIAG \(variant): \(issue.compactDescription) | \(issue.detailedDescription) | \(issue.element.map { $0.debugDescription } ?? "no element")")
-                return true
-            }
-            if variant == "none" { print("DIAG tree\n\(app.debugDescription)") }
-            app.terminate()
-        }
-        let app = launch()
-        _ = app.buttons["Actions sur la page"].firstMatch.waitForExistence(timeout: 30)
-        app.buttons["Afficher la barre latérale"].firstMatch.tap()
-        app.buttons["Réglages"].firstMatch.tap()
-        _ = app.navigationBars["Réglages"].waitForExistence(timeout: 10)
-        try app.performAccessibilityAudit { issue in
-            print("DIAG settings: \(issue.compactDescription) | \(issue.element?.label ?? "unnamed") \(issue.element?.frame ?? .zero) | \(issue.detailedDescription)")
-            return true
-        }
-        print("DIAG settings tree\n\(app.debugDescription)")
-    }
-
     /// The emojis of the three spaces of a first launch, as the pastilles of the bar draw them.
     private static let spaceEmojis: Set<String> = ["💼", "🏠", "🧩"]
 

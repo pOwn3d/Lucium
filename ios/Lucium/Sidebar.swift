@@ -88,7 +88,7 @@ struct PageCard: View {
 
     var body: some View {
         VStack(spacing: 6) {
-            if portrait, UserDefaults.standard.string(forKey: "diag") != "toolbar" { portraitToolbar }
+            if portrait { portraitToolbar }
             VStack(spacing: 0) {
                 if !portrait {
                     toolbar
