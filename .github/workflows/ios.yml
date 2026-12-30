@@ -35,7 +35,7 @@ on:
 permissions: {}
 
 concurrency:
-  group: ios-repeat-${{ github.run_id }}
+  group: ios-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -43,12 +43,6 @@ jobs:
     name: iOS (build and tests, simulator)
     if: ${{ !github.event.repository.private || github.event_name == 'workflow_dispatch' }}
     runs-on: macos-26
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { only: LuciumUITests/EdgeDrawerUITests, times: 10 }
-          - { only: LuciumUITests/EdgeDrawerUITests/testPicturesOfTheReadyThemesAndTheChoiceIsKept, times: 40 }
     timeout-minutes: 90
     permissions:
       contents: read
@@ -92,14 +86,6 @@ jobs:
           unzip -q "$dir/xcodegen.zip" -d "$RUNNER_TEMP/xcodegen-tool"
           echo "$RUNNER_TEMP/xcodegen-tool/xcodegen/bin" >> "$GITHUB_PATH"
           "$RUNNER_TEMP/xcodegen-tool/xcodegen/bin/xcodegen" --version
-      - name: Repeat the sidebar tests (temporary)
-        env:
-          ONLY: ${{ matrix.only }}
-          TIMES: ${{ matrix.times }}
-        run: |
-          set -euo pipefail
-          cd ios && xcodegen generate
-          udid="$(xcrun simctl create repeat com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro com.apple.CoreSimulator.SimRuntime.iOS-26-5)"
-          xcrun simctl boot "$udid"; xcrun simctl bootstatus "$udid" -b >/dev/null
-          xcodebuild -project Lucium.xcodeproj -scheme LuciumUI -destination "id=$udid" "-only-testing:$ONLY" -test-iterations "$TIMES" \
-            CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- -parallel-testing-enabled NO test 2>&1 | grep -E "error:|Test Case|TEST |Executed |DIAG"
+      # The same script as on a Mac: package tests, project, simulator in the background, `xcodebuild test`, simulator deleted.
+      - name: Tests (LuciumKit, then the application on a simulator)
+        run: bash scripts/ios-check.sh
