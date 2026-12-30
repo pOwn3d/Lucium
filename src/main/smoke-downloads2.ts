@@ -99,6 +99,9 @@ export async function smokeDownloads2(ctx: SmokeContext, check: Check): Promise<
   const ranges: Array<string | undefined> = []
   /** Connections of /flaky.bin still to drop: Chromium resumes an interrupted download five times by itself, and leaves it interrupted after that. */
   let flakyDrops = 6
+  /** The addresses /once gave, and the ones already asked for. */
+  let onceTokens = 0
+  const onceSpent = new Set<string>()
   const server = createServer((req: IncomingMessage, res: ServerResponse) => {
     const url = new URL(req.url ?? '/', 'http://x')
     const path = url.pathname
@@ -134,6 +137,16 @@ export async function smokeDownloads2(ctx: SmokeContext, check: Check): Promise<
         return
       }
       return void res.end(FLAKY.subarray(from))
+    }
+    if (path === '/once') return void res.writeHead(302, { location: `/once.bin?token=${++onceTokens}` }).end()
+    if (path === '/once.bin') {
+      // An address good for one request, as the ones many file services redirect to; the first connection drops in the middle, with no validator to go on from.
+      if (onceSpent.has(url.search)) return void res.writeHead(403).end()
+      onceSpent.add(url.search)
+      res.writeHead(200, { 'content-type': 'application/octet-stream', 'content-length': FLAKY.length, 'content-disposition': 'attachment; filename="once.bin"' })
+      if (onceSpent.size > 1) return void res.end(FLAKY)
+      res.write(FLAKY.subarray(0, CHUNK))
+      return void setTimeout(() => res.destroy(), 150)
     }
     if (path === '/doc.pdf') {
       res.writeHead(200, { 'content-type': 'application/pdf', 'content-length': DOC.length, 'content-disposition': 'attachment; filename="doc.pdf"' })
@@ -259,10 +272,10 @@ export async function smokeDownloads2(ctx: SmokeContext, check: Check): Promise<
   }
   // The popover may hold the rows of other suites (the chain runs in one process): what is counted, read and clicked is the row of a file by its name.
   const rowOf = (filename: string) => `[...document.querySelectorAll('.dlpop-row')].find((row) => row.querySelector('.dlpop-name')?.textContent === ${JSON.stringify(filename)})`
-  const buttonsInRow = (filename: string, action: 'pause' | 'resume') => evaluate<number>(ui, `(${rowOf(filename)})?.querySelectorAll('.dlpop-button[data-action="${action}"]').length ?? -1`)
+  const buttonsInRow = (filename: string, action: 'pause' | 'resume' | 'retry') => evaluate<number>(ui, `(${rowOf(filename)})?.querySelectorAll('.dlpop-button[data-action="${action}"]').length ?? -1`)
   const statusInRow = (filename: string) => evaluate<string>(ui, `(${rowOf(filename)})?.querySelector('.dlpop-status')?.textContent ?? ''`)
   /** A real click on the button of a row, as clickOn does. */
-  const clickInRow = async (filename: string, action: 'pause' | 'resume'): Promise<boolean> => {
+  const clickInRow = async (filename: string, action: 'pause' | 'resume' | 'retry'): Promise<boolean> => {
     const r = await evaluate<Rect | null>(ui, `(() => { const b = (${rowOf(filename)})?.querySelector('.dlpop-button[data-action="${action}"]'); if (!b) return null; const r = b.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height } })()`)
     if (!r) return false
     mouse(ui, 'mouseMove', r.x + r.width / 2, r.y + r.height / 2)
@@ -356,6 +369,17 @@ export async function smokeDownloads2(ctx: SmokeContext, check: Check): Promise<
       check('pause: a real click on resume continues with a Range request and the file is whole', done && dlById(flakyId!)?.state === 'completed' && ranges.length >= 7 && ranges.at(-1)?.startsWith('bytes=') === true && sha(readFileSync(dlById(flakyId!)!.path)) === sha(FLAKY), JSON.stringify({ ranges, state: dlById(flakyId!)?.state, drops: flakyDrops }))
     }
     patch({ downloadPause: false })
+
+    // A file that was cut and that Chromium cannot carry on: asked again from its link, with no setting on.
+    const onceId = await start('/once')
+    const lost = await waitFor(() => dlById(onceId!)?.state === 'interrupted' && dlById(onceId!)?.retryable === true, 25_000)
+    check('retry: a file cut for good says it can be asked again', lost, JSON.stringify(dlById(onceId!)))
+    if (lost) {
+      check('retry: its row offers the button', await waitFor(async () => (await buttonsInRow('once.bin', 'retry')) === 1, 4000))
+      await clickInRow('once.bin', 'retry')
+      const whole = await waitFor(() => dlById(onceId!)?.state === 'completed', 20_000)
+      check('retry: a real click asks its link for a new address, and the file is whole in the same row', whole && onceTokens >= 2 && sha(readFileSync(dlById(onceId!)!.path)) === sha(FLAKY), JSON.stringify({ tokens: onceTokens, row: dlById(onceId!) }))
+    }
     browser.closeOverlay()
     // ====================================================================================================================
     // asking where to save

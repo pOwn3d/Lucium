@@ -469,7 +469,7 @@ export type MenuTarget =
   | { kind: 'part'; id: SidebarPart; anchor?: PlusAnchor }
 
 /** `pause` and `resume` need the setting `downloadPause`; `open-with` the setting `openWithMemory`. */
-export type DownloadCommand = 'open' | 'reveal' | 'cancel' | 'clear' | 'pause' | 'resume' | 'open-with'
+export type DownloadCommand = 'open' | 'reveal' | 'cancel' | 'clear' | 'pause' | 'resume' | 'retry' | 'open-with'
 
 export interface FindOptions {
   forward?: boolean

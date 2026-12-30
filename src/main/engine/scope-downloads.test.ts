@@ -27,7 +27,7 @@ afterEach(() => {
 /** A download of `rapport.pdf` started by the page `pageKey` of a context whose pages are named `ephemeral:1/<tab>`. */
 function downloadIn(resolver: ((context: string, pageId?: string) => string | undefined) | null, pageKey: string | undefined, { policy = { ask: null, openUnsaved: false } as object, popup = false, context = true, filename = 'rapport.pdf', told = [] as Array<{ private?: boolean }>, key = 'ephemeral:1' } = {}) {
   let listener: DownloadListener | undefined
-  const ses = { on: (name: string, given: DownloadListener) => void (name === 'will-download' && (listener = given)) }
+  const ses = { on: (name: string, given: DownloadListener) => void (name === 'will-download' && (listener = given)), serviceWorkers: { getAllRunning: () => ({}) } }
   const source = { id: 7 }
   const scope = { key, prefix: `${key}/`, namer: null, dirResolver: resolver, downloadPolicy: policy, downloadListeners: [(info: { private?: boolean }) => void told.push(info)] }
   const engine = Object.assign(Object.create(ElectronEngine.prototype) as Record<string, unknown>, {

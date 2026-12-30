@@ -10,6 +10,7 @@ import { clientHintsOf } from '@shared/client-hints'
 import type { GoogleSignInIdentity } from '@shared/google-sign-in'
 import { SignInAgents } from './google-sign-in-agent'
 import { formAnswers } from './form-answers'
+import { documentMethods } from './download-retry'
 
 type Answer = Record<string, unknown>
 type Listener = (details: Record<string, unknown>, callback: (answer: Answer) => void) => void
@@ -51,7 +52,7 @@ function fakeSession(persistent: boolean) {
     ])
   )
   // The engine also listens to the certificate verifications of the session (certificate-recorder.ts): nothing here makes one.
-  return { hooks, webRequest, setCertificateVerifyProc: () => undefined, protocol: { handle: () => undefined, unhandle: () => undefined }, isPersistent: () => persistent, getStoragePath: () => null }
+  return { hooks, webRequest, setCertificateVerifyProc: () => undefined, serviceWorkers: { on: () => undefined }, protocol: { handle: () => undefined, unhandle: () => undefined }, isPersistent: () => persistent, getStoragePath: () => null }
 }
 
 /** An engine with no blocker, no privacy option and no extension, whose header hook adds `hints` (null: an engine with none to give). */
@@ -119,6 +120,9 @@ describe('the Client Hints of the navigations in the sessions of pages', () => {
     await answer(ses.hooks.onBeforeSendHeaders, navigation('https://frame.example/', 'subFrame'))
     formAnswers.settled(7)
     expect(formAnswers.has(7)).toBe(true)
+    // And says of a download that begins this way that its address cannot be asked again (download-retry.ts).
+    expect(documentMethods.of(ses, 'https://site.example/pay')).toBe('POST')
+    expect(documentMethods.of(ses, 'https://frame.example/')).toBe('GET')
     formAnswers.forget(7)
   })
 

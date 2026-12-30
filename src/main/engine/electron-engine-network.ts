@@ -2,6 +2,7 @@
 // webRequest: the blocker, the response policy, the stand-ins, the page guard, WebRTC, the privacy headers, proxies, DNS, cookies, the data of a profile.
 
 import { formAnswers } from './form-answers'
+import { documentMethods } from './download-retry'
 import { containerFoldersOfProfile, wipeSession, wipeFailure } from './container-store'
 import { containerSessionOf, containerPartition, CONTAINER_DIR_PREFIX } from '@shared/container-id'
 import { randomBytes } from 'node:crypto'
@@ -1285,6 +1286,8 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
       forExtensions || signal || cookieCut || refererCut || language ? { urls: ['http://*/*', 'https://*/*', 'ws://*/*', 'wss://*/*'] } : local || onSignIn ? { urls: ['http://*/*', 'https://*/*'] } : { urls: ['http://*/*', 'https://*/*'], types: ['mainFrame', 'subFrame'] }
     ses.webRequest.onBeforeSendHeaders(filter, (details, callback) => {
       if (details.resourceType === 'mainFrame') formAnswers.requested(details.webContents?.id, details.method)
+      // A download begins as the request of a document: how it was asked says whether its address can be asked again (download-retry.ts).
+      if (details.resourceType === 'mainFrame' || details.resourceType === 'subFrame') documentMethods.note(ses, details.url, details.method)
       // The method of every main-frame request, told before anything else can answer it: the redirect that follows is of this request, and a redirect that follows a POST is never taken over (google-sign-in-agent.ts).
       if (trial !== null && details.resourceType === 'mainFrame') trial.noteRequest(details.webContents?.id, details.method)
       if (local && !this.noteLocalPageRead(details)) return callback({ cancel: true })

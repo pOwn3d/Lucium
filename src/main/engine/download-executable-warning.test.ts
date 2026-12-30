@@ -58,7 +58,7 @@ let sessionOfTheLast: object = {}
 
 function download(options: Options = {}) {
   let listener: DownloadListener | undefined
-  const ses = { on: (name: string, given: DownloadListener) => void (name === 'will-download' && (listener = given)) }
+  const ses = { on: (name: string, given: DownloadListener) => void (name === 'will-download' && (listener = given)), serviceWorkers: { getAllRunning: () => ({}) } }
   sessionOfTheLast = ses
   const staging = { allocate: vi.fn(() => waiting), moveOut: vi.fn(), release: vi.fn(), contains: () => true }
   const filename = options.filename ?? 'setup.pkg'

@@ -18,5 +18,5 @@ export const JOURNAL_TAGS: readonly string[] = [
   'space icon', 'space image', 'space media', 'space-transfer', 'spaces', 'split-drag', 'spotlight', 'startup', 'state', 'status', 'store', 'styles',
   'suggest', 'surface', 'sync', 'tab card', 'tab-capture', 'tab-cycle', 'tab-groups', 'tab-history', 'tabindex', 'tabs', 'task manager', 'taskbar', 'temp-dir',
   'theme', 'thumbnails', 'toolbar', 'tooltip', 'translate', 'tts', 'ui', 'unload', 'unsent', 'update', 'userscripts', 'video', 'video-space', 'web panel',
-  'web-app', 'web-hardware', 'webstore', 'widevine', 'window', 'window-share', 'windows', 'x', 'zoom'
+  'web-app', 'web-hardware', 'webstore', 'widevine', 'window', 'window-share', 'windows', 'x', 'zoom', 'workers'
 ]

@@ -18,7 +18,7 @@ import { DownloadsPanel } from './Panels'
 
 let mounted: Mounted | null = null
 const row = (id: string, patch: Partial<DownloadInfo>): DownloadInfo => ({ id, filename: `${id}.pdf`, url: `https://exemple.fr/${id}.pdf`, path: `/tmp/${id}.pdf`, state: 'progressing', receivedBytes: 1000, totalBytes: 2000, startedAt: 0, ...patch })
-const ROWS = [row('coming', {}), row('waiting', { paused: true }), row('done', { state: 'completed' }), row('broken', { state: 'interrupted' }), row('again', { state: 'interrupted', resumable: true })]
+const ROWS = [row('coming', {}), row('waiting', { paused: true }), row('done', { state: 'completed' }), row('broken', { state: 'interrupted' }), row('again', { state: 'interrupted', resumable: true, retryable: true }), row('lost', { state: 'interrupted', retryable: true }), row('made', { state: 'interrupted', retryable: false })]
 
 function panel(downloadPause: boolean) {
   const base = createInitialState({ now: 0, newId: () => 'x' })
@@ -42,7 +42,18 @@ describe('the button of a row', () => {
   it('is the main action of its state, alone', () => {
     const container = panel(false)
     // Without the pause setting a paused or resumable row is shown as a plain one (shownDownload).
-    expect(['coming', 'waiting', 'done', 'broken', 'again'].map((id) => actions(container, id))).toEqual([['cancel'], ['cancel'], ['reveal'], ['clear'], ['clear']])
+    expect(['coming', 'waiting', 'done', 'broken', 'again'].map((id) => actions(container, id))).toEqual([['cancel'], ['cancel'], ['reveal'], ['clear'], ['retry']])
+  })
+
+  it('asks again for a file that was cut, whatever the setting, and says when only its page can', async () => {
+    for (const pause of [true, false]) {
+      const container = panel(pause)
+      expect([actions(container, 'lost'), actions(container, 'made')]).toEqual([['retry'], ['clear']])
+      expect(container.textContent).toContain('à relancer depuis sa page')
+      if (pause) mounted!.unmount()
+    }
+    await click(mounted!.container.querySelector<HTMLButtonElement>('.dlpop-button[data-action="retry"]')!)
+    expect(holder.asked).toEqual([['again', 'retry']])
   })
 
   it('with the pause setting resumes what waits, and keeps the pause button beside the cancel of a file that is coming', () => {
