@@ -2,11 +2,12 @@
 // the search in the page, spelling, substitutions, transformations, speech and the format of the selection. Built from what menu-bar-kit.ts
 // reads once for the whole bar.
 
-import { webContents, type MenuItemConstructorOptions } from 'electron'
+import type { MenuItemConstructorOptions } from 'electron'
 import { undoableArchive } from '@shared/menu-state'
 import { EDITING_SCRIPT } from '@shared/text-format'
 import { t } from '@shared/i18n'
 import { formatSelection, isSpellChecking, jumpToSelection, setSpellChecking, transformSelection, useSelectionToFind } from './page-commands'
+import { focusedContents } from './focused-contents'
 import { menuSymbol } from './menu-icons'
 import type { MenuBarKit } from './menu-bar-kit'
 
@@ -15,7 +16,7 @@ export function editMenu({ browser, actions, state, acc, onTab, facts, tabNow, r
   const openFind = (replace: boolean) => browser.openOverlay({ panel: replace ? 'findreplace' : 'find' })
   // Edit › Undo: the text of the field being typed in, else the last tab archived.
   const undo = async () => {
-    const focused = webContents.getFocusedWebContents()
+    const focused = focusedContents()
     const editing = focused
       ? await focused.executeJavaScript(EDITING_SCRIPT).catch((error: unknown) => {
           console.warn('[menu] cannot tell whether a text field has the focus:', error)

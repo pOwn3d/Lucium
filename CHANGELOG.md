@@ -82,6 +82,7 @@ The fixes of a full audit: the address bar, site permissions, scripts, imported 
 
 ### Fixed
 
+- **Edit › Undo**: on macOS, it could act on a hidden tab instead of the page on screen.
 - **Automatic archive**: a tab that holds something (text typed and not sent, sound, a call, a download, a page that asks to confirm leaving, a tab kept awake) is no longer closed, and the delay runs from the moment you left the tab, not from the moment you selected it.
 - **Waiting name**: a download is written under a waiting name (`.lcpart`) and takes its own once whole.
 - **Unasked downloads**: a second download that a site starts without a click asks first.

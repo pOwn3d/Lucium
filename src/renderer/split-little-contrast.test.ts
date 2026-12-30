@@ -270,7 +270,8 @@ describe('the mini window over a space: the table of its contrasts', () => {
     const white = littleCss.replace('.la-sq:focus-visible { outline: 2px solid var(--accent);', '.la-sq:focus-visible { outline: 2px solid var(--ligne);')
     expect(white).not.toBe(littleCss)
     expect(failures(table(littlePairs(white), littleContext(white))).some((line) => line.startsWith('mini window · their focus ring'))).toBe(true)
-  })
+    // Two whole tables measured again: close to two seconds on an idle machine.
+  }, 20_000)
 })
 
 // ---------- what belongs to no space: the header before one is known, the space picker, the tray, the window of a web application ----------

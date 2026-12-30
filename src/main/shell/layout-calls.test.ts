@@ -12,7 +12,7 @@ import { fakeBrowser, methodsOf } from './browser-fake.test-support'
 const platform = vi.hoisted(() => ({ given: [] as unknown[], answers: true, controls: true, overlays: [] as unknown[], popups: [] as unknown[], menu: null as unknown, menuBar: false, focused: null as unknown }))
 
 // The application menu is what the electron stand-in hands out (`Menu.getApplicationMenu`); everything else it is asked for is an empty object.
-vi.mock('electron', () => new Proxy({ Menu: { getApplicationMenu: () => platform.menu }, webContents: { getFocusedWebContents: () => platform.focused }, screen: { getCursorScreenPoint: () => ({ x: 0, y: 0 }) } } as Record<string, unknown>, { get: (target, name: string) => target[name] ?? {} }))
+vi.mock('electron', () => new Proxy({ Menu: { getApplicationMenu: () => platform.menu }, webContents: { getFocusedWebContents: () => platform.focused }, BrowserWindow: { getFocusedWindow: () => null }, screen: { getCursorScreenPoint: () => ({ x: 0, y: 0 }) } } as Record<string, unknown>, { get: (target, name: string) => target[name] ?? {} }))
 vi.mock('../platform', () => ({
   currentPlatform: () => ({
     facts: { controlsOverlay: platform.controls, drawnMenuBar: platform.menuBar },

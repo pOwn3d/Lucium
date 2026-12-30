@@ -223,10 +223,10 @@ describe('closing the palette (it has no title bar: its button and Escape ask th
   })
 
   it('gives the keyboard back to the window and the page that had it before the palette opened', () => {
-    const opener = { isDestroyed: () => false, focus: vi.fn() }
-    const page = { isDestroyed: () => false, focus: vi.fn() }
+    const page = { isDestroyed: () => false, isFocused: () => true, focus: vi.fn() }
+    const ui = { isDestroyed: () => false, isFocused: () => false }
+    const opener = { isDestroyed: () => false, focus: vi.fn(), webContents: ui, contentView: { children: [{ webContents: page, children: [] }] } }
     electron.focused.win = opener
-    electron.focused.contents = page
     const { share } = openShare()
     expect(opener.focus).not.toHaveBeenCalled()
     share.close()

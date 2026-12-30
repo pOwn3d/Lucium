@@ -10,7 +10,7 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSyn
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
-import { app, dialog, Menu, nativeImage, shell, webContents, type MenuItem } from 'electron'
+import { app, dialog, Menu, nativeImage, shell, type MenuItem } from 'electron'
 import { fakeApplications, TEST_BROWSERS } from './importers/app-bundles.test-support'
 import { COMMANDS } from '@shared/keybindings'
 import { littleForms } from '@shared/little-name'
@@ -19,6 +19,7 @@ import { PORTRAIT_CANVAS } from '@shared/portrait'
 import { usableSession } from '@shared/window-session'
 import { getImportService, ImportService, setImportService } from './importers/service'
 import { checkForUpdates, isRecordingTrace, recordTrace, restoreData } from './shell/menu-actions'
+import { focusedContents } from './shell/focused-contents'
 import { isDefaultBrowserNow } from './shell/default-browser'
 import { systemDefaultBrowserPorts } from './shell/default-browser-ports'
 import { recoverMissingProfiles } from './shell/recover-profiles'
@@ -360,10 +361,10 @@ export async function smokeIsoMenus({ browser, store, engine, history, win, over
     const editPage = (browser.pageFor(editId) as unknown as { webContents: Electron.WebContents } | undefined)?.webContents
     await waitFor(() => {
       browser.pageFor(editId)?.focus()
-      return webContents.getFocusedWebContents() === editPage
+      return focusedContents() === editPage
     })
     await sleep(200)
-    const typing = webContents.getFocusedWebContents()
+    const typing = focusedContents()
     const before = await field('ta')
     void typing?.insertText(' XYZ')
     await waitFor(async () => (await field('ta')) !== before)

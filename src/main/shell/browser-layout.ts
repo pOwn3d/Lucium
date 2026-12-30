@@ -3,7 +3,7 @@
 
 import { leavesToMiniWindow } from '@shared/call-window'
 import { isCardNotice } from '@shared/message-queue'
-import { Menu, webContents, screen, type BrowserWindow, type View } from 'electron'
+import { Menu, screen, type BrowserWindow, type View } from 'electron'
 import { FIND_REPLACE_PANEL, PANE_BAR_HEIGHT, PEEK_HEADER_HEIGHT, type OverlayRequest, SIDE_PANEL_HEADER_HEIGHT, WEB_PANEL_HEADER_HEIGHT } from '@shared/ipc'
 import type { SplitView } from '@shared/model'
 import { ZAP_PANEL } from '@shared/boost'
@@ -42,6 +42,7 @@ import { popupApplicationMenu, type PopupMenu } from './app-menu-popup'
 import { SIDEBAR_SLIDE_MS, SIDEBAR_SLIDE_STEP_MS, THEME_MAX_HEIGHT, THEME_WIDTH } from './browser-base'
 import { BrowserPages } from './browser-pages'
 import { FullscreenNotice } from './fullscreen-notice'
+import { focusedContents } from './focused-contents'
 import { scrollMemory } from '../scroll-memory-store'
 import { tabHistory } from '../tab-history-store'
 import { profileRecordsHistory } from '@shared/profiles'
@@ -645,7 +646,7 @@ export abstract class BrowserLayout extends BrowserPages {
     return popupApplicationMenu(Menu.getApplicationMenu() as PopupMenu<BrowserWindow> | null, this.win, at, {
       ...(asked.menu === undefined ? {} : { index: asked.menu }),
       ...(asked.short ? { short: true } : {}),
-      contents: webContents.getFocusedWebContents(),
+      contents: focusedContents(),
       ...(closed ? { closed } : {}),
       // A menu of the bar has submenus of submenus (MENUS.md § 3): the whole bar under ☰ goes one level further.
       // Opened from a title of the drawn bar with the keyboard: left without a choice (Escape), the interface takes it back, not the page.

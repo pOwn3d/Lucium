@@ -13,7 +13,7 @@ vi.mock('electron', () => {
   // What the modules around read of Electron at their loading is inert; the pointer is where the test puts it.
   const inert = (prop: string | symbol): boolean => typeof prop === 'symbol' || prop === 'then' || prop === '__esModule'
   const stub: unknown = new Proxy(function () {}, { get: (_t, prop) => (inert(prop) ? undefined : stub), apply: () => stub })
-  const target: Record<string, unknown> = { screen: { getCursorScreenPoint: () => ({ x: 350, y: 260 }) }, webContents: { getFocusedWebContents: () => null } }
+  const target: Record<string, unknown> = { screen: { getCursorScreenPoint: () => ({ x: 350, y: 260 }) }, BrowserWindow: { getFocusedWindow: () => null }, webContents: { getFocusedWebContents: () => null } }
   return new Proxy(target, { get: (t, prop: string) => (prop in t ? t[prop] : inert(prop) ? undefined : stub) })
 })
 vi.mock('./menu-icons', () => ({ menuIcon: () => null }))

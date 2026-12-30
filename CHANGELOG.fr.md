@@ -76,6 +76,7 @@ Les corrections d’un audit complet : la barre d’adresse, les autorisations d
 
 ### Corrections
 
+- **Édition › Annuler** : sur macOS, l’action pouvait viser un onglet masqué au lieu de la page affichée.
 - **Archivage automatique** : un onglet qui retient quelque chose (texte saisi et non envoyé, son, appel, téléchargement, page qui demande confirmation au départ, onglet gardé éveillé) n’est plus fermé, et le délai court depuis que vous avez quitté l’onglet, non depuis que vous l’avez sélectionné.
 - **Nom d’attente** : un téléchargement s’écrit sous un nom d’attente (`.lcpart`) et prend le sien une fois entier.
 - **Téléchargements non demandés** : le deuxième téléchargement qu’un site lance sans clic pose d’abord la question.

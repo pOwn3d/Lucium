@@ -3,7 +3,7 @@
 // passage mode sends the clicks of the view to the shared window (Accessibility, see window-share-native.ts). The frames stay in memory: nothing
 // is recorded, written to disk or sent. Built by default; LUCIUM_ANNOTATE=0 turns it off, from the sources or in a smoke run only (main/index.ts).
 
-import { BrowserWindow, app, desktopCapturer, globalShortcut, ipcMain, session, systemPreferences, webContents, type IpcMainEvent, type IpcMainInvokeEvent, type WebContents } from 'electron'
+import { BrowserWindow, app, desktopCapturer, globalShortcut, ipcMain, session, systemPreferences, type IpcMainEvent, type IpcMainInvokeEvent, type WebContents } from 'electron'
 import { guardOwnSession } from '../engine/session-hooks'
 import {
   WINDOW_SHARE_CHANNEL,
@@ -23,6 +23,7 @@ import { DEFAULT_BRUSH, isBrush, isEditCommand, type Brush, type DrawAction } fr
 import { pageShortcut } from '@shared/page-annotate'
 import { isPassClick, sourcePoint, type PassClick, type PassNote } from '@shared/window-share-pass'
 import { shortcutUncertainHere } from './shortcut-delivery'
+import { focusedContents } from './focused-contents'
 import type { NativeAccess } from './window-share-native'
 import { t } from '@shared/i18n'
 import { isFromSurface, sourceForView } from '@shared/surface-guard'
@@ -167,7 +168,7 @@ export class WindowShare {
       return
     }
     // The keyboard is given back to this window (and the page inside it) when the palette closes. Read before the new window takes it.
-    this.opener = { win: BrowserWindow.getFocusedWindow(), contents: webContents.getFocusedWebContents() }
+    this.opener = { win: BrowserWindow.getFocusedWindow(), contents: focusedContents() }
     const win = new BrowserWindow({
       // A popover of Lucium without a frame (design handoff § 14), tall enough for every section of it (renderer/window-share-command.html).
       ...paletteWindowOptions(640),
