@@ -193,7 +193,6 @@ final class BrowserModel {
          pageGuard makePageGuard: @escaping @MainActor (ScriptletTable) throws -> PageGuard? = { table in try PageGuard.load(table: table) },
          store: WKContentRuleListStore = .default(), downloadsDirectory: URL = DownloadsModel.defaultDirectory(),
          isPhone: Bool = UIDevice.current.userInterfaceIdiom == .phone, sidebarFile: URL? = nil) {
-        defer { NSLog("DIAGPAN init model=%p", unsafeBitCast(self, to: Int.self)) }
         self.isPhone = isPhone
         self.sidebarFile = sidebarFile
         sidebarPreference = Self.sidebarPreference(in: sidebarFile)
@@ -344,9 +343,7 @@ final class BrowserModel {
     func drawerEvent(_ event: EdgeDrawerEvent) {
         let open = EdgeDrawer.isOpen(after: event, wasOpen: drawerShown)
         guard open != drawerShown, !open || isPhone else { return }
-        NSLog("DIAGPAN set model=%p drawerShown=%d", unsafeBitCast(self, to: Int.self), open ? 1 : 0)
         drawerShown = open
-        NSLog("DIAGPAN stored %d", drawerShown ? 1 : 0)
     }
 
     // MARK: Spaces and tabs

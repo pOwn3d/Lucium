@@ -48,7 +48,6 @@ struct EdgeDrawerHost<Page: View>: View {
     private var settle: Animation? { reduceMotion ? nil : .snappy(duration: 0.3) }
 
     var body: some View {
-        let _ = NSLog("DIAGPAN host body model=%p drawerShown=%d drag=%f progress=%f", unsafeBitCast(model, to: Int.self), model.drawerShown ? 1 : 0, drag?.translation ?? -1, progress)
         ZStack(alignment: .leading) {
             page
                 // The page is not read while the sidebar is out: the sidebar is the modal group.
@@ -107,27 +106,24 @@ struct EdgeDrawerHost<Page: View>: View {
         DrawerPan(kind: .closing, rightToLeft: rightToLeft, began: begin, changed: { drag?.translation = $0 }, ended: finish, cancelled: cancel)
     }
 
-    private func begin() { NSLog("DIAGPAN begin model=%p", unsafeBitCast(model, to: Int.self)); drag = Drag(wasOpen: model.drawerShown, translation: 0) }
+    private func begin() { drag = Drag(wasOpen: model.drawerShown, translation: 0) }
 
     private func finish(translation: Double, velocity: Double) {
         let wasOpen = drag?.wasOpen ?? model.drawerShown
-        let open = EdgeDrawer.settlesOpen(wasOpen: wasOpen, translation: translation, velocity: velocity, width: width)
-        NSLog("DIAGPAN finish model=%p open=%d drag=%d", unsafeBitCast(model, to: Int.self), open ? 1 : 0, drag == nil ? 0 : 1)
-        let apply = {
-            if diagVariant == 3 { model.drawerEvent(open ? .pulledOpen : .pushedClosed) }
-            withAnimation(settle) {
-                drag = nil
-                if diagVariant != 3 { model.drawerEvent(open ? .pulledOpen : .pushedClosed) }
-            }
-        }
-        if diagVariant == 2 { Task { @MainActor in apply() } } else { apply() }
+        comeToRest(open: EdgeDrawer.settlesOpen(wasOpen: wasOpen, translation: translation, velocity: velocity, width: width))
     }
 
-    private func cancel() {
-        let wasOpen = drag?.wasOpen ?? model.drawerShown
-        withAnimation(settle) {
-            drag = nil
-            model.drawerEvent(wasOpen ? .pulledOpen : .pushedClosed)
+    private func cancel() { comeToRest(open: drag?.wasOpen ?? model.drawerShown) }
+
+    /// The end of a drag, applied one turn of the main actor later, never inside the recognizer's callback. There, SwiftUI draws the views again while the
+    /// model is still announcing the change (`willSet`): they read the old value and are not told a second time, so the sidebar stayed away after a full
+    /// drag, or the bar kept its button under it (seen on the iOS 26.5 simulator, about one drag in two).
+    private func comeToRest(open: Bool) {
+        Task {
+            withAnimation(settle) {
+                drag = nil
+                model.drawerEvent(open ? .pulledOpen : .pushedClosed)
+            }
         }
     }
 
@@ -156,7 +152,7 @@ struct DrawerPan: UIGestureRecognizerRepresentable {
         let recognizer: UIPanGestureRecognizer
         switch kind {
         case .fromEdge:
-            let edge = DiagEdgePan()
+            let edge = UIScreenEdgePanGestureRecognizer()
             edge.edges = rightToLeft ? .right : .left
             recognizer = edge
         case .closing:
@@ -164,21 +160,10 @@ struct DrawerPan: UIGestureRecognizerRepresentable {
         }
         recognizer.maximumNumberOfTouches = 1
         recognizer.delegate = context.coordinator
-        if diagVariant == 1 {
-            context.coordinator.owner = self
-            recognizer.addTarget(context.coordinator, action: #selector(Coordinator.diagPanned(_:)))
-        }
         return recognizer
     }
 
-    func updateUIGestureRecognizer(_ recognizer: UIPanGestureRecognizer, context: Context) { context.coordinator.owner = self }
-
     func handleUIGestureRecognizerAction(_ recognizer: UIPanGestureRecognizer, context: Context) {
-        if diagVariant != 1 { diagHandle(recognizer) }
-    }
-
-    func diagHandle(_ recognizer: UIPanGestureRecognizer) {
-        if kind == .fromEdge { NSLog("DIAGPAN action state=%d x=%f", recognizer.state.rawValue, recognizer.translation(in: recognizer.view).x) }
         let translation = EdgeDrawer.inward(Double(recognizer.translation(in: recognizer.view).x), rightToLeft: rightToLeft)
         switch recognizer.state {
         case .began:
@@ -196,8 +181,6 @@ struct DrawerPan: UIGestureRecognizerRepresentable {
     }
 
     final class Coordinator: NSObject, UIGestureRecognizerDelegate {
-        var owner: DrawerPan?
-        @objc func diagPanned(_ recognizer: UIPanGestureRecognizer) { owner?.diagHandle(recognizer) }
         let kind: Kind
         let rightToLeft: Bool
         init(kind: Kind, rightToLeft: Bool) { self.kind = kind; self.rightToLeft = rightToLeft }
@@ -219,22 +202,3 @@ struct DrawerPan: UIGestureRecognizerRepresentable {
         }
     }
 }
-
-/// Temporary diagnostic (to be reverted).
-final class DiagEdgePan: UIScreenEdgePanGestureRecognizer {
-    private func note(_ what: String, _ touches: Set<UITouch>) {
-        NSLog("DIAGPAN %@ x=%f t=%f state=%d view=%@", what, touches.first?.location(in: nil).x ?? -1, touches.first?.timestamp ?? 0, state.rawValue, String(describing: type(of: touches.first?.view)))
-    }
-    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) { super.touchesBegan(touches, with: event); note("began", touches) }
-    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) { super.touchesMoved(touches, with: event); note("moved", touches) }
-    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) { super.touchesEnded(touches, with: event); note("ended", touches) }
-    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) { super.touchesCancelled(touches, with: event); note("cancelled", touches) }
-    override func reset() { NSLog("DIAGPAN reset state=%d", state.rawValue); super.reset() }
-    override func canBePrevented(by other: UIGestureRecognizer) -> Bool {
-        let answer = super.canBePrevented(by: other)
-        if answer { NSLog("DIAGPAN can be prevented by %@ state=%d", String(describing: other), other.state.rawValue) }
-        return answer
-    }
-}
-
-let diagVariant = UserDefaults.standard.integer(forKey: "diagVariant")

@@ -42,11 +42,9 @@ final class EdgeDrawerUITests: XCTestCase {
         }
     }
 
-    /// The sidebar out, for the tests that are about what comes next. The simulator of a busy machine sometimes loses the first touch after a launch: the drag
-    /// is made a second time then. The tests of the drag itself make it once.
+    /// The sidebar out, for the tests that are about what comes next. The drag is made once: a drag that does not open it is a fault of the application.
     private func openTheSidebar(_ app: XCUIApplication, _ message: String = "the sidebar is out") {
         dragFromTheEdge(app, to: 300)
-        if !element(app, "edge-drawer").waitForExistence(timeout: 5) { dragFromTheEdge(app, to: 300) }
         XCTAssertTrue(element(app, "edge-drawer").waitForExistence(timeout: 5), message)
     }
 
@@ -121,10 +119,12 @@ final class EdgeDrawerUITests: XCTestCase {
         let app = launch()
         let opener = app.buttons["Show the sidebar"].firstMatch
         XCTAssertTrue(opener.waitForExistence(timeout: 3), "a person who cannot drag from the edge finds a button")
+        XCTAssertTrue(element(app, "bar-sidebar").exists, "that button is the bar's")
         openTheSidebar(app)
         let drawer = element(app, "edge-drawer")
         XCTAssertEqual(drawer.label, "Sidebar")
         XCTAssertTrue(waitForGone(opener), "the button is for the closed sidebar: with it out, the page is not read")
+        XCTAssertTrue(waitForGone(element(app, "bar-sidebar")), "nor is it there under another name")
     }
 
     func testTheSidebarIsInFrenchToo() {

@@ -55,15 +55,17 @@ struct BottomBar: View {
         )
     }
 
-    /// The sidebar button (card 664): the iPhone's only (the iPad has its own toggle).
+    /// The sidebar button (card 664): the iPhone's only (the iPad has its own toggle). The sidebar that is out covers it, so it is not drawn then and only
+    /// its room is kept: the `accessibilityHidden` of the page behind does not take it out of the accessibility tree.
     @ViewBuilder private var sidebarButton: some View {
         if EdgeDrawer.isAvailable(layout: .bottomBar, isPhone: model.isPhone) {
-            let _ = NSLog("DIAGPAN bar body model=%p drawerShown=%d", unsafeBitCast(model, to: Int.self), model.drawerShown ? 1 : 0)
-            if false { Color.clear.frame(width: 44, height: 44) } else {
-            barButton(.sidebar, label: model.drawerShown ? "sidebar.hide" : "sidebar.show", enabled: true) {
-                withAnimation(reduceMotion ? nil : .snappy(duration: 0.3)) { model.toggleDrawer() }
-            }
-            .accessibilityIdentifier("bar-sidebar")
+            if model.drawerShown {
+                Color.clear.frame(width: 44, height: 44).accessibilityHidden(true)
+            } else {
+                barButton(.sidebar, label: "sidebar.show", enabled: true) {
+                    withAnimation(reduceMotion ? nil : .snappy(duration: 0.3)) { model.toggleDrawer() }
+                }
+                .accessibilityIdentifier("bar-sidebar")
             }
         }
     }
