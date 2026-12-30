@@ -7,7 +7,9 @@
 .about-version { color: var(--text-3); font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .about-tagline .pref-label { color: var(--text-2); }
 .about-link { color: var(--s-text); }
-.about-detail { flex: none; margin-right: -8px; color: var(--text-3); font-size: 12px; white-space: nowrap; }
+/* The label comes first: the address only takes what the label leaves (basis 0), and is cut there. */
+.about-link .pref-label { flex: 0 1 auto; }
+.about-detail { flex: 1 1 0; min-width: 0; margin-right: -8px; overflow: hidden; text-align: right; text-overflow: ellipsis; white-space: nowrap; color: var(--text-3); font-size: 12px; }
 .about-link:hover .about-detail { color: var(--text-2); }
 .about-link:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: -2px; }
 
