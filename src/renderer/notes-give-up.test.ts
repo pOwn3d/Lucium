@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// A note given up with words in it that were not saved (Escape by reflex, « Annuler », leaving the panel) can be taken back for eight seconds (while the pointer or the focus is on the notice, it waits), as a
+// A note given up with words in it that were not saved (Escape by reflex, « Annuler », leaving the panel) can be taken back for ten seconds (while the pointer or the focus is on the notice, it waits), as a
 // deleted note can: it used to be gone at once, whatever had been typed. The panel is mounted for real; the rich text field is replaced by a plain
 // one (what it draws is note-editor-dom.test.ts's).
 
@@ -64,7 +64,7 @@ describe('a note given up while it holds words that were not saved', () => {
     expect(notice(container)).toBeNull()
   })
 
-  it('is kept as long as a notice with an action (eight seconds), no more', async () => {
+  it('is kept as long as a notice with an action (ten seconds), no more', async () => {
     const container = await panel()
     await edit(container, 'Un long texte tapé')
     escape(field(container)!)

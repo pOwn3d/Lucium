@@ -146,6 +146,15 @@ describe('ListPanel', () => {
     expect(rule('.lp-undo')).toContain('background: var(--inverse)')
   })
 
+  it('lets its header wrap when the title, the search and the action do not fit on one line', () => {
+    const rule = (selector: string): string => listPanelCss.split('\n').find((line) => line.startsWith(`${selector} {`)) ?? ''
+    expect(rule('.lp-head')).toContain('flex-wrap: wrap')
+    // A long title or counter takes a line of its own inside the heading, and stays beside the icon.
+    expect(rule('.lp-head h2')).not.toContain('nowrap')
+    expect(rule('.lp-head h2')).toContain('flex-wrap: wrap')
+    expect(rule('.lp-head h2')).toContain('max-width: calc(100% - 16px - var(--e-2))')
+  })
+
   it('names its filters as a group, and its rows with a main button each', () => {
     const markup = list({ filters: createElement('button', { className: 'tk-chip', 'aria-pressed': true }, 'Tout'), filtersLabel: 'Origine' }, createElement(ListGroup, { title: 'Hier', children: createElement(ListRow, { title: 'Page', onOpen: noop }) }))
     expect(markup).toContain('role="group" aria-label="Origine"')

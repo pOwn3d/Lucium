@@ -79,7 +79,7 @@ export interface ListPanelProps {
   doneLabel?: string
   /** "Terminé" and Escape. */
   onDone: () => void
-  /** The notice that takes the last deletion back, for eight seconds (`onHold`: the time stops while the pointer or the focus is on it). */
+  /** The notice that takes the last deletion back, for ten seconds (`onHold`: the time stops while the pointer or the focus is on it). */
   undo?: { message: string; onUndo: () => void; onHold?: (held: boolean) => void } | null
   children?: ReactNode
 }

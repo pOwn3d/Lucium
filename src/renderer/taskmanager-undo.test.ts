@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// The footer of the task manager offers « Annuler » after a tab was put to sleep: as long as every notice with an action (eight seconds), and not while
+// The footer of the task manager offers « Annuler » after a tab was put to sleep: as long as every notice with an action (ten seconds), and not while
 // the pointer or the focus is on it (it used to go after five, whatever the person was doing).
 
 import { act, createElement } from 'react'

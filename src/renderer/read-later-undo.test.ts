@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// « Lire plus tard », what a click cannot lose any more: a page deleted and the list emptied can be taken back for eight seconds (they wait while the pointer
+// « Lire plus tard », what a click cannot lose any more: a page deleted and the list emptied can be taken back for ten seconds (they wait while the pointer
 // or the focus is on the notice), as in the other lists (nothing else keeps a copy of this list); the second click of a double click on « Tout effacer » lands on « Annuler »; and with the
 // folders, the field of a new folder has a name and the order of the pages can be changed without a pointer.
 
@@ -111,7 +111,7 @@ describe('« Tout effacer »', () => {
     expect(holder.dispatched).toEqual([])
   })
 
-  it('empties the list once confirmed, and can be taken back for eight seconds', async () => {
+  it('empties the list once confirmed, and can be taken back for ten seconds', async () => {
     const container = panel(two)
     await click(button(container, 'clear'))
     await click(button(container, 'clear-confirm'))

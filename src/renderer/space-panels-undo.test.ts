@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// « Gérer les espaces »: the notice that follows « Mettre de côté » offers « Rouvrir » as long as every notice with an action (eight seconds), and waits
+// « Gérer les espaces »: the notice that follows « Mettre de côté » offers « Rouvrir » as long as every notice with an action (ten seconds), and waits
 // while the pointer or the focus is on it, as the notice of a deletion does.
 
 import { act, createElement, StrictMode } from 'react'

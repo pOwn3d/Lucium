@@ -167,7 +167,7 @@ export function SpaceCustomize({ spaceId, focus = 'name', openedAs }: { spaceId:
     void act.dispatch({ type: 'space/aside', id: space.id })
     act.closeOverlay()
   }
-  // The one way a space is deleted: « Gérer les espaces » takes it away with « Annuler » for eight seconds.
+  // The one way a space is deleted: « Gérer les espaces » takes it away with « Annuler » for ten seconds.
   const remove = () => act.openOverlay({ panel: 'spaces', remove: space.id })
   const createProfile = () => {
     const plan = planProfileCreation(state, newProfile, [space.id])
