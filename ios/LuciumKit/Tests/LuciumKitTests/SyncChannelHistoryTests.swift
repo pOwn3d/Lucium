@@ -24,7 +24,8 @@ struct SyncChannelHistoryTests {
             }
         }
         #expect(read == count)
-        #expect(took < .seconds(10), "took \(took)")
+        // Wide on purpose: a slow CI machine needed 10.7 s for the linear reading (1.5 s on a developer Mac). A channel that keeps every message again takes minutes.
+        #expect(took < .seconds(30), "took \(took)")
     }
 
     @Test func theRulesOfOrderStillHoldWhenAKindCameManyTimes() async throws {
