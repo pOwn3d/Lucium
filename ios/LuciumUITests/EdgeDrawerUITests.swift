@@ -181,6 +181,18 @@ final class EdgeDrawerUITests: XCTestCase {
         }
     }
 
+    private func timed(_ app: XCUIApplication, _ element: XCUIElement, _ what: String) -> Bool {
+        let start = Date()
+        let soon = element.waitForExistence(timeout: 3)
+        if !soon {
+            print("DIAG late \(what) after \(Date().timeIntervalSince(start))")
+            for line in app.debugDescription.split(separator: "\n") { print("DIAG tree \(line)") }
+        }
+        let found = soon || element.waitForExistence(timeout: patience - 3)
+        print("DIAG \(what): \(found) in \(Date().timeIntervalSince(start))")
+        return found
+    }
+
     /// The ready themes in the form of a space, as the simulator draws them: the form, then a ready theme picked, saved, and found again when the form is
     /// opened a second time. Pictures are attached to the result (and written to `LUCIUM_UI_SHOTS` when it is set).
     func testPicturesOfTheReadyThemesAndTheChoiceIsKept() {
@@ -188,22 +200,23 @@ final class EdgeDrawerUITests: XCTestCase {
                                                                 ("fr", "Réglages", "Espaces et profils", "Modifier", "Enregistrer", "Dracula")] {
             let app = launch(language: language)
             let gear = app.buttons[settings].firstMatch
-            XCTAssertTrue(gear.waitForExistence(timeout: patience), "\(language): the gear of the bottom bar")
+            XCTAssertTrue(timed(app, gear, "\(language): the gear of the bottom bar"), "\(language): the gear of the bottom bar")
             gear.tap()
             let row = app.staticTexts[spaces].firstMatch
-            XCTAssertTrue(row.waitForExistence(timeout: patience), "\(language): the settings list has the spaces row")
+            XCTAssertTrue(timed(app, row, "\(language): the settings list has the spaces row"), "\(language): the settings list has the spaces row")
             row.tap()
             for round in 1...2 {
+                print("DIAG round \(round)")
                 let space = app.buttons.matching(NSPredicate(format: "label CONTAINS 'tab' OR label CONTAINS 'onglet'")).firstMatch
-                XCTAssertTrue(space.waitForExistence(timeout: patience), "\(language): a space in the list")
+                XCTAssertTrue(timed(app, space, "\(language): a space in the list"), "\(language): a space in the list")
                 space.swipeLeft()
                 let editButton = app.buttons[edit].firstMatch
-                XCTAssertTrue(editButton.waitForExistence(timeout: patience), "\(language): the swipe offers Edit")
+                XCTAssertTrue(timed(app, editButton, "\(language): the swipe offers Edit"), "\(language): the swipe offers Edit")
                 editButton.tap()
                 let swatch = app.buttons[theme].firstMatch
                 var scrolls = 0
                 while !swatch.isHittable && scrolls < 6 { app.swipeUp(); scrolls += 1 }
-                XCTAssertTrue(swatch.waitForExistence(timeout: patience), "\(language): the form offers \(theme)")
+                XCTAssertTrue(timed(app, swatch, "\(language): the form offers \(theme)"), "\(language): the form offers \(theme)")
                 if round == 1 {
                     attach(app, "ready-themes-\(language)")
                     swatch.tap()
@@ -216,5 +229,27 @@ final class EdgeDrawerUITests: XCTestCase {
             }
             app.terminate()
         }
+    }
+
+    /// Temporary: the way to the list of the spaces, again and again. What is late after three seconds is described, then given its time.
+    func testZZTheWayToTheSpaces() {
+        var lost = 0
+        for turn in 1...90 {
+            let (language, settings, spaces) = turn % 3 == 0 ? ("fr", "Réglages", "Espaces et profils") : ("en", "Settings", "Spaces and profiles")
+            let start = Date()
+            let app = launch(language: language)
+            let gear = app.buttons[settings].firstMatch
+            _ = timed(app, gear, "gear")
+            gear.tap()
+            let row = app.staticTexts[spaces].firstMatch
+            _ = timed(app, row, "row")
+            print("DIAG row frame \(row.frame)")
+            row.tap()
+            let space = app.buttons.matching(NSPredicate(format: "label CONTAINS 'tab' OR label CONTAINS 'onglet'")).firstMatch
+            if !timed(app, space, "space") { lost += 1; print("DIAG LOST turn \(turn)") }
+            print("DIAG turn \(turn) ends at \(Date().timeIntervalSince(start))")
+            app.terminate()
+        }
+        XCTAssertEqual(lost, 0)
     }
 }
