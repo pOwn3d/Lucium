@@ -30,7 +30,8 @@ import XCTest
         XCTAssertTrue(app.buttons["Actions sur la page"].firstMatch.waitForExistence(timeout: 30))
         let gear = app.buttons["Réglages"].firstMatch
         // The iPad keeps the gear at the foot of its sidebar, which is put away while the screen is upright unless a person left it out.
-        if UIDevice.current.userInterfaceIdiom == .pad && !gear.exists { app.buttons["Afficher la barre latérale"].firstMatch.tap() }
+        let opensSidebar = UIDevice.current.userInterfaceIdiom == .pad && !gear.exists
+        if opensSidebar { app.buttons["Afficher la barre latérale"].firstMatch.tap() }
         XCTAssertTrue(gear.waitForExistence(timeout: 30))
         gear.tap()
         XCTAssertTrue(app.navigationBars["Réglages"].waitForExistence(timeout: 5))
@@ -40,6 +41,12 @@ import XCTest
             // The heading « Navigation » measures 4.7:1 on a picture of the simulator, and the audit reported it all the same with an ink at 8:1;
             // it also reports one contrast with no element to name. Every ink of this screen measures 4.5:1 and more.
             (issue.auditType == .dynamicType && label == "Terminé") || (issue.auditType == .contrast && (label == nil || label == "Navigation"))
+        }
+        // The choice is kept on the device: put the sidebar away again, or the tests that follow find the page under it.
+        if opensSidebar {
+            app.buttons["Terminé"].firstMatch.tap()
+            app.buttons["Masquer la barre latérale"].firstMatch.tap()
+            XCTAssertTrue(app.buttons["Afficher la barre latérale"].firstMatch.waitForExistence(timeout: 10))
         }
     }
 

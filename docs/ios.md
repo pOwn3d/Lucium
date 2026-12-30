@@ -1372,7 +1372,7 @@ Un module `src/main/sync/` (écoute TLS, appairage, fusion), une page de Réglag
 
 La règle « élément non nommé » (les deux écrans) est la plus large : un vrai défaut de contraste sur un élément sans nom y passerait. Les émojis des espaces ne sont plus écartés : la pastille les **dessine** (`Canvas` dans `SpacePastille`) au lieu de les poser comme un texte. Sur l'iPad, l'audit jugeait ce texte « coupé » sans nommer d'élément (carte LUC-1141, trouvé en retirant les vues une à une sur la CI).
 
-Sur l'iPad tenu droit, le bouton des Réglages est au pied de la barre latérale, qui est rangée : l'essai l'ouvre d'abord. **Non vérifié** : VoiceOver et un vrai appareil.
+Sur l'iPad tenu droit, le bouton des Réglages est au pied de la barre latérale, qui est rangée : l'essai l'ouvre d'abord, puis la range (le choix est mémorisé et les essais suivants partiraient avec la barre ouverte). **Non vérifié** : VoiceOver et un vrai appareil.
 
 ## 15. Décisions du chef de projet (17 novembre 2026)
 
