@@ -14,7 +14,7 @@ import { PAGE_ANNOTATE_WORLD, pageLayerCall, type PageLayerConfig } from '@share
 import type { Page } from './engine/types'
 import { notifyAnnotateRequest } from './shell/page-annotate'
 import type { SmokeContext } from './smoke'
-import { noteCheck, recorderOf, reportFact, waiterOf, primaryModifier } from './smoke-kit'
+import { clickThatCloses, noteCheck, recorderOf, reportFact, waiterOf, primaryModifier } from './smoke-kit'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
 
@@ -382,10 +382,12 @@ export async function smokeAnnotate(ctx: SmokeContext, check: Check): Promise<vo
       await bar.webContents.executeJavaScript(`document.getElementById('page-annotate-grip').click()`)
       const optionsOf = () => BrowserWindow.getAllWindows().find((window) => window.webContents.getURL().includes('view=options'))
       await waitFor(async () => Boolean(await optionsOf()?.webContents.executeJavaScript(`document.querySelectorAll('button.page-annotate-item').length > 2`)), 4000)
-      await optionsOf()?.webContents.executeJavaScript(`document.querySelectorAll('button.page-annotate-item')[2].click()`)
+      const optionsClicked = optionsOf()
+      if (optionsClicked) await clickThatCloses(optionsClicked.webContents, `document.querySelectorAll('button.page-annotate-item')[2]`)
       const menuOf = () => BrowserWindow.getAllWindows().find((window) => window.webContents.getURL().includes('view=timer'))
       check('annotate session: the options of the grip open the menu of the delays', await waitFor(async () => (await menuOf()?.webContents.executeJavaScript(`document.querySelectorAll('button.page-annotate-item').length`)) === 6, 4000))
-      await menuOf()?.webContents.executeJavaScript(`document.querySelectorAll('button.page-annotate-item')[2].click()`)
+      const menuClicked = menuOf()
+      if (menuClicked) await clickThatCloses(menuClicked.webContents, `document.querySelectorAll('button.page-annotate-item')[2]`)
       check(
         'annotate session: a delay chosen in the menu goes, in the settings and in the layer',
         await waitFor(async () => store.get().settings.annotateAutoClear && store.get().settings.annotateAutoClearSeconds === 5 && (await inLayer<number>(wc, `window.__luciumAnnotate.autoClear`)) === 5000, 4000),
