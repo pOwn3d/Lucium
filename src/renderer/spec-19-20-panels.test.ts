@@ -82,4 +82,11 @@ describe('the search field of a header (SPEC § 20.5)', () => {
     expect(rule(source('./ui/ui.css'), '.lu-search')).toMatch(/min-width: 220px/)
     expect(rule(source('./templates/list-panel.css'), '.lp-head .tk-search')).toMatch(/min-width: 220px/)
   })
+  it('is not narrowed again by the sheet of the file library', () => {
+    const rules = [...source('./file-library.css').matchAll(/([^{}]*\.tk-search[^{}]*)\{([^}]*)\}/g)]
+    const narrower = rules.flatMap(([, selector, body]) => [...body!.matchAll(/min-width:\s*([^;}]+)/g)]
+      .filter(([, value]) => !(parseFloat(value!) >= 220 && value!.trim().endsWith('px')))
+      .map(([declaration]) => `${selector!.trim()} { ${declaration} }`))
+    expect(narrower).toEqual([])
+  })
 })
