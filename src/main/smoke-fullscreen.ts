@@ -83,12 +83,18 @@ export async function smokeFullscreen({ browser, store, win }: SmokeContext, che
     }
   }
 
-  try {
+  /** Opens the page of the test in a new tab, in place of the one before. */
+  const openPage = async (): Promise<WebContents | undefined> => {
+    if (tabId !== null) browser.dispatch({ type: 'tab/close', id: tabId })
     browser.dispatch({ type: 'tab/open', url: `http://${host}/` })
-    const tab = store.get().tabs.at(-1)!
-    tabId = tab.id
-    await waitFor(() => browser.snapshot().runtime.tabs[tab.id]?.loading === false && wcOf(tab.id)?.getURL().startsWith(`http://${host}`) === true)
-    const wc = wcOf(tab.id)
+    const { id } = store.get().tabs.at(-1)!
+    tabId = id
+    await waitFor(() => browser.snapshot().runtime.tabs[id]?.loading === false && wcOf(id)?.getURL().startsWith(`http://${host}`) === true)
+    return wcOf(id)
+  }
+
+  try {
+    const wc = await openPage()
     if (!wc) return check('fullscreen: the page of the test opened', false, JSON.stringify(store.get().tabs.map((item) => item.url)))
 
     // ---- a page takes the window: the notice is over it ----
@@ -148,7 +154,12 @@ export async function smokeFullscreen({ browser, store, win }: SmokeContext, che
 
     // ---- a box of the system on the window (a question, a save box: a sheet on macOS) ----
     await waitFor(() => !win.isFullScreen(), 5000)
-    if (process.platform === 'darwin') await askedUnderBox(wc)
+    if (process.platform === 'darwin') {
+      // A page of its own: the one above, asked to leave while the window was still moving, can go on saying it is in full screen (`leaving` in the detail above).
+      const fresh = await openPage()
+      if (fresh) await askedUnderBox(fresh)
+      else check('fullscreen: the page of the box opened', false, JSON.stringify(store.get().tabs.map((item) => item.url)))
+    }
   } finally {
     // The next suites start from a window that is not in full screen.
     const wc = tabId !== null ? wcOf(tabId) : undefined
