@@ -180,7 +180,9 @@ struct AddressLabel: View {
                 IconView(.alert, size: 15).foregroundStyle(Color.danger)
                 if words { Text("bar.insecure").foregroundStyle(Color.danger).fixedSize() }
             }
-            if model.host.isEmpty {
+            if model.host.isEmpty, UserDefaults.standard.string(forKey: "diag") == "hint" {
+                Color.clear.frame(width: 10, height: 10)
+            } else if model.host.isEmpty {
                 // The whole hint when the pill has the room for it, one word otherwise: never cut in the middle. VoiceOver reads the whole one
                 // (the label of the button).
                 ViewThatFits(in: .horizontal) {
