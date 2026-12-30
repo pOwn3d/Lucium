@@ -62,6 +62,8 @@ struct BottomBar: View {
                 withAnimation(reduceMotion ? nil : .snappy(duration: 0.3)) { model.toggleDrawer() }
             }
             .accessibilityIdentifier("bar-sidebar")
+            .opacity(model.drawerShown ? 0 : 1)
+            .accessibilityHidden(model.drawerShown)
         }
     }
 

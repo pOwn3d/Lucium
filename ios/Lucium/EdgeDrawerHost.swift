@@ -150,7 +150,7 @@ struct DrawerPan: UIGestureRecognizerRepresentable {
         let recognizer: UIPanGestureRecognizer
         switch kind {
         case .fromEdge:
-            let edge = UIScreenEdgePanGestureRecognizer()
+            let edge = DiagEdgePan()
             edge.edges = rightToLeft ? .right : .left
             recognizer = edge
         case .closing:
@@ -162,6 +162,7 @@ struct DrawerPan: UIGestureRecognizerRepresentable {
     }
 
     func handleUIGestureRecognizerAction(_ recognizer: UIPanGestureRecognizer, context: Context) {
+        if kind == .fromEdge { NSLog("DIAGPAN action state=%d x=%f", recognizer.state.rawValue, recognizer.translation(in: recognizer.view).x) }
         let translation = EdgeDrawer.inward(Double(recognizer.translation(in: recognizer.view).x), rightToLeft: rightToLeft)
         switch recognizer.state {
         case .began:
@@ -198,5 +199,22 @@ struct DrawerPan: UIGestureRecognizerRepresentable {
             }
             return true
         }
+    }
+}
+
+/// Temporary diagnostic (to be reverted).
+final class DiagEdgePan: UIScreenEdgePanGestureRecognizer {
+    private func note(_ what: String, _ touches: Set<UITouch>) {
+        NSLog("DIAGPAN %@ x=%f t=%f state=%d view=%@", what, touches.first?.location(in: nil).x ?? -1, touches.first?.timestamp ?? 0, state.rawValue, String(describing: type(of: touches.first?.view)))
+    }
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) { super.touchesBegan(touches, with: event); note("began", touches) }
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) { super.touchesMoved(touches, with: event); note("moved", touches) }
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) { super.touchesEnded(touches, with: event); note("ended", touches) }
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) { super.touchesCancelled(touches, with: event); note("cancelled", touches) }
+    override func reset() { NSLog("DIAGPAN reset state=%d", state.rawValue); super.reset() }
+    override func canBePrevented(by other: UIGestureRecognizer) -> Bool {
+        let answer = super.canBePrevented(by: other)
+        if answer { NSLog("DIAGPAN can be prevented by %@ state=%d", String(describing: other), other.state.rawValue) }
+        return answer
     }
 }
