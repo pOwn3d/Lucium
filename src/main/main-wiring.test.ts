@@ -2,6 +2,7 @@
 // its own, and what it registered or did is read from the stand-in. The pieces it calls are tested where they live (rejection-log.test.ts, runtime.test.ts,
 // shell/surface-load.test.ts, shell/appearance.test.ts…); this file is what joins them in the order main() puts them.
 
+import { EventEmitter } from 'node:events'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -952,5 +953,17 @@ describe('the error journal of the disk (error-journal.ts)', { timeout: 30_000 }
     const before = readFileSync(file, 'utf8')
     console.error('[sync] x')
     expect(readFileSync(file, 'utf8')).toBe(before)
+  })
+})
+
+describe('the boxes of the system that hang on a window', () => {
+  it('are known for a window made after the start: a page of it that asks for full screen waits for them', async () => {
+    const main = await run()
+    const { hasSheet } = await import('./engine/window-sheets')
+    const window = new EventEmitter()
+    for (const listener of main.listeners('browser-window-created')) listener({}, window)
+    expect(hasSheet(window)).toBe(false)
+    window.emit('sheet-begin')
+    expect(hasSheet(window)).toBe(true)
   })
 })

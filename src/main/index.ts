@@ -8,6 +8,7 @@ import * as electronModule from 'electron'
 import { app, BrowserWindow, clipboard, dialog, nativeTheme, powerMonitor, protocol, safeStorage, screen, shell, systemPreferences, WebContentsView, type WebContents, type WebPreferences } from 'electron'
 import { sweepStaleCopiesSoon } from './importers/sqlite'
 import { ElectronEngine } from './engine/electron-engine'
+import { watchSheets } from './engine/window-sheets'
 import { setInternalPagesHome } from './engine/internal-pages'
 import { appRoots } from './shell/surface-guard'
 import { componentsOf, installWidevine } from './engine/widevine'
@@ -362,6 +363,8 @@ async function main(): Promise<void> {
   })
   // Before `ready`: the network service starts with it, and takes the name its own requests (Widevine's update on the DRM build) go by.
   ElectronEngine.presentSystemRequestsAsChrome()
+  // Before the first window is made: a page that asks for full screen waits for the boxes that hang on its window.
+  watchSheets(app)
   await app.whenReady()
   // Before the first window is made: its page keeps the application's own name.
   ElectronEngine.keepApplicationAgentInDefaultSession()
