@@ -138,6 +138,15 @@ export async function answerWithin<T>(pending: Promise<T>, timeoutMs: number): P
 }
 
 /**
+ * Clicks an element of a window that the click closes (a popover that goes with the choice made in it); `element` is the expression that finds it there.
+ * The script answers first and clicks after: clicked at once, the window can be gone before the answer is on its way back, and the call is rejected
+ * ("Render frame was disposed"), which ends the suite.
+ */
+export function clickThatCloses(contents: { executeJavaScript(script: string): Promise<unknown> }, element: string): Promise<unknown> {
+  return contents.executeJavaScript(`((target) => { if (!target) throw new Error('nothing to click'); setTimeout(() => target.click(), 0); return 0 })(${element})`)
+}
+
+/**
  * A script for a page of the interface that unfolds every folded section of the site panel (the site control center keeps its sections folded until a
  * person opens one, and the rows the checks look for are inside them). Answers how many sections the panel has.
  */

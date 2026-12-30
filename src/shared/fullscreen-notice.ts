@@ -7,7 +7,7 @@ import { t } from './i18n'
 import { toolbarAddress } from './toolbar'
 
 /**
- * How long the notice stays from the moment the page took the window. It covers the animation of macOS into full screen and leaves the time to
+ * How long the notice stays once it is on screen. It covers the animation of macOS into full screen and leaves the time to
  * read two short lines; it goes by itself, so that it does not stay over a video.
  */
 export const FULLSCREEN_NOTICE_MS = 5000

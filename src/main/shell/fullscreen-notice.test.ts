@@ -14,8 +14,8 @@ interface FakeContents {
 }
 
 const made = vi.hoisted(() => [] as Array<{ webContents: FakeContents; bounds: unknown }>)
-/** What the next page of a notice does when it loads: fail with this error (null: it loads). */
-const nextLoad = vi.hoisted(() => ({ error: null as Error | null }))
+/** What the next page of a notice does when it loads: wait for `wait`, then fail with `error` (null: it loads). */
+const nextLoad = vi.hoisted(() => ({ error: null as Error | null, wait: null as Promise<void> | null }))
 vi.mock('electron', () => {
   class FakeView {
     bounds: unknown = null
@@ -27,6 +27,7 @@ vi.mock('electron', () => {
         focused: 0,
         measure: async () => [300, 44],
         load: async () => {
+          await nextLoad.wait
           if (nextLoad.error) throw nextLoad.error
         },
         setWindowOpenHandler: () => undefined,
@@ -118,6 +119,7 @@ const settle = async (): Promise<void> => {
 beforeEach(() => {
   made.length = 0
   nextLoad.error = null
+  nextLoad.wait = null
   vi.useFakeTimers()
 })
 
@@ -274,6 +276,36 @@ describe('the notice over a page that takes the window in full screen', () => {
     expect(warn).toHaveBeenCalledWith('[fullscreen] the notice over a page in full screen could not be drawn: its page measured "not a size"')
     expect(made[0]!.webContents.closed).toBe(true)
     expect(follow('a')).toBeNull()
+  })
+
+  it('keeps its whole time for a page that is slow to load: the time starts once it is on screen', async () => {
+    const { follow, advance } = setup()
+    // The page of a notice has a process of its own to start: a loaded machine can take longer than the time of the notice.
+    let loaded: () => void = () => undefined
+    nextLoad.wait = new Promise<void>((resolve) => (loaded = resolve))
+    follow('a')
+    advance(FULLSCREEN_NOTICE_MS + 1_000)
+    expect(follow('a')).toBeNull()
+    loaded()
+    await settle()
+    expect(follow('a')?.view).toBe(made[0])
+    advance(FULLSCREEN_NOTICE_MS - 1)
+    expect(follow('a')).not.toBeNull()
+    advance(1)
+    expect(follow('a')).toBeNull()
+  })
+
+  it('goes when its timer fires, though the clock still reads a millisecond short of its time', async () => {
+    let now = 1_000
+    const window = fakeWindow()
+    const notice = new FullscreenNotice(window.win as never, () => void notice.follow('a', 'https://video.example/watch', CONTENT), () => now)
+    notice.follow('a', 'https://video.example/watch', CONTENT)
+    await settle()
+    // A timer of Node can fire before Date.now() has gone the whole way, and nothing else lays the window out again.
+    now += FULLSCREEN_NOTICE_MS - 1
+    vi.advanceTimersByTime(FULLSCREEN_NOTICE_MS)
+    expect(made[0]!.webContents.closed).toBe(true)
+    expect(notice.current()).toBeNull()
   })
 
   it('closes its page with the window', async () => {

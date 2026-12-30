@@ -18,6 +18,11 @@ const waitFor = waiterOf(10_000, 80)
 
 /** The longest the page is given to leave full screen: `exitFullscreen()` settles in well under a second where the window follows. */
 const LEAVE_WITHIN_MS = 8000
+/**
+ * The longest the notice is waited for. Its page has a process of its own to start, and its time runs from the moment it is drawn
+ * (shell/fullscreen-notice.ts): a loaded machine draws it late, never not at all.
+ */
+const NOTICE_WITHIN_MS = 10_000
 /** What `leave` answers when the page did not settle in time (the checks that follow say what was seen). */
 const NO_ANSWER = 'exitFullscreen() did not settle in time'
 
@@ -59,8 +64,8 @@ export async function smokeFullscreen({ browser, store, win }: SmokeContext, che
     // ---- a page takes the window: the notice is over it ----
     const entered = await enter(wc)
     check('fullscreen: the page takes the window in full screen after a gesture', entered === true && (await waitFor(() => pageInFullScreen(wc))), String(entered))
-    const enteredAt = Date.now()
-    check('fullscreen: a notice is drawn when a page takes the window', await waitFor(() => browser.fullscreenNoticeForTest() !== null, 5000))
+    check('fullscreen: a notice is drawn when a page takes the window', await waitFor(() => browser.fullscreenNoticeForTest() !== null, NOTICE_WITHIN_MS))
+    const drawnAt = Date.now()
     const view = browser.fullscreenNoticeForTest()
     if (view) {
       // The page of the notice, kept: once it is closed the view no longer gives it (`view.webContents` is undefined), and its end is read on it.
@@ -83,7 +88,7 @@ export async function smokeFullscreen({ browser, store, win }: SmokeContext, che
       const inFullScreen = await waitFor(() => win.isFullScreen() && placed(), 3000)
       check('fullscreen: the notice sits centred at the top of the window, inside it, once the window is in full screen', inFullScreen, JSON.stringify({ bounds: view.getBounds(), content: win.getContentBounds(), fullScreen: win.isFullScreen() }))
       // ---- it goes by itself ----
-      const left = Math.max(0, enteredAt + FULLSCREEN_NOTICE_MS - Date.now())
+      const left = Math.max(0, drawnAt + FULLSCREEN_NOTICE_MS - Date.now())
       check('fullscreen: the notice is still there before its time is over', left < 300 || browser.fullscreenNoticeForTest() === view, `${left} ms left`)
       // The page of the notice is closed after its view is taken away, not in the same turn: both are waited for, as for the second notice below.
       const gone = await waitFor(() => browser.fullscreenNoticeForTest() === null && !win.contentView.children.includes(view) && noticePage.isDestroyed(), left + 3000)
@@ -101,7 +106,7 @@ export async function smokeFullscreen({ browser, store, win }: SmokeContext, che
 
     // ---- taken again: announced again, and gone at once when the page leaves ----
     const again = await enter(wc)
-    check('fullscreen: a page that takes the window again is announced again', again === true && (await waitFor(() => browser.fullscreenNoticeForTest() !== null, 5000)), String(again))
+    check('fullscreen: a page that takes the window again is announced again', again === true && (await waitFor(() => browser.fullscreenNoticeForTest() !== null, NOTICE_WITHIN_MS)), String(again))
     const secondPage = browser.fullscreenNoticeForTest()?.webContents
     // The window is still moving into full screen (macOS animates it for about a second, longer on a slow machine). A page that asks to leave in the middle of that
     // gets no answer from exitFullscreen(): measured on a runner, 437 ms after the page took the window, the window came into full screen a second later and left
