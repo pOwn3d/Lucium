@@ -17,6 +17,7 @@ import { extensionOfUrl } from './tab-capture'
 import type { HardwareChoice } from './web-hardware'
 import { pickerMenu, type HardwareGrantRow } from '@shared/web-hardware'
 import type { PermissionPolicy } from './types'
+import { onceWithoutSheet } from './window-sheets'
 import { t } from '@shared/i18n'
 import { SHARE_THUMBNAIL_SIZE, shareSiteOf, sharePickerKind } from '@shared/display-media'
 import type { ShareAnswer } from './port-page-events'
@@ -79,7 +80,11 @@ export abstract class ElectronEnginePermissions extends ElectronEngineProfile {
       // Never `wc.opener`, whose origin is where the opener is now, not who wrote the window. A blank frame has no origin told here: it is refused.
       const inherited = ('securityOrigin' in details && typeof details.securityOrigin === 'string' ? details.securityOrigin : undefined) ?? (details.isMainFrame ? wc?.mainFrame?.origin : undefined)
       const route = routePermission(permission, details.requestingUrl, manifestPermissionsOf, inherited)
-      if (route.kind === 'grant') return callback(true)
+      if (route.kind === 'grant') {
+        // Granted, but not while a box of the system hangs on the window: macOS would leave the window as it is and the page stuck (window-sheets.ts).
+        const window = permission === 'fullscreen' && wc ? BrowserWindow.fromWebContents(wc) : null
+        return window ? onceWithoutSheet(window, callback) : callback(true)
+      }
       // Refused without a question, and not without a trace: a site that waits for an answer it never gets is found in the log.
       if (route.kind === 'deny' && route.notOffered) console.warn(`[engine] refused "${permission}" without a question: no page is offered it`)
       // A device is chosen in the list of the hardware service (the select-* events), never granted by a generic question.

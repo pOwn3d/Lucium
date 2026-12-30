@@ -3,6 +3,7 @@
 // shared only when the setting allows it and a click explains it; and nothing is granted while no window answers. The same mark stops a download.
 // The rules alone are in shared/permissions.test.ts and share-gesture.test.ts; before this file only engine checks ran these lines.
 
+import { EventEmitter } from 'node:events'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { frenchSpaces } from '@shared/french-typography'
 import type { PermissionPolicy } from './types'
@@ -20,6 +21,7 @@ const { ElectronEngine } = await import('./electron-engine')
 const { isAuthContents, markHiddenContents } = await import('./web-auth')
 const { TabAnswers } = await import('./tab-answers')
 const { displayGrants } = await import('./display-grant')
+const { watchSheets } = await import('./window-sheets')
 const methods = ElectronEngine.prototype as unknown as Record<string, (this: unknown, ...args: unknown[]) => unknown>
 
 const SITE = 'https://site.example'
@@ -190,6 +192,26 @@ describe('a permission asked by a tab', () => {
     const policy = { ...shellPolicy(), ask: vi.fn(async () => Promise.reject(new Error('the panel is gone'))) }
     expect(await installed({ policy }).request(tab, 'geolocation')).toBe(false)
     expect(error).toHaveBeenCalledWith(expect.stringContaining('permission prompt failed'), expect.any(Error))
+  })
+})
+
+describe('full screen asked while a box of the system hangs on the window', () => {
+  it('is granted once the box is closed: macOS takes no window with a sheet into full screen, and the page would be stuck in it', async () => {
+    const app = new EventEmitter()
+    watchSheets(app as never)
+    const window = new EventEmitter()
+    app.emit('browser-window-created', {}, window)
+    const world = installed()
+    const page = { ...tab, window }
+    window.emit('sheet-begin')
+    const answered = vi.fn()
+    const asked = world.request(page, 'fullscreen').then(answered)
+    // Only the full screen waits: what does not move the window is granted meanwhile.
+    expect(await world.request(page, 'pointerLock')).toBe(true)
+    expect(answered).not.toHaveBeenCalled()
+    window.emit('sheet-end')
+    await asked
+    expect(answered).toHaveBeenCalledWith(true)
   })
 })
 
