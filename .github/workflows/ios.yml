@@ -35,7 +35,7 @@ on:
 permissions: {}
 
 concurrency:
-  group: ios-repeat-${{ github.run_id }}
+  group: ios-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -86,12 +86,6 @@ jobs:
           unzip -q "$dir/xcodegen.zip" -d "$RUNNER_TEMP/xcodegen-tool"
           echo "$RUNNER_TEMP/xcodegen-tool/xcodegen/bin" >> "$GITHUB_PATH"
           "$RUNNER_TEMP/xcodegen-tool/xcodegen/bin/xcodegen" --version
-      - name: Repeat the closing drag (temporary)
-        run: |
-          set -uo pipefail
-          cd ios && xcodegen generate
-          udid="$(xcrun simctl create repeat com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro com.apple.CoreSimulator.SimRuntime.iOS-26-5)"
-          xcrun simctl boot "$udid"; xcrun simctl bootstatus "$udid" -b >/dev/null
-          xcodebuild -project Lucium.xcodeproj -scheme LuciumUI -destination "id=$udid" -only-testing:LuciumUITests/EdgeDrawerUITests/testADragToTheLeftOnTheSidebarPutsItAway -test-iterations 80 \
-            CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- -parallel-testing-enabled NO test 2>&1 | grep -E "DIAG|error:|Test Case|TEST |t = .*(edge-drawer|Press)" || true
-          xcrun simctl spawn "$udid" log show --style compact --last 50m --predicate 'eventMessage CONTAINS "DIAGPAN"' | cut -c1-300 || true
+      # The same script as on a Mac: package tests, project, simulator in the background, `xcodebuild test`, simulator deleted.
+      - name: Tests (LuciumKit, then the application on a simulator)
+        run: bash scripts/ios-check.sh
