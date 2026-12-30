@@ -21,16 +21,6 @@ final class EdgeDrawerUITests: XCTestCase {
         return app
     }
 
-    private func brightness(x: CGFloat, y: CGFloat) -> Int {
-        let image = XCUIScreen.main.screenshot().image
-        guard let cg = image.cgImage else { return -1 }
-        var pixel = [UInt8](repeating: 0, count: 4)
-        let context = CGContext(data: &pixel, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: CGColorSpaceCreateDeviceRGB(),
-                                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
-        context.draw(cg, in: CGRect(x: -x * image.scale, y: -(CGFloat(cg.height) - y * image.scale - 1), width: CGFloat(cg.width), height: CGFloat(cg.height)))
-        return (Int(pixel[0]) + Int(pixel[1]) + Int(pixel[2])) / 3
-    }
-
     private func element(_ app: XCUIApplication, _ identifier: String) -> XCUIElement {
         app.descendants(matching: .any).matching(identifier: identifier).firstMatch
     }
@@ -96,16 +86,7 @@ final class EdgeDrawerUITests: XCTestCase {
         XCTAssertTrue(element(app, "edge-drawer").waitForExistence(timeout: 3))
         // An empty part of the sidebar, below its lists: a row would keep its own swipe.
         point(app, x: 250, down: 0.78).press(forDuration: 0.1, thenDragTo: point(app, x: 20, down: 0.78))
-        let drawer = element(app, "edge-drawer")
-        let gone = waitForGone(drawer)
-        if !gone {
-            let first = brightness(x: 390, y: 400)
-            let there = drawer.exists
-            let frame = there ? "\(drawer.frame)" : "none"
-            sleep(5)
-            print("DIAG failed light=\(first) exists=\(there) frame=\(frame) later=\(drawer.exists) lightLater=\(brightness(x: 390, y: 400)) hideButtons=\(app.buttons.matching(NSPredicate(format: "label == 'Hide the sidebar'")).allElementsBoundByIndex.map { "\($0.frame)" })")
-        }
-        XCTAssertTrue(gone, "a drag to the left on the sidebar puts it away")
+        XCTAssertTrue(waitForGone(element(app, "edge-drawer")), "a drag to the left on the sidebar puts it away")
     }
 
     /// The row of a tab keeps its own swipe (pin, archive, close): a drag to the left that starts on it does not put the sidebar away.
