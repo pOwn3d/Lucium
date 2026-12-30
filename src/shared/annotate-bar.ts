@@ -20,7 +20,7 @@ export const BAR_INSET = 12
 /** An arrow key moves a floating bar by this much, with Shift by the second. */
 export const BAR_NUDGE = 10
 export const BAR_NUDGE_LARGE = 50
-/** The width the row is laid out for at least: in a window narrower than this the bar, a window of its own, goes past its edges rather than losing its buttons. */
+/** The width the row is laid out for at least, not the narrowest window (BROWSER_WINDOW_MIN): in a narrower one the bar, a window of its own, goes past its edges rather than losing its buttons. */
 export const MIN_WINDOW_WIDTH = 720
 
 /**

@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// The time of a notice with an action, as the components draw it (notice-hold.ts): eight seconds, and nothing runs while the pointer or the focus is on
+// The time of a notice with an action, as the components draw it (notice-hold.ts): ten seconds, and nothing runs while the pointer or the focus is on
 // the notice. The rule itself (the clock, the two holds) is tested in shared/toast.test.ts; here, what the bindings do with it.
 
 import { act, createElement, useState } from 'react'

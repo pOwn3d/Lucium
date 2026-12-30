@@ -32,7 +32,7 @@ import { actionName } from './action-name'
 
 // ---------- History (Historique › Afficher l'historique) ----------
 // A list panel under the filter « Aujourd'hui · Tout » (SPEC § 9): the pages of today or every page found. ↑↓ go through the pages,
-// ↩ opens the page (in a new tab, and the panel closes), ⌘↩ opens it in a new tab behind and keeps the panel, ⌫ forgets it with eight seconds to take it back.
+// ↩ opens the page (in a new tab, and the panel closes), ⌘↩ opens it in a new tab behind and keeps the panel, ⌫ forgets it with ten seconds to take it back.
 
 const HISTORY_ROWS = 500
 const SEARCH_DELAY_MS = 120
@@ -219,7 +219,7 @@ function HistoryList({ profileId, clearRange, find }: { profileId: string; clear
     )
   }
   // « Effacer une période… »: every page of the span goes at once (the main process works the span out and forgets it over the whole history of the
-  // profile, searched or not), and comes back together within the six seconds. A failure says so and the list is read again.
+  // profile, searched or not), and comes back together within the ten seconds. A failure says so and the list is read again.
   const forgetRange = (range: string) => {
     if (!isHistoryRange(range)) return
     setRangeFailed(false)
@@ -358,7 +358,7 @@ function HistoryList({ profileId, clearRange, find }: { profileId: string; clear
 
 // ---------- Manage Spaces (Onglets › Espaces › Gérer les espaces…) ----------
 // A list panel (templates): one row per space with its icon, profile and tabs; drag a row (or ⌥↑↓) to change the order of the sidebar; ↩ personalizes, ⌫ deletes.
-// Deleting waits eight seconds with an "Annuler" (and ⌘Z), archiving is the space put aside and "Restaurer" gives it back at its place: nothing is lost by a click.
+// Deleting waits ten seconds with an "Annuler" (and ⌘Z), archiving is the space put aside and "Restaurer" gives it back at its place: nothing is lost by a click.
 
 /** `remove`: the space « Supprimer l'espace… » was chosen for, elsewhere: taken away as the panel opens, with the same « Annuler ». */
 export function SpacesPanel({ remove: asked }: { remove?: string | undefined } = {}) {
@@ -392,7 +392,7 @@ export function SpacesPanel({ remove: asked }: { remove?: string | undefined } =
     return () => clearTimeout(timer)
   }, [asked, snapshot, undo, act])
 
-  // The notice of an archive ends after the same eight seconds as the deletion's, and waits as it does while the pointer or the focus is on it.
+  // The notice of an archive ends after the same ten seconds as the deletion's, and waits as it does while the pointer or the focus is on it.
   const reopening = useActionNotice(reopen, () => setReopen(null))
 
   if (!snapshot) return null

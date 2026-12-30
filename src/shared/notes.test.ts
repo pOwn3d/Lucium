@@ -251,7 +251,7 @@ describe('the order of the panel', () => {
       expect(ids(notesSections(notes, context, '', new Set(queue.pending())).page)).toEqual(['page-recente', 'page'])
       vi.advanceTimersByTime(10_000)
       expect(removed).toEqual([])
-      // Not taken back: the deletion is made once the eight seconds have passed, not before.
+      // Not taken back: the deletion is made once the delay of the queue has passed, not before.
       queue.remove('libre', 'Note supprimée', () => removed.push('libre'))
       vi.advanceTimersByTime(5_999)
       expect(removed).toEqual([])

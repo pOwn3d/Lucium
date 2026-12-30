@@ -62,7 +62,7 @@ describe('a panel the main process closed', () => {
     // The panel asks for its pages a moment after it opens.
     await settle(() => wait(200))
     await click(button(container, t('manage-panels.oublier')))
-    // The eight seconds to take it back have only started.
+    // The ten seconds to take it back have only started.
     expect(forgetHistory).not.toHaveBeenCalled()
     expect(container.querySelector('[role="dialog"]')).not.toBeNull()
 

@@ -229,7 +229,7 @@ type OverlayPanelRequest =
   | { panel: 'archive' }
   /** `clearRange`: the panel opens with the menu of « Effacer une période… » already open (the right click on the history button). */
   | { panel: 'history'; clearRange?: true; /** Opens on « Texte des pages » with these words (« Tout l’historique » of the command bar). */ find?: string }
-  /** `remove`: the panel opens with this space already taken away, as its own « Supprimer » does: eight seconds to undo, then it is deleted. */
+  /** `remove`: the panel opens with this space already taken away, as its own « Supprimer » does: ten seconds to undo, then it is deleted. */
   | { panel: 'spaces'; remove?: string }
   /** « Conflit réglé » in the demonstration of the captures (`--demo-state=sync-conflict:settled`): made-up lines of the journal. Main-only: a surface of ours cannot ask for it. */
   | { panel: 'syncconflict'; entries: SettledConflict[]; now: number }
