@@ -27,7 +27,10 @@ import XCTest
 
     func testTheSettingsPassTheAudit() throws {
         let app = launch()
+        XCTAssertTrue(app.buttons["Actions sur la page"].firstMatch.waitForExistence(timeout: 30))
         let gear = app.buttons["Réglages"].firstMatch
+        // The iPad keeps the gear at the foot of its sidebar, which is put away while the screen is upright unless a person left it out.
+        if UIDevice.current.userInterfaceIdiom == .pad && !gear.exists { app.buttons["Afficher la barre latérale"].firstMatch.tap() }
         XCTAssertTrue(gear.waitForExistence(timeout: 30))
         gear.tap()
         XCTAssertTrue(app.navigationBars["Réglages"].waitForExistence(timeout: 5))
@@ -40,17 +43,11 @@ import XCTest
         }
     }
 
-    /// The emojis of the three spaces of a first launch, as the pastilles of the bar draw them.
-    private static let spaceEmojis: Set<String> = ["💼", "🏠", "🧩"]
-
     /// Runs the audit and sets aside only what is a limit of the tool, each with its reason; every finding is written in the log, with what names it.
     private func audit(_ app: XCUIApplication, isToolLimit: @escaping (XCUIAccessibilityAuditIssue, String?) -> Bool) throws {
         try app.performAccessibilityAudit { issue in
             let label = issue.element?.label
-            // A space's emoji is a picture in colour, not ink: no contrast can be chosen for it. It grows with the text as far as the other icons of
-            // the bars (1.5 times), which the audit calls partial, and its circle grows with it, so nothing is cut.
-            let emoji = label.map(Self.spaceEmojis.contains) == true && [.contrast, .dynamicType, .textClipped].contains(issue.auditType)
-            let setAside = emoji || isToolLimit(issue, label)
+            let setAside = isToolLimit(issue, label)
             let frame = issue.element?.frame ?? .zero
             print("Audit finding\(setAside ? " set aside" : ""): \(issue.compactDescription) — \(label ?? "unnamed element") \(frame)")
             return setAside
