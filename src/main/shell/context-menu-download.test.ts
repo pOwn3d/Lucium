@@ -45,6 +45,21 @@ describe('the download menu names the file manager in the language of the interf
   })
 })
 
+describe('« Relancer le téléchargement »', () => {
+  it('is there for a file that was cut and can be asked again, with no setting, and asks the browser for it', () => {
+    current.platform = createPlatform('darwin')
+    const retryDownload = vi.fn(async () => undefined)
+    const entry = (patch: object) => {
+      const browser = { snapshot: () => ({ downloads: [{ id: 'dl-1', state: 'interrupted', filename: 'a.zip', path: '/dl/a.zip', url: 'https://site.example/a.zip', ...patch }] }), isPrivate: () => false, retryDownload }
+      const store = { get: () => ({ settings: { downloadPause: false, downloadResume: false, openWithMemory: false, openWithApps: {} } }) }
+      return downloadMenuItems({ kind: 'download', id: 'dl-1' }, browser as never, store as never).find((item) => item.label === 'Relancer le téléchargement')
+    }
+    expect([entry({}), entry({ retryable: false }), entry({ retryable: true, state: 'completed' })]).toEqual([undefined, undefined, undefined])
+    ;(entry({ retryable: true })!.click as () => void)()
+    expect(retryDownload).toHaveBeenCalledWith('dl-1')
+  })
+})
+
 describe('« Copier le lien de téléchargement »', () => {
   it('is greyed for a file of an earlier launch, whose address was kept without its query', () => {
     expect(copiesLink({})).toBe(true)

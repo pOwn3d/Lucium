@@ -21,6 +21,7 @@ import { currentPlatform } from '../platform'
 import { mayOpenWithApplication } from '@shared/open-with'
 import { finalPathOf, partPathOf } from '@shared/download-part'
 import { DownloadBurst } from '@shared/download-burst'
+import { DownloadRetries, addressToAskAgain, documentMethods } from './download-retry'
 import type { PlatformId } from '@shared/platform'
 import { warnsBeforeSaving } from '@shared/download-warning'
 import type { DownloadPolicy, DownloadResumeOptions, SaveRequest } from './types'
@@ -83,6 +84,15 @@ export abstract class ElectronEngineDownloads extends ElectronEnginePermissions 
     active.refresh()
   }
 
+  /** An interrupted download asked for once more: carried on when Chromium can, else from its first address (download-retry.ts), in the same row. */
+  retryDownload(id: string): Promise<boolean> {
+    const active = this.downloads.get(id)
+    if (!active) return this.retries.ask(id)
+    if (active.item.getState() !== 'interrupted' || !active.item.canResume()) return Promise.resolve(false)
+    this.resumeLiveDownload(id)
+    return Promise.resolve(true)
+  }
+
   startDownloadResume(options: DownloadResumeOptions): DownloadInfo[] {
     if (this.resume) return []
     const ports: ResumePorts = {
@@ -120,6 +130,7 @@ export abstract class ElectronEngineDownloads extends ElectronEnginePermissions 
   }
 
   forgetSavedDownload(id: string): void {
+    this.retries.forget(id)
     this.resume?.forget(id)
   }
 
@@ -196,6 +207,12 @@ export abstract class ElectronEngineDownloads extends ElectronEnginePermissions 
   }
 
   private burst: DownloadBurst | undefined
+  private endedEarly: DownloadRetries<Session> | undefined
+
+  /** The downloads that ended before their time and may be asked again (download-retry.ts). */
+  protected get retries(): DownloadRetries<Session> {
+    return (this.endedEarly ??= new DownloadRetries())
+  }
 
   protected installDownloads(ses: Session, profileId: string, scope?: Scope): void {
     ses.on('will-download', (_e, item, sourceContents) => {
@@ -203,7 +220,11 @@ export abstract class ElectronEngineDownloads extends ElectronEnginePermissions 
       if (isAuthContents(sourceContents)) return _e.preventDefault()
       // A download this launch asked Chromium to recreate (a resumption after a restart) is the record's: its id, its file, no question.
       const resumed = scope ? null : this.resume?.takeExpected(profileId, item.getURL()) ?? null
-      const id = resumed?.id ?? `dl-${++this.downloadCounter}`
+      // One the person asked again from its row: same row, and no question about several downloads.
+      const retried = resumed ? null : this.retries.take(ses, sourceContents, [item.getURL(), ...item.getURLChain()])
+      const id = resumed?.id ?? retried ?? `dl-${++this.downloadCounter}`
+      // Read now: the worker that makes a file may be gone when the download ends.
+      const askAgain = addressToAskAgain(item.getURLChain(), (url) => documentMethods.of(ses, url), Object.values(ses.serviceWorkers.getAllRunning()).map((worker) => worker.scope))
       // A download that starts in a popup belongs to the tab that opened it.
       const sourcePageId = sourceContents ? this.pageIdOf(sourceContents) ?? this.popups.ownerKeyOf(sourceContents) : undefined
       const namer = scope ? scope.namer : this.downloadNamer
@@ -232,7 +253,7 @@ export abstract class ElectronEngineDownloads extends ElectronEnginePermissions 
       // A download no click asked for, from a site that already had one: a question first (see DownloadBurst). Never one an extension or a resumption named.
       let many: Promise<boolean> | null = null
       // A « Save… » of Lucium's own menus is a click too, though `downloadURL` carries no gesture.
-      if (policy.confirmMultiple && !requested && !resumed && !asked && !item.hasUserGesture() && !this.unsaved.takeFromMenu(ses, [item.getURL(), ...item.getURLChain()])) {
+      if (policy.confirmMultiple && !requested && !resumed && retried === null && !asked && !item.hasUserGesture() && !this.unsaved.takeFromMenu(ses, [item.getURL(), ...item.getURLChain()])) {
         const host = hostOfUrl(sourceContents?.getURL() || item.getURL())
         const confirmMultiple = policy.confirmMultiple
         this.burst ??= new DownloadBurst()
@@ -317,6 +338,7 @@ export abstract class ElectronEngineDownloads extends ElectronEnginePermissions 
         // Read only while the item is live: after its end Electron refuses to answer.
         if (!finished && state === 'progressing' && item.isPaused()) info.paused = true
         if (!finished && state === 'interrupted' && item.canResume()) info.resumable = true
+        if (state === 'interrupted') info.retryable = info.resumable === true || (finished && askAgain !== null)
         if (temporary) info.temporary = true
         if (unmarked) info.unmarked = true
         // Electron never says why a download stopped: a full disk is the one cause that can be told from the room left (see `interruptedBecause`).
@@ -444,6 +466,7 @@ export abstract class ElectronEngineDownloads extends ElectronEnginePermissions 
             }
           }
           finished = true
+          if (outcome === 'interrupted' && askAgain !== null) this.retries.keep(id, ses, askAgain)
           if (reservedChosen !== null) this.reservedPaths.release(reservedChosen)
           emit(outcome, true)
           // The folder of a file that waited for a place goes, moved or not; one opened without keeping stays until the application quits.

@@ -16,6 +16,11 @@ export interface EngineDownloads {
    */
   resumeDownload(id: string): void
   /**
+   * Asks once more for an interrupted download (`retryable`): carried on when it can be, else from its first address, in the same row. False when it
+   * did not begin: it cannot be asked again, or the server gave nothing in time.
+   */
+  retryDownload(id: string): Promise<boolean>
+  /**
    * Turns on the resumption of downloads after a restart (main window only; a private window answers nothing and records nothing). The file
    * of records is read, each record is judged again and the ones that can go on come back as interrupted, resumable rows. A launch that did
    * not download in a single stream records nothing and says so.

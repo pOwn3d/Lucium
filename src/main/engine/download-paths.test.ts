@@ -35,7 +35,7 @@ function savedAs(filename: string, namer: ((name: string) => string) | null): st
     downloadCounter: 0,
     resume: null
   })
-  methods['installDownloads']!.call(engine, { on: (_name: string, given: typeof listener) => void (listener = given) }, 'profile-1')
+  methods['installDownloads']!.call(engine, { on: (_name: string, given: typeof listener) => void (listener = given), serviceWorkers: { getAllRunning: () => ({}) } }, 'profile-1')
   const setSavePath = vi.fn()
   const item = { getURL: () => 'https://site.example/f', getURLChain: () => [], getMimeType: () => 'text/plain', getFilename: () => filename, setSavePath, getState: () => 'progressing', getReceivedBytes: () => 0, getTotalBytes: () => 1, isPaused: () => false, canResume: () => false, on: () => undefined, once: () => undefined }
   listener!({ preventDefault: () => undefined }, item, null)

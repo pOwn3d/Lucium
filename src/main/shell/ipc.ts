@@ -120,7 +120,7 @@ const QR_TEXT_MAX = 4096
 /** A multiple selection or drag can hold many tabs, not an unbounded list. */
 const TAB_IDS_MAX = 1000
 const NAV_COMMANDS = new Set<NavCommand>(['back', 'forward', 'reload', 'stop', 'purge', 'reader', 'float'])
-const DOWNLOAD_COMMANDS = new Set<DownloadCommand>(['open', 'reveal', 'cancel', 'clear', 'pause', 'resume', 'open-with'])
+const DOWNLOAD_COMMANDS = new Set<DownloadCommand>(['open', 'reveal', 'cancel', 'clear', 'pause', 'resume', 'retry', 'open-with'])
 const MENU_KINDS = new Set<MenuTarget['kind']>(['tab', 'space', 'folder', 'download', 'split', 'nav', 'favorite', 'workview', 'toolbar', 'part'])
 
 /** Panels the renderer may open. `permission` is main-only: a page must never be able to forge a prompt. */
@@ -479,6 +479,7 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
     else if (command === 'clear') browser.clearDownload(id)
     else if (command === 'pause') browser.pauseDownload(id)
     else if (command === 'resume') browser.resumeDownload(id)
+    else if (command === 'retry') void browser.retryDownload(id).catch((error: unknown) => console.error('[downloads] cannot ask again for a download:', error))
     else if (path && command === 'reveal') browser.revealDownload(id)
     else if (path && command === 'open') void browser.openDownload(id).catch((error: unknown) => console.error(`[downloads] cannot open ${path}:`, error))
     else if (path && command === 'open-with') void browser.openDownloadWith(id).catch((error: unknown) => console.error(`[downloads] cannot open ${path} with an application:`, error))

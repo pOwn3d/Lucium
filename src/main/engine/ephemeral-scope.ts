@@ -399,13 +399,20 @@ export class EphemeralScope implements EphemeralEngine {
     this.host.resumeLiveDownload(id)
   }
 
+  retryDownload(id: string): Promise<boolean> {
+    return this.host.retryDownload(id)
+  }
+
   startDownloadResume(): DownloadInfo[] {
     return []
   }
 
   stopDownloadResume(): void {}
 
-  forgetSavedDownload(): void {}
+  forgetSavedDownload(id: string): void {
+    // No record here: only what could be asked again in this launch.
+    this.host.forgetSavedDownload(id)
+  }
 
   flushDownloadResume(): void {}
 

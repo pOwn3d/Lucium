@@ -113,6 +113,7 @@ export abstract class ElectronEngineProfile extends ElectronEngineExtensions {
     this.hardware.attach(profileId, ses as unknown as HardwareSession)
     this.installDisplayMedia(ses)
     this.installDownloads(ses, profileId)
+    this.watchStuckWorkers(ses)
     // Before the hooks: they ask it what the extensions of the profile need of them, and it has them installed again when that changes.
     const net = this.extensionNetOf(ses, profileId)
     this.installRequestBlocker(ses)

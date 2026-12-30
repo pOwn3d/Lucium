@@ -54,6 +54,8 @@ function fakeSession(persistent: boolean, folder: string | null = persistent ? p
     received,
     // The engine also listens to the certificate verifications of the session (certificate-recorder.ts): nothing here makes one.
     setCertificateVerifyProc: () => undefined,
+    // Nor does a worker of a site register (stuck-worker.ts).
+    serviceWorkers: { on: () => undefined },
     webRequest: { onBeforeRequest: keep(hook), onBeforeSendHeaders: keep(sending), onHeadersReceived: keep(received) },
     protocol: { handle: () => undefined, unhandle: () => undefined },
     isPersistent: () => persistent,
