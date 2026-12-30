@@ -135,7 +135,8 @@ final class EdgeDrawerUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Masquer la barre latérale"].firstMatch.exists)
     }
 
-    private func waitForGone(_ element: XCUIElement, timeout: TimeInterval = 3) -> Bool {
+    /// Ten seconds: on a busy runner one reading of the tree takes more than two, so a shorter wait reads it once and can fail on a sidebar already gone.
+    private func waitForGone(_ element: XCUIElement, timeout: TimeInterval = 10) -> Bool {
         let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: element)
         return XCTWaiter.wait(for: [gone], timeout: timeout) == .completed
     }
